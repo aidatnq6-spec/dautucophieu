@@ -277,3 +277,15 @@ def test_foreign_trading_by_session_is_kept_in_the_evening_slot():
     evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
     step = next(i for i, l in enumerate(ls) if "jobs.step foreign-sync --data-dir $data --limit 260" in l)
     assert step > evening
+
+
+def test_the_task_time_limit_leaves_room_for_filings_sync_after_the_rest_of_the_evening_run():
+    # On 28/11/2026 the 20:00 run reached filings-sync at 20:16 and Windows stopped the task at its 30-minute limit,
+    # so filings-sync, the backup and the finish line never ran. The evening run takes about 22 minutes without it.
+    import re
+    tasks = (SCRIPT.parent / "register-tasks.ps1").read_text(encoding="utf-8-sig")
+    settings = next(l for l in tasks.splitlines() if l.startswith("$settings = New-ScheduledTaskSettingsSet"))
+    limit_minutes = int(re.search(r"-ExecutionTimeLimit \(New-TimeSpan -Minutes (\d+)\)", settings).group(1))
+    step = next(l for l in lines() if "jobs.step --timeout" in l and " filings-sync " in l)
+    filings_minutes = int(re.search(r"--timeout (\d+)", step).group(1)) / 60
+    assert limit_minutes >= filings_minutes + 45

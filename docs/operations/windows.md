@@ -69,7 +69,7 @@ scripts\windows\register-tasks.ps1 -Register  # đăng ký cho người dùng hi
 scripts\windows\register-tasks.ps1 -Unregister
 ```
 
-Đăng ký yêu cầu `.env.local`, lịch giao dịch năm hiện tại và múi giờ máy UTC+07. Tác vụ dùng đường dẫn tuyệt đối, không truyền token qua tham số, chạy ẩn, `StartWhenAvailable` để chạy bù, và không sửa tác vụ khác. Máy tắt hoặc ngủ thì không bảo đảm đúng giờ.
+Đăng ký yêu cầu `.env.local`, lịch giao dịch năm hiện tại và múi giờ máy UTC+07. Tác vụ dùng đường dẫn tuyệt đối, không truyền token qua tham số, chạy ẩn, `StartWhenAvailable` để chạy bù, và không sửa tác vụ khác. Tác vụ `InvestmentAgent-AfterClose` được chạy tối đa 90 phút, vì lượt 20:00 mất khoảng 17 phút trước khi tới `filings-sync`, mà bước này được chạy tới 30 phút (ngày 28/11/2026, giới hạn cũ 30 phút đã dừng lượt 20:00 ngay giữa `filings-sync`). Đổi giới hạn thì chạy lại `register-tasks.ps1 -Register`. Máy tắt hoặc ngủ thì không bảo đảm đúng giờ.
 
 Nhật ký: `logs\scheduler.log` chỉ ghi thời điểm, mã thoát và tóm tắt JSON (không có bí mật hay số liệu cá nhân).
 - Ba bước chạy mỗi 5 phút (cảnh báo giá, luận điểm theo giá, tình trạng hệ thống) dùng `--quiet`. Kết quả không có gì mới (ngoài phiên, không kích hoạt, không gửi, tình trạng không đổi) thì không ghi. Lỗi, tin đã gửi và lượt đầu mỗi giờ luôn được ghi.

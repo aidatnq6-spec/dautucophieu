@@ -95,3 +95,15 @@ Dò trang cổ đông của 56 mã theo dõi chỉ tìm được trang báo cáo
 - Cách nhận diện ngày trong nhãn liên kết (ví dụ "(29/07/2026)") và trong đường dẫn.
 - Ngưỡng "tiêu đề gần giống" khi bỏ trùng.
 - Cách chia nhỏ mã nguồn giữa các tệp `market/…`, miễn `public_tools.py` chỉ import `investment_agent.market…`.
+
+## Bổ sung 28/11/2026 (2): xem tiếp các đoạn khớp (chờ chủ sở hữu duyệt)
+
+Thử với một báo cáo hợp nhất quý III đọc từ CafeF: từ khóa "vay" khớp ở bảng cân đối, lưu chuyển tiền tệ và phần chính sách kế toán, nên 12 đoạn đầu (theo thứ tự trang) chưa tới thuyết minh vay chi tiết ở trang sau; `con_nua` là true nhưng không có cách lấy tiếp.
+
+- `van_ban_cong_bo` thêm tham số `bo_qua` (số nguyên ≥ 0, mặc định 0): bỏ qua chừng ấy đoạn khớp đầu rồi trả tối đa 12 đoạn tiếp theo, cùng thứ tự như nay (văn bản mới nhất trước, trong văn bản theo trang). Khi `con_nua` là true thì kèm `bo_qua_tiep` = `bo_qua` + số đoạn vừa trả, để gọi lại đúng chỗ.
+- `bo_qua` không phải số nguyên ≥ 0 thì trả lỗi "bo_qua cần là số nguyên từ 0." như các lỗi tham số khác; `bo_qua` vượt số đoạn khớp thì `doan` rỗng, `con_nua` false.
+- Không đổi độ dài đoạn (600 ký tự) và số đoạn mỗi lần (12).
+- Hướng dẫn cho Claude (`docs/claude-project-instructions.md`, skill `/dautu-ma`): câu hỏi vay ai, bao nhiêu thì tìm cụm cụ thể trước ("vay và nợ thuê tài chính", tên ngân hàng), `con_nua` true thì gọi lại với `bo_qua_tiep` cho tới khi gặp thuyết minh vay; plugin tăng phiên bản.
+- Kèm (quyết định của người làm, không đổi hành vi đã duyệt): tên tệp CafeF dạng `YYYYMMDD_-_<MÃ>_-_…` (một số báo cáo quý I) cũng cho ngày văn bản, như dạng `<MÃ>_YYYYMMDD`; khi đó không cần dựa vào `Year`.
+
+Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không biết trước thuyết minh vay ở trang mấy và mỗi văn bản một khác, nên vẫn phải đoán; `bo_qua` đi tiếp chắc chắn. Tăng giới hạn 12 đoạn — câu trả lời của công cụ dài ra cho mọi câu hỏi, kể cả câu không cần.

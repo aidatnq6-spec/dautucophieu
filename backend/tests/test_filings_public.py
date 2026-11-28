@@ -51,3 +51,23 @@ def test_a_ticker_without_filings_is_missing_with_one_reason(data):
 def test_bad_type_or_date_is_missing(data):
     assert data.van_ban_cong_bo("KDH", loai="khac") == {"thieu": True, "ly_do": "loai cần là bctc hoặc nghi_quyet."}
     assert data.van_ban_cong_bo("KDH", tu_ngay="28/11/2026") == {"thieu": True, "ly_do": "Ngày không hợp lệ (cần YYYY-MM-DD)."}
+
+
+def test_bo_qua_reads_on_from_where_the_last_answer_stopped(tmp_path):
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/q3.pdf", "2026-10-30", "bctc", [f"Trang {n}: vay ngắn hạn {n}" for n in range(1, 31)], "BCTC Hợp nhất Q3.2026")
+    tool = PublicData(tmp_path)
+    first = tool.van_ban_cong_bo("KDH", tu_khoa="vay")
+    assert [d["trang"] for d in first["doan"]] == list(range(1, 13)) and first["con_nua"] is True and first["bo_qua_tiep"] == 12
+    second = tool.van_ban_cong_bo("KDH", tu_khoa="vay", bo_qua=first["bo_qua_tiep"])
+    assert [d["trang"] for d in second["doan"]] == list(range(13, 25)) and second["bo_qua_tiep"] == 24
+    last = tool.van_ban_cong_bo("KDH", tu_khoa="vay", bo_qua=24)
+    assert [d["trang"] for d in last["doan"]] == list(range(25, 31)) and last["con_nua"] is False and "bo_qua_tiep" not in last
+    past = tool.van_ban_cong_bo("KDH", tu_khoa="vay", bo_qua=99)
+    assert past["doan"] == [] and past["con_nua"] is False
+
+
+@pytest.mark.parametrize("bad", [-1, "abc", 1.5, True])
+def test_bo_qua_that_is_not_a_whole_number_from_0_is_refused(data, bad):
+    out = data.van_ban_cong_bo("KDH", tu_khoa="vay", bo_qua=bad)
+    assert out["thieu"] is True and out["ly_do"] == "bo_qua cần là số nguyên từ 0."

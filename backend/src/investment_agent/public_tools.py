@@ -261,7 +261,7 @@ class PublicData:
                     "kiểm lại ở trang ghi kèm trong văn bản nguồn. trang_chua_doc là các trang OCR chưa đọc được: không có chữ của "
                     "các trang đó, nên không tìm thấy không có nghĩa là văn bản không nói tới.")
 
-    def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None) -> dict:
+    def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None, bo_qua=0) -> dict:
         """Văn bản công bố cho Claude (owner, 28/11/2026): the stored filings of a ticker, or passages matching a keyword. The same
         reason for every ticker without filings, so the answer never tells which tickers the app reads filings for."""
         symbol = self._symbol(ma)
@@ -273,13 +273,22 @@ class PublicData:
             since = date.fromisoformat(str(tu_ngay).strip()).isoformat() if tu_ngay else None
         except ValueError:
             return _missing("Ngày không hợp lệ (cần YYYY-MM-DD).")
+        if bo_qua is None or bo_qua == "":
+            skip = 0
+        elif isinstance(bo_qua, int) and not isinstance(bo_qua, bool):
+            skip = bo_qua
+        else:
+            skip = int(bo_qua) if isinstance(bo_qua, str) and bo_qua.strip().isdigit() else -1
+        if skip < 0:
+            return _missing("bo_qua cần là số nguyên từ 0.")
         records = FilingStore(self.root / "filings").records(symbol)
         if not records:
             return _missing(f"Chưa có văn bản công bố của {symbol} trong kho.")
         records = [r for r in records if (not loai or r.get("loai") == loai) and (not since or (r.get("ngay") or "") >= since)]
         if tu_khoa and str(tu_khoa).strip():
-            found, more = snippets(records, str(tu_khoa))
-            return {"ma": symbol, "tu_khoa": str(tu_khoa).strip(), "doan": found, "con_nua": more, "luu_y": self.FILINGS_NOTE}
+            found, more = snippets(records, str(tu_khoa), skip=skip)
+            return {"ma": symbol, "tu_khoa": str(tu_khoa).strip(), "doan": found, "con_nua": more,
+                    **({"bo_qua_tiep": skip + len(found)} if more else {}), "luu_y": self.FILINGS_NOTE}
         listed = [{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr", "trang_chua_doc", "nguon", "lay_luc")}
                   for r in records[:40]]
         return {"ma": symbol, "van_ban": listed, **({"con_nua": True} if len(records) > 40 else {}), "luu_y": self.FILINGS_NOTE}

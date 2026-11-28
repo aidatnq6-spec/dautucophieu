@@ -301,3 +301,10 @@ def test_links_on_a_redirected_page_resolve_against_where_it_landed(data):
     web = Web({f"{SITE}/bctc": page, f"{SITE}/cbtt": "", "https://api-finfo": vnd_news()}, {landed: b"chu"})
     out = run(data, web)
     assert web.fetched == [landed] and out["read"] == [doc_id(landed)]
+
+
+def test_a_cafef_file_named_date_first_gives_its_date(data):
+    q1 = ("Q1/2026", "Báo cáo tài chính hợp nhất quý 1 năm 2026", f"{CDN}20260429_-_KDH_-_CBTT_BCTC_Hop_nhat_Q1.2026_1777866433.pdf")
+    web = Web({CAFEF + "KDH": cafef_list(q1), f"{SITE}/cbtt": "", "https://api-finfo": vnd_news()}, {q1[2]: b"chu"})
+    run(data, web)
+    assert FilingStore(data / "filings").records("KDH")[0]["ngay"] == "2026-04-29"

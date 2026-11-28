@@ -96,7 +96,7 @@ Dò trang cổ đông của 56 mã theo dõi chỉ tìm được trang báo cáo
 - Ngưỡng "tiêu đề gần giống" khi bỏ trùng.
 - Cách chia nhỏ mã nguồn giữa các tệp `market/…`, miễn `public_tools.py` chỉ import `investment_agent.market…`.
 
-## Bổ sung 28/11/2026 (2): xem tiếp các đoạn khớp (chờ chủ sở hữu duyệt)
+## Bổ sung 28/11/2026 (2): xem tiếp các đoạn khớp (chủ sở hữu duyệt 28/11/2026)
 
 Thử với một báo cáo hợp nhất quý III đọc từ CafeF: từ khóa "vay" khớp ở bảng cân đối, lưu chuyển tiền tệ và phần chính sách kế toán, nên 12 đoạn đầu (theo thứ tự trang) chưa tới thuyết minh vay chi tiết ở trang sau; `con_nua` là true nhưng không có cách lấy tiếp.
 

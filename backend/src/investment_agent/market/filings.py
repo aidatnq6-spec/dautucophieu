@@ -222,7 +222,7 @@ CAFEF_URL = "https://cafef.vn/du-lieu/Ajax/PageNew/FileBCTC.ashx?Symbol={ma}&Typ
 def _cafef_statements(ma: str, *, get_text, sleep, since: str, page_errors: dict, robots: dict) -> list[dict] | None:
     """CafeF's statements for one ticker, or None when CafeF has none or cannot be read (the company's page is used then). A
     parent-only statement is dropped when the same period has a consolidated one. The date is the YYYYMMDD after "<MÃ>_" in the file
-    name; a file without it is kept only when its year is the since year or later."""
+    name (or before "_-_<MÃ>_"); a file without it is kept only when its year is the since year or later."""
     url = CAFEF_URL.format(ma=ma)
     if not _robots(url, get_text, robots):
         page_errors[f"{ma} cafef"] = ROBOTS_NO
@@ -239,7 +239,9 @@ def _cafef_statements(ma: str, *, get_text, sleep, since: str, page_errors: dict
         link, name = str(row.get("Link") or "").split("?")[0], str(row.get("Name") or "").strip()
         if not link.lower().endswith(".pdf") or not name:
             continue
-        m = re.match(rf"{re.escape(ma)}_(\d{{4}})(\d{{2}})(\d{{2}})", link.rsplit("/", 1)[-1])
+        name_part = link.rsplit("/", 1)[-1]
+        m = (re.match(rf"{re.escape(ma)}_(\d{{4}})(\d{{2}})(\d{{2}})", name_part)
+             or re.match(rf"(\d{{4}})(\d{{2}})(\d{{2}})_-_{re.escape(ma)}_", name_part))
         day = _day(int(m[1]), int(m[2]), int(m[3])) if m else None
         if day is None and int(row.get("Year") or 0) < int(since[:4]):
             continue
@@ -379,13 +381,13 @@ def _folded_with_map(text: str) -> tuple[str, list[int]]:
     return "".join(out), where
 
 
-def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int = 12) -> tuple[list[dict], bool]:
+def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int = 12, skip: int = 0) -> tuple[list[dict], bool]:
     """Passages around each match of the keyword (accents, case, line breaks and doubled spaces ignored), in the records' order, at
-    most `limit`; True when more matched than were returned. The passage is the page's own text, never the folded one."""
+    most `limit` after the first `skip`; True when more matched than were returned. The passage is the page's own text, never the folded one."""
     needle = re.sub(r"\s+", " ", plain(unicodedata.normalize("NFC", keyword))).strip()[: width // 2]
     if not needle:
         return [], False
-    found = []
+    found, passed = [], 0
     for rec in records:
         for number, page in enumerate(rec.get("trang") or [], start=1):
             page = unicodedata.normalize("NFC", page)
@@ -399,6 +401,10 @@ def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int 
                 if len(found) == limit:
                     return found, True
                 start = max(0, origin - (width - len(needle)) // 2)
+                shown_to = start + width
+                if passed < skip:
+                    passed += 1
+                    continue
                 text = re.sub(r"\s+", " ", page[start:start + width]).strip()
                 found.append({"tieu_de": rec.get("tieu_de"), "ngay": rec.get("ngay"), "loai": rec.get("loai"), "trang": number,
                               "nguon": rec.get("nguon"), "doan": text})

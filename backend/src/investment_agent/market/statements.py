@@ -41,7 +41,7 @@ LINES_VERSION = 14  # 3: current assets, receivables, current and long-term liab
 # 10: goodwill and its amortisation (Lợi thế thương mại); 11: borrowing cash flows, unrealised exchange differences (Nợ vay);
 # 12: parts of equity and the cash to and from shareholders (Vốn chủ sở hữu); 13: current and deferred tax, tax paid, deferred balances (Thuế TNDN);
 # 14: convertible bonds and conversion options (Trên mỗi cổ phiếu)
-FIN_LINES_VERSION = 3  # banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
+FIN_LINES_VERSION = 4  # 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
 LINES = {
@@ -100,7 +100,14 @@ LAYOUTS = {
                                                  # customers before and their reserve (negative), accrued interest and fees, interest income,
                                                  # credit provision expense of the period
                                                  (101, 412100): "loans_gross", (101, 412200): "loan_reserve", (101, 412520): "accrued_interest",
-                                                 (102, 421100): "interest_income", (102, 422900): "provision_expense"},
+                                                 (102, 421100): "interest_income", (102, 422900): "provision_expense",
+                                                 # Ngoại bảng ngân hàng (29/11/2026; names from v4/financial_models, filled by all nine banks
+                                                 # kept, years and quarters): contingent liabilities (= loan guarantees + other guarantees),
+                                                 # L/C, credit, foreign-exchange and other commitments. Not added together: whether credit
+                                                 # commitments include L/C could not be checked.
+                                                 (101, 600015): "offbal_contingent", (101, 600012): "offbal_loan_guarantee",
+                                                 (101, 600014): "offbal_other_guarantee", (101, 600013): "offbal_lc", (101, 600018): "offbal_credit",
+                                                 (101, 600144): "offbal_fx", (101, 660000): "offbal_other"},
              # No bank has nothing lent, reserved or accrued: where the source gives 0 for these (quarters before it split them out), the
              # figure is missing, and the record says so. A period's provision expense can be nil, so it is kept.
              "zero_missing": frozenset({"loans_gross", "loan_reserve", "accrued_interest"})},

@@ -358,3 +358,16 @@ def test_construction_in_progress_takes_the_layout_that_has_a_figure_and_two_fig
     assert p["2013"] == {"cip": "500000000000"} and p["2021"] == {"cip": "8289300000000"} and p["2022"] == {"cip": "0"}
     assert "2014" not in p or "cip" not in p["2014"]
     assert {"period": "2014", "line": "cip", "values": ["300000000000", "400000000000"]} in out["conflicts"]
+
+
+def test_a_bank_keeps_its_off_balance_lines_and_their_zeros():
+    """Ngoại bảng ngân hàng (owner, 29/11/2026): the TT49 off-balance totals of VNDirect's model 101, VCB 2024 in tỷ đồng; a 0 is kept."""
+    from investment_agent.market.statements import FIN_LINES_VERSION, LAYOUTS
+    assert FIN_LINES_VERSION >= 4
+    page = text(*(row(c, v, "2024-12-31", model=101, code="VCB", kind="ANNUAL") for c, v in (
+        (600015, 5.8339e13), (600012, 2.87e11), (600014, 5.8052e13), (600013, 4.975e13), (600018, 4.30282e14), (600144, 3.45715e14),
+        (660000, 0), (600125, 0), (600133, 5.8339e13))))
+    out = parse_statements(page, symbol="VCB", kind="ANNUAL", lines=LAYOUTS["bank"]["lines"], zero_missing=LAYOUTS["bank"]["zero_missing"])
+    assert out["periods"] == {"2024": {"offbal_contingent": "58339000000000", "offbal_loan_guarantee": "287000000000",
+                                       "offbal_other_guarantee": "58052000000000", "offbal_lc": "49750000000000", "offbal_credit": "430282000000000",
+                                       "offbal_fx": "345715000000000", "offbal_other": "0"}}

@@ -45,3 +45,5 @@ lịch sau phiên không xong trong 2 ngày; chưa diễn tập, diễn tập h�
 - Sửa sau rà soát (22/11/2026): trạng thái đã báo lưu riêng phần "Đã biết" (`{"announced", "held"}`; danh sách cũ vẫn đọc được). Sự cố đã báo,
   chuyển sang Đã biết rồi quá hạn báo lại thì **được gửi lại**; có số mới thật thì báo hồi phục một lần. Tệp lịch Mỹ hỏng không làm hỏng báo cáo.
   Lịch HOSE đọc một lần mỗi tệp (đọc lại khi tệp đổi).
+
+Phụ lục 29/11/2026: một lượt sau phiên bị dừng giữa chừng (có `start`, không có `finish`) là vấn đề riêng `after-close-stopped`, kèm bước cuối đã ghi; xem [2026-11-29-luot-chay-bi-dung-design.md](2026-11-29-luot-chay-bi-dung-design.md).

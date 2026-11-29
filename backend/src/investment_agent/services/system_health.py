@@ -40,6 +40,12 @@ MAX_SESSIONS = 5
 # is late. Shown at once, but a problem (and Telegram) only from 5/12/2026, once the first full refresh has gone round.
 HISTORY_MAX_DAYS = 14
 HISTORY_ALERT_FROM = datetime(2026, 12, 5, tzinfo=timezone(timedelta(hours=7)))
+# Lượt chạy bị dừng (owner, 29/11/2026): a run newer than RUN_LIMIT (the after-close task's limit) may still be going; the Alerts task
+# writes these lines into the same log every 5 minutes, so they are not a step of the run they fall inside.
+RUN_LIMIT = timedelta(minutes=90)
+ALERTS_STEPS = ("price-alerts", "thesis-check-price", "health-check")
+_START = re.compile(r"^(\S+) start pid=(\d+)\s*$")
+_FINISH = re.compile(r"^\S+ finish exit=\d+ pid=(\d+)")
 _NAMED = re.compile(r"^(\S+) (.+?) exit=(\d+)(?:\s|$)")
 _BARE = re.compile(r"^(\S+) exit=(\d+)(?:\s|$)")
 _STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T")
@@ -63,6 +69,39 @@ def parse_log(lines: list[str]) -> list[dict]:
 
 def _when(text: str) -> datetime:
     return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text))
+
+
+def stopped_run_problem(lines: list[str], *, now: datetime) -> dict | None:
+    """The newest after-close run, leaving out one still in progress, that logged its start but never its finish (Windows stopped it,
+    or the machine was shut down or slept), with the last step it logged; None when it finished."""
+    runs: list[dict] = []
+    for line in lines:
+        line = line.lstrip("﻿")
+        if not _STAMP.match(line):
+            continue
+        if start := _START.match(line):
+            runs.append({"at": _when(start[1]), "pid": start[2], "finished": False, "steps": []})
+        elif finish := _FINISH.match(line):
+            for run in reversed(runs):
+                if run["pid"] == finish[1]:
+                    run["finished"] = True
+                    break
+        elif runs:
+            bare, named = _BARE.match(line), _NAMED.match(line)
+            name = "scheduled-run" if bare else named[2] if named else None
+            if name:
+                runs[-1]["steps"].append(name)
+    if runs and not runs[-1]["finished"] and now - runs[-1]["at"] < RUN_LIMIT:
+        runs = runs[:-1]  # still going
+    if not runs or runs[-1]["finished"]:
+        return None
+    run = runs[-1]
+    own = [s for s in run["steps"] if s not in ALERTS_STEPS] or run["steps"]
+    when = run["at"].astimezone(timezone(timedelta(hours=7))).strftime("%H:%M %d/%m")
+    step = f"bước cuối đã ghi là {own[-1]}" if own else "chưa ghi bước nào"
+    return {"id": "after-close-stopped", "label": "Lịch sau phiên",
+            "detail": f"lượt bắt đầu {when} bị dừng giữa chừng, {step} (tắt máy, máy ngủ hoặc quá 90 phút); "
+                      "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"}
 
 
 def _newest(folder: Path) -> datetime | None:
@@ -393,6 +432,8 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
         problems.append({"id": "after-close", "label": "Lịch sau phiên", "detail": "chưa thấy lượt chạy nào trong nhật ký"})
     elif now - last_finish > timedelta(days=AFTER_CLOSE_MAX_DAYS):
         problems.append({"id": "after-close", "label": "Lịch sau phiên", "detail": f"lượt chạy xong gần nhất là {_dmy(last_finish)}"})
+    if lines is not None and (stopped := stopped_run_problem(lines, now=aware)):
+        problems.append(stopped)
     problems.extend(index_unit_problems(data_dir))
     if vn100 := vn100_problem(data_dir):
         problems.append(vn100)

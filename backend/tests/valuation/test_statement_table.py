@@ -152,7 +152,8 @@ FIN_RECORD = {"symbol": "BBB", "fetched_at": "2026-11-07T00:00:00+00:00", "sourc
 def test_a_bank_gets_only_its_scale_and_valuation_block_on_four_quarters_and_on_the_year():
     t = statement_table(FIN_RECORD, closes=CLOSES, vnstock=None, kind="bank")
     assert [r["label"] for r in t["quarters"]["rows"]][0] == "Quy mô và định giá" and t["summary"] is None
-    assert [r["key"] for r in t["quarters"]["rows"][1:]] == ["market_cap", "parent_equity", "bvps", "pb", "pe", "roe", "p_ppop", "p_toi"]
+    assert [r["key"] for r in t["quarters"]["rows"][1:9]] == ["market_cap", "parent_equity", "bvps", "pb", "pe", "roe", "p_ppop", "p_toi"]
+    assert t["quarters"]["rows"][9]["label"] == "Ngoại bảng (nợ tiềm tàng và cam kết)"  # then the off-balance group (29/11/2026)
     r = rows(t, "quarters")
     i = t["quarters"]["periods"].index("2025-Q4")
     assert r["market_cap"][i] == "300000000000" and r["parent_equity"][i] == "990000000000"
@@ -433,3 +434,25 @@ def test_the_per_share_group_sets_reported_eps_against_parent_profit_over_year_e
     assert r["eps_ratio"][0] == "0.91"  # 1.500 / 1.640
     assert r["convertible_bonds"][0] == "50000000000"
     assert statement_table({**RECORD, "lines_version": 13}, closes=CLOSES, vnstock=None)["fixed_assets_pending"] is True
+
+
+def test_a_bank_shows_its_off_balance_balances_and_two_shares_of_its_loans():
+    """Ngoại bảng ngân hàng (owner, 29/11/2026): period-end balances, never added over four quarters, and two lines over gross loans."""
+    off = {"offbal_contingent": 60, "offbal_loan_guarantee": 10, "offbal_other_guarantee": 50, "offbal_lc": 40, "offbal_credit": 400,
+           "offbal_fx": 300, "offbal_other": 0, "loans_gross": 2000}
+    record = {**FIN_RECORD, "quarters": {**FIN_RECORD["quarters"], "2025-Q4": fin(80, **off), "2025-Q3": fin(79, offbal_credit=1, loans_gross=0)},
+              "years": {**FIN_RECORD["years"], "2025": fin(164, **off)}}
+    t = statement_table(record, closes=CLOSES, vnstock=None, kind="bank")
+    keys = [r["key"] for r in t["quarters"]["rows"]]
+    group = next(i for i, r in enumerate(t["quarters"]["rows"]) if r["label"] == "Ngoại bảng (nợ tiềm tàng và cam kết)")
+    assert keys[group + 1:] == ["offbal_contingent", "offbal_loan_guarantee", "offbal_other_guarantee", "offbal_lc", "offbal_credit", "offbal_fx",
+                                "offbal_other", "contingent_to_loans", "credit_to_loans"]
+    indent = {r["key"]: r["indent"] for r in t["quarters"]["rows"]}
+    assert indent["offbal_loan_guarantee"] == indent["offbal_other_guarantee"] == 1 and indent["offbal_contingent"] == 0
+    r = rows(t, "quarters")
+    i, k = t["quarters"]["periods"].index("2025-Q4"), t["quarters"]["periods"].index("2025-Q3")
+    assert r["offbal_credit"][i] == "400000000000" and r["offbal_other"][i] == "0"  # the balance at the quarter's end, not four quarters
+    assert r["contingent_to_loans"][i] == "0.0300" and r["credit_to_loans"][i] == "0.2000"  # 60 / 2000 ; 400 / 2000
+    assert r["credit_to_loans"][k] is None and r["offbal_contingent"][k] is None  # no loans to divide by; a line not read stays empty
+    y = rows(t, "years")
+    assert y["credit_to_loans"][t["years"]["periods"].index("2025")] == "0.2000"

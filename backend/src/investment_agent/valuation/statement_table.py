@@ -106,7 +106,16 @@ SCALE = [
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
              ("bvps", "Giá trị sổ sách / cổ phiếu", "vnd", 0), ("pb", "P/B", "x", 0), ("pe", "P/E", "x", 0), ("roe", "ROE", "pct", 0)]
 # Banks and securities firms: borrowing is their trade, so net debt, EV, EBITDA and FCFF say nothing; their block stands alone.
-FIN_SCALE = {"bank": _FIN_HEAD + [("p_ppop", "Vốn hoá / LN trước dự phòng", "x", 0), ("p_toi", "Vốn hoá / Tổng thu nhập hoạt động", "x", 0)],
+# Ngoại bảng ngân hàng (29/11/2026): period-end balances off the balance sheet, each as the source gives it, and two of them over gross
+# loans; none added together (whether credit commitments include L/C could not be checked).
+OFF_BALANCE = [("g", "Ngoại bảng (nợ tiềm tàng và cam kết)"), ("offbal_contingent", "Nghĩa vụ nợ tiềm ẩn (bảo lãnh)", "money", 0),
+               ("offbal_loan_guarantee", "Bảo lãnh vay vốn", "money", 1), ("offbal_other_guarantee", "Bảo lãnh khác", "money", 1),
+               ("offbal_lc", "Cam kết trong nghiệp vụ L/C", "money", 0), ("offbal_credit", "Cam kết tín dụng", "money", 0),
+               ("offbal_fx", "Cam kết trong giao dịch hối đoái", "money", 0), ("offbal_other", "Cam kết khác", "money", 0),
+               ("contingent_to_loans", "Nghĩa vụ nợ tiềm ẩn / dư nợ cho vay", "pct", 0), ("credit_to_loans", "Cam kết tín dụng / dư nợ cho vay", "pct", 0)]
+OFF_BALANCE_KEYS = tuple(item[0] for item in OFF_BALANCE[1:8])
+FIN_SCALE = {"bank": _FIN_HEAD + [("p_ppop", "Vốn hoá / LN trước dự phòng", "x", 0), ("p_toi", "Vốn hoá / Tổng thu nhập hoạt động", "x", 0)]
+             + OFF_BALANCE,
              "securities": _FIN_HEAD + [("debt_to_equity", "Vay / vốn chủ", "x", 0), ("p_revenue", "Vốn hoá / Doanh thu hoạt động", "x", 0)],
              "insurance": _FIN_HEAD + [("p_premium", "Vốn hoá / Doanh thu phí bảo hiểm thuần", "x", 0),
                                        ("investments_to_equity", "Danh mục đầu tư / vốn chủ", "x", 0),
@@ -379,6 +388,7 @@ def _fin_block(f: dict, close: Decimal | None, flows: dict[str, Decimal | None],
     cap = close * 1000 * shares if close is not None and shares is not None else None
     parent, equity, npat = _parent_equity(f), _d(f.get("equity")), flows.get("npat_parent")
     debt = _sum(_d(f.get("st_debt")), _d(f.get("lt_debt")))
+    loans = _d(f.get("loans_gross"))
     return {"market_cap": cap, "parent_equity": parent,
             "bvps": None if parent is None or shares is None else _money(parent / shares),
             "pb": _ratio(cap, parent, _Q2, positive=True), "pe": _ratio(cap, npat, _Q2, positive=True),
@@ -390,7 +400,10 @@ def _fin_block(f: dict, close: Decimal | None, flows: dict[str, Decimal | None],
             "p_premium": _ratio(cap, flows.get("net_premium"), _Q2, positive=True),
             "investments_to_equity": _ratio(_sum(_d(f.get("cash")), _d(f.get("st_investments")), _d(f.get("lt_investments"))), equity, _Q2)
             if equity is not None and equity > 0 else None,
-            "ins_result": flows.get("ins_result"), "fin_profit": flows.get("fin_profit")}
+            "ins_result": flows.get("ins_result"), "fin_profit": flows.get("fin_profit"),
+            **{k: _d(f.get(k)) for k in OFF_BALANCE_KEYS},
+            "contingent_to_loans": _ratio(_d(f.get("offbal_contingent")), loans) if loans is not None and loans > 0 else None,
+            "credit_to_loans": _ratio(_d(f.get("offbal_credit")), loans) if loans is not None and loans > 0 else None}
 
 
 def _four(quarters: dict, p: str, keys) -> dict[str, Decimal | None]:

@@ -605,7 +605,27 @@ def pe_context(quarters: dict) -> dict | None:
             "change": str(change.quantize(_Q4, ROUND_HALF_UP)) if change is not None else None, "kind": kind}
 
 
-def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | None = None, check: dict | None = None) -> dict:
+def _with_leases(part: dict, years: dict, leases: dict[str, str]) -> None:
+    """Vay nếu tính cả tiền thuê (owner, 29/11/2026): under "Vay / vốn chủ", the minimum lease payments the owner entered in Sổ cam kết
+    (tỷ đồng, undiscounted) and borrowings with them over equity, IFRS 16 read roughly; only for the years entered."""
+    i = next((k for k, r in enumerate(part["rows"]) if r["key"] == "debt_to_equity"), None)
+    if i is None or not leases:
+        return
+    pay, ratio = [], []
+    for p in part["periods"]:
+        lease = Decimal(leases[p]) * 1_000_000_000 if leases.get(p) else None
+        f = years.get(p, {})
+        debt, equity = _sum(_d(f.get("st_debt")), _d(f.get("lt_debt"))), _d(f.get("equity"))
+        pay.append(_money(lease) if lease is not None else None)
+        ratio.append(_ratio(debt + lease, equity, _Q2) if lease is not None and debt is not None and equity is not None and equity > 0 else None)
+    part["rows"][i + 1:i + 1] = [
+        {"key": "lease_pay", "label": "Tiền thuê phải trả (sổ cam kết, chưa chiết khấu)", "kind": "money", "indent": 1, "values": pay},
+        {"key": "lease_debt_to_equity", "label": "Vay + tiền thuê phải trả / vốn chủ (chưa chiết khấu)", "kind": "x", "indent": 1, "values": ratio}]
+
+
+def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | None = None, check: dict | None = None,
+                    leases: dict[str, str] | None = None) -> dict:
+    """leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines."""
     if kind in FIN_SCALE:
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
@@ -617,6 +637,7 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
     for row in quarter_part["rows"]:  # these two ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr"):
             row["label"] = f"{row['label']} (4 quý)"
+    _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals
         if row["kind"] == "money":
             row["values"] = [_money(v) if isinstance(v, Decimal) else v for v in row["values"]]

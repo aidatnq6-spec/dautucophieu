@@ -162,7 +162,7 @@ def statements(symbol: str, request: Request):
     kind = kind_of(load_sectors(data_dir)[0].get(symbol))
     empty = {"symbol": symbol, "kind": kind, "quarters": {"periods": [], "rows": []}, "years": {"periods": [], "rows": []}, "summary": None,
              "checks": [], "conflicts": []}
-    table = _table_of(data_dir, symbol, kind)
+    table = _table_of(data_dir, symbol, kind, _leases(request, symbol) if kind is None else None)
     if table is None:
         return {**empty, "reason": "Chưa có số liệu VNDirect cho mã này (đồng bộ lúc 20:00, mỗi lượt vài mã)"}
     theirs = ValuationCheckStore(data_dir / "valuation-check").read(symbol)
@@ -209,14 +209,33 @@ def _report_flags(data_dir: Path, symbol: str) -> dict:
     return {"outside_sales": outside_sales_flag(record.get("quarters") or {}), "eps": eps_jumps(fundamentals.get("years") or {})}
 
 
-def _table_of(data_dir: Path, symbol: str, kind: str | None) -> dict | None:
+def _leases(request: Request, symbol: str) -> dict[str, str]:
+    """The minimum lease payments by year (tỷ đồng) the owner entered in Sổ cam kết (29/11/2026); none when the store is not reachable."""
+    from investment_agent.domain.commitment_book import review
+    from investment_agent.repositories.personal import RepositoryUnavailable
+    from investment_agent.services.records import read_version
+
+    from .commitment_book import record_id
+    repo = request.app.state.personal_repository
+    if repo is None:
+        return {}
+    try:
+        record = read_version(repo, require_owner(request), "settings", record_id(symbol), None)
+    except RepositoryUnavailable:
+        return {}
+    years = review((record.payload if record else {}).get("years", {}), revenue={})["years"]
+    return {y["year"]: y["lease_pay"]["total"] for y in years if y["lease_pay"]["total"] is not None}
+
+
+def _table_of(data_dir: Path, symbol: str, kind: str | None, leases: dict[str, str] | None = None) -> dict | None:
     """Bảng số tài chính of one ticker from its stored statements; None when none are stored yet."""
     record = StatementStore(data_dir / ("statements" if kind is None else "statements-financial")).read(symbol)
     if record is None:
         return None
     fundamentals = FundamentalsStore(data_dir / "fundamentals").read(symbol)
     return statement_table(record, closes=SeriesStore(data_dir / "trend-sources").read(f"{symbol}-1d"),
-                           vnstock=(fundamentals or {}).get("quarters"), kind=kind, check=ValuationCheckStore(data_dir / "valuation-check").read(symbol))
+                           vnstock=(fundamentals or {}).get("quarters"), kind=kind, check=ValuationCheckStore(data_dir / "valuation-check").read(symbol),
+                           leases=leases)
 
 
 def _period_of(day: str) -> str:

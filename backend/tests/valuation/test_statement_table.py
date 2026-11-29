@@ -456,3 +456,18 @@ def test_a_bank_shows_its_off_balance_balances_and_two_shares_of_its_loans():
     assert r["credit_to_loans"][k] is None and r["offbal_contingent"][k] is None  # no loans to divide by; a line not read stays empty
     y = rows(t, "years")
     assert y["credit_to_loans"][t["years"]["periods"].index("2025")] == "0.2000"
+
+
+def test_a_year_with_lease_payments_in_the_commitment_book_shows_borrowings_with_them_over_equity():
+    """Vay nếu tính cả tiền thuê (owner, 29/11/2026): IFRS 16 read roughly, undiscounted, only for the years the owner entered."""
+    t = statement_table(RECORD, closes=CLOSES, vnstock=None, leases={"2025": "700"})
+    keys = [r["key"] for r in t["years"]["rows"]]
+    i = keys.index("debt_to_equity")
+    assert keys[i + 1:i + 3] == ["lease_pay", "lease_debt_to_equity"]
+    assert t["years"]["rows"][i + 2]["label"] == "Vay + tiền thuê phải trả / vốn chủ (chưa chiết khấu)"
+    y = rows(t, "years")
+    j, k = t["years"]["periods"].index("2025"), t["years"]["periods"].index("2024")
+    assert y["debt_to_equity"][j] == "0.50" and y["lease_pay"][j] == "700000000000" and y["lease_debt_to_equity"][j] == "1.20"  # (500 + 700) / 1000
+    assert y["lease_pay"][k] is None and y["lease_debt_to_equity"][k] is None  # 2024 not entered
+    assert "lease_pay" not in [r["key"] for r in t["quarters"]["rows"]]  # the book is yearly
+    assert "lease_pay" not in [r["key"] for r in statement_table(RECORD, closes=CLOSES, vnstock=None)["years"]["rows"]]  # nothing entered

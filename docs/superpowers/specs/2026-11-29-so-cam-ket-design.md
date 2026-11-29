@@ -64,3 +64,15 @@ VNDirect không có số cam kết, tiền thuê theo kỳ hạn, nợ tiềm t�
 
 - **Nối thêm cột vào Sổ phải thu bên liên quan.** Bỏ, vì sổ đó đi theo từng khoản phải thu, còn sổ này đi theo từng năm và từng loại cam kết.
 - **Một sổ riêng theo năm.** Chọn cách này.
+
+## Phụ lục 29/11/2026: "Vay nếu tính cả tiền thuê" trong Bảng số tài chính
+
+Đây là đề xuất 2 của bài 2. Chủ sở hữu chọn làm ngày 29/11/2026.
+
+- **Nơi hiện:** bảng theo năm của doanh nghiệp thường, ngay dưới dòng "Vay / vốn chủ". Thêm hai dòng thụt lề:
+  - "Tiền thuê phải trả (sổ cam kết, chưa chiết khấu)": tổng tiền thuê phải trả của năm, lấy từ sổ. Đó là tổng đã nhập, không nhập thì là tổng ba kỳ hạn.
+  - "Vay + tiền thuê phải trả / vốn chủ (chưa chiết khấu)": (vay ngắn hạn + vay dài hạn + tiền thuê phải trả) chia vốn chủ sở hữu, dùng cùng vốn chủ với dòng "Vay / vốn chủ".
+- **Chỉ có ở năm đã nhập.** Năm khác để trống. Bảng theo quý không có hai dòng này, vì sổ ghi theo năm. Mã chưa nhập năm nào thì không hiện hai dòng.
+- **Ý nghĩa:** đây là cách đọc gần đúng IFRS 16 như bài học nói. Số chưa chiết khấu về hiện giá, nên lớn hơn nợ thuê thật theo IFRS 16.
+- **Khi không đọc được kho cá nhân:** bảng vẫn hiện như cũ, không có hai dòng này.
+- **Phạm vi:** chỉ Bảng số tài chính của trang mã. Đèn chỉ báo sớm, So sánh cùng ngành và dữ liệu công khai cho MCP không đọc sổ.

@@ -7,7 +7,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from .backup import SUFFIX, BackupError, _sha, backup_key_from_env, unseal
+from .backup import BUNDLE, STATEMENTS, SUFFIX, BackupError, _sha, backup_key_from_env, unseal
 
 
 class BackupCorrupt(BackupError):
@@ -62,6 +62,16 @@ def restore_local(path: Path, target: Path, *, key: bytes | None = None) -> list
             continue
         sealed = bool(manifest.get("encryption")) and f["path"].endswith(SUFFIX)
         name = f["path"][:-len(SUFFIX)] if sealed else f["path"]
+        if sealed and name == f"data/{BUNDLE}":
+            # the stored statements, sealed together so the backup names no watched ticker: back file by file
+            files = json.loads(unseal((Path(path) / f["path"]).read_bytes(), _key(key), name))["files"]
+            for rel, text in sorted(files.items()):
+                if not STATEMENTS.match(rel):
+                    raise BackupCorrupt(f"unexpected path in {BUNDLE}")
+                (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                (target / rel).write_text(text, encoding="utf-8")
+                restored.append(f"data/{rel}")
+            continue
         dest = target / name[len("data/"):]
         dest.parent.mkdir(parents=True, exist_ok=True)
         if sealed:

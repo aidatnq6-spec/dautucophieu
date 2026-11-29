@@ -41,3 +41,19 @@ def test_a_bad_year_a_sum_that_does_not_add_up_and_an_unwatched_ticker_are_refus
     assert bad.status_code == 422 and bad.json()["code"] == "lease_not_total"
     assert call(c, clock, "PUT", "/internal/commitment-book/VIC/21", {**base, "fields": {"capital": "1"}}).json()["code"] == "invalid_year"
     assert call(c, clock, "GET", "/internal/commitment-book/HPG").json()["code"] == "symbol_not_watched"
+
+
+def test_lease_schedules_are_proposed_from_the_stored_statements(tmp_path):
+    """Đọc giúp bảng kỳ hạn tiền thuê (owner, 29/11/2026): only what adds up; the owner checks and saves."""
+    from investment_agent.market.filings import FilingStore
+    note = ("29. CÁC KHOẢN CAM KẾT\nCông ty đang thuê văn phòng; tiền thuê tối thiểu phải trả trong tương lai như sau:\nVND\n"
+            "Dưới 1 năm 724.000.000.000 700.000.000.000\nTừ 1 đến 5 năm 3.347.000.000.000 3.000.000.000.000\n"
+            "Trên 5 năm 15.873.000.000.000 15.000.000.000.000\nTổng cộng 19.944.000.000.000 18.700.000.000.000")
+    FilingStore(tmp_path / "filings").save({"ma": "VIC", "id": "b" * 16, "loai": "bctc", "tieu_de": "BCTC năm 2021", "ngay": "2022-03-30",
+                                            "nguon": "https://x/vic.pdf", "trang": [note]})
+    c, clock = client(tmp_path)
+    body = call(c, clock, "GET", "/internal/commitment-book/VIC/proposals").json()
+    assert body["symbol"] == "VIC"
+    [d] = body["documents"]
+    assert d["proposed"][0]["kind"] == "lease_pay" and d["proposed"][0]["values"] == {"lt1": "724", "1to5": "3347", "gt5": "15873", "total": "19944"}
+    assert call(c, clock, "GET", "/internal/commitment-book/HPG/proposals").json()["code"] == "symbol_not_watched"

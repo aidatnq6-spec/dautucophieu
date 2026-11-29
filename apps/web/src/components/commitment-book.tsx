@@ -33,12 +33,28 @@ export function shareText(s: Share): string {
 type Draft = { year: string; source: string; fields: Record<string, string>; contingent: { text: string; amount: string }[] };
 const EMPTY: Draft = { year: "", source: "", fields: {}, contingent: [] };
 
+type Schedule = "lease_pay" | "lease_recv";
+type Proposed = { kind: Schedule; pages: number[]; lines: string[]; values: Partial<Record<keyof Terms, string>> };
+type ProposalDoc = { id: string; tieu_de: string; ngay: string | null; source: string | null; proposed: Proposed[];
+  left_out: { kind: Schedule; pages: number[]; reason: string }[]; unclear: number };
+const SCHEDULE: Record<Schedule, string> = { lease_pay: "Tiền thuê phải trả", lease_recv: "Tiền thuê sẽ thu" };
+
+/** The form fields a proposed schedule fills: its own terms only. */
+export function proposalFields(kind: Schedule, values: Proposed["values"]): Record<string, string> {
+  return Object.fromEntries(Object.entries(values).filter(([, v]) => v != null).map(([t, v]) => [`${kind}_${t}`, v as string]));
+}
+export function proposalSource(title: string, pages: number[]): string {
+  const where = pages.length > 1 ? `trang ${pages[0]}–${pages[pages.length - 1]}` : `trang ${pages[0]}`;
+  return `${title}, ${where} (đọc giúp từ văn bản đã lưu, đã đối chiếu tổng)`;
+}
+
 /** Sổ cam kết và nợ tiềm tàng: the owner copies each year's indirect notes; the app adds up and compares only what was typed. */
 export function CommitmentBook({ symbol }: { symbol: string }) {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [proposals, setProposals] = useState<ProposalDoc[] | null>(null);
   useEffect(() => { api<View>(`commitment-book/${symbol}`).then(setView, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, [symbol]);
   if (!view) return error ? <section className="surface" aria-label="Sổ cam kết và nợ tiềm tàng"><h2>Sổ cam kết và nợ tiềm tàng</h2><p className="muted">{error}</p></section> : null;
 
@@ -58,6 +74,14 @@ export function CommitmentBook({ symbol }: { symbol: string }) {
       setView(await api<View>(path, { method, body: { ...body, expected_version: view!.version, request_id: requestId() } }));
       return true;
     } catch (e) { setError(e instanceof ApiError ? e.failure.message : "Không lưu được."); return false; } finally { setBusy(false); }
+  }
+  async function propose() {
+    setBusy(true); setError(null);
+    try { setProposals((await api<{ documents: ProposalDoc[] }>(`commitment-book/${symbol}/proposals`)).documents); }
+    catch (e) { setError(e instanceof ApiError ? e.failure.message : "Không đọc được văn bản đã lưu."); } finally { setBusy(false); }
+  }
+  function fill(d: ProposalDoc, p: Proposed) {
+    setDraft({ ...draft, source: draft.source || proposalSource(d.tieu_de, p.pages), fields: { ...draft.fields, ...proposalFields(p.kind, p.values) } });
   }
   async function save() {
     if (!/^20\d{2}$/.test(draft.year.trim())) { setError("Năm theo dạng 2021."); return; }
@@ -92,7 +116,18 @@ export function CommitmentBook({ symbol }: { symbol: string }) {
           </table></div>
         </div>
       ))}
-      <details open={view.years.length === 0}>
+      <div className="row"><button type="button" className="btn" disabled={busy} onClick={propose}>Đề xuất tiền thuê từ văn bản đã đọc</button></div>
+      {proposals && (proposals.length === 0
+        ? <p className="caption">Không thấy bảng tiền thuê theo kỳ hạn nào trong báo cáo tài chính đã đọc của {symbol}.</p>
+        : <ul className="quality-list" data-testid="cb-proposals">{proposals.map((d) => <li key={d.id}>
+          <strong>{d.tieu_de}</strong>
+          {d.proposed.map((p, i) => <div key={i}>{SCHEDULE[p.kind]}: {TERMS.filter(([k]) => p.values[k] != null).map(([k, l]) => `${l.toLowerCase()} ${ty(p.values[k]!)}`).join(", ")}
+            {" "}<button type="button" className="btn text" onClick={() => fill(d, p)}>Điền vào form</button></div>)}
+          {d.left_out.map((p, i) => <div key={`l${i}`} className="caption">{SCHEDULE[p.kind]} ({p.pages.length > 1 ? `trang ${p.pages[0]}–${p.pages[p.pages.length - 1]}` : `trang ${p.pages[0]}`}): không đề xuất, {p.reason}.</div>)}
+          {d.unclear > 0 && <div className="caption">{d.unclear} bảng khác có chữ &quot;thuê&quot; nhưng không rõ bên trả hay bên thu: không đề xuất.</div>}
+        </li>)}</ul>)}
+      {proposals && proposals.length > 0 && <p className="caption">Số đọc từ cột kỳ của báo cáo, chỉ khi các kỳ hạn cộng ra đúng tổng in trong bảng. Đọc lại bản gốc, chọn năm rồi mới lưu.</p>}
+      <details open={view.years.length === 0 || Object.keys(draft.fields).length > 0}>
         <summary>{draft.year ? `Sửa năm ${draft.year}` : "Nhập một năm"}</summary>
         <div className="pp-form">
           <label className="field">Năm<input value={draft.year} onChange={(e) => setDraft({ ...draft, year: e.target.value })} placeholder="2021" /></label>

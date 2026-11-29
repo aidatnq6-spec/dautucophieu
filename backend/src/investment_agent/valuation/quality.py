@@ -28,6 +28,9 @@ EQUITY_OUTSIDE = Decimal("0.10")  # equity's change outside profit and sharehold
 MARGIN_SWING = Decimal("0.10")  # the latest gross margin away from the four years before's average, in points (owner, 25/11/2026)
 LOW_TAX_RATE = Decimal("0.10")  # tax expense against profit before tax, a profitable year (owner, 25/11/2026)
 CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decimal("0.50")
+# Ngoại bảng ngân hàng (owner, 29/11/2026): contingent liabilities growing this many points faster than gross loans, a year apart, once
+# they are at least CONTINGENT_SHARE of the loans
+CONTINGENT_GAP, CONTINGENT_SHARE = Decimal("0.30"), Decimal("0.05")
 BN = Decimal(1_000_000_000)
 # Sector context shown with the signs, where a sign is usual for the business rather than a warning by itself.
 NOTES = {"Bất động sản": "Bất động sản: chủ đầu tư thường lãi nhưng dòng tiền kinh doanh âm khi đang đổ tiền vào quỹ đất, dự án (hàng tồn kho); "
@@ -540,11 +543,41 @@ def _health(ratios: dict, share_issues: list[dict] | None, bank: dict | None = N
             "score": score, "evaluated": len(evaluated), "level": _level(score, len(evaluated), len(out)), "criteria": out}
 
 
-def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None) -> dict:
+def _contingent_sign(statements: dict) -> dict:
+    """A bank's contingent liabilities (guarantees off the balance sheet) against its gross loans, the latest quarter with both against
+    the same quarter a year before, from VNDirect's stored statements."""
+    label = "Bảo lãnh ngoại bảng tăng nhanh hơn dư nợ"
+    quarters = statements.get("quarters") or {}
+
+    def pair(q: str) -> tuple[Decimal, Decimal] | None:
+        row = quarters.get(q) or {}
+        return (Decimal(row["offbal_contingent"]), Decimal(row["loans_gross"])) if "offbal_contingent" in row and "loans_gross" in row else None
+    latest = max((q for q in quarters if pair(q)), default=None)
+    ago = f"{int(latest[:4]) - 1}{latest[4:]}" if latest else None
+    if latest is None or pair(ago) is None:
+        return {"id": "contingent_outpace_loans", "label": label, "flag": None,
+                "detail": "Cần nghĩa vụ nợ tiềm ẩn và dư nợ cho vay của cùng quý năm trước (có sau lần đồng bộ báo cáo tới)"}
+    (c, loans), (c0, loans0) = pair(latest), pair(ago)
+    name = lambda q: f"Q{q[-1]}/{q[:4]}"  # noqa: E731
+    if c0 <= 0 or loans0 <= 0 or loans <= 0:
+        return {"id": "contingent_outpace_loans", "label": label, "flag": None,
+                "detail": f"{name(ago)}: nghĩa vụ nợ tiềm ẩn {_bn(c0)}, dư nợ {_bn(loans0)}; không tính được tốc độ tăng"}
+    grew, loans_grew, share = c / c0 - 1, loans / loans0 - 1, c / loans
+    return {"id": "contingent_outpace_loans", "label": label, "flag": grew - loans_grew >= CONTINGENT_GAP and share >= CONTINGENT_SHARE,
+            "rule": f"nghĩa vụ nợ tiềm ẩn (bảo lãnh ngoại bảng) tăng nhanh hơn dư nợ cho vay từ {_num(CONTINGENT_GAP * 100, 0)} điểm % so với "
+                    f"cùng quý năm trước, khi đã bằng từ {_num(CONTINGENT_SHARE * 100, 0)}% dư nợ",
+            "detail": f"{name(latest)}: nghĩa vụ nợ tiềm ẩn {_bn(c)} ({_pct(share)} dư nợ), {'tăng' if grew >= 0 else 'giảm'} {_pct(abs(grew))} so với "
+                      f"{name(ago)}; dư nợ cho vay {'tăng' if loans_grew >= 0 else 'giảm'} {_pct(abs(loans_grew))}"}
+
+
+def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
+                   statements: dict | None = None) -> dict:
+    """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign."""
     if sector in FINANCIAL:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": [], "note": None}
-        return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": [], "note": None}
+        signs = [_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []
+        return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs, "note": None}
     a = _lines(record or {})
     years = [y for y, row in a.items() if "profit" in row]
     if not years:

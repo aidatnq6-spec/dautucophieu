@@ -470,3 +470,37 @@ def test_construction_moved_into_fixed_assets_uses_the_year_s_additions_when_the
     with_notes = {**base, "annual": {**base["annual"], "2025": {**base["annual"]["2025"], "ppe_cost_add": str(60000 * BN)}}}
     s = sign(report_quality(with_notes, "x"), "cip_transfer")
     assert s["flag"] is True and "nguyên giá TSCĐ hữu hình tăng trong năm 60.000 tỷ (thuyết minh)" in s["detail"]
+
+
+BANK_RATIOS = {"kind": "bank", "quarters": _quarters({"ROAA_TR_AVG4Q": 0.0166}, {"ROAA_TR_AVG4Q": 0.0154})}
+B = 1_000_000_000
+
+
+def _bank_statements(now: dict, before: dict) -> dict:
+    return {"kind": "bank", "quarters": {"2025-Q3": {k: str(v * B) for k, v in before.items()}, "2026-Q3": {k: str(v * B) for k, v in now.items()},
+                                         "2026-Q4": {"loans_gross": str(3000 * B)}}}  # a quarter without the off-balance line is passed over
+
+
+def test_a_bank_s_guarantees_growing_30_points_faster_than_its_loans_at_5_percent_of_them_are_a_sign():
+    """Ngoại bảng ngân hàng, bước 2 (owner, 29/11/2026): contingent liabilities against gross loans, a year apart."""
+    st = _bank_statements({"offbal_contingent": 138, "loans_gross": 1800}, {"offbal_contingent": 60, "loans_gross": 1500})
+    sign = next(s for s in report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, statements=st)["signs"] if s["id"] == "contingent_outpace_loans")
+    assert sign["flag"] is True and sign["label"] == "Bảo lãnh ngoại bảng tăng nhanh hơn dư nợ"
+    assert sign["detail"] == ("Q3/2026: nghĩa vụ nợ tiềm ẩn 138 tỷ (7,7% dư nợ), tăng 130,0% so với Q3/2025; dư nợ cho vay tăng 20,0%")
+    assert sign["rule"] == ("nghĩa vụ nợ tiềm ẩn (bảo lãnh ngoại bảng) tăng nhanh hơn dư nợ cho vay từ 30 điểm % so với cùng quý năm trước, "
+                            "khi đã bằng từ 5% dư nợ")
+
+
+def test_fast_but_small_guarantees_or_large_but_steady_ones_are_no_sign():
+    small = _bank_statements({"offbal_contingent": 80, "loans_gross": 1800}, {"offbal_contingent": 30, "loans_gross": 1500})  # 4,4% of loans
+    steady = _bank_statements({"offbal_contingent": 200, "loans_gross": 1800}, {"offbal_contingent": 160, "loans_gross": 1500})  # 25% vs 20%
+    for st in (small, steady):
+        assert next(s for s in report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, statements=st)["signs"])["flag"] is False
+
+
+def test_a_bank_without_the_pair_of_quarters_is_not_judged_and_without_statements_has_no_sign():
+    st = {"kind": "bank", "quarters": {"2026-Q3": {"offbal_contingent": str(100 * B), "loans_gross": str(1800 * B)}}}
+    sign = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, statements=st)["signs"][0]
+    assert sign["flag"] is None and sign["detail"] == "Cần nghĩa vụ nợ tiềm ẩn và dư nợ cho vay của cùng quý năm trước (có sau lần đồng bộ báo cáo tới)"
+    assert report_quality({}, "Ngân hàng", ratios=BANK_RATIOS)["signs"] == []
+    assert report_quality({}, "Bảo hiểm", ratios={**BANK_RATIOS, "kind": "insurance"}, statements=st)["signs"] == []  # banks only

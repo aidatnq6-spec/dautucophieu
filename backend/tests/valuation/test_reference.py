@@ -103,3 +103,14 @@ def test_dividends_use_the_average_of_the_last_three_full_years():
     assert m["dividend_avg3"].quantize(Decimal("0.01")) == Decimal("1566.67")  # (2,500 + 700 + 1,500) / 3
     [ddm] = methods_for(["ddm"], m, {"pe": [], "pb": []}, Settings())
     assert ddm["value"] == Decimal(20563)  # 1,566.67 × 1.05 / 0.08
+
+
+def test_a_bank_s_stored_statements_reach_its_quality_signs():
+    """Ngoại bảng ngân hàng, bước 2 (owner, 29/11/2026): the board hands each bank its stored statements for the off-balance sign."""
+    b = 1_000_000_000
+    st = {"kind": "bank", "quarters": {"2025-Q3": {"offbal_contingent": str(60 * b), "loans_gross": str(1500 * b)},
+                                       "2026-Q3": {"offbal_contingent": str(138 * b), "loans_gross": str(1800 * b)}}}
+    ratios = {"kind": "bank", "quarters": {"2025-09-30": {"ROAA_TR_AVG4Q": "0.015"}, "2026-09-30": {"ROAA_TR_AVG4Q": "0.016"}}}
+    board = reference_board(["AAA"], sectors={"AAA": "Ngân hàng"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), ratios={"AAA": ratios}, statements={"AAA": st})
+    assert [s["flag"] for s in board["rows"][0]["quality"]["signs"]] == [True]

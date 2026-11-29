@@ -145,7 +145,7 @@ def test_the_stored_statements_are_kept_in_one_sealed_file_that_names_no_ticker(
     _statements(data)
     path = backup(data, tmp_path, repo)
     names = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
-    assert "data/statements.bundle.json.enc" in names
+    assert "data/statements.bundle.zip.enc" in names
     for p in path.rglob("*"):
         assert "ZQX" not in p.as_posix() and "QBK" not in p.as_posix()
         if p.is_file():
@@ -159,7 +159,7 @@ def test_the_stored_statements_come_back_file_by_file_with_the_key(data, tmp_pat
     restored = restore_local(path, target, key=KEY)
     for rel in ("statements/ZQX.json", "statements-financial/QBK.json", "statement-revisions/ZQX.json"):
         assert f"data/{rel}" in restored and (target / rel).read_bytes() == (data / rel).read_bytes()
-    assert "data/statements.bundle.json" not in restored and not (target / "statements.bundle.json").exists()
+    assert not [r for r in restored if "bundle" in r] and not list(target.glob("*bundle*"))
 
 
 def test_without_a_key_the_stored_statements_are_copied_as_they_are(data, tmp_path, repo):
@@ -167,3 +167,60 @@ def test_without_a_key_the_stored_statements_are_copied_as_they_are(data, tmp_pa
     path = create_backup(data, tmp_path / "plain", personal_export=None, now=NOW, kind="daily").path
     assert (path / "data" / "statements" / "ZQX.json").read_bytes() == (data / "statements" / "ZQX.json").read_bytes()
     assert (path / "data" / "statement-revisions" / "ZQX.json").is_file()
+
+
+def _prices(d):
+    """Price files sit in a folder per ticker: the watched ones and the index groups' (29/11/2026)."""
+    (d / "prices" / "ZQX").mkdir(parents=True)
+    (d / "prices" / "ZQX" / "manifest.json").write_text(json.dumps({"symbol": "ZQX", "revisions": ["r1"]}), encoding="utf-8")
+    (d / "prices" / "ZQX" / "r1.parquet").write_bytes(bytes(range(256)) * 4)  # binary, as Parquet is
+
+
+def test_the_price_files_are_sealed_too_so_no_ticker_shows(data, tmp_path, repo):
+    _prices(data)
+    path = backup(data, tmp_path, repo)
+    names = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
+    assert "data/prices.bundle.zip.enc" in names and not [n for n in names if n.startswith("data/prices/")]
+    for p in path.rglob("*"):
+        assert "ZQX" not in p.as_posix()
+        if p.is_file():
+            assert b"ZQX" not in p.read_bytes(), p.name
+
+
+def test_the_price_files_come_back_byte_for_byte_with_the_key(data, tmp_path, repo):
+    _prices(data)
+    _statements(data)
+    path = backup(data, tmp_path, repo)
+    target = tmp_path / "restored"
+    restored = restore_local(path, target, key=KEY)
+    for rel in ("prices/ZQX/manifest.json", "prices/ZQX/r1.parquet", "statements/ZQX.json"):
+        assert f"data/{rel}" in restored and (target / rel).read_bytes() == (data / rel).read_bytes()
+
+
+def test_a_bundle_holding_a_path_it_should_not_is_refused(data, tmp_path, repo):
+    import io
+    import zipfile
+    from investment_agent.operations.backup import seal
+    _prices(data)
+    path = backup(data, tmp_path, repo)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("../escape.txt", "x")
+    sealed = path / "data" / "prices.bundle.zip.enc"
+    sealed.write_bytes(seal(buf.getvalue(), KEY, "data/prices.bundle.zip"))
+    manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))  # checksums made to match, as an attacker would
+    from investment_agent.operations.backup import _sha
+    for f in manifest["files"]:
+        if f["path"] == "data/prices.bundle.zip.enc":
+            f["sha256"], f["size"] = _sha(sealed), sealed.stat().st_size
+    (path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(BackupCorrupt):
+        restore_local(path, tmp_path / "restored2", key=KEY)
+    assert not (tmp_path / "escape.txt").exists()
+
+
+@pytest.mark.parametrize("rel", [r"prices/A\..\..\evil/manifest.json", "prices/../manifest.json", r"prices/FPT/..\..\x.parquet",
+                                 "statements/../../x.json"])
+def test_a_path_that_could_leave_the_restore_folder_is_never_part_of_a_bundle(rel):
+    from investment_agent.operations.backup import bundle_of
+    assert bundle_of(rel) is None

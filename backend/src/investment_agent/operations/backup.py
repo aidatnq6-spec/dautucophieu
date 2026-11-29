@@ -22,6 +22,7 @@ import shutil
 import sqlite3
 import tempfile
 import time
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -34,10 +35,17 @@ ALLOWED = (re.compile(r"^prices/[^/]+/(manifest\.json|[^/]+\.parquet)$"), re.com
            re.compile(r"^market-symbols\.txt$"),  # the owner's watchlist: edited by hand, nothing can fetch it again
            re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$"))  # STATEMENTS below
 # The stored statements and their revision log (29/11/2026): a re-read can replace a period with VNDirect's newer copy, and a figure
-# revised since is only in the log, so a backup keeps what was there. Their file names are the watched tickers, so with a key they go
-# into one sealed file that names none of them, unpacked file by file on restore.
+# revised since is only in the log, so a backup keeps what was there. Their file names are the watched tickers, as are the price
+# folders' (with the index groups' tickers among them), so with a key each group goes into one sealed zip that names none of them,
+# unpacked file by file on restore.
 STATEMENTS = re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$")
-BUNDLE = "statements.bundle.json"
+PRICES = re.compile(r"^prices/[A-Z0-9]+/(manifest\.json|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.parquet)$")  # no ".." or "\\" in a path restored from a zip
+BUNDLES = {"statements.bundle.zip": STATEMENTS, "prices.bundle.zip": PRICES}
+
+
+def bundle_of(rel: str) -> str | None:
+    """The sealed zip a data file goes into when the backup has a key, or None."""
+    return next((name for name, pattern in BUNDLES.items() if pattern.match(rel)), None)
 NAME = re.compile(r"^\d{8}T\d{6}Z-(daily|weekly|manual)$")
 KEY_ENV = "BACKUP_ENCRYPTION_KEY"
 SCHEME = "aes-256-gcm-1"
@@ -140,7 +148,7 @@ def create_backup(data_dir: Path, backup_root: Path, *, personal_export: dict | 
         raise BackupError("backup already exists")
     shutil.rmtree(work, ignore_errors=True)
     (work / "data").mkdir(parents=True)
-    bundle: dict[str, str] = {}
+    bundles: dict[str, list[tuple[str, Path]]] = {}
     try:
         for source in sorted(data_dir.rglob("*")):
             if not source.is_file() or source.is_symlink():
@@ -156,16 +164,19 @@ def create_backup(data_dir: Path, backup_root: Path, *, personal_export: dict | 
                     with tempfile.TemporaryDirectory(prefix="investment-backup-") as tmp:  # outside the backup folder, which may sync
                         _copy_sqlite(source, Path(tmp) / "copy.sqlite")
                         target.with_name(target.name + SUFFIX).write_bytes(seal((Path(tmp) / "copy.sqlite").read_bytes(), encryption_key, label))
-            elif encryption_key is not None and STATEMENTS.match(rel):
-                bundle[rel] = source.read_text(encoding="utf-8")
+            elif encryption_key is not None and (name := bundle_of(rel)):
+                bundles.setdefault(name, []).append((rel, source))
             elif rel == "market-symbols.txt" and encryption_key is not None:
                 target.with_name(target.name + SUFFIX).write_bytes(seal(source.read_bytes(), encryption_key, label))
             elif any(p.match(rel) for p in ALLOWED):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
-        if bundle:
-            text = json.dumps({"files": bundle}, ensure_ascii=False, sort_keys=True).encode("utf-8")
-            (work / "data" / f"{BUNDLE}{SUFFIX}").write_bytes(seal(text, encryption_key, f"data/{BUNDLE}"))
+        for name, members in bundles.items():
+            with tempfile.TemporaryDirectory(prefix="investment-backup-") as tmp:  # outside the backup folder, which may sync
+                with zipfile.ZipFile(Path(tmp) / "bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                    for rel, source in members:
+                        z.write(source, rel)
+                (work / "data" / f"{name}{SUFFIX}").write_bytes(seal((Path(tmp) / "bundle.zip").read_bytes(), encryption_key, f"data/{name}"))
         if personal_export is not None:
             text = json.dumps(personal_export, ensure_ascii=False, sort_keys=True).encode("utf-8")
             if encryption_key is None:

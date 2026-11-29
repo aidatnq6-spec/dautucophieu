@@ -510,3 +510,9 @@ def test_health_report_lists_a_stopped_run(tmp_path):
         encoding="utf-8")
     ids = [p["id"] for p in report(data)["problems"]]
     assert "after-close-stopped" in ids and "after-close" not in ids
+
+
+def test_a_run_finished_with_a_negative_exit_code_is_not_stopped():
+    # a native crash or Ctrl+C reaches Windows PowerShell 5.1 as a negative $LASTEXITCODE (review 29/11/2026)
+    assert stopped_run_problem(["2026-11-28T20:00:00.0000000+07:00 start pid=7", "2026-11-28T20:20:00.0000000+07:00 finish exit=-1073741510 pid=7"],
+                               now=NOW_RUN) is None

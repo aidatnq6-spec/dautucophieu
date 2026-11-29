@@ -38,5 +38,32 @@ def test_the_guard_stays_while_the_run_lives_and_leaves_after_100_minutes():
 
 
 def test_main_never_fails_the_run(tmp_path, monkeypatch):
-    monkeypatch.setattr(shutdown_guard, "run_alive", lambda pid: False)
+    monkeypatch.setattr(shutdown_guard, "watch_run", lambda pid: lambda: False)
     assert main(["--pid", "0", "--log", str(tmp_path / "missing.log")]) == 0
+
+
+def test_a_tick_that_raises_leaves_rather_than_holding_the_machine():
+    # an exception inside the window's timer is swallowed by ctypes; the guard must leave, never hold on until it is killed (review)
+    def broken():
+        raise RuntimeError("boom")
+    assert shutdown_guard.tick_leaves(broken, started=STARTED, now=STARTED)
+    assert not shutdown_guard.tick_leaves(lambda: True, started=STARTED, now=STARTED)
+    assert shutdown_guard.tick_leaves(lambda: True, started=STARTED, now=STARTED + MAX_HOLD)
+
+
+def test_the_run_is_watched_through_one_handle_kept_from_the_start():
+    # a handle pins the process, so a pid Windows hands to another process after the run is not mistaken for it (review)
+    import subprocess
+    import sys
+    import pytest
+    if sys.platform != "win32":
+        pytest.skip("Windows only")
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        alive = shutdown_guard.watch_run(child.pid)
+        assert alive() is True
+    finally:
+        child.kill()
+        child.wait()
+    assert alive() is False
+    assert shutdown_guard.watch_run(0)() is False

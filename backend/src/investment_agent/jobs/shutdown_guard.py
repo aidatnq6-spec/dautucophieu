@@ -12,6 +12,7 @@ import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 from investment_agent.services.system_health import ALERTS_STEPS, _BARE, _NAMED, _STAMP, _when
 
@@ -59,27 +60,33 @@ def _started(lines: list[str], pid: int, fallback: datetime) -> datetime:
     return fallback
 
 
-def run_alive(pid: int) -> bool:
-    """Whether the after-close run (its powershell.exe) is still going."""
+def tick_leaves(alive: Callable[[], bool], *, started: datetime, now: datetime) -> bool:
+    """One timer tick: leave when the run is over or past MAX_HOLD, and leave too when the check itself fails, since ctypes swallows an
+    exception inside the window's callback and the guard would otherwise hold the machine until it is killed."""
+    try:
+        return should_leave(run_alive=alive(), started=started, now=now)
+    except Exception:
+        return True
+
+
+def watch_run(pid: int) -> Callable[[], bool]:
+    """Whether the after-close run (its powershell.exe) is still going, through one handle opened now and kept: the handle pins the
+    process, so a pid Windows hands to another process after the run ends is never taken for it."""
     if sys.platform != "win32" or pid <= 0:
-        return False
+        return lambda: False
     import ctypes
     from ctypes import wintypes
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.restype = wintypes.HANDLE
     kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
     kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
-    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
-    handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE; closed by Windows when the guard leaves
     if not handle:
-        return False
-    try:
-        return kernel32.WaitForSingleObject(handle, 0) == 0x00000102  # WAIT_TIMEOUT: not signalled, still running
-    finally:
-        kernel32.CloseHandle(handle)
+        return lambda: False
+    return lambda: kernel32.WaitForSingleObject(handle, 0) == 0x00000102  # WAIT_TIMEOUT: not signalled, still running
 
 
-def _hold(pid: int, log: Path, started: datetime) -> None:
+def _hold(alive: Callable[[], bool], log: Path, started: datetime) -> None:
     """A hidden top-level window (a message-only one is never asked about shutdown) that refuses WM_QUERYENDSESSION with a reason."""
     import ctypes
     from ctypes import wintypes
@@ -122,10 +129,13 @@ def _hold(pid: int, log: Path, started: datetime) -> None:
         if msg == WM_QUERYENDSESSION:
             return 0  # the owner chooses on Windows' screen: Shut down anyway or Cancel
         if msg == WM_TIMER:
-            if should_leave(run_alive=run_alive(pid), started=started, now=datetime.now(timezone.utc)):
+            if tick_leaves(alive, started=started, now=datetime.now(timezone.utc)):
                 user32.DestroyWindow(hwnd)
             else:
-                refresh(hwnd)
+                try:
+                    refresh(hwnd)
+                except Exception:  # a reason not refreshed keeps the previous one; never a reason to stop watching the run
+                    pass
             return 0
         if msg == WM_DESTROY:
             user32.ShutdownBlockReasonDestroy(hwnd)
@@ -160,9 +170,10 @@ def main(argv: list[str] | None = None) -> int:
         args = parser.parse_args(argv)
         now = datetime.now(timezone.utc)
         started = _started(_tail(args.log), args.pid, now)
-        if should_leave(run_alive=run_alive(args.pid), started=started, now=now):
+        alive = watch_run(args.pid)
+        if tick_leaves(alive, started=started, now=now):
             return 0
-        _hold(args.pid, args.log, started)
+        _hold(alive, args.log, started)
     except SystemExit:
         return 0
     except Exception as exc:  # never fail the run it guards

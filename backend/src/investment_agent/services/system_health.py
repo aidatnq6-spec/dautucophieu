@@ -45,7 +45,7 @@ HISTORY_ALERT_FROM = datetime(2026, 12, 5, tzinfo=timezone(timedelta(hours=7)))
 RUN_LIMIT = timedelta(minutes=90)
 ALERTS_STEPS = ("price-alerts", "thesis-check-price", "health-check")
 _START = re.compile(r"^(\S+) start pid=(\d+)\s*$")
-_FINISH = re.compile(r"^\S+ finish exit=\d+ pid=(\d+)")
+_FINISH = re.compile(r"^\S+ finish exit=-?\d+ pid=(\d+)")  # negative: a native crash or Ctrl+C under PowerShell 5.1
 _NAMED = re.compile(r"^(\S+) (.+?) exit=(\d+)(?:\s|$)")
 _BARE = re.compile(r"^(\S+) exit=(\d+)(?:\s|$)")
 _STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T")

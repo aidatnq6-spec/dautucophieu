@@ -4,7 +4,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from investment_agent.market.series import SeriesStore
-from investment_agent.services.system_health import SOURCES, alert_changes, backup_drill, health_report, parse_log, render_changes
+from investment_agent.services.system_health import (SOURCES, alert_changes, backup_drill, health_report, parse_log, render_changes,
+                                                    stopped_run_problem)
 
 NOW = datetime(2026, 11, 9, 8, 0, tzinfo=timezone.utc)
 
@@ -447,3 +448,71 @@ def test_an_unreadable_drive_is_skipped_not_crashed(tmp_path):
         raise OSError("no drive")
     out = health_report(data, now=NOW, disk_free=boom)
     assert not any(s["id"].startswith("disk:") for s in out["sources"])
+
+
+# Lượt chạy bị dừng (owner, 29/11/2026): a run with its start but no finish, past the one in progress, is announced with its last step.
+NOW_RUN = datetime(2026, 11, 29, 0, 0, tzinfo=timezone.utc)  # 07:00 in Vietnam
+STOPPED = ["﻿2026-11-28T20:00:02.0011390+07:00 start pid=7", "2026-11-28T20:16:55.4285671+07:00 insider-docs-sync exit=0 {}",
+           "2026-11-29T06:52:06.9107985+07:00 start pid=9", "2026-11-29T06:53:08.8109421+07:00 market-sync exit=0 {}"]
+
+
+def test_a_run_stopped_before_a_run_in_progress_is_announced_with_its_last_step():
+    assert stopped_run_problem(STOPPED, now=NOW_RUN) == {
+        "id": "after-close-stopped", "label": "Lịch sau phiên",
+        "detail": "lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 90 phút); "
+                  "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"}
+
+
+def test_a_stopped_run_followed_by_a_finished_one_is_over():
+    assert stopped_run_problem(STOPPED + ["2026-11-29T06:58:00.0000000+07:00 finish exit=0 pid=9"], now=NOW_RUN) is None
+
+
+RUNNING = ["2026-11-29T06:00:00.0000000+07:00 start pid=9", "2026-11-29T06:01:00.0000000+07:00 health-check exit=0 {}"]
+
+
+def test_a_run_in_progress_under_90_minutes_is_not_stopped():
+    assert stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 0, 29, tzinfo=timezone.utc)) is None
+
+
+def test_an_unfinished_run_past_90_minutes_with_none_after_is_stopped():
+    p = stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 0, 31, tzinfo=timezone.utc))
+    assert p["detail"].startswith("lượt bắt đầu 06:00 29/11") and "bước cuối đã ghi là health-check" in p["detail"]
+
+
+def test_alerts_lines_inside_a_run_are_not_its_last_step():
+    lines = ["2026-11-28T15:30:00.0000000+07:00 start pid=7", "2026-11-28T15:31:00.0000000+07:00 portfolio-alerts exit=0 {}",
+             "2026-11-28T15:35:00.0000000+07:00 price-alerts exit=0 {}", "2026-11-28T15:35:01.0000000+07:00 thesis-check-price exit=0 {}",
+             "2026-11-28T15:35:02.0000000+07:00 health-check exit=0 {}", "2026-11-29T06:52:00.0000000+07:00 start pid=9"]
+    assert "bước cuối đã ghi là portfolio-alerts" in stopped_run_problem(lines, now=NOW_RUN)["detail"]
+
+
+def test_a_run_with_no_step_says_so():
+    lines = ["2026-11-28T20:00:00.0000000+07:00 start pid=7", "2026-11-29T06:52:00.0000000+07:00 start pid=9"]
+    detail = stopped_run_problem(lines, now=NOW_RUN)["detail"]
+    assert "chưa ghi bước nào" in detail and "bước cuối đã ghi là" not in detail
+
+
+def test_a_finish_without_its_start_is_not_a_run():
+    assert stopped_run_problem(["2026-11-28T20:30:00.0000000+07:00 finish exit=0 pid=1"], now=NOW_RUN) is None
+
+
+def test_the_bare_summary_line_counts_as_the_scheduled_run_step():
+    lines = ["2026-11-28T20:00:00.0000000+07:00 start pid=7", "2026-11-28T20:05:00.0000000+07:00 exit=0 {}",
+             "2026-11-29T06:52:00.0000000+07:00 start pid=9"]
+    assert "bước cuối đã ghi là scheduled-run" in stopped_run_problem(lines, now=NOW_RUN)["detail"]
+
+
+def test_health_report_lists_a_stopped_run(tmp_path):
+    data = healthy(tmp_path)
+    drilled(data)
+    (tmp_path / "logs" / "scheduler.log").write_text("\n".join([
+        f"{stamp(30)} finish exit=0 pid=5", f"{stamp(20)} start pid=7", f"{stamp(19)} market-sync exit=0 {{}}", f"{stamp(1)} start pid=9"]) + "\n",
+        encoding="utf-8")
+    ids = [p["id"] for p in report(data)["problems"]]
+    assert "after-close-stopped" in ids and "after-close" not in ids
+
+
+def test_a_run_finished_with_a_negative_exit_code_is_not_stopped():
+    # a native crash or Ctrl+C reaches Windows PowerShell 5.1 as a negative $LASTEXITCODE (review 29/11/2026)
+    assert stopped_run_problem(["2026-11-28T20:00:00.0000000+07:00 start pid=7", "2026-11-28T20:20:00.0000000+07:00 finish exit=-1073741510 pid=7"],
+                               now=NOW_RUN) is None

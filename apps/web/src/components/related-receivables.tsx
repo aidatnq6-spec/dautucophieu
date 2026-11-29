@@ -7,19 +7,25 @@ export type RrRow = { name: string; amount: string; grouped: boolean; related: b
 export type RrTerm = "short" | "long";
 export const TERM: Record<RrTerm, string> = { short: "Ngắn hạn", long: "Dài hạn" };
 export type BorrowingCost = { cost: string | null; interest: string | null; avg_debt: string | null; reason: "no_prior_year" | "missing" | "no_debt" | "below_floor" | null };
+export type RrLine = { row_kind: RrKind; term: RrTerm; related: string; line: string | null; share: string | null; with_loans: boolean; over: boolean };
+export type RrLending = { amount: string; equity: string | null; share: string | null };
 export type RrKind = "customer" | "prepay" | "other" | "loan";
 export const KIND: Record<RrKind, string> = { customer: "Phải thu khách hàng", prepay: "Trả trước người bán", other: "Phải thu khác", loan: "Cho vay" };
 type Year = { year: string; source: string; rows: RrRow[]; related_total: string; named_related: string; accrued_interest?: string | null;
-  borrowing_cost?: BorrowingCost | null; unread_rates?: string[] };
+  borrowing_cost?: BorrowingCost | null; unread_rates?: string[]; lines?: RrLine[]; unplaced?: string[]; related_lending?: RrLending | null };
 export type Finding =
   | { kind: "vanished"; year: string; from_year: string; name: string; amount: string; row_kind?: RrKind | null; group: { name: string; amount: string } | null }
   | { kind: "not_collected"; year: string; name: string; before: string; now: string; promised: string }
   | { kind: "unsecured_free"; year: string; name: string; amount: string }
   | { kind: "interest_piling"; year: string; name: string; before: string; now: string; rate: string | null }
   | { kind: "cheap_to_related"; year: string; name: string; amount: string; rate: string; cost: string }
-  | { kind: "long_below_short"; year: string; long: { name: string; rate: string }[]; short: { name: string; rate: string }[] };
+  | { kind: "long_below_short"; year: string; long: { name: string; rate: string }[]; short: { name: string; rate: string }[] }
+  | ({ kind: "related_lending_high"; year: string } & RrLending)
+  | { kind: "over_line"; year: string; row_kind: RrKind; term: RrTerm; related: string; line: string };
 const LABEL: Record<Finding["kind"], string> = { vanished: "Không còn nêu tên", not_collected: "Chưa thu", interest_piling: "Lãi treo tăng",
-  unsecured_free: "Không bảo đảm, không lãi", cheap_to_related: "Cho vay rẻ hơn chi phí vay", long_below_short: "Dài hạn lãi thấp hơn ngắn hạn" };
+  unsecured_free: "Không bảo đảm, không lãi", cheap_to_related: "Cho vay rẻ hơn chi phí vay", long_below_short: "Dài hạn lãi thấp hơn ngắn hạn",
+  related_lending_high: "Cho bên liên quan vay lớn so với vốn chủ", over_line: "Lớn hơn dòng trên bảng cân đối" };
+const LINE_KIND: Record<RrKind, string> = { customer: "Phải thu khách hàng", prepay: "Trả trước người bán", other: "Phải thu khác", loan: "Cho vay" };
 type View = { symbol: string; version: number; years: Year[]; findings: Finding[] };
 type Proposal = { status: "ok" | "unverified" | "no_passages"; reason?: string; rows: (RrRow & { page: number })[];
   dropped: { name: string; reason: string }[]; url: string; cost_usd: string };
@@ -42,6 +48,19 @@ export const ty = (v: string) => `${Number(v).toLocaleString("vi-VN", { maximumF
 const tri = (v: boolean | null) => (v === null ? "—" : v ? "có" : "không");
 const EMPTY: Draft = { name: "", amount: "", grouped: false, related: true, secured: "", interest: "", collect_within: "", kind: "", rate: "", accrued_interest: "", term: "" };
 const pct = (v: string) => `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+
+/** The balance-sheet line a related part sits in. */
+export function lineName(l: Pick<RrLine, "row_kind" | "term" | "with_loans">): string {
+  return `${LINE_KIND[l.row_kind]} ${TERM[l.term].toLowerCase()}${l.with_loans ? " (gồm cả cho vay, Thông tư 99)" : ""}`;
+}
+
+/** Related lending against equity, or why there is no share. */
+export function lendingText(l: RrLending): string {
+  const base = `Cho bên liên quan vay ${ty(l.amount)}`;
+  if (l.share) return `${base}, bằng ${pct(l.share)} vốn chủ (${ty(l.equity!)}).`;
+  if (l.equity !== null) return `${base}; vốn chủ âm (${ty(l.equity)}) nên không tính tỷ lệ.`;
+  return `${base}; chưa có vốn chủ của năm này trong kho.`;
+}
 
 /** The company's own cost of borrowing for the year, and how it is worked out, or why there is none. */
 export function costText(year: string, c: BorrowingCost | null | undefined): string {
@@ -76,6 +95,14 @@ export function findingText(f: Finding): string {
     const list = (xs: { name: string; rate: string }[]) => xs.map((x) => `${x.name} ${x.rate}`).join(", ");
     return `Năm ${f.year}, khoản cho bên liên quan vay dài hạn lãi thấp hơn mọi khoản ngắn hạn: dài hạn ${list(f.long)}; ngắn hạn ${list(f.short)}. `
       + "Bình thường cho vay dài hạn lãi cao hơn ngắn hạn.";
+  }
+  if (f.kind === "related_lending_high") {
+    return `Năm ${f.year} cho bên liên quan vay ${ty(f.amount)}, bằng ${pct(f.share!)} vốn chủ (${ty(f.equity!)}), từ 30% trở lên. `
+      + "Nếu bên vay mất khả năng trả, phần trích lập dự phòng đi thẳng vào vốn chủ.";
+  }
+  if (f.kind === "over_line") {
+    return `Năm ${f.year}, phần bên liên quan của ${lineName({ row_kind: f.row_kind, term: f.term, with_loans: false }).toLowerCase()} (${ty(f.related)}) `
+      + `lớn hơn cả dòng đó trên bảng cân đối (${ty(f.line)}): nhập sai số, sai loại, hoặc khác kỳ với báo cáo năm.`;
   }
   return `${f.name}: phải thu bên liên quan ${ty(f.amount)} năm ${f.year}, không có bảo đảm và không tính lãi.`;
 }
@@ -133,7 +160,7 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
       <h2>Phải thu bên liên quan</h2>
       <p className="caption">Chép từ thuyết minh phải thu, trả trước cho người bán (các nhà cung cấp chiếm từ 10% được nêu tên) và giao dịch với bên liên quan của từng năm (đơn vị tỷ đồng, kèm nguồn). Phần mềm đặt các năm cạnh nhau
         và báo khi một đối tượng có tên năm trước không còn được nêu năm sau, khi khoản hứa thu trong hạn vẫn còn từ một nửa, và khoản bên liên quan không bảo đảm,
-        không lãi; lãi suất cho bên liên quan vay được so với chi phí vay của chính công ty (số VNDirect). Số do bạn nhập; lưu trên máy, không gửi đi đâu.</p>
+        không lãi; lãi suất cho bên liên quan vay được so với chi phí vay của chính công ty, và từng phần bên liên quan được đặt cạnh dòng của nó trên bảng cân đối (số VNDirect). Số do bạn nhập; lưu trên máy, không gửi đi đâu.</p>
       {view.findings.length > 0 && <ul className="quality-list" data-testid="rr-findings">{view.findings.map((f, i) => (
         <li key={i}><span className="pill warn">{LABEL[f.kind]}</span> {findingText(f)}</li>))}
       </ul>}
@@ -157,7 +184,20 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
               </tr>))}
             </tbody>
           </table></div>
-          <p className="caption">Phải thu bên liên quan {ty(y.related_total)}, trong đó nêu tên {ty(y.named_related)}.
+          {(y.lines?.length ?? 0) > 0 && <div className="tablewrap"><table className="fv-table" aria-label={`Phần bên liên quan trên bảng cân đối năm ${y.year}`}>
+            <thead><tr><th>Dòng trên bảng cân đối</th><th className="num">Bên liên quan</th><th className="num">Cả dòng (VNDirect)</th><th className="num">Bên liên quan chiếm</th></tr></thead>
+            <tbody>{y.lines!.map((l) => (
+              <tr key={`${l.row_kind}-${l.term}`}>
+                <td data-label="Dòng">{lineName(l)}</td>
+                <td className="num" data-label="Bên liên quan">{ty(l.related)}</td>
+                <td className="num" data-label="Cả dòng">{l.line === null ? (l.row_kind === "prepay" && l.term === "long" ? "không có dòng" : "chưa có số") : ty(l.line)}</td>
+                <td className="num" data-label="Chiếm">{l.share ? pct(l.share) : "—"}{l.over && <span className="pill warn"> lớn hơn dòng</span>}</td>
+              </tr>))}
+            </tbody>
+          </table></div>}
+          <p className="caption">{y.related_lending ? `${lendingText(y.related_lending)} ` : ""}
+            {y.unplaced?.length ? `Chưa đặt được vào dòng nào (thiếu loại hoặc kỳ hạn): ${y.unplaced.join(", ")}. ` : ""}
+            Phải thu bên liên quan {ty(y.related_total)}, trong đó nêu tên {ty(y.named_related)}.
             {y.accrued_interest ? ` Lãi cho vay phải thu ${ty(y.accrued_interest)}.` : ""}{" "}{costText(y.year, y.borrowing_cost)}
             {y.unread_rates?.length ? ` Lãi suất không đọc được (chỉ đọc một con số % hoặc khoảng "8%–8,6%"): ${y.unread_rates.join(", ")}.` : ""}{" "}
             <button type="button" className="btn text" disabled={busy} onClick={() => edit(y)}>Sửa năm {y.year}</button>{" "}

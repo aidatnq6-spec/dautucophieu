@@ -48,7 +48,8 @@ def test_each_year_is_set_against_the_company_s_own_cost_of_borrowing_from_the_s
     b = 10**9  # made-up VJC figures in đồng: interest 80 tỷ over borrowing of 1.000 tỷ on average (8%)
     (tmp_path / "statements" / "VJC.json").write_text(json.dumps({"symbol": "VJC", "years": {
         "2020": {"interest": str(70 * b), "st_debt": str(600 * b), "lt_debt": str(300 * b)},
-        "2021": {"interest": str(80 * b), "st_debt": str(700 * b), "lt_debt": str(400 * b)}}}), encoding="utf-8")
+        "2021": {"interest": str(80 * b), "st_debt": str(700 * b), "lt_debt": str(400 * b), "lt_loans_receivable": str(250 * b),
+                 "equity": str(500 * b)}}}), encoding="utf-8")
     c, clock = client(tmp_path)
     lent = {**row("Công ty Alpha", "200"), "interest": True, "kind": "loan", "rate": "4,8%/năm", "term": "long"}
     view = call(c, clock, "PUT", "/internal/related-receivables/VJC/2021", {"source": "BCTC 2021, TM 34", "rows": [lent],
@@ -56,3 +57,6 @@ def test_each_year_is_set_against_the_company_s_own_cost_of_borrowing_from_the_s
     assert view["years"][0]["borrowing_cost"] == {"cost": "0.08", "interest": "80", "avg_debt": "1000", "reason": None}
     assert [f["kind"] for f in view["findings"] if f["kind"] == "cheap_to_related"] == ["cheap_to_related"]
     assert call(c, clock, "GET", "/internal/related-receivables/VJC").json()["years"][0]["borrowing_cost"]["cost"] == "0.08"
+    assert view["years"][0]["lines"][0] == {"row_kind": "loan", "term": "long", "related": "200", "line": "250", "share": "0.8", "with_loans": False, "over": False}
+    assert view["years"][0]["related_lending"] == {"amount": "200", "equity": "500", "share": "0.4"}
+    assert "related_lending_high" in [f["kind"] for f in view["findings"]]

@@ -40,3 +40,19 @@ def test_a_year_is_refused_without_a_source_for_an_unwatched_ticker_or_a_bad_yea
     assert call(c, clock, "PUT", "/internal/related-receivables/VJC/20x0", {"source": "BCTC", "rows": [row("A", "1")], "expected_version": 0,
                                                                            "request_id": "rs2"}).status_code == 422
     assert call(c, clock, "GET", "/internal/related-receivables/FPT").status_code == 404
+
+
+def test_each_year_is_set_against_the_company_s_own_cost_of_borrowing_from_the_stored_statements(tmp_path):
+    import json
+    (tmp_path / "statements").mkdir()
+    b = 10**9  # made-up VJC figures in đồng: interest 80 tỷ over borrowing of 1.000 tỷ on average (8%)
+    (tmp_path / "statements" / "VJC.json").write_text(json.dumps({"symbol": "VJC", "years": {
+        "2020": {"interest": str(70 * b), "st_debt": str(600 * b), "lt_debt": str(300 * b)},
+        "2021": {"interest": str(80 * b), "st_debt": str(700 * b), "lt_debt": str(400 * b)}}}), encoding="utf-8")
+    c, clock = client(tmp_path)
+    lent = {**row("Công ty Alpha", "200"), "interest": True, "kind": "loan", "rate": "4,8%/năm", "term": "long"}
+    view = call(c, clock, "PUT", "/internal/related-receivables/VJC/2021", {"source": "BCTC 2021, TM 34", "rows": [lent],
+                                                                           "expected_version": 0, "request_id": "rc1"}).json()
+    assert view["years"][0]["borrowing_cost"] == {"cost": "0.08", "interest": "80", "avg_debt": "1000", "reason": None}
+    assert [f["kind"] for f in view["findings"] if f["kind"] == "cheap_to_related"] == ["cheap_to_related"]
+    assert call(c, clock, "GET", "/internal/related-receivables/VJC").json()["years"][0]["borrowing_cost"]["cost"] == "0.08"

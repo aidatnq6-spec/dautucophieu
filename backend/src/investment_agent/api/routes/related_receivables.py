@@ -8,7 +8,8 @@ from fastapi import APIRouter, Request
 from pydantic import Field
 
 from investment_agent.domain.models import ContractModel
-from investment_agent.domain.related_receivables import RelatedError, review, validate_year
+from investment_agent.domain.related_receivables import RelatedError, borrowing_costs, review, validate_year
+from investment_agent.market.statements import StatementStore
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.records import read_version
@@ -42,8 +43,15 @@ def _watched(request: Request, symbol: str) -> str | None:
     return symbol if data_dir is not None and symbol in load_watchlist(Path(data_dir)).symbols else None
 
 
-def _view(record, symbol: str) -> dict:
-    return {"symbol": symbol, "version": record.version if record else 0, **review((record.payload if record else {}).get("years", {}))}
+def _costs(request: Request, symbol: str) -> dict:
+    """The company's cost of borrowing by year, from VNDirect's yearly statements stored for the ticker (public figures, read only)."""
+    record = StatementStore(Path(request.app.state.data_dir) / "statements").read(symbol) or {}
+    return borrowing_costs(record.get("years") or {})
+
+
+def _view(request: Request, record, symbol: str) -> dict:
+    return {"symbol": symbol, "version": record.version if record else 0,
+            **review((record.payload if record else {}).get("years", {}), costs=_costs(request, symbol))}
 
 
 @router.get("/{symbol}")
@@ -54,7 +62,7 @@ def get_book(symbol: str, request: Request):
     if repo is None:
         return unavailable()
     try:
-        return _view(read_version(repo, owner, "settings", record_id(sym), None), sym)
+        return _view(request, read_version(repo, owner, "settings", record_id(sym), None), sym)
     except RepositoryUnavailable:
         return unavailable()
 
@@ -67,7 +75,7 @@ def _change(request: Request, symbol: str, expected_version: int, request_id: st
         record = read_version(repo, owner, "settings", record_id(symbol), None)
         data = edit(dict(record.payload) if record else {"symbol": symbol, "years": {}})
         repo.write(owner, "settings", record_id(symbol), data, expected_version=expected_version, request_id=request_id)
-        return _view(read_version(repo, owner, "settings", record_id(symbol), None), symbol)
+        return _view(request, read_version(repo, owner, "settings", record_id(symbol), None), symbol)
     except WRITE_ERRORS as exc:
         return write_error(exc)
 

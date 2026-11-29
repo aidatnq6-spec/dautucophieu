@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findingText } from "./related-receivables";
+import { costText, findingText } from "./related-receivables";
 
 describe("findingText", () => {
   it("says a named party is no longer named, and the group that may hold it", () => {
@@ -23,5 +23,33 @@ describe("findingText", () => {
       .toBe("Công ty Gamma: hứa thu trong 12 tháng, nhưng năm 2020 vẫn còn 400 tỷ (năm trước 500 tỷ).");
     expect(findingText({ kind: "unsecured_free", year: "2020", name: "Công ty Gamma", amount: "400,5".replace(",", ".") }))
       .toBe("Công ty Gamma: phải thu bên liên quan 400,5 tỷ năm 2020, không có bảo đảm và không tính lãi.");
+  });
+});
+
+describe("giá giao dịch", () => {
+  it("names a related loan cheaper than what the company pays to borrow", () => {
+    expect(findingText({ kind: "cheap_to_related", year: "2021", name: "Công ty CP Lê Me", amount: "213", rate: "4,8%/năm", cost: "0.0737" }))
+      .toBe("Công ty CP Lê Me: cho vay 213 tỷ ở lãi suất 4,8%/năm năm 2021, thấp hơn chi phí vay của chính công ty (7,4%/năm) từ 1 điểm % trở lên. "
+        + "Công ty đi vay đắt để cho bên liên quan vay rẻ: một ưu đãi chi phí vốn cho bên đó; hỏi vì sao.");
+  });
+  it("names long-term related loans charged less than the short-term ones", () => {
+    expect(findingText({ kind: "long_below_short", year: "2021", long: [{ name: "Công ty CP Lê Me", rate: "4,8%/năm" }],
+      short: [{ name: "Công ty CP Gia súc LP", rate: "8,0% - 8,6%" }, { name: "Công ty B", rate: "8%" }] }))
+      .toBe("Năm 2021, khoản cho bên liên quan vay dài hạn lãi thấp hơn mọi khoản ngắn hạn: dài hạn Công ty CP Lê Me 4,8%/năm; "
+        + "ngắn hạn Công ty CP Gia súc LP 8,0% - 8,6%, Công ty B 8%. Bình thường cho vay dài hạn lãi cao hơn ngắn hạn.");
+  });
+  it("says the company's cost of borrowing and how it is worked out, or why there is none", () => {
+    expect(costText("2021", { cost: "0.0737", interest: "972", avg_debt: "13195", reason: null }))
+      .toBe("Chi phí vay của công ty năm 2021: 7,4%/năm (chi phí lãi vay 972 tỷ / dư nợ vay bình quân đầu và cuối năm 13.195 tỷ; VNDirect).");
+    expect(costText("2021", { cost: "0.0076", interest: "100", avg_debt: "13195", reason: "below_floor" }))
+      .toBe("Chi phí vay của công ty năm 2021: 0,8%/năm (chi phí lãi vay 100 tỷ / dư nợ vay bình quân đầu và cuối năm 13.195 tỷ; VNDirect), "
+        + "dưới 2% nên không so lãi suất: lãi vay có thể đã vốn hóa vào dự án.");
+    expect(costText("2021", { cost: null, interest: null, avg_debt: null, reason: "no_prior_year" }))
+      .toBe("Chưa tính được chi phí vay của công ty năm 2021: thiếu báo cáo năm trước để lấy dư nợ đầu năm.");
+    expect(costText("2021", { cost: null, interest: null, avg_debt: null, reason: "missing" }))
+      .toBe("Chưa tính được chi phí vay của công ty năm 2021: VNDirect thiếu chi phí lãi vay hoặc dư nợ vay.");
+    expect(costText("2021", { cost: null, interest: null, avg_debt: null, reason: "no_debt" }))
+      .toBe("Công ty không có nợ vay năm 2021 nên không so lãi suất.");
+    expect(costText("2021", null)).toBe("Chưa có báo cáo năm 2021 của công ty trong kho để tính chi phí vay.");
   });
 });

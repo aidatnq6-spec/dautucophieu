@@ -11,6 +11,8 @@
 
 Danh sách theo dõi `market-symbols.txt` được sao lưu (từ 09/11/2026) vì sửa tay và không tải lại được.
 
+Từ 29/11/2026, bản sao lưu có cả kho báo cáo tài chính (`data\statements`, `data\statements-financial`) và log điều chỉnh số liệu (`data\statement-revisions`). Lý do: một lần đọc lại (`statements-sync`) có thể thay một kỳ bằng bản VNDirect mới hơn, và số cũ khi đó chỉ còn trong log. Tên các tệp này là các mã đang theo dõi, nên khi có khóa, chúng được gói chung vào một tệp mã hóa `data\statements.bundle.json.enc` không mang tên mã nào. Khôi phục sẽ tách lại từng tệp như cũ.
+
 Không bao giờ chép: `.env*`, log, khóa, tệp ngoài allowlist. Thiếu kết nối Firestore thì lệnh dừng (mã 2): chỉ sao chép cache cục bộ không được coi là sao lưu đầy đủ. Bản sao lưu chứa dữ liệu tài chính cá nhân: giữ trong `backups\` (Git bỏ qua), giới hạn quyền tài khoản Windows; ứng dụng không tự tải lên nơi khác.
 
 ## Mã hóa

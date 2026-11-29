@@ -31,7 +31,13 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ALLOWED = (re.compile(r"^prices/[^/]+/(manifest\.json|[^/]+\.parquet)$"), re.compile(r"^documents/.+\.(pdf|html|json)$"),
            re.compile(r"^macro/[a-z0-9_]+\.json$"),  # macro values, including the owner's manual entries
-           re.compile(r"^market-symbols\.txt$"))  # the owner's watchlist: edited by hand, nothing can fetch it again
+           re.compile(r"^market-symbols\.txt$"),  # the owner's watchlist: edited by hand, nothing can fetch it again
+           re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$"))  # STATEMENTS below
+# The stored statements and their revision log (29/11/2026): a re-read can replace a period with VNDirect's newer copy, and a figure
+# revised since is only in the log, so a backup keeps what was there. Their file names are the watched tickers, so with a key they go
+# into one sealed file that names none of them, unpacked file by file on restore.
+STATEMENTS = re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$")
+BUNDLE = "statements.bundle.json"
 NAME = re.compile(r"^\d{8}T\d{6}Z-(daily|weekly|manual)$")
 KEY_ENV = "BACKUP_ENCRYPTION_KEY"
 SCHEME = "aes-256-gcm-1"
@@ -134,6 +140,7 @@ def create_backup(data_dir: Path, backup_root: Path, *, personal_export: dict | 
         raise BackupError("backup already exists")
     shutil.rmtree(work, ignore_errors=True)
     (work / "data").mkdir(parents=True)
+    bundle: dict[str, str] = {}
     try:
         for source in sorted(data_dir.rglob("*")):
             if not source.is_file() or source.is_symlink():
@@ -149,11 +156,16 @@ def create_backup(data_dir: Path, backup_root: Path, *, personal_export: dict | 
                     with tempfile.TemporaryDirectory(prefix="investment-backup-") as tmp:  # outside the backup folder, which may sync
                         _copy_sqlite(source, Path(tmp) / "copy.sqlite")
                         target.with_name(target.name + SUFFIX).write_bytes(seal((Path(tmp) / "copy.sqlite").read_bytes(), encryption_key, label))
+            elif encryption_key is not None and STATEMENTS.match(rel):
+                bundle[rel] = source.read_text(encoding="utf-8")
             elif rel == "market-symbols.txt" and encryption_key is not None:
                 target.with_name(target.name + SUFFIX).write_bytes(seal(source.read_bytes(), encryption_key, label))
             elif any(p.match(rel) for p in ALLOWED):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
+        if bundle:
+            text = json.dumps({"files": bundle}, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            (work / "data" / f"{BUNDLE}{SUFFIX}").write_bytes(seal(text, encryption_key, f"data/{BUNDLE}"))
         if personal_export is not None:
             text = json.dumps(personal_export, ensure_ascii=False, sort_keys=True).encode("utf-8")
             if encryption_key is None:

@@ -129,3 +129,41 @@ def test_the_scheduled_command_writes_no_backup_without_a_key(tmp_path, monkeypa
     assert cli.main() == 2
     assert json.loads(capsys.readouterr().out)["reason"] == "backup_key_missing"
     assert not (tmp_path / "backups").exists() or not list((tmp_path / "backups").iterdir())
+
+
+def _statements(d):
+    """The stored statements carry the watched tickers in their file names (29/11/2026)."""
+    (d / "statements").mkdir()
+    (d / "statements" / "ZQX.json").write_text(json.dumps({"symbol": "ZQX", "years": {"2025": {"revenue": "1"}}}), encoding="utf-8")
+    (d / "statements-financial").mkdir()
+    (d / "statements-financial" / "QBK.json").write_text(json.dumps({"symbol": "QBK"}), encoding="utf-8")
+    (d / "statement-revisions").mkdir()
+    (d / "statement-revisions" / "ZQX.json").write_text(json.dumps({"symbol": "ZQX", "revisions": []}), encoding="utf-8")
+
+
+def test_the_stored_statements_are_kept_in_one_sealed_file_that_names_no_ticker(data, tmp_path, repo):
+    _statements(data)
+    path = backup(data, tmp_path, repo)
+    names = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
+    assert "data/statements.bundle.json.enc" in names
+    for p in path.rglob("*"):
+        assert "ZQX" not in p.as_posix() and "QBK" not in p.as_posix()
+        if p.is_file():
+            assert b"ZQX" not in p.read_bytes() and b"QBK" not in p.read_bytes(), p.name
+
+
+def test_the_stored_statements_come_back_file_by_file_with_the_key(data, tmp_path, repo):
+    _statements(data)
+    path = backup(data, tmp_path, repo)
+    target = tmp_path / "restored"
+    restored = restore_local(path, target, key=KEY)
+    for rel in ("statements/ZQX.json", "statements-financial/QBK.json", "statement-revisions/ZQX.json"):
+        assert f"data/{rel}" in restored and (target / rel).read_bytes() == (data / rel).read_bytes()
+    assert "data/statements.bundle.json" not in restored and not (target / "statements.bundle.json").exists()
+
+
+def test_without_a_key_the_stored_statements_are_copied_as_they_are(data, tmp_path, repo):
+    _statements(data)
+    path = create_backup(data, tmp_path / "plain", personal_export=None, now=NOW, kind="daily").path
+    assert (path / "data" / "statements" / "ZQX.json").read_bytes() == (data / "statements" / "ZQX.json").read_bytes()
+    assert (path / "data" / "statement-revisions" / "ZQX.json").is_file()

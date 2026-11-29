@@ -371,3 +371,10 @@ def test_a_bank_keeps_its_off_balance_lines_and_their_zeros():
     assert out["periods"] == {"2024": {"offbal_contingent": "58339000000000", "offbal_loan_guarantee": "287000000000",
                                        "offbal_other_guarantee": "58052000000000", "offbal_lc": "49750000000000", "offbal_credit": "430282000000000",
                                        "offbal_fx": "345715000000000", "offbal_other": "0"}}
+
+
+def test_the_lending_cash_flows_are_kept_for_the_related_dealings():
+    """29/11/2026 (Giao dịch với bên liên quan): cash lent to others and collected back (investing cash flow), against what the notes
+    say was lent to related parties; names checked in v4/financial_models (modelType 3) the same day."""
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert (LINES[(3, 32300)], LINES[(3, 32400)]) == ("lend_out", "lend_back") and LINES_VERSION >= 15

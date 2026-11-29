@@ -60,3 +60,25 @@ def test_each_year_is_set_against_the_company_s_own_cost_of_borrowing_from_the_s
     assert view["years"][0]["lines"][0] == {"row_kind": "loan", "term": "long", "related": "200", "line": "250", "share": "0.8", "with_loans": False, "over": False}
     assert view["years"][0]["related_lending"] == {"amount": "200", "equity": "500", "share": "0.4"}
     assert "related_lending_high" in [f["kind"] for f in view["findings"]]
+
+
+def test_the_year_s_dealings_are_kept_and_set_against_the_statements_with_the_interest_from_financial_income_by_kind(tmp_path):
+    import json
+    (tmp_path / "market-symbols.txt").write_text("VJC" + chr(10), encoding="utf-8")
+    (tmp_path / "statements").mkdir()
+    b = 10**9  # made-up VJC figures in đồng
+    (tmp_path / "statements" / "VJC.json").write_text(json.dumps({"symbol": "VJC", "years": {
+        "2021": {"revenue": str(1000 * b), "cogs": str(800 * b), "lend_out": str(-500 * b), "fin_income": str(100 * b)}}}), encoding="utf-8")
+    repo, clock = PersonalRepository("owner-1", MemoryDocumentStore()), Clock()
+    from investment_agent.api.auth import OwnerContext
+    repo.write(OwnerContext("owner-1", "owner", "t"), "settings", "fixed_asset_notes_VJC", {"symbol": "VJC", "projects": [], "ranges": {},
+               "fin_income_notes": {"2021": {"lending": "60", "lending_related": "40"}}}, expected_version=0, request_id="fa1")
+    app = create_app(InternalAuthSettings("owner-1", TOKEN, SECRET), clock=clock, personal_repository=repo, data_dir=tmp_path)
+    c = TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+    view = call(c, clock, "PUT", "/internal/related-receivables/VJC/2021", {"source": "BCTC 2021, TM 34", "rows": [],
+                "dealings": [{"name": "Công ty Alpha", "type": "sale", "amount": "150"}, {"name": "Công ty Alpha", "type": "lend", "amount": "100"}],
+                "expected_version": 0, "request_id": "rd1"}).json()
+    dv = view["years"][0]["dealings_view"]
+    assert (dv["sale"]["share"], dv["lend"]["share"], dv["interest"]) == ("0.15", "0.2", {"amount": "40", "base": "100", "share": "0.4"})
+    assert [f["type"] for f in view["findings"] if f["kind"] == "related_trade_high"] == ["sale"]
+    assert view["years"][0]["dealings"][0] == {"name": "Công ty Alpha", "type": "sale", "amount": "150"}

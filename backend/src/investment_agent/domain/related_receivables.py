@@ -7,7 +7,10 @@ still owed a year on ("not_collected"); and, in the latest year, related balance
 ("unsecured_free"). Giá giao dịch: a related loan whose rate, as read from the text typed, is 1 point or more below what the company itself
 pays to borrow that year ("cheap_to_related"), and long-term related loans charged less than the short-term ones of the same year
 ("long_below_short"). Tỷ trọng: each related part (kind and term) against its line on VNDirect's balance sheet of the year, a part
-larger than its line called a typing or period mismatch ("over_line"), and related loans from 30% of equity ("related_lending_high"). Amounts in tỷ đồng as typed from the notes; nothing is filled in. Public company figures the owner entered."""
+larger than its line called a typing or period mismatch ("over_line"), and related loans from 30% of equity ("related_lending_high"). Giao dịch trong năm: what the notes say was sold to, bought from, lent
+to and collected from related parties, set against net revenue, cost of goods sold and the cash lent and collected, with the interest on
+related loans the owner entered in Doanh thu tài chính theo loại against financial income; selling or buying from 10% is found
+("related_trade_high"). Amounts in tỷ đồng as typed from the notes; nothing is filled in. Public company figures the owner entered."""
 
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -21,6 +24,12 @@ TERMS = ("short", "long")  # ngắn hạn, dài hạn; None when not said, and f
 CHEAP_GAP = Decimal("0.01")  # a related loan 1 point or more below the company's own cost of borrowing (owner, 29/11/2026)
 BILLION = Decimal(10) ** 9
 RELATED_LENDING_HIGH = Decimal("0.30")  # related loans against equity, as Cho vay lớn so với vốn chủ (owner, 29/11/2026)
+RELATED_TRADE_HIGH = Decimal("0.10")  # sold to or bought from related parties against revenue or cost of sales (owner, 29/11/2026)
+# what a dealing with a related party in the year is: sold, bought, lent (cho vay, cho mượn), collected, assets bought or sold, other; and
+# what the company owes them at the year end
+DEAL_TYPES = ("sale", "purchase", "lend", "collect", "buy_asset", "sell_asset", "other", "payable")
+# the VNDirect line each kind is set against (cash flows as a positive amount)
+DEAL_BASES = {"sale": "revenue", "purchase": "cogs", "lend": "lend_out", "collect": "lend_back"}
 ROUNDING_PER_ROW = Decimal("0.5")  # figures typed in whole tỷ from the notes: each row may be off by half a tỷ
 # the balance-sheet line each related part sits in (VNDirect keys of data/statements); a long-term prepayment has none
 LINES = {("loan", "short"): "st_loans_receivable", ("loan", "long"): "lt_loans_receivable", ("other", "short"): "other_receivables",
@@ -95,12 +104,25 @@ def _amount(raw) -> str | None:
     return format(d.normalize(), "f") if d.is_finite() and d >= 0 else None
 
 
-def validate_year(source: str, rows: list[dict]) -> dict:
+def _dealings(raw: list[dict]) -> list[dict]:
+    out = []
+    for i, d in enumerate(raw, start=1):
+        name, amount, kind = " ".join(str(d.get("name") or "").split()), _amount(d.get("amount")), d.get("type")
+        if not name or len(name) > NAME_MAX or amount is None or kind not in DEAL_TYPES:
+            raise RelatedError("invalid_dealing", f"Giao dịch {i}: cần tên bên liên quan, loại giao dịch và số tiền (tỷ đồng, không âm).")
+        out.append({"name": name, "type": kind, "amount": amount})
+    return out
+
+
+def validate_year(source: str, rows: list[dict], dealings: list[dict] | None = None) -> dict:
     source = (source or "").strip()
     if len(source) < 3 or len(source) > SOURCE_MAX:
         raise RelatedError("invalid_source", "Ghi nguồn của năm này (ví dụ: BCTC hợp nhất 2020, thuyết minh 38, kèm link nếu có).")
-    if not rows:
-        raise RelatedError("no_rows", "Nhập ít nhất một khoản phải thu.")
+    if not rows and not dealings:
+        raise RelatedError("no_rows", "Nhập ít nhất một khoản phải thu hoặc một giao dịch.")
+    if len(dealings or []) > MAX_ROWS:
+        raise RelatedError("too_many_rows", f"Tối đa {MAX_ROWS} giao dịch mỗi năm.")
+    kept_dealings = _dealings(dealings or [])
     if len(rows) > MAX_ROWS:
         raise RelatedError("too_many_rows", f"Tối đa {MAX_ROWS} dòng mỗi năm.")
     out, seen = [], set()
@@ -121,7 +143,7 @@ def validate_year(source: str, rows: list[dict]) -> dict:
         seen.add(_key(name))
         out.append({"name": name, "amount": amount, "grouped": r["grouped"], "related": r["related"], "secured": flags[0], "interest": flags[1],
                     "collect_within": term, "kind": kind, "rate": rate, "accrued_interest": accrued, "term": term})
-    return {"source": source, "rows": out}
+    return {"source": source, "rows": out, **({"dealings": kept_dealings} if kept_dealings else {})}
 
 
 def _s(d: Decimal) -> str:
@@ -184,7 +206,32 @@ def _line_shares(y: str, rows: list[dict], sheet: dict | None) -> tuple[list[dic
     return lines, unplaced, lending, found
 
 
-def review(years: dict[str, dict], costs: dict[str, dict] | None = None, annual: dict[str, dict] | None = None) -> dict:
+def _dealings_view(y: str, year: dict, sheet: dict | None, related_interest: str | None) -> tuple[dict | None, list[dict]]:
+    """The year's dealings by kind against their VNDirect lines, the interest on related loans against financial income, and what the
+    company owes related parties set off against what they owe it."""
+    dealings = year.get("dealings") or []
+    if not dealings:
+        return None, []
+    total = {k: sum((Decimal(d["amount"]) for d in dealings if d["type"] == k), Decimal(0)) for k in DEAL_TYPES}
+    present = {d["type"] for d in dealings}
+
+    def against(amount: Decimal, key: str) -> dict:
+        base = _ty(_line(sheet or {}, key))
+        base = abs(base) if base is not None else None
+        return {"amount": _s(amount), "base": _s(base.quantize(Decimal(1), ROUND_HALF_UP)) if base is not None else None, "share": _share(amount, base)}
+
+    view = {k: against(total[k], key) if k in present else None for k, key in DEAL_BASES.items()}
+    view["interest"] = against(Decimal(related_interest), "fin_income") if related_interest else None
+    view.update({k: _s(total[k]) if k in present else None for k in ("buy_asset", "sell_asset", "other", "payable")})
+    receivable = sum((Decimal(r["amount"]) for r in year["rows"] if r["related"]), Decimal(0))
+    view["net_receivable"] = _s(receivable - total["payable"]) if "payable" in present else None
+    found = [{"kind": "related_trade_high", "year": y, "type": k, **view[k]} for k in ("sale", "purchase")
+             if view[k] and view[k]["share"] is not None and Decimal(view[k]["share"]) >= RELATED_TRADE_HIGH]
+    return view, found
+
+
+def review(years: dict[str, dict], costs: dict[str, dict] | None = None, annual: dict[str, dict] | None = None,
+           related_interest: dict[str, str] | None = None) -> dict:
     order = sorted(years)
     findings = []
     for before_y, y in zip(order, order[1:]):
@@ -216,6 +263,9 @@ def review(years: dict[str, dict], costs: dict[str, dict] | None = None, annual:
         findings += _rate_findings(y, years[y]["rows"], (costs or {}).get(y))
         shares[y] = _line_shares(y, years[y]["rows"], (annual or {}).get(y))
         findings += shares[y][3]
+        dealt = _dealings_view(y, years[y], (annual or {}).get(y), (related_interest or {}).get(y))
+        shares[y] = (*shares[y], dealt[0])
+        findings += dealt[1]
     view = []
     for y in reversed(order):
         rows = years[y]["rows"]
@@ -226,5 +276,6 @@ def review(years: dict[str, dict], costs: dict[str, dict] | None = None, annual:
                      "named_related": _s(sum(named, Decimal(0))), "accrued_interest": _s(sum(accrued, Decimal(0))) if accrued else None,
                      "borrowing_cost": (costs or {}).get(y),
                      "unread_rates": [r["name"].strip() for r in rows if r.get("rate") and parse_rate(r["rate"]) is None],
-                     "lines": shares[y][0], "unplaced": shares[y][1], "related_lending": shares[y][2]})
+                     "lines": shares[y][0], "unplaced": shares[y][1], "related_lending": shares[y][2],
+                     "dealings": years[y].get("dealings") or [], "dealings_view": shares[y][4]})
     return {"years": view, "findings": findings}

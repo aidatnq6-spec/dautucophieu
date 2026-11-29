@@ -9,10 +9,18 @@ export const TERM: Record<RrTerm, string> = { short: "Ngắn hạn", long: "Dài
 export type BorrowingCost = { cost: string | null; interest: string | null; avg_debt: string | null; reason: "no_prior_year" | "missing" | "no_debt" | "below_floor" | null };
 export type RrLine = { row_kind: RrKind; term: RrTerm; related: string; line: string | null; share: string | null; with_loans: boolean; over: boolean };
 export type RrLending = { amount: string; equity: string | null; share: string | null };
+export type DealType = "sale" | "purchase" | "lend" | "collect" | "buy_asset" | "sell_asset" | "other" | "payable";
+export const DEAL: Record<DealType, string> = { sale: "Bán hàng, dịch vụ", purchase: "Mua hàng, dịch vụ", lend: "Cho vay, cho mượn", collect: "Thu hồi cho vay",
+  buy_asset: "Mua tài sản", sell_asset: "Bán tài sản", other: "Giao dịch khác", payable: "Phải trả cuối năm" };
+export type Dealing = { name: string; type: DealType; amount: string };
+export type Against = { amount: string; base: string | null; share: string | null };
+type DealingsView = { sale: Against | null; purchase: Against | null; lend: Against | null; collect: Against | null; interest: Against | null;
+  buy_asset: string | null; sell_asset: string | null; other: string | null; payable: string | null; net_receivable: string | null };
 export type RrKind = "customer" | "prepay" | "other" | "loan";
 export const KIND: Record<RrKind, string> = { customer: "Phải thu khách hàng", prepay: "Trả trước người bán", other: "Phải thu khác", loan: "Cho vay" };
 type Year = { year: string; source: string; rows: RrRow[]; related_total: string; named_related: string; accrued_interest?: string | null;
-  borrowing_cost?: BorrowingCost | null; unread_rates?: string[]; lines?: RrLine[]; unplaced?: string[]; related_lending?: RrLending | null };
+  borrowing_cost?: BorrowingCost | null; unread_rates?: string[]; lines?: RrLine[]; unplaced?: string[]; related_lending?: RrLending | null;
+  dealings?: Dealing[]; dealings_view?: DealingsView | null };
 export type Finding =
   | { kind: "vanished"; year: string; from_year: string; name: string; amount: string; row_kind?: RrKind | null; group: { name: string; amount: string } | null }
   | { kind: "not_collected"; year: string; name: string; before: string; now: string; promised: string }
@@ -21,10 +29,17 @@ export type Finding =
   | { kind: "cheap_to_related"; year: string; name: string; amount: string; rate: string; cost: string }
   | { kind: "long_below_short"; year: string; long: { name: string; rate: string }[]; short: { name: string; rate: string }[] }
   | ({ kind: "related_lending_high"; year: string } & RrLending)
-  | { kind: "over_line"; year: string; row_kind: RrKind; term: RrTerm; related: string; line: string };
+  | { kind: "over_line"; year: string; row_kind: RrKind; term: RrTerm; related: string; line: string }
+  | ({ kind: "related_trade_high"; year: string; type: "sale" | "purchase" } & Against);
 const LABEL: Record<Finding["kind"], string> = { vanished: "Không còn nêu tên", not_collected: "Chưa thu", interest_piling: "Lãi treo tăng",
   unsecured_free: "Không bảo đảm, không lãi", cheap_to_related: "Cho vay rẻ hơn chi phí vay", long_below_short: "Dài hạn lãi thấp hơn ngắn hạn",
-  related_lending_high: "Cho bên liên quan vay lớn so với vốn chủ", over_line: "Lớn hơn dòng trên bảng cân đối" };
+  related_lending_high: "Cho bên liên quan vay lớn so với vốn chủ", over_line: "Lớn hơn dòng trên bảng cân đối",
+  related_trade_high: "Mua bán lớn với bên liên quan" };
+// each dealing in words, and the VNDirect line it is set against
+const AGAINST: Record<"sale" | "purchase" | "lend" | "collect" | "interest", [string, string]> = {
+  sale: ["Bán cho bên liên quan", "doanh thu thuần"], purchase: ["Mua từ bên liên quan", "giá vốn hàng bán"],
+  lend: ["Cho bên liên quan vay, cho mượn", "tiền chi cho vay trong năm"], collect: ["Thu hồi cho vay từ bên liên quan", "tiền thu hồi cho vay trong năm"],
+  interest: ["Lãi cho bên liên quan vay", "doanh thu tài chính"] };
 const LINE_KIND: Record<RrKind, string> = { customer: "Phải thu khách hàng", prepay: "Trả trước người bán", other: "Phải thu khác", loan: "Cho vay" };
 type View = { symbol: string; version: number; years: Year[]; findings: Finding[] };
 type Proposal = { status: "ok" | "unverified" | "no_passages"; reason?: string; rows: (RrRow & { page: number })[];
@@ -60,6 +75,14 @@ export function lendingText(l: RrLending): string {
   if (l.share) return `${base}, bằng ${pct(l.share)} vốn chủ (${ty(l.equity!)}).`;
   if (l.equity !== null) return `${base}; vốn chủ âm (${ty(l.equity)}) nên không tính tỷ lệ.`;
   return `${base}; chưa có vốn chủ của năm này trong kho.`;
+}
+
+/** One kind of the year's dealings against its VNDirect line, or why there is no share. */
+export function dealingLine(kind: keyof typeof AGAINST, a: Against): string {
+  const [what, line] = AGAINST[kind];
+  const head = `${what} ${ty(a.amount)}${kind === "interest" ? " (theo Doanh thu tài chính theo loại)" : ""}`;
+  if (a.share && a.base) return `${head}, bằng ${pct(a.share)} ${line} (${ty(a.base)}).`;
+  return `${head}; chưa có ${line} của năm này trong kho.`;
 }
 
 /** The company's own cost of borrowing for the year, and how it is worked out, or why there is none. */
@@ -100,6 +123,11 @@ export function findingText(f: Finding): string {
     return `Năm ${f.year} cho bên liên quan vay ${ty(f.amount)}, bằng ${pct(f.share!)} vốn chủ (${ty(f.equity!)}), từ 30% trở lên. `
       + "Nếu bên vay mất khả năng trả, phần trích lập dự phòng đi thẳng vào vốn chủ.";
   }
+  if (f.kind === "related_trade_high") {
+    const [what, line] = AGAINST[f.type];
+    return `Năm ${f.year} ${what.charAt(0).toLowerCase()}${what.slice(1)} ${ty(f.amount)}, bằng ${pct(f.share!)} ${line} (${ty(f.base!)}), từ 10% trở lên. `
+      + `Hỏi giá ${f.type === "sale" ? "bán" : "mua"} có theo giá thị trường không: giá nâng lên hay hạ xuống là cách chuyển lợi nhuận giữa các công ty.`;
+  }
   if (f.kind === "over_line") {
     return `Năm ${f.year}, phần bên liên quan của ${lineName({ row_kind: f.row_kind, term: f.term, with_loans: false }).toLowerCase()} (${ty(f.related)}) `
       + `lớn hơn cả dòng đó trên bảng cân đối (${ty(f.line)}): nhập sai số, sai loại, hoặc khác kỳ với báo cáo năm.`;
@@ -121,13 +149,15 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
   const [year, setYear] = useState("");
   const [source, setSource] = useState("");
   const [rows, setRows] = useState<Draft[]>([{ ...EMPTY }]);
+  const [deals, setDeals] = useState<Dealing[]>([]);
   const [busy, setBusy] = useState(false);
   const [aiUrl, setAiUrl] = useState("");
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => { api<View>(`related-receivables/${symbol}`).then(setView, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, [symbol]);
   if (!view) return error ? <section className="surface" aria-label="Phải thu bên liên quan"><h2>Phải thu bên liên quan</h2><p className="muted">{error}</p></section> : null;
 
-  function edit(y: Year) { setYear(y.year); setSource(y.source); setRows(y.rows.map(toDraft)); setError(null); }
+  function edit(y: Year) { setYear(y.year); setSource(y.source); setRows(y.rows.length ? y.rows.map(toDraft) : [{ ...EMPTY }]); setDeals(y.dealings ?? []); setError(null); }
+  function setDeal(i: number, patch: Partial<Dealing>) { setDeals(deals.map((d, k) => (k === i ? { ...d, ...patch } : d))); }
   function setRow(i: number, patch: Partial<Draft>) { setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r))); }
   async function send(path: string, body: object) {
     setBusy(true); setError(null);
@@ -150,8 +180,9 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
   }
   async function save() {
     if (!/^20\d{2}$/.test(year.trim())) { setError("Năm theo dạng 2020."); return; }
-    if (await send(`related-receivables/${symbol}/${year.trim()}`, { source, rows: rows.filter((r) => r.name.trim() || r.amount.trim()).map(fromDraft) })) {
-      setYear(""); setSource(""); setRows([{ ...EMPTY }]);
+    if (await send(`related-receivables/${symbol}/${year.trim()}`, { source, rows: rows.filter((r) => r.name.trim() || r.amount.trim()).map(fromDraft),
+      dealings: deals.filter((d) => d.name.trim() || d.amount.trim()) })) {
+      setYear(""); setSource(""); setRows([{ ...EMPTY }]); setDeals([]);
     }
   }
 
@@ -160,7 +191,7 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
       <h2>Phải thu bên liên quan</h2>
       <p className="caption">Chép từ thuyết minh phải thu, trả trước cho người bán (các nhà cung cấp chiếm từ 10% được nêu tên) và giao dịch với bên liên quan của từng năm (đơn vị tỷ đồng, kèm nguồn). Phần mềm đặt các năm cạnh nhau
         và báo khi một đối tượng có tên năm trước không còn được nêu năm sau, khi khoản hứa thu trong hạn vẫn còn từ một nửa, và khoản bên liên quan không bảo đảm,
-        không lãi; lãi suất cho bên liên quan vay được so với chi phí vay của chính công ty, và từng phần bên liên quan được đặt cạnh dòng của nó trên bảng cân đối (số VNDirect). Số do bạn nhập; lưu trên máy, không gửi đi đâu.</p>
+        không lãi; lãi suất cho bên liên quan vay được so với chi phí vay của chính công ty, từng phần bên liên quan được đặt cạnh dòng của nó trên bảng cân đối, và giao dịch trong năm được so với doanh thu, giá vốn, tiền cho vay (số VNDirect). Số do bạn nhập; lưu trên máy, không gửi đi đâu.</p>
       {view.findings.length > 0 && <ul className="quality-list" data-testid="rr-findings">{view.findings.map((f, i) => (
         <li key={i}><span className="pill warn">{LABEL[f.kind]}</span> {findingText(f)}</li>))}
       </ul>}
@@ -195,6 +226,20 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
               </tr>))}
             </tbody>
           </table></div>}
+          {(y.dealings?.length ?? 0) > 0 && <>
+            <div className="tablewrap"><table className="fv-table" aria-label={`Giao dịch với bên liên quan năm ${y.year}`}>
+              <thead><tr><th>Bên liên quan</th><th>Giao dịch</th><th className="num">Số tiền</th></tr></thead>
+              <tbody>{y.dealings!.map((d, i) => (
+                <tr key={i}><td data-label="Bên liên quan">{d.name}</td><td data-label="Giao dịch">{DEAL[d.type]}</td><td className="num" data-label="Số tiền">{ty(d.amount)}</td></tr>))}
+              </tbody>
+            </table></div>
+            {y.dealings_view && <ul className="caption" data-testid="rr-dealings">
+              {(["sale", "purchase", "lend", "collect", "interest"] as const).map((k) => y.dealings_view![k] && <li key={k}>{dealingLine(k, y.dealings_view![k]!)}</li>)}
+              {y.dealings_view.buy_asset && <li>Mua tài sản từ bên liên quan {ty(y.dealings_view.buy_asset)}.</li>}
+              {y.dealings_view.sell_asset && <li>Bán tài sản cho bên liên quan {ty(y.dealings_view.sell_asset)}.</li>}
+              {y.dealings_view.payable && <li>Phải trả bên liên quan cuối năm {ty(y.dealings_view.payable)}; phải thu bên liên quan trừ phải trả còn {ty(y.dealings_view.net_receivable!)}.</li>}
+            </ul>}
+          </>}
           <p className="caption">{y.related_lending ? `${lendingText(y.related_lending)} ` : ""}
             {y.unplaced?.length ? `Chưa đặt được vào dòng nào (thiếu loại hoặc kỳ hạn): ${y.unplaced.join(", ")}. ` : ""}
             Phải thu bên liên quan {ty(y.related_total)}, trong đó nêu tên {ty(y.named_related)}.
@@ -232,6 +277,18 @@ export function RelatedReceivables({ symbol }: { symbol: string }) {
               onChange={(e) => setRow(i, { collect_within: e.target.value })} /></label>
             {rows.length > 1 && <button type="button" className="btn text" onClick={() => setRows(rows.filter((_, k) => k !== i))}>Bỏ dòng {i + 1}</button>}
           </fieldset>))}
+        <h4>Giao dịch với bên liên quan trong năm và phải trả cuối năm</h4>
+        <p className="caption">Chép từ thuyết minh giao dịch với bên liên quan. Lãi cho bên liên quan vay lấy từ khối Doanh thu tài chính theo loại, không nhập ở đây.</p>
+        {deals.map((d, i) => (
+          <fieldset key={i} className="rr-row">
+            <legend>Giao dịch {i + 1}</legend>
+            <label className="field">Bên liên quan<input aria-label={`Bên liên quan giao dịch ${i + 1}`} maxLength={120} value={d.name} onChange={(e) => setDeal(i, { name: e.target.value })} /></label>
+            <label className="field">Giao dịch<select aria-label={`Loại giao dịch ${i + 1}`} value={d.type} onChange={(e) => setDeal(i, { type: e.target.value as DealType })}>
+              {(Object.keys(DEAL) as DealType[]).map((k) => <option key={k} value={k}>{DEAL[k]}</option>)}</select></label>
+            <label className="field">Số tiền (tỷ)<input aria-label={`Số tiền giao dịch ${i + 1}`} inputMode="decimal" value={d.amount} onChange={(e) => setDeal(i, { amount: e.target.value })} /></label>
+            <button type="button" className="btn text" onClick={() => setDeals(deals.filter((_, k) => k !== i))}>Bỏ giao dịch {i + 1}</button>
+          </fieldset>))}
+        <div className="actions"><button type="button" className="btn" onClick={() => setDeals([...deals, { name: "", type: "sale", amount: "" }])}>Thêm giao dịch</button></div>
         <div className="actions rr-ai">
           <label className="field">Link BCTC để AI đề xuất<input aria-label="Link BCTC cho AI" type="url" maxLength={500} placeholder="https://…/bctc-2020.pdf"
             value={aiUrl} onChange={(e) => setAiUrl(e.target.value)} /></label>

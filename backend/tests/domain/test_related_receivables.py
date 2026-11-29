@@ -241,3 +241,57 @@ def test_without_the_year_s_statement_the_parts_are_shown_with_no_line():
     view = review(hag_2021({**loan("A", "300"), "term": "short"}))["years"][0]
     assert view["lines"] == [{"row_kind": "loan", "term": "short", "related": "300", "line": None, "share": None, "with_loans": False, "over": False}]
     assert view["related_lending"] == {"amount": "300", "equity": None, "share": None}
+
+
+# HAG 2021 on VNDirect (checked 29/11/2026): net revenue 2.097, cost of goods sold 1.590, cash lent 2.911 and collected 1.889,
+# financial income 735 tỷ; the dealings with Gia súc LP from the lesson
+HAG_FLOWS = {"2021": {**HAG_BS["2021"], "revenue": str(2097 * B), "cogs": str(1590 * B), "lend_out": str(-2911 * B), "lend_back": str(1889 * B),
+                      "fin_income": str(735 * B)}}
+
+
+def deal(name, kind, amount):
+    return {"name": name, "type": kind, "amount": amount}
+
+
+LESSON_DEALS = [deal("CP Gia súc LP", "sale", "390"), deal("CP Gia súc LP", "purchase", "220"), deal("CP Gia súc LP", "lend", "1000"),
+                deal("CP Gia súc LP", "lend", "131"), deal("CP Gia súc LP", "buy_asset", "19"), deal("CP Gia súc LP", "sell_asset", "1"),
+                deal("Các bên liên quan", "payable", "138")]
+
+
+def test_a_year_keeps_its_dealings_with_related_parties():
+    year = validate_year("BCTC 2021, TM 34", [loan("CP Lê Me", "4120")], [deal(" CP Gia súc LP ", "sale", "390"), deal("A", "payable", "1.234,5")])
+    assert year["dealings"] == [deal("CP Gia súc LP", "sale", "390"), deal("A", "payable", "1234.5")]
+    assert validate_year("BCTC 2021", [], [deal("A", "sale", "1")])["rows"] == []  # dealings alone make a year
+    for bad in (deal("A", "gift", "1"), deal("", "sale", "1"), deal("A", "sale", "-1")):
+        with pytest.raises(RelatedError) as exc:
+            validate_year("BCTC 2021", [], [bad])
+        assert exc.value.code == "invalid_dealing"
+    with pytest.raises(RelatedError) as exc:
+        validate_year("BCTC 2021", [], [])
+    assert exc.value.code == "no_rows"
+
+
+def test_the_year_s_dealings_are_set_against_revenue_cost_of_sales_cash_lent_and_financial_income():
+    years = {"2021": {**validate_year("BCTC 2021, TM 34", [{**loan("CP Lê Me", "4120"), "term": "short"}], LESSON_DEALS)}}
+    view = review(years, annual=HAG_FLOWS, related_interest={"2021": "378"})["years"][0]["dealings_view"]
+    assert view["sale"] == {"amount": "390", "base": "2097", "share": "0.186"}
+    assert view["purchase"] == {"amount": "220", "base": "1590", "share": "0.1384"}
+    assert view["lend"] == {"amount": "1131", "base": "2911", "share": "0.3885"}
+    assert view["collect"] is None  # nothing entered
+    assert view["interest"] == {"amount": "378", "base": "735", "share": "0.5143"}  # from Doanh thu tài chính theo loại
+    assert (view["buy_asset"], view["sell_asset"], view["payable"]) == ("19", "1", "138")
+    assert view["net_receivable"] == "3982"  # related receivables 4.120 less payables 138
+
+
+def test_selling_to_or_buying_from_related_parties_from_10_percent_is_found():
+    years = {"2021": validate_year("BCTC 2021, TM 34", [], LESSON_DEALS)}
+    found = [f for f in review(years, annual=HAG_FLOWS)["findings"] if f["kind"] == "related_trade_high"]
+    assert found == [{"kind": "related_trade_high", "year": "2021", "type": "sale", "amount": "390", "base": "2097", "share": "0.186"},
+                     {"kind": "related_trade_high", "year": "2021", "type": "purchase", "amount": "220", "base": "1590", "share": "0.1384"}]
+    small = {"2021": validate_year("BCTC 2021", [], [deal("A", "sale", "200")])}  # 9,5%: shown, not found
+    assert not [f for f in review(small, annual=HAG_FLOWS)["findings"] if f["kind"] == "related_trade_high"]
+
+
+def test_without_the_year_s_statement_the_dealings_are_shown_with_no_base():
+    view = review({"2021": validate_year("BCTC 2021", [], [deal("A", "sale", "200")])})["years"][0]["dealings_view"]
+    assert view["sale"] == {"amount": "200", "base": None, "share": None} and view["interest"] is None

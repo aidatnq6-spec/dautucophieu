@@ -22,6 +22,7 @@ import { PeerCompare } from "./peer-compare";
 import { AnnualPlans } from "./annual-plans";
 import { OperatingFigures } from "./operating-figures";
 import { BalanceWatch } from "./balance-watch";
+import { IndirectNotes } from "./indirect-notes";
 import { RelatedReceivables } from "./related-receivables";
 import { DocAsk } from "./doc-ask";
 import { ReportReaction } from "./report-reaction";
@@ -99,6 +100,7 @@ export function StockProfile({ symbol }: { symbol: string }) {
 
       {p.watched && <BalanceWatch symbol={p.symbol} />}
       {p.watched && <RelatedReceivables symbol={p.symbol} />}
+      {p.watched && <IndirectNotes symbol={p.symbol} />}
       {p.watched && <DocAsk symbol={p.symbol} />}
 
       {p.watched && <PropertyProjects symbol={p.symbol} />}

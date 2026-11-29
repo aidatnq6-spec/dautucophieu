@@ -2,12 +2,14 @@
 personal records only after a preview, creating missing documents and refusing
 when any existing document differs (no silent overwrite of newer data)."""
 
+import io
 import json
 import shutil
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from .backup import BUNDLE, STATEMENTS, SUFFIX, BackupError, _sha, backup_key_from_env, unseal
+from .backup import BUNDLES, SUFFIX, BackupError, _sha, backup_key_from_env, unseal
 
 
 class BackupCorrupt(BackupError):
@@ -62,15 +64,16 @@ def restore_local(path: Path, target: Path, *, key: bytes | None = None) -> list
             continue
         sealed = bool(manifest.get("encryption")) and f["path"].endswith(SUFFIX)
         name = f["path"][:-len(SUFFIX)] if sealed else f["path"]
-        if sealed and name == f"data/{BUNDLE}":
-            # the stored statements, sealed together so the backup names no watched ticker: back file by file
-            files = json.loads(unseal((Path(path) / f["path"]).read_bytes(), _key(key), name))["files"]
-            for rel, text in sorted(files.items()):
-                if not STATEMENTS.match(rel):
-                    raise BackupCorrupt(f"unexpected path in {BUNDLE}")
-                (target / rel).parent.mkdir(parents=True, exist_ok=True)
-                (target / rel).write_text(text, encoding="utf-8")
-                restored.append(f"data/{rel}")
+        if sealed and (bundle := name[len("data/"):]) in BUNDLES:
+            # files sealed together so the backup names no watched ticker: back file by file, each path checked against its group
+            with zipfile.ZipFile(io.BytesIO(unseal((Path(path) / f["path"]).read_bytes(), _key(key), name))) as z:
+                members = z.namelist()
+                if any(not BUNDLES[bundle].match(rel) for rel in members):
+                    raise BackupCorrupt(f"unexpected path in {bundle}")
+                for rel in sorted(members):
+                    (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (target / rel).write_bytes(z.read(rel))
+                    restored.append(f"data/{rel}")
             continue
         dest = target / name[len("data/"):]
         dest.parent.mkdir(parents=True, exist_ok=True)

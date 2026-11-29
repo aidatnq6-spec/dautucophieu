@@ -11,13 +11,15 @@
 
 Danh sách theo dõi `market-symbols.txt` được sao lưu (từ 09/11/2026) vì sửa tay và không tải lại được.
 
-Từ 29/11/2026, bản sao lưu có cả kho báo cáo tài chính (`data\statements`, `data\statements-financial`) và log điều chỉnh số liệu (`data\statement-revisions`). Lý do: một lần đọc lại (`statements-sync`) có thể thay một kỳ bằng bản VNDirect mới hơn, và số cũ khi đó chỉ còn trong log. Tên các tệp này là các mã đang theo dõi, nên khi có khóa, chúng được gói chung vào một tệp mã hóa `data\statements.bundle.json.enc` không mang tên mã nào. Khôi phục sẽ tách lại từng tệp như cũ.
+Từ 29/11/2026, bản sao lưu có cả kho báo cáo tài chính (`data\statements`, `data\statements-financial`) và log điều chỉnh số liệu (`data\statement-revisions`). Lý do: một lần đọc lại (`statements-sync`) có thể thay một kỳ bằng bản VNDirect mới hơn, và số cũ khi đó chỉ còn trong log. Tên các tệp này là các mã đang theo dõi, nên khi có khóa, chúng được gói chung vào một tệp mã hóa `data\statements.bundle.zip.enc` không mang tên mã nào. Khôi phục sẽ tách lại từng tệp như cũ.
+
+Cũng từ 29/11/2026, thư mục giá `data\prices\<mã>\` (tên thư mục là các mã theo dõi và mã của các rổ chỉ số) được gói theo cùng cách vào `data\prices.bundle.zip.enc`. Khi khôi phục, mọi đường dẫn trong gói được kiểm theo mẫu của nhóm đó: chỉ tên mã in hoa, không có `..` hay `\`. Gói sai mẫu thì không khôi phục gì từ gói đó.
 
 Không bao giờ chép: `.env*`, log, khóa, tệp ngoài allowlist. Thiếu kết nối Firestore thì lệnh dừng (mã 2): chỉ sao chép cache cục bộ không được coi là sao lưu đầy đủ. Bản sao lưu chứa dữ liệu tài chính cá nhân: giữ trong `backups\` (Git bỏ qua), giới hạn quyền tài khoản Windows; ứng dụng không tự tải lên nơi khác.
 
 ## Mã hóa
 
-Từ 09/11/2026, vì bản sao lưu được chép lên đám mây hoặc ổ ngoài, `personal-export.json`, các tệp SQLite và `market-symbols.txt` chỉ được ghi dưới dạng `.enc` (AES-256-GCM, mỗi tệp gắn với vị trí của nó). Giá thị trường, tài liệu công khai và `manifest.json` không mã hóa. Kiểm tra checksum không cần khóa.
+Từ 09/11/2026, vì bản sao lưu được chép lên đám mây hoặc ổ ngoài, `personal-export.json`, các tệp SQLite và `market-symbols.txt` chỉ được ghi dưới dạng `.enc` (AES-256-GCM, mỗi tệp gắn với vị trí của nó). Tài liệu công khai, số vĩ mô và `manifest.json` không mã hóa; giá và kho báo cáo được mã hóa trong hai gói nói trên (từ 29/11/2026). Kiểm tra checksum không cần khóa.
 
 - Khóa là `BACKUP_ENCRYPTION_KEY` trong `.env.local`, không bao giờ nằm trong bản sao lưu. **Mất khóa thì không mở được các bản đã mã hóa**: giữ một bản ở trình quản lý mật khẩu, tách khỏi nơi chứa bản sao lưu.
 - Thiếu khóa hoặc khóa sai định dạng: lệnh `backup` dừng (mã 2, `backup_key_missing`), không ghi bản rõ.

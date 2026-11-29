@@ -10,6 +10,7 @@ from investment_agent.domain.ledger import replay
 from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.index_valuation import INDICES, series_key
 from investment_agent.market.sectors import load_sectors
+from investment_agent.market.statements import StatementStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import prefetch
@@ -52,10 +53,12 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
     prices = {s: p.price for s in symbols if (p := market.price(s)) is not None}
     s = Settings(settings.required_return, settings.long_term_growth, settings.threshold)
     ratio_store = FinancialRatioStore(data_dir / "financial-ratios")
+    fin = StatementStore(data_dir / "statements-financial")  # banks' VNDirect statements: the off-balance sign (29/11/2026)
     sectors = load_sectors(data_dir)[0]
     board = reference_board(symbols, sectors=sectors, records=records, prices=prices,
                             year_end={t: year_end_prices(series.read(f"{t}-1d"), today=today) for t in symbols}, settings=s, today=today, held=held,
-                            ratios={t: ratio_store.read(t) for t in symbols}, bank=_bank_figures(repo, owner, data_dir, symbols, sectors))
+                            ratios={t: ratio_store.read(t) for t in symbols}, bank=_bank_figures(repo, owner, data_dir, symbols, sectors),
+                            statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"})
     multiples = SeriesStore(data_dir / "index-valuation")
     board["indices"] = [value_index(i, pe=multiples.read(series_key(i, "pe")), pb=multiples.read(series_key(i, "pb")),
                                     closes=series.read(f"{i}-1d"), settings=s, today=today) for i in INDICES]

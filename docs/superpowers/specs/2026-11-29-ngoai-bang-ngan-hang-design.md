@@ -54,3 +54,16 @@ Ví dụ VCB năm 2024, tỷ đồng: nghĩa vụ nợ tiềm ẩn 58.339 (bảo
 - **Thêm vào khối ngân hàng của Bảng số tài chính.** Chọn cách này, vì nó cùng nguồn và cùng kỳ với các dòng ngân hàng khác.
 - **Đặt trong trang Số liệu ngân hàng nhập tay (`bank_figures`).** Bỏ, vì đây là số của nguồn, không phải số chủ sở hữu nhập.
 - **Chỉ hiện một tổng ngoại bảng.** Bỏ, vì chưa kiểm được các dòng có chồng lên nhau không.
+
+## Phụ lục 29/11/2026: dấu hiệu "Bảo lãnh ngoại bảng tăng nhanh hơn dư nợ" (bước 2)
+
+Chủ sở hữu chọn ngưỡng ngày 29/11/2026.
+
+- **Nơi hiện:** phần Chất lượng báo cáo của ngân hàng, mục "Dấu hiệu cần xem kỹ", nằm dưới Điểm sức khỏe ngân hàng. Dấu hiệu không tính vào điểm.
+- **Quý dùng để so:** quý mới nhất có đủ nghĩa vụ nợ tiềm ẩn (`offbal_contingent`) và dư nợ (`loans_gross`), so với cùng quý năm trước. Số đọc từ báo cáo VNDirect đã lưu (`data/statements-financial`).
+- **Khi nào đánh dấu:** cả hai điều kiện cùng đúng:
+  - tốc độ tăng của nghĩa vụ nợ tiềm ẩn trừ tốc độ tăng của dư nợ từ **30 điểm %** trở lên;
+  - nghĩa vụ nợ tiềm ẩn đã bằng từ **5% dư nợ cho vay** trở lên.
+- **Số đếm lúc chọn ngưỡng:** 3 trên 9 ngân hàng trong kho bị đánh dấu. Ngưỡng 50 điểm % và 3% thì đánh dấu 1 ngân hàng. Ngưỡng 20 điểm % và 8% thì 4 ngân hàng. Chỉ xét quy mô từ 10% dư nợ thì 4 ngân hàng.
+- **Thiếu số:** thiếu cặp quý, hoặc số năm trước không dương, thì không đánh giá (`flag: null`) và ghi lý do.
+- **Không dùng cam kết tín dụng:** 7 trên 9 ngân hàng có cam kết tín dụng tăng nhanh hơn dư nợ từ 30 điểm % trở lên, nên dấu hiệu sẽ đánh dấu gần như mọi ngân hàng.

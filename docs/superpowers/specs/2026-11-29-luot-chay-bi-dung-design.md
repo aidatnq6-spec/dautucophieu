@@ -59,3 +59,14 @@ Một tiến trình nhỏ chạy kèm mỗi lượt sau phiên, gọi là `shutd
   - dòng Alerts chen vào giữa (bước cuối đúng);
   - lượt không có dòng bước nào.
 - **Phần 2:** test phần thuần Python, tách khỏi Windows API: ghép dòng chữ từ đuôi nhật ký, điều kiện thoát (pid hết, quá 100 phút). Test nội dung `run-after-close.ps1`: guard được khởi động ngay sau `start` và không chờ. Thử tay một lần trên máy: chạy guard, bấm Restart, thấy màn hình chặn, bấm Cancel.
+
+## Phụ lục 29/11/2026: báo từng lượt bị dừng
+
+Chủ sở hữu duyệt ngày 29/11/2026.
+
+- **Mỗi lượt bị dừng là một vấn đề riêng.** Mã vấn đề gắn giờ bắt đầu của lượt theo giờ Việt Nam: `after-close-stopped:YYYY-MM-DDTHH:MM`.
+- **Báo mọi lượt bị dừng tính từ lượt xong gần nhất**, không chỉ lượt mới nhất. Lượt thứ hai bị dừng được nhắn riêng, trong khi lượt thứ nhất vẫn ở trạng thái đang báo, không bị coi là đã hồi phục.
+- **Có một lượt chạy xong thì tất cả cùng hết.** Tin "Đã hồi phục" ghi rõ từng lượt, ví dụ `Lịch sau phiên (lượt 20:00 28/11)`, thay vì in mã thô.
+- **Các cách đã bỏ:**
+  - So cả nội dung tin thay vì chỉ so mã: các vấn đề khác có số ngày trong nội dung nên sẽ bị nhắn lại mỗi ngày.
+  - Chỉ đổi mã theo lượt mới nhất: lượt cũ sẽ bị báo nhầm là "đã hồi phục".

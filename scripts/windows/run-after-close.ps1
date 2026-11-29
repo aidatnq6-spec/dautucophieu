@@ -7,6 +7,10 @@ New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
 "$(Get-Date -Format o) start pid=$PID" | Add-Content -LiteralPath $log -Encoding UTF8
 Import-LocalEnv
 $python = Get-RepoPython
+# Luot chay bi dung (owner, 29/11/2026): while this run lives, Windows asks before shutting down (Shut down anyway / Cancel) and does
+# not sleep when idle. Started in the background and never waited on; it leaves by itself when this run ends.
+try { Start-Process -FilePath $python -ArgumentList @('-W','ignore','-m','investment_agent.jobs.shutdown_guard','--pid',$PID,'--log',"`"$log`"") -WindowStyle Hidden -ErrorAction Stop | Out-Null }
+catch { "$(Get-Date -Format o) shutdown-guard exit=1 {""status"": ""not_started""}" | Add-Content -LiteralPath $log -Encoding UTF8 }
 # Each step runs through investment_agent.jobs.step: at most 10 minutes (market-sync 15), and its last stderr line is logged.
 # The setup above stops on error; the steps below must not. Under 'Stop', Windows PowerShell 5.1 turns any stderr line of a step
 # into a terminating error even with 2>$null, so one warning stopped every later step unlogged (06:08 logon run, 2026-11-21).

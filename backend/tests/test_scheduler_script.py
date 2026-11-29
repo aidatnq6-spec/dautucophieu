@@ -289,3 +289,11 @@ def test_the_task_time_limit_leaves_room_for_filings_sync_after_the_rest_of_the_
     step = next(l for l in lines() if "jobs.step --timeout" in l and " filings-sync " in l)
     filings_minutes = int(re.search(r"--timeout (\d+)", step).group(1)) / 60
     assert limit_minutes >= filings_minutes + 45
+
+
+def test_the_shutdown_guard_starts_in_the_background_right_after_start():
+    # Lượt chạy bị dừng (owner, 29/11/2026): Windows asks before shutting down while the run lives; it never holds the run up.
+    ls = lines()
+    guard = next(i for i, l in enumerate(ls) if "investment_agent.jobs.shutdown_guard" in l)
+    assert next(i for i, l in enumerate(ls) if "start pid=" in l) < guard < next(i for i, l in enumerate(ls) if "log-rotate" in l)
+    assert "Start-Process" in ls[guard] and "-WindowStyle Hidden" in ls[guard] and "-Wait" not in ls[guard] and "'--pid',$PID" in ls[guard]

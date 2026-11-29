@@ -10,6 +10,7 @@ from pydantic import Field
 from investment_agent.domain.models import ContractModel
 from investment_agent.domain.related_receivables import RelatedError, borrowing_costs, review, validate_year
 from investment_agent.market.statements import StatementStore
+from investment_agent.services.fixed_asset_notes import record_id as fixed_asset_notes_id
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.records import read_version
@@ -24,6 +25,7 @@ YEAR = re.compile(r"^20\d{2}$")
 class SaveRequest(ContractModel):
     source: str = Field(max_length=400)
     rows: list[dict] = Field(max_length=60)
+    dealings: list[dict] = Field(default_factory=list, max_length=60)  # Giao dịch trong năm; left out by older pages: none
     expected_version: int = Field(ge=0)
     request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
 
@@ -48,10 +50,19 @@ def _annual(request: Request, symbol: str) -> dict:
     return (StatementStore(Path(request.app.state.data_dir) / "statements").read(symbol) or {}).get("years") or {}
 
 
+def _related_interest(request: Request, symbol: str) -> dict[str, str]:
+    """Interest on loans to related parties by year, as the owner entered it in Doanh thu tài chính theo loại (Thuyết minh TSCĐ nhập tay)."""
+    repo, owner = request.app.state.personal_repository, require_owner(request)
+    record = read_version(repo, owner, "settings", fixed_asset_notes_id(symbol), None)
+    notes = (record.payload if record else {}).get("fin_income_notes") or {}
+    return {y: kinds["lending_related"] for y, kinds in notes.items() if kinds.get("lending_related")}
+
+
 def _view(request: Request, record, symbol: str) -> dict:
     annual = _annual(request, symbol)
     return {"symbol": symbol, "version": record.version if record else 0,
-            **review((record.payload if record else {}).get("years", {}), costs=borrowing_costs(annual), annual=annual)}
+            **review((record.payload if record else {}).get("years", {}), costs=borrowing_costs(annual), annual=annual,
+                     related_interest=_related_interest(request, symbol))}
 
 
 @router.get("/{symbol}")
@@ -87,7 +98,7 @@ def save_year(symbol: str, year: str, request: Request, body: SaveRequest):
     if not YEAR.fullmatch(year):
         return error(422, "invalid_year", "Năm theo dạng 2020.")
     try:
-        entry = validate_year(body.source, body.rows)
+        entry = validate_year(body.source, body.rows, body.dealings)
     except RelatedError as exc:
         return error(422, exc.code, exc.message)
     return _change(request, sym, body.expected_version, body.request_id, lambda data: {**data, "years": {**data["years"], year: entry}})

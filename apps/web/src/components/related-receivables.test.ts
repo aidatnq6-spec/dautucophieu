@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costText, findingText, lendingText, lineName } from "./related-receivables";
+import { costText, dealingLine, findingText, lendingText, lineName } from "./related-receivables";
 
 describe("findingText", () => {
   it("says a named party is no longer named, and the group that may hold it", () => {
@@ -73,5 +73,24 @@ describe("tỷ trọng bên liên quan", () => {
     expect(lendingText({ amount: "8760", equity: "4673", share: "1.8746" })).toBe("Cho bên liên quan vay 8.760 tỷ, bằng 187,5% vốn chủ (4.673 tỷ).");
     expect(lendingText({ amount: "1000", equity: "-5", share: null })).toBe("Cho bên liên quan vay 1.000 tỷ; vốn chủ âm (-5 tỷ) nên không tính tỷ lệ.");
     expect(lendingText({ amount: "300", equity: null, share: null })).toBe("Cho bên liên quan vay 300 tỷ; chưa có vốn chủ của năm này trong kho.");
+  });
+});
+
+describe("giao dịch trong năm", () => {
+  it("names selling to or buying from related parties from 10%", () => {
+    expect(findingText({ kind: "related_trade_high", year: "2021", type: "sale", amount: "390", base: "2097", share: "0.186" }))
+      .toBe("Năm 2021 bán cho bên liên quan 390 tỷ, bằng 18,6% doanh thu thuần (2.097 tỷ), từ 10% trở lên. Hỏi giá bán có theo giá thị trường không: "
+        + "giá nâng lên hay hạ xuống là cách chuyển lợi nhuận giữa các công ty.");
+    expect(findingText({ kind: "related_trade_high", year: "2021", type: "purchase", amount: "220", base: "1590", share: "0.1384" }))
+      .toBe("Năm 2021 mua từ bên liên quan 220 tỷ, bằng 13,8% giá vốn hàng bán (1.590 tỷ), từ 10% trở lên. Hỏi giá mua có theo giá thị trường không: "
+        + "giá nâng lên hay hạ xuống là cách chuyển lợi nhuận giữa các công ty.");
+  });
+  it("sets a dealing against its line, or says the line is missing", () => {
+    expect(dealingLine("lend", { amount: "1131", base: "2911", share: "0.3885" }))
+      .toBe("Cho bên liên quan vay, cho mượn 1.131 tỷ, bằng 38,9% tiền chi cho vay trong năm (2.911 tỷ).");
+    expect(dealingLine("interest", { amount: "378", base: "735", share: "0.5143" }))
+      .toBe("Lãi cho bên liên quan vay 378 tỷ (theo Doanh thu tài chính theo loại), bằng 51,4% doanh thu tài chính (735 tỷ).");
+    expect(dealingLine("sale", { amount: "200", base: null, share: null }))
+      .toBe("Bán cho bên liên quan 200 tỷ; chưa có doanh thu thuần của năm này trong kho.");
   });
 });

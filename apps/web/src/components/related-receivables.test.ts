@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costText, findingText } from "./related-receivables";
+import { costText, findingText, lendingText, lineName } from "./related-receivables";
 
 describe("findingText", () => {
   it("says a named party is no longer named, and the group that may hold it", () => {
@@ -51,5 +51,27 @@ describe("giá giao dịch", () => {
     expect(costText("2021", { cost: null, interest: null, avg_debt: null, reason: "no_debt" }))
       .toBe("Công ty không có nợ vay năm 2021 nên không so lãi suất.");
     expect(costText("2021", null)).toBe("Chưa có báo cáo năm 2021 của công ty trong kho để tính chi phí vay.");
+  });
+});
+
+describe("tỷ trọng bên liên quan", () => {
+  it("names related lending large against equity, and a part larger than its line", () => {
+    expect(findingText({ kind: "related_lending_high", year: "2021", amount: "8760", equity: "4673", share: "1.8746" }))
+      .toBe("Năm 2021 cho bên liên quan vay 8.760 tỷ, bằng 187,5% vốn chủ (4.673 tỷ), từ 30% trở lên. Nếu bên vay mất khả năng trả, "
+        + "phần trích lập dự phòng đi thẳng vào vốn chủ.");
+    expect(findingText({ kind: "over_line", year: "2021", row_kind: "loan", term: "short", related: "6600", line: "6516" }))
+      .toBe("Năm 2021, phần bên liên quan của cho vay ngắn hạn (6.600 tỷ) lớn hơn cả dòng đó trên bảng cân đối (6.516 tỷ): nhập sai số, sai loại, "
+        + "hoặc khác kỳ với báo cáo năm.");
+  });
+  it("names the line a part sits in, with loans folded into other receivables from 2026", () => {
+    expect(lineName({ row_kind: "loan", term: "long", with_loans: false }))
+      .toBe("Cho vay dài hạn");
+    expect(lineName({ row_kind: "other", term: "short", with_loans: true }))
+      .toBe("Phải thu khác ngắn hạn (gồm cả cho vay, Thông tư 99)");
+  });
+  it("says related lending against equity, or why there is no share", () => {
+    expect(lendingText({ amount: "8760", equity: "4673", share: "1.8746" })).toBe("Cho bên liên quan vay 8.760 tỷ, bằng 187,5% vốn chủ (4.673 tỷ).");
+    expect(lendingText({ amount: "1000", equity: "-5", share: null })).toBe("Cho bên liên quan vay 1.000 tỷ; vốn chủ âm (-5 tỷ) nên không tính tỷ lệ.");
+    expect(lendingText({ amount: "300", equity: null, share: null })).toBe("Cho bên liên quan vay 300 tỷ; chưa có vốn chủ của năm này trong kho.");
   });
 });

@@ -6,7 +6,8 @@ largest related group line at least half its size, where it may now sit); a bala
 still owed a year on ("not_collected"); and, in the latest year, related balances neither secured nor bearing interest
 ("unsecured_free"). Giá giao dịch: a related loan whose rate, as read from the text typed, is 1 point or more below what the company itself
 pays to borrow that year ("cheap_to_related"), and long-term related loans charged less than the short-term ones of the same year
-("long_below_short"). Amounts in tỷ đồng as typed from the notes; nothing is filled in. Public company figures the owner entered."""
+("long_below_short"). Tỷ trọng: each related part (kind and term) against its line on VNDirect's balance sheet of the year, a part
+larger than its line called a typing or period mismatch ("over_line"), and related loans from 30% of equity ("related_lending_high"). Amounts in tỷ đồng as typed from the notes; nothing is filled in. Public company figures the owner entered."""
 
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -19,6 +20,12 @@ KINDS = ("customer", "prepay", "other", "loan")
 TERMS = ("short", "long")  # ngắn hạn, dài hạn; None when not said, and for rows saved before terms (29/11/2026)
 CHEAP_GAP = Decimal("0.01")  # a related loan 1 point or more below the company's own cost of borrowing (owner, 29/11/2026)
 BILLION = Decimal(10) ** 9
+RELATED_LENDING_HIGH = Decimal("0.30")  # related loans against equity, as Cho vay lớn so với vốn chủ (owner, 29/11/2026)
+ROUNDING_PER_ROW = Decimal("0.5")  # figures typed in whole tỷ from the notes: each row may be off by half a tỷ
+# the balance-sheet line each related part sits in (VNDirect keys of data/statements); a long-term prepayment has none
+LINES = {("loan", "short"): "st_loans_receivable", ("loan", "long"): "lt_loans_receivable", ("other", "short"): "other_receivables",
+         ("other", "long"): "other_receivables_lt", ("customer", "short"): "ar_customers", ("customer", "long"): "ar_customers_lt",
+         ("prepay", "short"): "prepay_suppliers", ("prepay", "long"): None}
 _NUM = r"(\d{1,2}(?:[.,]\d{1,3})?)\s*%?"
 _RATE = re.compile(rf"{_NUM}\s*(?:[-–—]\s*{_NUM})?")
 _PER_YEAR = re.compile(r"\s*(?:/\s*|một\s+|mỗi\s+)?năm\s*$", re.IGNORECASE)
@@ -137,7 +144,47 @@ def _rate_findings(y: str, rows: list[dict], cost: dict | None) -> list[dict]:
     return found
 
 
-def review(years: dict[str, dict], costs: dict[str, dict] | None = None) -> dict:
+def _ty(v: Decimal | None) -> Decimal | None:
+    return None if v is None else v / BILLION
+
+
+def _share(part: Decimal, whole: Decimal | None) -> str | None:
+    return _s((part / whole).quantize(Decimal("0.0001"), ROUND_HALF_UP)) if whole is not None and whole > 0 else None
+
+
+def _line_shares(y: str, rows: list[dict], sheet: dict | None) -> tuple[list[dict], list[str], dict | None, list[dict]]:
+    """The related parts of one year by kind and term against their balance-sheet lines, the related rows that cannot be placed,
+    related loans against equity, and what is found. From 2026 (Thông tư 99) a missing loans line means loans sit in other receivables."""
+    related = [r for r in rows if r["related"]]
+    folded = {t for t in ("short", "long") if sheet is not None and int(y) >= 2026 and _line(sheet, LINES[("loan", t)]) is None}
+    groups: dict[tuple[str, str], list[dict]] = {}
+    unplaced = []
+    for r in related:
+        kind, term = r.get("kind"), r.get("term")
+        if not kind or not term:
+            unplaced.append(r["name"].strip())
+            continue
+        groups.setdefault(("other", term) if kind == "loan" and term in folded else (kind, term), []).append(r)
+    lines, found = [], []
+    for key in (k for k in LINES if k in groups):
+        part = sum((Decimal(r["amount"]) for r in groups[key]), Decimal(0))
+        line = _ty(_line(sheet, LINES[key])) if sheet is not None and LINES[key] else None
+        over = line is not None and part - line > ROUNDING_PER_ROW * len(groups[key])
+        lines.append({"row_kind": key[0], "term": key[1], "related": _s(part), "line": _s(line.quantize(Decimal(1), ROUND_HALF_UP)) if line is not None else None,
+                      "share": _share(part, line), "with_loans": key[0] == "other" and key[1] in folded, "over": over})
+        if over:
+            found.append({"kind": "over_line", "year": y, "row_kind": key[0], "term": key[1], "related": _s(part), "line": lines[-1]["line"]})
+    loans = [Decimal(r["amount"]) for r in related if r.get("kind") == "loan"]
+    lending = None
+    if loans:
+        amount, equity = sum(loans, Decimal(0)), _ty(_line(sheet or {}, "equity"))
+        lending = {"amount": _s(amount), "equity": _s(equity.quantize(Decimal(1), ROUND_HALF_UP)) if equity is not None else None, "share": _share(amount, equity)}
+        if lending["share"] is not None and Decimal(lending["share"]) >= RELATED_LENDING_HIGH:
+            found.append({"kind": "related_lending_high", "year": y, **lending})
+    return lines, unplaced, lending, found
+
+
+def review(years: dict[str, dict], costs: dict[str, dict] | None = None, annual: dict[str, dict] | None = None) -> dict:
     order = sorted(years)
     findings = []
     for before_y, y in zip(order, order[1:]):
@@ -164,8 +211,11 @@ def review(years: dict[str, dict], costs: dict[str, dict] | None = None) -> dict
         latest = order[-1]
         findings += [{"kind": "unsecured_free", "year": latest, "name": r["name"].strip(), "amount": r["amount"]}
                      for r in years[latest]["rows"] if r["related"] and r["secured"] is False and r["interest"] is False]
+    shares = {}
     for y in order:
         findings += _rate_findings(y, years[y]["rows"], (costs or {}).get(y))
+        shares[y] = _line_shares(y, years[y]["rows"], (annual or {}).get(y))
+        findings += shares[y][3]
     view = []
     for y in reversed(order):
         rows = years[y]["rows"]
@@ -175,5 +225,6 @@ def review(years: dict[str, dict], costs: dict[str, dict] | None = None) -> dict
         view.append({"year": y, "source": years[y]["source"], "rows": rows, "related_total": _s(sum(related, Decimal(0))),
                      "named_related": _s(sum(named, Decimal(0))), "accrued_interest": _s(sum(accrued, Decimal(0))) if accrued else None,
                      "borrowing_cost": (costs or {}).get(y),
-                     "unread_rates": [r["name"].strip() for r in rows if r.get("rate") and parse_rate(r["rate"]) is None]})
+                     "unread_rates": [r["name"].strip() for r in rows if r.get("rate") and parse_rate(r["rate"]) is None],
+                     "lines": shares[y][0], "unplaced": shares[y][1], "related_lending": shares[y][2]})
     return {"years": view, "findings": findings}

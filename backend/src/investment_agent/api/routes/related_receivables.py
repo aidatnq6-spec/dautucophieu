@@ -43,15 +43,15 @@ def _watched(request: Request, symbol: str) -> str | None:
     return symbol if data_dir is not None and symbol in load_watchlist(Path(data_dir)).symbols else None
 
 
-def _costs(request: Request, symbol: str) -> dict:
-    """The company's cost of borrowing by year, from VNDirect's yearly statements stored for the ticker (public figures, read only)."""
-    record = StatementStore(Path(request.app.state.data_dir) / "statements").read(symbol) or {}
-    return borrowing_costs(record.get("years") or {})
+def _annual(request: Request, symbol: str) -> dict:
+    """VNDirect's yearly statements stored for the ticker (public figures, read only): the cost of borrowing and the balance-sheet lines."""
+    return (StatementStore(Path(request.app.state.data_dir) / "statements").read(symbol) or {}).get("years") or {}
 
 
 def _view(request: Request, record, symbol: str) -> dict:
+    annual = _annual(request, symbol)
     return {"symbol": symbol, "version": record.version if record else 0,
-            **review((record.payload if record else {}).get("years", {}), costs=_costs(request, symbol))}
+            **review((record.payload if record else {}).get("years", {}), costs=borrowing_costs(annual), annual=annual)}
 
 
 @router.get("/{symbol}")

@@ -179,3 +179,65 @@ def test_each_year_carries_its_cost_of_borrowing_and_the_rates_it_could_not_read
     assert view["borrowing_cost"] == borrowing_costs(HAG)["2021"]
     assert view["unread_rates"] == ["Công ty CP Lê Me"]
     assert review(years)["years"][0]["borrowing_cost"] is None
+
+
+# HAG 2021 balance sheet on VNDirect (checked 29/11/2026), đồng
+HAG_BS = {"2021": {"st_loans_receivable": str(6516 * B), "lt_loans_receivable": str(2453 * B), "other_receivables": str(786 * B),
+                   "other_receivables_lt": str(650 * B), "ar_customers": str(900 * B), "equity": str(4673 * B)}}
+
+
+def other(name, amount, term):
+    return {**row(name, amount), "kind": "other", "term": term}
+
+
+def lesson_2021():
+    return hag_2021({**loan("CP Lê Me", "4120", rate="8,0% - 8,6%"), "term": "short"}, {**loan("HNG", "1351"), "term": "short"},
+                    {**loan("Bên liên quan khác", "926", ), "term": "short", "grouped": True},
+                    {**loan("DVNN Tây Nguyên", "665"), "term": "long"}, {**loan("HNG dài hạn", "636"), "term": "long"},
+                    {**loan("Các bên khác", "1062"), "term": "long", "grouped": True},
+                    other("CP Lê Me (lãi)", "404", "short"), other("Khác", "76", "short"), other("Lãi dài hạn", "639", "long"),
+                    {**row("Công ty Ngoài", "50", related=False), "kind": "loan", "term": "short"}, row("Không rõ loại", "10"))
+
+
+def test_each_related_part_is_set_against_its_line_on_the_balance_sheet():
+    view = review(lesson_2021(), annual=HAG_BS)["years"][0]
+    lines = {(x["row_kind"], x["term"]): x for x in view["lines"]}
+    assert lines[("loan", "short")] == {"row_kind": "loan", "term": "short", "related": "6397", "line": "6516", "share": "0.9817", "with_loans": False, "over": False}
+    assert (lines[("loan", "long")]["related"], lines[("loan", "long")]["share"]) == ("2363", "0.9633")
+    assert (lines[("other", "short")]["related"], lines[("other", "short")]["share"]) == ("480", "0.6107")
+    assert (lines[("other", "long")]["related"], lines[("other", "long")]["share"]) == ("639", "0.9831")
+    assert len(view["lines"]) == 4  # the third party is left out
+    assert view["unplaced"] == ["Không rõ loại"]  # a related row without kind or term is named, not placed
+
+
+def test_related_lending_from_30_percent_of_equity_is_found():
+    out = review(lesson_2021(), annual=HAG_BS)
+    assert out["years"][0]["related_lending"] == {"amount": "8760", "equity": "4673", "share": "1.8746"}
+    assert [f for f in out["findings"] if f["kind"] == "related_lending_high"] == [
+        {"kind": "related_lending_high", "year": "2021", "amount": "8760", "equity": "4673", "share": "1.8746"}]
+    small = hag_2021({**loan("A", "1000"), "term": "short"})  # 21%: shown, not found
+    out = review(small, annual=HAG_BS)
+    assert out["years"][0]["related_lending"]["share"] == "0.214" and not [f for f in out["findings"] if f["kind"] == "related_lending_high"]
+    poor = {"2021": {**HAG_BS["2021"], "equity": str(-5 * B)}}
+    assert review(small, annual=poor)["years"][0]["related_lending"] == {"amount": "1000", "equity": "-5", "share": None}
+
+
+def test_a_related_part_larger_than_its_line_is_called_a_typing_or_period_mismatch():
+    years = hag_2021({**loan("A", "6000"), "term": "short"}, {**loan("B", "517"), "term": "short"})  # 6.517 against 6.516: within rounding
+    assert not [f for f in review(years, annual=HAG_BS)["findings"] if f["kind"] == "over_line"]
+    years = hag_2021({**loan("A", "6000"), "term": "short"}, {**loan("B", "600"), "term": "short"})
+    assert [f for f in review(years, annual=HAG_BS)["findings"] if f["kind"] == "over_line"] == [
+        {"kind": "over_line", "year": "2021", "row_kind": "loan", "term": "short", "related": "6600", "line": "6516"}]
+
+
+def test_from_2026_related_loans_are_set_against_other_receivables_when_the_loans_line_is_gone():
+    years = {"2026": {"source": "BCTC 2026", "rows": [{**loan("A", "300"), "term": "short"}, other("B", "100", "short")]}}
+    bs = {"2026": {"other_receivables": str(800 * B), "equity": str(1000 * B)}}
+    lines = review(years, annual=bs)["years"][0]["lines"]
+    assert lines == [{"row_kind": "other", "term": "short", "related": "400", "line": "800", "share": "0.5", "with_loans": True, "over": False}]
+
+
+def test_without_the_year_s_statement_the_parts_are_shown_with_no_line():
+    view = review(hag_2021({**loan("A", "300"), "term": "short"}))["years"][0]
+    assert view["lines"] == [{"row_kind": "loan", "term": "short", "related": "300", "line": None, "share": None, "with_loans": False, "over": False}]
+    assert view["related_lending"] == {"amount": "300", "equity": None, "share": None}

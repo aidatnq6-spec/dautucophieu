@@ -5,7 +5,7 @@ from pathlib import Path
 
 from investment_agent.market.series import SeriesStore
 from investment_agent.services.system_health import (SOURCES, alert_changes, backup_drill, health_report, parse_log, render_changes,
-                                                    stopped_run_problem)
+                                                    stopped_run_problem, stopped_run_problems)
 
 NOW = datetime(2026, 11, 9, 8, 0, tzinfo=timezone.utc)
 
@@ -458,7 +458,7 @@ STOPPED = ["﻿2026-11-28T20:00:02.0011390+07:00 start pid=7", "2026-11-28T20:16
 
 def test_a_run_stopped_before_a_run_in_progress_is_announced_with_its_last_step():
     assert stopped_run_problem(STOPPED, now=NOW_RUN) == {
-        "id": "after-close-stopped", "label": "Lịch sau phiên",
+        "id": "after-close-stopped:2026-11-28T20:00", "label": "Lịch sau phiên",
         "detail": "lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 90 phút); "
                   "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"}
 
@@ -509,10 +509,43 @@ def test_health_report_lists_a_stopped_run(tmp_path):
         f"{stamp(30)} finish exit=0 pid=5", f"{stamp(20)} start pid=7", f"{stamp(19)} market-sync exit=0 {{}}", f"{stamp(1)} start pid=9"]) + "\n",
         encoding="utf-8")
     ids = [p["id"] for p in report(data)["problems"]]
-    assert "after-close-stopped" in ids and "after-close" not in ids
+    assert [i for i in ids if i.startswith("after-close-stopped:")] == [f"after-close-stopped:{(NOW - timedelta(hours=20)).astimezone(timezone(timedelta(hours=7))):%Y-%m-%dT%H:%M}"]
+    assert "after-close" not in ids
 
 
 def test_a_run_finished_with_a_negative_exit_code_is_not_stopped():
     # a native crash or Ctrl+C reaches Windows PowerShell 5.1 as a negative $LASTEXITCODE (review 29/11/2026)
     assert stopped_run_problem(["2026-11-28T20:00:00.0000000+07:00 start pid=7", "2026-11-28T20:20:00.0000000+07:00 finish exit=-1073741510 pid=7"],
                                now=NOW_RUN) is None
+
+
+# Báo từng lượt bị dừng (owner, 29/11/2026): each stopped run since the last finished one is its own problem, so a second one is announced
+TWO_STOPPED = ["2026-11-28T15:30:00.0000000+07:00 start pid=3", "2026-11-28T15:40:00.0000000+07:00 finish exit=0 pid=3",
+               "2026-11-28T20:00:02.0011390+07:00 start pid=7", "2026-11-28T20:16:55.4285671+07:00 insider-docs-sync exit=0 {}",
+               "2026-11-29T06:52:06.9107985+07:00 start pid=9", "2026-11-29T06:53:08.8109421+07:00 market-sync exit=0 {}"]
+LATER = datetime(2026, 11, 29, 1, 0, tzinfo=timezone.utc)  # 08:00 in Vietnam: the 06:52 run, 68 minutes old, is still going
+
+
+def test_every_run_stopped_since_the_last_finished_one_is_its_own_problem():
+    late = datetime(2026, 11, 29, 2, 0, tzinfo=timezone.utc)  # 09:00 in Vietnam, the 06:52 run is past 90 minutes and never finished
+    problems = stopped_run_problems(TWO_STOPPED, now=late)
+    assert [p["id"] for p in problems] == ["after-close-stopped:2026-11-28T20:00", "after-close-stopped:2026-11-29T06:52"]
+    assert "bước cuối đã ghi là market-sync" in problems[1]["detail"] and problems[1]["label"] == "Lịch sau phiên"
+    assert stopped_run_problems(TWO_STOPPED, now=LATER) == [stopped_run_problem(TWO_STOPPED, now=LATER)]  # 06:52 still going
+    assert stopped_run_problems(TWO_STOPPED + ["2026-11-29T08:30:00.0000000+07:00 start pid=11",
+                                               "2026-11-29T08:35:00.0000000+07:00 finish exit=0 pid=11"], now=late) == []
+
+
+def test_a_second_stopped_run_is_announced_without_the_first_said_recovered(tmp_path):
+    late = datetime(2026, 11, 29, 2, 0, tzinfo=timezone.utc)
+    first = stopped_run_problems(TWO_STOPPED, now=LATER)
+    alert_changes(first, tmp_path, save=True)
+    new, recovered = alert_changes(stopped_run_problems(TWO_STOPPED, now=late), tmp_path, save=True)
+    assert [p["id"] for p in new] == ["after-close-stopped:2026-11-29T06:52"] and recovered == []
+    new, recovered = alert_changes([], tmp_path, save=True)
+    assert new == [] and recovered == ["after-close-stopped:2026-11-28T20:00", "after-close-stopped:2026-11-29T06:52"]
+
+
+def test_a_recovered_stopped_run_is_named_by_its_start_not_its_id():
+    text = render_changes([], ["after-close-stopped:2026-11-28T20:00", "after-close-stopped:2026-11-29T06:52", "source:macro"])
+    assert "Đã hồi phục: Lịch sau phiên (lượt 20:00 28/11), Lịch sau phiên (lượt 06:52 29/11), source:macro" in text

@@ -4,7 +4,7 @@ preventing shutdown" with its reason (Shut down anyway / Cancel) and does not sl
 MAX_HOLD in any case, and never fails the run: every error is printed and the exit code is 0.
 
 Windows cannot be held back when the owner chooses Sleep, closes the lid, holds the power button, or a shutdown is forced; the after-close
-health check announces those runs afterwards (services/system_health.stopped_run_problem).
+health check announces those runs afterwards (services/system_health.stopped_run_problems).
 """
 
 import argparse

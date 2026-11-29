@@ -44,6 +44,8 @@ HISTORY_ALERT_FROM = datetime(2026, 12, 5, tzinfo=timezone(timedelta(hours=7)))
 # writes these lines into the same log every 5 minutes, so they are not a step of the run they fall inside.
 RUN_LIMIT = timedelta(minutes=90)
 ALERTS_STEPS = ("price-alerts", "thesis-check-price", "health-check")
+STOPPED_ID = "after-close-stopped"
+VN_TZ = timezone(timedelta(hours=7))
 _START = re.compile(r"^(\S+) start pid=(\d+)\s*$")
 _FINISH = re.compile(r"^\S+ finish exit=-?\d+ pid=(\d+)")  # negative: a native crash or Ctrl+C under PowerShell 5.1
 _NAMED = re.compile(r"^(\S+) (.+?) exit=(\d+)(?:\s|$)")
@@ -71,9 +73,10 @@ def _when(text: str) -> datetime:
     return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text))
 
 
-def stopped_run_problem(lines: list[str], *, now: datetime) -> dict | None:
-    """The newest after-close run, leaving out one still in progress, that logged its start but never its finish (Windows stopped it,
-    or the machine was shut down or slept), with the last step it logged; None when it finished."""
+def stopped_run_problems(lines: list[str], *, now: datetime) -> list[dict]:
+    """Every after-close run since the last finished one, leaving out one still in progress, that logged its start but never its finish
+    (Windows stopped it, or the machine was shut down or slept), oldest first, each with the last step it logged. Each is its own problem,
+    named by its start, so a second stopped run is announced while the first still is (owner, 29/11/2026); a finished run ends them all."""
     runs: list[dict] = []
     for line in lines:
         line = line.lstrip("﻿")
@@ -93,15 +96,29 @@ def stopped_run_problem(lines: list[str], *, now: datetime) -> dict | None:
                 runs[-1]["steps"].append(name)
     if runs and not runs[-1]["finished"] and now - runs[-1]["at"] < RUN_LIMIT:
         runs = runs[:-1]  # still going
-    if not runs or runs[-1]["finished"]:
-        return None
-    run = runs[-1]
-    own = [s for s in run["steps"] if s not in ALERTS_STEPS] or run["steps"]
-    when = run["at"].astimezone(timezone(timedelta(hours=7))).strftime("%H:%M %d/%m")
-    step = f"bước cuối đã ghi là {own[-1]}" if own else "chưa ghi bước nào"
-    return {"id": "after-close-stopped", "label": "Lịch sau phiên",
-            "detail": f"lượt bắt đầu {when} bị dừng giữa chừng, {step} (tắt máy, máy ngủ hoặc quá 90 phút); "
-                      "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"}
+    last_finished = max((i for i, r in enumerate(runs) if r["finished"]), default=-1)
+    problems = []
+    for run in runs[last_finished + 1:]:
+        local = run["at"].astimezone(VN_TZ)
+        own = [s for s in run["steps"] if s not in ALERTS_STEPS] or run["steps"]
+        step = f"bước cuối đã ghi là {own[-1]}" if own else "chưa ghi bước nào"
+        problems.append({"id": f"{STOPPED_ID}:{local.strftime('%Y-%m-%dT%H:%M')}", "label": "Lịch sau phiên",
+                         "detail": f"lượt bắt đầu {local.strftime('%H:%M %d/%m')} bị dừng giữa chừng, {step} (tắt máy, máy ngủ hoặc quá 90 phút); "
+                                   "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"})
+    return problems
+
+
+def stopped_run_problem(lines: list[str], *, now: datetime) -> dict | None:
+    """The newest of stopped_run_problems, or None."""
+    problems = stopped_run_problems(lines, now=now)
+    return problems[-1] if problems else None
+
+
+def _recovered_label(problem_id: str) -> str:
+    if problem_id.startswith(STOPPED_ID + ":"):
+        at = datetime.strptime(problem_id.split(":", 1)[1], "%Y-%m-%dT%H:%M")
+        return f"Lịch sau phiên (lượt {at.strftime('%H:%M %d/%m')})"
+    return problem_id
 
 
 def _newest(folder: Path) -> datetime | None:
@@ -432,8 +449,8 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
         problems.append({"id": "after-close", "label": "Lịch sau phiên", "detail": "chưa thấy lượt chạy nào trong nhật ký"})
     elif now - last_finish > timedelta(days=AFTER_CLOSE_MAX_DAYS):
         problems.append({"id": "after-close", "label": "Lịch sau phiên", "detail": f"lượt chạy xong gần nhất là {_dmy(last_finish)}"})
-    if lines is not None and (stopped := stopped_run_problem(lines, now=aware)):
-        problems.append(stopped)
+    if lines is not None:
+        problems.extend(stopped_run_problems(lines, now=aware))
     problems.extend(index_unit_problems(data_dir))
     if vn100 := vn100_problem(data_dir):
         problems.append(vn100)
@@ -487,7 +504,7 @@ def render_changes(new: list[dict], recovered: list[str]) -> str:
     lines = ["Tình trạng hệ thống"]
     lines += [f"⚠ {p['label']}: {p['detail']}" for p in new]
     if recovered:
-        lines.append(f"Đã hồi phục: {', '.join(recovered)}")
+        lines.append(f"Đã hồi phục: {', '.join(_recovered_label(r) for r in recovered)}")
     lines.append("Xem chi tiết ở Cài đặt.")
     return "\n".join(lines)
 

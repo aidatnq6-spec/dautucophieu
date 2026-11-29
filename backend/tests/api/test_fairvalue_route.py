@@ -634,3 +634,22 @@ def test_a_banks_sector_carries_each_quarters_median_in_the_order_of_its_quarter
     body = call(c, clock, "GET", "/internal/fairvalue/ratios/VCB").json()
     assert [q["date"] for q in body["quarters"]] == ["2026-06-30", "2026-09-30"]
     assert body["sector"]["history"]["BAD_LOANS_RATIO_AQ"] == ["0.04", "0.03"]
+
+
+def test_the_yearly_table_takes_the_lease_payments_entered_in_the_commitment_book(tmp_path):
+    """Vay nếu tính cả tiền thuê (owner, 29/11/2026): the book's lease total reaches the yearly Bảng số tài chính."""
+    from investment_agent.market.statements import StatementStore
+    (tmp_path / "market-symbols.txt").write_text("VIC" + chr(10), encoding="utf-8")
+    StatementStore(tmp_path / "statements").save({"symbol": "VIC", "fetched_at": "2026-11-07T00:00:00+00:00", "source": "vndirect:finfo", "quarters": {},
+                                                  "years": {"2021": {"revenue": "125306000000000", "equity": "100000000000000",
+                                                                     "st_debt": "50000000000000", "lt_debt": "80000000000000"}},
+                                                  "quarters_conflicts": [], "years_conflicts": [], "year_end_close": {}})
+    clock = Clock()
+    app = create_app(InternalAuthSettings("owner-1", TOKEN, SECRET), clock=clock, personal_repository=PersonalRepository("owner-1", MemoryDocumentStore()),
+                     market=SyntheticMarket(prices={}), data_dir=tmp_path)
+    client = TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+    assert "lease_pay" not in [r["key"] for r in call(client, clock, "GET", "/internal/fairvalue/statements/VIC").json()["years"]["rows"]]
+    call(client, clock, "PUT", "/internal/commitment-book/VIC/2021", {"source": "BCTC 2021, TM 39", "fields": {"lease_pay_total": "19944"},
+                                                                      "contingent": [], "expected_version": 0, "request_id": "lb1"})
+    rows = {r["key"]: r["values"] for r in call(client, clock, "GET", "/internal/fairvalue/statements/VIC").json()["years"]["rows"]}
+    assert rows["debt_to_equity"] == ["1.30"] and rows["lease_pay"] == ["19944000000000"] and rows["lease_debt_to_equity"] == ["1.50"]

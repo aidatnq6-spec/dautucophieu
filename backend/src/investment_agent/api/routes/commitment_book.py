@@ -102,3 +102,15 @@ def delete_year(symbol: str, year: str, request: Request, body: DeleteRequest):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
     return _change(request, sym, body.expected_version, body.request_id,
                    lambda data: {**data, "years": {k: v for k, v in data["years"].items() if k != year}})
+
+
+@router.get("/{symbol}/proposals")
+def lease_schedule_proposals(symbol: str, request: Request):
+    """Đọc giúp bảng kỳ hạn tiền thuê (29/11/2026): the lease schedules of the stored statements' commitment notes that add up to their
+    total, for the owner to check and save; read on this machine, nothing sent anywhere."""
+    from investment_agent.market.filings import FilingStore
+    from investment_agent.market.lease_proposal import lease_proposals
+    require_owner(request)
+    if not (sym := _watched(request, symbol)):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    return {"symbol": sym, "documents": lease_proposals(FilingStore(Path(request.app.state.data_dir) / "filings").records(sym))}

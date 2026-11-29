@@ -76,3 +76,25 @@ VNDirect không có số cam kết, tiền thuê theo kỳ hạn, nợ tiềm t�
 - **Ý nghĩa:** đây là cách đọc gần đúng IFRS 16 như bài học nói. Số chưa chiết khấu về hiện giá, nên lớn hơn nợ thuê thật theo IFRS 16.
 - **Khi không đọc được kho cá nhân:** bảng vẫn hiện như cũ, không có hai dòng này.
 - **Phạm vi:** chỉ Bảng số tài chính của trang mã. Đèn chỉ báo sớm, So sánh cùng ngành và dữ liệu công khai cho MCP không đọc sổ.
+
+## Phụ lục 29/11/2026: đọc giúp bảng kỳ hạn tiền thuê
+
+Đây là đề xuất 4 của bài 2. Chủ sở hữu chọn làm ngày 29/11/2026.
+
+- **Nguồn đọc:** các mục cam kết mà khối Thuyết minh gián tiếp tìm được, trong BCTC đã đọc trên máy (`market/lease_proposal.py`). Không tải thêm gì, không dùng AI.
+- **Cách tách bảng:** một bảng là một chuỗi dòng kỳ hạn ("Dưới 1 năm", "Từ 1 đến 5 năm", "Trên 5 năm"), kết thúc ở dòng "Tổng cộng" hoặc "Cộng" có số đứng ngay sau.
+  - Bên trả hay bên thu xác định từ tối đa 4 dòng chữ đứng trước bảng: "đang thuê", "thanh toán", "phải trả" là tiền thuê phải trả; "cho thuê", "thu được" là tiền thuê sẽ thu.
+  - Đơn vị lấy từ dòng đơn vị gần nhất phía trên ("VND", "triệu đồng"). Dòng đơn vị phải ngắn, để một câu có chữ "hợp đồng" không bị hiểu nhầm là đơn vị "đồng".
+  - Dòng "Công ty …" không phải dòng tổng.
+- **Lấy số:** lấy số đầu tiên của mỗi dòng, tức cột kỳ của báo cáo. Đổi ra tỷ đồng, làm tròn 0,001 tỷ.
+- **Chỉ đề xuất khi:**
+  - rõ bên trả hay bên thu;
+  - có đơn vị;
+  - có dòng tổng;
+  - các kỳ hạn cộng ra đúng tổng (lệch không quá 1 đơn vị gốc cho mỗi kỳ hạn).
+- **Không đạt thì không đề xuất**, và ghi lý do: thiếu tổng, thiếu đơn vị, có dòng không đọc được số, hoặc cộng không khớp (thường do lỗi nhận dạng chữ). Bảng không rõ bên trả hay bên thu thì chỉ đếm số lượng.
+- **Web:** nút "Đề xuất tiền thuê từ văn bản đã đọc" trong Sổ cam kết.
+  - Bấm "Điền vào form" thì các ô của bảng đó được điền sẵn.
+  - Ô nguồn được điền tên báo cáo và trang, nếu ô đó còn trống.
+  - Chủ sở hữu chọn năm, đọc lại bản gốc, rồi tự bấm Lưu.
+- **Số đếm ngày 29/11/2026, trên 33 BCTC:** 2 bảng được đề xuất, 3 bảng không đề xuất (kèm lý do), 2 bảng không rõ bên trả hay bên thu.

@@ -25,6 +25,17 @@ test("each watched ticker gets a fair-value range and a verdict, with the method
   await expect(page.getByText(/Lợi suất yêu cầu 13,0%/)).toBeVisible();
 });
 
+test("each ticker row shows its own P/E and P/B beside their five-year medians, as the index rows do", async ({ page }) => {
+  await openPage(page);
+  const table = page.getByRole("table", { name: "Định giá tham khảo" });
+  const fpt = table.getByRole("row", { name: /FPT/ });
+  await expect(fpt.getByRole("cell").nth(5)).toHaveText("15,00 · trung vị 5 năm 12,00");
+  await expect(fpt.getByRole("cell").nth(6)).toHaveText("1,50 · trung vị 5 năm 1,20");
+  await expect(fpt).toContainText("Công nghệ Thông tin");  // the sector now sits under the ticker
+  await expect(table.getByRole("row", { name: /VCB/ }).getByRole("cell").nth(5)).toHaveText("—");
+  await expect(page.getByText(/tự tính theo cuối tháng.*\(28\/09\/2026\)/)).toBeVisible();
+});
+
 test("the detail of a ticker charts its monthly P/E and P/B against their own history", async ({ page }) => {
   await openPage(page);
   await page.getByRole("button", { name: "Chi tiết FPT" }).click();

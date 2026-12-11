@@ -104,6 +104,14 @@ if __name__ == "__main__":
         "years": {"2025": {"st_loans_contract": str(300 * 10**9), "lt_due": str(50 * 10**9), "bonds": "0", "fin_interest": str(20 * 10**9),
                            "fin_disposals": str(5 * 10**9), "ppe_cost_open": str(900 * 10**9), "ppe_cost_add": str(120 * 10**9),
                            "cost_total": str(400 * 10**9), "cost_labour": str(100 * 10**9), "cost_materials": str(200 * 10**9)}}})
+    # P/E, P/B so với 5 năm của chính mã (11/12/2026): FPT 25 tỷ lãi mẹ một quý, 1.000 tỷ vốn chủ, 10 cổ phiếu (đơn vị tổng hợp); giá
+    # cuối tháng 0,12 (P/E 12, P/B 1,2) từ 2021, tháng cuối 0,15 (P/E 15, P/B 1,5).
+    os.makedirs(os.path.join(data, "index-history"), exist_ok=True)
+    with open(os.path.join(data, "index-history", "FPT.json"), "w", encoding="utf-8") as f:
+        months = [f"{y}-{m:02d}-28" for y in range(2021, 2027) for m in range(1, 13) if (y, m) <= (2026, 9)]
+        json.dump({"symbol": "FPT", "fetched_at": "2026-11-07T00:00:00+00:00", "source": "vndirect:finfo",
+                   "quarters": {f"{y}-Q{k}": {"npat_parent": "25", "equity_parent": "1000", "shares": "10"} for y in range(2020, 2027) for k in range(1, 5)},
+                   "closes": [[d, "0.12"] for d in months[:-1]] + [[months[-1], "0.15"]]}, f)
     # Quy mo va dinh gia of a bank: VCB's own layout, apart from the general statements; 1 tỷ parent profit a quarter, 100 tỷ equity.
     StatementStore(os.path.join(data, "statements-financial")).save({
         "symbol": "VCB", "kind": "bank", "fetched_at": "2026-11-07T00:00:00+00:00", "source": "vndirect:finfo",

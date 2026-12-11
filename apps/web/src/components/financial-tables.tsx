@@ -55,7 +55,7 @@ export function epsNote(years: { nam: string }[] | null | undefined): string | n
 }
 
 // P/E, P/B so với lịch sử (26/11/2026): the ticker's own month-end P/E and P/B, worked out as dinh_gia_lich_su does
-type OwnOne = { now: string | null; median_3y: string | null; median_5y: string | null; lower_3y: string | null } | null;
+export type OwnOne = { now: string | null; median_3y: string | null; median_5y: string | null; lower_3y: string | null } | null;
 export type OwnHistory = { date: string; pe: OwnOne; pb: OwnOne } | null;
 
 export function historyCards(h: OwnHistory | undefined): { title: string; value: string; sub: string | null }[] {

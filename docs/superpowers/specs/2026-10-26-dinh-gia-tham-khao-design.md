@@ -150,3 +150,6 @@ Chủ sở hữu chọn ngày 11/12/2026: bảng "Cổ phiếu theo dõi" có ha
 - **Cột Ngành** chuyển thành dòng nhỏ dưới mã (đã có bộ lọc ngành), để bảng không cuộn ngang ở 1440px.
 - Bảng đọc chuỗi của mọi mã mỗi lần tải (0,6 giây với 56 mã): kết quả lưu tạm trong tiến trình, đọc lại khi tệp `index-history` hay
   `fundamentals` của mã đổi.
+- **Lọc "So với lịch sử"** (chủ sở hữu chọn 11/12/2026): Tất cả / P/E dưới trung vị 5 năm / P/B dưới trung vị 5 năm / Cả P/E và P/B dưới.
+  Dùng cùng với lọc kết luận, tìm mã và ngành; "Bỏ lọc" xóa cả lọc này. "Dưới" là hiện tại nhỏ hơn hẳn trung vị 5 năm của chính mã; mã lỗ
+  4 quý (không có P/E), chưa đủ 5 năm hay không có chuỗi thì không hiện khi bật lọc, không đoán.

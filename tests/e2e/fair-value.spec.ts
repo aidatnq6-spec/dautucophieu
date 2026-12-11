@@ -206,3 +206,17 @@ test("the ticker table can be narrowed by symbol and by sector, and the filters 
   await page.getByLabel("Tìm mã").fill("ZZZ");
   await expect(page.getByText("Không có mã nào khớp bộ lọc.")).toBeVisible();
 });
+
+test("the ticker table can keep only tickers under their own five-year P/E or P/B median, with the other filters", async ({ page }) => {
+  await openPage(page);
+  const table = page.getByRole("table", { name: "Định giá tham khảo" });
+  const status = page.getByText(/^Đang hiện \d+\/\d+ mã/);
+  const history = page.getByRole("combobox", { name: "So với lịch sử" });
+  await history.selectOption({ label: "P/E dưới trung vị 5 năm" });  // FPT: P/E 15 against 12; the others have no series
+  await expect(table.getByRole("row", { name: /FPT/ })).toHaveCount(0);
+  await expect(status).toContainText("Đang hiện 0/3 mã");
+  await expect(page.getByText("Không có mã nào khớp bộ lọc.")).toBeVisible();
+  await page.getByRole("button", { name: "Bỏ lọc" }).click();
+  await expect(history).toHaveValue("all");
+  await expect(status).toContainText("Đang hiện 3/3 mã");
+});

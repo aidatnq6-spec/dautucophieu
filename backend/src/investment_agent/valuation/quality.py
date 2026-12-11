@@ -570,18 +570,42 @@ def _contingent_sign(statements: dict) -> dict:
                       f"{name(ago)}; dư nợ cho vay {'tăng' if loans_grew >= 0 else 'giảm'} {_pct(abs(loans_grew))}"}
 
 
+def _pages(pages: list[int]) -> str:
+    return f"{pages[0]}–{pages[-1]}" if len(pages) > 1 and pages == list(range(pages[0], pages[-1] + 1)) else ", ".join(map(str, pages))
+
+
+def _legal_sign(legal: dict) -> dict:
+    """Tranh chấp, kiện tụng (owner, 11/12/2026): the sentences of the newest stored statement's commitments note that name a dispute or a
+    lawsuit (market/indirect_notes.legal_matters), quoted as read. Either side of the case: the company may be the one suing."""
+    label = "Tranh chấp, kiện tụng trong thuyết minh tiềm tàng"
+    doc = legal.get("document")
+    if not doc:
+        return {"id": "legal_matters", "label": label, "flag": None,
+                "detail": "Chưa có BCTC có mục cam kết, nợ tiềm tàng trong kho văn bản (báo cáo quý thường lược mục này)"}
+    day = doc.get("ngay") or ""
+    where = f"{doc.get('tieu_de')}{f' ({day[8:10]}/{day[5:7]}/{day[:4]})' if len(day) == 10 else ''}, trang {_pages(doc.get('pages') or [])}"
+    matches = legal.get("matches") or []
+    return {"id": "legal_matters", "label": label, "flag": bool(matches),
+            "rule": "mục cam kết, nợ tiềm tàng của BCTC mới nhất có mục này nêu tranh chấp, kiện tụng, tòa án hay trọng tài; công ty có thể là "
+                    "bên kiện hoặc bị kiện, đọc câu trích và bản gốc",
+            "detail": f"{where}: " + (" ".join(f"“{m}”" for m in matches) if matches else "không nêu tranh chấp, kiện tụng")}
+
+
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
-                   statements: dict | None = None) -> dict:
-    """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign."""
+                   statements: dict | None = None, legal: dict | None = None) -> dict:
+    """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
+    legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign."""
+    extra = [_legal_sign(legal)] if legal is not None else []
     if sector in FINANCIAL:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
-            return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": [], "note": None}
+            return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
         signs = [_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []
-        return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs, "note": None}
+        return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
+                "note": None}
     a = _lines(record or {})
     years = [y for y, row in a.items() if "profit" in row]
     if not years:
-        return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": [], "note": None}
+        return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
-    return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y), "signs": _signs(a, y),
+    return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y), "signs": _signs(a, y) + extra,
             "note": NOTES.get(sector)}

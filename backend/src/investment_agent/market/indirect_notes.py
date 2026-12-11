@@ -3,11 +3,15 @@ commitments and contingencies and on related parties in the financial statements
 their numbered capital headings ("31 . CÁC KHOẢN MỤC NGOÀI BẢNG …", "33. NGHIỆP VỤ VỚI CÁC BÊN LIÊN QUAN"). The same words in the
 accounting policies ("2.37 Các bên liên quan") and in table rows ("5 Các cam kết khác 32.319.442") are not headings. Text is kept as
 read, OCR mistakes included; nothing is extracted, summarised or sent anywhere.
+
+Tranh chấp, kiện tụng (owner, 11/12/2026; docs/superpowers/specs/2026-12-11-tranh-chap-tiem-tang-design.md): legal_matters quotes the
+sentences of the newest statement's commitments note that name a dispute or a lawsuit, for a sign in Chất lượng báo cáo.
 """
 
 import re
+from pathlib import Path
 
-from .filings import plain
+from .filings import FilingStore, plain
 
 MAX_CHARS = 12000
 DOCUMENTS = 3
@@ -15,6 +19,11 @@ TOPICS = ("commitments", "related")
 _HEAD = re.compile(r"^\s*(\d{1,2})\s*[.,]?\s*(?=[^\W\d_])(.+)$")
 _AMOUNT = re.compile(r"\d{1,3}(?:[.,]\d{3})+")
 _CONTINUED = re.compile(r"\(\s*ti[eế]p\s*theo\s*\)", re.I)
+_LEGAL = re.compile(r"tranh chap|kien tung|vu kien|khoi kien|bi kien|toa an|trong tai|ban an|boi thuong thiet hai")
+_NOT_LEGAL = re.compile(r"giai phong mat bang")
+_DENIED = re.compile(r"\bkhong (?:co|phat sinh|xay ra)\b.*(?:" + _LEGAL.pattern + ")")
+_SENTENCE_END = re.compile(r"(?<=[.;])\s+")
+LEGAL_MATCHES, LEGAL_CHARS, LEGAL_LEAD = 3, 300, 100
 _WORDS = {"commitments": ("cam ket", "no tiem tang", "tai san tiem tang", "ngoai bang", "ngoai bao cao tinh hinh tai chinh"),
           "related": ("ben lien quan",)}
 
@@ -80,3 +89,54 @@ def indirect_view(records: list[dict]) -> dict:
         if len(docs) == DOCUMENTS:
             break
     return {"documents": docs}
+
+
+def _quote(sentence: str, at: int) -> str:
+    """The sentence, or LEGAL_CHARS of it from a word some LEGAL_LEAD characters before the match (an OCR'd table runs on without full
+    stops), with … where it was cut."""
+    if len(sentence) <= LEGAL_CHARS:
+        return sentence
+    start = 0 if at <= LEGAL_LEAD else sentence.find(" ", at - LEGAL_LEAD) + 1
+    piece = sentence[start:start + LEGAL_CHARS]
+    return ("…" if start else "") + piece + ("…" if start + LEGAL_CHARS < len(sentence) else "")
+
+
+def legal_matters(records: list[dict]) -> dict:
+    """The newest of the DOCUMENTS newest stored financial statements with a commitments note, and up to LEGAL_MATCHES of that note's
+    sentences naming a dispute or a lawsuit, as read (a long one quoted around the match). Land clearance compensation and denials ("không có tranh chấp")
+    are not disputes. {"document": None, "matches": []} when no statement has the note."""
+    for r in [r for r in records if r.get("loai") == "bctc"][:DOCUMENTS]:
+        sections = [s for s in find_sections(r.get("trang") or []) if s["topic"] == "commitments"]
+        if not sections:
+            continue
+        matches = []
+        for section in sections:
+            for sentence in _SENTENCE_END.split(" ".join(section["text"].split())):
+                words = plain(sentence)
+                found = _LEGAL.search(words)
+                if found and not _NOT_LEGAL.search(words) and not _DENIED.search(words):
+                    matches.append(_quote(sentence, found.start()))
+        pages = sorted({n for s in sections for n in s["pages"]})
+        return {"document": {"id": r.get("id"), "tieu_de": r.get("tieu_de"), "ngay": r.get("ngay"), "pages": pages},
+                "matches": matches[:LEGAL_MATCHES]}
+    return {"document": None, "matches": []}
+
+
+_LEGAL_CACHE: dict[tuple[str, str], tuple[tuple[int, int], dict]] = {}
+
+
+def stored_legal_matters(filings_dir: Path, symbol: str) -> dict:
+    """legal_matters of the ticker's stored statements (data/filings/<MÃ>/), read again only when the folder changed: the Định giá board
+    asks for every watched ticker and the folders hold some 27 MB of page text."""
+    folder = Path(filings_dir) / symbol
+    try:
+        stat = folder.stat()
+        key = (stat.st_mtime_ns, sum(1 for _ in folder.iterdir()))
+    except OSError:
+        return {"document": None, "matches": []}
+    cached = _LEGAL_CACHE.get((str(filings_dir), symbol))
+    if cached and cached[0] == key:
+        return cached[1]
+    out = legal_matters(FilingStore(Path(filings_dir)).records(symbol))
+    _LEGAL_CACHE[(str(filings_dir), symbol)] = (key, out)
+    return out

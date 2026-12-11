@@ -135,3 +135,18 @@ Giới hạn: 60 lượt gọi mỗi phút, và mỗi lần lấy một báo cá
   - API, cài đặt, trang (không cuộn ngang trên điện thoại).
 - `verify.ps1` đạt.
 - Chạy thật cho một vài mã đại diện (MBB, KDH, HPG, FPT), đối chiếu EPS và BVPS với báo cáo công bố.
+
+## Phụ lục 11/12/2026: P/E, P/B của từng mã như dòng chỉ số
+
+Chủ sở hữu chọn ngày 11/12/2026: bảng "Cổ phiếu theo dõi" có hai cột P/E và P/B dạng "hiện tại · trung vị 5 năm", giống dòng VN-Index, VN30.
+
+- **Số liệu:** cùng chuỗi P/E, P/B tự tính theo cuối tháng của trang mã và công cụ `dinh_gia_lich_su` (`market/valuation_history.py`,
+  [2026-11-26-dinh-gia-lich-su-trang-ma-design.md](2026-11-26-dinh-gia-lich-su-trang-ma-design.md)). Hiện tại và trung vị cùng một cách tính;
+  không đặt P/E VNDirect cạnh trung vị tự tính. Không đủ 5 năm thì hiện trung vị 3 năm và ghi rõ; lỗ 4 quý thì ghi "lỗ 4 quý"; không có
+  chuỗi thì "—".
+- **Ngày:** dòng chú thích dưới bảng ghi tháng cuối của chuỗi (có thể cũ hơn giá trên bảng vài phiên), và nói đây khác phương án "P/E lịch sử"
+  trong Chi tiết (theo giá cuối năm).
+- **Không đổi kết luận** Rẻ/Hợp lý/Đắt: hai cột chỉ để tham khảo.
+- **Cột Ngành** chuyển thành dòng nhỏ dưới mã (đã có bộ lọc ngành), để bảng không cuộn ngang ở 1440px.
+- Bảng đọc chuỗi của mọi mã mỗi lần tải (0,6 giây với 56 mã): kết quả lưu tạm trong tiến trình, đọc lại khi tệp `index-history` hay
+  `fundamentals` của mã đổi.

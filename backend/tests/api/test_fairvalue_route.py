@@ -653,3 +653,25 @@ def test_the_yearly_table_takes_the_lease_payments_entered_in_the_commitment_boo
                                                                       "contingent": [], "expected_version": 0, "request_id": "lb1"})
     rows = {r["key"]: r["values"] for r in call(client, clock, "GET", "/internal/fairvalue/statements/VIC").json()["years"]["rows"]}
     assert rows["debt_to_equity"] == ["1.30"] and rows["lease_pay"] == ["19944000000000"] and rows["lease_debt_to_equity"] == ["1.50"]
+
+
+def test_each_board_row_carries_its_own_pe_and_pb_against_five_years_like_the_indices_owner_11_12_2026(tmp_path):
+    (tmp_path / "market-symbols.txt").write_text("KKK\nNNN\n", encoding="utf-8")
+    (tmp_path / "industries.json").write_text(json.dumps({"as_of": "x", "source": "t", "level": 2, "sectors": {"KKK": "Bất động sản"}}), encoding="utf-8")
+    q = {k: {"npat_parent": "25", "equity_parent": "1000", "shares": "10"} for k in ("2025-Q2", "2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2")}
+    (tmp_path / "index-history").mkdir()
+    path = tmp_path / "index-history" / "KKK.json"
+    path.write_text(json.dumps({"symbol": "KKK", "fetched_at": "x", "source": "vndirect:finfo", "quarters": q,
+                                "closes": [["2026-06-30", "0.1"], ["2026-07-31", "0.2"], ["2026-08-31", "0.3"]]}), encoding="utf-8")
+    c, clock = _app(tmp_path)
+    rows = {r["symbol"]: r for r in call(c, clock, "GET", "/internal/fairvalue").json()["rows"]}
+    own = rows["KKK"]["own_history"]
+    assert own["date"] == "2026-08-31" and own["pe"]["now"] == "30" and own["pe"]["median_5y"] == "20" and own["pb"]["median_5y"] == "2"
+    assert rows["NNN"]["own_history"] is None  # no long history: nothing to set the price against
+    # a new reading of the history file is used on the next load (the board keeps each reading until its files change)
+    path.write_text(json.dumps({"symbol": "KKK", "fetched_at": "y", "source": "vndirect:finfo", "quarters": q,
+                                "closes": [["2026-06-30", "0.1"], ["2026-07-31", "0.2"], ["2026-08-31", "0.3"], ["2026-09-30", "0.5"]]}), encoding="utf-8")
+    import os
+    os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 1_000_000_000))
+    again = {r["symbol"]: r for r in call(c, clock, "GET", "/internal/fairvalue").json()["rows"]}
+    assert again["KKK"]["own_history"]["date"] == "2026-09-30" and again["KKK"]["own_history"]["pe"]["now"] == "50"

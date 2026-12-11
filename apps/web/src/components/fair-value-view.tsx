@@ -4,12 +4,13 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { MultipleCharts } from "./multiple-chart";
+import type { OwnHistory, OwnOne } from "./financial-tables";
 import { FScoreCell, QualityList, type Quality } from "./report-quality";
 
 export type Method = { method: string; label: string; value: string | null; reason: string | null; inputs: Record<string, string | number> };
 export type Row = { symbol: string; sector: string; price: string | null; fair: string | null; low: string | null; high: string | null; gap: string | null;
   verdict: "cheap" | "fair" | "expensive" | "insufficient"; reason: string | null; methods: Method[]; latest_year: string | null;
-  latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null };
+  latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory };
 export type IndexRow = { symbol: string; name: string; as_of: string | null; close: string | null; fair: string | null; low: string | null; high: string | null;
   gap: string | null; verdict: Row["verdict"]; reason: string | null; methods: Method[] };
 type Board = { as_of: string; rows: Row[]; indices?: IndexRow[]; settings: { required_return: string; long_term_growth: string; threshold: string } };
@@ -24,6 +25,18 @@ const INPUT: Record<string, string> = { eps: "EPS", bvps: "Giá trị sổ sách
 const pct = (v: string) => formatRatio(v, 1);
 const signedPct = (v: string) => `${v.startsWith("-") ? "" : "+"}${pct(v)}`;
 const vnDate = (iso: string) => iso.split("-").reverse().join("/");
+
+/** A ticker's P/E or P/B beside its own five-year median (three when five are not there), worked out as dinh_gia_lich_su does. */
+export function ownMultiple(o: OwnOne | undefined, kind: "pe" | "pb" = "pe"): { now: string; median: string } | null {
+  if (!o) return null;
+  const median = o.median_5y !== null ? `trung vị 5 năm ${formatDecimal(o.median_5y, 2)}` : o.median_3y !== null ? `trung vị 3 năm ${formatDecimal(o.median_3y, 2)}` : "chưa có trung vị";
+  return { now: o.now !== null ? formatDecimal(o.now, 2) : kind === "pe" ? "lỗ 4 quý" : "vốn chủ âm", median };
+}
+
+function OwnCell({ row, kind }: { row: Row; kind: "pe" | "pb" }) {
+  const v = ownMultiple(row.own_history?.[kind], kind);
+  return v ? <>{v.now} <span className="caption">· {v.median}</span></> : <span className="muted">—</span>;
+}
 
 function inputText(k: string, v: string | number) {
   if (typeof v === "number") return String(v);
@@ -90,6 +103,7 @@ export function FairValueView() {
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("");
   useEffect(() => { api<Board>("fairvalue").then(setBoard, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
+  const historyDay = useMemo(() => (board?.rows ?? []).map((r) => r.own_history?.date).filter((d): d is string => !!d).sort().at(-1), [board]);
   const sectors = useMemo(() => [...new Set((board?.rows ?? []).map((r) => r.sector))].sort((a, b) => a.localeCompare(b, "vi")), [board]);
   const rows = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -125,22 +139,23 @@ export function FairValueView() {
       </div>
       {rows.length === 0 && <p className="muted">Không có mã nào khớp bộ lọc.</p>}
       <table className="fv-table" aria-label="Định giá tham khảo">
-        <thead><tr><th>Mã</th><th>Ngành</th><th className="num">Giá</th><th className="num">Giá hợp lý</th><th className="num">Chênh lệch</th><th>Kết luận</th><th>Chất lượng</th><th>Số liệu</th><th /></tr></thead>
+        <thead><tr><th>Mã</th><th className="num">Giá</th><th className="num">Giá hợp lý</th><th className="num">Chênh lệch</th><th>Kết luận</th><th>P/E</th><th>P/B</th><th>Chất lượng</th><th>Số liệu</th><th /></tr></thead>
         <tbody>{rows.map((r) => (
           <Fragment key={r.symbol}>
             <tr>
-              <td data-label="Mã"><Link href={`/research/${r.symbol}`}><strong>{r.symbol}</strong></Link>{r.held && <> <span className="pill good">Đang nắm</span></>}</td>
-              <td data-label="Ngành">{r.sector}</td>
+              <td data-label="Mã"><Link href={`/research/${r.symbol}`}><strong>{r.symbol}</strong></Link>{r.held && <> <span className="pill good">Đang nắm</span></>}<div className="caption">{r.sector}</div></td>
               <td data-label="Giá" className="num">{formatVnd(r.price)}</td>
               <td data-label="Giá hợp lý" className="num">{r.fair ? <>{formatVnd(r.fair)}<div className="caption">{formatVnd(r.low, { unit: false })} – {formatVnd(r.high, { unit: false })}</div></> : "—"}</td>
               <td data-label="Chênh lệch" className="num">{r.gap ? signedPct(r.gap) : "—"}</td>
               <td data-label="Kết luận"><span className={`pill ${VERDICT[r.verdict].tone}`}>{VERDICT[r.verdict].label}</span>{r.reason && <div className="caption">{r.reason}</div>}</td>
+              <td data-label="P/E"><OwnCell row={r} kind="pe" /></td>
+              <td data-label="P/B"><OwnCell row={r} kind="pb" /></td>
               <td data-label="Chất lượng"><FScoreCell q={r.quality} /></td>
               <td data-label="Số liệu">{r.latest_quarter ?? "—"}{r.new_quarter && <> <span className="pill warn">Quý mới</span></>}</td>
               <td><button className="btn" aria-expanded={open === r.symbol} onClick={() => setOpen(open === r.symbol ? null : r.symbol)}
                 aria-label={`Chi tiết ${r.symbol}`}>Chi tiết</button></td>
             </tr>
-            {open === r.symbol && <tr className="fv-detail"><td colSpan={9}>
+            {open === r.symbol && <tr className="fv-detail"><td colSpan={10}>
               <MethodList row={r} />
               <QualityList symbol={r.symbol} q={r.quality} />
               <MultipleCharts symbol={r.symbol} />
@@ -148,6 +163,9 @@ export function FairValueView() {
           </Fragment>))}
         </tbody>
       </table>
+      <p className="caption">P/E, P/B của mã tự tính theo cuối tháng từ báo cáo và giá chưa điều chỉnh của VNDirect (vốn hóa ÷ lợi nhuận công ty mẹ 4 quý,
+        ÷ vốn chủ công ty mẹ), hiện tại là tháng cuối của chuỗi{historyDay ? ` (${vnDate(historyDay)})` : ""}, so với trung vị 5 năm của chính mã; khác phương án &quot;P/E lịch sử&quot; trong Chi tiết (theo giá
+        cuối năm) và không đổi kết luận Rẻ/Hợp lý/Đắt.</p>
     </section>
   );
 }

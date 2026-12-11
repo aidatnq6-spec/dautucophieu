@@ -103,3 +103,42 @@ def own_history(data_dir: Path, symbol: str) -> dict:
                          "pb": _plain(current_pb) if current_pb is not None else None},
             "luu_y": "Số tự tính, không phải số VNDirect công bố; điểm hiện tại là giá đóng cửa cuối cùng trong chuỗi này (ngay_cuoi), có thể "
                      "cũ hơn dinh_gia_ma. Dùng trung vị và tứ phân vị, không dùng trung bình."}
+
+
+def history_summary(data_dir: Path, symbol: str) -> dict | None:
+    """P/E and P/B against the ticker's own past, as dinh_gia_lich_su works them out (owner, 26/11/2026): today's point, the 3- and 5-year
+    medians and how many months of three years were lower; None without enough history."""
+    out = own_history(data_dir, symbol)
+    if out.get("thieu"):
+        return None
+    windows = out["cua_so"]
+
+    def one(kind: str) -> dict | None:
+        three, five = windows["3_nam"][kind], windows["5_nam"][kind]
+        if three.get("trung_vi") is None and five.get("trung_vi") is None:
+            return None
+        return {"now": out["hien_tai"][kind], "median_3y": three.get("trung_vi"), "median_5y": five.get("trung_vi"),
+                "lower_3y": three.get("thang_thap_hon_hien_tai")}
+    pe, pb = one("pe"), one("pb")
+    return {"date": out["ngay_cuoi"], "pe": pe, "pb": pb} if pe or pb else None
+
+
+_SUMMARY_CACHE: dict[tuple[str, str], tuple[tuple, dict | None]] = {}
+
+
+def cached_history_summary(data_dir: Path, symbol: str) -> dict | None:
+    """history_summary, worked out again only when the ticker's history or share-issue file changed: the Định giá board asks for every
+    watched ticker on each load (owner, 11/12/2026)."""
+    def stamp(path: Path):
+        try:
+            s = path.stat()
+            return (s.st_mtime_ns, s.st_size)
+        except OSError:
+            return None
+    key = (stamp(Path(data_dir) / "index-history" / f"{symbol}.json"), stamp(Path(data_dir) / "fundamentals" / f"{symbol}.json"))
+    cached = _SUMMARY_CACHE.get((str(data_dir), symbol))
+    if cached and cached[0] == key:
+        return cached[1]
+    out = history_summary(data_dir, symbol)
+    _SUMMARY_CACHE[(str(data_dir), symbol)] = (key, out)
+    return out

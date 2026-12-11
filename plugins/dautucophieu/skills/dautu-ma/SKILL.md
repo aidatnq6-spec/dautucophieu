@@ -21,6 +21,7 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
 9. `lich_su_gia` từ 3 năm trước: giá cuối tháng, đã điều chỉnh khi kho có (dieu_chinh), kèm các đợt thưởng hay phát hành.
 10. `chuoi_gia_tri`: chuỗi giá trị của ngành và các yếu tố vĩ mô.
 11. `van_ban_cong_bo` khi canh_bao_loi_nhuan_ngoai_ban_hang vượt ngưỡng hoặc nợ vay tăng mạnh: tu_khoa "thoái vốn", "thu nhập khác", "mua rẻ" cho khoản lãi lớn; "vay và nợ thuê tài chính" hoặc tên ngân hàng cho bên cho vay và số tiền, con_nua true thì gọi lại với bo_qua = bo_qua_tiep tới khi gặp thuyết minh vay; không tu_khoa để xem nghị quyết, quyết định gần nhất. Trích nguyên văn kèm văn bản và trang; chữ OCR có thể sai số, không sửa.
+12. `thuyet_minh_gian_tiep` với so_bao_cao 3: cam kết vốn, tiền thuê theo kỳ hạn, nợ tiềm tàng, giao dịch với bên liên quan; có tranh_chap thì nêu câu trích, không đoán công ty là bên kiện hay bị kiện. Thiếu mục thì nói là báo cáo không có mục đó.
 
 ## Trình bày (tiếng Việt, gọn, bảng khi có nhiều số)
 

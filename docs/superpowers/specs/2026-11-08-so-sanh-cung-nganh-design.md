@@ -40,3 +40,13 @@ trên vốn chủ sở hữu gồm phần không kiểm soát, như công ty ch�
 - Sắp xếp theo cột (lần bấm đầu đưa đầu tốt lên trên), biểu đồ thanh của một cột.
 - API: `GET /internal/fairvalue/peers/<MÃ>` và `/<MÃ>/<yyyy-Qn>` (kỳ là một đoạn đường dẫn vì proxy web không chuyển chuỗi truy vấn). Bảng
   Định giá được tính không đánh dấu mã đang nắm.
+
+## Phụ lục 11/12/2026: P/E, P/B so với trung vị 5 năm của chính mã
+
+Chủ sở hữu chọn ngày 11/12/2026, sau hai cột P/E, P/B trên trang Định giá.
+
+- Hai cột mới cho mọi loại ngành (doanh nghiệp, ngân hàng, chứng khoán, bảo hiểm), phạm vi "hiện tại": "P/E so với trung vị 5 năm" và
+  "P/B so với trung vị 5 năm" = P/E (P/B) tự tính tháng gần nhất ÷ trung vị 5 năm của chính mã − 1, cùng số với trang Định giá
+  (`market/valuation_history.history_summary`). Âm là thấp hơn lịch sử của mã.
+- Thấp hơn là tốt hơn khi tô màu; không tính vào "Đứng nhóm đầu", như P/E, P/B theo giá, để định giá không bị đếm nhiều lần.
+- Lỗ 4 quý (không có P/E hiện tại) hay chưa đủ 5 năm thì để trống, không lấy trung vị 3 năm bù vào.

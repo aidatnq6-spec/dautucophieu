@@ -16,8 +16,10 @@ _HEAD = [("market_cap", "Vốn hoá", "money", None, "q"), ("pb", "P/B", "x", "l
          ("roe", "ROE", "pct", "high", "q")]
 _NOW = [("quality", "Điểm sức khỏe", "score", "high", "now"), ("gap", "Giá so với giá hợp lý", "pct", "low", "now")]
 # Today's price: marked best and worst, but not counted again in "Đứng nhóm đầu" beside the same multiples at the quarter's end.
-_PRICE = [("pe_now", "P/E theo giá", "x", "low", "now"), ("pb_now", "P/B theo giá", "x", "low", "now")]
-UNCOUNTED = {"pe_now", "pb_now"}
+# Today's P/E and P/B against the ticker's own five-year median (owner, 11/12/2026), as the Định giá board shows them: also marked, not counted.
+_PRICE = [("pe_now", "P/E theo giá", "x", "low", "now"), ("pb_now", "P/B theo giá", "x", "low", "now"),
+          ("pe_vs_5y", "P/E so với trung vị 5 năm", "pct", "low", "now"), ("pb_vs_5y", "P/B so với trung vị 5 năm", "pct", "low", "now")]
+UNCOUNTED = {"pe_now", "pb_now", "pe_vs_5y", "pb_vs_5y"}
 COLUMNS = {
     None: [("market_cap", "Vốn hoá", "money", None, "q"), ("pe", "P/E", "x", "low", "q"), ("pb", "P/B", "x", "low", "q"),
            ("ev_ebitda", "EV/EBITDA", "x", "low", "q"), ("roe", "ROE", "pct", "high", "q"), ("gross_margin", "Biên gộp", "pct", "high", "q"),
@@ -34,6 +36,18 @@ COLUMNS = {
     "insurance": _HEAD + [("ROAA_TR_AVG4Q", "ROAA", "pct2", "high", "q"), ("COMBINED_RATIO_TR", "Tỷ lệ kết hợp", "pct", "low", "q"),
                           ("NET_MARGIN_TR", "Biên lợi nhuận ròng", "pct", "high", "q")] + _NOW + _PRICE,
 }
+
+
+def against_own(history: dict | None) -> dict[str, str | None]:
+    """Today's P/E and P/B over the ticker's own five-year median, less one (−0,08: 8% under its history), from the board's own_history
+    (market/valuation_history.history_summary); None when there is no point today (a loss) or no five-year median."""
+    out = {}
+    for kind in ("pe", "pb"):
+        one = (history or {}).get(kind) or {}
+        now, median = one.get("now"), one.get("median_5y")
+        out[f"{kind}_vs_5y"] = (format((Decimal(now) / Decimal(median) - 1).quantize(Decimal("0.0001")), "f")
+                                if now is not None and median is not None and Decimal(median) > 0 else None)
+    return out
 
 
 def _label(period: str) -> str:

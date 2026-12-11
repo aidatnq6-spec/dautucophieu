@@ -273,8 +273,14 @@ def test_peers_of_a_bank_are_its_watched_sector_side_by_side_with_vietcaps_figur
                "deposits": "1000", "demand": "300", "term": "680", "savings": "0", "margin": "20", "special": "0"}
     BankNoteStore(tmp_path / "bank-notes").save({"symbol": "ACB", "fetched_at": "2026-11-08T00:00:00+00:00", "source": "vietcap:iq",
                                                  "quarters": {"2026-09-30": quarter}, "car_years": {"2025": "0.1245"}})
+    q = {k: {"npat_parent": "25", "equity_parent": "1000", "shares": "10"} for k in ("2025-Q2", "2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2")}
+    (tmp_path / "index-history").mkdir()  # VCB's own monthly P/E 10, 20, 30 and P/B 1, 2, 3: today 30 against a median of 20
+    (tmp_path / "index-history" / "VCB.json").write_text(json.dumps({"symbol": "VCB", "fetched_at": "x", "source": "vndirect:finfo", "quarters": q,
+        "closes": [["2026-06-30", "0.1"], ["2026-07-31", "0.2"], ["2026-08-31", "0.3"]]}), encoding="utf-8")
     c, clock = _app(tmp_path)
     body = call(c, clock, "GET", "/internal/fairvalue/peers/VCB").json()
+    own = {r["symbol"]: r for r in body["rows"]}
+    assert own["VCB"]["values"]["pe_vs_5y"] == "0.5000" and own["VCB"]["values"]["pb_vs_5y"] == "0.5000" and own["ACB"]["values"]["pe_vs_5y"] is None
     assert body["sector"] == "Ngân hàng" and body["kind"] == "bank" and body["focus"] == "VCB" and body["reason"] is None
     assert body["period"] == "2026-Q3" and [r["symbol"] for r in body["rows"]] == ["ACB", "VCB"]
     rows = {r["symbol"]: r for r in body["rows"]}

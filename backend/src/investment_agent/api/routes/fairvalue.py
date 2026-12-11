@@ -34,7 +34,7 @@ from investment_agent.valuation.capm import capm
 from investment_agent.valuation.dividend_history import dividend_history
 from investment_agent.valuation.forward import Assumptions, forward_valuation
 from investment_agent.valuation.history import monthly_multiples
-from investment_agent.valuation.peer_compare import compare
+from investment_agent.valuation.peer_compare import against_own, compare
 from investment_agent.valuation.index_reference import index_monthly_multiples
 from investment_agent.valuation.bands import percentile_bands
 from investment_agent.valuation.milestones import price_milestones
@@ -278,7 +278,7 @@ def peers(symbol: str, request: Request, period: str | None = None):
         row = board_rows.get(s) or {}
         f = ((row.get("quality") or {}).get("f_score")) or {}
         today_values[s] = {"quality": f"{f['score']}/{f['evaluated']}" if f.get("evaluated") else None, "gap": row.get("gap"),
-                           "pe_now": current[s].get("pe"), "pb_now": current[s].get("pb")}
+                           "pe_now": current[s].get("pe"), "pb_now": current[s].get("pb"), **against_own(row.get("own_history"))}
     price_date = max((c["close_date"] for c in current.values() if c.get("close_date")), default=None)
     return {**base, **compare(kind, figures, today_values, focus=symbol, period=period), "sector": sector, "reason": None, "price_date": price_date}
 

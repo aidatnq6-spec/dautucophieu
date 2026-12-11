@@ -285,6 +285,21 @@ def us_calendar(request: Request):
                                                               for e in upcoming(Path(data_dir), today=today, days=60)]}
 
 
+@router.get("/fed-path")
+def fed_path(request: Request):
+    """Lộ trình Fed dự kiến (spec 2026-12-11): the FOMC's latest projections against the round before, today's range and EFFR."""
+    import json as _json
+
+    from investment_agent.market.fed_path import FILE, fed_path_view
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    path = Path(request.app.state.data_dir).joinpath(*FILE)
+    saved = _json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return fed_path_view(saved, effr=[(date.fromisoformat(o["date"]), o["value"]) for o in store.read("fed_effr")])
+
+
 @router.get("/spread")
 def spread(request: Request):
     """Chênh lệch lãi suất VND–USD: the State Bank's overnight interbank average less SOFR (else EFFR), each stored day."""

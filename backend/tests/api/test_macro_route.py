@@ -233,3 +233,24 @@ def test_the_us_indices_are_served_with_their_session_dates(tmp_path):
     out = call(client(tmp_path, clock), clock, "GET", "/internal/macro/us").json()
     assert out["source"] == "FRED" and [r["name"] for r in out["rows"]] == ["S&P 500"]
     assert out["rows"][0]["date"] == "2027-01-14" and out["rows"][0]["day_pct"] == "0.0164" and out["rows"][0]["stale"] is False
+
+def test_the_fed_path_shows_the_latest_projections_against_the_range_and_effr(tmp_path):
+    import json
+    clock = Clock()  # 2027-01-15
+    MacroStore(tmp_path).upsert("fed_effr", [(date(2027, 1, 14), "4.13")], entry="auto")
+    year = lambda y, m: {"year": y, "median": m, "low": None, "high": None, "gdp": None, "pce": None, "core_pce": None,  # noqa: E731
+                         "unemployment": None}
+    (tmp_path / "macro").mkdir(exist_ok=True)
+    (tmp_path / "macro" / "fed-path.json").write_text(json.dumps({
+        "updated_on": "2027-01-15", "source": "https://fred.stlouisfed.org/release/tables?rid=326",
+        "target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"}, "told": "2026-12-09",
+        "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [year(2026, "4.1"), year(2027, "4.1")]},
+                        {"date": "2026-12-09", "longer_run": "3.4", "years": [year(2026, "4.1"), year(2027, "4.6")]}]}), encoding="utf-8")
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/fed-path").json()
+    assert body["date"] == "2026-12-09" and body["effr"] == {"date": "2027-01-14", "value": "4.13"}
+    assert [(y["year"], y["median"], y["previous"], y["steps"]) for y in body["years"]] == [(2026, "4.1", "4.1", 0), (2027, "4.6", "4.1", 2)]
+
+
+def test_the_fed_path_says_it_is_not_read_yet(tmp_path):
+    clock = Clock()
+    assert call(client(tmp_path, clock), clock, "GET", "/internal/macro/fed-path").json() == {"status": "missing"}

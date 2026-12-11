@@ -9,6 +9,7 @@ import { MacroCalendar, RateSpread } from "../../../components/macro-extras";
 import { MacroLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
+import { FedPath } from "../../../components/fed-path";
 import { UsCalendar } from "../../../components/us-calendar";
 import { hanoiDate } from "../../../lib/format";
 
@@ -24,6 +25,7 @@ export default function MacroPage() {
       <AsiaMarkets />
       <Sensitivity />
       <RateCycle />
+      <FedPath />
       <RateSpread />
       <MacroLiquidity />
       <UsCalendar today={hanoiDate()} />

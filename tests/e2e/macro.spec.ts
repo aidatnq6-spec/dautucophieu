@@ -231,3 +231,15 @@ test("the Asian markets section and the fuel link of the chain are on the macro 
   await expect(us).toContainText("+1,64%");
   await expect(page.getByRole("region", { name: "Chuỗi tác động vĩ mô" }).getByTestId("chain-fuel")).toContainText("Giá xăng trong nước");
 });
+
+test("the Fed path shows the latest projections against the round before and today's range", async ({ page }) => {
+  await openMacro(page);
+  const box = page.getByRole("region", { name: "Lộ trình Fed dự kiến" });
+  await expect(box.getByTestId("fed-now")).toContainText("4,00–4,25%");
+  await expect(box.getByTestId("fed-now")).toContainText("10/12/2026");
+  const table = box.getByRole("table", { name: "Dự báo của FOMC theo năm" });
+  await expect(table).toContainText("Kỳ dự báo 09/12/2026, so với kỳ 16/09/2026");
+  const y2027 = table.getByRole("row", { name: /^2027/ });
+  for (const text of ["4,6%", "4,1%", "2 lần tăng 0,25", "2,5%"]) await expect(y2027).toContainText(text);
+  await expect(table.getByRole("row", { name: /Dài hạn/ })).toContainText("3,4%");
+});

@@ -1441,6 +1441,12 @@ def us_calendar_cli(data_dir: Path) -> int:
     except Exception:
         telegram = None
     out["remind"] = remind_us_calendar(Path(data_dir), send=telegram[0] if telegram else (lambda text: False), today=today)
+    # Lộ trình Fed dự kiến (spec 2026-12-11): the FOMC's projections read once a day, one note a new round.
+    from investment_agent.market.fed_path import FILE as FED_FILE, refresh_fed_path, remind_fed_path
+    fed_file = Path(data_dir).joinpath(*FED_FILE)
+    fed_fresh = fed_file.is_file() and json.loads(fed_file.read_text(encoding="utf-8")).get("updated_on") == today.isoformat()
+    out["fed_path"] = "today" if fed_fresh else refresh_fed_path(Path(data_dir), today=today)
+    out["fed_path_remind"] = remind_fed_path(Path(data_dir), send=telegram[0] if telegram else (lambda text: False))
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

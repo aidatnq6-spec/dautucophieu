@@ -252,6 +252,14 @@ if __name__ == "__main__":
     # Chênh lệch VND–USD: synthetic overnight rates, the latest day below zero.
     MacroStore(data).upsert("vn_interbank_on", [(date.today() - timedelta(days=2), "4.5"), (date.today() - timedelta(days=1), "3.6")], entry="auto")
     MacroStore(data).upsert("sofr", [(date.today() - timedelta(days=2), "3.9")], entry="auto")
+    # Lộ trình Fed dự kiến: two synthetic rounds of projections, the later one a step higher for 2027.
+    fed_year = lambda y, m: {"year": y, "median": m, "low": "3.6", "high": "4.9", "gdp": "2.5", "pce": "2.4", "core_pce": "2.7",  # noqa: E731
+                             "unemployment": "4.2"}
+    with open(os.path.join(data, "macro", "fed-path.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated_on": "2026-12-11", "source": "https://fred.stlouisfed.org/release/tables?rid=326", "told": "2026-12-09",
+                   "target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
+                   "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.1")]},
+                                   {"date": "2026-12-09", "longer_run": "3.4", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.6")]}]}, f)
     # Tỷ giá trung tâm, thị trường mở, cán cân: synthetic, the bank rate close to the ceiling.
     MacroStore(data).upsert("usd_vnd_central", [(date.today(), "25000")], entry="auto")
     MacroStore(data).upsert("usd_vnd_vcb", [(date.today() - timedelta(days=1), "26200")], entry="auto")

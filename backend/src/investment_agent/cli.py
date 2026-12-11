@@ -1447,6 +1447,11 @@ def us_calendar_cli(data_dir: Path) -> int:
     fed_fresh = fed_file.is_file() and json.loads(fed_file.read_text(encoding="utf-8")).get("updated_on") == today.isoformat()
     out["fed_path"] = "today" if fed_fresh else refresh_fed_path(Path(data_dir), today=today)
     out["fed_path_remind"] = remind_fed_path(Path(data_dir), send=telegram[0] if telegram else (lambda text: False))
+    # Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures, read once a day.
+    from investment_agent.market.vn_gdp import FILE as GDP_FILE, refresh_vn_gdp
+    gdp_file = Path(data_dir).joinpath(*GDP_FILE)
+    gdp_fresh = gdp_file.is_file() and json.loads(gdp_file.read_text(encoding="utf-8")).get("updated_on") == today.isoformat()
+    out["vn_gdp"] = "today" if gdp_fresh else refresh_vn_gdp(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

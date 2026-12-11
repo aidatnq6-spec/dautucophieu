@@ -262,6 +262,11 @@ if __name__ == "__main__":
                    "target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
                    "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.1")]},
                                    {"date": "2026-12-09", "longer_run": "3.4", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.6")]}]}, f)
+    # Tăng trưởng GDP Việt Nam: synthetic yearly figures, 2025 third since 1996.
+    with open(os.path.join(data, "macro", "vn-gdp.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated_on": "2026-12-11", "lastupdated": "2026-11-11", "errors": [], "source": "https://data.worldbank.org/",
+                   "years": [{"year": 1996, "value": "9.34"}, {"year": 2022, "value": "8.54"}, {"year": 2024, "value": "7.04"},
+                             {"year": 2025, "value": "8.02"}]}, f)
     # Tỷ giá trung tâm, thị trường mở, cán cân: synthetic, the bank rate close to the ceiling.
     MacroStore(data).upsert("usd_vnd_central", [(date.today(), "25000")], entry="auto")
     MacroStore(data).upsert("usd_vnd_vcb", [(date.today() - timedelta(days=1), "26200")], entry="auto")

@@ -354,6 +354,46 @@ def put_events(request: Request, body: EventsRequest):
         return write_error(exc)
 
 
+class GdpForecastsRequest(ContractModel):
+    forecasts: list[dict] = Field(max_length=60)
+    expected_version: int = Field(strict=True, ge=0)
+
+
+def _gdp(request: Request, forecasts: dict) -> dict:
+    import json as _json
+
+    from investment_agent.market.vn_gdp import FILE, gdp_view
+    data_dir = Path(request.app.state.data_dir)
+    path = data_dir.joinpath(*FILE)
+    saved = _json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    cpi = MacroStore(data_dir).read("vn_cpi_yoy")
+    return {"version": forecasts["version"],
+            **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None)}
+
+
+@router.get("/gdp")
+def gdp(request: Request):
+    """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""
+    from investment_agent.market.vn_gdp import read_forecasts
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    return _gdp(request, read_forecasts(Path(request.app.state.data_dir)))
+
+
+@router.put("/gdp-forecasts")
+def put_gdp_forecasts(request: Request, body: GdpForecastsRequest):
+    """The owner's whole list of GDP and CPI forecasts as sent, each with its source; nothing is filled in from elsewhere."""
+    from investment_agent.market.vn_gdp import ForecastError, save_forecasts
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    try:
+        return _gdp(request, save_forecasts(Path(request.app.state.data_dir), body.forecasts, expected_version=body.expected_version))
+    except ForecastError as exc:
+        return error(409 if exc.code == "version_conflict" else 422, exc.code, exc.message)
+
+
 @router.post("/{indicator}/observations")
 def enter(request: Request, indicator: str, body: ManualObservation):
     require_owner(request)

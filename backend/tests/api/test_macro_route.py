@@ -254,3 +254,21 @@ def test_the_fed_path_shows_the_latest_projections_against_the_range_and_effr(tm
 def test_the_fed_path_says_it_is_not_read_yet(tmp_path):
     clock = Clock()
     assert call(client(tmp_path, clock), clock, "GET", "/internal/macro/fed-path").json() == {"status": "missing"}
+
+
+def test_gdp_shows_the_years_and_the_forecasts_the_owner_saves(tmp_path):
+    import json
+    clock = Clock()
+    c = client(tmp_path, clock)
+    (tmp_path / "macro").mkdir(exist_ok=True)
+    (tmp_path / "macro" / "vn-gdp.json").write_text(json.dumps({"updated_on": "2027-01-15", "lastupdated": "2026-11-11", "years": [
+        {"year": 1996, "value": "9.34"}, {"year": 2022, "value": "8.54"}, {"year": 2025, "value": "8.02"}]}), encoding="utf-8")
+    body = call(c, clock, "GET", "/internal/macro/gdp").json()
+    assert body["version"] == 0 and body["latest"]["rank"] == 3 and body["forecasts"] == []
+    entry = {"id": "wb27", "indicator": "gdp", "year": 2027, "value": "8,6", "source_name": "World Bank", "source_url": None, "published": "2026-12-10"}
+    saved = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [entry], "expected_version": 0}).json()
+    assert saved["version"] == 1 and saved["forecasts"][0]["value"] == "8.6" and saved["forecasts"][0]["highest_since"]["year"] == 1996
+    stale = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [], "expected_version": 0})
+    assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
+    bad = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [{**entry, "source_name": ""}], "expected_version": 1})
+    assert bad.status_code == 422

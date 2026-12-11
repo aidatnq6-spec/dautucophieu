@@ -15,7 +15,7 @@ from investment_agent.domain.models import ContractModel
 from investment_agent.domain.macro_chain import RATES, macro_chain
 from investment_agent.domain.ledger import replay
 from investment_agent.domain.liquidity import TERMS, central_view, interbank_view, omo_view
-from investment_agent.domain.macro_extras import MAX_EVENTS, EventError, events_view, rate_spread
+from investment_agent.domain.macro_extras import MAX_EVENTS, EventError, events_view, rate_spread, term_spread
 from investment_agent.market.omo import OmoStore
 from investment_agent.market.sectors import load_sectors
 from investment_agent.services.macro_events import RECORD as EVENTS_RECORD, merge_events, read_events
@@ -70,6 +70,20 @@ def cycle(request: Request):
         return unavailable()
     series = {i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}
     return rate_cycle(series, today=now(request).astimezone(VN).date())
+
+
+@router.get("/phase")
+def phase(request: Request):
+    """Điều chỉnh hay đảo chiều (spec 2026-12-11): VN-Index's fall from its peak of the past year beside the six-month rate direction."""
+    from investment_agent.domain.market_phase import market_phase
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    today = now(request).astimezone(VN).date()
+    series = {i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}
+    closes = SeriesStore(Path(request.app.state.data_dir) / "trend-sources").read("VNINDEX-1d")
+    return market_phase(closes, cycle=rate_cycle(series, today=today), today=today)
 
 
 @router.get("/chain")
@@ -307,8 +321,14 @@ def spread(request: Request):
     store = _store(request)
     if store is None:
         return unavailable()
+    import json as _json
+
+    from investment_agent.market.fed_path import FILE as FED_FILE
     read = lambda i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)]  # noqa: E731
-    return rate_spread(read("vn_interbank_on"), sofr=read("sofr"), effr=read("fed_effr"))
+    fed_file = Path(request.app.state.data_dir).joinpath(*FED_FILE)
+    fed = _json.loads(fed_file.read_text(encoding="utf-8")) if fed_file.is_file() else {}
+    return {**rate_spread(read("vn_interbank_on"), sofr=read("sofr"), effr=read("fed_effr")),
+            "term": term_spread(read("deposit_12m"), fed=fed, today=now(request).astimezone(VN).date())}
 
 
 class EventsRequest(ContractModel):
@@ -346,6 +366,46 @@ def put_events(request: Request, body: EventsRequest):
         return error(422, exc.code, exc.message)
     except WRITE_ERRORS as exc:
         return write_error(exc)
+
+
+class GdpForecastsRequest(ContractModel):
+    forecasts: list[dict] = Field(max_length=60)
+    expected_version: int = Field(strict=True, ge=0)
+
+
+def _gdp(request: Request, forecasts: dict) -> dict:
+    import json as _json
+
+    from investment_agent.market.vn_gdp import FILE, gdp_view
+    data_dir = Path(request.app.state.data_dir)
+    path = data_dir.joinpath(*FILE)
+    saved = _json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    cpi = MacroStore(data_dir).read("vn_cpi_yoy")
+    return {"version": forecasts["version"],
+            **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None)}
+
+
+@router.get("/gdp")
+def gdp(request: Request):
+    """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""
+    from investment_agent.market.vn_gdp import read_forecasts
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    return _gdp(request, read_forecasts(Path(request.app.state.data_dir)))
+
+
+@router.put("/gdp-forecasts")
+def put_gdp_forecasts(request: Request, body: GdpForecastsRequest):
+    """The owner's whole list of GDP and CPI forecasts as sent, each with its source; nothing is filled in from elsewhere."""
+    from investment_agent.market.vn_gdp import ForecastError, save_forecasts
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    try:
+        return _gdp(request, save_forecasts(Path(request.app.state.data_dir), body.forecasts, expected_version=body.expected_version))
+    except ForecastError as exc:
+        return error(409 if exc.code == "version_conflict" else 422, exc.code, exc.message)
 
 
 @router.post("/{indicator}/observations")

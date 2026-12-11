@@ -14,13 +14,15 @@ argument-hint: "[chủ đề như \"lãi suất\", \"tỷ giá\", \"hàng hóa\"
    - Không có gì: vn_cpi_yoy, vn_pmi, vn_interbank_on, deposit_12m, usd_vnd_central, usd_vnd_free, vn10y, us10y, dxy, brent.
    - Chỉ dùng mã có trong danh sách; mã không có thì ghi là thiếu.
 3. Gọi `chi_bao_vi_mo` cho từng mã, so_diem 6.
+4. Chủ đề lãi suất, Fed, GDP, chu kỳ hoặc không có chủ đề: gọi thêm `lo_trinh_fed`, `gdp_viet_nam` (so_nam 10) và `dieu_chinh_hay_dao_chieu`.
 
 ## Trình bày
 
 1. Bảng: chỉ báo, giá trị mới nhất, ngày, giá trị kỳ trước, chiều thay đổi. Thay đổi chỉ tính từ hai quan sát trong kho.
 2. Chỉ báo có trạng thái không phải ok, hoặc ngày mới nhất đã cũ, thì ghi rõ "chưa cập nhật" kèm ngày.
 3. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn.
-4. Một đoạn ngắn nêu những gì số cho thấy; không dự báo, không suy ra tác động lên mã cụ thể nào.
+4. Lộ trình Fed: bảng năm, trung vị kỳ mới, kỳ trước, quy đổi số lần 0,25 so với biên độ hiện hành (chỉ là quy đổi). GDP: năm mới nhất và thứ hạng từ 1996. VN-Index: từ đầu năm, cách đỉnh, giảm sâu nhất và vùng theo quy ước, cạnh chiều lãi suất; không kết luận điều chỉnh hay đảo chiều.
+5. Một đoạn ngắn nêu những gì số cho thấy; không dự báo, không suy ra tác động lên mã cụ thể nào.
 
 ## Quy tắc
 

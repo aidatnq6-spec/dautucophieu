@@ -173,6 +173,22 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.chi_bao_vi_mo(ma, so_diem))
 
     @tool
+    def lo_trinh_fed() -> dict:
+        """Lộ trình Fed dự kiến (dot plot): trung vị dự báo lãi suất cuối mỗi năm của FOMC kỳ mới nhất so với kỳ trước, thấp–cao,
+        dự báo GDP, PCE, PCE lõi, thất nghiệp; biên độ lãi suất mục tiêu hiện hành và EFFR mới nhất."""
+        return vn_times(data.lo_trinh_fed())
+
+    @tool
+    def gdp_viet_nam(so_nam: int = 10) -> dict:
+        """Tăng trưởng GDP thực của Việt Nam từng năm theo World Bank (số thực tế, không có dự báo), năm mới nhất và thứ hạng từ 1996."""
+        return vn_times(data.gdp_viet_nam(so_nam))
+
+    @tool
+    def dieu_chinh_hay_dao_chieu() -> dict:
+        """VN-Index từ đầu năm, cách đỉnh 1 năm, giảm sâu nhất từ đỉnh và vùng giảm theo quy ước, cạnh chiều lãi suất 6 tháng. Chỉ mô tả."""
+        return vn_times(data.dieu_chinh_hay_dao_chieu())
+
+    @tool
     def chi_so_chau_a() -> dict:
         """Các chỉ số chứng khoán châu Á mới nhất."""
         return vn_times(data.chi_so_chau_a())

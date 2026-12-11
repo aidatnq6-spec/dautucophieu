@@ -41,6 +41,27 @@ def rate_spread(vnd: list[tuple[date, str]], *, sofr: list[tuple[date, str]], ef
     return {"points": points, "latest": latest, "days": len(points), "negative_days": sum(1 for p in points if Decimal(p["spread"]) < 0)}
 
 
+DEPOSIT_MAX_AGE = timedelta(days=45)  # the deposit_12m series' own max_age_days
+
+
+def term_spread(deposit: list[tuple[date, str]], *, fed: dict, today: date) -> dict:
+    """Chênh lệch kỳ hạn 12 tháng (spec 2026-12-11): the 12-month VND deposit rate less the middle of the Fed's current target range,
+    and less the FOMC's median for each year ahead in its latest projections (plain subtraction, the VND rate held as it is today)."""
+    last = max(deposit) if deposit else None
+    fresh = last if last and today - last[0] <= DEPOSIT_MAX_AGE else None
+    rate = Decimal(fresh[1]) if fresh else None
+    target = fed.get("target")
+    mid = (Decimal(target["lower"]) + Decimal(target["upper"])) / 2 if target else None
+    latest = (fed.get("projections") or [None])[-1]
+    years = [{"year": y["year"], "median": y["median"], "spread": _s(rate - Decimal(y["median"]))}
+             for y in (latest["years"] if latest and rate is not None else []) if y["year"] > today.year and y.get("median") is not None]
+    return {"deposit": {"date": fresh[0].isoformat(), "value": fresh[1]} if fresh else None,
+            "stale_deposit": last[0].isoformat() if last and not fresh else None,
+            "target": {**target, "mid": format(mid.normalize(), "f")} if target else None,
+            "now": _s(rate - mid) if rate is not None and mid is not None else None,
+            "projection_date": latest["date"] if latest else None, "years": years}
+
+
 class EventError(ValueError):
     def __init__(self, code: str, message: str):
         super().__init__(message)

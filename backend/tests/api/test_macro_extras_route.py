@@ -34,3 +34,12 @@ def test_events_are_saved_and_reminded_once_the_day_before(tmp_path):
     assert remind(repo, owner, send=send, today=date(2027, 2, 8), request_id="mev-rem2")["due"] == 0 and len(sent) == 1
     view = call(c, clock, "GET", "/internal/macro/events").json()
     assert view["version"] == 2 and view["coming"][0]["reminded_on"] == "2027-02-08"
+
+
+def test_the_spread_also_gives_the_twelve_month_spread(tmp_path):
+    import json
+    c, clock = client(tmp_path)  # 2027-01-15, the deposit rate 5% on 14/01
+    (tmp_path / "macro" / "fed-path.json").write_text(json.dumps({"target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
+                                                                 "projections": []}), encoding="utf-8")
+    body = call(c, clock, "GET", "/internal/macro/spread").json()
+    assert body["term"]["now"] == "0.88" and body["term"]["years"] == []

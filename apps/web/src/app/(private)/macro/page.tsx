@@ -10,6 +10,8 @@ import { MacroLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
 import { FedPath } from "../../../components/fed-path";
+import { MarketPhase } from "../../../components/market-phase";
+import { VnGdp } from "../../../components/vn-gdp";
 import { UsCalendar } from "../../../components/us-calendar";
 import { hanoiDate } from "../../../lib/format";
 
@@ -25,7 +27,9 @@ export default function MacroPage() {
       <AsiaMarkets />
       <Sensitivity />
       <RateCycle />
+      <MarketPhase />
       <FedPath />
+      <VnGdp />
       <RateSpread />
       <MacroLiquidity />
       <UsCalendar today={hanoiDate()} />

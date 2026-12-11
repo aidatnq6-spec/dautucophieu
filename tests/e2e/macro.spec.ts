@@ -145,6 +145,9 @@ test("the VND–USD spread warns below zero and the swap calculator prices a swa
   const spread = page.getByRole("region", { name: "Chênh lệch lãi suất VND–USD" });
   await expect(spread.getByTestId("spread-latest")).toContainText("−0,30 điểm %");
   await expect(spread).toContainText("Chênh lệch đang âm");
+  const term = spread.getByTestId("term-spread");  // 5,6% − 4,125% (4,00–4,25%), and 5,6% − 4,6% for 2027
+  await expect(term).toContainText("+1,48 điểm %");
+  await expect(term.getByRole("listitem").filter({ hasText: "cuối 2027" })).toContainText("+1,00 điểm %");
   const swap = page.getByRole("region", { name: "Chi phí hoán đổi ngoại tệ" });
   await expect(swap.getByLabel("Lãi suất USD")).toHaveValue("3,9");
   await swap.getByLabel("Tỷ giá giao ngay").fill("24.399");
@@ -242,4 +245,30 @@ test("the Fed path shows the latest projections against the round before and tod
   const y2027 = table.getByRole("row", { name: /^2027/ });
   for (const text of ["4,6%", "4,1%", "2 lần tăng 0,25", "2,5%"]) await expect(y2027).toContainText(text);
   await expect(table.getByRole("row", { name: /Dài hạn/ })).toContainText("3,4%");
+});
+
+test("GDP shows the World Bank's years and ranks a forecast the owner types with its source", async ({ page }) => {
+  await openMacro(page);
+  const box = page.getByRole("region", { name: "Tăng trưởng GDP Việt Nam" });
+  await expect(box.getByTestId("gdp-latest")).toContainText("Năm 2025: 8,02%, cao thứ 3 trong 4 năm 1996–2025");
+  const form = box.getByRole("form", { name: "Nhập dự báo GDP hoặc CPI" });
+  await form.getByLabel("Năm dự báo").fill("2026");
+  await form.getByLabel("Giá trị dự báo").fill("9,2");
+  await form.getByLabel("Tên nguồn dự báo").fill("World Bank, báo cáo 12/2026");
+  await form.getByLabel("Ngày công bố dự báo").fill("2026-12-10");
+  await form.getByRole("button", { name: "Thêm dự báo" }).click();
+  const item = box.getByRole("list", { name: "Dự báo GDP và CPI đã nhập" }).getByRole("listitem");
+  await expect(item).toContainText("Tăng trưởng GDP 2026: 9,20%");
+  await expect(item).toContainText("cao nhất kể từ 1996 (9,34%); đứng thứ 2 trong 5 năm từ 1996");
+  await item.getByRole("button", { name: "Xóa dự báo Tăng trưởng GDP 2026" }).click();
+  await expect(box).toContainText("Chưa nhập dự báo nào.");
+});
+
+test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {
+  await openMacro(page);
+  const box = page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" }).getByTestId("market-phase");
+  await expect(box).toContainText("Chưa có giá đóng cửa cuối năm trước");  // the synthetic closes start in February 2026, rising
+  await expect(box).toContainText("hiện cách đỉnh 0,00%");
+  await expect(box).toContainText("thuộc nhịp giảm (dưới 10%)");
+  await expect(page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" })).toContainText("không khuyến nghị mua bán");
 });

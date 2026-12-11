@@ -31,3 +31,27 @@ def test_events_need_a_day_and_a_title_and_are_split_into_coming_and_past():
     for bad in ({"date": "09/12/2026"}, {"title": " "}, {"kind": "guess"}):
         with pytest.raises(EventError):
             validate_events([{"id": "x", "date": "2026-12-09", "title": "t", "kind": "fed", **bad}])
+
+
+FED = {"target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
+       "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [{"year": 2026, "median": "4.1"}, {"year": 2027, "median": "4.1"}]},
+                       {"date": "2026-12-09", "longer_run": "3.4",
+                        "years": [{"year": 2026, "median": "4.1"}, {"year": 2027, "median": "4.6"}, {"year": 2028, "median": "4.1"}]}]}
+
+
+def test_the_twelve_month_spread_sets_the_deposit_rate_against_today_s_fed_range_and_its_projected_years():
+    from investment_agent.domain.macro_extras import term_spread
+    out = term_spread([(date(2026, 11, 30), "4.8"), (date(2026, 12, 10), "4.9")], fed=FED, today=date(2026, 12, 11))
+    assert out["deposit"] == {"date": "2026-12-10", "value": "4.9"}
+    assert out["target"] == {"date": "2026-12-10", "lower": "4.00", "upper": "4.25", "mid": "4.125"}
+    assert out["now"] == "0.78"  # 4.9 - 4.125, to two decimals
+    assert out["projection_date"] == "2026-12-09"
+    assert out["years"] == [{"year": 2027, "median": "4.6", "spread": "0.3"}, {"year": 2028, "median": "4.1", "spread": "0.8"}]  # years ahead only
+
+
+def test_an_old_deposit_rate_or_a_missing_fed_file_gives_no_spread():
+    from investment_agent.domain.macro_extras import term_spread
+    old = term_spread([(date(2026, 10, 1), "4.9")], fed=FED, today=date(2026, 12, 11))  # 71 days: past the series' 45
+    assert old["deposit"] is None and old["stale_deposit"] == "2026-10-01" and old["now"] is None and old["years"] == []
+    none = term_spread([(date(2026, 12, 10), "4.9")], fed={}, today=date(2026, 12, 11))
+    assert none["target"] is None and none["now"] is None and none["years"] == [] and none["deposit"]["value"] == "4.9"

@@ -4,7 +4,10 @@ import { ApiError, api, requestId } from "../lib/api";
 import { parseFx, parseRate, spreadPath, swapCost } from "../lib/macro-extras";
 
 type Point = { date: string; vnd: string; usd: string; usd_source: "SOFR" | "EFFR"; spread: string };
-type Spread = { points: Point[]; latest: Point | null; days: number; negative_days: number };
+type Term = { deposit: { date: string; value: string } | null; stale_deposit: string | null;
+  target: { date: string; lower: string; upper: string; mid: string } | null; now: string | null; projection_date: string | null;
+  years: { year: number; median: string; spread: string }[] };
+type Spread = { points: Point[]; latest: Point | null; days: number; negative_days: number; term?: Term };
 type Kind = "fed" | "sbv" | "data" | "fiscal" | "other";
 type Event = { id: string; date: string; title: string; kind: Kind; note: string; source: string; remind: boolean; reminded_on?: string | null; days?: number };
 type Events = { version: number; coming: Event[]; past: Event[]; kinds: Record<Kind, string> };
@@ -43,9 +46,29 @@ export function RateSpread() {
           </svg>}
           {points.length > 1 && <p className="caption">Đường ngang là mức 0; {points.length} ngày gần nhất có đủ hai số.</p>}
         </>}
+        {s?.term && <TermSpread t={s.term} />}
       </section>
       <SwapCalculator usd={l ? { rate: l.usd, source: l.usd_source, date: l.date } : null} />
     </>
+  );
+}
+
+/** Chênh lệch kỳ hạn 12 tháng (spec 2026-12-11): the 12-month deposit rate less the Fed's range today and its projected medians. */
+function TermSpread({ t }: { t: Term }) {
+  return (
+    <div data-testid="term-spread">
+      <h3>Kỳ hạn 12 tháng so với lộ trình Fed</h3>
+      {!t.deposit ? <p className="muted">{t.stale_deposit ? `Lãi suất tiền gửi 12 tháng cũ (ngày ${dmy(t.stale_deposit)}, quá 45 ngày) nên không tính.`
+        : "Chưa có lãi suất tiền gửi VND 12 tháng."}</p>
+        : !t.target || t.now === null ? <p className="muted">Chưa đọc được biên độ lãi suất mục tiêu của Fed.</p>
+        : <>
+          <p><strong>{signed(t.now)} điểm %</strong> <span className="caption">tiền gửi VND 12 tháng {pct(t.deposit.value)}% (ngày {dmy(t.deposit.date)})
+            − điểm giữa biên độ Fed {pct(t.target.mid, 3)}% ({pct(t.target.lower)}–{pct(t.target.upper)}%)</span></p>
+          {t.years.length > 0 && <ul className="bm-list" aria-label="Chênh lệch theo trung vị Fed">{t.years.map((y) => (
+            <li key={y.year}>Nếu lãi VND giữ như hôm nay, so với trung vị Fed cuối {y.year} ({pct(y.median, 1)}%): <strong>{signed(y.spread)} điểm %</strong></li>))}</ul>}
+          <p className="caption">Phép trừ thẳng{t.projection_date ? `, trung vị theo kỳ dự báo ${dmy(t.projection_date)}` : ""}; không phải dự báo lãi suất VND.</p>
+        </>}
+    </div>
   );
 }
 

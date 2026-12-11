@@ -504,3 +504,23 @@ def test_a_bank_without_the_pair_of_quarters_is_not_judged_and_without_statement
     assert sign["flag"] is None and sign["detail"] == "Cần nghĩa vụ nợ tiềm ẩn và dư nợ cho vay của cùng quý năm trước (có sau lần đồng bộ báo cáo tới)"
     assert report_quality({}, "Ngân hàng", ratios=BANK_RATIOS)["signs"] == []
     assert report_quality({}, "Bảo hiểm", ratios={**BANK_RATIOS, "kind": "insurance"}, statements=st)["signs"] == []  # banks only
+
+
+LEGAL_DOC = {"id": "b" * 16, "tieu_de": "BCTC bán niên 2026", "ngay": "2026-08-14", "pages": [31, 32]}
+
+
+def test_a_dispute_in_the_commitments_note_is_a_sign_for_every_sector_with_the_sentence_quoted_owner_11_12_2026():
+    legal = {"document": LEGAL_DOC, "matches": ["Tranh chấp với Công ty X.", "Công ty khởi kiện Ngân hàng Y."]}
+    for sector, kw in ((None, {}), ("Ngân hàng", {"ratios": BANK_RATIOS})):
+        sign = next(s for s in report_quality(STRONG, sector, legal=legal, **kw)["signs"] if s["id"] == "legal_matters")
+        assert sign["flag"] is True and sign["label"] == "Tranh chấp, kiện tụng trong thuyết minh tiềm tàng"
+        assert sign["detail"] == "BCTC bán niên 2026 (14/08/2026), trang 31–32: “Tranh chấp với Công ty X.” “Công ty khởi kiện Ngân hàng Y.”"
+        assert "bên kiện hoặc bị kiện" in sign["rule"]
+
+
+def test_no_dispute_or_no_commitments_note_or_no_reading_at_all():
+    calm = next(s for s in report_quality(STRONG, None, legal={"document": LEGAL_DOC, "matches": []})["signs"] if s["id"] == "legal_matters")
+    assert calm["flag"] is False and calm["detail"] == "BCTC bán niên 2026 (14/08/2026), trang 31–32: không nêu tranh chấp, kiện tụng"
+    none = next(s for s in report_quality(STRONG, None, legal={"document": None, "matches": []})["signs"] if s["id"] == "legal_matters")
+    assert none["flag"] is None and "Chưa có BCTC có mục cam kết, nợ tiềm tàng" in none["detail"]
+    assert all(s["id"] != "legal_matters" for s in report_quality(STRONG, None)["signs"])  # quarter alerts do not read the documents

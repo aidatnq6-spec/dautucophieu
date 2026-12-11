@@ -180,7 +180,8 @@ def value_ticker(symbol: str, sector: str | None, m: dict | None, price: Decimal
 
 
 def reference_board(symbols, *, sectors, records, prices, year_end, settings: Settings, today: date, held: set[str],
-                    ratios: dict | None = None, bank: dict | None = None, statements: dict | None = None) -> dict:
+                    ratios: dict | None = None, bank: dict | None = None, statements: dict | None = None,
+                    legal: dict | None = None) -> dict:
     ms = {s: metrics(records[s], today=today, year_end_prices=year_end.get(s, {})) if records.get(s) else None for s in symbols}
     current = {}
     for s, m in ms.items():
@@ -196,7 +197,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
         seen = (records.get(s) or {}).get("latest_quarter_seen")
         fresh = seen["quarter"] if seen and (today - date.fromisoformat(seen["on"])).days <= NEW_QUARTER_DAYS else None
         rows.append({**value_ticker(s, sector, ms[s], prices.get(s), peers, settings), "held": s in held,
-                     "quality": report_quality(records.get(s), sector, (ratios or {}).get(s), (bank or {}).get(s), (statements or {}).get(s)),
+                     "quality": report_quality(records.get(s), sector, (ratios or {}).get(s), (bank or {}).get(s), (statements or {}).get(s),
+                                              (legal or {}).get(s)),
                      "new_quarter": fresh})
     return {"as_of": today.isoformat(), "rows": rows,
             "settings": {"required_return": str(settings.required_return), "long_term_growth": str(settings.long_term_growth),

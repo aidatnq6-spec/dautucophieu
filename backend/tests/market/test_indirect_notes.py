@@ -43,3 +43,52 @@ def test_the_view_takes_the_three_newest_statements_and_names_what_each_lacks():
     assert [x["topic"] for x in first["sections"]] == ["related"] and first["missing"] == ["commitments"]
     assert v["documents"][1]["missing"] == ["commitments", "related"] and first["source"] == "https://x/y.pdf"
     assert indirect_view([]) == {"documents": []}
+
+
+LEGAL = ("30. CÁC CAM KẾT VÀ CÁC KHOẢN NỢ TIỀM TÀNG\nCam kết vốn 1.200 tỷ đồng.\n30.3 Tranh chấp\nTranh chấp với Công ty X theo hợp đồng hợp tác "
+         "kinh doanh năm 2008; vụ việc đang được tòa án xem xét.\nCông ty đã thống nhất chi phí bồi thường giải phóng mặt bằng với các bên.\n"
+         "Công ty không có vụ kiện tụng nào khác.\nCông ty khởi kiện Ngân hàng Y đòi tiền gửi.\n"
+         "34. SỰ KIỆN SAU NGÀY KẾT THÚC KỲ\nKhông có tranh chấp nào.")
+
+
+def test_disputes_and_lawsuits_are_read_from_the_newest_statement_with_a_commitments_note_owner_11_12_2026():
+    from investment_agent.market.indirect_notes import legal_matters
+    docs = [{"ma": "AAA", "id": "a" * 16, "loai": "bctc", "tieu_de": "BCTC quý 3", "ngay": "2026-10-30", "trang": [POLICY]},  # no such note
+            {"ma": "AAA", "id": "b" * 16, "loai": "bctc", "tieu_de": "BCTC bán niên", "ngay": "2026-08-14", "trang": [P1, LEGAL]},
+            {"ma": "AAA", "id": "c" * 16, "loai": "bctc", "tieu_de": "BCTC năm", "ngay": "2026-03-30", "trang": [LEGAL]}]
+    out = legal_matters(docs)
+    assert out["document"] == {"id": "b" * 16, "tieu_de": "BCTC bán niên", "ngay": "2026-08-14", "pages": [1, 2]}
+    assert out["matches"] == ["30.3 Tranh chấp Tranh chấp với Công ty X theo hợp đồng hợp tác kinh doanh năm 2008;",
+                              "vụ việc đang được tòa án xem xét.", "Công ty khởi kiện Ngân hàng Y đòi tiền gửi."]
+    # land clearance compensation and a denial are not disputes; the next note's text is not read
+    assert legal_matters([docs[0]]) == {"document": None, "matches": []}
+    quiet = legal_matters([{**docs[1], "trang": [P1]}])
+    assert quiet["matches"] == [] and quiet["document"]["tieu_de"] == "BCTC bán niên"
+
+
+def test_at_most_three_disputes_each_cut_to_three_hundred_characters():
+    from investment_agent.market.indirect_notes import legal_matters
+    text = "30. CÁC CAM KẾT VÀ NỢ TIỀM TÀNG\n" + "\n".join(f"Tranh chấp số {i} " + "x" * 400 + "." for i in range(5))
+    out = legal_matters([{"ma": "AAA", "id": "d" * 16, "loai": "bctc", "tieu_de": "T", "ngay": "2026-01-01", "trang": [text]}])
+    assert len(out["matches"]) == 3 and all(len(m) <= 301 and m.endswith("…") for m in out["matches"])
+
+
+def test_the_board_reads_a_tickers_statements_again_only_when_its_folder_changed(tmp_path):
+    from investment_agent.market.filings import FilingStore
+    from investment_agent.market.indirect_notes import stored_legal_matters
+    store = FilingStore(tmp_path)
+    assert stored_legal_matters(tmp_path, "AAA") == {"document": None, "matches": []}  # nothing read yet for the ticker
+    store.save({"ma": "AAA", "id": "a" * 16, "loai": "bctc", "tieu_de": "BCTC năm", "ngay": "2026-03-30", "trang": [LEGAL]})
+    first = stored_legal_matters(tmp_path, "AAA")
+    assert first["document"]["tieu_de"] == "BCTC năm" and len(first["matches"]) == 3
+    assert stored_legal_matters(tmp_path, "AAA") is first  # same folder: kept from the last reading
+    store.save({"ma": "AAA", "id": "b" * 16, "loai": "bctc", "tieu_de": "BCTC bán niên", "ngay": "2026-08-14", "trang": [P1]})
+    assert stored_legal_matters(tmp_path, "AAA")["document"]["tieu_de"] == "BCTC bán niên"
+
+
+def test_a_long_run_without_full_stops_is_quoted_around_the_dispute_not_from_its_start():
+    from investment_agent.market.indirect_notes import legal_matters
+    table = "Ngoại tệ các loại " + " ".join(f"USD {i}.000,01" for i in range(60))
+    text = f"30. CÁC CAM KẾT VÀ NỢ TIỀM TÀNG\n{table} một số khoản phải thu đã được Tập đoàn khởi kiện ra tòa án nhưng chưa thi hành án"
+    [quote] = legal_matters([{"ma": "AAA", "id": "e" * 16, "loai": "bctc", "tieu_de": "T", "ngay": "2026-01-01", "trang": [text]}])["matches"]
+    assert quote.startswith("…") and "khởi kiện ra tòa án nhưng chưa thi hành án" in quote and "Ngoại tệ" not in quote

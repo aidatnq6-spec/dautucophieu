@@ -114,3 +114,12 @@ def test_a_bank_s_stored_statements_reach_its_quality_signs():
     board = reference_board(["AAA"], sectors={"AAA": "Ngân hàng"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), ratios={"AAA": ratios}, statements={"AAA": st})
     assert [s["flag"] for s in board["rows"][0]["quality"]["signs"]] == [True]
+
+
+def test_each_tickers_dispute_reading_reaches_its_quality_signs():
+    """Tranh chấp, kiện tụng (owner, 11/12/2026)."""
+    legal = {"document": {"id": "a" * 16, "tieu_de": "BCTC năm 2025", "ngay": "2026-03-30", "pages": [40]}, "matches": ["Tranh chấp với X."]}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), legal={"AAA": legal})
+    sign = board["rows"][0]["quality"]["signs"][-1]
+    assert sign["id"] == "legal_matters" and sign["flag"] is True and sign["detail"].endswith("trang 40: “Tranh chấp với X.”")

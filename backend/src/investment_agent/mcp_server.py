@@ -107,6 +107,15 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.van_ban_cong_bo(ma, tu_khoa, loai, tu_ngay, bo_qua))
 
     @tool
+    def thuyet_minh_gian_tiep(ma: str, chu_de: str | None = None, so_bao_cao: int = 1) -> dict:
+        """Thuyết minh gián tiếp trong BCTC đã đọc trên máy: mục cam kết và nợ tiềm tàng (cam kết vốn, tiền thuê theo kỳ hạn, bảo lãnh,
+        tranh chấp) và mục giao dịch với bên liên quan (bán, mua, cho vay, số dư), nguyên văn kèm trang, tìm theo tiêu đề mục. Dùng để
+        thấy nghĩa vụ ngoài bảng cân đối và giao dịch nội bộ tập đoàn. chu_de: cam_ket hoặc ben_lien_quan (bỏ trống: cả hai); so_bao_cao
+        1–3 (báo cáo quý thường lược mục cam kết, có ở báo cáo năm, bán niên). tranh_chap: câu nêu tranh chấp, kiện tụng; công ty có thể
+        là bên kiện hoặc bị kiện. Chữ OCR có thể sai số: trích nguyên văn, ghi trang, không sửa số."""
+        return vn_times(data.thuyet_minh_gian_tiep(ma, chu_de, so_bao_cao))
+
+    @tool
     def thuyet_minh(ma: str, ky: str = "quy", so_ky: int = 4) -> dict:
         """Thuyết minh BCTC (Vietcap): doanh thu và chi phí tài chính theo khoản (lãi tiền gửi, cổ tức, thanh lý đầu tư, tỷ giá, khác),
         nợ vay theo loại, tồn kho theo loại, tài sản cố định, chi phí theo yếu tố; ky "quy" hoặc "nam"."""

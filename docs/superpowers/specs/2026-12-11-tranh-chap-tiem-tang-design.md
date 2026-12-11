@@ -38,3 +38,16 @@ Khối Thuyết minh gián tiếp đã tìm sẵn mục cam kết và nợ tiề
 
 - Không đoán số tiền bồi thường hay khả năng thua kiện.
 - Không đọc nghị quyết hay tin; chỉ BCTC đã có trong kho.
+
+## Phụ lục 11/12/2026: công cụ MCP `thuyet_minh_gian_tiep`
+
+Đề xuất 2 của cùng kaizen. Chủ sở hữu chọn làm ngày 11/12/2026, sau nhãn tranh chấp.
+
+- **Tham số:** `ma`; `chu_de` là `cam_ket` hoặc `ben_lien_quan` (bỏ trống: cả hai); `so_bao_cao` 1–3 (mặc định 1).
+- **Trả về:** các BCTC mới nhất trong kho văn bản, mỗi bản có tiêu đề, ngày, nguồn, các mục tìm được (chủ đề, tiêu đề mục, trang,
+  nội dung nguyên văn tối đa 12.000 ký tự, bị cắt hay không) và chủ đề không thấy mục. Thêm `tranh_chap`: các câu của nhãn tranh chấp,
+  từ BCTC mới nhất có mục cam kết, hoặc `null`.
+- **Thiếu:** mã không có BCTC trong kho thì cùng một câu cho mọi mã ("Chưa có BCTC của … trong kho văn bản."), nên câu trả lời không cho
+  biết mã nào đang được theo dõi.
+- Văn bản công khai của chính công ty, chỉ đọc `data/filings/`; không tóm tắt, không dùng AI. Thêm vào hướng dẫn Project
+  (`docs/claude-project-instructions.md`), bước 12 của `/dautu-ma`, plugin 0.32.0.

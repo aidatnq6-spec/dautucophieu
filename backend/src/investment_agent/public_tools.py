@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, snippets
+from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
 from investment_agent.market.insider_docs import DocStore, fill_from_docs
@@ -292,6 +293,38 @@ class PublicData:
         listed = [{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr", "trang_chua_doc", "nguon", "lay_luc")}
                   for r in records[:40]]
         return {"ma": symbol, "van_ban": listed, **({"con_nua": True} if len(records) > 40 else {}), "luu_y": self.FILINGS_NOTE}
+
+    INDIRECT_TOPICS = {"commitments": "cam_ket", "related": "ben_lien_quan"}
+
+    def thuyet_minh_gian_tiep(self, ma, chu_de=None, so_bao_cao=1) -> dict:
+        """Thuyết minh gián tiếp cho Claude (owner, 11/12/2026): the commitments and contingencies and the related-party notes of the
+        ticker's newest stored statements (market/indirect_notes), as read with their pages, and the dispute sentences of the newest one
+        with a commitments note. Found by their numbered headings, never summarised."""
+        symbol = self._symbol(ma)
+        if not symbol:
+            return _missing("Mã không hợp lệ.")
+        if chu_de not in (None, "", *self.INDIRECT_TOPICS.values()):
+            return _missing("chu_de cần là cam_ket hoặc ben_lien_quan.")
+        count = so_bao_cao if isinstance(so_bao_cao, int) and not isinstance(so_bao_cao, bool) else (
+            int(so_bao_cao) if isinstance(so_bao_cao, str) and so_bao_cao.strip().isdigit() else 0)
+        if count < 1:
+            return _missing("so_bao_cao cần là số nguyên từ 1 đến 3.")
+        records = FilingStore(self.root / "filings").records(symbol)
+        view = indirect_view(records)["documents"][:min(count, DOCUMENTS)]
+        if not view:
+            return _missing(f"Chưa có BCTC của {symbol} trong kho văn bản.")
+        wanted = [k for k, v in self.INDIRECT_TOPICS.items() if not chu_de or v == chu_de]
+        reports = [{"tieu_de": d["tieu_de"], "ngay": d["ngay"], "nguon": d["source"],
+                    "muc": [{"chu_de": self.INDIRECT_TOPICS[s["topic"]], "tieu_de_muc": s["heading"], "trang": s["pages"], "noi_dung": s["text"],
+                             "bi_cat": s["truncated"]} for s in d["sections"] if s["topic"] in wanted],
+                    "khong_thay": [self.INDIRECT_TOPICS[t] for t in d["missing"] if t in wanted]} for d in view]
+        legal = legal_matters(records)
+        disputes = ({"tieu_de": legal["document"]["tieu_de"], "ngay": legal["document"]["ngay"], "trang": legal["document"]["pages"],
+                     "cau": legal["matches"]} if legal["document"] and legal["matches"] else None)
+        return {"ma": symbol, "bao_cao": reports, "tranh_chap": disputes,
+                "luu_y": self.FILINGS_NOTE + " Mục tìm theo tiêu đề có đánh số; báo cáo quý thường lược mục cam kết, nợ tiềm tàng, có trong "
+                         "báo cáo năm hoặc bán niên (so_bao_cao đến 3). tranh_chap là câu nêu tranh chấp, kiện tụng trong mục cam kết của BCTC "
+                         "mới nhất có mục đó; công ty có thể là bên kiện hoặc bị kiện, đọc câu trích."}
 
     def so_sanh_nganh(self, ma, so_quy=4) -> dict:
         symbol = self._symbol(ma)

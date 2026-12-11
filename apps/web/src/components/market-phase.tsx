@@ -24,7 +24,11 @@ export function ratioText(r: string): string {
 /** What the rate direction says next to the fall, worded as a reading of the data, never as a verdict. */
 export function ratesText(rates: Extract<Data, { band: Band }>["rates"]): string {
   if (!rates.phase) return "Chưa đủ 6 tháng số liệu lãi suất để xem chiều chính sách.";
-  const who = rates.basis === "us_reference" ? "Lãi suất Mỹ (tham chiếu, chưa đủ số liệu Việt Nam)" : "Lãi suất Việt Nam";
+  if (rates.basis === "us_reference") {  // a reference only: the US direction says nothing about Vietnam's policy turning
+    const us = { up: "đang tăng", down: "đang giảm", flat: "đi ngang" }[rates.phase];
+    return `Chưa đủ 6 tháng số liệu lãi suất Việt Nam để xem chiều chính sách trong nước. Tham chiếu: lãi suất Mỹ ${us} trong 6 tháng qua.`;
+  }
+  const who = "Lãi suất Việt Nam";
   if (rates.phase === "up") return `${who} đang tăng trong 6 tháng qua: chiều lãi suất đã đổi sang thắt chặt, là dấu hiệu cần xem kỹ khả năng đảo chiều.`;
   if (rates.phase === "down") return `${who} đang giảm trong 6 tháng qua: chiều lãi suất vẫn nới lỏng, chưa có dấu hiệu chính sách đảo chiều theo thước đo này.`;
   return `${who} đi ngang trong 6 tháng qua: chưa có dấu hiệu chính sách đảo chiều theo thước đo này.`;

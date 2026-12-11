@@ -9,7 +9,10 @@ describe("market phase", () => {
   });
   it("reads the rate direction without a verdict", () => {
     expect(ratesText({ basis: "vietnam", phase: "flat" })).toContain("chưa có dấu hiệu chính sách đảo chiều theo thước đo này");
-    expect(ratesText({ basis: "us_reference", phase: "up" })).toContain("Lãi suất Mỹ (tham chiếu");
+    // US rates are only a reference: they never stand for Vietnam's policy turning
+    const us = ratesText({ basis: "us_reference", phase: "up" });
+    expect(us).toBe("Chưa đủ 6 tháng số liệu lãi suất Việt Nam để xem chiều chính sách trong nước. Tham chiếu: lãi suất Mỹ đang tăng trong 6 tháng qua.");
+    expect(us).not.toContain("đảo chiều");
     expect(ratesText({ basis: null, phase: null })).toBe("Chưa đủ 6 tháng số liệu lãi suất để xem chiều chính sách.");
   });
 });

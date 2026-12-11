@@ -837,7 +837,8 @@ def bank_notes_sync(data_dir: Path, get=None, sleep=None, force: bool = False) -
 
 
 def company_notes_sync(data_dir: Path, get=None, sleep=None) -> int:
-    """Thuyết minh tự động (25/11/2026): exit 0 when every due company updated or waits its turn, 1 when one failed (each is reported)."""
+    """Thuyết minh tự động (25/11/2026): exit 0 when every due company updated, waits its turn or has no notes at the source (counted as
+    missing), 1 when one failed (each is reported)."""
     import time
 
     from investment_agent.market.company_notes import CompanyNoteStore, sync_company_notes
@@ -860,7 +861,7 @@ def company_notes_sync(data_dir: Path, get=None, sleep=None) -> int:
     others = {s: names.get(icb[s], icb[s]) for s in listing.get("symbols") or [] if s in icb and s not in watched}
     results = sync_company_notes(CompanyNoteStore(data_dir / "company-notes"), watched, get=get, sleep=sleep or time.sleep, others=others)
     failed = {k: v for k, v in results.items() if v.startswith("error")}
-    counts = {state: sum(1 for v in results.values() if v == state) for state in ("ok", "fresh", "later", "skipped")}
+    counts = {state: sum(1 for v in results.values() if v == state) for state in ("ok", "fresh", "missing", "later", "skipped")}
     print(json.dumps({"status": "ok" if not failed else "partial", **counts, "errors": failed}))
     return 0 if not failed else 1
 

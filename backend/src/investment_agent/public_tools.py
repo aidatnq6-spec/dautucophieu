@@ -517,7 +517,8 @@ class PublicData:
     def thuyet_minh(self, ma, ky="quy", so_ky=4) -> dict:
         record, missing = self._per_symbol("company-notes", ma, "thuyết minh BCTC")
         if missing:
-            return missing
+            asked = (self._json("company-notes", "_absent.json") or {}).get(self._symbol(ma) or "")
+            return _missing(f"Vietcap không có thuyết minh BCTC của {self._symbol(ma)} (hỏi lúc {asked}).") if asked else missing
         if ky not in ("quy", "nam"):
             return _missing("Kỳ phải là quy hoặc nam.")
         periods = _newest(record.get("quarters" if ky == "quy" else "years"), _count(so_ky, 4, 40))

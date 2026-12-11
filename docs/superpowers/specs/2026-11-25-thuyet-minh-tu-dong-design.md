@@ -14,6 +14,9 @@ tăng, giảm lợi thế thương mại để 0 dù có biến động, nên kh
 - Mỗi mã doanh nghiệp thường trong danh sách theo dõi (ngân hàng, chứng khoán, bảo hiểm: không) một lần gọi, **cách 10 giây** (Crawl-delay), kể cả lần
   gọi đầu (bước chạy ngay sau `bank-notes-sync`, cũng gọi Vietcap), dưới tên ứng dụng; làm mới mỗi mã tối đa một lần một tuần; **tối đa 15 mã mỗi
   lượt** (bước bị giới hạn 10 phút), mã cũ nhất trước. Bị từ chối hay lỗi thì dừng cả lượt, mã còn lại chờ lượt sau. Lượt 20:00, sau `bank-notes-sync`.
+- Vietcap trả về không có dòng nào cho một mã (thường là mã mới niêm yết; 11/12/2026): mã đó là **thiếu**, không phải lỗi; `data/company-notes/_absent.json`
+  ghi lúc hỏi, mã chờ đến lượt như mã đã có (tuần hoặc hai tuần) rồi hỏi lại, có số thì bỏ khỏi danh sách thiếu. Công cụ MCP `thuyet_minh` nói rõ nguồn
+  không có và lúc hỏi; bước không báo lỗi vì mã đó.
 - Giữ theo năm và quý (tỷ đồng → đồng như nguồn), chỉ các mục dưới đây; số thiếu bỏ qua. `data/company-notes/<MÃ>.json`.
   - **Vay**: vay ngắn hạn theo hợp đồng (noc66), vay dài hạn đến hạn trả (noc67), vay dài hạn ngân hàng (noc94), đối tượng khác (noc95), trái phiếu phát
     hành (noc96), thuê tài chính (noc97).

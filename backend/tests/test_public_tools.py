@@ -737,3 +737,8 @@ def test_cung_chieu_gives_the_tickers_both_bought_or_both_sold_over_the_sessions
 def test_cung_chieu_without_a_common_session_says_so(data):
     _foreign(data, "2026-11-19", [("VPB", 5, 0)])
     assert data.cung_chieu(now=TU_DOANH_NOW)["thieu"] is True
+
+
+def test_notes_the_source_has_none_for_say_so_with_when_it_was_asked(data):
+    write(data.root / "company-notes" / "_absent.json", {"NOO": "2026-12-10T13:13:49+00:00"})
+    assert data.thuyet_minh("noo") == {"thieu": True, "ly_do": "Vietcap không có thuyết minh BCTC của NOO (hỏi lúc 2026-12-10T13:13:49+00:00)."}

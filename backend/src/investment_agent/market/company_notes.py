@@ -5,7 +5,8 @@ financial income and costs by kind, and the year's movement of tangible fixed as
 One call per company, 10 seconds before each (robots.txt Crawl-delay; this step follows bank-notes-sync, which also asks Vietcap), under this
 application's own name; each company at most weekly and at most fifteen a run, the oldest first (a step is stopped after 10 minutes); a refused
 or failed call ends the run, the rest waiting for the next. Only the named lines are kept, in whole đồng as given; a missing figure is left out.
-Public figures, no AI. One JSON file per company under data/company-notes.
+Public figures, no AI. One JSON file per company under data/company-notes; a company Vietcap answers with no rows for (a new listing) is missing,
+not failed: _absent.json keeps when it was asked, and it is asked again when its turn comes like a kept company.
 """
 
 import json
@@ -65,6 +66,7 @@ NOTE_GROUPS = {"no_vay": ("st_loans_contract", "lt_due", "lt_bank", "lt_other", 
 # Raised when FIELDS gains lines: a record kept with an older set is due before its week is out. 2: costs by element, inventory by kind.
 FIELDS_VERSION = 2
 _SYMBOL = re.compile(r"^[A-Z0-9]{1,10}$")
+ABSENT_FILE = "_absent.json"  # {symbol: when Vietcap last answered with no rows}
 
 
 class CompanyNoteStore:
@@ -85,6 +87,17 @@ class CompanyNoteStore:
         path = self._path(record["symbol"])
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+
+    def read_absent(self) -> dict[str, str]:
+        path = self.root / ABSENT_FILE
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+    def save_absent(self, absent: dict[str, str]) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        path = self.root / ABSENT_FILE
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(sorted(absent.items())), ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, path)
 
 
@@ -122,16 +135,21 @@ def sync_company_notes(store: CompanyNoteStore, sectors: dict[str, str | None], 
                        sleep: Callable[[float], None] = time.sleep, now: datetime | None = None, limit: int = LIMIT,
                        others: dict[str, str | None] | None = None) -> dict[str, str]:
     """Refresh the non-financial watched companies a week old or missing, the oldest first; then the other non-financial HOSE companies
-    (`others`) two weeks old or missing (owner, 26/11/2026); at most `limit` in all. ok, fresh, later, skipped, error."""
+    (`others`) two weeks old or missing (owner, 26/11/2026); at most `limit` in all. ok, fresh, missing (no rows at the source), later, skipped,
+    error."""
     now = now or datetime.now(timezone.utc)
     results, due = {}, []
+    absent = store.read_absent()
+    before = dict(absent)
     for rank, group, max_age in ((0, sectors, MAX_AGE), (1, {s: v for s, v in (others or {}).items() if s not in sectors}, OTHERS_MAX_AGE)):
         for symbol in sorted(s for s, sector in group.items() if kind_of(sector) is None):
             old = store.read(symbol)
             if old and old.get("fields_version", 1) >= FIELDS_VERSION and now - datetime.fromisoformat(old["fetched_at"]) < max_age:
                 results[symbol] = "fresh"
+            elif not old and symbol in absent and now - datetime.fromisoformat(absent[symbol]) < max_age:
+                results[symbol] = "missing"
             else:
-                due.append((rank, old["fetched_at"] if old else "", symbol))
+                due.append((rank, old["fetched_at"] if old else absent.get(symbol, ""), symbol))
     refused = False
     for i, (_, _, symbol) in enumerate(sorted(due)):
         if i >= limit:
@@ -148,8 +166,12 @@ def sync_company_notes(store: CompanyNoteStore, sectors: dict[str, str | None], 
             refused = True
             continue
         if not parsed["years"] and not parsed["quarters"]:
-            results[symbol] = "error:no_observations"
+            results[symbol] = "missing"
+            absent[symbol] = now.isoformat()
             continue
         store.save({"symbol": symbol, "fetched_at": now.isoformat(), "source": SOURCE, "fields_version": FIELDS_VERSION, **parsed})
+        absent.pop(symbol, None)
         results[symbol] = "ok"
+    if absent != before:
+        store.save_absent(absent)
     return dict(sorted(results.items()))

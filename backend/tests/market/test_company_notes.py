@@ -83,3 +83,24 @@ def test_every_other_non_financial_hose_company_follows_the_watched_ones_and_wai
                                  get=get, sleep=lambda s: None, now=NOW, limit=2)
     assert calls == ["WAT", "NEW"]  # the watched one first; then the never-asked one; banks are never asked
     assert results == {"WAT": "ok", "NEW": "ok", "OLD": "fresh", "STL": "later"}  # 10 days is fresh for the others, 15 is not
+
+
+def test_a_company_the_source_has_no_notes_for_is_missing_not_failed_and_is_asked_again_when_its_turn_comes(tmp_path):
+    # Vietcap answers with no rows for a company (a new listing): kept as missing with when it was asked, not an error every night
+    store = CompanyNoteStore(tmp_path)
+    empty = json.dumps({"data": {"years": [], "quarters": []}})
+    calls = []
+
+    def get(url):
+        symbol = url.split("/company/")[1].split("/")[0]
+        calls.append(symbol)
+        return empty if symbol == "NOO" else body(symbol=symbol)
+    results = sync_company_notes(store, {"NOO": "Bất động sản", "HPG": "Thép"}, get=get, sleep=lambda s: None, now=NOW)
+    assert results == {"HPG": "ok", "NOO": "missing"}
+    assert store.read("NOO") is None  # nothing is made up for the company's own file
+    assert store.read_absent() == {"NOO": NOW.isoformat()}
+    calls.clear()
+    again = sync_company_notes(store, {"NOO": "Bất động sản"}, get=get, sleep=lambda s: None, now=NOW + timedelta(days=6))
+    assert again == {"NOO": "missing"} and calls == []  # waits its week like a kept company
+    week = sync_company_notes(store, {"NOO": "Bất động sản"}, get=lambda url: body(symbol="NOO"), sleep=lambda s: None, now=NOW + timedelta(days=8))
+    assert week == {"NOO": "ok"} and store.read("NOO")["years"] and store.read_absent() == {}  # notes appeared: no longer missing

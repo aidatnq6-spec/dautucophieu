@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ownMultiple } from "./fair-value-view";
+import { belowOwnMedian, ownMultiple } from "./fair-value-view";
 
 describe("ownMultiple", () => {
   it("shows today's multiple beside its own five-year median, as the index rows do", () => {
@@ -11,5 +11,25 @@ describe("ownMultiple", () => {
     expect(ownMultiple({ now: "3", median_3y: "2.5", median_5y: null, lower_3y: "1/20" })).toEqual({ now: "3,00", median: "trung vị 3 năm 2,50" });
     expect(ownMultiple(null)).toBeNull();
     expect(ownMultiple(undefined)).toBeNull();
+  });
+});
+
+describe("belowOwnMedian", () => {
+  const h = (pe: [string | null, string | null] | null, pb: [string | null, string | null] | null) => ({ date: "2026-12-04",
+    pe: pe && { now: pe[0], median_3y: null, median_5y: pe[1], lower_3y: null }, pb: pb && { now: pb[0], median_3y: null, median_5y: pb[1], lower_3y: null } });
+  it("keeps a ticker whose multiple is under its own five-year median", () => {
+    const cheapPe = h(["5.72", "6.22"], ["1.40", "1.31"]);
+    expect(belowOwnMedian(cheapPe, "all")).toBe(true);
+    expect(belowOwnMedian(cheapPe, "pe")).toBe(true);
+    expect(belowOwnMedian(cheapPe, "pb")).toBe(false);
+    expect(belowOwnMedian(cheapPe, "both")).toBe(false);
+    expect(belowOwnMedian(h(["5", "6"], ["1", "1.3"]), "both")).toBe(true);
+    expect(belowOwnMedian(h(["6.22", "6.22"], null), "pe")).toBe(false);  // at the median is not under it
+  });
+  it("leaves out a loss, a short history and a ticker without a series, never guessing", () => {
+    expect(belowOwnMedian(h([null, "9"], ["1", "2"]), "pe")).toBe(false);  // loss: no P/E today
+    expect(belowOwnMedian(h(["3", null], null), "pe")).toBe(false);  // under five years: no five-year median
+    expect(belowOwnMedian(null, "pb")).toBe(false);
+    expect(belowOwnMedian(undefined, "all")).toBe(true);
   });
 });

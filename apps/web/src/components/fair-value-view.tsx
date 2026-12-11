@@ -33,6 +33,17 @@ export function ownMultiple(o: OwnOne | undefined, kind: "pe" | "pb" = "pe"): { 
   return { now: o.now !== null ? formatDecimal(o.now, 2) : kind === "pe" ? "lỗ 4 quý" : "vốn chủ âm", median };
 }
 
+export type HistoryFilter = "all" | "pe" | "pb" | "both";
+
+/** Lọc "So với lịch sử" (owner, 11/12/2026): today's multiple strictly under its own five-year median; a loss, under five years of
+ * history or no series is left out rather than guessed. */
+export function belowOwnMedian(h: OwnHistory | undefined, mode: HistoryFilter): boolean {
+  if (mode === "all") return true;
+  const under = (o: OwnOne | undefined) => !!o && o.now !== null && o.median_5y !== null && Number(o.now) < Number(o.median_5y);
+  if (mode === "both") return under(h?.pe) && under(h?.pb);
+  return under(h?.[mode]);
+}
+
 function OwnCell({ row, kind }: { row: Row; kind: "pe" | "pb" }) {
   const v = ownMultiple(row.own_history?.[kind], kind);
   return v ? <>{v.now} <span className="caption">· {v.median}</span></> : <span className="muted">—</span>;
@@ -102,15 +113,16 @@ export function FairValueView() {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("");
+  const [history, setHistory] = useState<HistoryFilter>("all");
   useEffect(() => { api<Board>("fairvalue").then(setBoard, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   const historyDay = useMemo(() => (board?.rows ?? []).map((r) => r.own_history?.date).filter((d): d is string => !!d).sort().at(-1), [board]);
   const sectors = useMemo(() => [...new Set((board?.rows ?? []).map((r) => r.sector))].sort((a, b) => a.localeCompare(b, "vi")), [board]);
   const rows = useMemo(() => {
     const q = query.trim().toUpperCase();
     return (board?.rows ?? []).filter((r) => (filter === "all" || (filter === "held" ? r.held : r.verdict === filter))
-      && (!q || r.symbol.includes(q)) && (!sector || r.sector === sector))
+      && (!q || r.symbol.includes(q)) && (!sector || r.sector === sector) && belowOwnMedian(r.own_history, history))
       .sort((a, b) => (a.gap === null ? 1 : b.gap === null ? -1 : Number(a.gap) - Number(b.gap)));
-  }, [board, filter, query, sector]);
+  }, [board, filter, query, sector, history]);
   if (error) return <p className="errors" role="alert">{error}</p>;
   if (!board) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   const s = board.settings;
@@ -128,9 +140,12 @@ export function FairValueView() {
           onChange={(e) => setQuery(e.target.value)} /></label>
         <label className="field">Ngành<select value={sector} onChange={(e) => setSector(e.target.value)}>
           <option value="">Tất cả ngành</option>{sectors.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+        <label className="field">So với lịch sử<select value={history} onChange={(e) => setHistory(e.target.value as HistoryFilter)}>
+          <option value="all">Tất cả</option><option value="pe">P/E dưới trung vị 5 năm</option><option value="pb">P/B dưới trung vị 5 năm</option>
+          <option value="both">Cả P/E và P/B dưới trung vị 5 năm</option></select></label>
         <p className="caption" role="status">Đang hiện {rows.length}/{board.rows.length} mã
-          {(query || sector || filter !== "all") && <> · <button type="button" className="link-btn"
-            onClick={() => { setQuery(""); setSector(""); setFilter("all"); }}>Bỏ lọc</button></>}
+          {(query || sector || filter !== "all" || history !== "all") && <> · <button type="button" className="link-btn"
+            onClick={() => { setQuery(""); setSector(""); setFilter("all"); setHistory("all"); }}>Bỏ lọc</button></>}
           {sector && (() => {
             // The sector's comparison lives on each ticker's page; open it on the first ticker of the sector.
             const first = board.rows.filter((r) => r.sector === sector).map((r) => r.symbol).sort()[0];

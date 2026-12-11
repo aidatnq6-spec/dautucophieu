@@ -272,3 +272,20 @@ def test_gdp_shows_the_years_and_the_forecasts_the_owner_saves(tmp_path):
     assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
     bad = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [{**entry, "source_name": ""}], "expected_version": 1})
     assert bad.status_code == 422
+
+
+def test_the_phase_reads_vn_index_and_the_rate_cycle(tmp_path):
+    from datetime import datetime
+
+    from investment_agent.market.series import SeriesStore
+    clock = Clock()  # 2027-01-15
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2026, 12, 31), "1700"), (datetime(2027, 1, 10), "1800"),
+                                                                  (datetime(2027, 1, 14), "1620")])
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/phase").json()
+    assert body["year"]["change"] == "-0.0471" and body["deepest"]["depth"] == "-0.1000" and body["band"] == "correction"
+    assert body["rates"] == {"basis": None, "phase": None}
+
+
+def test_the_phase_without_vn_index_says_so(tmp_path):
+    clock = Clock()
+    assert call(client(tmp_path, clock), clock, "GET", "/internal/macro/phase").json() == {"status": "missing"}

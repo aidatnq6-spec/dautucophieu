@@ -263,3 +263,12 @@ test("GDP shows the World Bank's years and ranks a forecast the owner types with
   await item.getByRole("button", { name: "Xóa dự báo Tăng trưởng GDP 2026" }).click();
   await expect(box).toContainText("Chưa nhập dự báo nào.");
 });
+
+test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {
+  await openMacro(page);
+  const box = page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" }).getByTestId("market-phase");
+  await expect(box).toContainText("Chưa có giá đóng cửa cuối năm trước");  // the synthetic closes start in February 2026, rising
+  await expect(box).toContainText("hiện cách đỉnh 0,00%");
+  await expect(box).toContainText("thuộc nhịp giảm (dưới 10%)");
+  await expect(page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" })).toContainText("không khuyến nghị mua bán");
+});

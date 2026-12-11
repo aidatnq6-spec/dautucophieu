@@ -72,6 +72,20 @@ def cycle(request: Request):
     return rate_cycle(series, today=now(request).astimezone(VN).date())
 
 
+@router.get("/phase")
+def phase(request: Request):
+    """Điều chỉnh hay đảo chiều (spec 2026-12-11): VN-Index's fall from its peak of the past year beside the six-month rate direction."""
+    from investment_agent.domain.market_phase import market_phase
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    today = now(request).astimezone(VN).date()
+    series = {i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}
+    closes = SeriesStore(Path(request.app.state.data_dir) / "trend-sources").read("VNINDEX-1d")
+    return market_phase(closes, cycle=rate_cycle(series, today=today), today=today)
+
+
 @router.get("/chain")
 def chain(request: Request):
     """Chuỗi tác động vĩ mô: oil → inflation → rates → foreign flows → VN-Index, each link's direction over about a month."""

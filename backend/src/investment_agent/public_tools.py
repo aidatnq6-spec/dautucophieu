@@ -604,6 +604,42 @@ class PublicData:
         record = self._json("macro", f"{name}.json") or {}
         return {"ma": name, "quan_sat": (record.get("observations") or [])[-_count(so_diem, 24, 1000):]}
 
+    # Vĩ mô chu kỳ (specs 2026-12-11): the Fed's projections, the World Bank's yearly GDP, VN-Index's fall beside the rate direction.
+    def _points(self, name: str) -> list[tuple[date, str]]:
+        record = self._json("macro", f"{name}.json") or {}
+        return [(date.fromisoformat(o["date"]), o["value"]) for o in record.get("observations") or []]
+
+    def lo_trinh_fed(self) -> dict:
+        from investment_agent.market.fed_path import FILE, fed_path_view
+        view = fed_path_view(self._json(*FILE) or {}, effr=self._points("fed_effr"))
+        if view.get("status") == "missing":
+            return _missing("Chưa có dự báo của Fed trong kho (lượt chạy hằng ngày sẽ đọc).")
+        return {**view, "nguon": "FRED, Summary of Economic Projections của FOMC (kỳ trước qua ALFRED)",
+                "ghi_chu": "steps là quy đổi (trung vị − điểm giữa biên độ hiện hành) / 0,25, làm tròn; không phải dự báo."}
+
+    def gdp_viet_nam(self, so_nam=10) -> dict:
+        from investment_agent.market.vn_gdp import FILE, SOURCE, gdp_view
+        saved = self._json(*FILE) or {}
+        if not saved.get("years"):
+            return _missing("Chưa có số GDP của World Bank trong kho (lượt chạy hằng ngày sẽ đọc).")
+        view = gdp_view(saved, [], cpi_latest=None)
+        return {"nam_moi_nhat": view["latest"], "cao_nhat_tu_1996": view["highest"], "cac_nam": saved["years"][-_count(so_nam, 10, 100):],
+                "nguon": SOURCE, "nguon_cap_nhat": view["lastupdated"], "doc_ngay": view["updated_on"], "loi": view["errors"],
+                "ghi_chu": "GDP thực, % so với năm trước; chỉ số thực tế, API World Bank không có dự báo."}
+
+    def dieu_chinh_hay_dao_chieu(self) -> dict:
+        from investment_agent.domain.market_phase import market_phase
+        from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
+        from investment_agent.market.series import SeriesStore
+        today = datetime.now(VN_TZ).date()
+        closes = SeriesStore(self.root / "trend-sources").read("VNINDEX-1d")
+        out = market_phase(closes, cycle=rate_cycle({i: self._points(i) for i in (*VIETNAM, *US)}, today=today), today=today)
+        if out.get("status") == "missing":
+            return _missing("Chưa có giá đóng cửa VN-Index trong kho.")
+        return {**out, "nguon": "Giá đóng cửa VN-Index (VNDirect) và chiều lãi suất 6 tháng (Mốc chu kỳ lãi suất)",
+                "ghi_chu": ("Vùng giảm theo quy ước: dưới 10% nhịp giảm, 10% đến dưới 20% điều chỉnh, từ 20% thị trường giá xuống. "
+                            "Chỉ mô tả số liệu, không kết luận điều chỉnh hay đảo chiều.")}
+
     def chi_so_chau_a(self) -> dict:
         return self._json("macro", "asia-indices.json") or _missing("Chưa có chỉ số châu Á trong kho.")
 

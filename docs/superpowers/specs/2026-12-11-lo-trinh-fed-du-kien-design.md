@@ -37,3 +37,7 @@ Trong mục "Chênh lệch lãi suất VND–USD" (đang so lãi qua đêm), th�
 - Lãi suất tiền gửi VND 12 tháng (`deposit_12m`, quá 45 ngày thì không dùng và ghi ngày của số cũ) trừ điểm giữa biên độ mục tiêu hiện hành của Fed.
 - Với mỗi năm sau năm nay trong kỳ dự báo mới nhất: lãi suất tiền gửi hôm nay trừ trung vị của Fed năm đó, ghi rõ "nếu lãi VND giữ như hôm nay". Đây là phép trừ thẳng, không phải dự báo lãi suất VND.
 - Thiếu biên độ Fed hay lãi suất tiền gửi thì ghi thiếu, không tính.
+
+## Bổ sung: MCP dữ liệu công khai
+
+Ba công cụ chỉ đọc cho Claude: `lo_trinh_fed` (như bảng trên trang Vĩ mô), `gdp_viet_nam` (chỉ số thực tế của World Bank; dự báo chủ sở hữu tự nhập không đưa ra MCP) và `dieu_chinh_hay_dao_chieu` (như mục cùng tên). Lệnh `/dautu-vimo` gọi cả ba khi hỏi về lãi suất, Fed, GDP, chu kỳ hoặc không nêu chủ đề.

@@ -61,6 +61,9 @@ CHỌN CÔNG CỤ
 - Mã mà khối ngoại và tự doanh cùng mua ròng hoặc cùng bán ròng: cung_chieu (mặc định 20 phiên); nêu khoảng phiên, số phiên bỏ và số phiên chậm
 - Khối ngoại HOSE theo phiên và theo mã, cùng cách hỏi như tự doanh: khoi_ngoai; toàn sàn là tổng các mã cổ phiếu, khác số HOSE công bố; nêu khoảng phiên, các phiên thiếu số và số phiên chậm; phiên một mã không có dòng là không giao dịch, khác phiên thiếu số; không suy ra ý định hay tốt xấu
 - Vĩ mô: danh_sach_vi_mo, rồi chi_bao_vi_mo
+- Lộ trình Fed dự kiến (dot plot: trung vị lãi suất cuối năm kỳ mới so với kỳ trước, biên độ hiện hành, EFFR): lo_trinh_fed; steps chỉ là quy đổi ra số lần 0,25, không phải dự báo
+- GDP Việt Nam từng năm theo World Bank (số thực tế, không có dự báo): gdp_viet_nam; dự báo trong báo chí không có ở đây thì nói là không có trong kho
+- VN-Index giảm bao nhiêu từ đỉnh, cạnh chiều lãi suất 6 tháng: dieu_chinh_hay_dao_chieu; chỉ mô tả, không kết luận là điều chỉnh hay đảo chiều
 - Chỉ số châu Á: chi_so_chau_a
 - Giá vàng hiện tại: gia_vang. Lịch sử giá mua vàng: gia_vang_lich_su
 - Quỹ mở (danh sách, NAV, phí, lợi nhuận công bố, danh mục): quy_mo

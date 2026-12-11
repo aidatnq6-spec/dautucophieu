@@ -1,0 +1,60 @@
+"""Vĩ mô chu kỳ cho Claude (owner, 11/12/2026; specs 2026-12-11 lộ trình Fed, GDP Việt Nam, điều chỉnh hay đảo chiều): the Fed's
+projections, the World Bank's yearly GDP and VN-Index's fall beside the rate direction, read from the stored public files."""
+
+import json
+from datetime import date, datetime
+
+import pytest
+
+from investment_agent.market.leading import MacroStore
+from investment_agent.market.series import SeriesStore
+from investment_agent.public_tools import PublicData
+
+
+@pytest.fixture
+def data(tmp_path):
+    (tmp_path / "macro").mkdir()
+    year = lambda y, m: {"year": y, "median": m, "low": None, "high": None, "gdp": None, "pce": None, "core_pce": None,  # noqa: E731
+                         "unemployment": None}
+    (tmp_path / "macro" / "fed-path.json").write_text(json.dumps({
+        "updated_on": "2026-12-11", "source": "https://fred.stlouisfed.org/release/tables?rid=326", "told": "2026-12-09",
+        "target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
+        "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [year(2026, "4.1"), year(2027, "4.1")]},
+                        {"date": "2026-12-09", "longer_run": "3.4", "years": [year(2026, "4.1"), year(2027, "4.6")]}]}), encoding="utf-8")
+    (tmp_path / "macro" / "vn-gdp.json").write_text(json.dumps({"updated_on": "2026-12-11", "lastupdated": "2026-11-11", "errors": [],
+                                                              "years": [{"year": 1996, "value": "9.34"}, {"year": 2022, "value": "8.54"},
+                                                                        {"year": 2025, "value": "8.02"}]}), encoding="utf-8")
+    (tmp_path / "macro" / "vn-gdp-forecasts.json").write_text(json.dumps({"version": 1, "forecasts": [{"id": "a", "indicator": "gdp",
+        "year": 2026, "value": "9.2", "source_name": "World Bank", "source_url": None, "published": "2026-12-10"}]}), encoding="utf-8")
+    MacroStore(tmp_path).upsert("fed_effr", [(date(2026, 12, 9), "3.89")], entry="auto")
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2025, 12, 31), "1784.49"), (datetime(2026, 5, 18), "1927.94"),
+                                                                 (datetime(2026, 11, 26), "1629.68"), (datetime(2026, 12, 11), "1660.1")])
+    return PublicData(tmp_path)
+
+
+def test_the_fed_path_gives_the_latest_projections_against_the_round_before(data):
+    out = data.lo_trinh_fed()
+    assert out["date"] == "2026-12-09" and out["effr"] == {"date": "2026-12-09", "value": "3.89"}
+    assert [(y["year"], y["median"], y["previous"], y["steps"]) for y in out["years"]] == [(2026, "4.1", "4.1", 0), (2027, "4.6", "4.1", 2)]
+    assert "FRED" in out["nguon"] and "quy đổi" in out["ghi_chu"]
+
+
+def test_gdp_gives_the_world_bank_s_years_only_never_the_owner_s_forecasts(data):
+    out = data.gdp_viet_nam()
+    assert out["nam_moi_nhat"]["year"] == 2025 and out["nam_moi_nhat"]["rank"] == 3
+    assert out["cac_nam"][-1] == {"year": 2025, "value": "8.02"} and "du_bao" not in out and "forecasts" not in out
+    assert "9.2" not in json.dumps(out)
+    assert len(data.gdp_viet_nam(so_nam=1)["cac_nam"]) == 1
+
+
+def test_the_phase_gives_vn_index_s_fall_beside_the_rate_direction(data):
+    out = data.dieu_chinh_hay_dao_chieu()
+    assert out["year"]["change"] == "-0.0697" and out["deepest"]["depth"] == "-0.1547" and out["band"] == "correction"
+    assert out["rates"] == {"basis": None, "phase": None} and "không kết luận" in out["ghi_chu"]
+
+
+def test_each_says_what_is_missing(tmp_path):
+    empty = PublicData(tmp_path)
+    assert empty.lo_trinh_fed()["thieu"] is True
+    assert empty.gdp_viet_nam()["thieu"] is True
+    assert empty.dieu_chinh_hay_dao_chieu()["thieu"] is True

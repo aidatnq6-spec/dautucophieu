@@ -160,7 +160,8 @@ def test_server_exposes_exactly_the_approved_read_only_tools(data):
         "thong_tin_ma", "gia_ngay", "dinh_gia_chi_so", "bao_cao_tai_chinh", "chi_so_tai_chinh", "eps_co_tuc", "su_kien_doanh_nghiep",
         "co_dong_ban_lanh_dao", "giao_dich_noi_bo", "danh_sach_vi_mo", "chi_bao_vi_mo", "chi_so_chau_a", "gia_vang", "omo",
         "quy_mo", "gia_vang_lich_su", "dinh_gia_ma", "lich_su_gia", "so_sanh_nganh", "thuyet_minh", "dinh_gia_lich_su", "tu_doanh", "khoi_ngoai", "cung_chieu",
-        "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp (11/12/2026)
+        "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep",
+        "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026)
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     assert "Ngân hàng" in result.content[0].text
 
@@ -172,7 +173,10 @@ def test_server_code_never_imports_personal_data(module):
     names += [n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
     project = [m for m in names if m.startswith("investment_agent")]
     # mcp_remote serves mcp_server over HTTP; mcp_server is itself checked here
-    assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) for m in project), project
+    # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
+    pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle")
+    assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
+                           for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)
 
 

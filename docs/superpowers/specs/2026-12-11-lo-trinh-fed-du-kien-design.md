@@ -29,3 +29,11 @@ Trang Vĩ mô đã có lãi suất qua đêm thực tế của Fed (EFFR), lịc
 
 - Xác suất CME FedWatch (không có nguồn công khai đọc được theo robots.txt).
 - Dự báo của ứng dụng về lãi suất.
+
+## Bổ sung: Kỳ hạn 12 tháng so với lộ trình Fed
+
+Trong mục "Chênh lệch lãi suất VND–USD" (đang so lãi qua đêm), thêm đoạn kỳ hạn dài hơn:
+
+- Lãi suất tiền gửi VND 12 tháng (`deposit_12m`, quá 45 ngày thì không dùng và ghi ngày của số cũ) trừ điểm giữa biên độ mục tiêu hiện hành của Fed.
+- Với mỗi năm sau năm nay trong kỳ dự báo mới nhất: lãi suất tiền gửi hôm nay trừ trung vị của Fed năm đó, ghi rõ "nếu lãi VND giữ như hôm nay". Đây là phép trừ thẳng, không phải dự báo lãi suất VND.
+- Thiếu biên độ Fed hay lãi suất tiền gửi thì ghi thiếu, không tính.

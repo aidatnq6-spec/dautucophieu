@@ -252,6 +252,7 @@ if __name__ == "__main__":
     # Chênh lệch VND–USD: synthetic overnight rates, the latest day below zero.
     MacroStore(data).upsert("vn_interbank_on", [(date.today() - timedelta(days=2), "4.5"), (date.today() - timedelta(days=1), "3.6")], entry="auto")
     MacroStore(data).upsert("sofr", [(date.today() - timedelta(days=2), "3.9")], entry="auto")
+    MacroStore(data).upsert("deposit_12m", [(date.today() - timedelta(days=1), "4.9")], entry="auto")  # Kỳ hạn 12 tháng so với lộ trình Fed
     # Lộ trình Fed dự kiến: two synthetic rounds of projections, the later one a step higher for 2027.
     fed_year = lambda y, m: {"year": y, "median": m, "low": "3.6", "high": "4.9", "gdp": "2.5", "pce": "2.4", "core_pce": "2.7",  # noqa: E731
                              "unemployment": "4.2"}

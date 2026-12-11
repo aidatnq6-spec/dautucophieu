@@ -145,6 +145,9 @@ test("the VND–USD spread warns below zero and the swap calculator prices a swa
   const spread = page.getByRole("region", { name: "Chênh lệch lãi suất VND–USD" });
   await expect(spread.getByTestId("spread-latest")).toContainText("−0,30 điểm %");
   await expect(spread).toContainText("Chênh lệch đang âm");
+  const term = spread.getByTestId("term-spread");  // 4,9% − 4,125% (4,00–4,25%), and 4,9% − 4,6% for 2027
+  await expect(term).toContainText("+0,78 điểm %");
+  await expect(term.getByRole("listitem").filter({ hasText: "cuối 2027" })).toContainText("+0,30 điểm %");
   const swap = page.getByRole("region", { name: "Chi phí hoán đổi ngoại tệ" });
   await expect(swap.getByLabel("Lãi suất USD")).toHaveValue("3,9");
   await swap.getByLabel("Tỷ giá giao ngay").fill("24.399");

@@ -15,7 +15,7 @@ from investment_agent.domain.models import ContractModel
 from investment_agent.domain.macro_chain import RATES, macro_chain
 from investment_agent.domain.ledger import replay
 from investment_agent.domain.liquidity import TERMS, central_view, interbank_view, omo_view
-from investment_agent.domain.macro_extras import MAX_EVENTS, EventError, events_view, rate_spread
+from investment_agent.domain.macro_extras import MAX_EVENTS, EventError, events_view, rate_spread, term_spread
 from investment_agent.market.omo import OmoStore
 from investment_agent.market.sectors import load_sectors
 from investment_agent.services.macro_events import RECORD as EVENTS_RECORD, merge_events, read_events
@@ -307,8 +307,14 @@ def spread(request: Request):
     store = _store(request)
     if store is None:
         return unavailable()
+    import json as _json
+
+    from investment_agent.market.fed_path import FILE as FED_FILE
     read = lambda i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)]  # noqa: E731
-    return rate_spread(read("vn_interbank_on"), sofr=read("sofr"), effr=read("fed_effr"))
+    fed_file = Path(request.app.state.data_dir).joinpath(*FED_FILE)
+    fed = _json.loads(fed_file.read_text(encoding="utf-8")) if fed_file.is_file() else {}
+    return {**rate_spread(read("vn_interbank_on"), sofr=read("sofr"), effr=read("fed_effr")),
+            "term": term_spread(read("deposit_12m"), fed=fed, today=now(request).astimezone(VN).date())}
 
 
 class EventsRequest(ContractModel):

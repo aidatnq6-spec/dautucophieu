@@ -116,6 +116,13 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.thuyet_minh_gian_tiep(ma, chu_de, so_bao_cao))
 
     @tool
+    def chat_luong_bao_cao(ma: str) -> dict:
+        """Chất lượng báo cáo của một mã như trên trang mã: F-Score Piotroski (ngân hàng, chứng khoán, bảo hiểm: điểm sức khỏe ngành) và các dấu hiệu
+        cần xem kỹ (dồn tích, phải thu, trả trước, XDCB, tiền không sinh lãi, tiền mặt tại quỹ, M-Score Beneish, F-Score Dechow…), mỗi dấu hiệu
+        kèm số, quy tắc và có bật hay không."""
+        return vn_times(data.chat_luong_bao_cao(ma))
+
+    @tool
     def thuyet_minh(ma: str, ky: str = "quy", so_ky: int = 4) -> dict:
         """Thuyết minh BCTC (Vietcap): doanh thu và chi phí tài chính theo khoản (lãi tiền gửi, cổ tức, thanh lý đầu tư, tỷ giá, khác),
         nợ vay theo loại, tồn kho theo loại, tiền theo loại (tiền mặt tại quỹ, tiền gửi ngân hàng), tài sản cố định, chi phí theo yếu tố; ky "quy" hoặc "nam"."""

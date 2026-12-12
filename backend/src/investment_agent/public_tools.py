@@ -547,6 +547,23 @@ class PublicData:
                         "trong kho quá 5% thì nói rõ; muốn quy P/E, P/B về giá mới nhất thì nhân với gia_moi_nhat ÷ gia_ngay_dinh_gia và ghi là tự tính.")
         return out
 
+    def chat_luong_bao_cao(self, ma) -> dict:
+        """Chất lượng báo cáo (12/12/2026), as on the ticker's page: Piotroski's F-Score (banks, securities firms, insurers: the sector health
+        score) and the warning signs, M-Score (Beneish) and F-Score (Dechow) among them, from the stored annual lines and sector ratios only."""
+        from investment_agent.valuation.quality import report_quality
+        record, missing = self._per_symbol("fundamentals", ma, "dữ liệu cơ bản")
+        if missing:
+            return missing
+        symbol = self._symbol(ma)
+        sector = ((self._json("industries.json") or {}).get("sectors") or {}).get(symbol)
+        q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), None, self._json("statements-financial", f"{symbol}.json"))
+        return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
+                "ly_do": q["reason"], "dau_hieu": q["signs"], "ghi_chu_nganh": q["note"],
+                "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "
+                         "cần xem kỹ, false là không, null là không đánh giá được (thiếu số, nói rõ lý do ở detail); rule là quy tắc của ứng dụng; value là điểm "
+                         "M-Score, F-Score Dechow (hệ số ước lượng trên doanh nghiệp Mỹ). Chỉ là dấu hiệu cần đọc kỹ báo cáo, không kết luận gian lận, "
+                         "không phải khuyến nghị. Số ngân hàng chủ sở hữu tự nhập (CASA, nợ nhóm 2 nhập tay) không có ở đây."}
+
     def thuyet_minh(self, ma, ky="quy", so_ky=4) -> dict:
         record, missing = self._per_symbol("company-notes", ma, "thuyết minh BCTC")
         if missing:

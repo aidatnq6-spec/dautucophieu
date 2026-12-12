@@ -37,6 +37,15 @@ def test_the_article_figure_must_name_the_titles_month():
     assert parse_cafef_pmi_article(article("PMI đạt 50,7 điểm trong tháng 12", "2027-01-02T09:00:00"), month=12, year=None) == (date(2026, 12, 31), "50.7")
 
 
+def test_the_titles_month_is_found_after_the_month_before_in_the_same_sentence():
+    # CafeF 01/06/2026: the month before comes first in the sentence; the figure is the one beside the title's month
+    lead = "PMI ngành sản xuất Việt Nam tăng từ 50,5 điểm của tháng 4 lên 52,8 điểm trong tháng 5, mức cao nhất từ đầu năm."
+    assert parse_cafef_pmi_article(article(lead), month=5, year=2026) == (date(2026, 5, 31), "52.8")
+    # A figure not beside any month name is not read (no guess): CafeF's March 2026 article
+    assert parse_cafef_pmi_article(article("PMI Việt Nam giảm xuống 51,2 điểm, thấp hơn đáng kể so với mức 54,3 điểm tháng trước."),
+                                   month=3, year=2026) is None
+
+
 def test_only_months_not_stored_are_opened_and_a_short_history_takes_fred_once(tmp_path):
     store = MacroStore(tmp_path)
     store.upsert("vn_pmi", [(date(2026, 9, 30), "49.9")], entry="manual")
@@ -61,6 +70,36 @@ def test_only_months_not_stored_are_opened_and_a_short_history_takes_fred_once(t
     store.upsert("brent", [(date(2025, 1, d), "80") for d in range(1, 29)] + [(date(2025, 2, d), "80") for d in range(1, 29)] + [(date(2025, 3, 1), "80")], entry="auto")
     fetch_auto(ind[1:], store, get=lambda u: get(u) if "id=X" not in u else "observation_date,X\n2026-11-14,96\n", today=date(2026, 11, 15), sleep=lambda s: None)
     assert not any("DCOILBRENTEU" in u for u in asked)  # 60 points or more: FRED's history is not asked again
+
+
+def test_unreadable_articles_do_not_keep_older_months_from_being_read(tmp_path):
+    # 12/2026: three unreadable articles at the head of the list took every run's three openings, so January was never read
+    links = [(5, "khong-doc-5"), (3, "khong-doc-3"), (2, "khong-doc-2"), (1, "doc-1")]
+    topic = "".join(f'<a href="/{p}-188.chn" title="PMI ngành sản xuất Việt Nam tháng {m}/2026">x</a>' for m, p in links)
+    pages = {"https://cafef.vn/pmi.html": topic, "https://cafef.vn/doc-1-188.chn": article("PMI Việt Nam đạt 52,5 điểm trong tháng 1/2026.")}
+    pages |= {f"https://cafef.vn/{p}-188.chn": article("PMI Việt Nam thay đổi.") for m, p in links if p.startswith("khong")}
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return pages[url]
+    store, ind = MacroStore(tmp_path), [{"id": "vn_pmi", "rule": "pmi", "source": {"kind": "cafef_pmi"}}]
+    fetch_auto(ind, store, get=get, today=date(2026, 12, 12), sleep=lambda s: None)
+    fetch_auto(ind, store, get=get, today=date(2026, 12, 12), sleep=lambda s: None)
+    assert [(o["date"], o["value"]) for o in store.read("vn_pmi")] == [("2026-01-31", "52.5")]
+    asked.clear()
+    fetch_auto(ind, store, get=get, today=date(2026, 12, 13), sleep=lambda s: None)
+    assert asked == ["https://cafef.vn/pmi.html"]  # an article already found unreadable is not opened again the next day
+    fetch_auto(ind, store, get=get, today=date(2027, 1, 20), sleep=lambda s: None)
+    assert "https://cafef.vn/khong-doc-5-188.chn" in asked  # ...but is tried again after a month, in case it was corrected
+
+
+def test_a_hand_entered_indicator_replaces_an_error_left_from_its_old_automatic_source(tmp_path):
+    store = MacroStore(tmp_path)
+    store.record_statuses({"us_pmi": "error:HTTPStatusError"})  # 26/10/2026, before us_pmi became manual
+    assert fetch_auto([{"id": "us_pmi", "rule": "pmi", "source": {"kind": "manual"}}], store, get=lambda u: "", today=date(2026, 12, 12),
+                      sleep=lambda s: None) == {"us_pmi": "manual"}
+    assert store.statuses()["us_pmi"]["status"] == "manual"
 
 
 # A minimal workbook in the shape of the World Bank's CMO-Historical-Data-Monthly.xlsx (11/2026); the figures are made up.

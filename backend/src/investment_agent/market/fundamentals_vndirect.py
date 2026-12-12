@@ -68,9 +68,11 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             v = _num(row.get(src))
             if v is not None:
                 annual[y][name] = _num(-Decimal(v)) if src in COSTS else v
-        added = ((notes or {}).get("years") or {}).get(y, {}).get("ppe_cost_add")
-        if added is not None:
-            annual[y]["ppe_cost_add"] = added
+        noted = ((notes or {}).get("years") or {}).get(y, {})
+        # the notes' lines a sign reads: the year's additions to tangible fixed assets; cash on hand and the notes' own cash total (12/12/2026)
+        for src, name in (("ppe_cost_add", "ppe_cost_add"), ("cash_on_hand", "cash_on_hand"), ("cash_total", "cash_notes_total")):
+            if noted.get(src) is not None:
+                annual[y][name] = noted[src]
     for q, row in (statements.get("quarters") or {}).items():
         quarters[q] = {k: row[src] for k, src in (("npat", "npat_parent"), ("equity", "equity")) if row.get(src) is not None}
     dividends, issues, share_issues = [], [], []

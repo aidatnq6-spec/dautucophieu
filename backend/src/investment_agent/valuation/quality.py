@@ -39,6 +39,7 @@ M_WEIGHTS = (("DSRI", Decimal("0.920")), ("GMI", Decimal("0.528")), ("AQI", Deci
 # Tiền lớn không sinh lãi mà vẫn vay (owner, 12/12/2026; JVC 2014/15): cash and equivalents from a tenth of total assets, short-term borrowing
 # above half of it, and the year's financial income under 1% of the cash averaged over the year's two ends
 IDLE_CASH_SHARE, IDLE_DEBT_SHARE, IDLE_YIELD = Decimal("0.10"), Decimal("0.50"), Decimal("0.01")
+CASH_ON_HAND_SHARE = Decimal("0.20")  # Tiền mặt tại quỹ lớn (owner, 12/12/2026): cash on hand above a fifth of cash and equivalents, in the notes
 M_LINES = ("revenue", "gross_profit", "selling", "admin", "profit", "cfo", "total_assets", "current_assets", "current_liabilities", "long_liabilities",
            "ar_customers", "ppe_net", "lt_investments", "depreciation")
 BN = Decimal(1_000_000_000)
@@ -271,8 +272,29 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _tax_rate_sign(cur, prev, y),
-              _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y)]
+              _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y),
+              _cash_on_hand_sign(cur, prev, y)]
     return signs
+
+
+def _on_hand(row: dict) -> Decimal | None:
+    return row["cash_on_hand"] / row["cash_notes_total"] if "cash_on_hand" in row and row.get("cash_notes_total", Decimal(0)) > 0 else None
+
+
+def _cash_on_hand_sign(cur: dict, prev: dict, y: int) -> dict:
+    """Cash on hand (in the safe, no bank confirms it) above a fifth of cash and equivalents, from the notes (Vietcap): JVC booked 465 of
+    496 tỷ there, cash that was not there."""
+    label = "Tiền mặt tại quỹ lớn"
+    share = _on_hand(cur)
+    if share is None:
+        return {"id": "cash_on_hand", "label": label, "flag": None,
+                "detail": f"Thiếu thuyết minh tiền (tiền mặt tại quỹ, tiền và tương đương tiền) năm {y} từ Vietcap, hoặc không có tiền"}
+    before = _on_hand(prev)
+    return {"id": "cash_on_hand", "label": label, "flag": share > CASH_ON_HAND_SHARE,
+            "rule": f"tiền mặt tại quỹ hơn {_num(CASH_ON_HAND_SHARE * 100, 0)}% tiền và tương đương tiền (thuyết minh): doanh nghiệp thường giữ tiền ở "
+                    "ngân hàng, có bên thứ ba xác nhận; tiền trong két chỉ có biên bản kiểm quỹ",
+            "detail": f"Năm {y}: tiền mặt tại quỹ {_bn(cur['cash_on_hand'])}, bằng {_pct(share)} tiền và tương đương tiền {_bn(cur['cash_notes_total'])} "
+                      "(thuyết minh)" + (f"; năm {y - 1}: {_pct(before)}" if before is not None else "")}
 
 
 def _idle_cash_sign(cur: dict, prev: dict, y: int) -> dict:

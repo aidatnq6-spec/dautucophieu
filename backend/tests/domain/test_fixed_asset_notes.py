@@ -314,3 +314,10 @@ def test_the_automatic_notes_give_costs_by_element_with_their_shares_and_invento
     y = auto_view(record, {"years": {}}, debt_notes={})["years"][0]
     assert y["costs"] == {"cost_total": "100", "cost_materials": "60", "cost_labour": "15"} and y["labour_share"] == "0.1500" and y["materials_share"] == "0.6000"
     assert y["inventory"] == {"inv_materials": "30", "inv_finished": "20"}
+
+
+def test_the_automatic_notes_give_cash_by_kind_owner_12_12_2026():
+    from investment_agent.domain.fixed_asset_notes import auto_view
+    record = {"fetched_at": "x", "source": "vietcap:iq", "years": {"2025": {"cash_total": str(133 * B), "cash_on_hand": str(8 * B), "cash_bank": str(19 * B)}}}
+    y = auto_view(record, {"years": {}}, debt_notes={})["years"][0]
+    assert y["cash"] == {"cash_on_hand": "8", "cash_bank": "19", "cash_total": "133"}

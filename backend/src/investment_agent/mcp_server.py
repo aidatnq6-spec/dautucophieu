@@ -118,7 +118,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def thuyet_minh(ma: str, ky: str = "quy", so_ky: int = 4) -> dict:
         """Thuyết minh BCTC (Vietcap): doanh thu và chi phí tài chính theo khoản (lãi tiền gửi, cổ tức, thanh lý đầu tư, tỷ giá, khác),
-        nợ vay theo loại, tồn kho theo loại, tài sản cố định, chi phí theo yếu tố; ky "quy" hoặc "nam"."""
+        nợ vay theo loại, tồn kho theo loại, tiền theo loại (tiền mặt tại quỹ, tiền gửi ngân hàng), tài sản cố định, chi phí theo yếu tố; ky "quy" hoặc "nam"."""
         return vn_times(data.thuyet_minh(ma, ky, so_ky))
 
     @tool

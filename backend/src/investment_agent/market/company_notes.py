@@ -39,6 +39,8 @@ FIELDS = {
     "cost_other": "noc145",
     "inv_transit": "noc16", "inv_materials": "noc17", "inv_tools": "noc18", "inv_wip": "noc19", "inv_finished": "noc20", "inv_goods": "noc21",
     "inv_consigned": "noc22", "inv_bonded": "noc23", "inv_property": "noc24",
+    # Tiền theo loại (12/12/2026): cash on hand, at banks, in transit, equivalents, and their total, for Tiền mặt tại quỹ lớn
+    "cash_total": "noc1", "cash_on_hand": "noc2", "cash_bank": "noc3", "cash_transit": "noc4", "cash_equivalents": "noc5",
 }
 # The page's own labels (Thuyết minh tự động), also used by the public-data MCP tool thuyet_minh
 NOTE_LABELS = {
@@ -55,6 +57,8 @@ NOTE_LABELS = {
     "inv_transit": "Hàng mua đang đi đường", "inv_materials": "Nguyên liệu, vật liệu", "inv_tools": "Công cụ, dụng cụ", "inv_wip": "Chi phí SX, KD dở dang",
     "inv_finished": "Thành phẩm", "inv_goods": "Hàng hóa", "inv_consigned": "Hàng gửi đi bán", "inv_bonded": "Hàng hóa kho bảo thuế",
     "inv_property": "Hàng hóa bất động sản",
+    "cash_on_hand": "Tiền mặt tại quỹ", "cash_bank": "Tiền gửi ngân hàng", "cash_transit": "Tiền đang chuyển", "cash_equivalents": "Các khoản tương đương tiền",
+    "cash_total": "Tiền và tương đương tiền",
 }
 # Groups as the page shows them
 NOTE_GROUPS = {"no_vay": ("st_loans_contract", "lt_due", "lt_bank", "lt_other", "bonds", "finance_lease"),
@@ -62,9 +66,11 @@ NOTE_GROUPS = {"no_vay": ("st_loans_contract", "lt_due", "lt_bank", "lt_other", 
                "chi_phi_tai_chinh": ("exp_interest", "exp_disposals", "exp_fx_realised", "exp_fx_unrealised", "exp_provision", "exp_other"),
                "tai_san_co_dinh": ("ppe_cost_open", "ppe_cost_add", "ppe_cost_out"),
                "chi_phi_theo_yeu_to": ("cost_total", "cost_materials", "cost_labour", "cost_depreciation", "cost_services", "cost_other"),
-               "ton_kho": ("inv_transit", "inv_materials", "inv_tools", "inv_wip", "inv_finished", "inv_goods", "inv_consigned", "inv_bonded", "inv_property")}
-# Raised when FIELDS gains lines: a record kept with an older set is due before its week is out. 2: costs by element, inventory by kind.
-FIELDS_VERSION = 2
+               "ton_kho": ("inv_transit", "inv_materials", "inv_tools", "inv_wip", "inv_finished", "inv_goods", "inv_consigned", "inv_bonded", "inv_property"),
+               "tien": ("cash_on_hand", "cash_bank", "cash_transit", "cash_equivalents", "cash_total")}
+# Raised when FIELDS gains lines: a record kept with an older set is due before its week is out. 2: costs by element, inventory by kind;
+# 3: cash by kind (12/12/2026)
+FIELDS_VERSION = 3
 _SYMBOL = re.compile(r"^[A-Z0-9]{1,10}$")
 ABSENT_FILE = "_absent.json"  # {symbol: when Vietcap last answered with no rows}
 

@@ -644,6 +644,7 @@ AUTO_FIN_EXPENSE = ("exp_interest", "exp_disposals", "exp_fx_realised", "exp_fx_
 AUTO_PPE = ("ppe_cost_open", "ppe_cost_add", "ppe_cost_out")
 AUTO_COSTS = ("cost_total", "cost_materials", "cost_labour", "cost_depreciation", "cost_services", "cost_other")
 AUTO_INVENTORY = ("inv_transit", "inv_materials", "inv_tools", "inv_wip", "inv_finished", "inv_goods", "inv_consigned", "inv_bonded", "inv_property")
+AUTO_CASH = ("cash_on_hand", "cash_bank", "cash_transit", "cash_equivalents", "cash_total")  # Tiền theo loại (12/12/2026)
 AUTO_LABELS = NOTE_LABELS  # one table for the page and the public-data MCP tool thuyet_minh
 AUTO_YEARS = 5
 
@@ -674,5 +675,5 @@ def auto_view(record: dict | None, statements: dict, *, debt_notes: dict) -> dic
                     "manual_current_portion": debt_notes.get("current_portion") if debt_notes.get("period") == year else None,
                     "fin_income": pick(AUTO_FIN_INCOME), "fin_expense": pick(AUTO_FIN_EXPENSE), "hard_to_repeat": _text(hard),
                     "pbt": None if pbt is None else _text(pbt), "share": _share(hard, pbt) if pbt is not None and pbt > 0 else None, "ppe": pick(AUTO_PPE),
-                    "costs": pick(AUTO_COSTS), "inventory": pick(AUTO_INVENTORY), **_cost_shares(row)})
+                    "costs": pick(AUTO_COSTS), "inventory": pick(AUTO_INVENTORY), "cash": pick(AUTO_CASH), **_cost_shares(row)})
     return {"fetched_at": record.get("fetched_at"), "source": record.get("source"), "years": out}

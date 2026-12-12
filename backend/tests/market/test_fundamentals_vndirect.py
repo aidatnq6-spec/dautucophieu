@@ -259,3 +259,10 @@ def test_an_english_twin_of_an_event_is_not_counted_again():
     rec = build_record("FPT", statements(), twins, shares=None, now=NOW)
     assert rec["dividends"] == [{"date": "2026-05-28", "cash": "1000"}]
     assert rec["issues"] == [{"date": "2025-06-10", "ratio": "0.1"}, {"date": "2026-05-25", "ratio": "0.15"}]
+
+
+def test_the_record_carries_customer_receivables_and_long_term_investments_for_the_m_score_owner_12_12_2026():
+    s = statements()
+    s["years"]["2025"].update({"ar_customers": str(685 * B), "lt_investments": str(13 * B)})
+    annual = build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]
+    assert (annual["ar_customers"], annual["lt_investments"]) == (str(685 * B), str(13 * B))

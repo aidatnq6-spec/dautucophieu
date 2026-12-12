@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { seedOwner, signIn } from "./helpers";
 
 // Synthetic watchlist and stored data only.
 test.describe.configure({ mode: "serial" });
@@ -47,4 +47,17 @@ test("Ma trận tín hiệu sets every watched ticker against the groups of sign
   await expect(table.getByRole("row", { name: /VCB/ })).toBeVisible();
   await box.getByLabel("Cả 3 nhóm").check();
   await expect(box.getByRole("status")).toContainText("/3 mã");
+});
+
+test("Ma trận tín hiệu narrows to the held tickers or the others", async ({ page }) => {
+  await seedOwner(page);
+  await page.goto("/watchlist");
+  const box = page.getByRole("region", { name: "Ma trận tín hiệu" });
+  const table = box.getByRole("table", { name: "Ma trận tín hiệu các mã theo dõi" });
+  await expect(table.getByRole("row", { name: /FPT/ })).toBeVisible();
+  const held = box.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  await held.getByRole("button", { name: "Chưa nắm" }).click();
+  await expect(table.getByRole("row", { name: /FPT/ })).toHaveCount(0);
+  await held.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(table.getByRole("row", { name: /FPT/ })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 # Trung vị ngành cho ngân hàng — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** So sánh một ngân hàng với các ngân hàng HOSE khác trên 9 chỉ số VNDirect, trên Bảng số tài chính và qua `so_sanh_nganh`.
 
@@ -38,7 +38,7 @@
 **Interfaces:**
 - Produces: `data/financial-ratios/<MÃ>.json` cho mọi mã HOSE có `icb_names[icb_codes[mã]] == "Ngân hàng"`, cùng định dạng hiện nay (`kind: "bank"`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_cli_financial_ratios_sync_adds_every_hose_bank_to_the_watched_financials(tmp_path, capsys):
@@ -52,10 +52,10 @@ def test_cli_financial_ratios_sync_without_a_listing_keeps_to_the_watched(tmp_pa
     # no hose-listing.json: results == {"SSI": "ok"}, exit 0
 ```
 
-- [ ] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/market/test_financial_ratios.py -q -p no:warnings` — expect the first test FAIL (no ACB/VCB).
-- [ ] **Step 3: Implement** in `financial_ratios_sync`: after `watched`, read `hose-listing.json` (missing or unreadable → `{}`), and for each listed symbol whose sector name is "Ngân hàng" add `{symbol: "Ngân hàng"}` (a watched entry wins). Pass the merged dict to `fetch_financial_ratios` unchanged.
-- [ ] **Step 4: Run** the same command — PASS; then the full backend suite.
-- [ ] **Step 5: Commit** `feat: Chỉ số ngân hàng for every HOSE bank: financial-ratios-sync adds the listing's banks to the watched financial tickers`
+- [x] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/market/test_financial_ratios.py -q -p no:warnings` — expect the first test FAIL (no ACB/VCB).
+- [x] **Step 3: Implement** in `financial_ratios_sync`: after `watched`, read `hose-listing.json` (missing or unreadable → `{}`), and for each listed symbol whose sector name is "Ngân hàng" add `{symbol: "Ngân hàng"}` (a watched entry wins). Pass the merged dict to `fetch_financial_ratios` unchanged.
+- [x] **Step 4: Run** the same command — PASS; then the full backend suite.
+- [x] **Step 5: Commit** `feat: Chỉ số ngân hàng for every HOSE bank: financial-ratios-sync adds the listing's banks to the watched financial tickers`
 
 ### Task 2: `compare_sector` cho ngân hàng
 
@@ -68,7 +68,7 @@ def test_cli_financial_ratios_sync_without_a_listing_keeps_to_the_watched(tmp_pa
 - Consumes: Task 1's store.
 - Produces: `compare_sector(data_dir, symbol, codes=None) -> dict`. `codes=None` means: `BANK_CODES` for a bank, `SECTOR_CODES` otherwise. `BANK_CODES = tuple(code for code, _, _ in DISPLAY["bank"])`. Same output keys as today; `ten` from the DISPLAY label for a bank; `nguon`/`lay_luc` from the bank's record.
 
-- [ ] **Step 1: Write the failing test** `test_a_bank_set_against_the_other_hose_banks_on_the_same_quarter`: listing with BNK, BA, BB, BC (8300 "Ngân hàng"), BD (8300, only Q2) and SEC (8700 "Dịch vụ tài chính"); `financial-ratios/<sym>.json` with `kind: "bank"`, NPL `BAD_LOANS_RATIO_AQ` values BNK "0.02", BA "0.01", BB "0.03", BC "0.05" on "2026-09-30", BD on "2026-06-30".
+- [x] **Step 1: Write the failing test** `test_a_bank_set_against_the_other_hose_banks_on_the_same_quarter`: listing with BNK, BA, BB, BC (8300 "Ngân hàng"), BD (8300, only Q2) and SEC (8700 "Dịch vụ tài chính"); `financial-ratios/<sym>.json` with `kind: "bank"`, NPL `BAD_LOANS_RATIO_AQ` values BNK "0.02", BA "0.01", BB "0.03", BC "0.05" on "2026-09-30", BD on "2026-06-30".
 
 ```python
 out = data.so_sanh_nganh("bnk")
@@ -80,10 +80,10 @@ assert [c["ma_chi_so"] for c in out["chi_so"]] == [code for code, _, _ in DISPLA
 assert data.so_sanh_nganh("SEC")["thieu"] is True
 ```
   Also change the existing test's last-but-one assert: BNK (no ratio file there) now gives `thieu` with "Chưa có chỉ số" in `ly_do`.
-- [ ] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_public_tools.py -q -p no:warnings` — FAIL.
-- [ ] **Step 3: Implement**: in `compare_sector`, `kind = kind_of(sector)`; securities/insurance → existing `thieu` text reworded to "…; so sánh ngành có cho doanh nghiệp thường và ngân hàng."; bank → store dir `financial-ratios`, codes `BANK_CODES`, names from DISPLAY; general unchanged. Update the tool docstring: "… 16 chỉ số VNDirect …; ngân hàng: 9 chỉ số (NPL, nợ quá hạn, bao phủ nợ xấu, NIM, LDR, tăng trưởng cho vay, vốn chủ/tài sản, ROAA, ROAE); không cho bảo hiểm, chứng khoán."
-- [ ] **Step 4: Run** — PASS; full backend suite.
-- [ ] **Step 5: Commit** `feat: So sánh ngành for banks: so_sanh_nganh sets a bank against the other HOSE banks on VNDirect's nine bank ratios`
+- [x] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_public_tools.py -q -p no:warnings` — FAIL.
+- [x] **Step 3: Implement**: in `compare_sector`, `kind = kind_of(sector)`; securities/insurance → existing `thieu` text reworded to "…; so sánh ngành có cho doanh nghiệp thường và ngân hàng."; bank → store dir `financial-ratios`, codes `BANK_CODES`, names from DISPLAY; general unchanged. Update the tool docstring: "… 16 chỉ số VNDirect …; ngân hàng: 9 chỉ số (NPL, nợ quá hạn, bao phủ nợ xấu, NIM, LDR, tăng trưởng cho vay, vốn chủ/tài sản, ROAA, ROAE); không cho bảo hiểm, chứng khoán."
+- [x] **Step 4: Run** — PASS; full backend suite.
+- [x] **Step 5: Commit** `feat: So sánh ngành for banks: so_sanh_nganh sets a bank against the other HOSE banks on VNDirect's nine bank ratios`
 
 ### Task 3: Route trả trung vị cho ngân hàng
 
@@ -95,11 +95,11 @@ assert data.so_sanh_nganh("SEC")["thieu"] is True
 - Consumes: Task 2's `compare_sector(data_dir, symbol)`.
 - Produces: bank response gains `"sector": {name, quarter, peers, medians, counts} | None`; `medians` has every metric code of the response, `None` for codes `compare_sector` did not give (GROUP2_RATIO, CASA).
 
-- [ ] **Step 1: Write the failing test** `test_a_banks_ratios_carry_the_median_of_the_other_hose_banks`: as the general test at line 520, with four banks in `FinancialRatioStore(tmp_path / "financial-ratios")`; assert `sector["name"] == "Ngân hàng"`, `peers == 3`, `medians["BAD_LOANS_RATIO_AQ"]` equals the median string, and `set(sector["medians"]) == {m["code"] for m in body["metrics"]}`. A second case: a bank with only one peer → `body["sector"] is None`.
-- [ ] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/api/test_fairvalue_route.py -q -p no:warnings` — FAIL.
-- [ ] **Step 3: Implement**: `_sector_medians(data_dir, symbol, codes: list[str])` calls `compare_sector(data_dir, symbol)` (default codes), returns `None` on `thieu` or when no code has a median, and fills `medians`/`counts` for every code in `codes` (`None`/0 when absent). General branch passes its 12 codes; bank branch passes its row codes and adds `"sector"` to the response. Securities/insurance responses add `"sector": None`.
-- [ ] **Step 4: Run** — PASS; full backend suite.
-- [ ] **Step 5: Commit** `feat: Trung vị ngành on Bảng số tài chính for banks: the bank ratios carry the median of the other HOSE banks for the same quarter`
+- [x] **Step 1: Write the failing test** `test_a_banks_ratios_carry_the_median_of_the_other_hose_banks`: as the general test at line 520, with four banks in `FinancialRatioStore(tmp_path / "financial-ratios")`; assert `sector["name"] == "Ngân hàng"`, `peers == 3`, `medians["BAD_LOANS_RATIO_AQ"]` equals the median string, and `set(sector["medians"]) == {m["code"] for m in body["metrics"]}`. A second case: a bank with only one peer → `body["sector"] is None`.
+- [x] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/api/test_fairvalue_route.py -q -p no:warnings` — FAIL.
+- [x] **Step 3: Implement**: `_sector_medians(data_dir, symbol, codes: list[str])` calls `compare_sector(data_dir, symbol)` (default codes), returns `None` on `thieu` or when no code has a median, and fills `medians`/`counts` for every code in `codes` (`None`/0 when absent). General branch passes its 12 codes; bank branch passes its row codes and adds `"sector"` to the response. Securities/insurance responses add `"sector": None`.
+- [x] **Step 4: Run** — PASS; full backend suite.
+- [x] **Step 5: Commit** `feat: Trung vị ngành on Bảng số tài chính for banks: the bank ratios carry the median of the other HOSE banks for the same quarter`
 
 ### Task 4: Cột "Trung vị ngành" trên trang của ngân hàng, tài liệu cho Claude
 
@@ -111,14 +111,14 @@ assert data.so_sanh_nganh("SEC")["thieu"] is True
 **Interfaces:**
 - Produces: `export function showsSector(kind: Ratios["kind"] | undefined): boolean` — true for `"general"` and `"bank"`.
 
-- [ ] **Step 1: Write the failing test** `it("the sector median column shows for general companies and banks only")`: `showsSector("general")`, `showsSector("bank")` true; `"securities"`, `"insurance"`, `undefined` false.
-- [ ] **Step 2: Run** (from `apps/web`) `npx.cmd vitest run src/components/financial-tables.test.ts` — FAIL.
-- [ ] **Step 3: Implement** `showsSector` and use it at both places; the caption keeps its text ("trung vị của N doanh nghiệp cùng ngành Ngân hàng (ICB cấp 2, HOSE) có số ở quý …"). Docs: skill mục 4 says ngân hàng có 9 chỉ số, chứng khoán/bảo hiểm ghi lý do; project instructions line: "16 chỉ số; ngân hàng 9 chỉ số".
-- [ ] **Step 4: Run** the vitest command, `npm.cmd --prefix apps/web run typecheck`, and `.venv/Scripts/python.exe -m pytest backend/tests/test_plugin_dautu.py -q -p no:warnings` — PASS.
-- [ ] **Step 5: Commit** `feat: Trung vị ngành column for banks on Bảng số tài chính, and so_sanh_nganh's bank ratios told to Claude (plugin 0.19.0)`
+- [x] **Step 1: Write the failing test** `it("the sector median column shows for general companies and banks only")`: `showsSector("general")`, `showsSector("bank")` true; `"securities"`, `"insurance"`, `undefined` false.
+- [x] **Step 2: Run** (from `apps/web`) `npx.cmd vitest run src/components/financial-tables.test.ts` — FAIL.
+- [x] **Step 3: Implement** `showsSector` and use it at both places; the caption keeps its text ("trung vị của N doanh nghiệp cùng ngành Ngân hàng (ICB cấp 2, HOSE) có số ở quý …"). Docs: skill mục 4 says ngân hàng có 9 chỉ số, chứng khoán/bảo hiểm ghi lý do; project instructions line: "16 chỉ số; ngân hàng 9 chỉ số".
+- [x] **Step 4: Run** the vitest command, `npm.cmd --prefix apps/web run typecheck`, and `.venv/Scripts/python.exe -m pytest backend/tests/test_plugin_dautu.py -q -p no:warnings` — PASS.
+- [x] **Step 5: Commit** `feat: Trung vị ngành column for banks on Bảng số tài chính, and so_sanh_nganh's bank ratios told to Claude (plugin 0.19.0)`
 
 ### Task 5: Kiểm tra toàn bộ và triển khai
 
-- [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\verify.ps1` — every line PASS.
-- [ ] Live, public data only: run `financial-ratios-sync`, then `so_sanh_nganh` for one bank; expect `so_doanh_nghiep_nganh` 21 and nine rows with medians.
-- [ ] Merge to main, push, `scripts\windows\update-app.ps1`; `claude plugin marketplace update dautucophieu`, `claude plugin update dautucophieu@dautucophieu`; confirm the installed 0.19.0 skill names banks.
+- [x] `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\verify.ps1` — every line PASS.
+- [x] Live, public data only: run `financial-ratios-sync`, then `so_sanh_nganh` for one bank; expect `so_doanh_nghiep_nganh` 21 and nine rows with medians.
+- [x] Merge to main, push, `scripts\windows\update-app.ps1`; `claude plugin marketplace update dautucophieu`, `claude plugin update dautucophieu@dautucophieu`; confirm the installed 0.19.0 skill names banks.

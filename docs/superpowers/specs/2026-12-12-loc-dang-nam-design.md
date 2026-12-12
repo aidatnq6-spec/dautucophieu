@@ -9,6 +9,8 @@ Chủ sở hữu muốn mỗi mục của trang Theo dõi lọc được theo m�
   - **Định giá so với chính nó và tăng trưởng lợi nhuận:** lọc cả biểu đồ lẫn bảng; số mã trong từng vùng và dòng "mã ẩn tên" theo
     các mã đang hiện. Cỡ bóng và trục vẫn tính trên mọi mã, để hình không đổi thang khi lọc.
   - **Bộ lọc tín hiệu:** giữ nguyên (đã có Đang nắm: Có / Không).
+  - **Ma trận tín hiệu** (bổ sung 12/12/2026, chủ sở hữu báo còn thiếu): cùng hàng nút, cạnh bộ lọc số nhóm tích cực và ngành;
+    số "n/m mã" theo các mã đang hiện.
 - Mặc định Tất cả, không nhớ khi tải lại trang; không có công tắc chung cho cả trang.
 - Lọc ra không còn mã nào thì ghi "Không có mã nào khớp bộ lọc." thay vì bảng trống.
 - Chỉ đổi giao diện: dữ liệu "đang nắm" đã có trong các API của trang, không đổi backend.

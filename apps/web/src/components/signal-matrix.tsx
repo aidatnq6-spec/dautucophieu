@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 
 type Value = string | string[] | null | undefined;
 export type MatrixInput = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string> };
@@ -30,8 +31,8 @@ export function groupState(group: Group, values: Record<string, Value>): number 
   return tones.length ? Math.sign(tones.reduce((a, b) => a + b, 0)) : null;
 }
 
-export function matrixRows<T extends MatrixInput>(rows: T[], { minGroups, sector }: { minGroups: number; sector: string }) {
-  return rows.filter((r) => !sector || r.sector === sector)
+export function matrixRows<T extends MatrixInput>(rows: T[], { minGroups, sector, held = "all" }: { minGroups: number; sector: string; held?: HeldMode }) {
+  return rows.filter((r) => (!sector || r.sector === sector) && heldMatch(r.values.held === "yes", held))
     .map((r) => { const states = GROUPS.map((g) => groupState(g, r.values)); return { ...r, states, good: states.filter((s) => s === 1).length, bad: states.filter((s) => s === -1).length }; })
     .filter((r) => r.good >= minGroups)
     .sort((a, b) => b.good - a.good || a.bad - b.bad || a.symbol.localeCompare(b.symbol));
@@ -45,8 +46,9 @@ const cls = (t: number | null) => (t === 1 ? "positive" : t === -1 ? "negative" 
 export function SignalMatrix({ rows, criteria }: { rows: MatrixInput[]; criteria: Record<string, Criterion> }) {
   const [minGroups, setMinGroups] = useState(0);
   const [sector, setSector] = useState("");
+  const [held, setHeld] = useState<HeldMode>("all");
   const sectors = useMemo(() => [...new Set(rows.map((r) => r.sector).filter((s): s is string => !!s))].sort((a, b) => a.localeCompare(b, "vi")), [rows]);
-  const shown = useMemo(() => matrixRows(rows, { minGroups, sector }), [rows, minGroups, sector]);
+  const shown = useMemo(() => matrixRows(rows, { minGroups, sector, held }), [rows, minGroups, sector, held]);
   return (
     <section aria-label="Ma trận tín hiệu" className="sm">
       <h3>Ma trận tín hiệu</h3>
@@ -55,6 +57,7 @@ export function SignalMatrix({ rows, criteria }: { rows: MatrixInput[]; criteria
           {[[0, "Mọi mã"], [2, "Từ 2 nhóm tích cực"], [3, "Cả 3 nhóm"]].map(([n, label]) => <label key={n}><input type="radio" name="sm-min" checked={minGroups === n} onChange={() => setMinGroups(n as number)} /> {label}</label>)}
         </div>
         <label className="field">Ngành<select value={sector} onChange={(e) => setSector(e.target.value)}><option value="">Tất cả ngành</option>{sectors.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+        <HeldFilter mode={held} onChange={setHeld} />
         <span className="caption" role="status">{shown.length}/{rows.length} mã</span>
       </div>
       <div className="tablewrap"><table className="sm-table" aria-label="Ma trận tín hiệu các mã theo dõi">

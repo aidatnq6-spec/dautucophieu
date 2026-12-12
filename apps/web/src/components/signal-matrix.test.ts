@@ -39,4 +39,10 @@ describe("matrixRows", () => {
     expect(matrixRows(rows, { minGroups: 3, sector: "" }).map((r) => r.symbol)).toEqual(["AAA"]);
     expect(matrixRows(rows, { minGroups: 0, sector: "Thép" }).map((r) => r.symbol)).toEqual(["CCC"]);
   });
+  it("narrows to the held tickers or the others, with the other filters", () => {
+    const held = [row("AAA", { verdict: "cheap", quality: "strong", foreign20: "buy", held: "yes" }), row("BBB", { held: "no" }), row("CCC", { held: "yes" })];
+    expect(matrixRows(held, { minGroups: 0, sector: "", held: "held" }).map((r) => r.symbol)).toEqual(["AAA", "CCC"]);
+    expect(matrixRows(held, { minGroups: 0, sector: "", held: "not_held" }).map((r) => r.symbol)).toEqual(["BBB"]);
+    expect(matrixRows(held, { minGroups: 3, sector: "", held: "held" }).map((r) => r.symbol)).toEqual(["AAA"]);
+  });
 });

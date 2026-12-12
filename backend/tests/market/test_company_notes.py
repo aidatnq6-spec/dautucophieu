@@ -3,7 +3,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from investment_agent.market.company_notes import CompanyNoteStore, parse_company_notes, sync_company_notes
+from investment_agent.market.company_notes import FIELDS_VERSION, CompanyNoteStore, parse_company_notes, sync_company_notes
 
 B = 10**9
 NOW = datetime(2026, 11, 25, 13, tzinfo=timezone.utc)
@@ -34,7 +34,7 @@ def test_the_notes_kept_are_named_in_whole_dong_and_missing_figures_are_left_out
 def test_the_sync_waits_ten_seconds_before_every_call_takes_the_oldest_fifteen_and_stops_when_refused(tmp_path):
     store = CompanyNoteStore(tmp_path)
     for s in ("AAA", "BBB"):
-        store.save({"symbol": s, "fetched_at": (NOW - timedelta(days=2)).isoformat(), "source": "vietcap:iq", "fields_version": 2, "years": {}, "quarters": {}})
+        store.save({"symbol": s, "fetched_at": (NOW - timedelta(days=2)).isoformat(), "source": "vietcap:iq", "fields_version": FIELDS_VERSION, "years": {}, "quarters": {}})
     sleeps, calls = [], []
 
     def get(url):
@@ -71,8 +71,8 @@ def test_costs_by_element_and_inventory_by_kind_are_kept_and_an_older_set_of_lin
 def test_every_other_non_financial_hose_company_follows_the_watched_ones_and_waits_two_weeks(tmp_path):
     # Thuyết minh toàn HOSE (owner, 26/11/2026): watched companies first and weekly; the rest after them, every 14 days
     store = CompanyNoteStore(tmp_path)
-    store.save({"symbol": "OLD", "fetched_at": (NOW - timedelta(days=10)).isoformat(), "source": "vietcap:iq", "fields_version": 2, "years": {}, "quarters": {}})
-    store.save({"symbol": "STL", "fetched_at": (NOW - timedelta(days=15)).isoformat(), "source": "vietcap:iq", "fields_version": 2, "years": {}, "quarters": {}})
+    store.save({"symbol": "OLD", "fetched_at": (NOW - timedelta(days=10)).isoformat(), "source": "vietcap:iq", "fields_version": FIELDS_VERSION, "years": {}, "quarters": {}})
+    store.save({"symbol": "STL", "fetched_at": (NOW - timedelta(days=15)).isoformat(), "source": "vietcap:iq", "fields_version": FIELDS_VERSION, "years": {}, "quarters": {}})
     calls = []
 
     def get(url):
@@ -104,3 +104,14 @@ def test_a_company_the_source_has_no_notes_for_is_missing_not_failed_and_is_aske
     assert again == {"NOO": "missing"} and calls == []  # waits its week like a kept company
     week = sync_company_notes(store, {"NOO": "Bất động sản"}, get=lambda url: body(symbol="NOO"), sleep=lambda s: None, now=NOW + timedelta(days=8))
     assert week == {"NOO": "ok"} and store.read("NOO")["years"] and store.read_absent() == {}  # notes appeared: no longer missing
+
+
+def test_cash_by_kind_is_kept_and_shown_as_its_own_group_owner_12_12_2026():
+    """Tiền mặt tại quỹ (Behind the Numbers, buổi 1: JVC's 465 tỷ in its safe): Vietcap's noc1 Tiền và tương đương tiền, noc2 Tiền mặt, noc3 Tiền
+    gửi ngân hàng, noc4 Tiền đang chuyển, noc5 Các khoản tương đương tiền (names checked in financial-statement/metrics on 12/12/2026)."""
+    from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
+    out = parse_company_notes(body(noc1=133.3 * B, noc2=8.1 * B, noc3=19.3 * B, noc4=0.0, noc5=105.9 * B), symbol="HPG")["years"]["2021"]
+    assert (out["cash_total"], out["cash_on_hand"], out["cash_bank"], out["cash_transit"], out["cash_equivalents"]) == (
+        "133300000000", "8100000000", "19300000000", "0", "105900000000")
+    assert NOTE_GROUPS["tien"] == ("cash_on_hand", "cash_bank", "cash_transit", "cash_equivalents", "cash_total")
+    assert NOTE_LABELS["cash_on_hand"] == "Tiền mặt tại quỹ" and FIELDS_VERSION >= 3

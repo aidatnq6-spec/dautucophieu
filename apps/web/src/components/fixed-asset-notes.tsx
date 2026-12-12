@@ -21,18 +21,20 @@ type Data = { symbol: string; version: number; projects: Project[]; ranges: Rang
   dilution: { source: string; shares: string }[]; dilution_view: DilutionView; auto: Auto | null; auto_labels: Record<string, string> };
 type AutoYear = { year: string; loans: Record<string, string>; loans_total: string | null; manual_current_portion: string | null; fin_income: Record<string, string>;
   fin_expense: Record<string, string>; hard_to_repeat: string; pbt: string | null; share: string | null; ppe: Record<string, string>;
-  costs: Record<string, string>; inventory: Record<string, string>; labour_share: string | null; materials_share: string | null };
+  costs: Record<string, string>; inventory: Record<string, string>; cash: Record<string, string>; labour_share: string | null; materials_share: string | null };
 type Auto = { fetched_at: string | null; source: string | null; years: AutoYear[] };
-type AutoPart = "loans" | "fin_income" | "fin_expense" | "ppe" | "costs" | "inventory";
+type AutoPart = "loans" | "fin_income" | "fin_expense" | "ppe" | "costs" | "inventory" | "cash";
 const AUTO_KEYS: Record<AutoPart, string[]> = {
   loans: ["st_loans_contract", "lt_due", "lt_bank", "lt_other", "bonds", "finance_lease"],
   fin_income: ["fin_interest", "fin_bond_interest", "fin_dividends", "fin_disposals", "fin_fx_sale", "fin_fx_realised", "fin_fx_unrealised", "fin_other"],
   fin_expense: ["exp_interest", "exp_disposals", "exp_fx_realised", "exp_fx_unrealised", "exp_provision", "exp_other"],
   ppe: ["ppe_cost_open", "ppe_cost_add", "ppe_cost_out"],
   costs: ["cost_materials", "cost_labour", "cost_depreciation", "cost_services", "cost_other", "cost_total"],
-  inventory: ["inv_transit", "inv_materials", "inv_tools", "inv_wip", "inv_finished", "inv_goods", "inv_consigned", "inv_bonded", "inv_property"] };
+  inventory: ["inv_transit", "inv_materials", "inv_tools", "inv_wip", "inv_finished", "inv_goods", "inv_consigned", "inv_bonded", "inv_property"],
+  cash: ["cash_on_hand", "cash_bank", "cash_transit", "cash_equivalents", "cash_total"] };
 const AUTO_TITLES: Record<AutoPart, string> = { loans: "Vay theo loại", fin_income: "Doanh thu tài chính theo loại", fin_expense: "Chi phí tài chính theo loại",
-  ppe: "Biến động TSCĐ hữu hình", costs: "Chi phí sản xuất, kinh doanh theo yếu tố", inventory: "Hàng tồn kho theo loại" };
+  ppe: "Biến động TSCĐ hữu hình", costs: "Chi phí sản xuất, kinh doanh theo yếu tố", inventory: "Hàng tồn kho theo loại",
+  cash: "Tiền theo loại" };
 type DilutionView = { quarter: string | null; shares: string | null; extra: string; share: string | null; npat_ttm: string | null; eps: string | null; eps_diluted: string | null };
 type Incentive = { id: string; entity: string; kind: string; rate: string | null; until: string; source_url: string | null; note: string; state: "active" | "ending" | "ended" };
 type IncentiveDraft = { id?: string; entity: string; kind: string; rate: string; until: string; source_url: string; note: string };

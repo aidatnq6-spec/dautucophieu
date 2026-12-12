@@ -23,7 +23,7 @@ it("an AI draft merges only the picked lines into the parts of the notes, keepin
 
 it("the automatic notes become a table with the lines as rows and the years as columns, empty lines left out", () => {
   const year = (y: string, loans: Record<string, string>) => ({ year: y, loans, loans_total: null, manual_current_portion: null, fin_income: {}, fin_expense: {},
-    hard_to_repeat: "0", pbt: null, share: null, ppe: {}, costs: {}, inventory: {},
+    hard_to_repeat: "0", pbt: null, share: null, ppe: {}, costs: {}, inventory: {}, cash: {},
     labour_share: null, materials_share: null });
   const auto = { fetched_at: "2026-11-25T13:00:00+00:00", source: "vietcap:iq", years: [year("2021", { lt_due: "6200.6", bonds: "0" }), year("2020", { lt_due: "5000" })] };
   expect(autoTable(auto, "loans", ["st_loans_contract", "lt_due", "bonds"], { lt_due: "Vay dài hạn đến hạn trả", bonds: "Trái phiếu phát hành" })).toEqual({

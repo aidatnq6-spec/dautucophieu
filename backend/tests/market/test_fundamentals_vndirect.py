@@ -266,3 +266,9 @@ def test_the_record_carries_customer_receivables_and_long_term_investments_for_t
     s["years"]["2025"].update({"ar_customers": str(685 * B), "lt_investments": str(13 * B)})
     annual = build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]
     assert (annual["ar_customers"], annual["lt_investments"]) == (str(685 * B), str(13 * B))
+
+
+def test_the_record_carries_cash_on_hand_from_the_notes_owner_12_12_2026():
+    notes = {"years": {"2025": {"cash_on_hand": str(465 * B), "cash_total": str(496 * B), "cash_bank": str(31 * B)}}}
+    annual = build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
+    assert (annual["cash_on_hand"], annual["cash_notes_total"]) == (str(465 * B), str(496 * B)) and "cash_bank" not in annual

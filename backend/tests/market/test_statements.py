@@ -378,3 +378,10 @@ def test_the_lending_cash_flows_are_kept_for_the_related_dealings():
     say was lent to related parties; names checked in v4/financial_models (modelType 3) the same day."""
     from investment_agent.market.statements import LINES, LINES_VERSION
     assert (LINES[(3, 32300)], LINES[(3, 32400)]) == ("lend_out", "lend_back") and LINES_VERSION >= 15
+
+
+def test_long_term_financial_investments_are_kept_for_the_m_score():
+    """12/12/2026 (Beneish M-Score): 12500 Các khoản đầu tư tài chính dài hạn, the securities of AQI; name checked in v4/financial_models the
+    same day."""
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert LINES[(1, 12500)] == "lt_investments" and LINES_VERSION >= 16

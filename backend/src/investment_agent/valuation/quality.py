@@ -31,6 +31,13 @@ CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decim
 # Ngoại bảng ngân hàng (owner, 29/11/2026): contingent liabilities growing this many points faster than gross loans, a year apart, once
 # they are at least CONTINGENT_SHARE of the loans
 CONTINGENT_GAP, CONTINGENT_SHARE = Decimal("0.30"), Decimal("0.05")
+# Beneish M-Score (owner, 12/12/2026): Beneish's 1999 eight-variable model, flagged above −1,78 (his cut-off); not evaluated when the "other
+# assets" share behind AQI is under 1% of total assets the year before, where AQI would leap (JVC 2013: 43,9)
+M_SCORE_CUT, M_AQ_FLOOR = Decimal("-1.78"), Decimal("0.01")
+M_WEIGHTS = (("DSRI", Decimal("0.920")), ("GMI", Decimal("0.528")), ("AQI", Decimal("0.404")), ("SGI", Decimal("0.892")), ("DEPI", Decimal("0.115")),
+             ("SGAI", Decimal("-0.172")), ("LVGI", Decimal("-0.327")), ("TATA", Decimal("4.679")))
+M_LINES = ("revenue", "gross_profit", "selling", "admin", "profit", "cfo", "total_assets", "current_assets", "current_liabilities", "long_liabilities",
+           "ar_customers", "ppe_net", "lt_investments", "depreciation")
 BN = Decimal(1_000_000_000)
 # Sector context shown with the signs, where a sign is usual for the business rather than a warning by itself.
 NOTES = {"Bất động sản": "Bất động sản: chủ đầu tư thường lãi nhưng dòng tiền kinh doanh âm khi đang đổ tiền vào quỹ đất, dự án (hàng tồn kho); "
@@ -261,8 +268,57 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _tax_rate_sign(cur, prev, y),
-              _dilution_sign(cur, y)]
+              _dilution_sign(cur, y), _m_score_sign(cur, prev, y)]
     return signs
+
+
+def _m_score_sign(cur: dict, prev: dict, y: int) -> dict:
+    """Beneish's M-Score of the latest year against the one before; an index that cannot be computed leaves the score unevaluated, never set to 1."""
+    label = "M-Score (Beneish) cao"
+    lacking = [k for k in M_LINES if k not in cur or k not in prev]
+    if lacking:
+        return {"id": "m_score", "label": label, "flag": None,
+                "detail": f"Thiếu số liệu năm {y - 1}–{y} để tính M-Score (có sau lần cập nhật báo cáo tới)"}
+
+    def costs(r):
+        return abs(r["selling"]) + abs(r["admin"])
+
+    def aq(r):
+        return 1 - (r["current_assets"] + r["ppe_net"] + r["lt_investments"]) / r["total_assets"]
+
+    def dep_rate(r):
+        return abs(r["depreciation"]) / (abs(r["depreciation"]) + r["ppe_net"])
+    bad = [why for why, ok in (
+        ("doanh thu", cur["revenue"] > 0 and prev["revenue"] > 0), ("tổng tài sản", cur["total_assets"] > 0 and prev["total_assets"] > 0),
+        (f"phải thu khách hàng năm {y - 1}", prev["ar_customers"] > 0), ("lãi gộp", cur["gross_profit"] > 0 and prev["gross_profit"] > 0),
+        ("chi phí bán hàng và quản lý", costs(cur) > 0 and costs(prev) > 0),
+        ("khấu hao và TSCĐ hữu hình", abs(cur["depreciation"]) + cur["ppe_net"] > 0 and abs(prev["depreciation"]) + prev["ppe_net"] > 0 and cur["depreciation"] != 0),
+    ) if not ok]
+    if bad:
+        return {"id": "m_score", "label": label, "flag": None, "detail": f"Năm {y - 1}–{y}: {', '.join(bad)} không dương, không tính được M-Score"}
+    if aq(prev) < M_AQ_FLOOR:
+        return {"id": "m_score", "label": label, "flag": None,
+                "detail": f"Năm {y - 1}: tài sản ngoài TSNH, TSCĐ hữu hình và đầu tư dài hạn chỉ {_pct(aq(prev))} tổng tài sản, dưới "
+                          f"{_num(M_AQ_FLOOR * 100, 0)}%: AQI không có nghĩa, không tính M-Score"}
+    sales = lambda r: r["revenue"]  # noqa: E731
+    lev = lambda r: (r["current_liabilities"] + r["long_liabilities"]) / r["total_assets"]  # noqa: E731
+    index = {
+        "DSRI": (cur["ar_customers"] / sales(cur)) / (prev["ar_customers"] / sales(prev)),
+        "GMI": (prev["gross_profit"] / sales(prev)) / (cur["gross_profit"] / sales(cur)),
+        "AQI": aq(cur) / aq(prev),
+        "SGI": sales(cur) / sales(prev),
+        "DEPI": dep_rate(prev) / dep_rate(cur),
+        "SGAI": (costs(cur) / sales(cur)) / (costs(prev) / sales(prev)),
+        "LVGI": lev(cur) / lev(prev),
+        "TATA": (cur["profit"] - cur["cfo"]) / cur["total_assets"],
+    }
+    m = Decimal("-4.84") + sum((w * index[k] for k, w in M_WEIGHTS), Decimal(0))
+    order = ("DSRI", "GMI", "AQI", "SGI", "DEPI", "SGAI", "LVGI", "TATA")
+    return {"id": "m_score", "label": label, "flag": m > M_SCORE_CUT,
+            "rule": f"M-Score của Beneish (8 chỉ số so năm gần nhất với năm trước) lớn hơn {_num(M_SCORE_CUT, 2)}; hệ số ước lượng trên doanh nghiệp Mỹ "
+                    "nên chỉ là dấu hiệu cần đọc kỹ (phải thu, biên gộp, tài sản khác, tăng trưởng, khấu hao, chi phí, đòn bẩy, dồn tích), không kết luận "
+                    "gian lận; nợ dài hạn dùng thay vay dài hạn vì nguồn không tách",
+            "detail": f"Năm {y}: M = {_num(m, 2)} (" + " · ".join(f"{k} {_num(index[k], 2)}" for k in order) + ")"}
 
 
 def _dilution_sign(cur: dict, y: int) -> dict:

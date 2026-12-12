@@ -23,7 +23,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles
 
 
@@ -524,3 +524,36 @@ def test_no_dispute_or_no_commitments_note_or_no_reading_at_all():
     none = next(s for s in report_quality(STRONG, None, legal={"document": None, "matches": []})["signs"] if s["id"] == "legal_matters")
     assert none["flag"] is None and "Chưa có BCTC có mục cam kết, nợ tiềm tàng" in none["detail"]
     assert all(s["id"] != "legal_matters" for s in report_quality(STRONG, None)["signs"])  # quarter alerts do not read the documents
+
+
+# JVC, VNDirect's annual statements (tỷ đồng): the fiscal year to 31/03/2014 as 2024 and to 31/03/2015 as 2025 (VNDirect files them as 2013 and
+# 2014); costs negative as in the fundamentals record. The year whose cash vanished into prepayments the next period (Behind the Numbers, buổi 1).
+JVC = {"2024": dict(revenue="594.1", gross_profit="174.3", selling="-4.3", admin="-34.1", profit="41.7", cfo="118.8", total_assets="1630.2",
+                    current_assets="1157.9", current_liabilities="612.1", long_liabilities="66.6", ar_customers="407.4", ppe_net="375.2",
+                    lt_investments="13.3", depreciation="70.4"),
+       "2025": dict(revenue="923.1", gross_profit="305.8", selling="-5.3", admin="-38.4", profit="177.8", cfo="2.6", total_assets="2284.6",
+                    current_assets="1794.5", current_liabilities="677.5", long_liabilities="177.4", ar_customers="685.5", ppe_net="335.2",
+                    lt_investments="13.3", depreciation="70.4")}
+
+
+def _bn_years(years: dict) -> dict:
+    from decimal import Decimal
+    return {"annual": {y: {k: str(Decimal(v) * BN) for k, v in row.items()} for y, row in years.items()}}
+
+
+def test_a_beneish_m_score_above_minus_1_78_is_a_sign_owner_12_12_2026():
+    s = sign(report_quality(_bn_years(JVC), "Y tế"), "m_score")
+    assert s["label"] == "M-Score (Beneish) cao" and s["flag"] is True and "−1,78" in s["rule"] and "Mỹ" in s["rule"]
+    assert s["detail"] == ("Năm 2025: M = −1,46 (DSRI 1,08 · GMI 0,89 · AQI 1,21 · SGI 1,55 · DEPI 0,91 · SGAI 0,73 · LVGI 0,90 · TATA 0,08)")
+    calm = {y: dict(row) for y, row in JVC.items()}
+    calm["2025"].update(ar_customers="400", cfo="200", revenue="650", gross_profit="190")
+    assert sign(report_quality(_bn_years(calm), "Y tế"), "m_score")["flag"] is False
+
+
+def test_the_m_score_is_not_evaluated_on_a_missing_line_or_a_tiny_asset_quality_base_owner_12_12_2026():
+    s = sign(report_quality(STRONG, "x"), "m_score")
+    assert s["flag"] is None and s["detail"].startswith("Thiếu ") and "2024–2025" in s["detail"]
+    tiny = {y: dict(row) for y, row in JVC.items()}
+    tiny["2024"].update(current_assets="1240", ppe_net="375.2", lt_investments="13.3")  # 1 − 1628,5/1630,2: 0,1% of total assets
+    s = sign(report_quality(_bn_years(tiny), "x"), "m_score")
+    assert s["flag"] is None and "AQI" in s["detail"] and "1%" in s["detail"]

@@ -54,6 +54,7 @@ CHỌN CÔNG CỤ
 - Ngành có đang hưởng lợi, vĩ mô có ủng hộ không: chuoi_gia_tri (mọi chuỗi của ngành ICB, không cho biết mã có thuộc chuỗi hay không); nêu chuỗi nào sát với mã, chuỗi đã duyệt hay chưa (chưa duyệt thì không nói nhận định tổng), các yếu tố tốt và xấu chính kèm ngày số, hiệu suất bình quân và định giá trung vị của cả ngành ICB so với 5 năm (không riêng chuỗi); ngành chưa có chuỗi thì nói là thiếu
 - So với các doanh nghiệp cùng ngành (16 chỉ số, nhóm ICB cấp 4 khi có ít nhất 5 mã khác có số, không thì cấp 3, không thì cấp 2, ghi rõ cấp nào; ngân hàng 9 chỉ số so với các ngân hàng HOSE; công ty chứng khoán 5 chỉ số so với nhóm Dịch vụ đầu tư; bảo hiểm 5 chỉ số so với các mã bảo hiểm HOSE, gồm cả nhân thọ; trung vị, tứ phân vị, thứ hạng ở quý mới nhất, kèm giá trị và trung vị của 4 quý gần nhất để thấy xu hướng): so_sanh_nganh; không nói tốt hay xấu chỉ vì cao hơn hay thấp hơn trung vị
 - EPS, cổ tức, phát hành, số cổ phiếu lưu hành: eps_co_tuc
+- Chất lượng báo cáo, dấu hiệu bất thường, M-Score (Beneish), F-Score (Dechow), F-Score Piotroski: chat_luong_bao_cao; nêu dấu hiệu bật kèm số trong detail và quy tắc, dấu hiệu không đánh giá được thì nói lý do; chỉ là điểm cần đọc kỹ báo cáo, không kết luận gian lận
 - Sự kiện doanh nghiệp: su_kien_doanh_nghiep
 - Cổ đông lớn, ban lãnh đạo: co_dong_ban_lanh_dao
 - Giao dịch nội bộ: giao_dich_noi_bo

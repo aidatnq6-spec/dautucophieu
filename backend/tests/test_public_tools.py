@@ -187,7 +187,7 @@ def test_server_exposes_exactly_the_approved_read_only_tools(data):
         "co_dong_ban_lanh_dao", "giao_dich_noi_bo", "danh_sach_vi_mo", "chi_bao_vi_mo", "chi_so_chau_a", "gia_vang", "omo",
         "quy_mo", "gia_vang_lich_su", "dinh_gia_ma", "lich_su_gia", "so_sanh_nganh", "thuyet_minh", "dinh_gia_lich_su", "tu_doanh", "khoi_ngoai", "cung_chieu",
         "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep",
-        "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026)
+        "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu", "chat_luong_bao_cao"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     assert "Ngân hàng" in result.content[0].text
 
@@ -200,7 +200,8 @@ def test_server_code_never_imports_personal_data(module):
     project = [m for m in names if m.startswith("investment_agent")]
     # mcp_remote serves mcp_server over HTTP; mcp_server is itself checked here
     # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
-    pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle")
+    # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines
+    pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality")
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)
@@ -772,3 +773,21 @@ def test_cung_chieu_without_a_common_session_says_so(data):
 def test_notes_the_source_has_none_for_say_so_with_when_it_was_asked(data):
     write(data.root / "company-notes" / "_absent.json", {"NOO": "2026-12-10T13:13:49+00:00"})
     assert data.thuyet_minh("noo") == {"thieu": True, "ly_do": "Vietcap không có thuyết minh BCTC của NOO (hỏi lúc 2026-12-10T13:13:49+00:00)."}
+
+
+def test_report_quality_reads_the_stored_annual_lines_and_names_what_each_sign_means(tmp_path):
+    """Chất lượng báo cáo (12/12/2026): Piotroski, the warning signs, M-Score and F-Score Dechow of one ticker, from data/fundamentals only."""
+    from investment_agent.public_tools import PublicData
+    b = 10**9
+    row = lambda **v: {k: str(x * b) for k, x in v.items()}  # noqa: E731
+    write(tmp_path / "industries.json", {"as_of": "2026-11-25", "source": "vndirect:finfo", "sectors": {"CCC": "Công nghệ Thông tin"}})
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "2026-12-12T13:00:00+00:00", "source": "vndirect:finfo", "annual": {
+        "2024": row(revenue=90, gross_profit=19, profit=6, total_assets=100, current_assets=55, current_liabilities=40, long_liabilities=28, receivables=11, cfo=8),
+        "2025": row(revenue=110, gross_profit=25, profit=9, total_assets=105, current_assets=60, current_liabilities=38, long_liabilities=25, receivables=12, cfo=12)}})
+    out = PublicData(tmp_path).chat_luong_bao_cao("ccc")
+    assert out["ma"] == "CCC" and out["nganh"] == "Công nghệ Thông tin" and out["lay_luc"] == "2026-12-12T13:00:00+00:00"
+    assert out["diem"]["title"] == "F-Score" and out["diem"]["year"] == "2025"
+    signs = {s["id"]: s for s in out["dau_hieu"]}
+    assert signs["m_score"]["flag"] is None and signs["dechow_f"]["flag"] is None  # lines missing: not evaluated, never guessed
+    assert "flag" in out["luu_y"] and "không kết luận gian lận" in out["luu_y"]
+    assert PublicData(tmp_path).chat_luong_bao_cao("ZZZ") == {"thieu": True, "ly_do": "Chưa có dữ liệu cơ bản của ZZZ trong kho."}

@@ -30,6 +30,13 @@ Chủ sở hữu duyệt ngày 26/11/2026: nối Claude (Claude Code và Claude 
 - `price-history-sync` lưu `adClose` từng phiên từ 02/01/2013 của mọi mã trong danh sách HOSE (không chỉ mã theo dõi), mỗi mã một lần gọi, tải lại cả chuỗi vì VNDirect tính lại giá điều chỉnh sau mỗi đợt thưởng.
 - Lịch 20:00: 60 mã mỗi tối, mã chưa có trước rồi mã cũ hơn 7 ngày; cả danh sách được làm mới trong khoảng một tuần. Trả về rỗng thì giữ dữ liệu cũ.
 
+## Chuỗi vĩ mô đã ngừng và chỉ báo nhập tay (chủ sở hữu duyệt 12/12/2026)
+
+- Chuỗi đổi nguồn mà mã cũ bị bỏ thì tệp vẫn còn trong `data/macro/`. `config/macro-indicators.json` liệt kê các mã đó ở `retired` (mã, ngày ngừng, mã thay thế, lý do); đổi nguồn mà bỏ một mã thì thêm vào đây.
+- `danh_sach_vi_mo` vẫn liệt kê chuỗi đã ngừng, với `trang_thai: "da_ngung"` và khối `da_ngung` (từ ngày, mã thay thế, ngày của số cuối, ghi chú); `chi_bao_vi_mo` trả kèm cùng khối đó. Trạng thái cũ từ lúc còn đọc không bao giờ hiện như số hiện hành.
+- Hiện có: `dollar_broad` (thay bằng `dxy` từ 26/10/2026), `com_container_wci` (thay bằng `com_container_scfi` từ 20/11/2026).
+- Chỉ báo nhập tay có trạng thái `manual`; các chuỗi đọc ngoài danh sách chỉ báo (hàng hóa, chỉ số Mỹ, chuỗi giá trị) cũng ghi trạng thái của lượt chạy.
+
 ## Quy tắc trả lời
 
 - Số giữ nguyên chuỗi như trong kho, kèm nguồn và thời điểm lấy. Không nội suy, không tính thêm.

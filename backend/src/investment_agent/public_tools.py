@@ -592,17 +592,33 @@ class PublicData:
         folder = self.root / "macro"
         return sorted(p.stem for p in folder.glob("*.json") if _SERIES.fullmatch(p.stem)) if folder.is_dir() else []
 
+    def _retired(self, name: str) -> dict | None:
+        """The stop note of a series config names as no longer read (its file kept), with the date of its last stored point."""
+        from investment_agent.market.leading import INDICATORS_PATH, load_retired
+        entry = next((r for r in load_retired(self.config / INDICATORS_PATH.name if self.config else INDICATORS_PATH) if r["id"] == name), None)
+        if entry is None:
+            return None
+        last = ((self._json("macro", f"{name}.json") or {}).get("observations") or [{}])[-1].get("date")
+        return {"tu_ngay": entry["since"], "thay_bang": entry.get("replaced_by"), "so_cuoi": last,
+                "ghi_chu": f"{entry['reason']} Số trong kho dừng ở {last}, không phải số hiện hành"
+                           + (f"; dùng {entry['replaced_by']}." if entry.get("replaced_by") else ".")}
+
     def danh_sach_vi_mo(self) -> dict:
-        status = self._json("macro", "_status.json") or {}
-        return {"chi_bao": [{"ma": s, "trang_thai": (status.get(s) or {}).get("status"), "cap_nhat": (status.get(s) or {}).get("at")}
-                            for s in self._series_names()]}
+        status, rows = self._json("macro", "_status.json") or {}, []
+        for s in self._series_names():
+            row = {"ma": s, "trang_thai": (status.get(s) or {}).get("status"), "cap_nhat": (status.get(s) or {}).get("at")}
+            if stopped := self._retired(s):  # its last status was from when it was still read: never shown as current
+                row |= {"trang_thai": "da_ngung", "da_ngung": stopped}
+            rows.append(row)
+        return {"chi_bao": rows}
 
     def chi_bao_vi_mo(self, ma, so_diem=24) -> dict:
         name = str(ma or "")
         if name not in self._series_names():
             return _missing("Không có chỉ báo này; xem danh_sach_vi_mo.")
         record = self._json("macro", f"{name}.json") or {}
-        return {"ma": name, "quan_sat": (record.get("observations") or [])[-_count(so_diem, 24, 1000):]}
+        out = {"ma": name, "quan_sat": (record.get("observations") or [])[-_count(so_diem, 24, 1000):]}
+        return out | ({"da_ngung": stopped} if (stopped := self._retired(name)) else {})
 
     # Vĩ mô chu kỳ (specs 2026-12-11): the Fed's projections, the World Bank's yearly GDP, VN-Index's fall beside the rate direction.
     def _points(self, name: str) -> list[tuple[date, str]]:

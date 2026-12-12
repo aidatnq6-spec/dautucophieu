@@ -19,7 +19,7 @@ argument-hint: "[chủ đề như \"lãi suất\", \"tỷ giá\", \"hàng hóa\"
 ## Trình bày
 
 1. Bảng: chỉ báo, giá trị mới nhất, ngày, giá trị kỳ trước, chiều thay đổi. Thay đổi chỉ tính từ hai quan sát trong kho.
-2. Chỉ báo có trạng thái không phải ok, hoặc ngày mới nhất đã cũ, thì ghi rõ "chưa cập nhật" kèm ngày.
+2. Chỉ báo có trạng thái lỗi, hoặc ngày mới nhất đã cũ, thì ghi rõ "chưa cập nhật" kèm ngày. Trạng thái manual là chỉ báo nhập tay, chỉ xét theo ngày. Trạng thái da_ngung là chuỗi không còn nguồn đọc: không đưa vào bảng như số hiện hành, dùng mã ở thay_bang và ghi nguyên văn ghi_chu nếu người dùng hỏi tới mã đó.
 3. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn.
 4. Lộ trình Fed: bảng năm, trung vị kỳ mới, kỳ trước, quy đổi số lần 0,25 so với biên độ hiện hành (chỉ là quy đổi). GDP: năm mới nhất và thứ hạng từ 1996. VN-Index: từ đầu năm, cách đỉnh, giảm sâu nhất và vùng theo quy ước, cạnh chiều lãi suất; không kết luận điều chỉnh hay đảo chiều.
 5. Một đoạn ngắn nêu những gì số cho thấy; không dự báo, không suy ra tác động lên mã cụ thể nào.

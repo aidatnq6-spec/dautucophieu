@@ -108,6 +108,32 @@ def test_daily_prices_in_order_with_a_session_limit(data):
     assert data.gia_ngay("VNINDEX", tu_ngay="hôm qua")["thieu"] is True
 
 
+def test_a_series_no_source_reads_any_more_is_listed_as_stopped_with_what_replaced_it(tmp_path):
+    # 12/12/2026: Drewry WCI (replaced by SCFI on 20/11) and the broad dollar (replaced by DXY on 26/10) were left in data/macro/,
+    # and the broad dollar still said ok from its last read
+    write(tmp_path / "data" / "macro" / "dollar_broad.json", {"indicator": "dollar_broad", "observations": [{"date": "2026-10-16", "value": "121.4"}]})
+    write(tmp_path / "data" / "macro" / "dxy.json", {"indicator": "dxy", "observations": [{"date": "2026-12-11", "value": "105.19"}]})
+    write(tmp_path / "data" / "macro" / "_status.json", {"dollar_broad": {"status": "ok", "at": "2026-10-26T11:30:27+00:00"},
+                                                         "dxy": {"status": "ok", "at": "2026-12-11T23:39:23+00:00"}})
+    write(tmp_path / "config" / "macro-indicators.json", {"indicators": [], "retired": [
+        {"id": "dollar_broad", "since": "2026-10-26", "replaced_by": "dxy", "reason": "DXY tính từ tỷ giá ECB thay chỉ số USD rộng của FRED."}]})
+    data = PublicData(tmp_path / "data", config_dir=tmp_path / "config")
+    rows = {r["ma"]: r for r in data.danh_sach_vi_mo()["chi_bao"]}
+    assert rows["dxy"] == {"ma": "dxy", "trang_thai": "ok", "cap_nhat": "2026-12-11T23:39:23+00:00"}
+    assert rows["dollar_broad"] == {"ma": "dollar_broad", "trang_thai": "da_ngung", "cap_nhat": "2026-10-26T11:30:27+00:00",
+                                    "da_ngung": {"tu_ngay": "2026-10-26", "thay_bang": "dxy", "so_cuoi": "2026-10-16",
+                                                 "ghi_chu": "DXY tính từ tỷ giá ECB thay chỉ số USD rộng của FRED. Số trong kho dừng ở "
+                                                            "2026-10-16, không phải số hiện hành; dùng dxy."}}
+    point = data.chi_bao_vi_mo("dollar_broad")
+    assert point["quan_sat"] == [{"date": "2026-10-16", "value": "121.4"}] and point["da_ngung"] == rows["dollar_broad"]["da_ngung"]
+    assert "da_ngung" not in data.chi_bao_vi_mo("dxy")
+
+
+def test_the_repository_names_the_two_series_it_stopped_reading():
+    from investment_agent.market.leading import load_retired
+    assert {r["id"]: r["replaced_by"] for r in load_retired()} == {"dollar_broad": "dxy", "com_container_wci": "com_container_scfi"}
+
+
 def test_macro_lists_series_only_and_reads_the_newest_points(data):
     assert data.danh_sach_vi_mo() == {"chi_bao": [{"ma": "vn_cpi_yoy", "trang_thai": "ok", "cap_nhat": "x"}]}
     assert [o["value"] for o in data.chi_bao_vi_mo("vn_cpi_yoy", so_diem=2)["quan_sat"]] == ["7", "8"]

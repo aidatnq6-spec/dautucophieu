@@ -40,6 +40,13 @@ M_WEIGHTS = (("DSRI", Decimal("0.920")), ("GMI", Decimal("0.528")), ("AQI", Deci
 # above half of it, and the year's financial income under 1% of the cash averaged over the year's two ends
 IDLE_CASH_SHARE, IDLE_DEBT_SHARE, IDLE_YIELD = Decimal("0.10"), Decimal("0.50"), Decimal("0.01")
 CASH_ON_HAND_SHARE = Decimal("0.20")  # Tiền mặt tại quỹ lớn (owner, 12/12/2026): cash on hand above a fifth of cash and equivalents, in the notes
+# F-Score Dechow (owner, 12/12/2026): Dechow, Ge, Larson & Sloan (2011) model 1, the predicted probability of a material misstatement over its
+# unconditional 0,37%; their levels above 1, 1,85 and 2,45; flagged above 1,85. Issuance counts shares only: VNDirect does not split long-term
+# borrowing from rolled short-term loans, which nearly every company draws
+DECHOW_CUT, DECHOW_BASE = Decimal("1.85"), Decimal("0.0037")
+DECHOW_LEVELS = ((Decimal("2.45"), "cao"), (Decimal("1.85"), "đáng kể"), (Decimal(1), "cao hơn bình thường"))
+DECHOW_LINES = ("current_assets", "cash", "st_investments", "lt_investments", "total_assets", "current_liabilities", "long_liabilities", "st_debt",
+                "lt_debt", "receivables", "inventory", "ppe_net", "revenue", "profit", "issue_cash")
 M_LINES = ("revenue", "gross_profit", "selling", "admin", "profit", "cfo", "total_assets", "current_assets", "current_liabilities", "long_liabilities",
            "ar_customers", "ppe_net", "lt_investments", "depreciation")
 BN = Decimal(1_000_000_000)
@@ -273,8 +280,52 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _tax_rate_sign(cur, prev, y),
               _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y),
-              _cash_on_hand_sign(cur, prev, y)]
+              _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
+
+
+def _dechow_parts(r: dict) -> tuple[Decimal, Decimal, Decimal]:
+    """Richardson et al.'s working capital, net non-current operating assets and net financial assets of a year end."""
+    wc = (r["current_assets"] - r["cash"] - r["st_investments"]) - (r["current_liabilities"] - r["st_debt"])
+    nco = (r["total_assets"] - r["current_assets"] - r["lt_investments"]) - (r["long_liabilities"] - r["lt_debt"])
+    fin = (r["st_investments"] + r["lt_investments"]) - (r["lt_debt"] + r["st_debt"])
+    return wc, nco, fin
+
+
+def _dechow_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Dechow's F-Score of the latest year (model 1: accruals, receivables, inventory, soft assets, cash sales, ROA, issuance); a variable
+    that cannot be computed leaves it unevaluated."""
+    label = "F-Score (Dechow) cao"
+    t, p, q = a.get(y, {}), a.get(y - 1, {}), a.get(y - 2, {})
+    if any(k not in r for r in (t, p) for k in DECHOW_LINES) or any(k not in q for k in ("total_assets", "receivables")):
+        return {"id": "dechow_f", "label": label, "flag": None,
+                "detail": f"Thiếu số liệu năm {y - 2}–{y} để tính F-Score Dechow (có sau lần cập nhật báo cáo tới)"}
+    avg, avg_p = (t["total_assets"] + p["total_assets"]) / 2, (p["total_assets"] + q["total_assets"]) / 2
+    sales, sales_p = t["revenue"] - (t["receivables"] - p["receivables"]), p["revenue"] - (p["receivables"] - q["receivables"])
+    if avg <= 0 or avg_p <= 0 or t["total_assets"] <= 0 or sales_p <= 0:
+        return {"id": "dechow_f", "label": label, "flag": None,
+                "detail": f"Năm {y - 2}–{y}: tổng tài sản hoặc doanh thu thu tiền năm {y - 1} không dương, không tính được F-Score Dechow"}
+    now, before = _dechow_parts(t), _dechow_parts(p)
+    rsst = sum((x - z for x, z in zip(now, before)), Decimal(0)) / avg
+    rec, inv = (t["receivables"] - p["receivables"]) / avg, (t["inventory"] - p["inventory"]) / avg
+    soft = (t["total_assets"] - t["ppe_net"] - t["cash"]) / t["total_assets"]
+    cash_sales = sales / sales_p - 1
+    roa = t["profit"] / avg - p["profit"] / avg_p
+    issued = t["issue_cash"] > 0
+    value = (Decimal("-7.893") + Decimal("0.790") * rsst + Decimal("2.518") * rec + Decimal("1.191") * inv + Decimal("1.979") * soft
+             + Decimal("0.171") * cash_sales - Decimal("0.932") * roa + (Decimal("1.029") if issued else 0))
+    chance = value.exp() / (1 + value.exp())
+    f = chance / DECHOW_BASE
+    level = next((name for cut, name in DECHOW_LEVELS if f > cut), "bình thường")
+    sign_ = lambda x: "+" if x >= 0 else ""  # noqa: E731
+    return {"id": "dechow_f", "label": label, "flag": f > DECHOW_CUT,
+            "rule": f"F-Score của Dechow (2011, mô hình 1) lớn hơn {_num(DECHOW_CUT, 2)} (mức đáng kể; trên 1 cao hơn bình thường, trên 2,45 cao): xác "
+                    "suất sai sót trọng yếu chia cho mức bình thường 0,37%; hệ số ước lượng trên doanh nghiệp Mỹ nên chỉ là dấu hiệu cần đọc kỹ, không kết "
+                    "luận gian lận; phát hành chỉ tính cổ phiếu vì nguồn không tách vay dài hạn",
+            "detail": f"Năm {y}: F = {_num(f, 2)}, mức {level} (xác suất sai sót trọng yếu {_pct(chance, 2)} so với {_pct(DECHOW_BASE, 2)} bình thường); "
+                      f"dồn tích RSST {_num(rsst, 3)} · thay đổi phải thu {_num(rec, 3)} · thay đổi tồn kho {_num(inv, 3)} · tài sản mềm {_pct(soft)} · "
+                      f"doanh thu thu tiền {sign_(cash_sales)}{_pct(cash_sales)} · ROA {sign_(roa)}{_num(roa * 100, 1)} điểm % · "
+                      + ("có phát hành cổ phiếu" if issued else "không phát hành cổ phiếu")}
 
 
 def _on_hand(row: dict) -> Decimal | None:

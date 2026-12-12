@@ -72,7 +72,7 @@ export function BarChannels() {
       <h2>Đáy nhịp và kênh tăng</h2>
       <div className="pb-head">
         <label className="field wc-pick"><span>Mã</span>
-          <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
+          <select aria-label="Mã" value={symbol} onChange={(e) => setSymbol(e.target.value)}>
             {(rows && rows.length ? rows : [{ id: "VNINDEX", label: "VN-Index" }])
               .filter((r) => !("group" in r) || r.group !== "stocks" || r.id === symbol || inHeld(r.id, held, mode)).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select></label>

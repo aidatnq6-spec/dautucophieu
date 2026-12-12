@@ -148,9 +148,9 @@ for (const width of [375, 1440]) {
 test("MACD base zones and the rising channels through them, on weekly, daily and hourly bars, with the owner's lookback and no forecast", async ({ page }) => {
   await openTrend(page);
   const box = page.getByRole("region", { name: "Đáy nhịp và kênh tăng" });
-  await expect(box.getByLabel("Mã")).toHaveValue("VNINDEX");
+  await expect(box.getByLabel("Mã", { exact: true })).toHaveValue("VNINDEX");
   await expect(box).toContainText("Chưa có kênh");  // the fixture's VN-Index has a few weeks only
-  await box.getByLabel("Mã").selectOption("MWG");
+  await box.getByLabel("Mã", { exact: true }).selectOption("MWG");
   const chans = box.getByRole("table", { name: /Các kênh/ });
   await expect(chans).toContainText("Kênh final");
   await expect(box.getByRole("table", { name: /Vùng đáy MACD nến tuần trong 5 năm/ })).toContainText("điểm 0");
@@ -169,7 +169,7 @@ test("no horizontal scroll with the channel tables at 375px", async ({ page }) =
   await page.setViewportSize({ width: 375, height: 900 });
   await openTrend(page);
   const box = page.getByRole("region", { name: "Đáy nhịp và kênh tăng" });
-  await box.getByLabel("Mã").selectOption("MWG");
+  await box.getByLabel("Mã", { exact: true }).selectOption("MWG");
   await expect(box.getByRole("table", { name: /Các kênh/ })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

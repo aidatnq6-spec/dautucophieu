@@ -16,7 +16,7 @@ def client(tmp_path, clock, repo=True):
 
 def test_trend_returns_the_latest_snapshot_or_none(tmp_path):
     clock = Clock()
-    assert call(client(tmp_path, clock), clock, "GET", "/internal/trend").json() == {"snapshot": None}
+    assert call(client(tmp_path, clock), clock, "GET", "/internal/trend").json() == {"snapshot": None, "held": []}
     SnapshotStore(tmp_path / "trend").save({"session_date": "2026-10-23", "groups": []})
     assert call(client(tmp_path, clock), clock, "GET", "/internal/trend").json()["snapshot"]["session_date"] == "2026-10-23"
 
@@ -158,4 +158,5 @@ def test_channels_cover_the_trend_board_rows_on_weekly_daily_and_hourly_bars(tmp
 def test_weekly_channels_list_every_trend_board_row(tmp_path):
     clock = Clock()
     rows = call(client(tmp_path, clock), clock, "GET", "/internal/trend/channels").json()["rows"]
-    assert rows[0] == {"id": "DXY", "label": "DXY"} and {"id": "GOLD", "label": "Vàng"} in rows and {"id": "VNINDEX", "label": "VN-Index"} in rows
+    assert rows[0] == {"id": "DXY", "label": "DXY", "group": "macro"} and {"id": "GOLD", "label": "Vàng", "group": "macro"} in rows \
+        and {"id": "VNINDEX", "label": "VN-Index", "group": "index"} in rows

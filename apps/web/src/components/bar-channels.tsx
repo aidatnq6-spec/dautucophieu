@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 export type T = string | number;  // a date (weekly, daily bars) or Hà Nội wall-clock seconds (hourly bars), as the chart keys them
 type Price = { date: T; price: string };
@@ -47,14 +48,17 @@ export function statusLine(s: Status, lastBar: T, word: string): string {
 }
 
 export function BarChannels() {
-  const [rows, setRows] = useState<{ id: string; label: string }[] | null>(null);
+  const [rows, setRows] = useState<{ id: string; label: string; group?: string }[] | null>(null);
+  const [held, setHeld] = useState<string[] | null>(null);
+  const [mode, setMode] = useState<HeldMode>("all");
   const [symbol, setSymbol] = useState("VNINDEX");
   const [frame, setFrame] = useState<Frame>("1W");
   const [n, setN] = useState<Record<Frame, number>>({ "1W": LOOKBACK["1W"].def, "1D": LOOKBACK["1D"].def, "1H": LOOKBACK["1H"].def });
   const [data, setData] = useState<Channels | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<{ rows: { id: string; label: string }[] }>("trend/channels").then((d) => setRows(d.rows), () => setRows([]));
+    api<{ rows: { id: string; label: string; group?: string }[]; held?: string[] | null }>("trend/channels")
+      .then((d) => { setRows(d.rows); setHeld(d.held ?? null); }, () => setRows([]));
   }, []);
   useEffect(() => {
     api<Channels>(`trend/channels/${encodeURIComponent(symbol)}/${frame}/${n[frame]}`)
@@ -69,8 +73,10 @@ export function BarChannels() {
       <div className="pb-head">
         <label className="field wc-pick"><span>Mã</span>
           <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-            {(rows && rows.length ? rows : [{ id: "VNINDEX", label: "VN-Index" }]).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            {(rows && rows.length ? rows : [{ id: "VNINDEX", label: "VN-Index" }])
+              .filter((r) => !("group" in r) || r.group !== "stocks" || r.id === symbol || inHeld(r.id, held, mode)).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select></label>
+        <HeldFilter mode={mode} onChange={setMode} unknown={held === null} />
         <span className="pb-toggle" role="radiogroup" aria-label="Khung nến">{FRAMES.map((f) =>
           <button key={f} type="button" role="radio" aria-checked={frame === f} className={`btn ${frame === f ? "primary" : ""}`}
             onClick={() => setFrame(f)}>{LOOKBACK[f].label}</button>)}</span>

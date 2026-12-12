@@ -14,3 +14,13 @@ Chủ sở hữu muốn mỗi mục của trang Theo dõi lọc được theo m�
 - Mặc định Tất cả, không nhớ khi tải lại trang; không có công tắc chung cho cả trang.
 - Lọc ra không còn mã nào thì ghi "Không có mã nào khớp bộ lọc." thay vì bảng trống.
 - Chỉ đổi giao diện: dữ liệu "đang nắm" đã có trong các API của trang, không đổi backend.
+
+## Xu hướng (chủ sở hữu duyệt 12/12/2026)
+- Ba API của trang (`trend/board`, `trend`, `trend/channels`) trả thêm `held`: các mã có cổ phiếu trong sổ lệnh, `null` khi không đọc
+  được sổ lệnh; `trend/channels` ghi thêm nhóm (`group`) của từng dòng. Chỉ phục vụ giao diện của chủ sở hữu, không qua MCP hay AI.
+- Cùng hàng nút, chỉ lọc cổ phiếu (chỉ số và vĩ mô luôn hiện):
+  - **Bảng giá và biểu đồ:** trên bảng giá, lọc nhóm Cổ phiếu; mã đang mở trên biểu đồ vẫn nằm trong danh sách.
+  - **Mục Cổ phiếu** (thẻ MACD/RSI theo khung): ở đầu mục; Vĩ mô và Chỉ số giữ nguyên.
+  - **Đáy nhịp và kênh tăng:** cạnh ô chọn Mã, thu hẹp các cổ phiếu trong ô chọn; mã đang chọn vẫn giữ.
+- Sổ lệnh không đọc được: hàng nút khóa, kèm dòng "Chưa đọc được sổ lệnh nên chưa lọc được theo mã đang nắm"; không đoán.
+- Bảng giá tự làm mới kèm danh sách đang nắm, nên mua hay bán xong là bộ lọc theo ngay.

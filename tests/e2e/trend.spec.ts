@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { seedOwner, signIn } from "./helpers";
 
 // Synthetic fixture snapshot only.
 test.beforeEach(async ({ context }) => signIn(context));
@@ -200,4 +200,30 @@ test("on the weekly and daily charts, Kênh draws the base zones and channels as
   await chart.getByRole("radio", { name: "1 giờ" }).click();
   await expect(chart).toContainText("Nguồn chỉ có giá ngày");  // no hourly closes for US10Y, so no chart and no channel switch
   await expect(chart.getByRole("group", { name: "Kênh" })).toHaveCount(0);
+});
+
+test("Lọc theo mã đang nắm narrows the price list's stocks and the Cổ phiếu cards; indices and Vĩ mô stay", async ({ page }) => {
+  await seedOwner(page);
+  await openTrend(page);
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  const list = box.getByRole("table", { name: "Bảng giá" });
+  await expect(list.getByRole("row", { name: /FPT/ })).toBeVisible();
+  const boardHeld = box.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  await boardHeld.getByRole("button", { name: "Chưa nắm" }).click();
+  await expect(list.getByRole("row", { name: /FPT/ })).toHaveCount(0);
+  await expect(list.getByRole("row", { name: /VNINDEX/ })).toBeVisible();
+  await boardHeld.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(list.getByRole("row", { name: /FPT/ })).toBeVisible();
+
+  const stocks = page.getByRole("region", { name: "Cổ phiếu", exact: true });
+  const cardsHeld = stocks.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  await cardsHeld.getByRole("button", { name: "Chưa nắm" }).click();
+  await expect(stocks.getByRole("table", { name: "FPT" })).toHaveCount(0);
+  await expect(stocks).toContainText("Không có mã nào khớp bộ lọc.");
+  await cardsHeld.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(stocks.getByRole("table", { name: "FPT" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "VN10Y" })).toBeVisible();
+
+  const channels = page.getByRole("region", { name: "Đáy nhịp và kênh tăng" });
+  await expect(channels.getByRole("group", { name: "Lọc theo mã đang nắm" }).getByRole("button", { name: "Đang nắm" })).toBeEnabled();
 });

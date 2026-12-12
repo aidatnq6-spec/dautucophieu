@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 type Cell = { macd: string | null; rsi: number | null; zone: string | null; reason: string | null;
   macd_changed?: boolean; previous_macd?: string | null; rsi_changed?: boolean; previous_zone?: string | null };
@@ -70,7 +71,9 @@ function Card({ row }: { row: Row }) {
 export function TrendView() {
   const [data, setData] = useState<Snapshot | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api<{ snapshot: Snapshot | null }>("trend").then((d) => setData(d.snapshot), (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
+  const [held, setHeld] = useState<string[] | null>(null);
+  const [mode, setMode] = useState<HeldMode>("all");
+  useEffect(() => { api<{ snapshot: Snapshot | null; held?: string[] | null }>("trend").then((d) => { setData(d.snapshot); setHeld(d.held ?? null); }, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   if (error) return <p className="errors" role="alert">{error}</p>;
   if (data === undefined) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   if (data === null) return <p className="muted">Chưa có bảng: bảng được lập tự động từ 15:30 mỗi phiên giao dịch.</p>;
@@ -90,7 +93,9 @@ export function TrendView() {
       {data.groups.map((g) => (
         <section key={g.id} className="surface" aria-label={g.label}>
           <h2>{g.label}</h2>
-          <div className="trend-grid">{g.rows.map((r) => <Card key={r.id} row={r} />)}</div>
+          {g.id === "stocks" && <HeldFilter mode={mode} onChange={setMode} unknown={held === null} />}
+          {(() => { const rows = g.id === "stocks" ? g.rows.filter((r) => inHeld(r.id, held, mode)) : g.rows;
+            return rows.length ? <div className="trend-grid">{rows.map((r) => <Card key={r.id} row={r} />)}</div> : <p className="muted">Không có mã nào khớp bộ lọc.</p>; })()}
         </section>
       ))}
     </>

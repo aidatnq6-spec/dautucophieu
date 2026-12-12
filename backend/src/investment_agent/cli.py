@@ -691,7 +691,7 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
     if results.get("omo") in MACRO_ASK_AGAIN:
         from investment_agent.market.omo import OmoStore, omo_sync
         results["omo"] = omo_sync(OmoStore(data_dir), get=slow_get)
-    failed = {k: v for k, v in results.items() if v != "ok"}
+    failed = {k: v for k, v in results.items() if v not in ("ok", "manual")}  # a hand-entered indicator has nothing to fetch
     late, stale = _macro_late(data_dir, failed, indicators)
     # every source of this run, for Nhắc lỗi nguồn (source-alerts counts runs in a row)
     from datetime import datetime, timezone

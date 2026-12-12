@@ -379,7 +379,12 @@ def parse_news_pmi(items: list[dict]) -> list[tuple[date, str]]:
 
 
 _PMI_LINK = re.compile(r'<a[^>]+href="(/[^"]+?\.chn)"[^>]*title="([^"]+)"')
-_PMI_LEAD = re.compile(r"(?i)PMI\)?[^.]{0,160}?(\d{2})[,.](\d{1,2})\s*điểm\s*(?:trong|của)?\s*tháng\s*(\d{1,2})")
+# The sentence after a mention of PMI, then each figure in it written beside a month ("52,8 điểm trong tháng 5"): the sentence
+# may name the month before first ("từ 50,5 điểm của tháng 4 lên 52,8 điểm trong tháng 5", CafeF 01/06/2026).
+_PMI_SENTENCE = re.compile(r"(?i)PMI\)?[^.]{0,200}")
+_PMI_FIGURE = re.compile(r"(?i)(\d{2})[,.](\d{1,2})\s*điểm\s*(?:trong|của)?\s*tháng\s*(\d{1,2})")
+# An article found unreadable is opened again only after this many days, so it does not take a run's openings every day.
+CAFEF_PMI_RETRY_DAYS = 30
 
 
 def parse_cafef_pmi_links(page: str) -> list[tuple[int, int | None, str]]:
@@ -406,7 +411,8 @@ def parse_cafef_pmi_article(page: str, *, month: int, year: int | None) -> tuple
     """The month's figure from the article's first sentence naming it; the month in that sentence must be the title's. Without a
     year in the title, the year is the one published in (the year before for a December figure read in January)."""
     body = _text(re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", page))
-    for m in _PMI_LEAD.finditer(body):
+    figures = (f for s in _PMI_SENTENCE.finditer(body) for f in _PMI_FIGURE.finditer(s.group(0)))
+    for m in figures:
         if int(m.group(3)) != month:
             continue
         value = Decimal(f"{m.group(1)}.{m.group(2)}")
@@ -717,6 +723,19 @@ class MacroStore:
         tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.root / "_gaps.json")
 
+    def unreadable(self) -> dict[str, str]:
+        """Article paths whose figure could not be read, with the day they were last tried (CafeF's PMI articles)."""
+        path = self.root / "_unreadable.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+    def record_unreadable(self, tried: dict[str, str | None]) -> None:
+        """Each path with the day it was found unreadable, or None once it has been read."""
+        merged = {k: v for k, v in {**self.unreadable(), **tried}.items() if v is not None}
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.root / "_unreadable.tmp"
+        tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, self.root / "_unreadable.json")
+
     def record_statuses(self, results: dict[str, str]) -> None:
         now = datetime.now(timezone.utc).isoformat()
         merged = {**self.statuses(), **{k: {"status": v, "at": now} for k, v in results.items()}}
@@ -764,9 +783,12 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
     def read(src: dict, known: set[str]):
         """The source's points; None when it has nothing new today (not a failure), False for a manual source; raises when it fails."""
         if src["kind"] == "cafef_pmi":
+            # an article found unreadable waits CAFEF_PMI_RETRY_DAYS, so older months behind it are read meanwhile
+            waiting = {p for p, d in store.unreadable().items() if (today - date.fromisoformat(d)).days < CAFEF_PMI_RETRY_DAYS}
             due = [(m, y, p) for m, y, p in parse_cafef_pmi_links(page(CAFEF_PMI))
-                   if not (y and date(y, m, calendar.monthrange(y, m)[1]).isoformat() in known)][:CAFEF_PMI_PER_RUN]
+                   if p not in waiting and not (y and date(y, m, calendar.monthrange(y, m)[1]).isoformat() in known)][:CAFEF_PMI_PER_RUN]
             found = [parse_cafef_pmi_article(page(CAFEF_BASE + p), month=m, year=y) for m, y, p in due]
+            store.record_unreadable({p: None if f else today.isoformat() for (_, _, p), f in zip(due, found)})
             points = sorted({d: v for d, v in (f for f in found if f) if d.isoformat() not in known}.items())
             return points or None
         if src["kind"] == "oilprice":
@@ -866,7 +888,8 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
         while src:
             try:
                 points = read(src, known)
-                if points is False:  # manual: nothing to fetch
+                if points is False:  # manual: nothing to fetch; "manual" replaces a status left from an older automatic source
+                    results[ind["id"]] = "manual"
                     break
                 if points:
                     store.upsert(ind["id"], points[-400:], entry="auto")

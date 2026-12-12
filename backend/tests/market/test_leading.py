@@ -110,6 +110,15 @@ def test_cli_macro_sync_writes_automatic_indicators(tmp_path, capsys):
     assert "central_baseline" in last["results"]  # the start-of-year central rate is looked up in every run until found
 
 
+def test_cli_macro_sync_does_not_count_a_hand_entered_indicator_as_failed(tmp_path, capsys):
+    from investment_agent.cli import macro_sync
+    ind = [{"id": "us_pmi", "label": "PMI", "unit": "điểm", "rule": "pmi", "max_age_days": 35, "source": {"kind": "manual"}, "url": "https://x"}]
+    assert macro_sync(tmp_path, get=lambda url: "", sleep=lambda s: None, indicators=ind, extras=False) == 0
+    import json
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert out["results"]["us_pmi"] == "manual" and out["late"] == [] and out["stale"] == []
+
+
 def test_backup_includes_macro_observations(tmp_path):
     from datetime import datetime, timezone
     from investment_agent.operations.backup import create_backup
@@ -229,7 +238,7 @@ def test_us_pmi_is_manual_and_vietnam_pmi_comes_from_the_news_feeds(tmp_path):
     store = MacroStore(tmp_path)
     result = fetch_auto(load_indicators(), store, get=get, today=date(2026, 10, 2))
     assert result["vn_pmi"] == "ok" and store.read("vn_pmi")[-1]["value"] == "51.9" and store.read("vn_pmi")[-1]["date"] == "2026-09-30"
-    assert "us_pmi" not in result and not any("tradingeconomics" in u for u in seen)
+    assert result["us_pmi"] == "manual" and not any("tradingeconomics" in u for u in seen)  # nothing fetched, reported as hand-entered
     rows = {r["id"]: r for r in macro_rows(load_indicators(), store, today=date(2026, 10, 2))}
     assert rows["us_pmi"]["auto"] is False and rows["us_pmi"]["manual_allowed"] is True
     assert rows["vn_pmi"]["auto"] is True and rows["vn_pmi"]["manual_allowed"] is True

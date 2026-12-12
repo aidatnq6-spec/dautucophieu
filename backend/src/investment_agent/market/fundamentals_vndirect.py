@@ -39,7 +39,8 @@ ANNUAL = {"revenue": "revenue", "gross_profit": "gross_profit", "selling": "sell
           "dividends_paid": "dividends_paid",
           "tax": "tax", "tax_current": "tax_current", "tax_deferred": "tax_deferred",  # Thuế suất thực tế thấp (25/11/2026)
           "convertible_bonds": "convertible_bonds", "conversion_option": "conversion_option",  # Có thể bị pha loãng (25/11/2026)
-          "ar_customers": "ar_customers", "lt_investments": "lt_investments"}  # Beneish M-Score (12/12/2026)
+          "ar_customers": "ar_customers", "lt_investments": "lt_investments",  # Beneish M-Score (12/12/2026)
+          "cash": "cash", "st_debt": "st_debt"}  # Tiền lớn không sinh lãi mà vẫn vay (12/12/2026)
 COSTS = ("selling", "admin")  # VNDirect: positive; Vnstock (and Chất lượng báo cáo): negative
 BONUS, RAISE = ("STOCKDIV", "KINDDIV"), ("ISSUE",)
 

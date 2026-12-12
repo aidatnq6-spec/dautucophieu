@@ -22,6 +22,7 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
 10. `chuoi_gia_tri`: chuỗi giá trị của ngành và các yếu tố vĩ mô.
 11. `van_ban_cong_bo` khi canh_bao_loi_nhuan_ngoai_ban_hang vượt ngưỡng hoặc nợ vay tăng mạnh: tu_khoa "thoái vốn", "thu nhập khác", "mua rẻ" cho khoản lãi lớn; "vay và nợ thuê tài chính" hoặc tên ngân hàng cho bên cho vay và số tiền, con_nua true thì gọi lại với bo_qua = bo_qua_tiep tới khi gặp thuyết minh vay; không tu_khoa để xem nghị quyết, quyết định gần nhất. Trích nguyên văn kèm văn bản và trang; chữ OCR có thể sai số, không sửa.
 12. `thuyet_minh_gian_tiep` với so_bao_cao 3: cam kết vốn, tiền thuê theo kỳ hạn, nợ tiềm tàng, giao dịch với bên liên quan; có tranh_chap thì nêu câu trích, không đoán công ty là bên kiện hay bị kiện. Thiếu mục thì nói là báo cáo không có mục đó.
+13. `chat_luong_bao_cao`: F-Score Piotroski (hoặc điểm sức khỏe ngành) và các dấu hiệu cần xem kỹ, gồm M-Score Beneish và F-Score Dechow.
 
 ## Trình bày (tiếng Việt, gọn, bảng khi có nhiều số)
 
@@ -34,10 +35,11 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
    **So với lịch sử của chính mã** (`dinh_gia_lich_su`): một bảng P/E và P/B, mỗi dòng có giá trị tại ngay_cuoi, trung vị và khoảng 25–75% của 3 năm và 5 năm, thấp nhất, cao nhất, và thang_thap_hon_hien_tai (bao nhiêu tháng thấp hơn hiện tại). Ghi rõ đây là số tự tính theo cong_thuc của công cụ, ghi ngay_cuoi; nếu ngay_cuoi cũ hơn ngày của `dinh_gia_ma` thì nói rõ hai ngày khác nhau. Không đặt P/E của `dinh_gia_ma` cạnh trung vị lịch sử như cùng một cách tính. Tháng bị bỏ (bo_qua_lo, bo_qua_thieu) khác 0 thì nêu số tháng.
 5. **Ngành và vĩ mô** (`chuoi_gia_tri`): công cụ trả mọi chuỗi của ngành ICB, không cho biết mã có thuộc chuỗi hay không; chọn chuỗi sát với hoạt động của mã và nói rõ khi chưa chắc. Ghi chuỗi đã duyệt hay chưa; chưa duyệt thì không nói ngành thuận lợi hay bất lợi chung, chỉ nêu từng yếu tố. Một bảng các yếu tố chính: yếu tố, chỉ báo, chiều 1 tháng, tốt hay xấu cho ngành, trọng số, ngày của số; yếu tố chưa đánh giá được thì ghi lý do. Thêm hiệu suất bình quân của cả ngành (1 tháng, 1 năm, từ đầu năm, kèm số mã có giá và ngày của giá; ngày giá cũ hơn phiên gần nhất thì nói rõ) và P/E, P/B trung vị của ngành so với trung vị 5 năm, kèm số mã đang thấp hơn trung vị 5 năm của chính nó; ghi ngày cũ nhất và mới nhất của số định giá, và nêu số mã chưa đủ 60 tháng nếu khác 0; nói rõ đây là cả ngành ICB, không riêng chuỗi. Ngành chưa có chuỗi thì nói là thiếu, không suy từ ngành khác.
 6. **EPS, cổ tức, số cổ phiếu lưu hành**; nếu có shares_check thì nêu hai nguồn đang lệch.
-7. **Sự kiện**: sắp tới trước, rồi gần đây nhất.
-8. **Cổ đông lớn** (tối đa 5) và **giao dịch nội bộ** gần nhất.
-9. **Thiếu**: mỗi công cụ trả `thieu` thì ghi tên mục và lý do nguyên văn.
-10. **Nguồn**: nguồn và thời điểm lấy của từng nhóm số.
+7. **Chất lượng báo cáo** (`chat_luong_bao_cao`): điểm và mức (ghi năm hoặc quý); rồi chỉ các dấu hiệu bật (flag true), mỗi dấu hiệu một dòng kèm số trong detail và quy tắc; M-Score, F-Score Dechow nêu điểm (value) và ngưỡng kể cả khi không bật; dấu hiệu không đánh giá được thì gộp một dòng với lý do. Đây là điểm cần đọc kỹ báo cáo, không kết luận gian lận.
+8. **Sự kiện**: sắp tới trước, rồi gần đây nhất.
+9. **Cổ đông lớn** (tối đa 5) và **giao dịch nội bộ** gần nhất.
+10. **Thiếu**: mỗi công cụ trả `thieu` thì ghi tên mục và lý do nguyên văn.
+11. **Nguồn**: nguồn và thời điểm lấy của từng nhóm số.
 
 ## Quy tắc
 

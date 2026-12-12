@@ -37,7 +37,7 @@ def trend(request: Request):
     if request.app.state.personal_repository is None:
         return unavailable()
     data_dir = request.app.state.data_dir
-    return {"snapshot": SnapshotStore(Path(data_dir) / "trend").latest() if data_dir is not None else None}
+    return {"snapshot": SnapshotStore(Path(data_dir) / "trend").latest() if data_dir is not None else None, "held": _held(request)}
 
 
 class _Source:
@@ -70,6 +70,18 @@ def _source():
     return _Source()
 
 
+def _held(request: Request) -> list[str] | None:
+    """The tickers with shares in the ledger, for Lọc theo mã đang nắm (owner, 12/12/2026); None when the ledger cannot be read."""
+    from investment_agent.services.holdings_view import held_from_repo
+    repo = request.app.state.personal_repository
+    if repo is None:
+        return None
+    try:
+        return sorted(held_from_repo(repo, require_owner(request)))
+    except RepositoryUnavailable:
+        return None
+
+
 @router.get("/trend/board")
 def live_board(request: Request):
     """Indices and watched tickers (Vnstock) cached 15 s in the session, 5 min outside it; Vĩ mô rows (Coinbase live, stored closes)
@@ -94,7 +106,7 @@ def live_board(request: Request):
         _board_cache[f"{data_dir}|macro"] = macro
     indices = [r for r in board["rows"] if r["kind"] == "index"]
     return {**board, "as_of": max(board["as_of"], macro[0].isoformat()), "stocks_as_of": board["as_of"],
-            "rows": indices + macro[1] + board["rows"][len(indices):]}
+            "rows": indices + macro[1] + board["rows"][len(indices):], "held": _held(request)}
 
 
 @router.get("/trend/chart/{symbol}/{interval}")
@@ -122,7 +134,7 @@ def live_chart(symbol: str, interval: str, request: Request):
 def weekly_channel_rows(request: Request):
     """The Xu hướng rows that Đáy nhịp tuần và kênh tăng can be asked for, in board order."""
     require_owner(request)
-    return {"rows": [{"id": r["id"], "label": r["label"]} for g in load_board() for r in g["rows"]]}
+    return {"rows": [{"id": r["id"], "label": r["label"], "group": g["id"]} for g in load_board() for r in g["rows"]], "held": _held(request)}
 
 
 CHANNEL_FRAMES = {"1W": ("W", "1D", 20), "1D": ("D", "1D", 60), "1H": ("H", "1H", 52)}  # frame, candles read, longest lookback

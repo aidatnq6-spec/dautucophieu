@@ -8,11 +8,12 @@ import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
 import { PriceAlerts } from "./price-alerts";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
+import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 type Row = { symbol: string; kind: "index" | "macro" | "stock"; price: string | null; ref: string | null; change: string | null; change_pct: string | null;
   ceiling?: string | null; floor?: string | null; high?: string | null; low?: string | null; volume?: number | null; time: string | null;
   label?: string; basis?: "close" | "24h"; unit?: string; reason?: string | null };
-type Board = { as_of: string; stocks_as_of?: string; session_open: boolean; rows: Row[]; missing: string[]; errors: string[] };
+type Board = { as_of: string; stocks_as_of?: string; session_open: boolean; rows: Row[]; missing: string[]; errors: string[]; held?: string[] | null };
 type Bar = { t: string | number; o?: string; h?: string; l?: string; c: string; v?: number };
 type Chart = { symbol: string; interval: Interval; bars: Bar[]; macd: { t: string | number; macd: number; signal: number; hist: number }[];
   rsi: { t: string | number; v: number }[]; fetched_at: string | null; stale: boolean; reason: string | null; unit?: string;
@@ -66,12 +67,13 @@ function tone(r: Row): string {
 const signed = (v: string) => (v.startsWith("-") || Number(v) === 0 ? formatDecimal(v, 2) : `+${formatDecimal(v, 2)}`);
 const pct = (v: string) => (v.startsWith("-") || Number(v) === 0 ? formatRatio(v, 2) : `+${formatRatio(v, 2)}`);
 
-function PriceList({ board, selected, onSelect }: { board: Board; selected: string; onSelect: (s: string) => void }) {
+/** Lọc theo mã đang nắm narrows the Cổ phiếu rows only; indices and Vĩ mô always show, and the ticker on the chart stays listed. */
+function PriceList({ board, selected, onSelect, mode }: { board: Board; selected: string; onSelect: (s: string) => void; mode: HeldMode }) {
   return (
     <table className="tb-list" aria-label="Bảng giá">
       <thead><tr><th>Mã</th><th className="num">Giá</th><th className="num">+/−</th><th className="num">%</th></tr></thead>
       {GROUPS.map(([kind, title]) => {
-        const rows = board.rows.filter((r) => r.kind === kind);
+        const rows = board.rows.filter((r) => r.kind === kind && (kind !== "stock" || r.symbol === selected || inHeld(r.symbol, board.held, mode)));
         return rows.length > 0 && <tbody key={kind}>
           <tr className="tb-group"><th colSpan={4} scope="colgroup">{title}</th></tr>
           {rows.map((r) => {
@@ -293,6 +295,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
 export function TrendBoard() {
   const [board, setBoard] = useState<Board | null>(null);
   const [selected, setSelected] = useState("VNINDEX");
+  const [mode, setMode] = useState<HeldMode>("all");
   const [interval, setInterval_] = useState<Interval>("1D");
   const [chart, setChart] = useState<Chart | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -393,7 +396,8 @@ export function TrendBoard() {
           {message && <p className="errors" role="alert">{message}</p>}
           {!board && !message && <p className="muted fx-loading" role="status">Đang tải bảng giá…</p>}
           {board && <>
-            <PriceList board={board} selected={selected} onSelect={setSelected} />
+            <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+            <PriceList board={board} selected={selected} onSelect={setSelected} mode={mode} />
             <p className="caption" data-testid="tb-status">{board.session_open
               ? `Trong phiên · cập nhật ${new Date(board.as_of).toLocaleTimeString("vi-VN")}, tự làm mới mỗi 20 giây`
               : `Ngoài giờ giao dịch · cổ phiếu và chỉ số là giá phiên gần nhất, đọc lúc ${new Date(board.stocks_as_of ?? board.as_of).toLocaleString("vi-VN")}; Bitcoin và vàng vẫn cập nhật mỗi 20 giây`}.

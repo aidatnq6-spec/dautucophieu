@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatVnd } from "../lib/format";
+import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 
 export type FlowRow = { symbol: string; held: boolean; date: string | null; close: string | null; pct: string | null; volume: number | null;
   volume_ratio: string | null; range_position: string | null; foreign_net_bn: string | null; foreign_run: number | null; high_52w: string | null;
@@ -35,8 +36,9 @@ export function FlowBoard() {
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [only, setOnly] = useState<string | null>(null);
+  const [held, setHeld] = useState<HeldMode>("all");
   useEffect(() => { api<Board>("watchlist/flow").then(setBoard, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
-  const rows = useMemo(() => (board?.rows ?? []).filter((r) => !only || r.flags.includes(only)), [board, only]);
+  const rows = useMemo(() => (board?.rows ?? []).filter((r) => (!only || r.flags.includes(only)) && heldMatch(r.held, held)), [board, only, held]);
   return (
     <section className="surface" aria-label="Dòng tiền và kỹ thuật">
       <h2>Dòng tiền &amp; kỹ thuật</h2>
@@ -45,6 +47,7 @@ export function FlowBoard() {
       {error && <p className="errors" role="alert">{error}</p>}
       {!board && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {board && <>
+        <HeldFilter mode={held} onChange={setHeld} />
         <div className="chips" role="group" aria-label="Lọc nhanh">
           <button type="button" className={`chip${only === null ? " on" : ""}`} aria-pressed={only === null} onClick={() => setOnly(null)}>Tất cả {board.rows.length}</button>
           {FILTERS.map(([id, label]) => <button key={id} type="button" className={`chip${only === id ? " on" : ""}`} aria-pressed={only === id}

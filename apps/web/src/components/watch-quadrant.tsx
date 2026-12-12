@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
+import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 
 type Point = { symbol: string; pb: string; cheaper_months: string; months: number; growth: string; quarter: string; held: string | null;
   zone: "cheap_growing" | "cheap_shrinking" | "dear_growing" | "dear_shrinking" };
@@ -73,9 +74,11 @@ const tip = (p: Point) => `${p.symbol}: P/B ${formatDecimal(p.pb, 2)}, rẻ hơn
 export function WatchQuadrant() {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<HeldMode>("all");
   useEffect(() => { api<View>("watchlist/quadrant").then(setView, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   const W = 900, H = 520, pad = 44;
-  const maxHeld = Math.max(0, ...(view?.points ?? []).map((p) => Number(p.held ?? 0)));
+  const maxHeld = Math.max(0, ...(view?.points ?? []).map((p) => Number(p.held ?? 0)));  // over every ticker, so a bubble keeps its size under the filter
+  const shown = (view?.points ?? []).filter((p) => heldMatch(!!p.held, mode));
   const missing = Object.entries(view?.missing ?? {});
   return (
     <section className="surface" aria-label="Bong bóng góc phần tư">
@@ -83,17 +86,19 @@ export function WatchQuadrant() {
       {error && <p className="errors" role="alert">{error}</p>}
       {!view && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view && <>
-        {view.points.length > 0 && (() => {
-          const low = floorScale(view.points.map((p) => Number(p.growth)));
+        {view.points.length > 0 && <HeldFilter mode={mode} onChange={setMode} />}
+        {view.points.length > 0 && shown.length === 0 && <p className="muted">Không có mã nào khớp bộ lọc.</p>}
+        {shown.length > 0 && (() => {
+          const low = floorScale(view.points.map((p) => Number(p.growth)));  // the scale of every ticker: the axes stay put under the filter
           const zero = yAt(0, H, low);
-          const spots = view.points.map((p) => ({ p, b: place(p, W, H, maxHeld, low) }));
+          const spots = shown.map((p) => ({ p, b: place(p, W, H, maxHeld, low) }));
           const labels = labelSpots(spots.map(({ p, b }) => ({ key: p.symbol, x: b.x, y: b.y, r: b.r, text: `${p.symbol}${b.clipped ? "*" : ""}`, first: !!p.held })), W, H);
-          const count = (z: Point["zone"]) => view.points.filter((p) => p.zone === z).length;
-          const hidden = view.points.filter((p) => !labels[p.symbol]).length;
+          const count = (z: Point["zone"]) => shown.filter((p) => p.zone === z).length;
+          const hidden = shown.filter((p) => !labels[p.symbol]).length;
           return <>
             <div className="wq-zones"><span className="wq-z good">↖ {ZONES.cheap_growing} ({count("cheap_growing")})</span>
               <span className="wq-z">{ZONES.dear_growing} ({count("dear_growing")}) ↗</span></div>
-            <svg className="wq-plot" viewBox={`0 0 ${W + pad * 2} ${H + pad * 2}`} role="img" aria-label={`Bong bóng góc phần tư của ${view.points.length} mã`}>
+            <svg className="wq-plot" viewBox={`0 0 ${W + pad * 2} ${H + pad * 2}`} role="img" aria-label={`Bong bóng góc phần tư của ${shown.length} mã`}>
               <g transform={`translate(${pad},${pad / 2})`}>
                 <rect x={0} y={0} width={W / 2} height={zero} className="wq-zone wq-good" />
                 <rect x={0} y={0} width={W} height={H} className="wq-frame" />
@@ -114,16 +119,16 @@ export function WatchQuadrant() {
             {hidden > 0 && <p className="caption">{hidden} mã nằm quá sát nhau nên ẩn tên: rê chuột lên chấm để xem, hoặc xem bảng dưới.</p>}
           </>;
         })()}
-        <table className="fv-table" aria-label="Vị trí từng mã">
+        {shown.length > 0 && <table className="fv-table" aria-label="Vị trí từng mã">
           <thead><tr><th>Mã</th><th>Vùng</th><th className="num">P/B hiện tại</th><th className="num">Số tháng P/B thấp hơn</th>
             <th className="num">Lợi nhuận 4 quý so với 4 quý trước</th><th className="num">Đang nắm</th></tr></thead>
-          <tbody>{view.points.map((p) => <tr key={p.symbol}>
+          <tbody>{shown.map((p) => <tr key={p.symbol}>
             <td data-label="Mã"><Link href={`/research/${p.symbol}`}>{p.symbol}</Link></td><td data-label="Vùng">{ZONES[p.zone]}</td>
             <td className="num" data-label="P/B hiện tại">{formatDecimal(p.pb, 2)}</td>
             <td className="num" data-label="Số tháng P/B thấp hơn">{formatRatio(p.cheaper_months, 0)} của {p.months} tháng</td>
             <td className="num" data-label="Lợi nhuận 4 quý">{Number(p.growth) > 0 ? "+" : ""}{formatRatio(p.growth, 1)} (đến {p.quarter})</td>
             <td className="num" data-label="Đang nắm">{p.held ? formatVnd(p.held) : "—"}</td></tr>)}</tbody>
-        </table>
+        </table>}
         {missing.length > 0 && <p className="caption" data-testid="quadrant-missing">Chưa vẽ: {missing.map(([s, why]) => `${s} (${why})`).join("; ")}.</p>}
         <p className="caption">Ngang: P/B hôm nay so với P/B từng tháng của chính mã (từ {24} tháng trở lên): bên trái là rẻ hơn phần lớn quá khứ. Dọc: lợi nhuận sau thuế
           cổ đông công ty mẹ 4 quý gần nhất so với 4 quý trước đó, thang nén để các mã quanh 0 không dồn cục (dấu * là vượt ±300%, xem số ở bảng). Chấm cam đặc là

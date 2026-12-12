@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatRatio, formatVnd } from "../lib/format";
+import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 
 type Row = { ticker: string; groups: string[]; held: boolean; close: string | null; date: string | null;
   change_1d: string | null; change_20d: string | null; stale: boolean };
@@ -26,7 +27,7 @@ export function groupsCaption(w: Pick<Watchlist, "groups_as_of" | "group_dates" 
   return w.groups_as_of ? `Thành phần VN30/VN100 theo nguồn ngày ${w.groups_as_of}.` : null;
 }
 
-const FILTERS = [{ id: "all", label: "Tất cả" }, { id: "VN30", label: "VN30" }, { id: "VN100", label: "VN100" }, { id: "held", label: "Đang nắm" }];
+const FILTERS = [{ id: "all", label: "Tất cả" }, { id: "VN30", label: "VN30" }, { id: "VN100", label: "VN100" }];
 const SORTS = [{ id: "ticker", label: "Mã (A–Z)" }, { id: "change_1d", label: "Thay đổi trong phiên" }, { id: "change_20d", label: "Thay đổi 20 phiên" }] as const;
 type SortId = (typeof SORTS)[number]["id"];
 
@@ -40,19 +41,20 @@ export function WatchlistView() {
   const [data, setData] = useState<Watchlist | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
+  const [held, setHeld] = useState<HeldMode>("all");
   const [sort, setSort] = useState<SortId>("ticker");
   useEffect(() => { api<Watchlist>("watchlist").then(setData, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   const rows = useMemo(() => {
-    const kept = (data?.rows ?? []).filter((r) => filter === "all" || (filter === "held" ? r.held : r.groups.includes(filter)));
+    const kept = (data?.rows ?? []).filter((r) => (filter === "all" || r.groups.includes(filter)) && heldMatch(r.held, held));
     if (sort === "ticker") return kept;
     // Strings from the API are fixed four-place ratios, so Number() is only used to order them; missing values go last.
     return [...kept].sort((a, b) => (b[sort] === null ? -1 : a[sort] === null ? 1 : Number(b[sort]) - Number(a[sort])));
-  }, [data, filter, sort]);
+  }, [data, filter, held, sort]);
   if (error) return <p className="errors" role="alert">{error}</p>;
   if (!data) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   if (!data.rows.length) return <p className="muted">Chưa có mã nào trong data\market-symbols.txt.</p>;
   return (
-    <section className="surface">
+    <section className="surface" aria-label="Giá các mã theo dõi">
       <p className="notice">Chỉ là dữ liệu giá ({data.provenance === "vnstock_adjusted" ? "Vnstock, giá đã điều chỉnh" : data.provenance}), không phải khuyến nghị mua bán.
         Mã chỉ được nghiên cứu để mua khi có dữ liệu 10 năm đã kiểm chứng.</p>
       <div className="actions" role="radiogroup" aria-label="Lọc theo nhóm">
@@ -60,7 +62,8 @@ export function WatchlistView() {
         <label className="field">Sắp xếp<select value={sort} onChange={(e) => setSort(e.target.value as SortId)}>
           {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
       </div>
-      <div className="tablewrap">
+      <HeldFilter mode={held} onChange={setHeld} />
+      {rows.length === 0 ? <p className="muted">Không có mã nào khớp bộ lọc.</p> : <div className="tablewrap">
         <table aria-label="Danh sách theo dõi">
           <thead><tr><th>Mã</th><th>Nhóm</th><th className="num">Giá đóng cửa (đ/cp)</th><th className="num">Trong phiên</th><th className="num">20 phiên</th></tr></thead>
           <tbody>{rows.map((r) => (
@@ -73,7 +76,7 @@ export function WatchlistView() {
             </tr>))}
           </tbody>
         </table>
-      </div>
+      </div>}
       {data.vn100_review && <p className="notice" role="note" data-testid="vn100-review">VN30 đổi thành phần ngày {dmy(data.vn100_review.vn30_changed_on)} (HOSE vừa
         xét lại rổ): danh sách VN100 lưu ngày {dmy(data.vn100_review.vn100_as_of)} có thể đã cũ. Hãy nhắn để cập nhật VN100 theo thông báo của HOSE.</p>}
       {groupsCaption(data) && <p className="caption" data-testid="groups-caption">{groupsCaption(data)}</p>}

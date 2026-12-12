@@ -1,6 +1,6 @@
 # Chuỗi giá trị cho Claude (MCP) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A public-data MCP tool `chuoi_gia_tri(ma)` that gives every value chain of the ticker's ICB level-2 sector: stages with sources, each macro factor's reading, the weighted shares, the label (approved only), the chain's average returns by period and its median P/E, P/B against five years. It never names a member.
 
@@ -50,7 +50,7 @@ Output (Vietnamese keys, mapped from the English values):
 - `hieu_suat`: `{"so_ma_co_gia", "ky": {"tuan","thang","quy","nam","tu_dau_nam": {"thay_doi","so_ma"}}, "phien_gan_nhat": {"tang","giam","dung"}, "vi_tri_52_tuan"}`.
 - `dinh_gia`: `{"so_ma_co_dinh_gia", "pe": {"hien_tai","trung_vi_5_nam","vi_tri","so_ma","so_tuan"}, "pb": {...}, "tu_ngay"}`.
 
-- [ ] **Step 1: Write the failing tests** in `backend/tests/test_value_chain_public.py`. Fixture: a tmp data dir with `hose-listing.json` (HPG, HSG → "1700" Tài nguyên Cơ bản; DHG → "4500" Y tế), a `value-chains.json` with chains `steel` (icb Tài nguyên Cơ bản, symbols ["HPG"], approved in config, one factor on `wti`) and `coated` (same icb, symbols ["HSG"], draft), and `MacroStore` `wti` points +10% over 35 days (the route test's pattern, `TODAY = date(2027, 1, 15)`).
+- [x] **Step 1: Write the failing tests** in `backend/tests/test_value_chain_public.py`. Fixture: a tmp data dir with `hose-listing.json` (HPG, HSG → "1700" Tài nguyên Cơ bản; DHG → "4500" Y tế), a `value-chains.json` with chains `steel` (icb Tài nguyên Cơ bản, symbols ["HPG"], approved in config, one factor on `wti`) and `coated` (same icb, symbols ["HSG"], draft), and `MacroStore` `wti` points +10% over 35 days (the route test's pattern, `TODAY = date(2027, 1, 15)`).
   - `test_a_ticker_gets_every_chain_of_its_sector_and_never_a_member_name`: `out = chains_for_sector(root, "HPG", today=TODAY, config_path=path)`; `[c["id"] for c in out["chuoi"]] == ["steel", "coated"]`; `out["nganh"] == "Tài nguyên Cơ bản"`; `"HPG" not in json.dumps(out["chuoi"])` and `"HSG" not in json.dumps(out)`; `chains_for_sector(root, "HSG", ...)["chuoi"] == out["chuoi"]`.
   - `test_a_draft_has_factor_readings_but_no_label`: coated `da_duyet is False`, `nhan is None`, `ghi_chu_duyet` contains "chưa được chủ sở hữu duyệt"; steel `da_duyet is True`; its wti factor `chieu == "tang"`, `tac_dong == "xau"` (when_up bad), `so_moi_nhat["gia_tri"] == "66"`, `thieu is None`.
   - `test_a_factor_without_a_series_says_why`: a factor with `indicator: None` gives `tac_dong == "chua_danh_gia"` and `thieu == "ứng dụng chưa có chuỗi số cho chỉ báo này"`.
@@ -59,13 +59,13 @@ Output (Vietnamese keys, mapped from the English values):
   - `test_a_ticker_without_a_sector_or_invalid_is_missing`: "ZZZ" → `thieu` with "Chưa có ngành ICB của ZZZ"; `PublicData(root).chuoi_gia_tri("!!", today=TODAY, config_path=path)["thieu"] is True`; `PublicData(root).chuoi_gia_tri(" hpg ", today=TODAY, config_path=path)["ma"] == "HPG"`.
   - `test_an_app_approval_of_older_content_is_not_approved`: `approvals.approve(root, "coated", fingerprint="old", note=None, on=TODAY)` → coated still `da_duyet is False`, `nhan is None`.
 
-- [ ] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_value_chain_public.py -q -p no:warnings`. Expected: FAIL (module not found).
+- [x] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_value_chain_public.py -q -p no:warnings`. Expected: FAIL (module not found).
 
-- [ ] **Step 3: Implement `chains_for_sector`.** Filter `scored_chains(data_dir, load_value_chains(config_path), today=today, held=set())` by `icb`. Call `chain_board` and `chain_valuation_board` with only those chains (`{"id","name","symbols"}` from the config). Map the fields as listed above, and resolve each `refs` entry through `config.sources`. `luu_y`: "Chuỗi theo ngành ICB cấp 2 của mã, không cho biết mã có thuộc danh sách của chuỗi hay không: tự xét chuỗi nào sát với hoạt động của mã và nói rõ khi chưa chắc. Nhận định là phép tính trên chiều 1 tháng của chỉ báo theo trọng số đã đặt, không phải dự báo. Hiệu suất là bình quân các mã của chuỗi, không theo vốn hóa; P/E, P/B là trung vị." `nguon`: "config/value-chains.json; chuỗi vĩ mô, giá đóng cửa và định giá trong kho". Add `PublicData.chuoi_gia_tri`, which validates with `self._symbol` and defaults `config_path` to `VALUE_CHAINS_PATH`.
+- [x] **Step 3: Implement `chains_for_sector`.** Filter `scored_chains(data_dir, load_value_chains(config_path), today=today, held=set())` by `icb`. Call `chain_board` and `chain_valuation_board` with only those chains (`{"id","name","symbols"}` from the config). Map the fields as listed above, and resolve each `refs` entry through `config.sources`. `luu_y`: "Chuỗi theo ngành ICB cấp 2 của mã, không cho biết mã có thuộc danh sách của chuỗi hay không: tự xét chuỗi nào sát với hoạt động của mã và nói rõ khi chưa chắc. Nhận định là phép tính trên chiều 1 tháng của chỉ báo theo trọng số đã đặt, không phải dự báo. Hiệu suất là bình quân các mã của chuỗi, không theo vốn hóa; P/E, P/B là trung vị." `nguon`: "config/value-chains.json; chuỗi vĩ mô, giá đóng cửa và định giá trong kho". Add `PublicData.chuoi_gia_tri`, which validates with `self._symbol` and defaults `config_path` to `VALUE_CHAINS_PATH`.
 
-- [ ] **Step 4: Run** the same command. Expected: 7 passed. Then run all backend tests: `.venv/Scripts/python.exe -m pytest backend/tests -q -p no:warnings`. Expected: all pass.
+- [x] **Step 4: Run** the same command. Expected: 7 passed. Then run all backend tests: `.venv/Scripts/python.exe -m pytest backend/tests -q -p no:warnings`. Expected: all pass.
 
-- [ ] **Step 5: Commit** `feat: Chuỗi giá trị for Claude: chuoi_gia_tri gives every chain of the ticker's ICB sector with its factor readings, average returns and median valuation against five years, never a member's name`.
+- [x] **Step 5: Commit** `feat: Chuỗi giá trị for Claude: chuoi_gia_tri gives every chain of the ticker's ICB sector with its factor readings, average returns and median valuation against five years, never a member's name`.
 
 ### Task 2: Register the tool, instructions, skill, plugin 0.28.0
 
@@ -76,13 +76,13 @@ Output (Vietnamese keys, mapped from the English values):
 - Modify: `plugins/dautucophieu/.claude-plugin/plugin.json` (0.28.0)
 - Test: `backend/tests/test_plugin_dautu.py` (existing; these tests enforce that the instructions and skills name exactly the server's tools)
 
-- [ ] **Step 1:** Add the `mcp_server` tool. Docstring: "Chuỗi giá trị của ngành ICB cấp 2 mà mã thuộc về (mọi chuỗi của ngành, không cho biết mã có trong chuỗi hay không): các khâu đầu vào – trung gian – đầu ra kèm nguồn, từng yếu tố vĩ mô (chiều 1 tháng, tốt hay xấu cho ngành, trọng số), tỷ trọng tốt/xấu, nhận định tổng chỉ khi chuỗi đã duyệt, hiệu suất bình quân theo kỳ và P/E, P/B trung vị so với 5 năm."
-- [ ] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_plugin_dautu.py -q -p no:warnings`. Expected: FAIL. The instructions do not name `chuoi_gia_tri` yet.
-- [ ] **Step 3:** Update the Project instructions. Usage line: "- Ngành có đang hưởng lợi, vĩ mô có ủng hộ không: chuoi_gia_tri; nêu chuỗi nào sát với mã, chuỗi đã duyệt hay chưa (chưa duyệt thì không nói nhận định tổng), các yếu tố tốt và xấu chính kèm ngày số, hiệu suất và định giá so với 5 năm; ngành chưa có chuỗi thì nói là thiếu". Skill `/dautu-ma`: in its call list add "`chuoi_gia_tri`: chuỗi giá trị của ngành", and in its output sections add "**Ngành và vĩ mô** (`chuoi_gia_tri`)" with the same rules. Bump the plugin to 0.28.0.
-- [ ] **Step 4: Run** the plugin tests, then all backend tests. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: chuoi_gia_tri on the public-data MCP, in the Project instructions and /dautu-ma's Ngành và vĩ mô (plugin 0.28.0)`.
+- [x] **Step 1:** Add the `mcp_server` tool. Docstring: "Chuỗi giá trị của ngành ICB cấp 2 mà mã thuộc về (mọi chuỗi của ngành, không cho biết mã có trong chuỗi hay không): các khâu đầu vào – trung gian – đầu ra kèm nguồn, từng yếu tố vĩ mô (chiều 1 tháng, tốt hay xấu cho ngành, trọng số), tỷ trọng tốt/xấu, nhận định tổng chỉ khi chuỗi đã duyệt, hiệu suất bình quân theo kỳ và P/E, P/B trung vị so với 5 năm."
+- [x] **Step 2: Run** `.venv/Scripts/python.exe -m pytest backend/tests/test_plugin_dautu.py -q -p no:warnings`. Expected: FAIL. The instructions do not name `chuoi_gia_tri` yet.
+- [x] **Step 3:** Update the Project instructions. Usage line: "- Ngành có đang hưởng lợi, vĩ mô có ủng hộ không: chuoi_gia_tri; nêu chuỗi nào sát với mã, chuỗi đã duyệt hay chưa (chưa duyệt thì không nói nhận định tổng), các yếu tố tốt và xấu chính kèm ngày số, hiệu suất và định giá so với 5 năm; ngành chưa có chuỗi thì nói là thiếu". Skill `/dautu-ma`: in its call list add "`chuoi_gia_tri`: chuỗi giá trị của ngành", and in its output sections add "**Ngành và vĩ mô** (`chuoi_gia_tri`)" with the same rules. Bump the plugin to 0.28.0.
+- [x] **Step 4: Run** the plugin tests, then all backend tests. Expected: all pass.
+- [x] **Step 5: Commit** `feat: chuoi_gia_tri on the public-data MCP, in the Project instructions and /dautu-ma's Ngành và vĩ mô (plugin 0.28.0)`.
 
 ### Finish
 
-- [ ] Run `verify.ps1`. All checks must PASS. Then merge into `main`, push, run `update-app.ps1`, and run `claude plugin marketplace update dautucophieu` followed by `claude plugin update dautucophieu@dautucophieu`.
-- [ ] Preview on live public data. Call `chuoi_gia_tri` for one ticker of a sector with two chains and for one ticker of Y tế, and check that no ticker appears in the chain output.
+- [x] Run `verify.ps1`. All checks must PASS. Then merge into `main`, push, run `update-app.ps1`, and run `claude plugin marketplace update dautucophieu` followed by `claude plugin update dautucophieu@dautucophieu`.
+- [x] Preview on live public data. Call `chuoi_gia_tri` for one ticker of a sector with two chains and for one ticker of Y tế, and check that no ticker appears in the chain output.

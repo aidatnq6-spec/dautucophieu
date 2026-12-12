@@ -1,6 +1,6 @@
 # Văn bản công bố — kế hoạch thực hiện
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Lượt 20:00 tự tải và OCR báo cáo tài chính và nghị quyết của các mã đang theo dõi vào `data/filings/`, và công cụ MCP `van_ban_cong_bo` tìm trong chữ đã lưu.
 
@@ -42,11 +42,11 @@
 - `FilingStore(root: Path)`: `read(ma, id) -> dict | None`, `save(record)`, `list(ma) -> list[dict]` (không gồm `trang`, mới nhất trước), `state() / save_state(dict)` ở `root/_state.json`.
 - `snippets(records, tu_khoa: str, *, width=600, limit=12) -> tuple[list[dict], bool]` khớp bỏ dấu, không phân biệt hoa thường.
 
-- [ ] **Step 1: Viết test** `test_links_are_absolute_pdf_links_with_their_labels`, `test_consolidated_statements_and_resolutions_are_classified_parent_only_is_not`, `test_the_date_comes_from_the_label_then_the_url`, `test_snippets_match_without_accents_and_say_when_there_are_more`, `test_the_store_lists_newest_first_without_page_text`. Ví dụ giá trị: nhãn `"BCTC Hợp nhất Q2.2026 + Giải trình trong TM (29/07/2026)"` → `bctc`, `"2026-07-29"`; nhãn `"BCTC Công ty Mẹ Q2.2026 (29/07/2026)"` → `None`; url `.../2026/06/20260605-kdh-quyet-dinh...pdf`, nhãn không ngày → `"2026-06-05"`; trang chữ `"Lãi từ thoái vón công ty con 896.333.984"` khớp `tu_khoa="thoái vốn"`.
-- [ ] **Step 2:** `.venv/Scripts/python.exe -m pytest backend/tests/market/test_filings.py -q -p no:warnings` → FAIL (module chưa có).
-- [ ] **Step 3:** Viết `market/filings.py` (dùng `html.parser` của thư viện chuẩn hoặc regex; `urllib.parse.urljoin`; bỏ dấu bằng `unicodedata` như `insider_docs._plain`).
-- [ ] **Step 4:** Chạy lại → PASS; chạy toàn bộ test backend → PASS.
-- [ ] **Step 5:** Commit `feat: Văn bản công bố store and page parsing for watched tickers' filings`.
+- [x] **Step 1: Viết test** `test_links_are_absolute_pdf_links_with_their_labels`, `test_consolidated_statements_and_resolutions_are_classified_parent_only_is_not`, `test_the_date_comes_from_the_label_then_the_url`, `test_snippets_match_without_accents_and_say_when_there_are_more`, `test_the_store_lists_newest_first_without_page_text`. Ví dụ giá trị: nhãn `"BCTC Hợp nhất Q2.2026 + Giải trình trong TM (29/07/2026)"` → `bctc`, `"2026-07-29"`; nhãn `"BCTC Công ty Mẹ Q2.2026 (29/07/2026)"` → `None`; url `.../2026/06/20260605-kdh-quyet-dinh...pdf`, nhãn không ngày → `"2026-06-05"`; trang chữ `"Lãi từ thoái vón công ty con 896.333.984"` khớp `tu_khoa="thoái vốn"`.
+- [x] **Step 2:** `.venv/Scripts/python.exe -m pytest backend/tests/market/test_filings.py -q -p no:warnings` → FAIL (module chưa có).
+- [x] **Step 3:** Viết `market/filings.py` (dùng `html.parser` của thư viện chuẩn hoặc regex; `urllib.parse.urljoin`; bỏ dấu bằng `unicodedata` như `insider_docs._plain`).
+- [x] **Step 4:** Chạy lại → PASS; chạy toàn bộ test backend → PASS.
+- [x] **Step 5:** Commit `feat: Văn bản công bố store and page parsing for watched tickers' filings`.
 
 ### Task 2: `sync_filings`
 
@@ -60,11 +60,11 @@
 - `_state.json`: `{"<id>": {"attempts": n, "skipped": reason?}}`; bỏ tệp đã lưu, đã `skipped`, hoặc `attempts >= 3`.
 - Tệp > 30 MB (`len(bytes)`) hoặc `read_pdf` trả > 120 trang → `skipped`.
 
-- [ ] **Step 1: Viết test** `test_new_statements_are_read_first_up_to_four_a_night`, `test_a_file_seen_on_both_sources_is_read_once`, `test_too_big_files_are_skipped_with_the_reason_and_not_fetched_again`, `test_a_failing_file_is_tried_three_nights_then_left`, `test_the_time_budget_leaves_the_rest_pending_not_failed`, `test_files_before_april_are_left_out`, `test_only_the_given_symbols_are_read`. Dùng `get_text`/`get_bytes` giả theo url, `clock` giả tăng 600 giây mỗi lần `read_pdf`.
-- [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết `sync_filings`; lưu bản ghi đúng các trường ở spec (`ma`, `loai`, `tieu_de`, `ngay`, `nguon`, `trang_nguon`, `lay_luc`, `so_trang`, `ocr`, `trang`).
-- [ ] **Step 4:** PASS; toàn bộ test backend PASS.
-- [ ] **Step 5:** Commit `feat: filings-sync reads up to four new filings of watched tickers a night`.
+- [x] **Step 1: Viết test** `test_new_statements_are_read_first_up_to_four_a_night`, `test_a_file_seen_on_both_sources_is_read_once`, `test_too_big_files_are_skipped_with_the_reason_and_not_fetched_again`, `test_a_failing_file_is_tried_three_nights_then_left`, `test_the_time_budget_leaves_the_rest_pending_not_failed`, `test_files_before_april_are_left_out`, `test_only_the_given_symbols_are_read`. Dùng `get_text`/`get_bytes` giả theo url, `clock` giả tăng 600 giây mỗi lần `read_pdf`.
+- [x] **Step 2:** Chạy → FAIL.
+- [x] **Step 3:** Viết `sync_filings`; lưu bản ghi đúng các trường ở spec (`ma`, `loai`, `tieu_de`, `ngay`, `nguon`, `trang_nguon`, `lay_luc`, `so_trang`, `ocr`, `trang`).
+- [x] **Step 4:** PASS; toàn bộ test backend PASS.
+- [x] **Step 5:** Commit `feat: filings-sync reads up to four new filings of watched tickers a night`.
 
 ### Task 3: CLI và lượt 20:00
 
@@ -75,11 +75,11 @@
 - `read_pdf` thật: `pages = extract_pages(data, max_pages=121)`; >120 trang → báo cho `sync_filings` bỏ qua; `with_ocr(data, pages, read=default_reader(), max_pages=120, max_seconds=900)`; trả `(pages, len(ocr_pages))`.
 - `run-after-close.ps1`: sau dòng `insider-docs-sync`, `jobs.step --timeout 1800 filings-sync --data-dir $data`, ghi `filings-sync exit=… …` vào log.
 
-- [ ] **Step 1: Viết test** `test_filings_sync_prints_what_it_read_and_exits_1_on_errors` (truyền `read`/`get` giả như `insider_docs_sync`), `test_filings_check_lists_readable_links_and_robots` (get giả), và trong `test_scheduler_script.py` một test rằng `filings-sync` chạy sau `insider-docs-sync` với `--timeout 1800`.
-- [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết lệnh CLI và dòng PowerShell.
-- [ ] **Step 4:** PASS; toàn bộ test backend PASS.
-- [ ] **Step 5:** Commit `feat: filings-sync in the 20:00 run and filings-check for a company's shareholder page`.
+- [x] **Step 1: Viết test** `test_filings_sync_prints_what_it_read_and_exits_1_on_errors` (truyền `read`/`get` giả như `insider_docs_sync`), `test_filings_check_lists_readable_links_and_robots` (get giả), và trong `test_scheduler_script.py` một test rằng `filings-sync` chạy sau `insider-docs-sync` với `--timeout 1800`.
+- [x] **Step 2:** Chạy → FAIL.
+- [x] **Step 3:** Viết lệnh CLI và dòng PowerShell.
+- [x] **Step 4:** PASS; toàn bộ test backend PASS.
+- [x] **Step 5:** Commit `feat: filings-sync in the 20:00 run and filings-check for a company's shareholder page`.
 
 ### Task 4: Công cụ MCP `van_ban_cong_bo`
 
@@ -91,13 +91,13 @@
 - `loai` ngoài `bctc|nghi_quyet` → `thieu` "loai cần là bctc hoặc nghi_quyet."; `tu_ngay` sai định dạng → `thieu` "Ngày không hợp lệ (cần YYYY-MM-DD).".
 - `luu_y`: "Chữ đọc từ bản PDF, phần lớn là bản scan đọc bằng OCR trên máy: số, ngày và dấu có thể sai. Con số quan trọng thì kiểm lại ở trang ghi kèm trong văn bản nguồn."
 
-- [ ] **Step 1: Viết test** `test_without_a_keyword_the_tool_lists_filings_newest_first`, `test_a_keyword_returns_passages_with_page_and_source`, `test_a_ticker_without_filings_is_missing_with_one_reason`, `test_bad_type_or_date_is_missing`, và thêm `van_ban_cong_bo` vào danh sách công cụ đã duyệt.
-- [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết công cụ, đăng ký ở `mcp_server` (mô tả nói rõ dùng cho lãi bất thường, khoản vay, quyết định HĐQT; gợi ý từ khóa "thoái vốn", "thu nhập khác", "vay", "nghị quyết"); thêm vào `docs/claude-project-instructions.md` và bước dùng trong `/dautu-ma` khi `bao_cao_tai_chinh` có `canh_bao_loi_nhuan_ngoai_ban_hang`; plugin 0.30.0. Tên snake_case trong tài liệu chỉ là tên công cụ thật (test_plugin_dautu).
-- [ ] **Step 4:** PASS; toàn bộ test backend PASS.
-- [ ] **Step 5:** Commit `feat: van_ban_cong_bo on the public MCP searches watched tickers' filings; plugin 0.30.0`.
+- [x] **Step 1: Viết test** `test_without_a_keyword_the_tool_lists_filings_newest_first`, `test_a_keyword_returns_passages_with_page_and_source`, `test_a_ticker_without_filings_is_missing_with_one_reason`, `test_bad_type_or_date_is_missing`, và thêm `van_ban_cong_bo` vào danh sách công cụ đã duyệt.
+- [x] **Step 2:** Chạy → FAIL.
+- [x] **Step 3:** Viết công cụ, đăng ký ở `mcp_server` (mô tả nói rõ dùng cho lãi bất thường, khoản vay, quyết định HĐQT; gợi ý từ khóa "thoái vốn", "thu nhập khác", "vay", "nghị quyết"); thêm vào `docs/claude-project-instructions.md` và bước dùng trong `/dautu-ma` khi `bao_cao_tai_chinh` có `canh_bao_loi_nhuan_ngoai_ban_hang`; plugin 0.30.0. Tên snake_case trong tài liệu chỉ là tên công cụ thật (test_plugin_dautu).
+- [x] **Step 4:** PASS; toàn bộ test backend PASS.
+- [x] **Step 5:** Commit `feat: van_ban_cong_bo on the public MCP searches watched tickers' filings; plugin 0.30.0`.
 
 ### Task 5: Kiểm toàn bộ, merge, dữ liệu nguồn
 
-- [ ] `verify.ps1` đạt → merge vào main, push, `update-app.ps1` (MCP từ xa khởi động lại).
-- [ ] Lập `data/report-sources.json` cho các mã đang theo dõi bằng `filings-check` từng trang. Việc này để Claude thấy mã của danh sách theo dõi (không phải danh mục nắm giữ), nên chủ sở hữu chọn trước: Claude tự tra, hoặc chủ sở hữu tự điền đường dẫn rồi Claude chỉ chạy `filings-check`. Kết quả báo theo số lượng (số mã có nguồn, số mã chỉ có VNDirect, trang robots chặn), không in danh sách mã ra ngoài máy; chủ sở hữu duyệt rồi lượt 20:00 tự chạy.
+- [x] `verify.ps1` đạt → merge vào main, push, `update-app.ps1` (MCP từ xa khởi động lại).
+- [x] Lập `data/report-sources.json` cho các mã đang theo dõi bằng `filings-check` từng trang. Việc này để Claude thấy mã của danh sách theo dõi (không phải danh mục nắm giữ), nên chủ sở hữu chọn trước: Claude tự tra, hoặc chủ sở hữu tự điền đường dẫn rồi Claude chỉ chạy `filings-check`. Kết quả báo theo số lượng (số mã có nguồn, số mã chỉ có VNDirect, trang robots chặn), không in danh sách mã ra ngoài máy; chủ sở hữu duyệt rồi lượt 20:00 tự chạy.

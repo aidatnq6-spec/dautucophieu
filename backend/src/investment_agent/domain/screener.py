@@ -11,6 +11,7 @@ FRESH_DAYS = 7  # stored signals older than this are no longer today's
 EVENT_DAYS = 14
 EVENT_KINDS = ("dividend_cash", "issue", "meeting")
 MAX_SCREENS = 20
+FORENSIC = {"m_score": "m_score", "dechow_f": "dechow"}  # sign id in Chất lượng báo cáo → criterion value
 # criterion: (label, values with labels)
 CRITERIA = {
     "verdict": ("Định giá", {"cheap": "Rẻ", "fair": "Hợp lý", "expensive": "Đắt"}),
@@ -23,6 +24,8 @@ CRITERIA = {
     "foreign20": ("Khối ngoại 20 phiên", {"buy": "Mua ròng", "sell": "Bán ròng"}),
     "event14": ("Sự kiện 14 ngày tới", {"yes": "Có", "no": "Không"}),
     "held": ("Đang nắm", {"yes": "Có", "no": "Không"}),
+    # M-Score (Beneish) and F-Score (Dechow) of Chất lượng báo cáo (owner, 12/12/2026): the models flagged, or "none" when those computed are quiet
+    "forensic": ("M-Score / F-Score Dechow", {"m_score": "M-Score bật", "dechow": "Dechow bật", "none": "Không bật"}),
 }
 
 
@@ -99,6 +102,10 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         if values["event14"] is None:
             missing["event14"] = "Chưa đọc Lịch sự kiện của mã"
         values["held"] = "yes" if s in held else "no"
+        flags = {x["id"]: x.get("flag") for x in q.get("signs") or [] if x.get("id") in FORENSIC}
+        values["forensic"] = [FORENSIC[k] for k in FORENSIC if flags.get(k)] or (["none"] if False in flags.values() else None)
+        if values["forensic"] is None:
+            missing["forensic"] = "Chưa tính được M-Score và F-Score Dechow"
         rows.append({"symbol": s, "values": values, "missing": missing,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows

@@ -322,6 +322,7 @@ def _dechow_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": f"F-Score của Dechow (2011, mô hình 1) lớn hơn {_num(DECHOW_CUT, 2)} (mức đáng kể; trên 1 cao hơn bình thường, trên 2,45 cao): xác "
                     "suất sai sót trọng yếu chia cho mức bình thường 0,37%; hệ số ước lượng trên doanh nghiệp Mỹ nên chỉ là dấu hiệu cần đọc kỹ, không kết "
                     "luận gian lận; phát hành chỉ tính cổ phiếu vì nguồn không tách vay dài hạn",
+            "value": format(f.quantize(Decimal("0.01"), ROUND_HALF_UP), "f"),
             "detail": f"Năm {y}: F = {_num(f, 2)}, mức {level} (xác suất sai sót trọng yếu {_pct(chance, 2)} so với {_pct(DECHOW_BASE, 2)} bình thường); "
                       f"dồn tích RSST {_num(rsst, 3)} · thay đổi phải thu {_num(rec, 3)} · thay đổi tồn kho {_num(inv, 3)} · tài sản mềm {_pct(soft)} · "
                       f"doanh thu thu tiền {sign_(cash_sales)}{_pct(cash_sales)} · ROA {sign_(roa)}{_num(roa * 100, 1)} điểm % · "
@@ -415,6 +416,7 @@ def _m_score_sign(cur: dict, prev: dict, y: int) -> dict:
             "rule": f"M-Score của Beneish (8 chỉ số so năm gần nhất với năm trước) lớn hơn {_num(M_SCORE_CUT, 2)}; hệ số ước lượng trên doanh nghiệp Mỹ "
                     "nên chỉ là dấu hiệu cần đọc kỹ (phải thu, biên gộp, tài sản khác, tăng trưởng, khấu hao, chi phí, đòn bẩy, dồn tích), không kết luận "
                     "gian lận; nợ dài hạn dùng thay vay dài hạn vì nguồn không tách",
+            "value": format(m.quantize(Decimal("0.01"), ROUND_HALF_UP), "f"),
             "detail": f"Năm {y}: M = {_num(m, 2)} (" + " · ".join(f"{k} {_num(index[k], 2)}" for k in order) + ")"}
 
 

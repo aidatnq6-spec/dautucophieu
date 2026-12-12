@@ -630,3 +630,8 @@ def test_the_dechow_f_score_needs_three_years_of_its_lines_owner_12_12_2026():
 def test_the_record_carries_the_lines_of_the_dechow_f_score_owner_12_12_2026():
     from investment_agent.market.fundamentals_vndirect import ANNUAL
     assert all(ANNUAL[k] == k for k in ("st_investments", "lt_debt", "inventory"))
+
+
+def test_the_two_model_signs_carry_their_score_owner_12_12_2026():
+    assert sign(report_quality(_bn_years(JVC), "x"), "m_score")["value"] == "-1.46"
+    assert sign(report_quality(_bn_years(TTF), "x"), "dechow_f")["value"] == "2.01"

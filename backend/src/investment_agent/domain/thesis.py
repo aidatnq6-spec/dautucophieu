@@ -28,6 +28,7 @@ KINDS = {
     "macd_weekly": ("MACD tuần cắt xuống", (), "data", None),
     "chain_headwind": ("Chuỗi giá trị chuyển sang bất lợi", (), "data", None),
     "insider_sell": ("Người nội bộ hoặc cổ đông lớn bán", (), "data", None),
+    "forensic_flag": ("M-Score hoặc F-Score Dechow bật", (), "data", "other"),  # Chất lượng báo cáo (owner, 12/12/2026)
 }
 LEVEL_VI = {"strong": "mạnh", "medium": "trung bình", "weak": "yếu"}
 LIMITS = {"pct": (Decimal(1), Decimal(90)), "n": {"f_score": (0, 8), "profit_drop": (1, 4)}}
@@ -112,6 +113,16 @@ def evaluate(cond: dict, facts: dict) -> dict:
         if q.get("level") is None:
             return _unknown("Điểm sức khỏe chưa đủ tiêu chí để xếp mức")
         return _result("broken" if q["level"] == "weak" else "ok", f"Điểm sức khỏe {q['score']} ({q['year']}), mức {LEVEL_VI.get(q['level'], q['level'])}")
+    if kind == "forensic_flag":
+        signs = {x["id"]: x for x in facts.get("quality_signs") or [] if x.get("id") in ("m_score", "dechow_f")}
+        if not any(x.get("flag") is not None for x in signs.values()):
+            return _unknown(facts.get("quality_reason") or "Chưa tính được M-Score và F-Score Dechow")
+        parts = []
+        for id_, name, cut in (("m_score", "M-Score", "−1,78"), ("dechow_f", "F-Score Dechow", "1,85")):
+            x = signs.get(id_) or {}
+            parts.append(f"{name} chưa tính được" if x.get("flag") is None else
+                         f"{name} {_num(Decimal(x['value']), 2)} ({'bật' if x['flag'] else 'không bật'}, ngưỡng {cut})")
+        return _result("broken" if any(x.get("flag") for x in signs.values()) else "ok", "; ".join(parts))
     if kind == "profit_drop":
         quarters = facts.get("quarters") or {}
         latest = sorted(quarters)[-int(p["n"]):] if quarters else []

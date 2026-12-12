@@ -110,6 +110,19 @@ def test_cli_macro_sync_writes_automatic_indicators(tmp_path, capsys):
     assert "central_baseline" in last["results"]  # the start-of-year central rate is looked up in every run until found
 
 
+def test_cli_macro_sync_records_the_status_of_every_series_it_reads(tmp_path):
+    # 12/12/2026: commodities, US indices and the chain series were read beside the indicators but their status was never kept,
+    # so danh_sach_vi_mo showed them with none
+    from investment_agent.cli import macro_sync
+    macro_sync(tmp_path, get=lambda url: FRED_10Y if "DGS10" in url else (_ for _ in ()).throw(OSError("offline")), sleep=lambda s: None)
+    import json
+    ran = json.loads((tmp_path / "macro" / "_last_run.json").read_text(encoding="utf-8"))["results"]
+    statuses = MacroStore(tmp_path).statuses()
+    series = {k for k in ran if k not in ("omo", "central_baseline")}
+    assert {"us_sp500", "factor_oil", "crack_321_us", "wb_vn_iip"} <= series
+    assert {k: statuses.get(k, {}).get("status") for k in series} == {k: ran[k] for k in series}
+
+
 def test_cli_macro_sync_does_not_count_a_hand_entered_indicator_as_failed(tmp_path, capsys):
     from investment_agent.cli import macro_sync
     ind = [{"id": "us_pmi", "label": "PMI", "unit": "điểm", "rule": "pmi", "max_age_days": 35, "source": {"kind": "manual"}, "url": "https://x"}]

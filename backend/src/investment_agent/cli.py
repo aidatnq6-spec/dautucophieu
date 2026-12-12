@@ -682,8 +682,11 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
     indicators = load_indicators() if indicators is None else indicators
     results = fetch_auto(indicators, MacroStore(data_dir), get=get, sleep=sleep)
     if extras:
+        before = set(results)
         _macro_extras(data_dir, results, get=get, get_bytes=get_bytes, sleep=sleep)
-    slow = [i for i in indicators if results.get(i["id"]) in MACRO_ASK_AGAIN]
+        # the series read beside the indicators (commodities, US indices, chain series) keep their status too, for danh_sach_vi_mo
+        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "central_baseline")})
+    slow =[i for i in indicators if results.get(i["id"]) in MACRO_ASK_AGAIN]
     if slow or results.get("omo") in MACRO_ASK_AGAIN:
         sleep(MACRO_SLOW_PAUSE)
     if slow:

@@ -88,3 +88,23 @@ def test_a_banks_note_scores_it_as_the_valuation_page_does_with_vietcaps_figures
                expected_version=0, request_id="e1")
     quarter_alerts_run(tmp_path, send=fail_once, repo=repo, owner=owner)
     assert "Điểm sức khỏe ngân hàng 8/9" in texts[1]
+
+
+def test_the_note_names_a_misstatement_model_that_is_flagged_or_changed_against_the_year_before_owner_12_12_2026(tmp_path, monkeypatch):
+    """M-Score (Beneish), F-Score (Dechow): flagged this year, newly against the year before, or no longer; quiet models are left out."""
+    import investment_agent.services.quarter_alerts as qa
+    store = _setup(tmp_path)
+    r = store.read("FPT")
+    store.save({**r, "annual": {"2024": {"profit": "1"}, "2025": {"profit": "2"}}})
+    quarter_alerts_run(tmp_path, send=lambda t: True)
+    store.save({**store.read("FPT"), "latest_quarter_seen": {"quarter": "2026-Q3", "on": "2026-10-31"}})
+    states = {"2025": {"m_score": (True, "-1.46"), "dechow_f": (False, "1.27")}, "2024": {"m_score": (False, "-2.10"), "dechow_f": (True, "2.01")}}
+
+    def fake(record, sector, *args, **kwargs):
+        year = max((record or {}).get("annual") or {"0": 0})
+        return {"f_score": None, "signs": [{"id": k, "flag": f, "value": v} for k, (f, v) in states.get(year, {}).items()]}
+    monkeypatch.setattr(qa, "report_quality", fake)
+    texts = []
+    quarter_alerts_run(tmp_path, send=lambda t: texts.append(t) or True)
+    line = next(ln for ln in texts[0].splitlines() if "FPT" in ln)
+    assert line.endswith(" · M-Score −1,46: mới bật năm 2025 · F-Score Dechow 1,27: hết bật năm 2025")

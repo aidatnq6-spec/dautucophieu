@@ -18,7 +18,7 @@ from investment_agent.market.fundamentals import FundamentalsStore
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.services.holdings_view import _bank_figures
-from investment_agent.valuation.quality import _bn, _pct, report_quality
+from investment_agent.valuation.quality import _bn, _num, _pct, report_quality
 
 LEVEL = {"strong": "mạnh", "medium": "trung bình", "weak": "yếu"}
 
@@ -64,10 +64,34 @@ def _line(symbol: str, quarter: str, record: dict, sector: str | None, ratios: d
     q = report_quality(record, sector, ratios, bank)  # with CASA and the group-2 share, as on Định giá
     if (f := q.get("f_score")) and f.get("level"):
         parts.append(f"{f.get('title') or 'F-Score'} {f['score']}/{f['evaluated']} ({LEVEL[f['level']]})")
+    parts += _model_parts(record, sector, ratios, bank, q)
     text = " · ".join(parts)
     if sector == "Ngân hàng":
         text += f"\n  → nợ nhóm 2, CASA tự cập nhật; muốn có CAR quý thì nhập ở trang mã {symbol} (Số liệu ngân hàng)"
     return text
+
+
+MODELS = (("m_score", "M-Score"), ("dechow_f", "F-Score Dechow"))  # Chất lượng báo cáo (owner, 12/12/2026)
+
+
+def _model_parts(record: dict, sector: str | None, ratios: dict | None, bank: dict | None, q: dict) -> list[str]:
+    """M-Score (Beneish) and F-Score (Dechow) when flagged in the latest year, or changed against the year before (computed again from the
+    stored lines without the latest year, no state kept); a model quiet both years, or not evaluated, is left out."""
+    annual = record.get("annual") or {}
+    years = sorted(y for y, row in annual.items() if "profit" in row)
+    if not years:
+        return []
+    before = report_quality({**record, "annual": {y: r for y, r in annual.items() if y != years[-1]}}, sector, ratios, bank) if len(years) > 1 else {}
+    now_signs = {s["id"]: s for s in q.get("signs") or []}
+    then_signs = {s["id"]: s for s in before.get("signs") or []}
+    out = []
+    for id_, name in MODELS:
+        now, then = now_signs.get(id_) or {}, (then_signs.get(id_) or {}).get("flag")
+        if now.get("flag") is None or (not now["flag"] and then is not True):
+            continue
+        state = "mới bật" if now["flag"] and then is False else "bật" if now["flag"] else "hết bật"
+        out.append(f"{name} {_num(Decimal(now['value']), 2)}: {state} năm {years[-1]}")
+    return out
 
 
 def render(lines: list[str]) -> str:

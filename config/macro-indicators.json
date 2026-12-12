@@ -529,5 +529,20 @@
    },
    "url": "https://www.hsx.vn"
   }
+ ],
+ "retired_notice": "Chuỗi không còn nguồn nào đọc nhưng tệp vẫn còn trong data/macro/: công cụ công khai liệt kê kèm ghi chú đã ngừng và mã thay thế. Đổi nguồn mà bỏ một mã thì thêm mã đó vào đây.",
+ "retired": [
+  {
+   "id": "dollar_broad",
+   "since": "2026-10-26",
+   "replaced_by": "dxy",
+   "reason": "DXY tính từ tỷ giá ECB thay chỉ số USD rộng của FRED."
+  },
+  {
+   "id": "com_container_wci",
+   "since": "2026-11-20",
+   "replaced_by": "com_container_scfi",
+   "reason": "Cước container SCFI của Sở Giao dịch Vận tải biển Thượng Hải thay Drewry WCI."
+  }
  ]
 }

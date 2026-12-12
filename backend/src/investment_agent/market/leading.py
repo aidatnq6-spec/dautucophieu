@@ -125,6 +125,12 @@ def load_indicators(path: Path = INDICATORS_PATH) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))["indicators"]
 
 
+def load_retired(path: Path = INDICATORS_PATH) -> list[dict]:
+    """Series no source reads any more though their files stay in data/macro/: id, since, replaced_by, reason."""
+    path = Path(path)
+    return json.loads(path.read_text(encoding="utf-8")).get("retired", []) if path.is_file() else []
+
+
 def _plain(value: Decimal) -> str:
     return format(value.normalize(), "f")
 

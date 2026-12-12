@@ -55,7 +55,7 @@ def facts_for(data_dir: Path, symbol: str, *, cost: Decimal | None, row: dict | 
     record = FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol) or {}
     quarters = {q: Decimal(f["npat"]) for q, f in record.get("quarters", {}).items() if f.get("npat") is not None and "-Q" in q}
     return {"price": live if live is not None or live_only else close, "close": close, "cost": cost, "fair": Decimal(row["fair"]) if row and row.get("fair") else None,
-            "quality": quality.get("f_score"), "quality_reason": quality.get("reason"), "quarters": quarters,
+            "quality": quality.get("f_score"), "quality_reason": quality.get("reason"), "quality_signs": quality.get("signs"), "quarters": quarters,
             "daily": [(t.date(), v) for t, v in daily], "points": daily, "chains": chains, "insider_deals": deals}
 
 

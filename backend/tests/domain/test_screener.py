@@ -32,7 +32,7 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     rows = _rows()
     fpt, hpg, vcb = rows["FPT"], rows["HPG"], rows["VCB"]
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
-                             "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no"}
+                             "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -89,3 +89,17 @@ def test_only_tickers_new_to_a_screen_are_reported_and_the_first_run_is_a_baseli
     assert entered({}, {"s1": ["FPT"]}) == {}
     assert entered({"s1": ["FPT"]}, {"s1": ["FPT", "HPG"], "s2": ["VCB"]}) == {"s1": ["HPG"]}
     assert entered({"s1": ["FPT", "HPG"]}, {"s1": ["FPT"]}) == {}
+
+
+def test_the_two_misstatement_models_are_a_criterion_owner_12_12_2026():
+    """M-Score (Beneish) and F-Score (Dechow) from Chất lượng báo cáo: the models flagged, "none" when the computed ones are quiet."""
+    def q(m, d):
+        return {"f_score": {"level": "medium"}, "signs": [{"id": "m_score", "flag": m}, {"id": "dechow_f", "flag": d}, {"id": "accruals", "flag": True}]}
+    rows = _rows(valuation={"FPT": {"verdict": "cheap", "quality": q(True, True)}, "HPG": {"verdict": "fair", "quality": q(False, None)},
+                            "VCB": {"verdict": "fair", "quality": {"f_score": {"level": "strong"}, "signs": []}}})
+    assert rows["FPT"]["values"]["forensic"] == ["m_score", "dechow"]
+    assert rows["HPG"]["values"]["forensic"] == ["none"]
+    assert rows["VCB"]["values"]["forensic"] is None and rows["VCB"]["missing"]["forensic"] == "Chưa tính được M-Score và F-Score Dechow"
+    none = _rows(valuation={"FPT": {"verdict": "cheap", "quality": q(None, None)}})["FPT"]
+    assert none["values"]["forensic"] is None
+    assert match({"forensic": ["dechow"]}, rows["FPT"]) == (True, []) and match({"forensic": ["m_score"]}, rows["HPG"]) == (False, [])

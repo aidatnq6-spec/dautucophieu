@@ -320,3 +320,15 @@ def test_an_exit_well_short_of_the_target_before_its_time_is_marked_early():
     assert exit_result(t, sells[1:], closed_on=date(2027, 6, 1))["early"] is False  # after the horizon
     assert exit_result(_with_target(None), sells[1:], closed_on=date(2027, 1, 2))["early"] is None
     assert exit_result(t, [], closed_on=date(2027, 1, 2)) is None
+
+
+def test_a_misstatement_model_flagged_breaks_the_condition_owner_12_12_2026():
+    c = cond("forensic_flag")
+    signs = [{"id": "m_score", "flag": True, "value": "-1.46"}, {"id": "dechow_f", "flag": False, "value": "1.27"}]
+    out = evaluate(c, {"quality_signs": signs})
+    assert out["state"] == "broken" and out["reading"] == "M-Score −1,46 (bật, ngưỡng −1,78); F-Score Dechow 1,27 (không bật, ngưỡng 1,85)"
+    quiet = [{**signs[0], "flag": False}, {"id": "dechow_f", "flag": None}]
+    out = evaluate(c, {"quality_signs": quiet})
+    assert out["state"] == "ok" and out["reading"] == "M-Score −1,46 (không bật, ngưỡng −1,78); F-Score Dechow chưa tính được"
+    assert evaluate(c, {"quality_signs": [{"id": "m_score", "flag": None}]})["state"] == "unknown"
+    assert evaluate(c, {"quality_reason": "Chưa có số liệu báo cáo chi tiết"})["reason"] == "Chưa có số liệu báo cáo chi tiết"

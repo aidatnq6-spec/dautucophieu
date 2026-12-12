@@ -23,7 +23,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles
 
 
@@ -594,3 +594,39 @@ def test_cash_on_hand_above_a_fifth_of_cash_in_the_notes_is_a_sign_owner_12_12_2
     assert s["detail"] == "Năm 2025: tiền mặt tại quỹ 465 tỷ, bằng 93,8% tiền và tương đương tiền 496 tỷ (thuyết minh); năm 2024: 8,8%"
     assert sign(report_quality(with_(8, 133), "x"), "cash_on_hand")["flag"] is False
     assert sign(report_quality(STRONG, "x"), "cash_on_hand")["flag"] is None
+
+
+# TTF, VNDirect's annual statements (tỷ đồng) for 2012–2014 as 2023–2025: the inventory that proved half fictitious in 2016 (Behind the Numbers, buổi 1)
+TTF = {"2023": dict(cash="6.3", current_assets="2539.1", current_liabilities="2318.3", inventory="1955.6", issue_cash="0", long_liabilities="192.4",
+                    lt_debt="159.3", lt_investments="164.1", ppe_net="420.2", profit="-2.9", receivables="544.9", revenue="2620.4", st_debt="1682.1",
+                    st_investments="6.3", total_assets="3297.7"),
+       "2024": dict(cash="65.5", current_assets="2786.5", current_liabilities="2418.2", inventory="2245.3", issue_cash="170.6", long_liabilities="152.2",
+                    lt_debt="122.6", lt_investments="169.6", ppe_net="390.3", profit="-4.7", receivables="390.0", revenue="1545.3", st_debt="1859.2",
+                    st_investments="51.5", total_assets="3518.0"),
+       "2025": dict(cash="85.9", current_assets="3101.6", current_liabilities="2628.8", inventory="2210.6", issue_cash="234.3", long_liabilities="133.3",
+                    lt_debt="97.9", lt_investments="167.5", ppe_net="365.2", profit="67.2", receivables="752.5", revenue="1458.7", st_debt="1858.3",
+                    st_investments="12.1", total_assets="4012.6")}
+
+
+def test_a_dechow_f_score_above_1_85_is_a_sign_owner_12_12_2026():
+    s = sign(report_quality(_bn_years(TTF), "Hàng cá nhân & Gia dụng"), "dechow_f")
+    assert s["label"] == "F-Score (Dechow) cao" and s["flag"] is True and "1,85" in s["rule"] and "Mỹ" in s["rule"]
+    assert s["detail"] == ("Năm 2025: F = 2,01, mức đáng kể (xác suất sai sót trọng yếu 0,74% so với 0,37% bình thường); dồn tích RSST 0,075 · "
+                           "thay đổi phải thu 0,096 · thay đổi tồn kho −0,009 · tài sản mềm 88,8% · doanh thu thu tiền −35,5% · ROA +1,9 điểm % · "
+                           "có phát hành cổ phiếu")
+    quiet = {y: dict(r) for y, r in TTF.items()}
+    quiet["2025"]["issue_cash"] = "0"
+    s = sign(report_quality(_bn_years(quiet), "x"), "dechow_f")
+    assert s["flag"] is False and s["detail"].startswith("Năm 2025: F = 0,72, mức bình thường") and s["detail"].endswith("không phát hành cổ phiếu")
+
+
+def test_the_dechow_f_score_needs_three_years_of_its_lines_owner_12_12_2026():
+    s = sign(report_quality(STRONG, "x"), "dechow_f")
+    assert s["flag"] is None and s["detail"] == "Thiếu số liệu năm 2023–2025 để tính F-Score Dechow (có sau lần cập nhật báo cáo tới)"
+    two = {y: r for y, r in TTF.items() if y != "2023"}
+    assert sign(report_quality(_bn_years(two), "x"), "dechow_f")["flag"] is None
+
+
+def test_the_record_carries_the_lines_of_the_dechow_f_score_owner_12_12_2026():
+    from investment_agent.market.fundamentals_vndirect import ANNUAL
+    assert all(ANNUAL[k] == k for k in ("st_investments", "lt_debt", "inventory"))

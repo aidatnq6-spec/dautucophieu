@@ -75,3 +75,9 @@ def test_dautu_ma_presents_the_sector_and_its_own_history_not_only_fetches_them(
     for tool in ("so_sanh_nganh", "dinh_gia_lich_su"):
         assert f"`{tool}`" in show, tool
     assert "ngay_cuoi" in show and "thang_thap_hon_hien_tai" in show
+
+
+def test_dautu_ma_fetches_and_presents_report_quality_owner_12_12_2026():
+    text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    fetch, show = text.split("## Trình bày", 1)[0], text.split("## Trình bày", 1)[1].split("## Quy tắc", 1)[0]
+    assert "`chat_luong_bao_cao`" in fetch and "Chất lượng báo cáo" in show and "M-Score" in show and "không kết luận gian lận" in show

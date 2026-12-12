@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { seedOwner, signIn } from "./helpers";
 
 // Synthetic fixture data only: FPT has a 21-session history, VCB has no stored price.
 test.beforeEach(async ({ context }) => signIn(context));
@@ -28,6 +28,19 @@ test("filters by index group", async ({ page }) => {
   await expect(table.getByRole("row", { name: /VCB/ })).toHaveCount(0);
 });
 
+test("the held filter sits beside the index group: VN30 and held, or VN30 and not held", async ({ page }) => {
+  await seedOwner(page);
+  await openWatchlist(page);
+  const box = page.getByRole("region", { name: "Giá các mã theo dõi" });
+  const table = box.getByRole("table", { name: "Danh sách theo dõi" });
+  await box.getByRole("radio", { name: "VN30" }).check();
+  const held = box.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  await held.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(table.getByRole("row", { name: /FPT/ })).toBeVisible();
+  await held.getByRole("button", { name: "Chưa nắm" }).click();
+  await expect(table.getByRole("row", { name: /FPT/ })).toHaveCount(0);
+});
+
 test("each index group shows its own date, and VN100 is flagged after VN30 changed", async ({ page }) => {
   await openWatchlist(page);
   await expect(page.getByTestId("groups-caption")).toContainText("VN100: danh sách lưu ngày 20/10/2026 (chưa đọc được thông báo của HOSE");
@@ -49,4 +62,19 @@ test("the quadrant places each watched ticker or says why it is not drawn", asyn
   await expect(box.getByText("Đang tải…")).toHaveCount(0);
   await expect(box).toContainText("không khuyên mua hay bán");
   await expect(box.getByTestId("quadrant-missing")).toContainText("VCB");  // no price history stored for it
+});
+
+test("the quadrant's held filter narrows both the plot and the list", async ({ page }) => {
+  await seedOwner(page);
+  await openWatchlist(page);
+  const box = page.getByRole("region", { name: "Bong bóng góc phần tư" });
+  await expect(box.getByText("Đang tải…")).toHaveCount(0);
+  const held = box.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  for (const [mode, isHeld] of [["Đang nắm", true], ["Chưa nắm", false]] as const) {
+    await held.getByRole("button", { name: mode }).click();
+    await expect(held.getByRole("button", { name: mode })).toHaveAttribute("aria-pressed", "true");
+    for (const cell of await box.locator('tbody td[data-label="Đang nắm"]').all()) {
+      if (isHeld) await expect(cell).not.toHaveText("—"); else await expect(cell).toHaveText("—");
+    }
+  }
 });

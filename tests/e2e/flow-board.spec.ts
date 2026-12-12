@@ -11,6 +11,12 @@ test("Theo dõi shows the flow board with its quick filters, held tickers marked
   await expect(box.getByRole("group", { name: "Lọc nhanh" })).toContainText("Vượt đỉnh 52 tuần");
   await expect(box.getByTestId("flow-FPT")).toContainText("đang nắm");
   await expect(box).toContainText("không phải khuyến nghị");
+  const held = box.getByRole("group", { name: "Lọc theo mã đang nắm" });
+  await held.getByRole("button", { name: "Chưa nắm" }).click();
+  await expect(box.getByTestId("flow-FPT")).toHaveCount(0);
+  await held.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(box.getByTestId("flow-FPT")).toBeVisible();
+  for (const row of await box.locator("tbody tr").all()) await expect(row).toContainText("đang nắm");
 });
 
 test("Chuỗi giá trị shows each chain's valuation against its five years", async ({ page }) => {

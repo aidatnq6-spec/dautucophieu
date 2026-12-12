@@ -36,6 +36,9 @@ CONTINGENT_GAP, CONTINGENT_SHARE = Decimal("0.30"), Decimal("0.05")
 M_SCORE_CUT, M_AQ_FLOOR = Decimal("-1.78"), Decimal("0.01")
 M_WEIGHTS = (("DSRI", Decimal("0.920")), ("GMI", Decimal("0.528")), ("AQI", Decimal("0.404")), ("SGI", Decimal("0.892")), ("DEPI", Decimal("0.115")),
              ("SGAI", Decimal("-0.172")), ("LVGI", Decimal("-0.327")), ("TATA", Decimal("4.679")))
+# Tiền lớn không sinh lãi mà vẫn vay (owner, 12/12/2026; JVC 2014/15): cash and equivalents from a tenth of total assets, short-term borrowing
+# above half of it, and the year's financial income under 1% of the cash averaged over the year's two ends
+IDLE_CASH_SHARE, IDLE_DEBT_SHARE, IDLE_YIELD = Decimal("0.10"), Decimal("0.50"), Decimal("0.01")
 M_LINES = ("revenue", "gross_profit", "selling", "admin", "profit", "cfo", "total_assets", "current_assets", "current_liabilities", "long_liabilities",
            "ar_customers", "ppe_net", "lt_investments", "depreciation")
 BN = Decimal(1_000_000_000)
@@ -268,8 +271,29 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _tax_rate_sign(cur, prev, y),
-              _dilution_sign(cur, y), _m_score_sign(cur, prev, y)]
+              _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y)]
     return signs
+
+
+def _idle_cash_sign(cur: dict, prev: dict, y: int) -> dict:
+    """Large cash earning almost nothing while the company still borrows short term: cash that may not be there (JVC's 465 tỷ in its safe);
+    financial income also holds exchange gains and dividends, so the interest on the cash is at most that."""
+    label = "Tiền lớn không sinh lãi mà vẫn vay"
+    if any(k not in cur for k in ("cash", "st_debt", "fin_income", "total_assets")) or "cash" not in prev or cur["total_assets"] <= 0:
+        return {"id": "idle_cash", "label": label, "flag": None,
+                "detail": f"Thiếu tiền, vay ngắn hạn, doanh thu tài chính hoặc tổng tài sản năm {y - 1}–{y} (có sau lần cập nhật báo cáo tới)"}
+    cash, debt, income = cur["cash"], cur["st_debt"], cur["fin_income"]
+    average = (cash + prev["cash"]) / 2
+    if average <= 0:
+        return {"id": "idle_cash", "label": label, "flag": None, "detail": f"Năm {y - 1}–{y}: không có tiền và tương đương tiền"}
+    share, earned = cash / cur["total_assets"], income / average
+    return {"id": "idle_cash", "label": label,
+            "flag": share >= IDLE_CASH_SHARE and debt > IDLE_DEBT_SHARE * cash and earned < IDLE_YIELD,
+            "rule": f"tiền và tương đương tiền từ {_num(IDLE_CASH_SHARE * 100, 0)}% tổng tài sản, vay ngắn hạn hơn {_num(IDLE_DEBT_SHARE * 100, 0)}% số tiền đó, "
+                    f"mà doanh thu tài chính cả năm dưới {_num(IDLE_YIELD * 100, 0)}% tiền bình quân: tiền nhiều mà không gửi lấy lãi, vẫn đi vay; đọc "
+                    "thuyết minh tiền (tiền mặt tại quỹ, tiền gửi ngân hàng)",
+            "detail": f"Năm {y}: tiền và tương đương tiền {_bn(cash)} ({_pct(share)} tổng tài sản), bình quân đầu và cuối năm {_bn(average)}; doanh thu "
+                      f"tài chính {_bn(income)}, bằng {_pct(earned, 2)} tiền bình quân; vay ngắn hạn {_bn(debt)}"}
 
 
 def _m_score_sign(cur: dict, prev: dict, y: int) -> dict:

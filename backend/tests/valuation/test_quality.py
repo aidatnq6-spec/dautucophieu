@@ -23,7 +23,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles
 
 
@@ -557,3 +557,25 @@ def test_the_m_score_is_not_evaluated_on_a_missing_line_or_a_tiny_asset_quality_
     tiny["2024"].update(current_assets="1240", ppe_net="375.2", lt_investments="13.3")  # 1 − 1628,5/1630,2: 0,1% of total assets
     s = sign(report_quality(_bn_years(tiny), "x"), "m_score")
     assert s["flag"] is None and "AQI" in s["detail"] and "1%" in s["detail"]
+
+
+def test_large_cash_earning_almost_nothing_while_borrowing_is_a_sign_owner_12_12_2026():
+    """JVC to 31/03/2015: 503,4 tỷ in cash (56,6 a year before) earning 0,5 tỷ of financial income while 470,2 tỷ was borrowed short term;
+    the cash was gone into prepayments the next period."""
+    years = {y: dict(row) for y, row in JVC.items()}
+    years["2024"].update(cash="56.6")
+    years["2025"].update(cash="503.4", st_debt="470.2", fin_income="0.5")
+    s = sign(report_quality(_bn_years(years), "Y tế"), "idle_cash")
+    assert s["label"] == "Tiền lớn không sinh lãi mà vẫn vay" and s["flag"] is True and "1%" in s["rule"] and "10%" in s["rule"]
+    assert s["detail"] == ("Năm 2025: tiền và tương đương tiền 503 tỷ (22,0% tổng tài sản), bình quân đầu và cuối năm 280 tỷ; doanh thu tài chính "
+                           "0,5 tỷ, bằng 0,18% tiền bình quân; vay ngắn hạn 470 tỷ")
+    years["2025"]["fin_income"] = "20"
+    assert sign(report_quality(_bn_years(years), "x"), "idle_cash")["flag"] is False  # 7,1% on the average cash
+    years["2025"].update(fin_income="0.5", st_debt="100")
+    assert sign(report_quality(_bn_years(years), "x"), "idle_cash")["flag"] is False  # borrowing under half the cash
+    assert sign(report_quality(STRONG, "x"), "idle_cash")["flag"] is None
+
+
+def test_the_record_carries_cash_and_short_term_borrowing_for_the_idle_cash_sign_owner_12_12_2026():
+    from investment_agent.market.fundamentals_vndirect import ANNUAL
+    assert ANNUAL["cash"] == "cash" and ANNUAL["st_debt"] == "st_debt"

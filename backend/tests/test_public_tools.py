@@ -791,3 +791,16 @@ def test_report_quality_reads_the_stored_annual_lines_and_names_what_each_sign_m
     assert signs["m_score"]["flag"] is None and signs["dechow_f"]["flag"] is None  # lines missing: not evaluated, never guessed
     assert "flag" in out["luu_y"] and "không kết luận gian lận" in out["luu_y"]
     assert PublicData(tmp_path).chat_luong_bao_cao("ZZZ") == {"thieu": True, "ly_do": "Chưa có dữ liệu cơ bản của ZZZ trong kho."}
+
+
+def test_report_quality_carries_the_auditors_opinion_read_from_the_stored_pages(tmp_path):
+    """Ý kiến kiểm toán (13/12/2026): the sign is worked out from data/audit-opinions, like the Định giá board."""
+    from investment_agent.public_tools import PublicData
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "2026-12-12T13:00:00+00:00", "source": "vndirect:finfo",
+                                                   "annual": {}})
+    pages = ["Trách nhiệm của Kiểm toán viên ...", "Ý kiến kiểm toán ngoại trừ Theo ý kiến của chúng tôi, ngoại trừ ảnh hưởng của vấn đề trên"]
+    write(tmp_path / "audit-opinions" / "CCC.json", {"ma": "CCC", "years": {"2025": {
+        "tieu_de": "BCTC hợp nhất năm 2025 (đã kiểm toán)", "nguon": "https://x.vn/25.pdf", "trang_nguon": "https://cafef.vn/x",
+        "lay_luc": "2026-12-13T13:00:00+00:00", "so_trang_doc": 20, "trang": [8, 9], "van_ban": pages}}})
+    signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
+    assert signs["audit_opinion"]["flag"] is True and signs["audit_opinion"]["detail"].startswith("Năm 2025: ngoại trừ (trang 8–9)")

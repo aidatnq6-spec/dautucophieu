@@ -9,6 +9,7 @@ from pathlib import Path
 from investment_agent.domain.ledger import replay
 from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.index_valuation import INDICES, series_key
+from investment_agent.market.audit_opinions import stored_audit_view
 from investment_agent.market.indirect_notes import stored_legal_matters
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.statements import StatementStore
@@ -61,7 +62,8 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             year_end={t: year_end_prices(series.read(f"{t}-1d"), today=today) for t in symbols}, settings=s, today=today, held=held,
                             ratios={t: ratio_store.read(t) for t in symbols}, bank=_bank_figures(repo, owner, data_dir, symbols, sectors),
                             statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"},
-                            legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols})  # disputes in the notes (11/12/2026)
+                            legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
+                            audit={t: stored_audit_view(data_dir, t) for t in symbols})  # Ý kiến kiểm toán (13/12/2026)
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)
         row["own_history"] = cached_history_summary(data_dir, row["symbol"])
     multiples = SeriesStore(data_dir / "index-valuation")

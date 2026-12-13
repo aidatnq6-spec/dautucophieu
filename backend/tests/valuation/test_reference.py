@@ -123,3 +123,13 @@ def test_each_tickers_dispute_reading_reaches_its_quality_signs():
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), legal={"AAA": legal})
     sign = board["rows"][0]["quality"]["signs"][-1]
     assert sign["id"] == "legal_matters" and sign["flag"] is True and sign["detail"].endswith("trang 40: “Tranh chấp với X.”")
+
+
+def test_each_tickers_audit_opinions_reach_its_quality_signs():
+    """Ý kiến kiểm toán (owner, 13/12/2026)."""
+    audit = {"years": [{"nam": "2025", "tieu_de": "BCTC năm 2025", "nguon": None, "pages": [], "kind": "tu_choi", "emphasis": False,
+                        "going_concern": False, "quote": None, "missing": None}], "qualified_streak": 0}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), audit={"AAA": audit})
+    sign = board["rows"][0]["quality"]["signs"][-1]
+    assert sign["id"] == "audit_opinion" and sign["flag"] is True and sign["detail"] == "Năm 2025: từ chối đưa ra ý kiến"

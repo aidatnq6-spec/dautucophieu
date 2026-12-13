@@ -635,3 +635,39 @@ def test_the_record_carries_the_lines_of_the_dechow_f_score_owner_12_12_2026():
 def test_the_two_model_signs_carry_their_score_owner_12_12_2026():
     assert sign(report_quality(_bn_years(JVC), "x"), "m_score")["value"] == "-1.46"
     assert sign(report_quality(_bn_years(TTF), "x"), "dechow_f")["value"] == "2.01"
+
+
+def audit_year(nam, kind, *, emphasis=False, going=False, pages=(9, 10), quote=None, missing=None):
+    return {"nam": nam, "tieu_de": f"BCTC hợp nhất năm {nam} (đã kiểm toán)", "nguon": f"https://x.vn/{nam}.pdf", "pages": list(pages),
+            "kind": kind, "emphasis": emphasis, "going_concern": going, "quote": quote, "missing": missing}
+
+
+def test_a_qualified_opinion_on_the_latest_year_is_a_sign_for_every_sector_with_the_streak_owner_13_12_2026():
+    audit = {"years": [audit_year("2025", "ngoai_tru", emphasis=True, quote="Ý kiến kiểm toán ngoại trừ Theo ý kiến của chúng tôi, ngoại trừ…"),
+                       audit_year("2024", "ngoai_tru", pages=(7,)), audit_year("2023", "chap_nhan", pages=())],
+             "qualified_streak": 2}
+    for sector, kw in ((None, {}), ("Ngân hàng", {"ratios": BANK_RATIOS})):
+        sign = next(s for s in report_quality(STRONG, sector, audit=audit, **kw)["signs"] if s["id"] == "audit_opinion")
+        assert sign["flag"] is True and sign["label"] == "Ý kiến kiểm toán không phải chấp nhận toàn phần"
+        assert sign["detail"] == ("Năm 2025: ngoại trừ, có vấn đề cần nhấn mạnh (trang 9–10); năm 2024: ngoại trừ (trang 7); năm 2023: chấp nhận "
+                                  "toàn phần. Ngoại trừ 2 năm liền đến năm 2025. Đoạn ý kiến năm 2025: “Ý kiến kiểm toán ngoại trừ Theo ý kiến "
+                                  "của chúng tôi, ngoại trừ…”")
+        assert "3 năm liên tiếp" in sign["rule"] and "Điều 120" in sign["rule"]
+
+
+def test_an_unmodified_opinion_is_no_sign_and_a_doubt_on_going_concern_is_named():
+    audit = {"years": [audit_year("2025", "chap_nhan", emphasis=True, going=True)], "qualified_streak": 0}
+    sign = next(s for s in report_quality(STRONG, None, audit=audit)["signs"] if s["id"] == "audit_opinion")
+    assert sign["flag"] is False
+    assert sign["detail"] == "Năm 2025: chấp nhận toàn phần, có vấn đề cần nhấn mạnh (nghi ngờ khả năng hoạt động liên tục) (trang 9–10)"
+
+
+def test_a_latest_year_not_worked_out_or_no_year_read_is_not_judged():
+    audit = {"years": [audit_year("2025", None, pages=(), missing="Không thấy báo cáo kiểm toán trong 20 trang đầu"),
+                       audit_year("2024", "ngoai_tru")], "qualified_streak": 0}
+    sign = next(s for s in report_quality(STRONG, None, audit=audit)["signs"] if s["id"] == "audit_opinion")
+    assert sign["flag"] is None
+    assert sign["detail"] == "Năm 2025: Không thấy báo cáo kiểm toán trong 20 trang đầu; năm 2024: ngoại trừ (trang 9–10)"
+    none = next(s for s in report_quality(STRONG, None, audit={"years": [], "qualified_streak": 0})["signs"] if s["id"] == "audit_opinion")
+    assert none["flag"] is None and "Chưa đọc báo cáo năm đã kiểm toán" in none["detail"]
+    assert all(s["id"] != "audit_opinion" for s in report_quality(STRONG, None)["signs"])

@@ -162,6 +162,10 @@ if ((Get-Date).Hour -ge 20) {
     # pages and VNDirect), read on this machine (OCR) into data/filings; at most 20 files and 25 minutes a night.
     $fil = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) filings-sync exit=$LASTEXITCODE $fil" | Add-Content -LiteralPath $log -Encoding UTF8
+    # Y kien kiem toan: the auditor's report pages of watched tickers' audited annual statements of the three latest years (CafeF,
+    # the first 20 pages read on this machine) into data/audit-opinions; at most 30 files and 20 minutes a night.
+    $aud = & $python -W ignore -m investment_agent.jobs.step --timeout 1500 audit-opinions-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) audit-opinions-sync exit=$LASTEXITCODE $aud" | Add-Content -LiteralPath $log -Encoding UTF8
     # Ke hoach nam: the current year's business plan of each watched ticker from CafeF (one public call each, weekly per ticker).
     $ps = & $python -W ignore -m investment_agent.jobs.step plans-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) plans-sync exit=$LASTEXITCODE $ps" | Add-Content -LiteralPath $log -Encoding UTF8

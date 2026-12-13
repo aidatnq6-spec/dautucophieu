@@ -503,9 +503,17 @@ def _accumulated_loss_sign(cur: dict, y: int) -> dict:
         return {"id": "accumulated_loss", "label": label, "flag": None,
                 "detail": f"Thiếu LNST chưa phân phối, vốn góp hoặc vốn chủ năm {y} (có sau lần cập nhật báo cáo tới)"}
     capital = cur["charter_capital"]
+    detail = f"Năm {y}: LNST chưa phân phối {_bn(cur['retained'])}; vốn chủ công ty mẹ {_bn(parent)}, bằng {_num(parent / capital, 2)} lần vốn góp {_bn(capital)}"
+    # Nghị định 245/2025/NĐ-CP khoản 47 (signed text read 13/12/2026): point e of Article 120(1) also delists on accumulated losses
+    # above the paid-in charter capital or negative equity on the latest audited annual statements
+    grounds = ([f"Lỗ lũy kế {_bn(-cur['retained'])} vượt vốn góp {_bn(capital)}"] if -cur["retained"] > capital else []) + \
+              ([f"Vốn chủ sở hữu âm ({_bn(cur['equity'])})"] if cur["equity"] < 0 else [])
+    if grounds:
+        detail += (f". {'; '.join(grounds)}: trường hợp hủy niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán (điểm e khoản 1 Điều 120 "
+                   "Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)")
     return {"id": "accumulated_loss", "label": label, "flag": cur["retained"] < 0 or parent < capital,
             "rule": "LNST chưa phân phối âm (còn lỗ lũy kế thì chưa chia cổ tức tiền được), hoặc vốn chủ công ty mẹ dưới vốn góp (đã mất một phần vốn)",
-            "detail": f"Năm {y}: LNST chưa phân phối {_bn(cur['retained'])}; vốn chủ công ty mẹ {_bn(parent)}, bằng {_num(parent / capital, 2)} lần vốn góp {_bn(capital)}"}
+            "detail": detail}
 
 
 def _cover(row: dict) -> Decimal | None:
@@ -883,7 +891,8 @@ def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                 "detail": f"Năm {y}: {_gain(a[y]['profit'])}; năm {y - 1}: {_gain(a[y - 1]['profit'])}"}
     return {"id": "loss_streak", "label": label, "flag": True,
             "rule": "lợi nhuận sau thuế âm từ 2 năm liền đến năm gần nhất: năm sau có động cơ báo lãi bằng mọi giá, vì lỗ 3 năm liên tục là trường "
-                    "hợp hủy niêm yết bắt buộc (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, theo báo chí)",
+                    "hợp hủy niêm yết bắt buộc (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP: lỗ trên "
+                    "BCTC năm đã kiểm toán 3 năm liên tục gần nhất)",
             "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))}
 
 
@@ -984,7 +993,7 @@ def _audit_sign(audit: dict) -> dict:
     return {"id": "audit_opinion", "label": label, "flag": None if latest.get("kind") is None else latest["kind"] in AUDIT_MODIFIED,
             "rule": "ý kiến kiểm toán BCTC năm gần nhất đã đọc là ngoại trừ, trái ngược hoặc từ chối đưa ra ý kiến (đọc trang báo cáo kiểm toán "
                     "trong 20 trang đầu BCTC năm trên CafeF); ngoại trừ 3 năm liên tiếp là trường hợp hủy niêm yết bắt buộc theo điểm h khoản 1 "
-                    "Điều 120 Nghị định 155/2020/NĐ-CP (theo báo chí, chưa đối chiếu văn bản sửa đổi)",
+                    "Điều 120 Nghị định 155/2020/NĐ-CP (Nghị định 245/2025/NĐ-CP không sửa điểm này; nguyên văn điểm h đọc qua bản trích)",
             "detail": detail}
 
 

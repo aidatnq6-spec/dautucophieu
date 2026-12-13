@@ -866,3 +866,26 @@ def test_esop_news_without_an_entered_issue_leave_the_esop_sign_unevaluated_owne
     assert {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=big, esop_hints=hints)["signs"]}["esop_cost"]["flag"] is True
     old = [{"nam": "2020", "tin": ["9"]}]
     assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop_hints=old)["signs"]}
+
+
+def test_losses_above_the_charter_capital_or_negative_equity_name_the_delisting_rule_nd_245_2025():
+    """Nghị định 245/2025/NĐ-CP khoản 47 (read 13/12/2026 from the signed text): point e of Article 120(1) delists on three loss years,
+    accumulated losses above the paid-in charter capital, or negative equity, on the latest audited annual statements."""
+    over = sign(report_quality(equity_years(1000, 300, 20, retained=-950, capital=927), "x"), "accumulated_loss")
+    assert over["flag"] is True and over["detail"].endswith(
+        ". Lỗ lũy kế 950 tỷ vượt vốn góp 927 tỷ: trường hợp hủy niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán "
+        "(điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)")
+    negative = sign(report_quality(equity_years(1000, -40, 20, retained=-500, capital=927), "x"), "accumulated_loss")
+    assert "Vốn chủ sở hữu âm (−40 tỷ): trường hợp hủy niêm yết bắt buộc" in negative["detail"]
+    plain = sign(report_quality(equity_years(1000, 450, 20, retained=-447, capital=927, minority=18), "x"), "accumulated_loss")
+    assert "hủy niêm yết" not in plain["detail"]
+
+
+def test_the_delisting_rules_cite_the_amended_decree():
+    rec = {"annual": {"2022": {"profit": str(-2 * BN)}, "2023": {"profit": str(-5 * BN)}, "2024": {"profit": str(-7 * BN)}}}
+    s = {x["id"]: x for x in report_quality(rec, "Thép")["signs"]}["loss_streak"]
+    assert "sửa đổi bởi Nghị định 245/2025/NĐ-CP" in s["rule"] and "theo báo chí" not in s["rule"]
+    audit = {"years": [{"nam": "2025", "tieu_de": None, "nguon": None, "pages": [], "kind": "ngoai_tru", "emphasis": False, "going_concern": False,
+                        "quote": None, "missing": None}], "qualified_streak": 1}
+    a = {x["id"]: x for x in report_quality(None, "Thép", audit=audit)["signs"]}["audit_opinion"]
+    assert "Nghị định 245/2025/NĐ-CP không sửa điểm này" in a["rule"]

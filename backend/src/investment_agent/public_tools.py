@@ -556,7 +556,9 @@ class PublicData:
             return missing
         symbol = self._symbol(ma)
         sector = ((self._json("industries.json") or {}).get("sectors") or {}).get(symbol)
-        q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), None, self._json("statements-financial", f"{symbol}.json"))
+        from investment_agent.market.audit_opinions import stored_audit_view
+        q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), None, self._json("statements-financial", f"{symbol}.json"),
+                           audit=stored_audit_view(self.root, symbol))  # Ý kiến kiểm toán (13/12/2026)
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
                 "ly_do": q["reason"], "dau_hieu": q["signs"], "ghi_chu_nganh": q["note"],
                 "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "

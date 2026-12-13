@@ -297,3 +297,11 @@ def test_the_shutdown_guard_starts_in_the_background_right_after_start():
     guard = next(i for i, l in enumerate(ls) if "investment_agent.jobs.shutdown_guard" in l)
     assert next(i for i, l in enumerate(ls) if "start pid=" in l) < guard < next(i for i, l in enumerate(ls) if "log-rotate" in l)
     assert "Start-Process" in ls[guard] and "-WindowStyle Hidden" in ls[guard] and "-Wait" not in ls[guard] and "'--pid',$PID" in ls[guard]
+
+
+def test_audit_opinions_are_read_after_the_filings_in_the_evening_slot():
+    """Ý kiến kiểm toán (13/12/2026): at most 30 files within 20 minutes a night, so the step gets 25 (the task stops at 90)."""
+    ls = lines()
+    filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
+    audit = next(i for i, l in enumerate(ls) if "jobs.step --timeout 1500 audit-opinions-sync --data-dir $data" in l)
+    assert audit > filings and any("audit-opinions-sync exit=$LASTEXITCODE" in l for l in ls[audit:audit + 3])

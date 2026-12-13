@@ -115,6 +115,8 @@ def main() -> int:
     ids.add_argument("--limit", type=int, default=30)
     fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 20 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
+    aos = commands.add_parser("audit-opinions-sync", help="Ý kiến kiểm toán: the auditor's report pages of watched tickers' audited annual statements of the three latest years (CafeF, the first 20 pages read on this machine), at most 30 files and 20 minutes a night, into data/audit-opinions")
+    aos.add_argument("--data-dir", type=Path, required=True)
     flc = commands.add_parser("filings-check", help="whether robots.txt lets this app read a company's shareholder page, and the statements and resolutions it links to; writes nothing")
     flc.add_argument("--url", required=True)
     vcs = commands.add_parser("valuation-check-sync", help="VNDirect's market value, P/E and P/B of each watched ticker, to compare with Bảng số tài chính")
@@ -269,6 +271,8 @@ def main() -> int:
         return insider_docs_sync(args.data_dir, limit=args.limit)
     if args.command == "filings-sync":
         return filings_sync(args.data_dir)
+    if args.command == "audit-opinions-sync":
+        return audit_opinions_sync(args.data_dir)
     if args.command == "filings-check":
         return filings_check(args.url)
     if args.command == "industries":
@@ -974,6 +978,35 @@ def filings_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None
                        get_bytes=get_bytes or _filings_get_bytes,
                        read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep)
     failed = bool(out["errors"] or out.get("page_errors"))
+    print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
+    return 1 if failed else 0
+
+
+def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, now=None, sleep=None) -> int:
+    """Ý kiến kiểm toán (13/12/2026): exit 0 when every file tried was read or left for good, 1 when a file or a list failed or the
+    machine has no Tesseract with Vietnamese (nothing is read then)."""
+    from datetime import datetime, timezone
+
+    from investment_agent.market.audit_opinions import PAGES, STAMP_CHARS, sync_audit_opinions
+    from investment_agent.market.watchlist import load_watchlist
+    if read_pdf is None:
+        from investment_agent.insights.ocr import default_reader, with_ocr
+        from investment_agent.insights.pdf import pages_or_blank
+        ocr = default_reader()
+        if ocr is None:
+            print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
+            return 1
+
+        def read_pdf(data):
+            # a page with a few lines of text only (a signing stamp over a scan, 13/12/2026) is read by OCR too
+            pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=PAGES)]
+            pages, read_by_ocr, notes = with_ocr(data, pages, read=ocr, max_pages=PAGES, max_seconds=60)
+            if notes and not read_by_ocr:
+                raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
+            return pages
+    out = sync_audit_opinions(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
+                              get_bytes=get_bytes or _filings_get_bytes, read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep)
+    failed = bool(out["errors"])
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0
 

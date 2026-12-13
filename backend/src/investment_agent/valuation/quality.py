@@ -746,11 +746,47 @@ def _legal_sign(legal: dict) -> dict:
             "detail": f"{where}: " + (" ".join(f"“{m}”" for m in matches) if matches else "không nêu tranh chấp, kiện tụng")}
 
 
+AUDIT_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra ý kiến"}
+AUDIT_MODIFIED = {"ngoai_tru", "trai_nguoc", "tu_choi"}
+
+
+def _audit_year(y: dict) -> str:
+    if y.get("kind") is None:
+        return f"{y['nam']}: {y.get('missing') or 'không nhận ra loại ý kiến'}"
+    text = f"{y['nam']}: {AUDIT_KINDS[y['kind']]}"
+    if y.get("emphasis"):
+        text += ", có vấn đề cần nhấn mạnh" + (" (nghi ngờ khả năng hoạt động liên tục)" if y.get("going_concern") else "")
+    return text + (f" (trang {_pages(y['pages'])})" if y.get("pages") else "")
+
+
+def _audit_sign(audit: dict) -> dict:
+    """Ý kiến kiểm toán (owner, 13/12/2026; market/audit_opinions): the auditor's opinion on the latest audited annual statements read,
+    with the years before and the qualified years in a row."""
+    label = "Ý kiến kiểm toán không phải chấp nhận toàn phần"
+    years = audit.get("years") or []
+    if not years:
+        return {"id": "audit_opinion", "label": label, "flag": None,
+                "detail": "Chưa đọc báo cáo năm đã kiểm toán (lượt 20:00 đọc dần từ CafeF, tối đa 30 báo cáo một đêm)"}
+    latest = years[0]
+    detail = "; ".join(("Năm " if i == 0 else "năm ") + _audit_year(y) for i, y in enumerate(years))
+    streak = audit.get("qualified_streak") or 0
+    if latest.get("kind") == "ngoai_tru" and streak:
+        detail += f". Ngoại trừ {streak} năm liền đến năm {latest['nam']}"
+    if latest.get("kind") in AUDIT_MODIFIED and latest.get("quote"):
+        detail += f". Đoạn ý kiến năm {latest['nam']}: “{latest['quote']}”"
+    return {"id": "audit_opinion", "label": label, "flag": None if latest.get("kind") is None else latest["kind"] in AUDIT_MODIFIED,
+            "rule": "ý kiến kiểm toán BCTC năm gần nhất đã đọc là ngoại trừ, trái ngược hoặc từ chối đưa ra ý kiến (đọc trang báo cáo kiểm toán "
+                    "trong 20 trang đầu BCTC năm trên CafeF); ngoại trừ 3 năm liên tiếp là trường hợp hủy niêm yết bắt buộc theo điểm h khoản 1 "
+                    "Điều 120 Nghị định 155/2020/NĐ-CP (theo báo chí, chưa đối chiếu văn bản sửa đổi)",
+            "detail": detail}
+
+
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
-                   statements: dict | None = None, legal: dict | None = None) -> dict:
+                   statements: dict | None = None, legal: dict | None = None, audit: dict | None = None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
-    legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign."""
-    extra = [_legal_sign(legal)] if legal is not None else []
+    legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
+    audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign."""
+    extra = ([_legal_sign(legal)] if legal is not None else []) + ([_audit_sign(audit)] if audit is not None else [])
     if sector in FINANCIAL:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}

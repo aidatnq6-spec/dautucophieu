@@ -867,6 +867,53 @@ def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters)]
 
 
+def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Lỗ nhiều năm liền (owner, 13/12/2026; YEG in the lesson, two losing years before the one it had to show a profit): the years in a row
+    up to the latest with a loss."""
+    label = "Lỗ nhiều năm liền"
+    if "profit" not in a.get(y - 1, {}):
+        return {"id": "loss_streak", "label": label, "flag": None, "detail": "Cần lợi nhuận của 2 năm gần nhất"}
+    streak = []
+    for k in range(y, y - 10, -1):
+        if "profit" not in a.get(k, {}) or a[k]["profit"] >= 0:
+            break
+        streak.append(k)
+    if len(streak) < 2:
+        return {"id": "loss_streak", "label": label, "flag": False,
+                "detail": f"Năm {y}: {_gain(a[y]['profit'])}; năm {y - 1}: {_gain(a[y - 1]['profit'])}"}
+    return {"id": "loss_streak", "label": label, "flag": True,
+            "rule": "lợi nhuận sau thuế âm từ 2 năm liền đến năm gần nhất: năm sau có động cơ báo lãi bằng mọi giá, vì lỗ 3 năm liên tục là trường "
+                    "hợp hủy niêm yết bắt buộc (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, theo báo chí)",
+            "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))}
+
+
+# Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
+STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
+          ("loss_streak", "accumulated_loss", "audit_opinion", "dilution_risk", "low_interest_cover")),
+         (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
+          ("legal_matters", "contingent_outpace_loans")),
+         (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
+          ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "q4_revenue", "q4_rescue",
+           "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
+         (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
+          ("other_receivables", "prepay_suppliers", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
+           "idle_cash", "equity_outside_profit")),
+         (5, "Chất lượng lợi nhuận", "Tổng hợp bốn bước trên cùng F-Score; chỉ là điểm cần đọc kỹ báo cáo, không kết luận và không phải lời khuyên mua bán.",
+          ())]
+STEP_OF = {i: n for n, _, _, ids in STEPS for i in ids}
+
+
+def forensic_steps(signs: list[dict]) -> list[dict]:
+    """The five steps, each with the ids of its signs in the order given, how many are on and how many could be read; step 5 adds them up."""
+    out = []
+    for n, title, question, _ in STEPS:
+        mine = [s for s in signs if STEP_OF.get(s["id"], 4) == n] if n < 5 else []
+        out.append({"step": n, "title": title, "question": question, "ids": [s["id"] for s in mine],
+                    "flagged": sum(1 for s in mine if s["flag"]), "evaluated": sum(1 for s in mine if s["flag"] is not None)})
+    out[4]["flagged"], out[4]["evaluated"] = sum(s["flagged"] for s in out[:4]), sum(s["evaluated"] for s in out[:4])
+    return out
+
+
 AUDIT_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra ý kiến"}
 AUDIT_MODIFIED = {"ngoai_tru", "trai_nguoc", "tu_choi"}
 
@@ -905,6 +952,13 @@ def _audit_sign(audit: dict) -> dict:
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None) -> dict:
+    """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps)."""
+    out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
+    return {**out, "steps": forensic_steps(out["signs"])}
+
+
+def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank: dict | None, statements: dict | None, legal: dict | None,
+             audit: dict | None, quarters: dict | None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
     legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
@@ -922,5 +976,6 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     if not years:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
-    return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y), "signs": _signs(a, y) + extra,
+    return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
+            "signs": _signs(a, y) + [_loss_sign(a, y)] + extra,
             "note": NOTES.get(sector)}

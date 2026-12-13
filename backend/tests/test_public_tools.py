@@ -790,6 +790,10 @@ def test_report_quality_reads_the_stored_annual_lines_and_names_what_each_sign_m
     signs = {s["id"]: s for s in out["dau_hieu"]}
     assert signs["m_score"]["flag"] is None and signs["dechow_f"]["flag"] is None  # lines missing: not evaluated, never guessed
     assert "flag" in out["luu_y"] and "không kết luận gian lận" in out["luu_y"]
+    # Quy trình điều tra 5 bước (13/12/2026): every sign sits in one of the five steps
+    assert [s["title"] for s in out["quy_trinh"]] == ["Động cơ", "Khoanh vùng", "Dồn tích", "Biến đổi tài sản", "Chất lượng lợi nhuận"]
+    assert sorted(i for s in out["quy_trinh"] for i in s["ids"]) == sorted(signs)
+    assert "quy_trinh" in out["luu_y"]
     assert PublicData(tmp_path).chat_luong_bao_cao("ZZZ") == {"thieu": True, "ly_do": "Chưa có dữ liệu cơ bản của ZZZ trong kho."}
 
 

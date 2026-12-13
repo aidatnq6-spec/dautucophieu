@@ -3,7 +3,9 @@ import { Check, CircleHelp, X } from "lucide-react";
 type Criterion = { id: string; label: string; passed: boolean | null; detail: string };
 type Sign = { id: string; label: string; flag: boolean | null; detail: string; rule?: string };
 // kind: Piotroski's F-Score for most tickers; "health" for banks, securities firms and insurers (sector ratios, no level).
-export type Quality = { applicable: boolean; reason: string | null; signs: Sign[]; note?: string | null;
+// steps: Quy trình điều tra 5 bước (13/12/2026), the ids of each step's signs; step 5 adds up the four before it.
+export type Step = { step: number; title: string; question: string; ids: string[]; flagged: number; evaluated: number };
+export type Quality = { applicable: boolean; reason: string | null; signs: Sign[]; note?: string | null; steps?: Step[];
   f_score: { kind?: "f_score" | "health"; title?: string; year: string; score: number; evaluated: number; level: "strong" | "medium" | "weak" | null;
     criteria: Criterion[] } | null };
 
@@ -23,6 +25,29 @@ export function FScoreCell({ q }: { q: Quality | undefined }) {
   </>;
 }
 
+/** The signs under their forensic step, in the backend's order; null for a stored result from before the steps. */
+export function stepGroups(q: Quality): (Step & { signs: Sign[] })[] | null {
+  if (!q.steps) return null;
+  const byId = new Map(q.signs.map((s) => [s.id, s]));
+  return q.steps.map((s) => ({ ...s, signs: s.ids.flatMap((id) => byId.get(id) ?? []) }));
+}
+
+export const stepTally = (s: Step) => s.evaluated === 0 ? "chưa có dấu hiệu nào đánh giá được"
+  : `${s.flagged} dấu hiệu bật / ${s.evaluated} đánh giá được`;
+
+const SignItem = ({ s }: { s: Sign }) => <li>{mark(s.flag, false)} <strong>{s.label}</strong>
+  {s.flag && <> <span className="pill warn">cần xem kỹ</span></>}
+  <span className="caption"> — {s.detail}{s.rule ? ` (quy tắc: ${s.rule})` : ""}</span></li>;
+
+/** Quy trình điều tra 5 bước: each step's title, its question and count, then its signs; step 5 only sums up. */
+function StepList({ groups }: { groups: (Step & { signs: Sign[] })[] }) {
+  return <ol className="quality-steps">{groups.map((g) => <li key={g.step}>
+    <strong>Bước {g.step}. {g.title}</strong> <span className="caption">· {stepTally(g)}</span>
+    <div className="caption">{g.question}</div>
+    {g.signs.length > 0 && <ul className="quality-list">{g.signs.map((s) => <SignItem key={s.id} s={s} />)}</ul>}
+  </li>)}</ol>;
+}
+
 const mark = (v: boolean | null, good: boolean) => v === null
   ? <CircleHelp size={14} aria-label="không đánh giá được" className="muted" />
   : v === good ? <Check size={14} aria-label="đạt" className="positive" /> : <X size={14} aria-label="không đạt" className="negative" />;
@@ -32,6 +57,7 @@ export function QualityList({ symbol, q }: { symbol: string; q: Quality | undefi
   if (!q) return null;
   const f = q.f_score;
   const health = f?.kind === "health";
+  const groups = stepGroups(q);
   return (
     <section aria-label={`Chất lượng báo cáo ${symbol}`}>
       <h3>Chất lượng báo cáo</h3>
@@ -42,11 +68,10 @@ export function QualityList({ symbol, q }: { symbol: string; q: Quality | undefi
         <ul className="quality-list">{f.criteria.map((c) => <li key={c.id}>{mark(c.passed, true)} <strong>{c.label}</strong>
           <span className="caption"> — {c.detail}</span></li>)}</ul>
         {q.signs.length > 0 && <>
-          <h4>Dấu hiệu cần xem kỹ</h4>
+          <h4>{groups ? "Dấu hiệu theo quy trình điều tra 5 bước" : "Dấu hiệu cần xem kỹ"}</h4>
           {q.note && <p className="notice">{q.note}</p>}
-          <ul className="quality-list">{q.signs.map((s) => <li key={s.id}>{mark(s.flag, false)} <strong>{s.label}</strong>
-            {s.flag && <> <span className="pill warn">cần xem kỹ</span></>}
-            <span className="caption"> — {s.detail}{s.rule ? ` (quy tắc: ${s.rule})` : ""}</span></li>)}</ul>
+          {groups ? <StepList groups={groups} />
+            : <ul className="quality-list">{q.signs.map((s) => <SignItem key={s.id} s={s} />)}</ul>}
         </>}
         {health
           ? <p className="caption">F-Score của Piotroski không dùng được cho ngân hàng, chứng khoán, bảo hiểm. Điểm sức khỏe là bộ tiêu chí của ứng dụng từ chỉ số ngành

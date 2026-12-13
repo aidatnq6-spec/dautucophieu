@@ -1019,11 +1019,63 @@ def _progress_sign(record: dict) -> dict:
             "detail": detail}
 
 
+DIVEST_SHARE = Decimal("0.20")  # owner, 13/12/2026: gains from investing (less associates) at least a fifth of profit before tax, last four quarters
+DIVEST_CASH = Decimal("0.50")  # owner, 13/12/2026: cash back from investing below half that gain
+DIVEST_SINCE = 18  # the statements' LINES_VERSION that brought the investing lines
+DIVEST_LINES = (("invest_gain", "lãi, lỗ từ hoạt động đầu tư"), ("associates", "lãi công ty liên kết"), ("equity_back", "tiền thu hồi góp vốn"),
+                ("asset_sale_cash", "tiền thanh lý tài sản"), ("interest_received", "tiền lãi và cổ tức nhận"), ("pbt", "lợi nhuận trước thuế"))
+
+
+def _qname(key: str) -> str:
+    return f"Q{key[-1]}/{key[:4]}"
+
+
+def _quarters_back(key: str, n: int) -> list[str]:
+    k = int(key[:4]) * 4 + int(key[-1]) - 1
+    return [f"{(k - i) // 4}-Q{(k - i) % 4 + 1}" for i in range(n - 1, -1, -1)]
+
+
+def _divest_sign(record: dict) -> dict:
+    """Lãi đầu tư không về tiền (owner, 13/12/2026; KDH's 874,7 tỷ on losing control of Bình Trưng Mới in Q2/2026): over the last four
+    quarters, the gain from investing activities the indirect cash flow takes out of profit, less the associates' share, against the
+    cash those investments brought back."""
+    id_, label = "divest_gain_no_cash", "Lãi đầu tư không về tiền"
+    if (record.get("lines_version") or 1) < DIVEST_SINCE:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": "Chưa đồng bộ dòng lãi từ hoạt động đầu tư (có sau lượt 20:00 lấy lại lịch sử của mã)"}
+    quarters = record.get("quarters") or {}
+    latest = max((k for k, row in quarters.items() if row.get("invest_gain") not in (None, "")), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có lãi, lỗ từ hoạt động đầu tư"}
+    keys = _quarters_back(latest, 4)
+    missing = [f"{name} {_qname(k)}" for k in keys for line, name in DIVEST_LINES if _q(quarters, k, line) is None]
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    total = {line: sum((_q(quarters, k, line) for k in keys), Decimal(0)) for line, _ in DIVEST_LINES}
+    span = f"{_qname(keys[0])}–{_qname(keys[-1])}"
+    if total["pbt"] <= 0:
+        return {"id": id_, "label": label, "flag": None, "detail": f"{span}: lợi nhuận trước thuế 4 quý không dương ({_bn(total['pbt'])})"}
+    booked = -total["invest_gain"]
+    gain = booked - total["associates"]
+    cash = total["equity_back"] + total["asset_sale_cash"] + total["interest_received"]
+    top = max(keys, key=lambda k: -_q(quarters, k, "invest_gain"))
+    detail = (f"{span}: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ {_bn(booked)}, trừ lãi công ty liên kết {_bn(total['associates'])} "
+              f"còn {_bn(gain)} ({_pct(gain / total['pbt'])} lợi nhuận trước thuế {_bn(total['pbt'])}); tiền thu về từ đầu tư {_bn(cash)} "
+              f"(thu hồi góp vốn {_bn(total['equity_back'])}, thanh lý tài sản {_bn(total['asset_sale_cash'])}, lãi và cổ tức nhận "
+              f"{_bn(total['interest_received'])}). Quý lớn nhất {_qname(top)}: {_bn(-_q(quarters, top, 'invest_gain'))}")
+    return {"id": id_, "label": label, "flag": gain >= DIVEST_SHARE * total["pbt"] and cash < DIVEST_CASH * gain,
+            "rule": f"4 quý gần nhất: lãi từ hoạt động đầu tư (trừ lãi công ty liên kết) từ {_num(DIVEST_SHARE * 100, 0)}% lợi nhuận trước thuế mà "
+                    f"tiền thu về từ đầu tư (thu hồi góp vốn, thanh lý tài sản, lãi và cổ tức nhận) dưới {_num(DIVEST_CASH * 100, 0)}% phần lãi đó: "
+                    "thường là lãi thoái vốn, mất quyền kiểm soát công ty con hay đánh giá lại khoản đầu tư, ghi lãi mà không có tiền; đọc "
+                    "thuyết minh",
+            "detail": detail}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1104,7 +1156,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
-           "q4_rescue",
+           "q4_rescue", "divest_gain_no_cash",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "m_score_years", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",

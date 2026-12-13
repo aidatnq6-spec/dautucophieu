@@ -1129,3 +1129,47 @@ def test_a_negative_depreciation_year_leaves_the_m_score_unevaluated_owner_13_12
     worse["2025"]["depreciation"] = "-4.5"
     s = sign(report_quality(_bn_years(worse), "Y tế"), "m_score")
     assert s["flag"] is None and s["detail"].startswith("Năm 2025: khấu hao trên lưu chuyển tiền tệ âm (−4,5 tỷ)")
+
+
+def divest_quarters(version: int = 18, **override) -> dict:
+    """KDH Q4/2025–Q3/2026 in VNDirect's figures (tỷ): the deconsolidation of Bình Trưng Mới in Q2/2026, the An Lập acquisition in Q1."""
+    keys = ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")
+    lines = {"invest_gain": (-11.7, -292.3, -906.2, -135.8), "associates": (0, 0, 0, 132.7), "equity_back": (0, 0, -562.5, 0),
+             "asset_sale_cash": (0, 0, 0, 0), "interest_received": (12.7, 7.2, 9.7, 3.3), "pbt": (983.5, 355.7, 802.1, 189.0), **override}
+    quarters = {k: {name: str(Decimal(str(v)) * 10**9) for name, values in lines.items() for name, v in [(name, values[i])]}
+                for i, k in enumerate(keys)}
+    quarters["2025-Q3"] = {"pbt": str(653 * 10**9)}  # an older quarter without the new lines
+    return {"symbol": "AAA", "lines_version": version, "quarters": quarters}
+
+
+def test_investment_gain_without_cash_over_the_last_four_quarters_owner_13_12_2026():
+    """KDH: 874,7 tỷ recycled from retained earnings on losing control of Bình Trưng Mới, cash from the sale negative after its cash left."""
+    sign = q4("divest_gain_no_cash", quarters=divest_quarters())
+    assert sign["flag"] is True and sign["label"] == "Lãi đầu tư không về tiền"
+    assert sign["detail"] == ("Q4/2025–Q3/2026: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ 1.346 tỷ, trừ lãi công ty liên kết 133 tỷ "
+                              "còn 1.213 tỷ (52,1% lợi nhuận trước thuế 2.330 tỷ); tiền thu về từ đầu tư −530 tỷ (thu hồi góp vốn −563 tỷ, "
+                              "thanh lý tài sản 0 tỷ, lãi và cổ tức nhận 32,9 tỷ). Quý lớn nhất Q2/2026: 906 tỷ")
+    assert "20%" in sign["rule"] and "50%" in sign["rule"] and "mất quyền kiểm soát" in sign["rule"]
+
+
+def test_investment_gain_with_cash_small_or_unreadable():
+    cashed = q4("divest_gain_no_cash", quarters=divest_quarters(equity_back=(0, 0, 1500, 0)))
+    assert cashed["flag"] is False
+    small = q4("divest_gain_no_cash", quarters=divest_quarters(invest_gain=(-1, -2, -3, -4)))
+    assert small["flag"] is False
+    losing = q4("divest_gain_no_cash", quarters=divest_quarters(pbt=(-500, -100, 10, 5)))
+    assert losing["flag"] is None and losing["detail"] == "Q4/2025–Q3/2026: lợi nhuận trước thuế 4 quý không dương (−585 tỷ)"
+    gap = divest_quarters()
+    del gap["quarters"]["2026-Q1"]["equity_back"]
+    missing = q4("divest_gain_no_cash", quarters=gap)
+    assert missing["flag"] is None and missing["detail"] == "Thiếu tiền thu hồi góp vốn Q1/2026"
+    pending = q4("divest_gain_no_cash", quarters=divest_quarters(version=17))
+    assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng lãi từ hoạt động đầu tư (có sau lượt 20:00 lấy lại lịch sử của mã)"
+    assert q4("divest_gain_no_cash", quarters={"symbol": "AAA", "lines_version": 18, "quarters": {}})["flag"] is None
+
+
+def test_investment_lines_are_kept_for_the_divestment_gain():
+    """13/12/2026 (Lãi đầu tư không về tiền): 31110 Lãi, lỗ từ hoạt động đầu tư, 32600 Tiền thu hồi đầu tư góp vốn vào đơn vị khác, 32200 Tiền
+    thu từ thanh lý, nhượng bán TSCĐ và các tài sản dài hạn khác; names checked in v4/financial_models the same day."""
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert (LINES[(3, 31110)], LINES[(3, 32600)], LINES[(3, 32200)]) == ("invest_gain", "equity_back", "asset_sale_cash") and LINES_VERSION >= 18

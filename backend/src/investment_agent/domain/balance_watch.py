@@ -295,7 +295,8 @@ def receivables_view(quarters: dict, peers: dict | None = None, n: int = 12) -> 
                      "loans": _s(_both(q, "st_loans_receivable", "lt_loans_receivable")), "other": _s(other),
                      "provision": _s(provision), "total": _s(total), "gross": _s(gross),
                      "coverage": _r(-provision / gross) if gross is not None and gross > 0 else None, "total_share": share(total),
-                     "other_share": share(other), "dso": _s(_dso(quarters, period)), "prepay_days": _s(_prepay_days(quarters, period))})
+                     "other_share": share(other), "dso": _s(_dso(quarters, period)), "prepay_days": _s(_prepay_days(quarters, period)),
+                     "progress": _s(_get(q, "progress_receivable")[0])})  # theo tiến độ hợp đồng xây dựng (13/12/2026)
     latest = max(quarters) if quarters else None
     days = _dso(quarters, latest) if latest else None
     ago = _dso(quarters, _back(latest, 4)) if latest else None

@@ -150,7 +150,7 @@ def test_receivable_rows_add_short_and_long_term_parts_and_their_share_of_total_
     row = receivables_view(qs)["rows"][-1]
     assert row == {"quarter": "2026-Q4", "customers": str(100 * B), "prepay": str(20 * B), "loans": str(0), "other": str(80 * B),
                    "provision": str(-10 * B), "total": str(190 * B), "gross": str(200 * B), "coverage": "0.0500", "total_share": "0.1900",
-                   "other_share": "0.0800", "dso": "100", "prepay_days": None}
+                   "other_share": "0.0800", "dso": "100", "prepay_days": None, "progress": None}
 
 
 # R2 Số ngày thu tiền: short-term customer receivables at the quarter's end against the last four quarters' revenue, × 365.
@@ -332,3 +332,9 @@ def test_inventory_under_10_percent_of_total_assets_is_not_flagged_owner_22_11_2
     assert small["flag"] is False and small["days"] == "249" and small["share"] == "0.1000"  # just under 10%: the figure, no flag
     no_assets = {k: {**v, "total_assets": None} for k, v in fast(3000).items()}
     assert inventory_pace(no_assets, None)["flag"] is None  # materiality not read: not flagged, said not read
+
+
+def test_construction_progress_receivables_have_their_own_column_owner_13_12_2026():
+    """Phải thu theo tiến độ kế hoạch hợp đồng xây dựng (HBC against CTD in the lesson): revenue booked on the contractor's own estimate."""
+    qs = quarters_from(2025, [{**ar_quarter(), "progress_receivable": str(40 * B)} for _ in range(8)])
+    assert receivables_view(qs)["rows"][-1]["progress"] == str(40 * B)

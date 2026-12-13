@@ -12,7 +12,7 @@ type LiquidityRow = { quarter: string; cash: string | null; st_investments: stri
   cover: string | null; cash_share: string | null };
 export type Carry = { quarter: string | null; kind: "carry" | "no_debt" | "unusual_income" | "low_interest" | null; missing: string[]; fin_income: string | null; interest: string | null;
   net: string | null; avg_cash_like: string | null; avg_debt: string | null; yield: string | null; cost: string | null; spread: string | null };
-type ArRow = { quarter: string; customers: string | null; prepay: string | null; loans: string | null; other: string | null; provision: string | null;
+type ArRow = { quarter: string; customers: string | null; prepay: string | null; loans: string | null; other: string | null; provision: string | null; progress?: string | null;
   total: string | null; gross?: string | null; coverage?: string | null; total_share: string | null; other_share: string | null; dso: string | null;
   prepay_days: string | null };
 export type Dso = { quarter: string | null; days: string | null; year_ago: string | null; change: string | null; sector_median: string | null; sector_count: number };
@@ -125,6 +125,11 @@ export function prepayDaysText(d: Dso): string {
     : "";
   const peers = d.sector_median !== null ? `; trung vị ngành ${d.sector_median} ngày (${d.sector_count} mã theo dõi khác)` : "";
   return `Số ngày ứng trước nhà cung cấp ${q(d.quarter)}: ${d.days} ngày${ago}${peers}.`;
+}
+
+/** Whether any quarter has receivables on a construction contract's own progress estimate (13/12/2026): most companies have none. */
+export function hasProgress(rows: { progress?: string | null }[]): boolean {
+  return rows.some((r) => r.progress != null && Number(r.progress) !== 0);
 }
 
 /** Other receivables and loans against total assets, set against the sector's median. */
@@ -301,6 +306,7 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
   const latest = data.debt.rows.at(-1);
   const warn = borrowingText(data.debt.flag);
   const sector = data.sector && data.sector_debt ? sectorText(data.sector, data.sector_debt) : null;
+  const progress = hasProgress(data.receivables.rows.slice(-SHOWN));  // Theo tiến độ HĐXD only for a contractor that has it (13/12/2026)
   return (
     <>
       <section className="surface" aria-label="Nợ vay ròng">
@@ -360,13 +366,14 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
           {provisionText(data.receivables.provision)}</p>
         <p data-testid="coverage">{coverageText(data.receivables.rows)}</p>
         <div className="tablewrap"><table className="fv-table" aria-label={`Phải thu ${symbol}`}>
-          <thead><tr><th>Quý</th><th className="num">Khách hàng</th><th className="num">Trả trước người bán</th><th className="num">Cho vay</th>
+          <thead><tr><th>Quý</th><th className="num">Khách hàng</th>{progress && <th className="num">Theo tiến độ HĐXD</th>}<th className="num">Trả trước người bán</th><th className="num">Cho vay</th>
             <th className="num">Phải thu khác</th><th className="num">Dự phòng</th><th className="num">Trước dự phòng</th><th className="num">Bao phủ</th><th className="num">Giá trị thuần</th><th className="num">Trên tổng tài sản</th>
             <th className="num">Số ngày thu tiền</th><th className="num">Số ngày ứng trước</th></tr></thead>
           <tbody>{data.receivables.rows.slice(-SHOWN).reverse().map((r) => (
             <tr key={r.quarter}>
               <td data-label="Quý">{q(r.quarter)}</td>
               <td className="num" data-label="Khách hàng">{ty(r.customers)}</td>
+              {progress && <td className="num" data-label="Theo tiến độ HĐXD">{ty(r.progress ?? null)}</td>}
               <td className="num" data-label="Trả trước người bán">{ty(r.prepay)}</td>
               <td className="num" data-label="Cho vay">{ty(r.loans)}</td>
               <td className="num" data-label="Phải thu khác">{ty(r.other)}{r.other_share !== null && <span className="caption"> ({rate(r.other_share)} TS)</span>}</td>

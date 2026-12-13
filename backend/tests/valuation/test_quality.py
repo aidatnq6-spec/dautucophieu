@@ -729,3 +729,29 @@ def test_quarter_signs_are_for_non_financial_companies_given_their_quarters():
     assert all(s["id"] not in ("q4_revenue", "q4_rescue") for s in report_quality(STRONG, None)["signs"])
     assert all(s["id"] not in ("q4_revenue", "q4_rescue") for s in report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, quarters=st)["signs"])
     assert q4("q4_rescue", quarters=st) is not None and next(s for s in report_quality({}, None, quarters=st)["signs"] if s["id"] == "q4_revenue")
+
+
+def stored_years(**years) -> dict:
+    return {"symbol": "AAA", "lines_version": 17, "quarters": {},
+            "years": {y: {k: str(v * 10**9) for k, v in row.items()} for y, row in years.items()}}
+
+
+def test_construction_progress_receivables_large_against_revenue_owner_13_12_2026():
+    """HBC 2021 in VNDirect's figures: 4.735 tỷ receivable on the contractor's own progress against 11.356 tỷ of revenue."""
+    st = stored_years(**{"2020": {"revenue": 11225, "progress_receivable": 4082},
+                         "2021": {"revenue": 11356, "progress_receivable": 4735, "progress_payable": 120, "cfo": 564, "st_debt": 4699}})
+    sign = q4("progress_receivable", quarters=st)
+    assert sign["flag"] is True and sign["label"] == "Phải thu theo tiến độ hợp đồng xây dựng lớn"
+    assert sign["detail"] == ("Năm 2021: phải thu theo tiến độ 4.735 tỷ (41,7% doanh thu 11.356 tỷ; năm 2020 36,4%); phải trả theo tiến độ 120 tỷ; "
+                              "dòng tiền kinh doanh 564 tỷ; vay ngắn hạn 4.699 tỷ")
+    assert "20%" in sign["rule"] and "nghiệm thu" in sign["rule"]
+
+
+def test_no_or_small_construction_progress_receivables_and_lines_not_synced():
+    none = q4("progress_receivable", quarters=stored_years(**{"2025": {"revenue": 14558, "progress_receivable": 0}}))
+    assert none["flag"] is False and none["detail"] == "Năm 2025: không có phải thu theo tiến độ hợp đồng xây dựng"
+    small = q4("progress_receivable", quarters=stored_years(**{"2025": {"revenue": 1000, "progress_receivable": 150}}))
+    assert small["flag"] is False and small["detail"].startswith("Năm 2025: phải thu theo tiến độ 150 tỷ (15,0% doanh thu 1.000 tỷ)")
+    old = {**stored_years(**{"2025": {"revenue": 1000}}), "lines_version": 16}
+    pending = q4("progress_receivable", quarters=old)
+    assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng phải thu theo tiến độ (có sau lượt 20:00 lấy lại lịch sử của mã)"

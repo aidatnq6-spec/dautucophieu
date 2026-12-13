@@ -115,6 +115,7 @@ legend{font-weight:600;padding:0 6px}
 .fv-detail td{white-space:normal}.fv-detail ul{margin:6px 0;padding-left:18px}.fv-detail li{margin:4px 0}
 .fv-detail ul.quality-list,ul.quality-list{list-style:none;padding-left:0;margin:6px 0}.quality-list li{margin:4px 0;overflow-wrap:anywhere}.quality-list svg{vertical-align:-2px}
 ol.quality-steps{padding-left:0;list-style:none;margin:6px 0}.quality-steps>li{margin:10px 0}
+.quality-off>summary,.sign-rule>summary{cursor:pointer;color:var(--muted);font-size:13px}.quality-off{margin:4px 0}.sign-rule{display:inline-block;margin-left:6px}.sign-rule[open]{display:block;margin:2px 0 0 20px}
 .fv-search{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0}.fv-search .field{flex:1 1 180px;min-width:0}.fv-search p{margin:0 0 8px}
 .fv-median td{font-weight:600}
 .link-btn{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;cursor:pointer;font:inherit}

@@ -179,6 +179,13 @@ test("each ticker shows its F-Score, a new-quarter mark, and the criteria and wa
   await expect(q).toContainText("ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)");
   await expect(q).toContainText("Lãi nhưng dòng tiền kinh doanh âm");
   await expect(q).toContainText("không kết luận gian lận");
+  // Thu gọn dấu hiệu tắt (13/12/2026): a sign that is off waits behind its step's "N dấu hiệu tắt", a rule behind its own button
+  const motive = q.locator(".quality-steps > li").first();
+  await expect(motive.getByText("Lỗ nhiều năm liền")).toBeHidden();
+  await motive.getByText(/^\d+ dấu hiệu tắt$/).click();
+  await expect(motive.getByText("Lỗ nhiều năm liền")).toBeVisible();
+  const rule = motive.locator("li", { hasText: "Lỗ nhiều năm liền" }).getByText("Quy tắc", { exact: true });
+  await expect(rule).toBeVisible();
 });
 
 test("a bank is scored on sector ratios, latest quarter against the same quarter a year before", async ({ page }) => {

@@ -8,6 +8,38 @@ function headings(main: HTMLElement): HTMLHeadingElement[] {
   return Array.from(main.querySelectorAll<HTMLHeadingElement>("h2")).filter((h) => !h.closest(".page-jumps") && h.textContent?.trim() && h.offsetParent !== null);  // not the parts of a page that are hidden
 }
 
+const FOLLOW_MS = 10_000, SETTLED_MS = 1000;
+
+/** Sections above the target can still be loading while the page scrolls to it and push it down (or up) by the time the scroll
+ * stops: once the page has stood still for a few frames, jump again if the target moved; done once it has stayed put for a second,
+ * after ten seconds, or as soon as the reader scrolls by themselves. */
+function follow(target: HTMLElement) {
+  const started = Date.now();
+  const at = () => target.getBoundingClientRect().top + window.scrollY;
+  let aimed = at(), last = -1, still = 0, frame = 0, settled = Date.now();
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    for (const e of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(e, stop);
+  };
+  const check = () => {
+    const now = Date.now();
+    if (now - started > FOLLOW_MS) return stop();
+    still = window.scrollY === last ? still + 1 : 0;
+    last = window.scrollY;
+    const moved = Math.abs(at() - aimed) > 2;
+    if (still === 0 || moved) settled = now;
+    else if (now - settled > SETTLED_MS) return stop();
+    if (still >= 3 && moved) {
+      target.scrollIntoView({ behavior: "auto", block: "start" });
+      aimed = at();
+      still = 0;
+    }
+    frame = window.requestAnimationFrame(check);
+  };
+  for (const e of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(e, stop, { passive: true, once: true });
+  frame = window.requestAnimationFrame(check);
+}
+
 /**
  * Shortcuts to the sections of the current page, read from its h2 headings (sections load at different times, so the list
  * follows the page as it fills in). Shown only on pages with at least three sections.
@@ -59,11 +91,15 @@ export function PageJumps() {
   }, [titles]);
   if (titles.length < MIN_SECTIONS) return null;
   function go(index: number) {
+    // by name, not by place: a section that has just loaded above can add headings before the strip has caught up with them
     const main = document.getElementById("main");
-    const target = main ? headings(main)[index] : undefined;
+    const title = titles[index];
+    const nth = titles.slice(0, index).filter((t) => t === title).length;
+    const target = main ? headings(main).filter((h) => h.textContent!.trim() === title)[nth] : undefined;
     if (!target) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    follow(target);
   }
   return (
     <nav className="page-jumps" aria-label="Trên trang này" ref={ref}>

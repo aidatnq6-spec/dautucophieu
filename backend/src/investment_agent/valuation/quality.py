@@ -27,6 +27,9 @@ INTEREST_COVER = Decimal(3)  # EBIT over interest expense below this (owner, 25/
 EQUITY_OUTSIDE = Decimal("0.10")  # equity's change outside profit and shareholder cash against opening equity (owner, 25/11/2026)
 MARGIN_SWING = Decimal("0.10")  # the latest gross margin away from the four years before's average, in points (owner, 25/11/2026)
 LOW_TAX_RATE = Decimal("0.10")  # tax expense against profit before tax, a profitable year (owner, 25/11/2026)
+# Doanh thu tăng vọt, chi phí bán hàng không theo (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2018): revenue growth from this, and
+# selling plus admin costs against revenue at this share of the year before or less
+REVENUE_JUMP, COSTS_KEPT = Decimal(1), Decimal("0.5")
 CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decimal("0.50")
 # Ngoại bảng ngân hàng (owner, 29/11/2026): contingent liabilities growing this many points faster than gross loans, a year apart, once
 # they are at least CONTINGENT_SHARE of the loans
@@ -278,7 +281,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_prepaid_sign(cur, prev, y))
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
-    signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _tax_rate_sign(cur, prev, y),
+    signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
               _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -473,6 +476,29 @@ def _margin_swing_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                     "cơ cấu mảng kinh doanh đổi, hay điều chỉnh hồi tố giá vốn; đọc thuyết minh giá vốn",
             "detail": f"Năm {y}: biên gộp {_pct(margins[y])} (lãi gộp {_bn(a[y]['gross_profit'])} / doanh thu {_bn(a[y]['revenue'])}); trung bình {y - 4}–{y - 1}: "
                       f"{_pct(average)} ({' · '.join(_pct(margins[yr]) for yr in years)}); lệch {'+' if gap >= 0 else ''}{_num(gap * 100, 1)} điểm"}
+
+
+def _revenue_jump_sign(cur: dict, prev: dict, y: int) -> dict:
+    """Revenue at least doubled while selling and admin costs stayed where they were: the sales may be invoices between related companies
+    with no selling behind them (SRA 2018, 391 tỷ of revenue with 147 triệu of selling costs)."""
+    label = "Doanh thu tăng vọt, chi phí bán hàng không theo"
+    if any(k not in r for r in (cur, prev) for k in ("revenue", "selling", "admin")):
+        return {"id": "revenue_jump_costs", "label": label, "flag": None,
+                "detail": f"Thiếu doanh thu hoặc chi phí bán hàng, quản lý năm {y - 1}–{y} (có sau lần cập nhật báo cáo tới)"}
+    costs = {yr: abs(r["selling"]) + abs(r["admin"]) for yr, r in ((y, cur), (y - 1, prev))}
+    if cur["revenue"] <= 0 or prev["revenue"] <= 0:
+        return {"id": "revenue_jump_costs", "label": label, "flag": None, "detail": f"Năm {y - 1}–{y}: doanh thu không dương, không so được"}
+    if costs[y - 1] == 0:
+        return {"id": "revenue_jump_costs", "label": label, "flag": None,
+                "detail": f"Năm {y - 1}: chi phí bán hàng và quản lý bằng 0, không so được tỷ lệ"}
+    growth = cur["revenue"] / prev["revenue"] - 1
+    now, before = costs[y] / cur["revenue"], costs[y - 1] / prev["revenue"]
+    return {"id": "revenue_jump_costs", "label": label, "flag": growth >= REVENUE_JUMP and now <= COSTS_KEPT * before,
+            "rule": f"doanh thu năm gần nhất tăng từ {_num(REVENUE_JUMP * 100, 0)}% mà tỷ lệ chi phí bán hàng và quản lý trên doanh thu còn một nửa năm "
+                    "trước trở xuống: bán nhiều hơn hẳn mà không tốn thêm chi phí bán hàng, có thể là hóa đơn giữa các công ty liên quan; đọc "
+                    "thuyết minh doanh thu, phải thu khách hàng và giao dịch với bên liên quan",
+            "detail": f"Năm {y}: doanh thu {_bn(cur['revenue'])}, {'+' if growth >= 0 else ''}{_pct(growth)} so với năm {y - 1} ({_bn(prev['revenue'])}); "
+                      f"chi phí bán hàng và quản lý {_bn(costs[y])}, bằng {_pct(now)} doanh thu (năm {y - 1}: {_bn(costs[y - 1])}, {_pct(before)})"}
 
 
 _FLOWS = ("profit", "issue_cash", "buyback_cash", "dividends_paid")
@@ -952,7 +978,8 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
-          ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "q4_revenue", "q4_rescue",
+          ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
+           "q4_rescue",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",

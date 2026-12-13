@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 19 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no tax line; no convertibles;
     # profitable every year: no loss streak
 
 
@@ -984,3 +984,35 @@ def test_losses_matching_the_audited_statements_drop_the_if_from_the_delisting_s
     part = {"years": audit["years"][:2], "qualified_streak": 0}
     s = {x["id"]: x for x in report_quality(rec, None, audit=part)["signs"]}["loss_streak"]
     assert "nếu đúng trên BCTC năm đã kiểm toán" in s["detail"]
+
+
+def costs_year(revenue, selling, admin):
+    return {"revenue": str(revenue), "selling": str(-selling), "admin": str(-admin), "profit": "1"}
+
+
+def test_revenue_jumping_while_selling_and_admin_costs_stay_put_owner_13_12_2026():
+    """Doanh thu tăng vọt, chi phí bán hàng không theo (Behind the Numbers buổi 3, SRA 2018 on VNDirect: revenue 39,3 → 391,9 tỷ, selling
+    147 triệu both years): revenue at least doubled and selling plus admin costs against revenue at half of the year before or less."""
+    rec = {"annual": {"2017": costs_year(39_259_000_000, 147_000_000, 3_306_000_000), "2018": costs_year(391_888_000_000, 147_000_000, 2_687_000_000)}}
+    s = {x["id"]: x for x in report_quality(rec, "Thiết bị y tế")["signs"]}["revenue_jump_costs"]
+    assert s["flag"] is True and s["label"] == "Doanh thu tăng vọt, chi phí bán hàng không theo"
+    assert s["detail"] == ("Năm 2018: doanh thu 392 tỷ, +898,2% so với năm 2017 (39,3 tỷ); chi phí bán hàng và quản lý 2,8 tỷ, bằng 0,7% doanh "
+                           "thu (năm 2017: 3,5 tỷ, 8,8%)")
+    assert "100%" in s["rule"] and "một nửa" in s["rule"]
+    assert "revenue_jump_costs" in report_quality(rec, "Thiết bị y tế")["steps"][2]["ids"]
+    slow = {"annual": {"2017": costs_year(100, 5, 5), "2018": costs_year(190, 1, 1)}}  # +90%: not doubled
+    assert {x["id"]: x for x in report_quality(slow, None)["signs"]}["revenue_jump_costs"]["flag"] is False
+    kept = {"annual": {"2017": costs_year(100, 5, 5), "2018": costs_year(300, 6, 5)}}  # tripled, costs ratio 10% → 3,7%: a half or less
+    assert {x["id"]: x for x in report_quality(kept, None)["signs"]}["revenue_jump_costs"]["flag"] is True
+    grown = {"annual": {"2017": costs_year(100, 5, 5), "2018": costs_year(300, 10, 10)}}  # tripled, ratio 10% → 6,7%: more than a half
+    assert {x["id"]: x for x in report_quality(grown, None)["signs"]}["revenue_jump_costs"]["flag"] is False
+
+
+def test_the_revenue_jump_sign_needs_two_years_of_revenue_and_costs():
+    alone = {"annual": {"2018": costs_year(300, 1, 1)}}
+    s = {x["id"]: x for x in report_quality(alone, None)["signs"]}["revenue_jump_costs"]
+    assert s["flag"] is None and s["detail"] == "Thiếu doanh thu hoặc chi phí bán hàng, quản lý năm 2017–2018 (có sau lần cập nhật báo cáo tới)"
+    nothing = {"annual": {"2017": costs_year(100, 0, 0), "2018": costs_year(300, 1, 1)}}
+    s = {x["id"]: x for x in report_quality(nothing, None)["signs"]}["revenue_jump_costs"]
+    assert s["flag"] is None and s["detail"] == "Năm 2017: chi phí bán hàng và quản lý bằng 0, không so được tỷ lệ"
+    assert all(x["id"] != "revenue_jump_costs" for x in report_quality(alone, "Ngân hàng")["signs"])

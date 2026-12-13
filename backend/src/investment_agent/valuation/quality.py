@@ -893,7 +893,9 @@ def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": "lợi nhuận sau thuế âm từ 2 năm liền đến năm gần nhất: năm sau có động cơ báo lãi bằng mọi giá, vì lỗ 3 năm liên tục là trường "
                     "hợp hủy niêm yết bắt buộc (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP: lỗ trên "
                     "BCTC năm đã kiểm toán 3 năm liên tục gần nhất)",
-            "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))}
+            "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))
+                      + (f". Trường hợp hủy niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán và năm {y} là năm gần nhất (điểm e khoản 1 "
+                         "Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)" if len(streak) >= 3 else "")}
 
 
 ESOP_SHARE = Decimal("0.10")  # owner, 13/12/2026

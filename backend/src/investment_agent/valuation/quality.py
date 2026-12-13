@@ -1040,9 +1040,14 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     extra = (_q4_signs(quarters, sector) + ([_legal_sign(legal)] if legal is not None else [])
              + ([_review_sign(audit), _audit_sign(audit)] if audit is not None else []))
     if sector in FINANCIAL:
+        # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company
+        a = _lines(record or {})
+        years = [y for y, row in a.items() if "profit" in row]
+        loss = [_loss_sign(a, max(years))] if years else []
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
-            return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
-        signs = [_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []
+            return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": loss + extra,
+                    "note": None}
+        signs = ([_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []) + loss
         return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
                 "note": None}
     a = _lines(record or {})

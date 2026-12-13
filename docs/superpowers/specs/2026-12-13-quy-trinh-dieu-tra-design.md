@@ -20,7 +20,7 @@ công cụ MCP `chat_luong_bao_cao` trả thêm `quy_trinh`.
   5. **Chất lượng lợi nhuận** — không có dấu hiệu riêng: cộng số dấu hiệu bật và số đánh giá được của bốn bước, đọc cùng F-Score.
 - **Kết quả** `report_quality(...)["steps"]`: mỗi bước `step`, `title`, `question`, `ids` (id dấu hiệu theo thứ tự danh sách), `flagged`,
   `evaluated`. Ngân hàng, chứng khoán, bảo hiểm cũng có `steps` (dấu hiệu của họ ít nên nhiều bước trống).
-- **Nhãn mới `loss_streak` "Lỗ nhiều năm liền"** (bước 1, công ty phi tài chính): lợi nhuận sau thuế năm âm từ 2 năm liền đến năm gần
+- **Nhãn mới `loss_streak` "Lỗ nhiều năm liền"** (bước 1, mọi ngành; ngân hàng, chứng khoán, bảo hiểm từ 13/12/2026 vì điểm e áp dụng cho mọi tổ chức niêm yết, chỉ khi kho có lợi nhuận năm): lợi nhuận sau thuế năm âm từ 2 năm liền đến năm gần
   nhất — năm sau có động cơ báo lãi, vì lỗ 3 năm liên tục là trường hợp hủy niêm yết bắt buộc (Nghị định 155/2020/NĐ-CP Điều 120 khoản 1
   điểm e, theo báo chí; xem `docs/decisions/market-rules.md`). Một năm lỗ: không báo, ghi lãi lỗ hai năm. Thiếu lợi nhuận năm trước: chưa
   đánh giá.

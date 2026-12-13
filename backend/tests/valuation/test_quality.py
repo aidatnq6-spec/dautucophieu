@@ -889,3 +889,16 @@ def test_the_delisting_rules_cite_the_amended_decree():
                         "quote": None, "missing": None}], "qualified_streak": 1}
     a = {x["id"]: x for x in report_quality(None, "Thép", audit=audit)["signs"]}["audit_opinion"]
     assert "Nghị định 245/2025/NĐ-CP không sửa điểm này" in a["rule"]
+
+
+def test_banks_securities_firms_and_insurers_get_the_loss_streak_too_owner_13_12_2026():
+    """Point e of Article 120(1) (Nghị định 245/2025) applies to every listed company: the loss sign reads their annual profit as well."""
+    rec = {"annual": {"2023": {"profit": str(5 * BN)}, "2024": {"profit": str(-3 * BN)}, "2025": {"profit": str(-4 * BN)}}}
+    for sector, ratios in (("Ngân hàng", BANK_RATIOS), ("Bảo hiểm", {**BANK_RATIOS, "kind": "insurance"}), ("Dịch vụ tài chính", None)):
+        q = report_quality(rec, sector, ratios=ratios)
+        s = {x["id"]: x for x in q["signs"]}["loss_streak"]
+        assert s["flag"] is True and s["detail"] == "Lỗ 2 năm liền đến năm 2025: 2024: lỗ 3 tỷ, 2025: lỗ 4 tỷ"
+        assert "loss_streak" in q["steps"][0]["ids"]
+    one = {"annual": {"2024": {"profit": str(5 * BN)}, "2025": {"profit": str(-4 * BN)}}}
+    assert {x["id"]: x for x in report_quality(one, "Ngân hàng", ratios=BANK_RATIOS)["signs"]}["loss_streak"]["flag"] is False
+    assert report_quality({}, "Ngân hàng", ratios=BANK_RATIOS)["signs"] == []  # no annual profit stored: no sign

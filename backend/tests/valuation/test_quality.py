@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from investment_agent.market.bank_notes import bank_ratio_rows
 from investment_agent.valuation.quality import report_quality
 
@@ -931,3 +933,54 @@ def test_the_audit_sign_names_the_delisting_ground_of_point_h_owner_13_12_2026()
     old = {"years": [audit_year("2025", "chap_nhan"), audit_year("2024", "trai_nguoc")], "qualified_streak": 0}
     s = next(x for x in report_quality(STRONG, None, audit=old)["signs"] if x["id"] == "audit_opinion")
     assert "hủy niêm yết" not in s["detail"]
+
+
+def checked_year(nam, value, unit=1, page=11, missing=None):
+    row = audit_year(nam, "chap_nhan")
+    row["loi_nhuan"] = (None if value is None and missing is None else
+                        {"value": None if value is None else Decimal(value), "unit": unit, "page": page if value is not None else None,
+                         "line": None if value is None else f"Lợi nhuận sau thuế 60 {value}", "missing": missing})
+    return row
+
+
+def test_the_vndirect_profit_is_checked_against_the_audited_statements_owner_13_12_2026():
+    """Lợi nhuận đối chiếu BCTC đã kiểm toán: each year read compared exactly, in the unit its page states; a page without a unit
+    matches only when the figure is VNDirect's in đồng, thousands or millions, digit for digit."""
+    rec = {"annual": {"2025": {"profit": "15624699000000"}, "2024": {"profit": "1228735173562"}, "2023": {"profit": "990761729138"}}}
+    audit = {"years": [checked_year("2025", "15624699", unit=None, page=10), checked_year("2024", "1228735173562"),
+                       checked_year("2023", None, missing="Không thấy trang báo cáo kết quả kinh doanh trong 20 trang đầu")],
+             "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=audit)["signs"]}["audited_profit"]
+    assert s["flag"] is False and s["label"] == "Lợi nhuận VNDirect lệch BCTC năm đã kiểm toán"
+    assert s["detail"] == ("Năm 2025: khớp, lãi 15.625 tỷ (trang 10, trang không ghi đơn vị: khớp khi tính theo triệu đồng); năm 2024: khớp, "
+                           "lãi 1.229 tỷ (trang 11); năm 2023: Không thấy trang báo cáo kết quả kinh doanh trong 20 trang đầu")
+    assert "mã số 60" in s["rule"] and "23003" in s["rule"]
+    off = {"years": [checked_year("2025", "15600000", unit=1_000_000), checked_year("2024", "999", unit=None)], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=off)["signs"]}["audited_profit"]
+    assert s["flag"] is True
+    assert s["detail"] == ("Năm 2025: lệch, VNDirect 15.624.699.000.000 đồng, BCTC 15.600.000 triệu đồng (trang 11, dòng “Lợi nhuận sau thuế 60 "
+                           "15600000”); năm 2024: không đối chiếu được, trang không ghi đơn vị (BCTC 999, VNDirect 1.228.735.173.562 đồng)")
+    assert "audited_profit" in report_quality(rec, "Thép", audit=off)["steps"][0]["ids"]
+
+
+def test_the_audited_profit_sign_waits_for_the_pages_and_needs_vndirects_year():
+    rec = {"annual": {"2025": {"profit": "5"}}}
+    old = {"years": [checked_year("2025", None)], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=old)["signs"]}["audited_profit"]
+    assert s["flag"] is None and s["detail"].startswith("Chưa đọc trang báo cáo kết quả kinh doanh")
+    gap = {"years": [checked_year("2026", "5")], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=gap)["signs"]}["audited_profit"]
+    assert s["flag"] is None and s["detail"] == "Năm 2026: VNDirect chưa có lợi nhuận năm này"
+    assert all(x["id"] != "audited_profit" for x in report_quality(rec, "Thép")["signs"])
+
+
+def test_losses_matching_the_audited_statements_drop_the_if_from_the_delisting_sentence_owner_13_12_2026():
+    rec = losing(3, -2, -5, -7)
+    audit = {"years": [checked_year("2024", "-7000000000"), checked_year("2023", "-5000000000"), checked_year("2022", "-2000000000")],
+             "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, None, audit=audit)["signs"]}["loss_streak"]
+    assert s["detail"].endswith(". Trường hợp hủy niêm yết bắt buộc nếu năm 2024 là năm gần nhất; lỗ của các năm 2022, 2023, 2024 khớp BCTC năm "
+                                "đã kiểm toán (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)")
+    part = {"years": audit["years"][:2], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, None, audit=part)["signs"]}["loss_streak"]
+    assert "nếu đúng trên BCTC năm đã kiểm toán" in s["detail"]

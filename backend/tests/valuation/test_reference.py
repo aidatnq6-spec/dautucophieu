@@ -131,7 +131,7 @@ def test_each_tickers_audit_opinions_reach_its_quality_signs():
                         "going_concern": False, "quote": None, "missing": None}], "qualified_streak": 0}
     board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), audit={"AAA": audit})
-    sign = board["rows"][0]["quality"]["signs"][-1]
+    sign = next(s for s in board["rows"][0]["quality"]["signs"] if s["id"] == "audit_opinion")
     assert sign["id"] == "audit_opinion" and sign["flag"] is True and sign["detail"] == (
         "Năm 2025: từ chối đưa ra ý kiến. Ý kiến kiểm toán BCTC năm 2025 là từ chối đưa ra ý kiến: trường hợp hủy niêm yết bắt buộc nếu đây là "
         "BCTC năm gần nhất (điểm h khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP)")

@@ -2,9 +2,10 @@
 
 import json
 from datetime import datetime, timezone
+from decimal import Decimal
 
-from investment_agent.market.audit_opinions import (AuditStore, annual_reports, audit_section, audit_view, classify,
-                                                    stored_audit_view, sync_audit_opinions)
+from investment_agent.market.audit_opinions import (AuditStore, annual_reports, audit_section, audit_view, audited_profit, classify,
+                                                    income_pages, stored_audit_view, sync_audit_opinions)
 
 LETTER = ("Giải trình: Ban Tổng Giám đốc đã điều chỉnh dự phòng nhằm giúp cho BCTC năm 2020 không tiếp tục bị ý kiến kiểm toán ngoại trừ. "
           "Trách nhiệm của Ban Giám đốc.")
@@ -160,3 +161,81 @@ def test_the_quote_is_the_opinion_paragraph_not_an_earlier_mention():
 def test_a_short_source_file_is_said_to_be_short():
     view = audit_view({"years": {"2023": {"tieu_de": "BCTC 2023", "nguon": "u", "trang": [], "van_ban": [], "so_trang_doc": 7}}})
     assert view["years"][0]["missing"] == "Tệp nguồn chỉ có 7 trang, không có báo cáo kiểm toán"
+
+
+# Lợi nhuận đối chiếu BCTC đã kiểm toán (owner, 13/12/2026): the profit after tax line of the audited annual income statement, read
+# from the same first pages as the auditor's report; the page shapes below are those of real statements read 13/12/2026 (OCR)
+
+CORPORATE = ("BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHẤT\nĐơn vị: VND\n"
+             "13. Tổng lợi nhuận kế toán trước thuế 50 6.004.702.036.280 735.998.810.618\n"
+             "16. Lợi nhuận sau thuế thu nhập 60 5.216.952.296.337 591.091.587.455\ndoanh nghiệp (60=50-51-52)\n"
+             "16.1. Lợi nhuận sau thuế của cổ đông của 61 5.213.612.063.223 631.130.749.304\n"
+             "16.2. Lợi nhuận/(lỗ) sau thuế của cổ đông 62 3.340.233.114 (40.039.161.849)")
+SPLIT = ("BẢO CAO KÉT QUÁ HOẠT ĐỘNG KINH DOANH HỢP NHAT —\nĐơn vị tính: VND\n18. Lợi nhuận thuần sau thuế TNDN\n"
+         "(60 = 50 - 51 - 52) 60 1.228.735.173.562 | 990.761.729.138\n"
+         "18.1 Lợi nhuận sau thuê của công ty mẹ 61 1228.735.173.562 | 990.761.729.138")
+CODE_FIRST = ("BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH TỎNG HỢP\nĐơn vị tính: đồng\n"
+              "50 Tổng lợi nhuận kế toán trước thuế 302.258.272.143 272.733.661.733\n60 Lợi nhuận sau thuế TNDN 257.194.601.364 237.674.042.229")
+BANK = ("BẢO CÁO KẾT QUÁ HOẠT ĐỘNG HỢP NHẤT\nĐơn vị: Triệu VND\nXI. Lợi nhuận sau thuế 30.430.130 7.118\n"
+        "Lợi nhuận thuần của Ngân hàng mẹ 29.904.264 25.212.049")
+BANK_NO_UNIT = "BÁO CÁO KÉT QUÁ HOẠT ĐỘNG HỢP NHÁT\nXI Tổng lợi nhuận trước thuê 19.538.776 21.005.871\nXII Lợi nhuận sau thuế 15.624.699 16.789.768"
+LOSS = ("BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH\nĐơn vị tính: VND\n"
+        "15. Lợi nhuận/(lỗ) sau thuế thu nhập doanh nghiệp 60 (12.345.678.901) 4.567.890.123")
+BALANCE = "BẢNG CÂN ĐỐI KẾ TOÁN\nĐơn vị: VND\n11. Lợi nhuận sau thuế chưa phân phối 421 855.015.369.429 679.256.237.885"
+
+
+def test_the_profit_after_tax_line_and_its_unit():
+    assert audited_profit([CORPORATE]) == {"value": Decimal("5216952296337"), "unit": 1, "line": "16. Lợi nhuận sau thuế thu nhập 60 "
+                                           "5.216.952.296.337 591.091.587.455", "page": 0}
+    assert audited_profit([SPLIT])["value"] == Decimal("1228735173562") and audited_profit([SPLIT])["unit"] == 1
+    assert audited_profit([CODE_FIRST])["value"] == Decimal("257194601364") and audited_profit([CODE_FIRST])["unit"] == 1
+    bank = audited_profit([BANK])
+    assert bank["value"] == Decimal("30430130") and bank["unit"] == 1_000_000
+    assert audited_profit([BANK_NO_UNIT])["value"] == Decimal("15624699") and audited_profit([BANK_NO_UNIT])["unit"] is None
+    assert audited_profit([LOSS])["value"] == Decimal("-12345678901")
+
+
+def test_no_line_found_is_said_and_retained_earnings_are_not_the_profit():
+    assert audited_profit([BALANCE]) == {"value": None, "unit": None, "line": None, "page": None}
+    assert audited_profit([]) == {"value": None, "unit": None, "line": None, "page": None}
+
+
+def test_income_pages_are_the_titled_pages_with_a_profit_after_tax_line():
+    pages = [REPORT, CLEAN, BALANCE, CORPORATE, "Thuyết minh: lợi nhuận sau thuế được phân phối", CORPORATE]
+    assert income_pages(pages) == {"pages": [4, 6], "text": [CORPORATE, CORPORATE]}
+    assert income_pages([REPORT, BALANCE]) == {"pages": [], "text": []}
+
+
+def test_sync_keeps_the_income_statement_pages_and_reads_an_old_year_again_once(tmp_path):
+    rows = [cafef_row(2025, "Báo cáo tài chính hợp nhất năm 2025 (đã kiểm toán)", "https://x.vn/25.pdf")]
+    store = AuditStore(tmp_path / "audit-opinions")
+    store.save("AAA", {"ma": "AAA", "years": {"2025": {"tieu_de": "x", "nguon": "https://x.vn/25.pdf", "trang": [1, 2], "van_ban": [REPORT, CLEAN],
+                                                       "so_trang_doc": 20, "lay_luc": NOW.isoformat()}}})
+    got = []
+
+    def get_bytes(url):
+        got.append(url)
+        return url.encode()
+    read = lambda d: [REPORT, CLEAN, BALANCE, CORPORATE]  # noqa: E731
+    out = sync_audit_opinions(tmp_path, ["AAA"], get_text=web(rows), get_bytes=get_bytes, read_pdf=read, now=NOW, sleep=lambda s: None)
+    assert out["read"] == 1
+    y = store.read("AAA")["years"]["2025"]
+    assert y["kqkd"] == {"trang": [4], "van_ban": [CORPORATE]} and y["van_ban"] == [REPORT, CLEAN, BALANCE, CORPORATE]
+    again = sync_audit_opinions(tmp_path, ["AAA"], get_text=web(rows), get_bytes=get_bytes, read_pdf=read, now=NOW, sleep=lambda s: None)
+    assert again["read"] == 0 and len(got) == 1
+    none = sync_audit_opinions(tmp_path / "b", ["AAA"], get_text=web(rows), get_bytes=get_bytes, read_pdf=lambda d: [REPORT, CLEAN],
+                               now=NOW, sleep=lambda s: None)
+    assert none["read"] == 1 and AuditStore(tmp_path / "b" / "audit-opinions").read("AAA")["years"]["2025"]["kqkd"] == {"trang": [], "van_ban": []}
+    json.dumps(store.read("AAA"))
+
+
+def test_the_view_gives_each_year_its_audited_profit_or_why_not():
+    year = lambda kq: {"tieu_de": "x", "nguon": "u", "trang": [1], "van_ban": [REPORT, CLEAN], "so_trang_doc": 20, **kq}  # noqa: E731
+    view = audit_view({"years": {"2025": year({"kqkd": {"trang": [11], "van_ban": [CORPORATE]}}), "2024": year({"kqkd": {"trang": [], "van_ban": []}}),
+                                 "2023": year({"kqkd": {"trang": [9], "van_ban": [BALANCE]}}), "2022": year({})}})
+    p = [y["loi_nhuan"] for y in view["years"]]
+    assert p[0] == {"value": Decimal("5216952296337"), "unit": 1, "page": 11, "line": "16. Lợi nhuận sau thuế thu nhập 60 5.216.952.296.337 "
+                    "591.091.587.455", "missing": None}
+    assert p[1]["value"] is None and p[1]["missing"] == "Không thấy trang báo cáo kết quả kinh doanh trong 20 trang đầu"
+    assert p[2]["value"] is None and p[2]["missing"] == "Không nhận ra dòng lợi nhuận sau thuế (trang 9, chữ đọc bằng OCR có thể mờ)"
+    assert p[3] is None  # read before the income statement was kept: read again by the next 20:00 run

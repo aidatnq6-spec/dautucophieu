@@ -875,7 +875,7 @@ def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters)]
 
 
-def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
     """Lỗ nhiều năm liền (owner, 13/12/2026; YEG in the lesson, two losing years before the one it had to show a profit): the years in a row
     up to the latest with a loss."""
     label = "Lỗ nhiều năm liền"
@@ -894,8 +894,16 @@ def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                     "hợp hủy niêm yết bắt buộc (điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP: lỗ trên "
                     "BCTC năm đã kiểm toán 3 năm liên tục gần nhất)",
             "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))
-                      + (f". Trường hợp hủy niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán và năm {y} là năm gần nhất (điểm e khoản 1 "
-                         "Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)" if len(streak) >= 3 else "")}
+                      + (_delisting_loss(sorted(streak), y, matched) if len(streak) >= 3 else "")}
+
+
+def _delisting_loss(streak: list[int], y: int, matched: set[int]) -> str:
+    """Point e: the "if on the audited statements" falls away when every losing year matched them (Lợi nhuận đối chiếu BCTC, 13/12/2026)."""
+    point = "(điểm e khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)"
+    if set(streak) <= matched:
+        return (f". Trường hợp hủy niêm yết bắt buộc nếu năm {y} là năm gần nhất; lỗ của các năm {', '.join(map(str, streak))} khớp BCTC năm đã "
+                f"kiểm toán {point}")
+    return f". Trường hợp hủy niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán và năm {y} là năm gần nhất {point}"
 
 
 ESOP_SHARE = Decimal("0.10")  # owner, 13/12/2026
@@ -939,7 +947,8 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "dilution_risk", "low_interest_cover", "esop_cost")),
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "low_interest_cover",
+           "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -1008,6 +1017,55 @@ def _audit_sign(audit: dict) -> dict:
 
 
 REVIEW_KINDS = {**AUDIT_KINDS, "tu_choi": "từ chối đưa ra kết luận"}
+UNIT_NAMES = {1: "đồng", 1000: "nghìn đồng", 1_000_000: "triệu đồng"}
+
+
+def _dots(x: Decimal) -> str:
+    return f"{x:,}".replace(",", ".")
+
+
+def _profit_checks(audit: dict | None, a: dict[int, dict[str, Decimal]]) -> list[tuple[str, str | None, str]]:
+    """(year, "match" / "mismatch" / None, what was read) for every audited year read with its income statement pages kept: VNDirect's
+    profit after tax against the audited line, exactly, in the unit the page states; a page stating none matches only digit for digit
+    in đồng, thousands or millions. Nothing is rounded but VNDirect's figure to the page's unit."""
+    out = []
+    for row in (audit or {}).get("years") or []:
+        found = row.get("loi_nhuan")
+        if found is None:
+            continue
+        nam, vnd = row["nam"], a.get(int(row["nam"]), {}).get("profit")
+        if found["value"] is None:
+            out.append((nam, None, found["missing"]))
+            continue
+        if vnd is None:
+            out.append((nam, None, "VNDirect chưa có lợi nhuận năm này"))
+            continue
+        value, unit, page = found["value"], found["unit"], found["page"]
+        if unit is None:
+            fit = next((u for u in UNIT_NAMES if value * u == vnd), None)
+            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page}, trang không ghi đơn vị: khớp khi tính theo {UNIT_NAMES[fit]})")
+                       if fit else (nam, None, f"không đối chiếu được, trang không ghi đơn vị (BCTC {_dots(value)}, VNDirect {_dots(vnd)} đồng)"))
+        elif (vnd / unit).quantize(Decimal(1), ROUND_HALF_UP) == value:
+            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page})"))
+        else:
+            out.append((nam, "mismatch", f"lệch, VNDirect {_dots(vnd)} đồng, BCTC {_dots(value)} {UNIT_NAMES.get(unit, 'đồng')} (trang {page}, "
+                                         f"dòng “{found['line']}”)"))
+    return out
+
+
+def _audited_profit_sign(checks: list[tuple[str, str | None, str]]) -> dict:
+    """Lợi nhuận VNDirect lệch BCTC năm đã kiểm toán (owner, 13/12/2026): on when a year read differs, off when every year compared matched."""
+    label = "Lợi nhuận VNDirect lệch BCTC năm đã kiểm toán"
+    if not checks:
+        return {"id": "audited_profit", "label": label, "flag": None,
+                "detail": "Chưa đọc trang báo cáo kết quả kinh doanh của BCTC năm đã kiểm toán (lượt 20:00 đọc lại dần, tối đa 30 báo cáo một đêm)"}
+    results = {r for _, r, _ in checks}
+    return {"id": "audited_profit", "label": label,
+            "flag": True if "mismatch" in results else False if "match" in results else None,
+            "rule": "lợi nhuận sau thuế năm của VNDirect (dòng 23003) khác dòng lợi nhuận sau thuế (mã số 60; ngân hàng không có mã) trên báo cáo "
+                    "kết quả kinh doanh của BCTC năm đã kiểm toán (20 trang đầu, bản hợp nhất nếu CafeF có), so đúng từng số theo đơn vị trang "
+                    "ghi; lệch thì các dấu hiệu dựa trên lợi nhuận cần đọc lại báo cáo gốc",
+            "detail": "; ".join(("Năm " if i == 0 else "năm ") + f"{nam}: {text}" for i, (nam, _, text) in enumerate(checks))}
 
 
 def _review_sign(audit: dict) -> dict:
@@ -1047,24 +1105,25 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
     quarters: the non-financial ticker's stored VNDirect statements (data/statements), for the fourth-quarter signs; none, no sign."""
+    a = _lines(record or {})
+    checks = _profit_checks(audit, a)  # Lợi nhuận đối chiếu BCTC đã kiểm toán (13/12/2026)
+    matched = {int(nam) for nam, r, _ in checks if r == "match"}
     extra = (_q4_signs(quarters, sector) + ([_legal_sign(legal)] if legal is not None else [])
-             + ([_review_sign(audit), _audit_sign(audit)] if audit is not None else []))
+             + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks)] if audit is not None else []))
     if sector in FINANCIAL:
         # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company
-        a = _lines(record or {})
         years = [y for y, row in a.items() if "profit" in row]
-        loss = [_loss_sign(a, max(years))] if years else []
+        loss = [_loss_sign(a, max(years), matched)] if years else []
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": loss + extra,
                     "note": None}
         signs = ([_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []) + loss
         return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
                 "note": None}
-    a = _lines(record or {})
     years = [y for y, row in a.items() if "profit" in row]
     if not years:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
     return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
-            "signs": _signs(a, y) + [_loss_sign(a, y)] + extra,
+            "signs": _signs(a, y) + [_loss_sign(a, y, matched)] + extra,
             "note": NOTES.get(sector)}

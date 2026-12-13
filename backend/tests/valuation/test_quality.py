@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 21 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no issue cash line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 22 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one year or five); no issue cash line; no convertibles;
     # profitable every year: no loss streak
 
 
@@ -547,7 +547,8 @@ def _bn_years(years: dict) -> dict:
 def test_a_beneish_m_score_above_minus_1_78_is_a_sign_owner_12_12_2026():
     s = sign(report_quality(_bn_years(JVC), "Y tế"), "m_score")
     assert s["label"] == "M-Score (Beneish) cao" and s["flag"] is True and "−1,78" in s["rule"] and "Mỹ" in s["rule"]
-    assert s["detail"] == ("Năm 2025: M = −1,46 (DSRI 1,08 · GMI 0,89 · AQI 1,21 · SGI 1,55 · DEPI 0,91 · SGAI 0,73 · LVGI 0,90 · TATA 0,08)")
+    assert s["detail"] == ("Năm 2025: M = −1,46 (DSRI 1,08 · GMI 0,89 · AQI 1,21 · SGI 1,55 · DEPI 0,91 · SGAI 0,73 · LVGI 0,90 · TATA 0,08); "
+                           "đẩy M lên nhiều nhất: SGI (+0,49 điểm so với mức trung tính −2,48)")
     calm = {y: dict(row) for y, row in JVC.items()}
     calm["2025"].update(ar_customers="400", cfo="200", revenue="650", gross_profit="190")
     assert sign(report_quality(_bn_years(calm), "Y tế"), "m_score")["flag"] is False
@@ -1089,3 +1090,26 @@ def test_the_accrual_shift_sign_stays_off_when_receivables_grow_or_little_moves_
     s = {x["id"]: x for x in report_quality(alone, None)["signs"]}["accrual_shift"]
     assert s["flag"] is None and s["detail"] == ("Thiếu phải thu khách hàng, trả trước người bán năm 2024–2025 hoặc tổng tài sản năm 2025 "
                                                  "(có sau lần cập nhật báo cáo tới)")
+
+
+def test_the_m_score_over_five_years_with_what_pushed_it_owner_13_12_2026():
+    """M-Score theo 5 năm (Behind the Numbers buổi 3, mục 4.3): one year over the cut-off can be a shock; from two of the last five years it
+    is a sign, with each year's score and the index that pushed it up most."""
+    calm, hot = JVC["2024"], JVC["2025"]
+    once = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": calm, "2024": calm, "2025": hot})
+    s = sign(report_quality(once, "Y tế"), "m_score_years")
+    assert s["flag"] is False and s["label"] == "M-Score cao nhiều năm"
+    assert s["detail"] == "2021: −2,70 · 2022: −2,70 · 2023: −2,70 · 2024: −2,70 · 2025: −1,46 (vượt, SGI); 1 trong 5 năm vượt −1,78"
+    assert "2 trong 5 năm" in s["rule"]
+    assert "m_score_years" in report_quality(once, "Y tế")["steps"][2]["ids"]
+    twice = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": hot, "2024": calm, "2025": hot})
+    s = sign(report_quality(twice, "Y tế"), "m_score_years")
+    assert s["flag"] is True and "2023: −1,46 (vượt, SGI)" in s["detail"] and s["detail"].endswith("; 2 trong 5 năm vượt −1,78")
+
+
+def test_the_m_score_years_sign_says_which_years_could_not_be_scored():
+    short = _bn_years({"2024": JVC["2024"], "2025": JVC["2025"]})
+    s = sign(report_quality(short, "Y tế"), "m_score_years")
+    assert s["flag"] is None
+    assert s["detail"].startswith("2021: không tính được (thiếu số liệu) · 2022: không tính được (thiếu số liệu) · 2023: không tính được")
+    assert s["detail"].endswith("2025: −1,46 (vượt, SGI); 1 trong 1 năm tính được vượt −1,78, 4 năm không tính được")

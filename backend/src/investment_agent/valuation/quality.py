@@ -390,6 +390,11 @@ def _m_score(cur: dict, prev: dict, y: int) -> tuple[Decimal | None, dict, str |
     lacking = [k for k in M_LINES if k not in cur or k not in prev]
     if lacking:
         return None, {}, f"Thiếu số liệu năm {y - 1}–{y} để tính M-Score (có sau lần cập nhật báo cáo tới)", "thiếu số liệu"
+    # a negative depreciation line is a source error, not depreciation (owner, 13/12/2026: KDH 2022–2023 on VNDirect gave DEPI 14,38)
+    negative = next(((yr, r["depreciation"]) for yr, r in ((y - 1, prev), (y, cur)) if r["depreciation"] < 0), None)
+    if negative:
+        return (None, {}, f"Năm {negative[0]}: khấu hao trên lưu chuyển tiền tệ âm (−{_bn(-negative[1])}), không tính được M-Score; khấu hao "
+                          "không thể âm, thường là lỗi nguồn", "khấu hao âm")
 
     def costs(r):
         return abs(r["selling"]) + abs(r["admin"])
@@ -398,12 +403,12 @@ def _m_score(cur: dict, prev: dict, y: int) -> tuple[Decimal | None, dict, str |
         return 1 - (r["current_assets"] + r["ppe_net"] + r["lt_investments"]) / r["total_assets"]
 
     def dep_rate(r):
-        return abs(r["depreciation"]) / (abs(r["depreciation"]) + r["ppe_net"])
+        return r["depreciation"] / (r["depreciation"] + r["ppe_net"])
     bad = [why for why, ok in (
         ("doanh thu", cur["revenue"] > 0 and prev["revenue"] > 0), ("tổng tài sản", cur["total_assets"] > 0 and prev["total_assets"] > 0),
         (f"phải thu khách hàng năm {y - 1}", prev["ar_customers"] > 0), ("lãi gộp", cur["gross_profit"] > 0 and prev["gross_profit"] > 0),
         ("chi phí bán hàng và quản lý", costs(cur) > 0 and costs(prev) > 0),
-        ("khấu hao và TSCĐ hữu hình", abs(cur["depreciation"]) + cur["ppe_net"] > 0 and abs(prev["depreciation"]) + prev["ppe_net"] > 0 and cur["depreciation"] != 0),
+        ("khấu hao và TSCĐ hữu hình", cur["depreciation"] + cur["ppe_net"] > 0 and prev["depreciation"] + prev["ppe_net"] > 0 and cur["depreciation"] != 0),
     ) if not ok]
     if bad:
         return None, {}, f"Năm {y - 1}–{y}: {', '.join(bad)} không dương, không tính được M-Score", f"{', '.join(bad)} không dương"

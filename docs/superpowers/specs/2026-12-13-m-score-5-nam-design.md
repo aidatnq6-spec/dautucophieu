@@ -15,6 +15,14 @@ thu sụt đột ngột).
 - **Không đánh giá** khi các năm không tính được có thể đổi kết luận (số năm vượt cộng số năm không tính được vẫn từ 2); tắt khi dù các năm
   đó có vượt cũng không đủ 2.
 
+## Khấu hao âm (chủ sở hữu, 13/12/2026)
+
+Khấu hao trên lưu chuyển tiền tệ không thể âm. VNDirect ghi KDH năm 2022 là −254,9 tỷ và năm 2023 là −4,5 tỷ, trong khi khấu hao lũy kế
+TSCĐ hữu hình vẫn tăng khoảng 9–10 tỷ mỗi năm; lấy trị tuyệt đối làm DEPI năm 2023 lên 14,38 và M vượt ngưỡng vì lỗi nguồn. Năm có khấu
+hao âm (năm đang xét hoặc năm trước nó) nay không tính M-Score, ghi “khấu hao trên lưu chuyển tiền tệ âm (…), thường là lỗi nguồn”; ở chuỗi
+5 năm ghi “không tính được (khấu hao âm)”. Lúc sửa: 2 mã đang theo dõi có tổng 4 năm khấu hao âm; nhãn M-Score cao nhiều năm từ 13 còn 12
+mã bật, 3 mã không đánh giá; nhãn năm gần nhất không đổi.
+
 ## Số liệu khi chọn (13/12/2026, 42 mã phi tài chính đang theo dõi; 40 mã tính được đủ 5 năm)
 
 | Cách xét | Số mã |

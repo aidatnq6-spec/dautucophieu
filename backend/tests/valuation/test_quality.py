@@ -1113,3 +1113,19 @@ def test_the_m_score_years_sign_says_which_years_could_not_be_scored():
     assert s["flag"] is None
     assert s["detail"].startswith("2021: không tính được (thiếu số liệu) · 2022: không tính được (thiếu số liệu) · 2023: không tính được")
     assert s["detail"].endswith("2025: −1,46 (vượt, SGI); 1 trong 1 năm tính được vượt −1,78, 4 năm không tính được")
+
+
+def test_a_negative_depreciation_year_leaves_the_m_score_unevaluated_owner_13_12_2026():
+    """KDH on VNDirect: depreciation −254,9 tỷ in 2022 and −4,5 tỷ in 2023 on the cash flow statement while accumulated depreciation kept
+    rising about 9–10 tỷ a year: a source error that made DEPI 14,38. The absolute value is no depreciation, so the year is not scored."""
+    bad = {y: dict(row) for y, row in JVC.items()}
+    bad["2024"]["depreciation"] = "-254.9"
+    s = sign(report_quality(_bn_years(bad), "Y tế"), "m_score")
+    assert s["flag"] is None and s["detail"] == ("Năm 2024: khấu hao trên lưu chuyển tiền tệ âm (−255 tỷ), không tính được M-Score; khấu hao "
+                                                 "không thể âm, thường là lỗi nguồn")
+    years = sign(report_quality(_bn_years(bad), "Y tế"), "m_score_years")
+    assert "2025: không tính được (khấu hao âm)" in years["detail"]
+    worse = {y: dict(row) for y, row in JVC.items()}
+    worse["2025"]["depreciation"] = "-4.5"
+    s = sign(report_quality(_bn_years(worse), "Y tế"), "m_score")
+    assert s["flag"] is None and s["detail"].startswith("Năm 2025: khấu hao trên lưu chuyển tiền tệ âm (−4,5 tỷ)")

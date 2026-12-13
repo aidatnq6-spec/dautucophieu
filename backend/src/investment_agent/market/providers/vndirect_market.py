@@ -15,6 +15,7 @@ STOCK_URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code
 INDEX_URL = ("https://api-finfo.vndirect.com.vn/v4/vnmarket_prices?sort=date&q=code:{symbol}~date:gte:{start}~date:lte:{end}&size=9999"
              "&fields=code,date,open,high,low,close,nmVolume")
 SOURCE_ID = "vndirect:finfo"
+CLOSE_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices?q=code:{symbol}~date:{day}&size=1&fields=code,date,close"
 
 
 class DailyOnly(RuntimeError):
@@ -60,3 +61,11 @@ class VndirectMarket:
 
     def index(self, symbol: str) -> _Handle:
         return _Handle(self._get, symbol, index=True)
+
+
+def unadjusted_close(symbol: str, day: str, get: Callable[[str], str] | None = None):
+    """The close of one session as it traded (Sổ ESOP nhập tay, 13/12/2026), in đồng; none when the day had no session."""
+    from decimal import Decimal
+    rows = json.loads((get or _default_get)(CLOSE_URL.format(symbol=symbol.upper(), day=day))).get("data") or []
+    row = next((r for r in rows if r.get("date") == day and r.get("close") is not None), None)
+    return None if row is None else (Decimal(str(row["close"])) * 1000).quantize(Decimal(1))

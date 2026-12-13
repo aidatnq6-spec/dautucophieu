@@ -887,9 +887,43 @@ def _loss_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "detail": f"Lỗ {len(streak)} năm liền đến năm {y}: " + ", ".join(f"{k}: {_gain(a[k]['profit'])}" for k in sorted(streak))}
 
 
+ESOP_SHARE = Decimal("0.10")  # owner, 13/12/2026
+ESOP_YEARS = 3
+
+
+def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]]) -> dict:
+    """Chi phí ESOP lớn so với lợi nhuận (owner, 13/12/2026; Sổ ESOP nhập tay, domain/esop): the issues the owner entered for the latest
+    three years, each year's cost (shares times the market price less the issue price) against its profit after tax."""
+    from investment_agent.domain.esop import yearly
+    label = "Chi phí ESOP lớn so với lợi nhuận"
+    years = [y for y, row in a.items() if "profit" in row]
+    y = max(years) if years else max(int(e["year"]) for e in entries)
+    rows = [r for r in yearly(entries, {str(k): row["profit"] for k, row in a.items() if "profit" in row}) if y - ESOP_YEARS < int(r["year"]) <= y]
+    if not rows:
+        latest = max(e["year"] for e in entries)
+        return {"id": "esop_cost", "label": label, "flag": False,
+                "detail": f"Không có đợt ESOP nhập tay trong {y - ESOP_YEARS + 1}–{y} (đợt gần nhất năm {latest})"}
+
+    def text(r: dict) -> str:
+        if r["cost"] is None:
+            return f"{r['year']}: {r['missing']}"
+        if r["profit"] is None:
+            return f"{r['year']}: chi phí ESOP {_bn(Decimal(r['cost']))}, {r['missing'][0].lower() + r['missing'][1:]}"
+        cost, profit = Decimal(r["cost"]), Decimal(r["profit"])
+        share = f" = {_pct(Decimal(r['share']))}" if r["share"] is not None else ""
+        return f"{r['year']}: chi phí ESOP {_bn(cost)}{share} LNST {_bn(profit)}, còn {_bn(profit - cost)} nếu ghi vào chi phí"
+
+    flagged = any((r["share"] is not None and Decimal(r["share"]) >= ESOP_SHARE)
+                  or (r["cost"] is not None and r["profit"] is not None and Decimal(r["profit"]) <= 0 < Decimal(r["cost"])) for r in rows)
+    flag = True if flagged else None if any(r["cost"] is None or r["profit"] is None for r in rows) else False
+    return {"id": "esop_cost", "label": label, "flag": flag, "detail": " · ".join(text(r) for r in rows),
+            "rule": f"chi phí ESOP (số cổ phiếu × (thị giá ngày phát hành − giá phát hành)) của năm từ {_pct(ESOP_SHARE, 0)} LNST năm đó, hoặc LNST "
+                    "không dương: VAS không ghi khoản này vào chi phí, IFRS 2 thì có, nên lợi nhuận báo cáo cao hơn bản chất"}
+
+
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "dilution_risk", "low_interest_cover")),
+          ("loss_streak", "accumulated_loss", "audit_opinion", "dilution_risk", "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -951,9 +985,12 @@ def _audit_sign(audit: dict) -> dict:
 
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
-                   quarters: dict | None = None) -> dict:
-    """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps)."""
+                   quarters: dict | None = None, esop: list[dict] | None = None) -> dict:
+    """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
+    (domain/esop.validate_entries), for the ESOP cost sign of every sector; none or empty, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
+    if esop:
+        out = {**out, "signs": out["signs"] + [_esop_sign(esop, _lines(record or {}))]}
     return {**out, "steps": forensic_steps(out["signs"])}
 
 

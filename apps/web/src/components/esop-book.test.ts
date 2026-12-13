@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { draftOf, nextEntries, yearText, type EsopEntry } from "./esop-book";
+
+const fetched: EsopEntry = { year: "2024", date: "2024-06-03", shares: "25000000", price: "10000", market_price: "110000",
+  market_source: "VNDirect, giá đóng cửa chưa điều chỉnh", source: "NQ HĐQT" };
+
+describe("Sổ ESOP nhập tay (13/12/2026)", () => {
+  it("sets the year's cost against its profit, or says what is missing", () => {
+    expect(yearText({ year: "2024", shares: "25000000", cost: "2500000000000", profit: "4800000000000", after: "2300000000000", share: "0.5208",
+      missing: null })).toBe("Chi phí ESOP 2.500 tỷ = 52,1% LNST 4.800 tỷ; LNST nếu ghi vào chi phí 2.300 tỷ");
+    expect(yearText({ year: "2023", shares: "1000", cost: null, profit: null, after: null, share: null, missing: "Chưa có thị giá ngày 2023-05-02" }))
+      .toBe("Chưa có thị giá ngày 2023-05-02");
+    expect(yearText({ year: "2025", shares: "1000", cost: "30000000", profit: null, after: null, share: null, missing: "Chưa có LNST năm 2025 trong kho" }))
+      .toBe("Chi phí ESOP 30 triệu; Chưa có LNST năm 2025 trong kho");
+  });
+
+  it("re-reads a VNDirect price when an issue is edited but keeps a price typed by hand", () => {
+    expect(draftOf(fetched).market_price).toBe("");
+    expect(draftOf({ ...fetched, market_price: "100000", market_source: "Nhập tay" }).market_price).toBe("100000");
+  });
+
+  it("replaces the edited issue, adds a new one, and leaves the market price out when blank", () => {
+    const draft = { ...draftOf(fetched), shares: "1000" };
+    expect(nextEntries([fetched], 0, draft)).toEqual([{ year: "2024", date: "2024-06-03", shares: "1000", price: "10000", market_price: null,
+      market_source: null, source: "NQ HĐQT" }]);
+    expect(nextEntries([fetched], null, { ...draft, market_price: "90000" })).toHaveLength(2);
+    expect(nextEntries([fetched], null, { ...draft, market_price: "90000" })[1].market_price).toBe("90000");
+  });
+});

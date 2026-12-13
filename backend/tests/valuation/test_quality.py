@@ -796,3 +796,27 @@ def test_every_sign_the_module_can_give_has_a_step():
     criteria = set(re.findall(r'_criterion\("([a-z_]+)"', Path(quality.__file__).read_text(encoding="utf-8")))
     criteria |= set(re.findall(r'_missing\("([a-z_]+)"', Path(quality.__file__).read_text(encoding="utf-8")))
     assert ids - criteria - set(quality.STEP_OF) == set()
+
+
+def test_esop_cost_from_ten_percent_of_profit_is_a_motive_sign_owner_13_12_2026():
+    """Sổ ESOP nhập tay: the owner's entered issues of the latest three years against the stored profit; no entries, no sign."""
+    from investment_agent.domain.esop import validate_entries
+    rec = {"annual": {"2023": {"profit": str(40 * BN)}, "2024": {"profit": str(4800 * BN)}}}
+    issue = {"year": "2024", "date": "2024-06-03", "shares": "25000000", "price": "10000", "market_price": "110000", "market_source": "VNDirect",
+             "source": "NQ HĐQT"}
+    q = report_quality(rec, "Bán lẻ", esop=validate_entries([issue]))
+    s = {x["id"]: x for x in q["signs"]}["esop_cost"]
+    assert s["flag"] is True and s["label"] == "Chi phí ESOP lớn so với lợi nhuận"
+    assert s["detail"] == "2024: chi phí ESOP 2.500 tỷ = 52,1% LNST 4.800 tỷ, còn 2.300 tỷ nếu ghi vào chi phí"
+    assert "10% LNST" in s["rule"] and "IFRS 2" in s["rule"]
+    assert "esop_cost" in q["steps"][0]["ids"]
+    small = validate_entries([{**issue, "shares": "100000"}])  # 10 tỷ = 0,2%
+    assert {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=small)["signs"]}["esop_cost"]["flag"] is False
+    unpriced = validate_entries([{**issue, "market_price": None}])
+    u = {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=unpriced)["signs"]}["esop_cost"]
+    assert u["flag"] is None and u["detail"] == "2024: Chưa có thị giá ngày 2024-06-03"
+    old = validate_entries([{**issue, "year": "2020"}])
+    o = {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=old)["signs"]}["esop_cost"]
+    assert o["flag"] is False and o["detail"] == "Không có đợt ESOP nhập tay trong 2022–2024 (đợt gần nhất năm 2020)"
+    assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop=[])["signs"]}
+    assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ")["signs"]}

@@ -11,6 +11,7 @@ longer qualified") and denials ("although we do not qualify our conclusion") are
 import json
 import re
 import unicodedata
+from decimal import Decimal
 from pathlib import Path
 
 from .filings import MAX_BYTES, ROBOTS_NO, _folded_with_map, _robots, is_parent_only, plain
@@ -50,6 +51,15 @@ _REVIEW_CLEAN = (re.compile(r"ket lu\w{1,2}n c\w{1,2} ki\w{0,2}m t\w{1,2}n vien"
 _REVIEW_LEADS = re.compile(r"^\W*(?:can cu|chung toi khong|do tam quan trong)")
 _REVIEW_BASIS = re.compile(r"co so (?:cua |dua ra )?(?:viec )?$")
 REVIEW_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra kết luận"}
+# Lợi nhuận đối chiếu BCTC đã kiểm toán (owner, 13/12/2026): the income statement pages of the audited annual statements, kept verbatim
+# ("kqkd"), and their profit after tax line (code 60; a bank's has no code), with the shapes of real statements read 13/12/2026
+INCOME_PAGES = 3
+_INCOME_TITLE = re.compile(r"bao cao ket qua (?:hoat dong)?")
+_PROFIT = re.compile(r"loi nhuan(?:/\(lo\))? (?:ke toan |thuan )?sau thue")
+_NOT_PROFIT = re.compile(r"chua phan phoi|cong ty me|co dong|ngan hang me|khong kiem soat|hoan lai")
+_NUMBER = re.compile(r"\(?-?\d{1,4}(?:[.,]\d{3})+\)?")
+_UNIT = re.compile(r"don vi(?: tinh)?\s*:?\s*(trieu|nghin|ngan|dong|vnd)")
+UNITS = {"trieu": 1_000_000, "nghin": 1000, "ngan": 1000, "dong": 1, "vnd": 1}
 
 
 def _page_words(text: str) -> str:
@@ -67,6 +77,39 @@ def audit_section(pages: list[str]) -> dict | None:
             end = min(len(pages), at + AFTER + 1)
             return {"pages": list(range(at + 1, end + 1)), "text": pages[at:end]}
     return None
+
+
+def income_pages(pages: list[str]) -> dict:
+    """The income statement pages (titled, with a profit after tax line), 1-based, at most INCOME_PAGES."""
+    hits = [i for i, p in enumerate(pages) if _INCOME_TITLE.search(w := _page_words(p)) and _PROFIT.search(w)][:INCOME_PAGES]
+    return {"pages": [i + 1 for i in hits], "text": [pages[i] for i in hits]}
+
+
+def _amount(token: str) -> Decimal:
+    negative = token.startswith("(") or token.startswith("-")
+    value = Decimal(re.sub(r"[^0-9]", "", token))
+    return -value if negative else value
+
+
+def audited_profit(texts: list[str]) -> dict:
+    """The profit after tax of the year on the first of the pages that shows it (the first figure after the label, on its line or the
+    next; in brackets a loss), the unit the page states (None when it states none) and the line read; nothing guessed."""
+    for k, text in enumerate(texts):
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            folded = plain(line)
+            label = _PROFIT.search(folded)
+            if not label or _NOT_PROFIT.search(folded[label.end():]):
+                continue
+            number = _NUMBER.search(line, label.end())
+            shown = line.strip()
+            if number is None and i + 1 < len(lines) and not _PROFIT.search(plain(lines[i + 1])):
+                number, shown = _NUMBER.search(lines[i + 1]), f"{line.strip()} {lines[i + 1].strip()}"
+            if number is None:
+                continue
+            unit = _UNIT.search(plain(text))
+            return {"value": _amount(number[0]), "unit": UNITS[unit[1]] if unit else None, "line": shown, "page": k}
+    return {"value": None, "unit": None, "line": None, "page": None}
 
 
 def _quote(text: str, where: list[int], pos: int) -> str:
@@ -167,9 +210,11 @@ class AuditStore:
         self._write(self.root / "_state.json", state)
 
 
-def _retry(y: dict) -> bool:
-    """A file read in full (PAGES pages) without its report found, before the review anchors: read again once."""
-    return not y.get("van_ban") and (y.get("so_trang_doc") or 0) >= PAGES and (y.get("doc_lai") or 0) < DETECT_VERSION
+def _retry(y: dict, annual: bool = False) -> bool:
+    """A file read in full (PAGES pages) without its report found, before the review anchors: read again once; an annual file read
+    before its income statement pages were kept (no "kqkd"): read again once too."""
+    return ((annual and "kqkd" not in y)
+            or (not y.get("van_ban") and (y.get("so_trang_doc") or 0) >= PAGES and (y.get("doc_lai") or 0) < DETECT_VERSION))
 
 
 def _due(record: dict | None, now) -> bool:
@@ -178,7 +223,7 @@ def _due(record: dict | None, now) -> bool:
     years, halves = (record or {}).get("years") or {}, (record or {}).get("ban_nien") or {}
     half = now.year if now.month >= REVIEW_MONTH else now.year - 1
     return (len(years) < YEARS or max(years) < str(now.year - 1) or len(halves) < REVIEW_YEARS or max(halves) < str(half)
-            or any(_retry(y) for y in [*years.values(), *halves.values()]))
+            or any(_retry(y, True) for y in years.values()) or any(_retry(y) for y in halves.values()))
 
 
 def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
@@ -211,7 +256,7 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
             for r in reports:
                 key = f"{ma}/{tag}{r['nam']}"
                 seen = state.get(key) or {}
-                if (r["nam"] in kept and not _retry(kept[r["nam"]])) or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+                if (r["nam"] in kept and not _retry(kept[r["nam"]], part == "years")) or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
                     continue
                 if not _robots(r["url"], get_text, robots):
                     skipped[f"{ma} {tag}{r['nam']}"] = ROBOTS_NO
@@ -242,6 +287,9 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
         record.setdefault(r["part"], {})[r["nam"]] = {"tieu_de": r["nhan"], "nguon": r["url"], "trang_nguon": r["trang_nguon"], "lay_luc": now.isoformat(),
                                      "so_trang_doc": len(pages), "trang": section["pages"], "van_ban": section["text"],
                                                   "doc_lai": DETECT_VERSION}
+        if r["part"] == "years":
+            income = income_pages(pages)
+            record[r["part"]][r["nam"]]["kqkd"] = {"trang": income["pages"], "van_ban": income["text"]}
         store.save(r["ma"], record)
         state.pop(key, None)
         store.save_state(state)
@@ -264,8 +312,26 @@ def _rows(part: dict, review: bool) -> list[dict]:
             if row["kind"] is None:
                 row["missing"] = ("Không nhận ra loại kết luận trong báo cáo soát xét" if review else
                                   "Không nhận ra loại ý kiến trong báo cáo kiểm toán") + " (chữ đọc bằng OCR có thể mờ)"
+        if not review:
+            row["loi_nhuan"] = _profit_row(y)
         years.append(row)
     return years
+
+
+def _profit_row(y: dict) -> dict | None:
+    """The year's audited profit after tax worked out from its kept income statement pages, or why not; None when read before they
+    were kept (the next 20:00 run reads the file again)."""
+    if "kqkd" not in y:
+        return None
+    kept = y["kqkd"]
+    if not kept.get("van_ban"):
+        return {"value": None, "unit": None, "page": None, "line": None,
+                "missing": f"Không thấy trang báo cáo kết quả kinh doanh trong {y.get('so_trang_doc') or 0} trang đầu"}
+    found = audited_profit(kept["van_ban"])
+    if found["value"] is None:
+        return {"value": None, "unit": None, "page": None, "line": None,
+                "missing": f"Không nhận ra dòng lợi nhuận sau thuế (trang {kept['trang'][0]}, chữ đọc bằng OCR có thể mờ)"}
+    return {"value": found["value"], "unit": found["unit"], "page": kept["trang"][found["page"]], "line": found["line"], "missing": None}
 
 
 def audit_view(record: dict | None) -> dict:

@@ -85,7 +85,8 @@ def test_sync_keeps_the_review_pages_beside_the_annual_ones_and_the_view_shows_t
 
 def test_a_half_year_not_on_cafef_yet_is_listed_again_but_a_kept_one_is_not(tmp_path):
     from investment_agent.market.audit_opinions import _due
-    kept = {"years": {"2025": {}, "2024": {}, "2023": {}}, "ban_nien": {"2025": {}, "2024": {}}}
+    done = {"kqkd": {"trang": [], "van_ban": []}}  # income statement pages kept (Lợi nhuận đối chiếu BCTC, 13/12/2026)
+    kept = {"years": {"2025": done, "2024": done, "2023": done}, "ban_nien": {"2025": {}, "2024": {}}}
     assert _due(kept, NOW) is True  # December 2026: the 2026 half-year is due
     assert _due({**kept, "ban_nien": {"2026": {}, "2025": {}}}, NOW) is False
     assert _due({**kept, "ban_nien": {"2025": {}, "2024": {}}}, datetime(2026, 7, 1, tzinfo=timezone.utc)) is False  # not out before August

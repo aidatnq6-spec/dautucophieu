@@ -1221,3 +1221,77 @@ def test_no_big_bath_or_unreadable():
 def test_big_bath_sits_in_the_narrowing_step():
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["big_bath"] == 2
+BANK_RATIOS = {"kind": "bank", "quarters": {"2021-12-31": {"ROAA_TR_AVG4Q": "0.02"}}}
+
+
+def _bank_groups(bad: tuple[int, int, int], loans: int) -> dict:
+    """One quarter of Vietcap's notes (tỷ → đồng), groups 3–5 as given and group 1 taking the rest, adding up to the loans."""
+    g3, g4, g5 = bad
+    tn = 10**9
+    return {"loans": str(loans * tn), "group1": str((loans - sum(bad) - 1000) * tn), "group2": str(1000 * tn),
+            "group3": str(g3 * tn), "group4": str(g4 * tn), "group5": str(g5 * tn)}
+
+
+def cookie_case(reserve_now=25740, bad_now=(1000, 710, 4411), reserve_ago=19243, bad_ago=(500, 320, 4410), pbt=(6000, 7000, 7000, 7486),
+                entered=None):
+    """VCB Q4/2020 → Q4/2021 in VNDirect's and Vietcap's figures (tỷ): reserve 19.243 → 25.740, groups 3–5 5.230 → 6.121, profit
+    before tax 27.486 for the year (Behind the Numbers buổi 4)."""
+    tn = 10**9
+    quarters = {"2020-Q4": {"loan_reserve": str(-reserve_ago * tn)}}
+    for i, p in enumerate(pbt, 1):
+        if p is not None:
+            quarters.setdefault(f"2021-Q{i}", {})["pbt"] = str(p * tn)
+    if reserve_now is not None:
+        quarters.setdefault("2021-Q4", {})["loan_reserve"] = str(-reserve_now * tn)
+    notes = {"2021-12-31": _bank_groups(bad_now, 960750)}
+    if bad_ago is not None:
+        notes["2020-12-31"] = _bank_groups(bad_ago, 839788)
+    statements = {"symbol": "AAA", "quarters": quarters, "years": {}}
+    signs = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, bank=bank_ratio_rows(entered or {}, notes), statements=statements)["signs"]
+    return next((s for s in signs if s["id"] == "cookie_jar"), None)
+
+
+def test_cookie_jar_filled_vcb_2021_owner_13_12_2026():
+    """Reserve beyond bad loans grew by 20% or more of the four quarters' profit before tax (owner, 13/12/2026)."""
+    sign = cookie_case()
+    assert sign["flag"] is True and sign["label"] == "Hộp bánh dự phòng (Cookie Jar)"
+    assert sign["detail"] == ("Q4/2021 so với Q4/2020: dự phòng cho vay 25.740 tỷ, nợ xấu nhóm 3–5 6.121 tỷ (Vietcap), bao phủ 420,5%; phần "
+                              "dự phòng vượt nợ xấu 19.619 tỷ so với 14.013 tỷ, tăng 5.606 tỷ, bằng 20,4% lợi nhuận trước thuế 4 quý "
+                              "27.486 tỷ: nạp hộp, lợi nhuận được cất đi")
+    assert "20%" in sign["rule"] and "xóa nợ" in sign["rule"]
+
+
+def test_cookie_jar_drawn_and_no_jar_to_draw():
+    drawn = cookie_case(reserve_now=20000, bad_now=(2000, 1000, 6714), reserve_ago=31183, bad_ago=(2000, 1672, 10292))
+    assert drawn["flag"] is True and drawn["detail"].endswith(
+        "phần dự phòng vượt nợ xấu 10.286 tỷ so với 17.219 tỷ, giảm 6.933 tỷ, bằng 25,2% lợi nhuận trước thuế 4 quý 27.486 tỷ: rút hộp, "
+        "lợi nhuận được đỡ bằng dự phòng đã cất")
+    thin = cookie_case(reserve_now=10000, bad_now=(5000, 5000, 10000), reserve_ago=15000, bad_ago=(4000, 4000, 8000))
+    assert thin["flag"] is False and thin["detail"].endswith(
+        "giảm 9.000 tỷ, bằng 32,7% lợi nhuận trước thuế 4 quý 27.486 tỷ; đầu kỳ dự phòng chưa vượt nợ xấu nên không có hộp để rút")
+    small = cookie_case(reserve_now=21000)
+    assert small["flag"] is False and "tăng 866 tỷ, bằng 3,2%" in small["detail"]
+
+
+def test_cookie_jar_unreadable():
+    assert cookie_case(bad_ago=None)["detail"] == "Thiếu nợ xấu nhóm 3–5 Q4/2020 (thuyết minh Vietcap hoặc số nhập tay)"
+    assert cookie_case(bad_ago=None)["flag"] is None
+    gap = cookie_case(pbt=(6000, None, 7000, 7486))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu lợi nhuận trước thuế Q2/2021"
+    losing = cookie_case(pbt=(-9000, 1000, 1000, 1000))
+    assert losing["flag"] is None and losing["detail"] == "Q1/2021–Q4/2021: lợi nhuận trước thuế 4 quý không dương (−6.000 tỷ)"
+    none = cookie_case(reserve_now=None)
+    assert none["flag"] is None and none["detail"] == "Thiếu dự phòng cho vay và nợ xấu nhóm 3–5 Q4/2019 (thuyết minh Vietcap hoặc số nhập tay)"
+    nothing = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, bank=None, statements={"quarters": {}})["signs"]
+    assert next(s for s in nothing if s["id"] == "cookie_jar")["detail"] == "Chưa có quý nào có cả dự phòng cho vay và nợ xấu nhóm 3–5"
+
+
+def test_cookie_jar_reads_the_owners_entered_groups_first():
+    entered = {"2021-Q4": {"group1": "950000", "group2": "1000", "group3": "1000", "group4": "710", "group5": "4411"}}
+    sign = cookie_case(bad_now=(1, 1, 1), entered=entered)
+    assert sign["flag"] is True and "nợ xấu nhóm 3–5 6.121 tỷ (số nhập tay)" in sign["detail"]
+
+
+def test_cookie_jar_sits_in_the_narrowing_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["cookie_jar"] == 2

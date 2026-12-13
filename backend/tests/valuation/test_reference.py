@@ -142,3 +142,12 @@ def test_each_tickers_stored_quarters_reach_its_fourth_quarter_signs():
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), quarters={"AAA": {"quarters": q}})
     signs = {s["id"]: s for s in board["rows"][0]["quality"]["signs"]}
     assert signs["q4_rescue"]["flag"] is True and signs["q4_revenue"]["flag"] is None
+
+
+def test_each_tickers_entered_esop_issues_reach_its_esop_sign():
+    """Sổ ESOP nhập tay (owner, 13/12/2026)."""
+    issue = {"year": "2025", "date": "2025-06-03", "shares": "1000000", "price": "10000", "market_price": "40000", "market_source": "Nhập tay",
+             "source": "NQ"}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), esop={"AAA": [issue]})
+    assert board["rows"][0]["quality"]["signs"][-1]["id"] == "esop_cost"

@@ -57,3 +57,17 @@ def test_the_provider_reads_prices_from_vndirect_by_default_and_skips_no_trade_d
     assert bars[-1].close == 50100 and bars[-1].price_basis == "adjusted" and bars[-1].source_id == "vndirect:finfo"
     index = p.fetch_index("VNINDEX", date(2026, 11, 13), date(2026, 11, 13))
     assert str(index[0].close) == "1734.93" and index[0].source_id == "vndirect:finfo"
+
+
+def test_the_unadjusted_close_of_one_day_in_dong_for_the_esop_book():
+    """Sổ ESOP nhập tay (13/12/2026): the price on the issue day as it traded (close, thousand đồng), not the adjusted one."""
+    from decimal import Decimal
+    from investment_agent.market.providers.vndirect_market import unadjusted_close
+    seen = []
+
+    def get(url):
+        seen.append(url)
+        return '{"data":[{"date":"2024-06-03","code":"FPT","adClose":87.823,"close":136.9}]}'
+    assert unadjusted_close("fpt", "2024-06-03", get=get) == Decimal("136900")
+    assert "code:FPT~date:2024-06-03" in seen[0] and "close" in seen[0]
+    assert unadjusted_close("FPT", "2024-06-01", get=lambda url: '{"data":[]}') is None  # no session that day: none, never the nearest one

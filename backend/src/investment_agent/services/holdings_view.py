@@ -47,6 +47,19 @@ def _bank_figures(repo, owner, data_dir: Path, symbols, sectors) -> dict[str, di
     return out
 
 
+def _esop_books(repo, owner, symbols) -> dict[str, list[dict]]:
+    """The ESOP issues the owner entered for each watched ticker (Sổ ESOP nhập tay, 13/12/2026), for the ESOP cost sign."""
+    if repo is None:
+        return {}
+    prefetch(getattr(repo, "authoritative", repo), owner, [("settings", f"esop_{s}") for s in symbols])
+    out = {}
+    for s in symbols:
+        record = read_version(repo, owner, "settings", f"esop_{s}", None)
+        if record and record.payload.get("entries"):
+            out[s] = record.payload["entries"]
+    return out
+
+
 def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], today: date) -> dict:
     """Reference valuation of the watched tickers; raises RepositoryUnavailable."""
     settings, _ = valuation_settings(repo, owner)
@@ -66,7 +79,8 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"},
                             legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
                             audit={t: stored_audit_view(data_dir, t) for t in symbols},  # Ý kiến kiểm toán (13/12/2026)
-                            quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL})  # quý 4 (13/12/2026)
+                            quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL},  # quý 4 (13/12/2026)
+                            esop=_esop_books(repo, owner, symbols))  # Sổ ESOP nhập tay (13/12/2026)
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)
         row["own_history"] = cached_history_summary(data_dir, row["symbol"])
     multiples = SeriesStore(data_dir / "index-valuation")

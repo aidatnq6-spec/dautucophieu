@@ -23,8 +23,9 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles
+    assert [s["flag"] for s in q["signs"]] == [False, False, False, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no tax line; no convertibles;
+    # profitable every year: no loss streak
 
 
 def test_a_capital_raise_and_worse_lines_fail_and_the_signs_show_their_numbers():
@@ -755,3 +756,43 @@ def test_no_or_small_construction_progress_receivables_and_lines_not_synced():
     old = {**stored_years(**{"2025": {"revenue": 1000}}), "lines_version": 16}
     pending = q4("progress_receivable", quarters=old)
     assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng phải thu theo tiến độ (có sau lượt 20:00 lấy lại lịch sử của mã)"
+
+
+def losing(*profits):
+    return {"annual": {str(2021 + i): year(100, 10, p, 100, 50, 40, 30, 10, 5) for i, p in enumerate(profits)}}
+
+
+def test_two_losing_years_in_a_row_are_a_motive_owner_13_12_2026():
+    """YEG in the lesson: losses in 2019 and 2020, a third would have meant compulsory delisting."""
+    sign = next(s for s in report_quality(losing(3, -2, -5, -7), None)["signs"] if s["id"] == "loss_streak")
+    assert sign["flag"] is True and sign["label"] == "Lỗ nhiều năm liền"
+    assert sign["detail"] == "Lỗ 3 năm liền đến năm 2024: 2022: lỗ 2 tỷ, 2023: lỗ 5 tỷ, 2024: lỗ 7 tỷ"
+    assert "điểm e khoản 1 Điều 120" in sign["rule"] and "3 năm liên tục" in sign["rule"]
+    one = next(s for s in report_quality(losing(3, 4, -1), None)["signs"] if s["id"] == "loss_streak")
+    assert one["flag"] is False and one["detail"] == "Năm 2023: lỗ 1 tỷ; năm 2022: lãi 4 tỷ"
+    alone = next(s for s in report_quality(losing(-1), None)["signs"] if s["id"] == "loss_streak")
+    assert alone["flag"] is None and alone["detail"] == "Cần lợi nhuận của 2 năm gần nhất"
+
+
+def test_signs_are_grouped_by_the_five_forensic_steps_owner_13_12_2026():
+    st = stored_quarters({2025: [100, 100, 100, 100]}, npat={"2025-Q1": -50, "2025-Q2": -150, "2025-Q3": -50, "2025-Q4": 280})
+    q = report_quality(STRONG, None, quarters=st, audit={"years": [], "qualified_streak": 0})
+    steps = q["steps"]
+    assert [s["step"] for s in steps] == [1, 2, 3, 4, 5]
+    assert [s["title"] for s in steps] == ["Động cơ", "Khoanh vùng", "Dồn tích", "Biến đổi tài sản", "Chất lượng lợi nhuận"]
+    assert "loss_streak" in steps[0]["ids"] and "audit_opinion" in steps[0]["ids"] and "q4_rescue" in steps[2]["ids"]
+    assert steps[2]["flagged"] >= 1 and steps[4]["ids"] == []
+    every = [i for s in steps for i in s["ids"]]
+    assert sorted(every) == sorted(s["id"] for s in q["signs"]) and len(every) == len(set(every))  # each sign in exactly one step
+    assert steps[4]["flagged"] == sum(s["flagged"] for s in steps[:4]) and steps[4]["evaluated"] == sum(s["evaluated"] for s in steps[:4])
+
+
+def test_every_sign_the_module_can_give_has_a_step():
+    import re
+    from pathlib import Path
+
+    from investment_agent.valuation import quality
+    ids = set(re.findall(r'"id": "([a-z_0-9]+)"', Path(quality.__file__).read_text(encoding="utf-8")))
+    criteria = set(re.findall(r'_criterion\("([a-z_]+)"', Path(quality.__file__).read_text(encoding="utf-8")))
+    criteria |= set(re.findall(r'_missing\("([a-z_]+)"', Path(quality.__file__).read_text(encoding="utf-8")))
+    assert ids - criteria - set(quality.STEP_OF) == set()

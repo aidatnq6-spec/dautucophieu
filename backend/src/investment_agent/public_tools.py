@@ -561,11 +561,13 @@ class PublicData:
                            audit=stored_audit_view(self.root, symbol),  # Ý kiến kiểm toán (13/12/2026)
                            quarters=self._json("statements", f"{symbol}.json"))  # Doanh thu dồn vào quý 4, Quý 4 cứu cả năm
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
-                "ly_do": q["reason"], "dau_hieu": q["signs"], "ghi_chu_nganh": q["note"],
+                "ly_do": q["reason"], "dau_hieu": q["signs"], "quy_trinh": q["steps"], "ghi_chu_nganh": q["note"],
                 "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "
                          "cần xem kỹ, false là không, null là không đánh giá được (thiếu số, nói rõ lý do ở detail); rule là quy tắc của ứng dụng; value là điểm "
                          "M-Score, F-Score Dechow (hệ số ước lượng trên doanh nghiệp Mỹ). Chỉ là dấu hiệu cần đọc kỹ báo cáo, không kết luận gian lận, "
-                         "không phải khuyến nghị. Số ngân hàng chủ sở hữu tự nhập (CASA, nợ nhóm 2 nhập tay) không có ở đây."}
+                         "không phải khuyến nghị. quy_trinh: các dấu hiệu xếp theo quy trình điều tra 5 bước (động cơ, khoanh vùng, dồn tích, biến đổi tài sản, "
+                         "chất lượng lợi nhuận); ids là id dấu hiệu của bước, flagged số dấu hiệu bật, evaluated số đánh giá được; bước 5 cộng bốn bước trên. "
+                         "Số ngân hàng chủ sở hữu tự nhập (CASA, nợ nhóm 2 nhập tay) không có ở đây."}
 
     def thuyet_minh(self, ma, ky="quy", so_ky=4) -> dict:
         record, missing = self._per_symbol("company-notes", ma, "thuyết minh BCTC")

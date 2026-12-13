@@ -133,3 +133,12 @@ def test_each_tickers_audit_opinions_reach_its_quality_signs():
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), audit={"AAA": audit})
     sign = board["rows"][0]["quality"]["signs"][-1]
     assert sign["id"] == "audit_opinion" and sign["flag"] is True and sign["detail"] == "Năm 2025: từ chối đưa ra ý kiến"
+
+
+def test_each_tickers_stored_quarters_reach_its_fourth_quarter_signs():
+    """Doanh thu dồn vào quý 4, Quý 4 cứu cả năm (owner, 13/12/2026)."""
+    q = {f"2025-Q{i}": {"npat": str(v * 10**9)} for i, v in enumerate([-50, -150, -50, 280], 1)}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), quarters={"AAA": {"quarters": q}})
+    signs = {s["id"]: s for s in board["rows"][0]["quality"]["signs"]}
+    assert signs["q4_rescue"]["flag"] is True and signs["q4_revenue"]["flag"] is None

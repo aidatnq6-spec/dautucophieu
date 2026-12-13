@@ -766,7 +766,11 @@ def test_two_losing_years_in_a_row_are_a_motive_owner_13_12_2026():
     """YEG in the lesson: losses in 2019 and 2020, a third would have meant compulsory delisting."""
     sign = next(s for s in report_quality(losing(3, -2, -5, -7), None)["signs"] if s["id"] == "loss_streak")
     assert sign["flag"] is True and sign["label"] == "Lỗ nhiều năm liền"
-    assert sign["detail"] == "Lỗ 3 năm liền đến năm 2024: 2022: lỗ 2 tỷ, 2023: lỗ 5 tỷ, 2024: lỗ 7 tỷ"
+    assert sign["detail"] == ("Lỗ 3 năm liền đến năm 2024: 2022: lỗ 2 tỷ, 2023: lỗ 5 tỷ, 2024: lỗ 7 tỷ. Trường hợp hủy niêm yết bắt buộc "
+                              "nếu đúng trên BCTC năm đã kiểm toán và năm 2024 là năm gần nhất (điểm e khoản 1 Điều 120 Nghị định "
+                              "155/2020/NĐ-CP, sửa đổi bởi Nghị định 245/2025/NĐ-CP)")
+    two = next(s for s in report_quality(losing(3, 4, -5, -7), None)["signs"] if s["id"] == "loss_streak")
+    assert two["flag"] is True and "hủy niêm yết" not in two["detail"]
     assert "điểm e khoản 1 Điều 120" in sign["rule"] and "3 năm liên tục" in sign["rule"]
     one = next(s for s in report_quality(losing(3, 4, -1), None)["signs"] if s["id"] == "loss_streak")
     assert one["flag"] is False and one["detail"] == "Năm 2023: lỗ 1 tỷ; năm 2022: lãi 4 tỷ"

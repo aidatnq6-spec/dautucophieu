@@ -22,8 +22,10 @@ công cụ MCP `chat_luong_bao_cao` trả thêm `quy_trinh`.
   `evaluated`. Ngân hàng, chứng khoán, bảo hiểm cũng có `steps` (dấu hiệu của họ ít nên nhiều bước trống).
 - **Nhãn mới `loss_streak` "Lỗ nhiều năm liền"** (bước 1, mọi ngành; ngân hàng, chứng khoán, bảo hiểm từ 13/12/2026 vì điểm e áp dụng cho mọi tổ chức niêm yết, chỉ khi kho có lợi nhuận năm): lợi nhuận sau thuế năm âm từ 2 năm liền đến năm gần
   nhất — năm sau có động cơ báo lãi, vì lỗ 3 năm liên tục là trường hợp hủy niêm yết bắt buộc (Nghị định 155/2020/NĐ-CP Điều 120 khoản 1
-  điểm e, theo báo chí; xem `docs/decisions/market-rules.md`). Một năm lỗ: không báo, ghi lãi lỗ hai năm. Thiếu lợi nhuận năm trước: chưa
-  đánh giá.
+  điểm e, sửa đổi bởi Nghị định 245/2025/NĐ-CP, đọc bản ký số; xem `docs/decisions/market-rules.md`). Một năm lỗ: không báo, ghi lãi lỗ
+  hai năm. Thiếu lợi nhuận năm trước: chưa đánh giá. Lỗ từ 3 năm liền (chủ sở hữu, 13/12/2026): chi tiết ghi thêm “Trường hợp hủy
+  niêm yết bắt buộc nếu đúng trên BCTC năm đã kiểm toán và năm … là năm gần nhất”, vì lợi nhuận đọc từ VNDirect chưa đối chiếu với
+  BCTC đã kiểm toán và năm mới nhất trong kho có thể chưa phải năm gần nhất.
 - **Trang Định giá:** khối Chất lượng báo cáo hiện "Dấu hiệu theo quy trình điều tra 5 bước", mỗi bước một mục "Bước n. Tên · x dấu hiệu
   bật / y đánh giá được" (không có gì đánh giá được: nói rõ), câu hỏi, rồi các dấu hiệu. Kết quả lưu trước khi có `steps` hiện danh sách
   phẳng như cũ.

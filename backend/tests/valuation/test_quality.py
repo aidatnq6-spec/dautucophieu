@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 20 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no tax line; no issue cash line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 21 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no issue cash line; no convertibles;
     # profitable every year: no loss streak
 
 
@@ -1054,3 +1054,38 @@ def test_the_issue_cash_sign_stays_off_without_a_sizeable_issue_or_with_the_cash
     missing = {"annual": {"2025": issue_year(1200, 200)}}
     s = {x["id"]: x for x in report_quality(missing, None)["signs"]}["issue_cash_outflow"]
     assert s["flag"] is None and s["detail"] == "Thiếu tổng tài sản năm 2024 hoặc tiền thu phát hành năm 2025 (có sau lần cập nhật báo cáo tới)"
+
+
+def shift_year(total_assets, **lines):
+    row = {"profit": "1", "total_assets": str(total_assets)}
+    for k in ("ar_customers", "prepay_suppliers", "lt_investments", "cip", "other_receivables_lt", "lt_loans_receivable"):
+        row[k] = str(lines.get(k, 0))
+    return row
+
+
+def test_receivables_and_prepayments_shifting_into_long_term_assets_owner_13_12_2026():
+    """Dồn tích dịch chuyển (Behind the Numbers buổi 3, SRA 2019 on VNDirect): customer receivables and prepayments to suppliers down from
+    5% of total assets while long-term investments, construction in progress, long-term other receivables and loans rose at least as much."""
+    rec = {"annual": {"2018": shift_year(174_719_000_000, ar_customers=52_985_000_000, prepay_suppliers=38_429_000_000, cip=14_800_000_000),
+                      "2019": shift_year(377_459_000_000, ar_customers=46_169_000_000, prepay_suppliers=10_030_000_000,
+                                         lt_investments=229_291_000_000)}}
+    s = {x["id"]: x for x in report_quality(rec, "Thiết bị y tế")["signs"]}["accrual_shift"]
+    assert s["flag"] is True and s["label"] == "Dồn tích dịch chuyển sang tài sản dài hạn"
+    assert s["detail"] == ("Năm 2019: phải thu khách hàng và trả trước người bán giảm 35,2 tỷ (9,3% tổng tài sản); đầu tư dài hạn, XDCB dở dang, "
+                           "phải thu khác dài hạn, cho vay dài hạn tăng 214 tỷ (đầu tư dài hạn +229 tỷ, XDCB dở dang −14,8 tỷ)")
+    assert "5%" in s["rule"]
+    assert "accrual_shift" in report_quality(rec, "Thiết bị y tế")["steps"][3]["ids"]
+
+
+def test_the_accrual_shift_sign_stays_off_when_receivables_grow_or_little_moves_on():
+    up = {"annual": {"2024": shift_year(1000, ar_customers=100), "2025": shift_year(1000, ar_customers=200, lt_investments=300)}}
+    s = {x["id"]: x for x in report_quality(up, None)["signs"]}["accrual_shift"]
+    assert s["flag"] is False and s["detail"] == "Năm 2025: phải thu khách hàng và trả trước người bán không giảm (tăng 0,0 tỷ)"
+    half = {"annual": {"2024": shift_year(1000, ar_customers=200), "2025": shift_year(1000, ar_customers=100, cip=60)}}  # 10% down, 6% up
+    assert {x["id"]: x for x in report_quality(half, None)["signs"]}["accrual_shift"]["flag"] is False
+    small = {"annual": {"2024": shift_year(1000, ar_customers=140), "2025": shift_year(1000, ar_customers=100, cip=60)}}  # 4% down
+    assert {x["id"]: x for x in report_quality(small, None)["signs"]}["accrual_shift"]["flag"] is False
+    alone = {"annual": {"2025": shift_year(1000)}}
+    s = {x["id"]: x for x in report_quality(alone, None)["signs"]}["accrual_shift"]
+    assert s["flag"] is None and s["detail"] == ("Thiếu phải thu khách hàng, trả trước người bán năm 2024–2025 hoặc tổng tài sản năm 2025 "
+                                                 "(có sau lần cập nhật báo cáo tới)")

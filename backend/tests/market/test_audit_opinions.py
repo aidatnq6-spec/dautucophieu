@@ -133,7 +133,7 @@ def test_view_newest_first_with_the_qualified_streak(tmp_path):
     assert [y["kind"] for y in view["years"]] == ["ngoai_tru", "ngoai_tru", "chap_nhan"] and view["qualified_streak"] == 2
     assert view["years"][0]["pages"] == [5, 6] and view["years"][0]["tieu_de"] == "BCTC hợp nhất năm 2025"
     assert audit_view({"years": {"2025": year(2025, [])}})["years"][0]["missing"] == "Không thấy báo cáo kiểm toán trong 20 trang đầu"
-    assert stored_audit_view(tmp_path, "BBB") == {"years": [], "qualified_streak": 0}
+    assert stored_audit_view(tmp_path, "BBB") == {"years": [], "qualified_streak": 0, "ban_nien": []}
 
 
 def test_ocr_slips_in_the_opinion_heading_are_still_read():

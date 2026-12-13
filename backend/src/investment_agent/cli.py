@@ -115,7 +115,7 @@ def main() -> int:
     ids.add_argument("--limit", type=int, default=30)
     fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 20 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
-    aos = commands.add_parser("audit-opinions-sync", help="Ý kiến kiểm toán: the auditor's report pages of watched tickers' audited annual statements of the three latest years (CafeF, the first 20 pages read on this machine), at most 30 files and 20 minutes a night, into data/audit-opinions")
+    aos = commands.add_parser("audit-opinions-sync", help="Ý kiến kiểm toán: the auditor's report pages of watched tickers' audited annual statements of the three latest years and reviewed half-year statements of the two latest (CafeF, the first 20 pages read on this machine), at most 30 files and 20 minutes a night, into data/audit-opinions")
     aos.add_argument("--data-dir", type=Path, required=True)
     flc = commands.add_parser("filings-check", help="whether robots.txt lets this app read a company's shareholder page, and the statements and resolutions it links to; writes nothing")
     flc.add_argument("--url", required=True)

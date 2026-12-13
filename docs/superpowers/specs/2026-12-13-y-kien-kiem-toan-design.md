@@ -23,6 +23,10 @@ ngược hoặc từ chối cho ý kiến, là trường hợp hủy niêm yết
   2019–2021; KHB vì từ chối cho ý kiến năm 2020). Đã đọc bản ký số (13/12/2026, qppl.dienbien.gov.vn, trang 102): ngoại trừ cần
   3 năm liên tiếp; trái ngược, từ chối cho ý kiến với BCTC năm gần nhất hoặc kiểm toán không nhận kiểm toán là đủ. Nghị định
   245/2025/NĐ-CP không sửa điểm h. Nguyên văn ở [market-rules.md](../../decisions/market-rules.md).
+- **Câu hủy niêm yết (chủ sở hữu, 13/12/2026):** khi năm mới nhất đã đọc là trái ngược hoặc từ chối đưa ra ý kiến, hay là
+  năm ngoại trừ thứ 3 liền, phần chi tiết ghi thêm “trường hợp hủy niêm yết bắt buộc nếu đây là BCTC năm gần nhất (điểm h
+  khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP)”. Chữ “nếu” vì năm mới nhất đã đọc có thể chưa phải năm gần nhất (BCTC năm mới
+  chưa ra hoặc chưa đọc). Ca kiểm toán không nhận kiểm toán không đọc được từ BCTC nên không báo.
 
 ## Thiết kế
 

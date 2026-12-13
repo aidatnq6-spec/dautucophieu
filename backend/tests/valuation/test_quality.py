@@ -906,3 +906,24 @@ def test_banks_securities_firms_and_insurers_get_the_loss_streak_too_owner_13_12
     one = {"annual": {"2024": {"profit": str(5 * BN)}, "2025": {"profit": str(-4 * BN)}}}
     assert {x["id"]: x for x in report_quality(one, "Ngân hàng", ratios=BANK_RATIOS)["signs"]}["loss_streak"]["flag"] is False
     assert report_quality({}, "Ngân hàng", ratios=BANK_RATIOS)["signs"] == []  # no annual profit stored: no sign
+
+
+def test_the_audit_sign_names_the_delisting_ground_of_point_h_owner_13_12_2026():
+    """Point h of Article 120(1), Nghị định 155/2020 (signed text read 13/12/2026): a qualified opinion on the annual statements 3 years in a
+    row, or an adverse or disclaimed opinion on the latest one, is a mandatory delisting ground; the newest year read may not be the latest."""
+    point = "(điểm h khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP)"
+    three = {"years": [audit_year("2025", "ngoai_tru"), audit_year("2024", "ngoai_tru"), audit_year("2023", "ngoai_tru")], "qualified_streak": 3}
+    s = next(x for x in report_quality(STRONG, None, audit=three)["signs"] if x["id"] == "audit_opinion")
+    assert s["detail"].endswith(". Ngoại trừ 3 năm liền đến năm 2025: trường hợp hủy niêm yết bắt buộc nếu năm 2025 là BCTC năm gần nhất "
+                                + point)
+    for kind, name in (("trai_nguoc", "trái ngược"), ("tu_choi", "từ chối đưa ra ý kiến")):
+        audit = {"years": [audit_year("2025", kind, quote="Cơ sở của ý kiến"), audit_year("2024", "chap_nhan")], "qualified_streak": 0}
+        s = next(x for x in report_quality(STRONG, None, audit=audit)["signs"] if x["id"] == "audit_opinion")
+        assert (f". Ý kiến kiểm toán BCTC năm 2025 là {name}: trường hợp hủy niêm yết bắt buộc nếu đây là BCTC năm gần nhất {point}. "
+                "Đoạn ý kiến năm 2025: “Cơ sở của ý kiến”") in s["detail"]
+    two = {"years": [audit_year("2025", "ngoai_tru"), audit_year("2024", "ngoai_tru"), audit_year("2023", "chap_nhan")], "qualified_streak": 2}
+    s = next(x for x in report_quality(STRONG, None, audit=two)["signs"] if x["id"] == "audit_opinion")
+    assert "hủy niêm yết" not in s["detail"]
+    old = {"years": [audit_year("2025", "chap_nhan"), audit_year("2024", "trai_nguoc")], "qualified_streak": 0}
+    s = next(x for x in report_quality(STRONG, None, audit=old)["signs"] if x["id"] == "audit_opinion")
+    assert "hủy niêm yết" not in s["detail"]

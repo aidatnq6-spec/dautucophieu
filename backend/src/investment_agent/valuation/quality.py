@@ -986,8 +986,14 @@ def _audit_sign(audit: dict) -> dict:
     latest = years[0]
     detail = "; ".join(("Năm " if i == 0 else "năm ") + _audit_year(y) for i, y in enumerate(years))
     streak = audit.get("qualified_streak") or 0
+    point = "(điểm h khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP)"  # signed text read 13/12/2026
     if latest.get("kind") == "ngoai_tru" and streak:
         detail += f". Ngoại trừ {streak} năm liền đến năm {latest['nam']}"
+        if streak >= 3:
+            detail += f": trường hợp hủy niêm yết bắt buộc nếu năm {latest['nam']} là BCTC năm gần nhất {point}"
+    if latest.get("kind") in ("trai_nguoc", "tu_choi"):
+        detail += (f". Ý kiến kiểm toán BCTC năm {latest['nam']} là {AUDIT_KINDS[latest['kind']]}: trường hợp hủy niêm yết bắt buộc nếu đây là BCTC "
+                   f"năm gần nhất {point}")
     if latest.get("kind") in AUDIT_MODIFIED and latest.get("quote"):
         detail += f". Đoạn ý kiến năm {latest['nam']}: “{latest['quote']}”"
     return {"id": "audit_opinion", "label": label, "flag": None if latest.get("kind") is None else latest["kind"] in AUDIT_MODIFIED,

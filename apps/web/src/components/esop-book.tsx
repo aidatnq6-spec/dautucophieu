@@ -8,7 +8,20 @@ export type EsopEntry = { year: string; date: string; shares: string; price: str
   source: string };
 export type EsopYear = { year: string; shares: string; cost: string | null; profit: string | null; after: string | null; share: string | null;
   missing: string | null };
-type View = { symbol: string; version: number; entries: EsopEntry[]; years: EsopYear[] };
+// Gợi ý đợt ESOP từ tin công bố (13/12/2026): VNDirect news whose title names an ESOP issue; titles only, no figure taken from them.
+export type NewsKind = "ket_qua" | "thong_bao" | "nghi_quyet" | "khac";
+export const NEWS_KIND: Record<NewsKind, string> = { ket_qua: "Kết quả phát hành", thong_bao: "Thông báo phát hành", nghi_quyet: "Nghị quyết", khac: "Tin khác" };
+export type EsopNews = { id: string; ngay: string; tieu_de: string; kind: NewsKind; url: string | null; tep: string | null };
+export type EsopHint = { nam: string; tin: string[] };
+type View = { symbol: string; version: number; entries: EsopEntry[]; years: EsopYear[]; news?: { lay_luc: string | null; tin: EsopNews[] };
+  hints?: EsopHint[] };
+const vnDate = (d: string) => d.split("-").reverse().join("/");
+
+/** A year to enter: it has a result report on VNDirect (the first one's date) but no issue in the book. */
+export function hintText(h: EsopHint, news: EsopNews[]): string {
+  const first = news.find((n) => n.id === h.tin[0]);
+  return `Năm ${h.nam}: có báo cáo kết quả phát hành ESOP${first ? ` ngày ${vnDate(first.ngay)}` : ""} trên VNDirect nhưng sổ chưa có đợt nào của năm này.`;
+}
 export type Draft = { year: string; date: string; shares: string; price: string; market_price: string; market_source: string | null; source: string };
 
 const FETCHED = "VNDirect, giá đóng cửa chưa điều chỉnh";
@@ -73,6 +86,8 @@ export function EsopBook({ symbol }: { symbol: string }) {
         phiếu × (thị giá ngày phát hành − giá phát hành): chuẩn mực Việt Nam không ghi khoản này vào chi phí, IFRS 2 thì có. Để trống thị giá thì phần mềm lấy giá
         đóng cửa chưa điều chỉnh của VNDirect đúng ngày đó (ngày không có phiên thì báo, không lấy ngày gần nhất). Năm nào chi phí từ 10% LNST thì Chất lượng báo cáo
         bật dấu hiệu ở bước Động cơ. Số do bạn nhập; lưu trên máy, không gửi đi đâu.</p>
+      {(view.hints ?? []).length > 0 && <div className="notice" role="status">{view.hints!.map((h) => <p key={h.nam}>{hintText(h, view.news?.tin ?? [])}
+        {" "}Chép số cổ phiếu, giá phát hành và ngày từ báo cáo đó vào sổ.</p>)}</div>}
       {view.years.length > 0 && <ul className="quality-list" aria-label={`Chi phí ESOP theo năm của ${symbol}`}>{view.years.map((y) => (
         <li key={y.year}><strong>Năm {y.year}</strong>{y.share !== null && Number(y.share) >= SHARE && <> <span className="pill warn">từ 10% LNST</span></>}
           <span className="caption"> — {vnd(y.shares)} cổ phiếu. {yearText(y)}</span></li>))}</ul>}
@@ -89,6 +104,14 @@ export function EsopBook({ symbol }: { symbol: string }) {
               <button type="button" className="btn text" disabled={busy} onClick={() => save(view.entries.filter((_, k) => k !== i))}>Xóa</button></td>
           </tr>))}</tbody>
       </table></div>}
+      {(view.news?.tin ?? []).length > 0 && <details>
+        <summary>Tin công bố nhắc ESOP trên VNDirect ({view.news!.tin.length}, 3 năm gần nhất{view.news!.lay_luc ? `, lấy lúc ${vnDate(view.news!.lay_luc.slice(0, 10))}` : ""})</summary>
+        <ul className="quality-list" aria-label={`Tin ESOP của ${symbol}`}>{view.news!.tin.map((n) => (
+          <li key={n.id}>{vnDate(n.ngay)} <span className={`pill${n.kind === "ket_qua" ? " warn" : ""}`}>{NEWS_KIND[n.kind]}</span>{" "}
+            {n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.tieu_de}</a> : n.tieu_de}
+            {n.tep && <> · <a href={n.tep} target="_blank" rel="noreferrer">Tệp đính kèm</a></>}</li>))}</ul>
+        <p className="caption">Chỉ lấy tiêu đề tin; số liệu bạn chép từ văn bản gốc.</p>
+      </details>}
       <form className="formgrid" aria-label="Nhập đợt ESOP" onSubmit={(ev) => { ev.preventDefault(); save(nextEntries(view.entries, editing, draft)); }}>
         <label className="field">Năm tài chính<input value={draft.year} onChange={(e) => set({ year: e.target.value })} placeholder="2024" inputMode="numeric" /></label>
         <label className="field">Ngày phát hành<input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} /></label>

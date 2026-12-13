@@ -33,7 +33,8 @@ def test_the_owner_keeps_esop_issues_and_a_left_out_market_price_is_the_day_s_un
     asked = []
     monkeypatch.setattr(vndirect_market, "unadjusted_close", lambda s, d, get=None: asked.append((s, d)) or Decimal("110000"))
     c, clock = client(tmp_path)
-    assert call(c, clock, "GET", "/internal/esop/VJC").json() == {"symbol": "VJC", "version": 0, "entries": [], "years": []}
+    assert call(c, clock, "GET", "/internal/esop/VJC").json() == {"symbol": "VJC", "version": 0, "entries": [], "years": [],
+                                                                  "news": {"lay_luc": None, "tin": []}, "hints": []}
     view = call(c, clock, "PUT", "/internal/esop/VJC", {"entries": [ISSUE], "expected_version": 0, "request_id": "e1"}).json()
     assert asked == [("VJC", "2024-06-03")] and view["version"] == 1
     assert view["entries"][0]["market_price"] == "110000" and view["entries"][0]["market_source"] == "VNDirect, giá đóng cửa chưa điều chỉnh"
@@ -61,3 +62,18 @@ def test_an_unreachable_price_source_asks_for_the_price_by_hand(tmp_path, monkey
     c, clock = client(tmp_path)
     r = call(c, clock, "PUT", "/internal/esop/VJC", {"entries": [ISSUE], "expected_version": 0, "request_id": "e5"})
     assert r.status_code == 503 and r.json()["code"] == "price_unavailable"
+
+
+def test_the_book_shows_the_esop_news_and_the_years_to_enter(tmp_path, monkeypatch):
+    """Gợi ý đợt ESOP từ tin công bố (13/12/2026)."""
+    monkeypatch.setattr(vndirect_market, "unadjusted_close", lambda s, d, get=None: Decimal("110000"))
+    c, clock = client(tmp_path)
+    (tmp_path / "esop-news").mkdir()
+    item = {"id": "2", "ngay": "2025-06-29", "tieu_de": "VJC: Báo cáo kết quả phát hành cổ phiếu ESOP", "kind": "ket_qua", "url": "https://x", "tep": None}
+    (tmp_path / "esop-news" / "VJC.json").write_text(json.dumps({"ma": "VJC", "nguon": "vndirect:news", "lay_luc": "2026-12-13T13:00:00+00:00",
+                                                                  "tin": [item]}), encoding="utf-8")
+    view = call(c, clock, "GET", "/internal/esop/VJC").json()
+    assert view["news"] == {"lay_luc": "2026-12-13T13:00:00+00:00", "tin": [item]} and view["hints"] == [{"nam": "2025", "tin": ["2"]}]
+    saved = call(c, clock, "PUT", "/internal/esop/VJC", {"entries": [{**ISSUE, "year": "2025", "date": "2025-06-20"}], "expected_version": 0,
+                                                          "request_id": "e9"}).json()
+    assert saved["hints"] == []

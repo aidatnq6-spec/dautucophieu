@@ -846,3 +846,23 @@ def test_the_latest_half_year_review_conclusion_is_a_motive_sign_owner_13_12_202
     blurred = {**audit, "ban_nien": [half("2026", None, missing="Không nhận ra loại kết luận trong báo cáo soát xét (chữ đọc bằng OCR có thể mờ)")]}
     b = {x["id"]: x for x in report_quality(None, "Thép", audit=blurred)["signs"]}["review_opinion"]
     assert b["flag"] is None and b["detail"] == "6 tháng đầu năm 2026: Không nhận ra loại kết luận trong báo cáo soát xét (chữ đọc bằng OCR có thể mờ)"
+
+
+def test_esop_news_without_an_entered_issue_leave_the_esop_sign_unevaluated_owner_13_12_2026():
+    """Gợi ý đợt ESOP từ tin công bố: a year with a result report on VNDirect but no issue in the book is said, never guessed."""
+    from investment_agent.domain.esop import validate_entries
+    rec = {"annual": {"2025": {"profit": str(100 * BN)}, "2026": {"profit": str(120 * BN)}}}
+    hints = [{"nam": "2026", "tin": ["2"]}]
+    s = {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop_hints=hints)["signs"]}["esop_cost"]
+    assert s["flag"] is None
+    assert s["detail"] == "2026: có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này"
+    small = validate_entries([{"year": "2025", "date": "2025-06-03", "shares": "1000", "price": "10000", "market_price": "20000",
+                               "market_source": "Nhập tay", "source": "NQ"}])
+    both = {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=small, esop_hints=hints)["signs"]}["esop_cost"]
+    assert both["flag"] is None and both["detail"].startswith("2025: chi phí ESOP") and both["detail"].endswith(
+        "2026: có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này")
+    big = validate_entries([{"year": "2025", "date": "2025-06-03", "shares": "1000000", "price": "10000", "market_price": "30000",
+                             "market_source": "Nhập tay", "source": "NQ"}])
+    assert {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=big, esop_hints=hints)["signs"]}["esop_cost"]["flag"] is True
+    old = [{"nam": "2020", "tin": ["9"]}]
+    assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop_hints=old)["signs"]}

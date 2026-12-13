@@ -151,3 +151,12 @@ def test_each_tickers_entered_esop_issues_reach_its_esop_sign():
     board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), esop={"AAA": [issue]})
     assert board["rows"][0]["quality"]["signs"][-1]["id"] == "esop_cost"
+
+
+def test_each_tickers_esop_news_hints_reach_its_esop_sign():
+    """Gợi ý đợt ESOP từ tin công bố (owner, 13/12/2026)."""
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(),
+                            esop_hints={"AAA": [{"nam": str(TODAY.year - 1), "tin": ["1"]}]})
+    sign = board["rows"][0]["quality"]["signs"][-1]
+    assert sign["id"] == "esop_cost" and sign["flag"] is None

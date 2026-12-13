@@ -1,0 +1,29 @@
+# Gợi ý đợt ESOP từ tin công bố — thiết kế
+
+Ngày: 13/12/2026. Tiếp theo Sổ ESOP nhập tay (`2026-12-13-so-esop-design.md`): sổ chỉ có số khi chủ sở hữu nhập, nên cần biết mã nào đã
+phát hành ESOP để nhập. Chủ sở hữu chọn: hiện trong Sổ ESOP và trên bảng Định giá.
+
+## Đã dò (13/12/2026)
+
+- API công khai VNDirect `v4/news` lọc được theo `tagCodes` và `newsType`: các loại `issue`, `os`, `charter`, `resolutions` chứa tin
+  ESOP (nghị quyết HĐQT, thông báo phát hành, báo cáo kết quả phát hành, điều lệ cập nhật sau phát hành), một trang 100 tin đủ khoảng
+  3–4 năm với đa số mã. Tiêu đề nêu rõ ESOP ("ESOP", "chương trình lựa chọn cho người lao động", "CBNV"); nội dung tin thì nhắc người
+  lao động ở cả tin không liên quan, nên chỉ đọc tiêu đề.
+- 56 mã đang theo dõi: 23 mã có tin ESOP từ 01/01/2024, 20 mã có báo cáo kết quả phát hành (191 tin; tiêu đề "Báo cáo kết quả đợt phát
+  hành" cũng là kết quả).
+
+## Thiết kế
+
+- **Lấy:** lệnh `esop-news-sync`, lượt 20:00 trước văn bản công bố (giới hạn 5 phút): mỗi mã đang theo dõi một hoặc vài lần gọi (lật
+  trang tới khi trang ngắn hơn 100, tối đa 10 trang), tin từ 01/01 của năm cách 2 năm, giữ tin có tiêu đề nhắc ESOP vào
+  `data/esop-news/<MÃ>.json`: ngày, tiêu đề, loại (kết quả phát hành, thông báo phát hành, nghị quyết, tin khác), đường dẫn tin và tệp
+  đính kèm. Một mã lỗi thì giữ bản đã lưu. Không lấy số nào từ tin.
+- **Gợi ý:** năm có báo cáo kết quả phát hành mà Sổ ESOP chưa có đợt nào (một đợt phủ năm tài chính ghi trong sổ và năm của ngày phát hành).
+- **Sổ ESOP (hồ sơ mã):** khung nhắc từng năm cần nhập kèm ngày báo cáo kết quả; danh sách tin (thu gọn) với loại, liên kết tin và tệp.
+- **Định giá:** nhãn "Chi phí ESOP lớn so với lợi nhuận" có cả ở mã chưa nhập sổ nhưng có năm cần nhập trong 3 năm gần nhất: chưa đánh
+  giá, ghi "có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này". Mã đã nhập sổ mà còn năm thiếu: vẫn
+  bật nếu năm đã nhập vượt 10% LNST, không thì chưa đánh giá. Công cụ MCP không có (gắn với sổ cá nhân).
+
+## Không làm
+
+- Không đọc tệp đính kèm hay điền số tự động; không gửi Telegram.

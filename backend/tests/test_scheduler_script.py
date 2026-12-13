@@ -305,3 +305,11 @@ def test_audit_opinions_are_read_after_the_filings_in_the_evening_slot():
     filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
     audit = next(i for i, l in enumerate(ls) if "jobs.step --timeout 1500 audit-opinions-sync --data-dir $data" in l)
     assert audit > filings and any("audit-opinions-sync exit=$LASTEXITCODE" in l for l in ls[audit:audit + 3])
+
+
+def test_esop_news_are_listed_in_the_evening_before_the_filings():
+    """Gợi ý đợt ESOP từ tin công bố (13/12/2026): one VNDirect call or a few per watched ticker, before the long filings step."""
+    ls = lines()
+    news = next(i for i, l in enumerate(ls) if "jobs.step --timeout 300 esop-news-sync --data-dir $data" in l)
+    filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
+    assert news < filings and any("esop-news-sync exit=$LASTEXITCODE" in l for l in ls[news:news + 3])

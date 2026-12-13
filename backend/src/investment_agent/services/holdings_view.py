@@ -60,6 +60,16 @@ def _esop_books(repo, owner, symbols) -> dict[str, list[dict]]:
     return out
 
 
+def _esop_hints(data_dir: Path, symbols, books: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Years with an ESOP result report on VNDirect (data/esop-news) but no issue in the owner's Sổ ESOP."""
+    from investment_agent.market.esop_news import esop_hints, stored_esop_news
+    out = {}
+    for s in symbols:
+        if hints := esop_hints((stored_esop_news(data_dir, s) or {}).get("tin") or [], books.get(s, [])):
+            out[s] = hints
+    return out
+
+
 def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], today: date) -> dict:
     """Reference valuation of the watched tickers; raises RepositoryUnavailable."""
     settings, _ = valuation_settings(repo, owner)
@@ -80,7 +90,8 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
                             audit={t: stored_audit_view(data_dir, t) for t in symbols},  # Ý kiến kiểm toán (13/12/2026)
                             quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL},  # quý 4 (13/12/2026)
-                            esop=_esop_books(repo, owner, symbols))  # Sổ ESOP nhập tay (13/12/2026)
+                            esop=(books := _esop_books(repo, owner, symbols)),  # Sổ ESOP nhập tay (13/12/2026)
+                            esop_hints=_esop_hints(data_dir, symbols, books))  # gợi ý đợt ESOP từ tin công bố (13/12/2026)
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)
         row["own_history"] = cached_history_summary(data_dir, row["symbol"])
     multiples = SeriesStore(data_dir / "index-valuation")

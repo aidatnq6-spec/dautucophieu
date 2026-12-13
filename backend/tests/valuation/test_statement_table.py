@@ -471,3 +471,27 @@ def test_a_year_with_lease_payments_in_the_commitment_book_shows_borrowings_with
     assert y["lease_pay"][k] is None and y["lease_debt_to_equity"][k] is None  # 2024 not entered
     assert "lease_pay" not in [r["key"] for r in t["quarters"]["rows"]]  # the book is yearly
     assert "lease_pay" not in [r["key"] for r in statement_table(RECORD, closes=CLOSES, vnstock=None)["years"]["rows"]]  # nothing entered
+
+
+def test_the_debt_group_gives_interest_paid_against_the_charge_and_accrued_expenses_owner_14_12_2026():
+    """Lãi vay ghi nhận mà không trả (Behind the Numbers buổi 4, HAG 2021: 972 tỷ of interest expense, 66 tỷ paid, 3.089 + 654 tỷ accrued)."""
+    years = {"2025": q(2000, 164, interest=972, interest_paid=-66, accrued_st=3089, accrued_lt=654),
+             "2024": q(2000, 164, interest=0, interest_paid=-5)}
+    t = statement_table({**RECORD, "years": years, "quarters": {}, "lines_version": 19}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("icr") < keys.index("interest_paid") < keys.index("interest_paid_share") < keys.index("accrued_st") < keys.index("accrued_lt") \
+        < keys.index("cash_to_st_debt")
+    labels = {r["key"]: r["label"] for r in t["years"]["rows"]}
+    assert labels["interest_paid"] == "Tiền lãi vay đã trả (dòng tiền)" and labels["interest_paid_share"] == "Lãi vay đã trả ÷ chi phí lãi vay"
+    assert labels["accrued_st"] == "Chi phí phải trả ngắn hạn" and labels["accrued_lt"] == "Chi phí phải trả dài hạn"
+    r = rows(t, "years")
+    i25, i24 = t["years"]["periods"].index("2025"), t["years"]["periods"].index("2024")
+    assert r["interest_paid"][i25] == "-66000000000" and r["interest_paid_share"][i25] == "0.0679"  # 66 / 972
+    assert r["accrued_st"][i25] == "3089000000000" and r["accrued_lt"][i25] == "654000000000"
+    assert r["interest_paid_share"][i24] is None  # no interest expense: blank
+
+
+def test_interest_paid_and_accrued_lines_are_kept_owner_14_12_2026():
+    """31170 Tiền lãi vay đã trả, 13160 Chi phí phải trả, 13312 Chi phí phải trả dài hạn; names checked in v4/financial_models on 14/12/2026."""
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert (LINES[(3, 31170)], LINES[(1, 13160)], LINES[(1, 13312)]) == ("interest_paid", "accrued_st", "accrued_lt") and LINES_VERSION >= 19

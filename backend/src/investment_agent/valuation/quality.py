@@ -1181,11 +1181,69 @@ def _bath_sign(record: dict) -> dict:
             "detail": f"{span}: lỗ khác lớn nhất năm {top}, bằng {_pct(shares[top])} tổng tài sản cuối năm trước"}
 
 
+UNPAID_SHARE = Decimal("0.50")  # owner, 14/12/2026: interest paid in cash under half the interest expense
+UNPAID_FLOOR = Decimal(10) * BN  # a year with at least 10 tỷ of interest expense
+UNPAID_YEARS = 5
+UNPAID_SINCE = 19  # the statements' LINES_VERSION that brought interest paid and accrued expenses
+
+
+def _unpaid_sign(record: dict) -> dict:
+    """Lãi vay ghi nhận mà không trả (Behind the Numbers buổi 4: HAG paid 66 of 972 tỷ of interest in 2021 while 3.452 tỷ of interest
+    payable piled up): within the last five fiscal years, a year whose interest paid in cash falls far short of the interest expense booked.
+    Cash paid also holds capitalised interest, which the expense leaves out, so capitalising never makes the sign light."""
+    id_, label = "interest_unpaid", "Lãi vay ghi nhận mà không trả"
+    if (record.get("lines_version") or 1) < UNPAID_SINCE:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": "Chưa đồng bộ dòng tiền lãi vay đã trả (có sau lượt 20:00 lấy lại lịch sử của mã)"}
+    years = record.get("years") or {}
+
+    def line(y: int, name: str) -> Decimal | None:
+        v = (years.get(str(y)) or {}).get(name)
+        return Decimal(v) if v not in (None, "") else None
+    last = max((int(k) for k, row in years.items() if k.isdigit() and row.get("interest_paid") not in (None, "")), default=None)
+    if last is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có năm nào có tiền lãi vay đã trả"}
+    window = range(last - UNPAID_YEARS + 1, last + 1)
+    shares, missing = {}, []
+    for y in window:
+        interest, paid = line(y, "interest"), line(y, "interest_paid")
+        if interest is None or interest < UNPAID_FLOOR:
+            continue
+        if paid is None:
+            missing.append(f"tiền lãi vay đã trả năm {y}")
+        else:
+            shares[y] = abs(paid) / interest
+    hits = [y for y, r in shares.items() if r < UNPAID_SHARE]
+    rule = (f"{UNPAID_YEARS} năm gần nhất: một năm có chi phí lãi vay từ {_num(UNPAID_FLOOR / BN, 0)} tỷ mà tiền lãi vay đã trả dưới "
+            f"{_num(UNPAID_SHARE * 100, 0)}% chi phí đó: lãi ghi vào kết quả kinh doanh nhưng không trả, dồn thành chi phí phải trả (như HAG "
+            "2021 trả 66 trong 972 tỷ, lãi vay phải trả tích tụ 3.452 tỷ); nợ lãi không trả được thì khả năng sống sót là vấn đề thời gian. "
+            "Đọc thuyết minh chi phí phải trả và các khoản vay quá hạn")
+    span = f"{window[0]}–{window[-1]}"
+    if hits:
+        top = min(hits, key=lambda y: shares[y])
+        parts = [line(top, k) for k in ("accrued_st", "accrued_lt", "st_debt", "lt_debt")]
+        detail = (f"Năm {top}: chi phí lãi vay {_bn(line(top, 'interest'))}, tiền lãi vay đã trả {_bn(abs(line(top, 'interest_paid')))} "
+                  f"({_pct(shares[top])}); cuối năm chi phí phải trả ngắn hạn {_bn(parts[0]) if parts[0] is not None else 'không có'}, "
+                  f"dài hạn {_bn(parts[1]) if parts[1] is not None else 'không có'}; nợ vay "
+                  + (_bn(parts[2] + parts[3]) if None not in parts[2:] else "không có"))
+        others = [y for y in sorted(hits) if y != top]
+        if others:
+            detail += "; cũng bật: " + ", ".join(f"{y} ({_pct(shares[y])})" for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    if not shares:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{span}: không năm nào chi phí lãi vay từ {_num(UNPAID_FLOOR / BN, 0)} tỷ"}
+    top = min(shares, key=lambda y: shares[y])
+    return {"id": id_, "label": label, "flag": False, "rule": rule, "detail": f"{span}: tỷ lệ trả lãi thấp nhất năm {top}, {_pct(shares[top])}"}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1261,7 +1319,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",

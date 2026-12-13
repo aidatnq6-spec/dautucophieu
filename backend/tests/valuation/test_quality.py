@@ -1295,3 +1295,49 @@ def test_cookie_jar_reads_the_owners_entered_groups_first():
 def test_cookie_jar_sits_in_the_narrowing_step():
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["cookie_jar"] == 2
+
+
+def unpaid_years(version: int = 19, **override) -> dict:
+    """HAG 2021–2025 in VNDirect's figures (tỷ): chi phí lãi vay, tiền lãi vay đã trả (negative), chi phí phải trả, nợ vay (Behind the
+    Numbers buổi 4: lãi vay phải trả tích tụ 3.452 tỷ at the end of 2021)."""
+    lines = {"interest": {2021: 972, 2022: 793, 2023: -271, 2024: 716, 2025: 742},
+             "interest_paid": {2021: -66, 2022: -63, 2023: -436, 2024: -294, 2025: -1014},
+             "accrued_st": {2021: 3089, 2022: 3858, 2023: 3382, 2024: 4005, 2025: 2283},
+             "accrued_lt": {2021: 654, 2022: 490, 2023: 331, 2024: 170, 2025: 36},
+             "st_debt": {2021: 2510, 2022: 4000, 2023: 4529, 2024: 5748, 2025: 6472},
+             "lt_debt": {2021: 5777, 2022: 4165, 2023: 3340, 2024: 1217, 2025: 1430}}
+    for name, values in override.items():
+        lines[name] = {**lines[name], **values}
+    years = {}
+    for name, values in lines.items():
+        for y, v in values.items():
+            if v is not None:
+                years.setdefault(str(y), {})[name] = str(Decimal(str(v)) * 10**9)
+    return {"symbol": "AAA", "lines_version": version, "quarters": {}, "years": years}
+
+
+def test_interest_booked_but_not_paid_owner_14_12_2026():
+    """Tiền lãi vay đã trả under 50% of chi phí lãi vay (owner, 14/12/2026), in a year of at least 10 tỷ of interest, within five years."""
+    sign = q4("interest_unpaid", quarters=unpaid_years())
+    assert sign["flag"] is True and sign["label"] == "Lãi vay ghi nhận mà không trả"
+    assert sign["detail"] == ("Năm 2021: chi phí lãi vay 972 tỷ, tiền lãi vay đã trả 66 tỷ (6,8%); cuối năm chi phí phải trả ngắn hạn 3.089 tỷ, "
+                              "dài hạn 654 tỷ; nợ vay 8.287 tỷ; cũng bật: 2022 (7,9%), 2024 (41,1%)")
+    assert "50%" in sign["rule"] and "10 tỷ" in sign["rule"] and "thuyết minh" in sign["rule"]
+
+
+def test_interest_paid_or_unreadable():
+    paid = q4("interest_unpaid", quarters=unpaid_years(interest_paid={2021: -900, 2022: -700, 2024: -700}))
+    assert paid["flag"] is False and paid["detail"] == "2021–2025: tỷ lệ trả lãi thấp nhất năm 2022, 88,3%"
+    small = q4("interest_unpaid", quarters=unpaid_years(interest={2021: 9, 2022: 5, 2023: 1, 2024: 2, 2025: 3}))
+    assert small["flag"] is False and small["detail"] == "2021–2025: không năm nào chi phí lãi vay từ 10 tỷ"
+    gap = q4("interest_unpaid", quarters=unpaid_years(interest_paid={2021: -900, 2022: None, 2024: -700}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu tiền lãi vay đã trả năm 2022"
+    pending = q4("interest_unpaid", quarters=unpaid_years(version=18))
+    assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng tiền lãi vay đã trả (có sau lượt 20:00 lấy lại lịch sử của mã)"
+    assert q4("interest_unpaid", quarters={"symbol": "AAA", "lines_version": 19, "quarters": {}, "years": {}})["flag"] is None
+    assert all(s["id"] != "interest_unpaid" for s in report_quality(STRONG, "Ngân hàng", quarters=unpaid_years())["signs"])
+
+
+def test_interest_unpaid_sits_in_the_motive_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["interest_unpaid"] == 1

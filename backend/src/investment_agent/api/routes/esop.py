@@ -10,6 +10,7 @@ from pydantic import Field
 
 from investment_agent.domain.esop import MAX_ENTRIES, EsopError, validate_entries, yearly
 from investment_agent.domain.models import ContractModel
+from investment_agent.market.esop_news import esop_hints, stored_esop_news
 from investment_agent.market.providers import vndirect_market
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
@@ -47,9 +48,13 @@ def profits(data_dir: Path, symbol: str) -> dict[str, Decimal]:
 
 
 def _view(request: Request, record, symbol: str) -> dict:
+    """The book, each year against the profit, and VNDirect's ESOP news with the years that have a result report but no issue entered."""
     entries = (record.payload if record else {}).get("entries", [])
+    stored = stored_esop_news(request.app.state.data_dir, symbol) or {}
+    news = stored.get("tin") or []
     return {"symbol": symbol, "version": record.version if record else 0, "entries": entries,
-            "years": yearly(entries, profits(request.app.state.data_dir, symbol))}
+            "years": yearly(entries, profits(request.app.state.data_dir, symbol)),
+            "news": {"lay_luc": stored.get("lay_luc"), "tin": news}, "hints": esop_hints(news, entries)}
 
 
 @router.get("/{symbol}")

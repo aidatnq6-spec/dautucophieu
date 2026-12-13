@@ -891,15 +891,19 @@ ESOP_SHARE = Decimal("0.10")  # owner, 13/12/2026
 ESOP_YEARS = 3
 
 
-def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]]) -> dict:
+def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: list[dict] = ()) -> dict | None:
     """Chi phí ESOP lớn so với lợi nhuận (owner, 13/12/2026; Sổ ESOP nhập tay, domain/esop): the issues the owner entered for the latest
-    three years, each year's cost (shares times the market price less the issue price) against its profit after tax."""
+    three years, each year's cost (shares times the market price less the issue price) against its profit after tax. hints: years
+    with an ESOP result report on VNDirect but no issue in the book (market/esop_news.esop_hints): they leave the sign unevaluated."""
     from investment_agent.domain.esop import yearly
     label = "Chi phí ESOP lớn so với lợi nhuận"
     years = [y for y, row in a.items() if "profit" in row]
-    y = max(years) if years else max(int(e["year"]) for e in entries)
+    y = max(years) if years else max([int(e["year"]) for e in entries] + [int(h["nam"]) for h in hints])
     rows = [r for r in yearly(entries, {str(k): row["profit"] for k, row in a.items() if "profit" in row}) if y - ESOP_YEARS < int(r["year"]) <= y]
-    if not rows:
+    unbooked = sorted(h["nam"] for h in hints if y - ESOP_YEARS < int(h["nam"]) <= y)
+    if not entries and not unbooked:
+        return None
+    if not rows and not unbooked:
         latest = max(e["year"] for e in entries)
         return {"id": "esop_cost", "label": label, "flag": False,
                 "detail": f"Không có đợt ESOP nhập tay trong {y - ESOP_YEARS + 1}–{y} (đợt gần nhất năm {latest})"}
@@ -915,8 +919,9 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]]) -> dict:
 
     flagged = any((r["share"] is not None and Decimal(r["share"]) >= ESOP_SHARE)
                   or (r["cost"] is not None and r["profit"] is not None and Decimal(r["profit"]) <= 0 < Decimal(r["cost"])) for r in rows)
-    flag = True if flagged else None if any(r["cost"] is None or r["profit"] is None for r in rows) else False
-    return {"id": "esop_cost", "label": label, "flag": flag, "detail": " · ".join(text(r) for r in rows),
+    flag = True if flagged else None if unbooked or any(r["cost"] is None or r["profit"] is None for r in rows) else False
+    parts = [text(r) for r in rows] + [f"{n}: có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này" for n in unbooked]
+    return {"id": "esop_cost", "label": label, "flag": flag, "detail": " · ".join(parts),
             "rule": f"chi phí ESOP (số cổ phiếu × (thị giá ngày phát hành − giá phát hành)) của năm từ {_pct(ESOP_SHARE, 0)} LNST năm đó, hoặc LNST "
                     "không dương: VAS không ghi khoản này vào chi phí, IFRS 2 thì có, nên lợi nhuận báo cáo cao hơn bản chất"}
 
@@ -1006,12 +1011,14 @@ def _review_sign(audit: dict) -> dict:
 
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
-                   quarters: dict | None = None, esop: list[dict] | None = None) -> dict:
+                   quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
-    (domain/esop.validate_entries), for the ESOP cost sign of every sector; none or empty, no sign."""
+    (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
+    but no issue entered (market/esop_news.esop_hints); neither, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
-    if esop:
-        out = {**out, "signs": out["signs"] + [_esop_sign(esop, _lines(record or {}))]}
+    if esop or esop_hints:
+        sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
+        out = {**out, "signs": out["signs"] + ([sign] if sign else [])}
     return {**out, "steps": forensic_steps(out["signs"])}
 
 

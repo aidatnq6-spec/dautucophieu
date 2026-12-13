@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftOf, nextEntries, yearText, type EsopEntry } from "./esop-book";
+import { NEWS_KIND, draftOf, hintText, nextEntries, yearText, type EsopEntry } from "./esop-book";
 
 const fetched: EsopEntry = { year: "2024", date: "2024-06-03", shares: "25000000", price: "10000", market_price: "110000",
   market_source: "VNDirect, giá đóng cửa chưa điều chỉnh", source: "NQ HĐQT" };
@@ -25,5 +25,17 @@ describe("Sổ ESOP nhập tay (13/12/2026)", () => {
       market_source: null, source: "NQ HĐQT" }]);
     expect(nextEntries([fetched], null, { ...draft, market_price: "90000" })).toHaveLength(2);
     expect(nextEntries([fetched], null, { ...draft, market_price: "90000" })[1].market_price).toBe("90000");
+  });
+});
+
+describe("Gợi ý đợt ESOP từ tin công bố (13/12/2026)", () => {
+  it("names the years with a result report on VNDirect and no issue in the book, with the report's date", () => {
+    const news = [{ id: "2", ngay: "2026-06-29", tieu_de: "AAA: Báo cáo kết quả phát hành CP ESOP", kind: "ket_qua" as const, url: null, tep: null },
+      { id: "6", ngay: "2024-10-14", tieu_de: "AAA: Báo cáo kết quả phát hành cổ phiếu ESOP", kind: "ket_qua" as const, url: null, tep: null }];
+    expect(hintText({ nam: "2026", tin: ["2"] }, news)).toBe(
+      "Năm 2026: có báo cáo kết quả phát hành ESOP ngày 29/06/2026 trên VNDirect nhưng sổ chưa có đợt nào của năm này.");
+    expect(hintText({ nam: "2024", tin: ["6", "9"] }, news)).toBe(
+      "Năm 2024: có báo cáo kết quả phát hành ESOP ngày 14/10/2024 trên VNDirect nhưng sổ chưa có đợt nào của năm này.");
+    expect(NEWS_KIND.ket_qua).toBe("Kết quả phát hành");
   });
 });

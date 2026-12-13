@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { stepGroups, stepTally, type Quality } from "./report-quality";
+import { splitSigns, stepGroups, stepTally, type Quality } from "./report-quality";
 
 const sign = (id: string, flag: boolean | null) => ({ id, label: id, flag, detail: "" });
 const step = (n: number, title: string, ids: string[], flagged: number, evaluated: number) =>
@@ -24,5 +24,13 @@ describe("stepGroups (Quy trình điều tra 5 bước, 13/12/2026)", () => {
   it("counts what is on and what could be read", () => {
     expect(stepTally(step(3, "Dồn tích", ["a", "b", "c"], 1, 2))).toBe("1 dấu hiệu bật / 2 đánh giá được");
     expect(stepTally(step(2, "Khoanh vùng", [], 0, 0))).toBe("chưa có dấu hiệu nào đánh giá được");
+  });
+});
+
+describe("splitSigns (Thu gọn dấu hiệu tắt, 13/12/2026)", () => {
+  it("keeps the signs that are on or could not be read in order, and sets the ones that are off aside", () => {
+    const { shown, off } = splitSigns([sign("a", false), sign("b", true), sign("c", null), sign("d", false)]);
+    expect(shown.map((s) => s.id)).toEqual(["b", "c"]);
+    expect(off.map((s) => s.id)).toEqual(["a", "d"]);
   });
 });

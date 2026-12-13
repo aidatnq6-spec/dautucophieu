@@ -35,16 +35,32 @@ export function stepGroups(q: Quality): (Step & { signs: Sign[] })[] | null {
 export const stepTally = (s: Step) => s.evaluated === 0 ? "chưa có dấu hiệu nào đánh giá được"
   : `${s.flagged} dấu hiệu bật / ${s.evaluated} đánh giá được`;
 
+/** Thu gọn dấu hiệu tắt (13/12/2026): the signs that are on or could not be read, in the order given, and the ones that are off. */
+export function splitSigns(signs: Sign[]): { shown: Sign[]; off: Sign[] } {
+  return { shown: signs.filter((s) => s.flag !== false), off: signs.filter((s) => s.flag === false) };
+}
+
 const SignItem = ({ s }: { s: Sign }) => <li>{mark(s.flag, false)} <strong>{s.label}</strong>
   {s.flag && <> <span className="pill warn">cần xem kỹ</span></>}
-  <span className="caption"> — {s.detail}{s.rule ? ` (quy tắc: ${s.rule})` : ""}</span></li>;
+  <span className="caption"> — {s.detail}</span>
+  {s.rule && <details className="sign-rule"><summary>Quy tắc</summary><span className="caption">{s.rule}</span></details>}</li>;
+
+/** The signs on or unread in full; the ones that are off behind one "N dấu hiệu tắt" to open. */
+function Signs({ signs }: { signs: Sign[] }) {
+  const { shown, off } = splitSigns(signs);
+  return <>
+    {shown.length > 0 && <ul className="quality-list">{shown.map((s) => <SignItem key={s.id} s={s} />)}</ul>}
+    {off.length > 0 && <details className="quality-off"><summary>{off.length} dấu hiệu tắt</summary>
+      <ul className="quality-list">{off.map((s) => <SignItem key={s.id} s={s} />)}</ul></details>}
+  </>;
+}
 
 /** Quy trình điều tra 5 bước: each step's title, its question and count, then its signs; step 5 only sums up. */
 function StepList({ groups }: { groups: (Step & { signs: Sign[] })[] }) {
   return <ol className="quality-steps">{groups.map((g) => <li key={g.step}>
     <strong>Bước {g.step}. {g.title}</strong> <span className="caption">· {stepTally(g)}</span>
     <div className="caption">{g.question}</div>
-    {g.signs.length > 0 && <ul className="quality-list">{g.signs.map((s) => <SignItem key={s.id} s={s} />)}</ul>}
+    {g.signs.length > 0 && <Signs signs={g.signs} />}
   </li>)}</ol>;
 }
 
@@ -71,7 +87,7 @@ export function QualityList({ symbol, q }: { symbol: string; q: Quality | undefi
           <h4>{groups ? "Dấu hiệu theo quy trình điều tra 5 bước" : "Dấu hiệu cần xem kỹ"}</h4>
           {q.note && <p className="notice">{q.note}</p>}
           {groups ? <StepList groups={groups} />
-            : <ul className="quality-list">{q.signs.map((s) => <SignItem key={s.id} s={s} />)}</ul>}
+            : <Signs signs={q.signs} />}
         </>}
         {health
           ? <p className="caption">F-Score của Piotroski không dùng được cho ngân hàng, chứng khoán, bảo hiểm. Điểm sức khỏe là bộ tiêu chí của ứng dụng từ chỉ số ngành

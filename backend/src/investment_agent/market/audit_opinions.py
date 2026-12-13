@@ -24,6 +24,11 @@ _SYMBOL = re.compile(r"^[A-Z0-9]{3,10}$")
 _ANCHOR = re.compile(r"trach nhiem cua kiem toan vien")
 # the opinion heading with OCR slips ("Ý hiển của Kiểm toán viên", "y kin cua kim toan vien"; live run 13/12/2026)
 _FALLBACK = re.compile(r"\by \w{1,6} c\w{1,2}a ki\w{0,2}m to\w{1,2}n vien")
+# a review report's opening sentence and its conclusion heading, with the OCR slips of real reports (13/12/2026: "Kiểm tuan viên",
+# "Kết luận cun Kiểm toán viên"); a file read before these were looked for, without a report found, is read again once (DETECT_VERSION)
+_OPENING = re.compile(r"chung t\w{1,2}i da (?:thuc hien )?so\w{1,2}t xet")
+_REVIEW_HEAD = re.compile(r"ket lu\w{1,2}n c\w{1,2} ki\w{0,2}m t\w{1,2}n vien")
+DETECT_VERSION = 2
 _TITLE, TITLE_CHARS = re.compile(r"bao cao kiem toan doc lap"), 1000  # the report's own page is long, a contents page short
 _DENIED = re.compile(r"khong (?:\w+ ){0,3}(?:y kien|ket luan)(?: kiem toan| soat xet)? (?:ngoai tru|trai nguoc)")
 _KINDS = (("tu_choi", re.compile(r"tu choi (?:dua ra|cho) y kien|chung toi khong (?:the )?dua ra y kien")),
@@ -41,7 +46,7 @@ REVIEW_YEARS, REVIEW_MONTH = 2, 8  # the half-year review is due 45 days after 3
 _REVIEW_KINDS = (("tu_choi", re.compile(r"tu choi (?:dua ra|cho) ket luan|chung toi khong (?:the )?dua ra ket luan")),
                  ("trai_nguoc", re.compile(r"ket luan (?:soat xet )?trai nguoc")),
                  ("ngoai_tru", re.compile(r"ket luan (?:soat xet )?ngoai tru")))
-_REVIEW_CLEAN = (re.compile(r"ket luan cua kiem toan vien"), re.compile(r"khong thay co van de gi khien chung toi cho rang"))
+_REVIEW_CLEAN = (re.compile(r"ket lu\w{1,2}n c\w{1,2} ki\w{0,2}m t\w{1,2}n vien"), re.compile(r"khong th\w{0,2}y co v\w{1,2}n d\w{1,2} gi khien"))
 _REVIEW_LEADS = re.compile(r"^\W*(?:can cu|chung toi khong|do tam quan trong)")
 _REVIEW_BASIS = re.compile(r"co so (?:cua |dua ra )?(?:viec )?$")
 REVIEW_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra kết luận"}
@@ -55,7 +60,8 @@ def audit_section(pages: list[str]) -> dict | None:
     """The auditor's report: from the page with the auditor's responsibilities (failing that, the auditor's opinion heading, then a
     long page titled as the independent auditor's report) to AFTER pages after it, 1-based; None when none is there."""
     words = [_page_words(p) for p in pages]
-    for found in (lambda w: _ANCHOR.search(w), lambda w: _FALLBACK.search(w), lambda w: len(w) >= TITLE_CHARS and _TITLE.search(w)):
+    for found in (lambda w: _ANCHOR.search(w), lambda w: _FALLBACK.search(w), lambda w: _OPENING.search(w), lambda w: _REVIEW_HEAD.search(w),
+                  lambda w: len(w) >= TITLE_CHARS and _TITLE.search(w)):
         at = next((i for i, w in enumerate(words) if found(w)), None)
         if at is not None:
             end = min(len(pages), at + AFTER + 1)
@@ -161,12 +167,18 @@ class AuditStore:
         self._write(self.root / "_state.json", state)
 
 
+def _retry(y: dict) -> bool:
+    """A file read in full (PAGES pages) without its report found, before the review anchors: read again once."""
+    return not y.get("van_ban") and (y.get("so_trang_doc") or 0) >= PAGES and (y.get("doc_lai") or 0) < DETECT_VERSION
+
+
 def _due(record: dict | None, now) -> bool:
     """Whether to list the ticker's statements tonight: fewer than YEARS years kept or last year's report not read yet; fewer than
     REVIEW_YEARS half-years kept or the latest one out (this year's from August) not read yet."""
     years, halves = (record or {}).get("years") or {}, (record or {}).get("ban_nien") or {}
     half = now.year if now.month >= REVIEW_MONTH else now.year - 1
-    return len(years) < YEARS or max(years) < str(now.year - 1) or len(halves) < REVIEW_YEARS or max(halves) < str(half)
+    return (len(years) < YEARS or max(years) < str(now.year - 1) or len(halves) < REVIEW_YEARS or max(halves) < str(half)
+            or any(_retry(y) for y in [*years.values(), *halves.values()]))
 
 
 def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
@@ -199,7 +211,7 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
             for r in reports:
                 key = f"{ma}/{tag}{r['nam']}"
                 seen = state.get(key) or {}
-                if r["nam"] in kept or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+                if (r["nam"] in kept and not _retry(kept[r["nam"]])) or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
                     continue
                 if not _robots(r["url"], get_text, robots):
                     skipped[f"{ma} {tag}{r['nam']}"] = ROBOTS_NO
@@ -228,7 +240,8 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
         section = audit_section(pages) or {"pages": [], "text": []}
         record = store.read(r["ma"]) or {"ma": r["ma"], "years": {}}
         record.setdefault(r["part"], {})[r["nam"]] = {"tieu_de": r["nhan"], "nguon": r["url"], "trang_nguon": r["trang_nguon"], "lay_luc": now.isoformat(),
-                                     "so_trang_doc": len(pages), "trang": section["pages"], "van_ban": section["text"]}
+                                     "so_trang_doc": len(pages), "trang": section["pages"], "van_ban": section["text"],
+                                                  "doc_lai": DETECT_VERSION}
         store.save(r["ma"], record)
         state.pop(key, None)
         store.save_state(state)

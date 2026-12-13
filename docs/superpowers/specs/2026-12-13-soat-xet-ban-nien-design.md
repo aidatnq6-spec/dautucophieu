@@ -27,6 +27,14 @@ khoảng 45 ngày sau 30/6, sớm hơn ý kiến kiểm toán năm khoảng nử
   chỉ kết luận sửa đổi). Chi tiết ghi từng kỳ, vấn đề cần nhấn mạnh, hoạt động liên tục, trang và đoạn kết luận. Chưa đọc kỳ nào hoặc
   không nhận ra: chưa đánh giá, nói rõ. Có trên bảng Định giá và công cụ MCP `chat_luong_bao_cao`.
 
+## Đọc lại (13/12/2026)
+
+Lượt đọc thật đầu tiên (110 báo cáo của các mã đang theo dõi) có 4 tệp không thấy báo cáo soát xét trong 20 trang đầu. Đọc tới 40 trang
+vẫn không thấy: báo cáo nằm ở trang 5–7 nhưng OCR làm méo tiêu đề ("Kiểm tuan viên", "Kết luận cun Kiểm toán viên"). Không tăng số trang;
+thêm mốc tìm theo câu mở đầu "Chúng tôi đã soát xét …" và tiêu đề kết luận chịu lỗi OCR, nhận kết luận chấp nhận khi câu "không thấy có
+vấn đề gì khiến …" bị méo phần sau. Tệp đã đọc đủ 20 trang mà không thấy báo cáo được đọc lại một lần (`doc_lai`). Sau khi đọc lại: 108
+kết luận nhận ra, 1 báo cáo không nhận ra kết luận (trang kết luận không ra chữ), 1 tệp vẫn không thấy báo cáo.
+
 ## Không làm
 
 - Không đọc BCTC quý 1, quý 3 (không soát xét bắt buộc). Không dùng AI.

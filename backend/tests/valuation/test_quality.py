@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 19 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no tax line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 20 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no tax line; no issue cash line; no convertibles;
     # profitable every year: no loss streak
 
 
@@ -1016,3 +1016,41 @@ def test_the_revenue_jump_sign_needs_two_years_of_revenue_and_costs():
     s = {x["id"]: x for x in report_quality(nothing, None)["signs"]}["revenue_jump_costs"]
     assert s["flag"] is None and s["detail"] == "Năm 2017: chi phí bán hàng và quản lý bằng 0, không so được tỷ lệ"
     assert all(x["id"] != "revenue_jump_costs" for x in report_quality(alone, "Ngân hàng")["signs"])
+
+
+def issue_year(total_assets, issue=0, **parts):
+    row = {"profit": "1", "total_assets": str(total_assets), "issue_cash": str(issue)}
+    for k in ("prepay_suppliers", "lt_investments", "other_receivables", "other_receivables_lt", "st_loans_receivable", "lt_loans_receivable"):
+        row[k] = str(parts.get(k, 0))
+    return row
+
+
+def test_cash_from_a_share_issue_running_into_prepayments_investments_and_loans_owner_13_12_2026():
+    """Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay (Behind the Numbers buổi 3, SRA 2019 on VNDirect: 160 tỷ raised, long-term
+    investments 0 → 229,3 tỷ): the year's issue from 5% of opening total assets and those lines up by half of it or more."""
+    rec = {"annual": {"2018": issue_year(174_719_000_000, prepay_suppliers=38_429_000_000),
+                      "2019": issue_year(377_459_000_000, 160_000_000_000, prepay_suppliers=10_030_000_000, lt_investments=229_291_000_000)}}
+    s = {x["id"]: x for x in report_quality(rec, "Thiết bị y tế")["signs"]}["issue_cash_outflow"]
+    assert s["flag"] is True and s["label"] == "Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay"
+    assert s["detail"] == ("Năm 2019: tiền thu phát hành 160 tỷ (91,6% tổng tài sản đầu năm); trả trước người bán, đầu tư dài hạn, phải thu khác, cho "
+                           "vay tăng 201 tỷ, bằng 125,6% số tiền đó (đầu tư dài hạn +229 tỷ, trả trước người bán −28,4 tỷ)")
+    assert "50%" in s["rule"] and "5%" in s["rule"]
+    assert "issue_cash_outflow" in report_quality(rec, "Thiết bị y tế")["steps"][0]["ids"]
+    land = {x["id"]: x for x in report_quality(rec, "Bất động sản")["signs"]}["issue_cash_outflow"]
+    assert land["flag"] is True and land["detail"].endswith(". Bất động sản: trả trước mua đất, góp vốn dự án là việc thường; đọc thuyết minh xem "
+                                                            "trả trước cho ai, cho dự án nào")
+
+
+def test_the_issue_cash_sign_stays_off_without_a_sizeable_issue_or_with_the_cash_kept():
+    kept = {"annual": {"2024": issue_year(1000), "2025": issue_year(1200, 200, prepay_suppliers=90)}}  # 45% of the issue
+    s = {x["id"]: x for x in report_quality(kept, None)["signs"]}["issue_cash_outflow"]
+    assert s["flag"] is False and s["detail"].startswith("Năm 2025: tiền thu phát hành ")
+    small = {"annual": {"2024": issue_year(1000), "2025": issue_year(1200, 40, prepay_suppliers=40)}}  # 4% of opening assets
+    s = {x["id"]: x for x in report_quality(small, None)["signs"]}["issue_cash_outflow"]
+    assert s["flag"] is False and "dưới 5% tổng tài sản đầu năm" in s["detail"]
+    none = {"annual": {"2024": issue_year(1000), "2025": issue_year(1200)}}
+    s = {x["id"]: x for x in report_quality(none, None)["signs"]}["issue_cash_outflow"]
+    assert s["flag"] is False and s["detail"] == "Năm 2025: không có tiền thu từ phát hành cổ phiếu"
+    missing = {"annual": {"2025": issue_year(1200, 200)}}
+    s = {x["id"]: x for x in report_quality(missing, None)["signs"]}["issue_cash_outflow"]
+    assert s["flag"] is None and s["detail"] == "Thiếu tổng tài sản năm 2024 hoặc tiền thu phát hành năm 2025 (có sau lần cập nhật báo cáo tới)"

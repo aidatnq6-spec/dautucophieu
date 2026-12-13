@@ -30,6 +30,11 @@ LOW_TAX_RATE = Decimal("0.10")  # tax expense against profit before tax, a profi
 # Doanh thu tăng vọt, chi phí bán hàng không theo (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2018): revenue growth from this, and
 # selling plus admin costs against revenue at this share of the year before or less
 REVENUE_JUMP, COSTS_KEPT = Decimal(1), Decimal("0.5")
+# Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2019 and 2021): the year's cash from
+# issuing shares from this share of opening total assets, and the lines below up by this share of it or more
+ISSUE_FLOOR, ISSUE_OUTFLOW = Decimal("0.05"), Decimal("0.5")
+ISSUE_PARTS = {"prepay_suppliers": "trả trước người bán", "lt_investments": "đầu tư dài hạn", "other_receivables": "phải thu khác ngắn hạn",
+               "other_receivables_lt": "phải thu khác dài hạn", "st_loans_receivable": "cho vay ngắn hạn", "lt_loans_receivable": "cho vay dài hạn"}
 CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decimal("0.50")
 # Ngoại bảng ngân hàng (owner, 29/11/2026): contingent liabilities growing this many points faster than gross loans, a year apart, once
 # they are at least CONTINGENT_SHARE of the loans
@@ -499,6 +504,38 @@ def _revenue_jump_sign(cur: dict, prev: dict, y: int) -> dict:
                     "thuyết minh doanh thu, phải thu khách hàng và giao dịch với bên liên quan",
             "detail": f"Năm {y}: doanh thu {_bn(cur['revenue'])}, {'+' if growth >= 0 else ''}{_pct(growth)} so với năm {y - 1} ({_bn(prev['revenue'])}); "
                       f"chi phí bán hàng và quản lý {_bn(costs[y])}, bằng {_pct(now)} doanh thu (năm {y - 1}: {_bn(costs[y - 1])}, {_pct(before)})"}
+
+
+def _issue_outflow_sign(cur: dict, prev: dict, y: int, sector: str | None) -> dict:
+    """Cash raised by issuing shares that went straight out again as prepayments, long-term investments, other receivables or loans: SRA raised
+    160 tỷ in 2019 and 180 tỷ in 2021, and the money ran into long-term investments and prepayments to related companies. Only the lines
+    VNDirect gives for both years are added; none, not evaluated."""
+    label = "Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay"
+    if prev.get("total_assets", Decimal(0)) <= 0 or "issue_cash" not in cur:
+        return {"id": "issue_cash_outflow", "label": label, "flag": None,
+                "detail": f"Thiếu tổng tài sản năm {y - 1} hoặc tiền thu phát hành năm {y} (có sau lần cập nhật báo cáo tới)"}
+    issue, opening = cur["issue_cash"], prev["total_assets"]
+    if issue <= 0:
+        return {"id": "issue_cash_outflow", "label": label, "flag": False, "detail": f"Năm {y}: không có tiền thu từ phát hành cổ phiếu"}
+    head = f"Năm {y}: tiền thu phát hành {_bn(issue)} ({_pct(issue / opening)} tổng tài sản đầu năm)"
+    if issue < ISSUE_FLOOR * opening:
+        return {"id": "issue_cash_outflow", "label": label, "flag": False, "detail": f"{head}, dưới {_num(ISSUE_FLOOR * 100, 0)}% tổng tài sản đầu năm"}
+    moves = {k: cur[k] - prev[k] for k in ISSUE_PARTS if k in cur and k in prev}
+    if not moves:
+        return {"id": "issue_cash_outflow", "label": label, "flag": None,
+                "detail": f"{head}; thiếu các dòng trả trước, đầu tư dài hạn, phải thu khác, cho vay năm {y - 1}–{y}"}
+    grown = sum(moves.values(), Decimal(0))
+    parts = ", ".join(f"{ISSUE_PARTS[k]} {'+' if v >= 0 else '−'}{_bn(abs(v))}" for k, v in sorted(moves.items(), key=lambda kv: -abs(kv[1])) if v != 0)
+    absent = [ISSUE_PARTS[k] for k in ISSUE_PARTS if k not in moves]
+    detail = (f"{head}; trả trước người bán, đầu tư dài hạn, phải thu khác, cho vay tăng {_bn(grown) if grown >= 0 else '−' + _bn(-grown)}, bằng "
+              f"{_pct(grown / issue)} số tiền đó" + (f" ({parts})" if parts else "") + (f"; không có dòng {', '.join(absent)}" if absent else ""))
+    if sector == "Bất động sản":
+        detail += ". Bất động sản: trả trước mua đất, góp vốn dự án là việc thường; đọc thuyết minh xem trả trước cho ai, cho dự án nào"
+    return {"id": "issue_cash_outflow", "label": label, "flag": grown >= ISSUE_OUTFLOW * issue,
+            "rule": f"tiền thu từ phát hành cổ phiếu trong năm từ {_num(ISSUE_FLOOR * 100, 0)}% tổng tài sản đầu năm, và trả trước người bán, đầu tư "
+                    f"dài hạn, phải thu khác, cho vay cùng năm tăng từ {_num(ISSUE_OUTFLOW * 100, 0)}% số tiền đó: tiền huy động chạy ra ngay sang "
+                    "bên khác thay vì vào hoạt động kinh doanh; đọc thuyết minh xem trả trước, cho vay, đầu tư vào ai (bên liên quan?)",
+            "detail": detail}
 
 
 _FLOWS = ("profit", "issue_cash", "buyback_cash", "dividends_paid")
@@ -973,8 +1010,8 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "low_interest_cover",
-           "esop_cost")),
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
+           "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -1152,5 +1189,5 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
     return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
-            "signs": _signs(a, y) + [_loss_sign(a, y, matched)] + extra,
+            "signs": _signs(a, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
             "note": NOTES.get(sector)}

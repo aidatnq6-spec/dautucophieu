@@ -90,7 +90,8 @@ def _model_parts(record: dict, sector: str | None, ratios: dict | None, bank: di
         if now.get("flag") is None or (not now["flag"] and then is not True):
             continue
         state = "mới bật" if now["flag"] and then is False else "bật" if now["flag"] else "hết bật"
-        out.append(f"{name} {_num(Decimal(now['value']), 2)}: {state} năm {years[-1]}")
+        score = f" {_num(Decimal(now['value']), 2)}" if now.get("value") is not None else ""  # M-Score: the latest year may not be scored
+        out.append(f"{name}{score}: {state} năm {years[-1]}")
     return out
 
 

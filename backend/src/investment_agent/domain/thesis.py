@@ -118,10 +118,11 @@ def evaluate(cond: dict, facts: dict) -> dict:
         if not any(x.get("flag") is not None for x in signs.values()):
             return _unknown(facts.get("quality_reason") or "Chưa tính được M-Score và F-Score Dechow")
         parts = []
-        for id_, name, cut in (("m_score", "M-Score", "−1,78"), ("dechow_f", "F-Score Dechow", "1,85")):
+        # Gộp M-Score (13/12/2026): M-Score is on from two of five years, its value the latest year's, which may not have been scored
+        for id_, name, cut in (("m_score", "M-Score", "−1,78 từ 2/5 năm"), ("dechow_f", "F-Score Dechow", "1,85")):
             x = signs.get(id_) or {}
-            parts.append(f"{name} chưa tính được" if x.get("flag") is None else
-                         f"{name} {_num(Decimal(x['value']), 2)} ({'bật' if x['flag'] else 'không bật'}, ngưỡng {cut})")
+            value = f"{name} {_num(Decimal(x['value']), 2)}" if x.get("value") is not None else f"{name} năm gần nhất chưa tính được"
+            parts.append(f"{name} chưa tính được" if x.get("flag") is None else f"{value} ({'bật' if x['flag'] else 'không bật'}, ngưỡng {cut})")
         return _result("broken" if any(x.get("flag") for x in signs.values()) else "ok", "; ".join(parts))
     if kind == "profit_drop":
         quarters = facts.get("quarters") or {}

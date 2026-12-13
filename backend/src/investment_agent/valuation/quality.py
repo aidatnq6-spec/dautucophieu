@@ -33,6 +33,12 @@ REVENUE_JUMP, COSTS_KEPT = Decimal(1), Decimal("0.5")
 # Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2019 and 2021): the year's cash from
 # issuing shares from this share of opening total assets, and the lines below up by this share of it or more
 ISSUE_FLOOR, ISSUE_OUTFLOW = Decimal("0.05"), Decimal("0.5")
+# Dồn tích dịch chuyển (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2019): customer receivables and prepayments down from this share of
+# total assets, and the long-term lines below up at least as much
+SHIFT_SHARE = Decimal("0.05")
+SHIFT_FROM = {"ar_customers": "phải thu khách hàng", "prepay_suppliers": "trả trước người bán"}
+SHIFT_TO = {"lt_investments": "đầu tư dài hạn", "cip": "XDCB dở dang", "other_receivables_lt": "phải thu khác dài hạn",
+            "lt_loans_receivable": "cho vay dài hạn"}
 ISSUE_PARTS = {"prepay_suppliers": "trả trước người bán", "lt_investments": "đầu tư dài hạn", "other_receivables": "phải thu khác ngắn hạn",
                "other_receivables_lt": "phải thu khác dài hạn", "st_loans_receivable": "cho vay ngắn hạn", "lt_loans_receivable": "cho vay dài hạn"}
 CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decimal("0.50")
@@ -286,7 +292,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_prepaid_sign(cur, prev, y))
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
-    signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
+    signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
               _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -536,6 +542,35 @@ def _issue_outflow_sign(cur: dict, prev: dict, y: int, sector: str | None) -> di
                     f"dài hạn, phải thu khác, cho vay cùng năm tăng từ {_num(ISSUE_OUTFLOW * 100, 0)}% số tiền đó: tiền huy động chạy ra ngay sang "
                     "bên khác thay vì vào hoạt động kinh doanh; đọc thuyết minh xem trả trước, cho vay, đầu tư vào ai (bên liên quan?)",
             "detail": detail}
+
+
+def _signed_bn(x: Decimal) -> str:
+    return f"{'+' if x >= 0 else '−'}{_bn(abs(x))}"
+
+
+def _shift_sign(cur: dict, prev: dict, y: int) -> dict:
+    """Accruals shifting: receivables and prepayments that never turn into cash are cleaned out by moving them into long-term investments,
+    construction in progress or long-term receivables and loans, out of the auditor's and the provisions' way (SRA 2019: long-term
+    investments 0 → 229 tỷ as its receivables and prepayments fell). Only the long-term lines VNDirect gives for both years are added."""
+    label = "Dồn tích dịch chuyển sang tài sản dài hạn"
+    if any(k not in r for r in (cur, prev) for k in SHIFT_FROM) or cur.get("total_assets", Decimal(0)) <= 0:
+        return {"id": "accrual_shift", "label": label, "flag": None,
+                "detail": f"Thiếu phải thu khách hàng, trả trước người bán năm {y - 1}–{y} hoặc tổng tài sản năm {y} (có sau lần cập nhật báo cáo tới)"}
+    down = sum((prev[k] - cur[k] for k in SHIFT_FROM), Decimal(0))
+    if down <= 0:
+        return {"id": "accrual_shift", "label": label, "flag": False,
+                "detail": f"Năm {y}: phải thu khách hàng và trả trước người bán không giảm (tăng {_bn(-down)})"}
+    moves = {k: cur[k] - prev[k] for k in SHIFT_TO if k in cur and k in prev}
+    up = sum(moves.values(), Decimal(0))
+    parts = ", ".join(f"{SHIFT_TO[k]} {_signed_bn(v)}" for k, v in sorted(moves.items(), key=lambda kv: -abs(kv[1])) if v != 0)
+    absent = [SHIFT_TO[k] for k in SHIFT_TO if k not in moves]
+    return {"id": "accrual_shift", "label": label, "flag": down >= SHIFT_SHARE * cur["total_assets"] and up >= down,
+            "rule": f"phải thu khách hàng và trả trước người bán giảm từ {_num(SHIFT_SHARE * 100, 0)}% tổng tài sản trong năm gần nhất, mà đầu tư dài "
+                    "hạn, XDCB dở dang, phải thu khác dài hạn, cho vay dài hạn tăng ít nhất bằng mức giảm đó: khoản phải thu, trả trước không thu "
+                    "được tiền có thể đã chuyển sang tài sản dài hạn để tránh trích lập dự phòng; đọc thuyết minh đầu tư, XDCB, phải thu dài hạn",
+            "detail": f"Năm {y}: phải thu khách hàng và trả trước người bán giảm {_bn(down)} ({_pct(down / cur['total_assets'])} tổng tài sản); đầu tư dài "
+                      f"hạn, XDCB dở dang, phải thu khác dài hạn, cho vay dài hạn {'tăng ' + _bn(up) if up >= 0 else 'giảm ' + _bn(-up)}"
+                      + (f" ({parts})" if parts else "") + (f"; không có dòng {', '.join(absent)}" if absent else "")}
 
 
 _FLOWS = ("profit", "issue_cash", "buyback_cash", "dividends_paid")
@@ -1019,7 +1054,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
            "q4_rescue",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
-          ("other_receivables", "prepay_suppliers", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
+          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
            "idle_cash", "equity_outside_profit")),
          (5, "Chất lượng lợi nhuận", "Tổng hợp bốn bước trên cùng F-Score; chỉ là điểm cần đọc kỹ báo cáo, không kết luận và không phải lời khuyên mua bán.",
           ())]

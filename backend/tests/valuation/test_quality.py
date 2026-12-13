@@ -888,7 +888,11 @@ def test_the_delisting_rules_cite_the_amended_decree():
     audit = {"years": [{"nam": "2025", "tieu_de": None, "nguon": None, "pages": [], "kind": "ngoai_tru", "emphasis": False, "going_concern": False,
                         "quote": None, "missing": None}], "qualified_streak": 1}
     a = {x["id"]: x for x in report_quality(None, "Thép", audit=audit)["signs"]}["audit_opinion"]
-    assert "Nghị định 245/2025/NĐ-CP không sửa điểm này" in a["rule"]
+    assert "Nghị định 245/2025/NĐ-CP không sửa điểm này" in a["rule"] and "bản trích" not in a["rule"]
+    # point h read from the signed Nghị định 155/2020 (13/12/2026): an adverse or disclaimed opinion on the latest annual statements,
+    # or an auditor refusing the audit, is a ground on its own; a qualified opinion needs 3 years in a row
+    assert ("trái ngược hoặc từ chối cho ý kiến với BCTC năm gần nhất, hoặc tổ chức kiểm toán không chấp nhận kiểm toán, "
+            "cũng là trường hợp hủy niêm yết bắt buộc") in a["rule"]
 
 
 def test_banks_securities_firms_and_insurers_get_the_loss_streak_too_owner_13_12_2026():

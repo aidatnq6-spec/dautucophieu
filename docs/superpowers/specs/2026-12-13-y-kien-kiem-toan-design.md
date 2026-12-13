@@ -20,7 +20,9 @@ ngược hoặc từ chối cho ý kiến, là trường hợp hủy niêm yết
   ngoại trừ"); báo cáo soát xét có câu "Mặc dù không đưa ra kết luận ngoại trừ". Chỉ đọc trong Báo cáo kiểm toán độc lập, bỏ câu phủ định.
 - Báo cáo kiểm toán HAG 2020 nằm ở trang 11–12 (sau hai thư giải trình): đọc 20 trang đầu.
 - **Quy định:** điểm h khoản 1 Điều 120 Nghị định 155/2020/NĐ-CP (hủy niêm yết bắt buộc; các mã PXS, LCM bị hủy năm 2022 vì ngoại trừ
-  2019–2021; KHB vì từ chối cho ý kiến năm 2020). Chỉ nguồn thứ cấp; chưa xác nhận Nghị định 245/2025/NĐ-CP có sửa điều này không.
+  2019–2021; KHB vì từ chối cho ý kiến năm 2020). Đã đọc bản ký số (13/12/2026, qppl.dienbien.gov.vn, trang 102): ngoại trừ cần
+  3 năm liên tiếp; trái ngược, từ chối cho ý kiến với BCTC năm gần nhất hoặc kiểm toán không nhận kiểm toán là đủ. Nghị định
+  245/2025/NĐ-CP không sửa điểm h. Nguyên văn ở [market-rules.md](../../decisions/market-rules.md).
 
 ## Thiết kế
 

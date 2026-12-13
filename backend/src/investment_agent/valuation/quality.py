@@ -993,7 +993,9 @@ def _audit_sign(audit: dict) -> dict:
     return {"id": "audit_opinion", "label": label, "flag": None if latest.get("kind") is None else latest["kind"] in AUDIT_MODIFIED,
             "rule": "ý kiến kiểm toán BCTC năm gần nhất đã đọc là ngoại trừ, trái ngược hoặc từ chối đưa ra ý kiến (đọc trang báo cáo kiểm toán "
                     "trong 20 trang đầu BCTC năm trên CafeF); ngoại trừ 3 năm liên tiếp là trường hợp hủy niêm yết bắt buộc theo điểm h khoản 1 "
-                    "Điều 120 Nghị định 155/2020/NĐ-CP (Nghị định 245/2025/NĐ-CP không sửa điểm này; nguyên văn điểm h đọc qua bản trích)",
+                    "Điều 120 Nghị định 155/2020/NĐ-CP; trái ngược hoặc từ chối cho ý kiến với BCTC năm gần nhất, hoặc tổ chức kiểm toán "
+                    "không chấp nhận kiểm toán, cũng là trường hợp hủy niêm yết bắt buộc theo cùng điểm (đọc bản ký số Nghị định "
+                    "155/2020/NĐ-CP; Nghị định 245/2025/NĐ-CP không sửa điểm này)",
             "detail": detail}
 
 

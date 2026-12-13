@@ -820,3 +820,29 @@ def test_esop_cost_from_ten_percent_of_profit_is_a_motive_sign_owner_13_12_2026(
     assert o["flag"] is False and o["detail"] == "Không có đợt ESOP nhập tay trong 2022–2024 (đợt gần nhất năm 2020)"
     assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop=[])["signs"]}
     assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ")["signs"]}
+
+
+def test_the_latest_half_year_review_conclusion_is_a_motive_sign_owner_13_12_2026():
+    """Kết luận soát xét bán niên: the newest reviewed half-year read; only a modified conclusion is flagged."""
+    def half(nam, kind, **kw):
+        return {"nam": nam, "tieu_de": f"BCTC hợp nhất quý 2 năm {nam} (đã soát xét)", "nguon": None, "pages": [7, 8], "kind": kind,
+                "emphasis": False, "going_concern": False, "quote": None, "missing": None, **kw}
+    audit = {"years": [], "qualified_streak": 0,
+             "ban_nien": [half("2026", "ngoai_tru", emphasis=True, going_concern=True, quote="Kết luận ngoại trừ Căn cứ trên kết quả soát xét"),
+                          half("2025", "chap_nhan")]}
+    s = {x["id"]: x for x in report_quality(None, "Thép", audit=audit)["signs"]}["review_opinion"]
+    assert s["flag"] is True and s["label"] == "Kết luận soát xét bán niên không phải chấp nhận toàn phần"
+    assert s["detail"] == ("6 tháng đầu năm 2026: ngoại trừ, có vấn đề cần nhấn mạnh (nghi ngờ khả năng hoạt động liên tục) (trang 7–8); "
+                           "6 tháng đầu năm 2025: chấp nhận toàn phần (trang 7–8). Đoạn kết luận 6 tháng đầu năm 2026: “Kết luận ngoại trừ Căn cứ "
+                           "trên kết quả soát xét”")
+    assert "BCTC bán niên" in s["rule"]
+    assert "review_opinion" in report_quality(None, "Thép", audit=audit)["steps"][0]["ids"]
+    clean = {**audit, "ban_nien": [half("2026", "tu_choi"), half("2025", "chap_nhan")][1:]}
+    assert {x["id"]: x for x in report_quality(None, "Thép", audit=clean)["signs"]}["review_opinion"]["flag"] is False
+    assert {x["id"]: x for x in report_quality(None, "Thép", audit={**audit, "ban_nien": [half("2026", "tu_choi")]})["signs"]}[
+        "review_opinion"]["detail"].startswith("6 tháng đầu năm 2026: từ chối đưa ra kết luận")
+    none = {x["id"]: x for x in report_quality(None, "Thép", audit={"years": [], "qualified_streak": 0, "ban_nien": []})["signs"]}["review_opinion"]
+    assert none["flag"] is None and none["detail"].startswith("Chưa đọc BCTC bán niên đã soát xét")
+    blurred = {**audit, "ban_nien": [half("2026", None, missing="Không nhận ra loại kết luận trong báo cáo soát xét (chữ đọc bằng OCR có thể mờ)")]}
+    b = {x["id"]: x for x in report_quality(None, "Thép", audit=blurred)["signs"]}["review_opinion"]
+    assert b["flag"] is None and b["detail"] == "6 tháng đầu năm 2026: Không nhận ra loại kết luận trong báo cáo soát xét (chữ đọc bằng OCR có thể mờ)"

@@ -35,6 +35,16 @@ _LEADS = re.compile(r"^\W*(?:theo|th\w{0,2} \S* ?kien|chung toi khong)")
 _EMPHASIS = re.compile(r"nhan manh")
 _GOING = re.compile(r"nghi ngo dang ke ve kha nang hoat dong lien tuc|khong chac chan trong yeu lien quan den (?:kha nang )?hoat dong lien tuc")
 KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra ý kiến"}
+# Kết luận soát xét bán niên (owner, 13/12/2026): a review report says "kết luận", and always "we do not express an audit opinion", which is
+# not a disclaimer; real reports read 13/12/2026 (clean, qualified, disclaimer of conclusion, emphasis on going concern)
+REVIEW_YEARS, REVIEW_MONTH = 2, 8  # the half-year review is due 45 days after 30 June: looked for from August
+_REVIEW_KINDS = (("tu_choi", re.compile(r"tu choi (?:dua ra|cho) ket luan|chung toi khong (?:the )?dua ra ket luan")),
+                 ("trai_nguoc", re.compile(r"ket luan (?:soat xet )?trai nguoc")),
+                 ("ngoai_tru", re.compile(r"ket luan (?:soat xet )?ngoai tru")))
+_REVIEW_CLEAN = (re.compile(r"ket luan cua kiem toan vien"), re.compile(r"khong thay co van de gi khien chung toi cho rang"))
+_REVIEW_LEADS = re.compile(r"^\W*(?:can cu|chung toi khong|do tam quan trong)")
+_REVIEW_BASIS = re.compile(r"co so (?:cua |dua ra )?(?:viec )?$")
+REVIEW_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra kết luận"}
 
 
 def _page_words(text: str) -> str:
@@ -58,32 +68,34 @@ def _quote(text: str, where: list[int], pos: int) -> str:
     return piece[:QUOTE] + ("…" if len(piece) > QUOTE else "")
 
 
-def _heading(folded: str, pattern: re.Pattern) -> int | None:
+def _heading(folded: str, pattern: re.Pattern, leads: re.Pattern = _LEADS, basis: re.Pattern = _BASIS) -> int | None:
     """The opinion heading: the first match followed by its paragraph ("Theo ý kiến …", "Chúng tôi …"), else the first that is not
     the basis paragraph's title ("Cơ sở của ý kiến …") or a mention before it, else the first match."""
     found = [m for m in pattern.finditer(folded)]
     if not found:
         return None
-    titled = [m.start() for m in found if not _BASIS.search(folded[max(0, m.start() - 20):m.start()])]
-    led = [p for p, m in zip([m.start() for m in found], found) if _LEADS.search(folded[m.end():m.end() + 40])]
+    titled = [m.start() for m in found if not basis.search(folded[max(0, m.start() - 20):m.start()])]
+    led = [p for p, m in zip([m.start() for m in found], found) if leads.search(folded[m.end():m.end() + 40])]
     return (led or titled or [found[0].start()])[0]
 
 
-def classify(texts: list[str]) -> dict:
-    """The kind of opinion in the auditor's report pages, whether it has an emphasis of matter or a doubt on going concern, and the
-    opinion paragraph as read (QUOTE characters)."""
+def classify(texts: list[str], *, review: bool = False) -> dict:
+    """The kind of opinion in the auditor's report pages (review: the conclusion of a half-year review report), whether it has an
+    emphasis of matter or a doubt on going concern, and the opinion paragraph as read (QUOTE characters)."""
+    kinds, clean = (_REVIEW_KINDS, _REVIEW_CLEAN) if review else (_KINDS, _CLEAN)
+    leads, basis = (_REVIEW_LEADS, _REVIEW_BASIS) if review else (_LEADS, _BASIS)
     text = " ".join(unicodedata.normalize("NFC", t) for t in texts)
     folded, where = _folded_with_map(text)
     folded = _DENIED.sub(lambda m: " " * len(m.group()), folded)
     kind, at = None, None
-    for name, pattern in _KINDS:
-        at = _heading(folded, pattern)
+    for name, pattern in kinds:
+        at = _heading(folded, pattern, leads, basis)
         if at is not None:
             kind = name
             break
     if kind is None:
-        for pattern in _CLEAN:
-            at = _heading(folded, pattern)
+        for pattern in clean:
+            at = _heading(folded, pattern, leads, basis)
             if at is not None:
                 kind = "chap_nhan"
                 break
@@ -91,19 +103,29 @@ def classify(texts: list[str]) -> dict:
             "quote": _quote(text, where, at) if at is not None else None}
 
 
-def annual_reports(rows: list[dict]) -> list[dict]:
-    """CafeF's audited annual statements ("CN/<year>") of the YEARS latest years, one a year: consolidated first."""
+def classify_review(texts: list[str]) -> dict:
+    return classify(texts, review=True)
+
+
+def _pick(rows: list[dict], time: str, mark: str, keep: int) -> list[dict]:
     by_year: dict[str, list[dict]] = {}
     for row in rows:
-        m = re.fullmatch(r"CN/(\d{4})", str(row.get("Time") or "").strip())
+        m = re.fullmatch(time, str(row.get("Time") or "").strip())
         link, name = str(row.get("Link") or "").split("?")[0], str(row.get("Name") or "").strip()
-        if not m or not link.lower().endswith(".pdf") or "kiem toan" not in plain(name):
+        if not m or not link.lower().endswith(".pdf") or mark not in plain(name):
             continue
         by_year.setdefault(m[1], []).append({"nam": m[1], "url": link, "nhan": name})
-    out = []
-    for year in sorted(by_year, reverse=True)[:YEARS]:
-        out.append(sorted(by_year[year], key=lambda r: is_parent_only(r["nhan"]))[0])
-    return out
+    return [sorted(by_year[y], key=lambda r: is_parent_only(r["nhan"]))[0] for y in sorted(by_year, reverse=True)[:keep]]
+
+
+def review_reports(rows: list[dict]) -> list[dict]:
+    """CafeF's reviewed half-year statements ("Q2/<year>", "đã soát xét") of the REVIEW_YEARS latest years, one a year: consolidated first."""
+    return _pick(rows, r"Q2/(\d{4})", "soat xet", REVIEW_YEARS)
+
+
+def annual_reports(rows: list[dict]) -> list[dict]:
+    """CafeF's audited annual statements ("CN/<year>") of the YEARS latest years, one a year: consolidated first."""
+    return _pick(rows, r"CN/(\d{4})", "kiem toan", YEARS)
 
 
 class AuditStore:
@@ -139,10 +161,12 @@ class AuditStore:
         self._write(self.root / "_state.json", state)
 
 
-def _due(record: dict | None, year: int) -> bool:
-    """Whether to list the ticker's statements tonight: fewer than YEARS years kept, or last year's report not read yet."""
-    years = (record or {}).get("years") or {}
-    return len(years) < YEARS or max(years) < str(year - 1)
+def _due(record: dict | None, now) -> bool:
+    """Whether to list the ticker's statements tonight: fewer than YEARS years kept or last year's report not read yet; fewer than
+    REVIEW_YEARS half-years kept or the latest one out (this year's from August) not read yet."""
+    years, halves = (record or {}).get("years") or {}, (record or {}).get("ban_nien") or {}
+    half = now.year if now.month >= REVIEW_MONTH else now.year - 1
+    return len(years) < YEARS or max(years) < str(now.year - 1) or len(halves) < REVIEW_YEARS or max(halves) < str(half)
 
 
 def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
@@ -156,7 +180,7 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
     store = AuditStore(Path(data_dir) / DIR)
     state, robots, todo, errors, skipped = store.state(), {}, [], {}, {}
     for ma in symbols:
-        if not _SYMBOL.fullmatch(ma or "") or not _due(store.read(ma), now.year):
+        if not _SYMBOL.fullmatch(ma or "") or not _due(store.read(ma), now):
             continue
         url = CAFEF_URL.format(ma=ma)
         if not _robots(url, get_text, robots):
@@ -169,39 +193,41 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
             continue
         finally:
             sleep(1)
-        kept = ((store.read(ma) or {}).get("years") or {})
-        for r in annual_reports(rows):
-            key = f"{ma}/{r['nam']}"
-            seen = state.get(key) or {}
-            if r["nam"] in kept or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
-                continue
-            if not _robots(r["url"], get_text, robots):
-                skipped[f"{ma} {r['nam']}"] = ROBOTS_NO
-                continue
-            todo.append({**r, "ma": ma, "trang_nguon": url})
+        record = store.read(ma) or {}
+        for part, reports, tag in (("years", annual_reports(rows), ""), ("ban_nien", review_reports(rows), "6T")):
+            kept = record.get(part) or {}
+            for r in reports:
+                key = f"{ma}/{tag}{r['nam']}"
+                seen = state.get(key) or {}
+                if r["nam"] in kept or seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+                    continue
+                if not _robots(r["url"], get_text, robots):
+                    skipped[f"{ma} {tag}{r['nam']}"] = ROBOTS_NO
+                    continue
+                todo.append({**r, "ma": ma, "trang_nguon": url, "part": part, "tag": tag})
     todo.sort(key=lambda r: r["nam"], reverse=True)
     read, tried = 0, 0
     for r in todo:
         if tried >= max_files or budget_seconds - (clock() - start) < file_seconds:
             break
         tried += 1
-        key = f"{r['ma']}/{r['nam']}"
+        key, label = f"{r['ma']}/{r['tag']}{r['nam']}", f"{r['ma']} {r['tag']}{r['nam']}"
         entry = state.setdefault(key, {"nguon": r["url"]})
         entry["attempts"] = entry.get("attempts", 0) + 1
         store.save_state(state)
         try:
             data = get_bytes(r["url"])
             if len(data) > MAX_BYTES:
-                entry["skipped"] = skipped[f"{r['ma']} {r['nam']}"] = "tệp quá 30 MB"
+                entry["skipped"] = skipped[label] = "tệp quá 30 MB"
                 store.save_state(state)
                 continue
             pages = [unicodedata.normalize("NFC", p) for p in read_pdf(data)][:PAGES]
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
-            errors[f"{r['ma']} {r['nam']}"] = f"error:{type(exc).__name__}"
+            errors[label] = f"error:{type(exc).__name__}"
             continue
         section = audit_section(pages) or {"pages": [], "text": []}
         record = store.read(r["ma"]) or {"ma": r["ma"], "years": {}}
-        record["years"][r["nam"]] = {"tieu_de": r["nhan"], "nguon": r["url"], "trang_nguon": r["trang_nguon"], "lay_luc": now.isoformat(),
+        record.setdefault(r["part"], {})[r["nam"]] = {"tieu_de": r["nhan"], "nguon": r["url"], "trang_nguon": r["trang_nguon"], "lay_luc": now.isoformat(),
                                      "so_trang_doc": len(pages), "trang": section["pages"], "van_ban": section["text"]}
         store.save(r["ma"], record)
         state.pop(key, None)
@@ -210,28 +236,35 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
     return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
 
 
-def audit_view(record: dict | None) -> dict:
-    """The years read, newest first, each with its opinion worked out (or why not), and how many years in a row up to the newest were
-    qualified."""
+def _rows(part: dict, review: bool) -> list[dict]:
     years = []
-    for nam, y in sorted(((record or {}).get("years") or {}).items(), reverse=True):
+    for nam, y in sorted(part.items(), reverse=True):
         row = {"nam": nam, "tieu_de": y.get("tieu_de"), "nguon": y.get("nguon"), "pages": y.get("trang") or [], "kind": None,
                "emphasis": False, "going_concern": False, "quote": None, "missing": None}
         if not y.get("van_ban"):
             read = y.get("so_trang_doc") or 0
-            row["missing"] = (f"Không thấy báo cáo kiểm toán trong {read} trang đầu" if read >= PAGES
-                              else f"Tệp nguồn chỉ có {read} trang, không có báo cáo kiểm toán")
+            noun = "báo cáo soát xét" if review else "báo cáo kiểm toán"
+            row["missing"] = (f"Không thấy {noun} trong {read} trang đầu" if read >= PAGES
+                              else f"Tệp nguồn chỉ có {read} trang, không có {noun}")
         else:
-            row.update(classify(y["van_ban"]))
+            row.update(classify(y["van_ban"], review=review))
             if row["kind"] is None:
-                row["missing"] = "Không nhận ra loại ý kiến trong báo cáo kiểm toán (chữ đọc bằng OCR có thể mờ)"
+                row["missing"] = ("Không nhận ra loại kết luận trong báo cáo soát xét" if review else
+                                  "Không nhận ra loại ý kiến trong báo cáo kiểm toán") + " (chữ đọc bằng OCR có thể mờ)"
         years.append(row)
+    return years
+
+
+def audit_view(record: dict | None) -> dict:
+    """The years read, newest first, each with its opinion worked out (or why not), how many years in a row up to the newest were
+    qualified, and the half-year review conclusions read (ban_nien), newest first."""
+    years = _rows((record or {}).get("years") or {}, False)
     streak = 0
     for i, row in enumerate(years):
         if row["kind"] != "ngoai_tru" or (i and int(years[i - 1]["nam"]) - int(row["nam"]) != 1):
             break
         streak += 1
-    return {"years": years, "qualified_streak": streak}
+    return {"years": years, "qualified_streak": streak, "ban_nien": _rows((record or {}).get("ban_nien") or {}, True)}
 
 
 _CACHE: dict[tuple[str, str], tuple[int, dict]] = {}
@@ -244,7 +277,7 @@ def stored_audit_view(data_dir: Path, symbol: str) -> dict:
         path = store._path(symbol)
         stamp = path.stat().st_mtime_ns
     except (ValueError, OSError):
-        return {"years": [], "qualified_streak": 0}
+        return {"years": [], "qualified_streak": 0, "ban_nien": []}
     cached = _CACHE.get((str(data_dir), symbol))
     if cached and cached[0] == stamp:
         return cached[1]

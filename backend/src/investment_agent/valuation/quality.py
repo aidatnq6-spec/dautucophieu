@@ -923,7 +923,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]]) -> dict:
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "dilution_risk", "low_interest_cover", "esop_cost")),
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "dilution_risk", "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -952,10 +952,10 @@ AUDIT_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại 
 AUDIT_MODIFIED = {"ngoai_tru", "trai_nguoc", "tu_choi"}
 
 
-def _audit_year(y: dict) -> str:
+def _audit_year(y: dict, kinds: dict = AUDIT_KINDS, prefix: str = "") -> str:
     if y.get("kind") is None:
-        return f"{y['nam']}: {y.get('missing') or 'không nhận ra loại ý kiến'}"
-    text = f"{y['nam']}: {AUDIT_KINDS[y['kind']]}"
+        return f"{prefix}{y['nam']}: {y.get('missing') or 'không nhận ra loại ý kiến'}"
+    text = f"{prefix}{y['nam']}: {kinds[y['kind']]}"
     if y.get("emphasis"):
         text += ", có vấn đề cần nhấn mạnh" + (" (nghi ngờ khả năng hoạt động liên tục)" if y.get("going_concern") else "")
     return text + (f" (trang {_pages(y['pages'])})" if y.get("pages") else "")
@@ -983,6 +983,27 @@ def _audit_sign(audit: dict) -> dict:
             "detail": detail}
 
 
+REVIEW_KINDS = {**AUDIT_KINDS, "tu_choi": "từ chối đưa ra kết luận"}
+
+
+def _review_sign(audit: dict) -> dict:
+    """Kết luận soát xét bán niên (owner, 13/12/2026; market/audit_opinions): the auditor's conclusion on the newest reviewed half-year
+    statements read, with the one before; it comes months before the next annual opinion."""
+    label = "Kết luận soát xét bán niên không phải chấp nhận toàn phần"
+    halves = audit.get("ban_nien") or []
+    if not halves:
+        return {"id": "review_opinion", "label": label, "flag": None,
+                "detail": "Chưa đọc BCTC bán niên đã soát xét (lượt 20:00 đọc dần từ CafeF, cùng lượt với báo cáo năm)"}
+    latest, head = halves[0], "6 tháng đầu năm "
+    detail = "; ".join(_audit_year(h, REVIEW_KINDS, head) for h in halves)
+    if latest.get("kind") in AUDIT_MODIFIED and latest.get("quote"):
+        detail += f". Đoạn kết luận {head}{latest['nam']}: “{latest['quote']}”"
+    return {"id": "review_opinion", "label": label, "flag": None if latest.get("kind") is None else latest["kind"] in AUDIT_MODIFIED,
+            "rule": "kết luận soát xét BCTC bán niên gần nhất đã đọc là ngoại trừ, trái ngược hoặc từ chối đưa ra kết luận (đọc trang báo cáo soát "
+                    "xét trong 20 trang đầu BCTC bán niên trên CafeF); thường báo trước ý kiến kiểm toán của cả năm",
+            "detail": detail}
+
+
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None) -> dict:
@@ -1001,7 +1022,7 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
     quarters: the non-financial ticker's stored VNDirect statements (data/statements), for the fourth-quarter signs; none, no sign."""
     extra = (_q4_signs(quarters, sector) + ([_legal_sign(legal)] if legal is not None else [])
-             + ([_audit_sign(audit)] if audit is not None else []))
+             + ([_review_sign(audit), _audit_sign(audit)] if audit is not None else []))
     if sector in FINANCIAL:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}

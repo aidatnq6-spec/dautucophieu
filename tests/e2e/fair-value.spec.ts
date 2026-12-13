@@ -184,8 +184,10 @@ test("each ticker shows its F-Score, a new-quarter mark, and the criteria and wa
   await expect(motive.getByText("Lỗ nhiều năm liền")).toBeHidden();
   await motive.getByText(/^\d+ dấu hiệu tắt$/).click();
   await expect(motive.getByText("Lỗ nhiều năm liền")).toBeVisible();
-  const rule = motive.locator("li", { hasText: "Lỗ nhiều năm liền" }).getByText("Quy tắc", { exact: true });
-  await expect(rule).toBeVisible();
+  const rule = q.locator(".sign-rule").filter({ visible: true }).first();  // a sign on screen with a rule (many carry one only when on)
+  await expect(rule.getByText("Quy tắc", { exact: true })).toBeVisible();
+  await rule.getByText("Quy tắc", { exact: true }).click();
+  await expect(rule.locator(".caption")).toBeVisible();
 });
 
 test("a bank is scored on sector ratios, latest quarter against the same quarter a year before", async ({ page }) => {

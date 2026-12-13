@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditGapText, compareCell, compareWhy, coverThinningText, grossLossText, priceCheckText } from "./balance-watch";
+import { auditGapText, compareCell, compareWhy, coverThinningText, grossLossText, hasProgress, priceCheckText } from "./balance-watch";
 
 describe("compareCell", () => {
   it("says how Q4 stood against the year, and that it could not be compared before the source updated the year (review 23/11/2026)", () => {
@@ -218,5 +218,13 @@ describe("inventoryFlowText", () => {
     expect(inventoryFlowText(f("178000000000", "800000000000", "0.2225", "charge"))).toMatch(/tăng .* 22,3% LNTT của quý\. Trích thêm lớn/);
     expect(inventoryFlowText(f("-200000000000", "1000000000000", "0.2", "release"))).toMatch(/giảm .* 20,0% LNTT.*hoàn nhập.*đã bán, đã hủy/);
     expect(inventoryFlowText(f(null, null, null, null))).toMatch(/^Chưa tính được/);
+  });
+});
+
+describe("hasProgress", () => {
+  it("shows the construction progress column only when a quarter has such receivables (13/12/2026)", () => {
+    expect(hasProgress([{ progress: null }, { progress: "0" }])).toBe(false);
+    expect(hasProgress([{ progress: "0" }, { progress: "4735000000000" }])).toBe(true);
+    expect(hasProgress([{}])).toBe(false);
   });
 });

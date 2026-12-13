@@ -823,11 +823,48 @@ def _q4_rescue_sign(quarters: dict) -> dict:
             "detail": detail}
 
 
+PROGRESS_SHARE = Decimal("0.20")  # owner, 13/12/2026: HBC 2019–2025 stood at 23–51% of revenue; no HOSE ticker reached 10% in 2025
+PROGRESS_SINCE = 17  # the statements' LINES_VERSION that brought the progress lines
+
+
+def _progress_sign(record: dict) -> dict:
+    """Phải thu theo tiến độ hợp đồng xây dựng lớn (owner, 13/12/2026; HBC against CTD in the lesson): revenue booked on the contractor's
+    own estimate of progress, before the client signs off, against the latest year's revenue."""
+    label = "Phải thu theo tiến độ hợp đồng xây dựng lớn"
+    if (record.get("lines_version") or 1) < PROGRESS_SINCE:
+        return {"id": "progress_receivable", "label": label, "flag": None,
+                "detail": "Chưa đồng bộ dòng phải thu theo tiến độ (có sau lượt 20:00 lấy lại lịch sử của mã)"}
+    years = record.get("years") or {}
+    y = max((k for k, row in years.items() if row.get("revenue") not in (None, "") and Decimal(row["revenue"]) > 0), default=None)
+    if y is None:
+        return {"id": "progress_receivable", "label": label, "flag": None, "detail": "Chưa có năm nào có doanh thu dương"}
+    row = years[y]
+    value = lambda r, k: Decimal(r[k]) if r.get(k) not in (None, "") else None  # noqa: E731
+    progress, revenue = value(row, "progress_receivable"), Decimal(row["revenue"])
+    if not progress:
+        return {"id": "progress_receivable", "label": label, "flag": False,
+                "detail": f"Năm {y}: không có phải thu theo tiến độ hợp đồng xây dựng"}
+    share = progress / revenue
+    detail = f"Năm {y}: phải thu theo tiến độ {_bn(progress)} ({_pct(share)} doanh thu {_bn(revenue)}"
+    before = years.get(str(int(y) - 1)) or {}
+    p0, r0 = value(before, "progress_receivable"), value(before, "revenue")
+    if p0 is not None and r0 and r0 > 0:
+        detail += f"; năm {int(y) - 1} {_pct(p0 / r0)}"
+    detail += ")"
+    for name, key in (("phải trả theo tiến độ", "progress_payable"), ("dòng tiền kinh doanh", "cfo"), ("vay ngắn hạn", "st_debt")):
+        if (v := value(row, key)) is not None:
+            detail += f"; {name} {_bn(v)}"
+    return {"id": "progress_receivable", "label": label, "flag": share >= PROGRESS_SHARE,
+            "rule": f"phải thu theo tiến độ kế hoạch hợp đồng xây dựng cuối năm từ {_num(PROGRESS_SHARE * 100, 0)}% doanh thu năm: doanh thu ghi theo "
+                    "tiến độ nhà thầu tự ước tính, chưa có nghiệm thu A-B của chủ đầu tư; xem cùng dòng tiền kinh doanh và vay ngắn hạn",
+            "detail": detail}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters)]
 
 
 AUDIT_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra ý kiến"}

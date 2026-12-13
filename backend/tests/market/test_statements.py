@@ -385,3 +385,10 @@ def test_long_term_financial_investments_are_kept_for_the_m_score():
     same day."""
     from investment_agent.market.statements import LINES, LINES_VERSION
     assert LINES[(1, 12500)] == "lt_investments" and LINES_VERSION >= 16
+
+
+def test_construction_progress_receivables_and_payables_are_kept():
+    """13/12/2026 (Phải thu theo tiến độ, Behind the Numbers buổi 2, HBC against CTD): 11340 Phải thu theo tiến độ kế hoạch hợp đồng xây
+    dựng and 13180 Phải trả theo tiến độ kế hoạch hợp đồng xây dựng; names checked in v4/financial_models the same day."""
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert (LINES[(1, 11340)], LINES[(1, 13180)]) == ("progress_receivable", "progress_payable") and LINES_VERSION >= 17

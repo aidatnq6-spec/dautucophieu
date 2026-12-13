@@ -819,3 +819,22 @@ def test_report_quality_carries_the_fourth_quarter_signs_from_the_stored_quarter
     write(tmp_path / "statements" / "CCC.json", {"symbol": "CCC", "quarters": q})
     signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
     assert signs["q4_rescue"]["flag"] is True
+
+
+def test_report_quality_reads_a_banks_bad_loans_from_vietcaps_stored_notes_only(tmp_path):
+    """Hộp bánh dự phòng (13/12/2026): groups 3–5 from data/bank-notes (public), never the owner's entered figures."""
+    from investment_agent.public_tools import PublicData
+    tn = 10**9
+    write(tmp_path / "industries.json", {"as_of": "2026-11-25", "source": "vndirect:finfo", "sectors": {"AAA": "Ngân hàng"}})
+    write(tmp_path / "fundamentals" / "AAA.json", {"symbol": "AAA", "fetched_at": "x", "source": "vndirect:finfo", "annual": {}})
+    write(tmp_path / "financial-ratios" / "AAA.json", {"symbol": "AAA", "kind": "bank", "fetched_at": "x", "source": "vndirect:finfo",
+                                                       "quarters": {"2021-12-31": {"ROAA_TR_AVG4Q": "0.02"}}})
+    quarters = {"2020-Q4": {"loan_reserve": str(-19243 * tn)}, **{f"2021-Q{i}": {"pbt": str(p * tn)} for i, p in enumerate((6000, 7000, 7000, 7486), 1)}}
+    quarters["2021-Q4"]["loan_reserve"] = str(-25740 * tn)
+    write(tmp_path / "statements-financial" / "AAA.json", {"symbol": "AAA", "kind": "bank", "quarters": quarters, "years": {}})
+    groups = lambda bad, loans: {"loans": str(loans * tn), "group1": str((loans - sum(bad) - 1000) * tn), "group2": str(1000 * tn),  # noqa: E731
+                                 **{f"group{i}": str(v * tn) for i, v in zip((3, 4, 5), bad)}}
+    write(tmp_path / "bank-notes" / "AAA.json", {"symbol": "AAA", "fetched_at": "x", "source": "vietcap",
+                                                 "quarters": {"2020-12-31": groups((500, 320, 4410), 839788), "2021-12-31": groups((1000, 710, 4411), 960750)}})
+    signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("AAA")["dau_hieu"]}
+    assert signs["cookie_jar"]["flag"] is True and "nợ xấu nhóm 3–5 6.121 tỷ (Vietcap)" in signs["cookie_jar"]["detail"]

@@ -119,18 +119,24 @@ def note_ratios(quarter: dict[str, str]) -> tuple[dict[str, str], list[str]]:
 
 
 def bank_ratio_rows(entered: dict[str, dict], notes: dict[str, dict]) -> dict[str, dict[str, tuple[str, str]]]:
-    """{"2026-Q3": {"casa" | "group2_ratio": (ratio, source)}}: Vietcap's where its parts add up to its totals, with the quarters the
+    """{"2026-Q3": {"casa" | "group2_ratio": (ratio, source), "bad_loans": (groups 3–5 in đồng, source)}}: Vietcap's where its parts add up to its totals, with the quarters the
     owner entered (Số liệu ngân hàng) on top; the source is "Vietcap" or "số nhập tay"."""
     from investment_agent.domain.bank_figures import derive
     rows: dict[str, dict[str, tuple[str, str]]] = {}
     for day, quarter in notes.items():
         ratios, _ = note_ratios(quarter)
-        rows[f"{day[:4]}-Q{(int(day[5:7]) + 2) // 3}"] = {key: (value, "Vietcap") for key, value in ratios.items()}
+        row = {key: (value, "Vietcap") for key, value in ratios.items()}
+        if "group2_ratio" in ratios:  # the groups add up to the loans: groups 3–5 too, in đồng (Hộp bánh dự phòng, 13/12/2026)
+            row["bad_loans"] = (str(sum(Decimal(quarter[g]) for g in ("group3", "group4", "group5"))), "Vietcap")
+        rows[f"{day[:4]}-Q{(int(day[5:7]) + 2) // 3}"] = row
     for quarter, values in entered.items():
         derived = derive(values)
         for key in ("casa", "group2_ratio"):
             if derived[key] is not None:
                 rows.setdefault(quarter, {})[key] = (derived[key], "số nhập tay")
+        bad = [values.get(g) for g in ("group3", "group4", "group5")]
+        if all(v not in (None, "") for v in bad):  # entered in tỷ đồng
+            rows.setdefault(quarter, {})["bad_loans"] = (str(sum(Decimal(str(v)) for v in bad) * 10**9), "số nhập tay")
     return {q: row for q, row in sorted(rows.items()) if row}
 
 

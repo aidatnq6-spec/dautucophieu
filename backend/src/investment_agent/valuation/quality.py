@@ -884,6 +884,64 @@ def _contingent_sign(statements: dict) -> dict:
                       f"{name(ago)}; dư nợ cho vay {'tăng' if loans_grew >= 0 else 'giảm'} {_pct(abs(loans_grew))}"}
 
 
+COOKIE_SHARE = Decimal("0.20")  # owner, 13/12/2026: the reserve beyond bad loans moved by 20% of the four quarters' profit before tax, either way
+
+
+def _cookie_sign(statements: dict | None, bank: dict | None) -> dict:
+    """Hộp bánh dự phòng (Behind the Numbers buổi 4: VCB 2021 raised its loan reserve 6.733 tỷ against 891 tỷ more bad loans): the reserve
+    beyond groups 3–5, the latest quarter against the same quarter a year before, against the four quarters' profit before tax. A
+    write-off takes the same amount off both, so it leaves the cushion where it was."""
+    id_, label = "cookie_jar", "Hộp bánh dự phòng (Cookie Jar)"
+    quarters = (statements or {}).get("quarters") or {}
+    bank = bank or {}
+
+    def reserve(q: str) -> Decimal | None:
+        v = (quarters.get(q) or {}).get("loan_reserve")
+        return -Decimal(v) if v not in (None, "") else None
+
+    def bad(q: str) -> tuple[Decimal, str] | None:
+        v = (bank.get(q) or {}).get("bad_loans")
+        return (Decimal(v[0]), v[1]) if v else None
+    latest = max((q for q in quarters if reserve(q) is not None and bad(q)), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có cả dự phòng cho vay và nợ xấu nhóm 3–5"}
+    ago = f"{int(latest[:4]) - 1}{latest[4:]}"
+    lacking = ([] if reserve(ago) is not None else ["dự phòng cho vay"]) + ([] if bad(ago) else ["nợ xấu nhóm 3–5"])
+    if lacking:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Thiếu {' và '.join(lacking)} {_qname(ago)}" + (" (thuyết minh Vietcap hoặc số nhập tay)" if bad(ago) is None else "")}
+    keys = _quarters_back(latest, 4)
+    gaps = [k for k in keys if _q(quarters, k, "pbt") is None]
+    if gaps:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu lợi nhuận trước thuế " + ", ".join(_qname(k) for k in gaps)}
+    pbt = sum((_q(quarters, k, "pbt") for k in keys), Decimal(0))
+    span = f"{_qname(keys[0])}–{_qname(keys[-1])}"
+    if pbt <= 0:
+        return {"id": id_, "label": label, "flag": None, "detail": f"{span}: lợi nhuận trước thuế 4 quý không dương ({_bn(pbt)})"}
+    (now_bad, source), (ago_bad, _) = bad(latest), bad(ago)
+    now, before = reserve(latest) - now_bad, reserve(ago) - ago_bad
+    change = now - before
+    share = abs(change) / pbt
+    big = share >= COOKIE_SHARE
+    detail = (f"{_qname(latest)} so với {_qname(ago)}: dự phòng cho vay {_bn(reserve(latest))}, nợ xấu nhóm 3–5 {_bn(now_bad)} ({source})"
+              + (f", bao phủ {_pct(reserve(latest) / now_bad)}" if now_bad > 0 else "")
+              + f"; phần dự phòng vượt nợ xấu {_bn(now)} so với {_bn(before)}, {'tăng' if change >= 0 else 'giảm'} {_bn(abs(change))}, bằng "
+              f"{_pct(share)} lợi nhuận trước thuế 4 quý {_bn(pbt)}")
+    if big and change > 0 and now > 0:
+        flag, detail = True, detail + ": nạp hộp, lợi nhuận được cất đi"
+    elif big and change < 0 and before > 0:
+        flag, detail = True, detail + ": rút hộp, lợi nhuận được đỡ bằng dự phòng đã cất"
+    else:
+        flag = False
+        if big and change < 0:
+            detail += "; đầu kỳ dự phòng chưa vượt nợ xấu nên không có hộp để rút"
+    return {"id": id_, "label": label, "flag": flag,
+            "rule": f"phần dự phòng cho vay vượt nợ xấu nhóm 3–5 tăng hoặc giảm từ {_num(COOKIE_SHARE * 100, 0)}% lợi nhuận trước thuế 4 quý, so với "
+                    "cùng quý năm trước: trích dư để cất lợi nhuận (nạp hộp) hay trích ít đi khi đã có phần dư (rút hộp); xóa nợ bằng dự phòng không "
+                    "làm đổi phần này. Đọc thuyết minh dự phòng và nợ theo nhóm",
+            "detail": detail}
+
+
 def _pages(pages: list[int]) -> str:
     return f"{pages[0]}–{pages[-1]}" if len(pages) > 1 and pages == list(range(pages[0], pages[-1] + 1)) else ", ".join(map(str, pages))
 
@@ -1153,7 +1211,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
            "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
-          ("legal_matters", "contingent_outpace_loans")),
+          ("legal_matters", "contingent_outpace_loans", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "divest_gain_no_cash",
@@ -1321,7 +1379,8 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": loss + extra,
                     "note": None}
-        signs = ([_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []) + loss
+        bank_signs = [_contingent_sign(statements), _cookie_sign(statements, bank)] if statements else []  # Hộp bánh dự phòng (13/12/2026)
+        signs = (bank_signs if ratios["kind"] == "bank" else []) + loss
         return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
                 "note": None}
     years = [y for y, row in a.items() if "profit" in row]

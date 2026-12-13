@@ -804,3 +804,14 @@ def test_report_quality_carries_the_auditors_opinion_read_from_the_stored_pages(
         "lay_luc": "2026-12-13T13:00:00+00:00", "so_trang_doc": 20, "trang": [8, 9], "van_ban": pages}}})
     signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
     assert signs["audit_opinion"]["flag"] is True and signs["audit_opinion"]["detail"].startswith("Năm 2025: ngoại trừ (trang 8–9)")
+
+
+def test_report_quality_carries_the_fourth_quarter_signs_from_the_stored_quarters(tmp_path):
+    """Doanh thu dồn vào quý 4, Quý 4 cứu cả năm (13/12/2026): from data/statements, like the Định giá board."""
+    from investment_agent.public_tools import PublicData
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "2026-12-12T13:00:00+00:00", "source": "vndirect:finfo",
+                                                   "annual": {}})
+    q = {f"2025-Q{i}": {"npat": str(v * 10**9)} for i, v in enumerate([-50, -150, -50, 280], 1)}
+    write(tmp_path / "statements" / "CCC.json", {"symbol": "CCC", "quarters": q})
+    signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
+    assert signs["q4_rescue"]["flag"] is True

@@ -671,3 +671,61 @@ def test_a_latest_year_not_worked_out_or_no_year_read_is_not_judged():
     none = next(s for s in report_quality(STRONG, None, audit={"years": [], "qualified_streak": 0})["signs"] if s["id"] == "audit_opinion")
     assert none["flag"] is None and "Chưa đọc báo cáo năm đã kiểm toán" in none["detail"]
     assert all(s["id"] != "audit_opinion" for s in report_quality(STRONG, None)["signs"])
+
+
+def stored_quarters(revenue: dict, **lines) -> dict:
+    """A data/statements record: revenue {year: [q1..q4]} in tỷ, and other lines {name: {"2025-Q4": tỷ}}."""
+    quarters = {}
+    for y, revs in revenue.items():
+        for i, r in enumerate(revs, 1):
+            quarters.setdefault(f"{y}-Q{i}", {})["revenue"] = str(r * 10**9)
+    for name, values in lines.items():
+        for q, v in values.items():
+            quarters.setdefault(q, {})[name] = str(v * 10**9)
+    return {"symbol": "AAA", "quarters": quarters}
+
+
+def q4(sign_id, **kw):
+    return next((s for s in report_quality(STRONG, None, **kw)["signs"] if s["id"] == sign_id), None)
+
+
+def test_revenue_piled_into_q4_against_the_tickers_own_past_owner_13_12_2026():
+    past = {y: [100, 100, 100, 100] for y in range(2020, 2025)}
+    st = stored_quarters({**past, 2025: [100, 100, 100, 200]}, ar_customers={"2025-Q3": 50, "2025-Q4": 150})
+    sign = q4("q4_revenue", quarters=st)
+    assert sign["flag"] is True and sign["label"] == "Doanh thu dồn vào quý 4"
+    assert sign["detail"] == ("Năm 2025: doanh thu quý 4 200 tỷ (40,0% cả năm 500 tỷ); trung vị 5 năm trước 25,0% (2020: 25,0%, 2021: 25,0%, "
+                              "2022: 25,0%, 2023: 25,0%, 2024: 25,0%). Phải thu khách hàng cuối năm 150 tỷ, cuối quý 3 50 tỷ")
+    assert "10 điểm %" in sign["rule"]
+    seasonal = stored_quarters({y: [100, 100, 100, 200] for y in range(2020, 2026)})
+    assert q4("q4_revenue", quarters=seasonal)["flag"] is False  # always a heavy fourth quarter: not a sign
+
+
+def test_revenue_in_q4_needs_three_full_years_before_and_one_full_year():
+    short = stored_quarters({2023: [1, 1, 1, 1], 2024: [1, 1, 1, 1], 2025: [1, 1, 1, 3]})
+    sign = q4("q4_revenue", quarters=short)
+    assert sign["flag"] is None and sign["detail"] == "Cần doanh thu đủ 4 quý của ít nhất 3 trong 5 năm trước năm 2025"
+    none = q4("q4_revenue", quarters=stored_quarters({2025: [1, 1, 1]}))
+    assert none["flag"] is None and none["detail"] == "Chưa có năm nào đủ doanh thu dương của 4 quý"
+
+
+def test_a_year_saved_by_its_fourth_quarter_owner_13_12_2026():
+    """YEG 2021 in the lesson: three quarters of losses, 360 tỷ of financial income in the fourth, other receivables up to 753 tỷ."""
+    st = stored_quarters({2025: [100, 100, 100, 100]},
+                         npat={"2025-Q1": -50, "2025-Q2": -150, "2025-Q3": -50, "2025-Q4": 280},
+                         fin_income={"2025-Q4": 360}, other_profit={"2025-Q4": 0}, pbt={"2025-Q4": 330},
+                         other_receivables={"2025-Q3": 178, "2025-Q4": 753})
+    sign = q4("q4_rescue", quarters=st)
+    assert sign["flag"] is True and sign["label"] == "Quý 4 cứu cả năm"
+    assert sign["detail"] == ("Năm 2025: 9 tháng lỗ 250 tỷ, quý 4 lãi 280 tỷ, cả năm lãi 30 tỷ. Quý 4: thu nhập tài chính 360 tỷ, lợi nhuận "
+                              "khác 0 tỷ, LNTT 330 tỷ; phải thu khác cuối năm 753 tỷ, cuối quý 3 178 tỷ")
+    calm = q4("q4_rescue", quarters=stored_quarters({}, npat={"2025-Q1": 100, "2025-Q2": 100, "2025-Q3": 100, "2025-Q4": 100}))
+    assert calm["flag"] is False and calm["detail"] == "Năm 2025: 9 tháng lãi 300 tỷ, cả năm lãi 400 tỷ"
+    assert q4("q4_rescue", quarters=stored_quarters({}))["flag"] is None
+
+
+def test_quarter_signs_are_for_non_financial_companies_given_their_quarters():
+    st = stored_quarters({2025: [1, 1, 1, 1]})
+    assert all(s["id"] not in ("q4_revenue", "q4_rescue") for s in report_quality(STRONG, None)["signs"])
+    assert all(s["id"] not in ("q4_revenue", "q4_rescue") for s in report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, quarters=st)["signs"])
+    assert q4("q4_rescue", quarters=st) is not None and next(s for s in report_quality({}, None, quarters=st)["signs"] if s["id"] == "q4_revenue")

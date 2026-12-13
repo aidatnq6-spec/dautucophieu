@@ -10,6 +10,7 @@ from investment_agent.domain.ledger import replay
 from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.index_valuation import INDICES, series_key
 from investment_agent.market.audit_opinions import stored_audit_view
+from investment_agent.valuation.quality import FINANCIAL
 from investment_agent.market.indirect_notes import stored_legal_matters
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.statements import StatementStore
@@ -56,6 +57,7 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
     prices = {s: p.price for s in symbols if (p := market.price(s)) is not None}
     s = Settings(settings.required_return, settings.long_term_growth, settings.threshold)
     ratio_store = FinancialRatioStore(data_dir / "financial-ratios")
+    general = StatementStore(data_dir / "statements")  # non-financial quarters: Doanh thu dồn vào quý 4, Quý 4 cứu cả năm
     fin = StatementStore(data_dir / "statements-financial")  # banks' VNDirect statements: the off-balance sign (29/11/2026)
     sectors = load_sectors(data_dir)[0]
     board = reference_board(symbols, sectors=sectors, records=records, prices=prices,
@@ -63,7 +65,8 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             ratios={t: ratio_store.read(t) for t in symbols}, bank=_bank_figures(repo, owner, data_dir, symbols, sectors),
                             statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"},
                             legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
-                            audit={t: stored_audit_view(data_dir, t) for t in symbols})  # Ý kiến kiểm toán (13/12/2026)
+                            audit={t: stored_audit_view(data_dir, t) for t in symbols},  # Ý kiến kiểm toán (13/12/2026)
+                            quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL})  # quý 4 (13/12/2026)
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)
         row["own_history"] = cached_history_summary(data_dir, row["symbol"])
     multiples = SeriesStore(data_dir / "index-valuation")

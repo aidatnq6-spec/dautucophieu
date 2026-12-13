@@ -746,6 +746,90 @@ def _legal_sign(legal: dict) -> dict:
             "detail": f"{where}: " + (" ".join(f"“{m}”" for m in matches) if matches else "không nêu tranh chấp, kiện tụng")}
 
 
+Q4_GAP = Decimal("0.10")  # owner, 13/12/2026: the fourth quarter's share of revenue 10 points above its own median of the 5 years before
+Q4_PAST, Q4_MIN_PAST = 5, 3
+
+
+def _q(quarters: dict, key: str, line: str) -> Decimal | None:
+    v = (quarters.get(key) or {}).get(line)
+    return Decimal(v) if v not in (None, "") else None
+
+
+def _four(quarters: dict, y: int, line: str, positive: bool = False) -> list[Decimal] | None:
+    values = [_q(quarters, f"{y}-Q{i}", line) for i in range(1, 5)]
+    if None in values or (positive and min(values) <= 0):
+        return None
+    return values
+
+
+def _latest_full(quarters: dict, line: str, positive: bool = False) -> int | None:
+    years = sorted({int(k[:4]) for k in quarters if k[:4].isdigit()}, reverse=True)
+    return next((y for y in years if _four(quarters, y, line, positive)), None)
+
+
+def _q4_revenue_sign(quarters: dict) -> dict:
+    """Doanh thu dồn vào quý 4 (owner, 13/12/2026; the lesson's company X invoicing 100 tỷ on 31/12): the fourth quarter's share of the
+    latest full year's revenue against the ticker's own median share of the years before."""
+    label = "Doanh thu dồn vào quý 4"
+    y = _latest_full(quarters, "revenue", positive=True)
+    if y is None:
+        return {"id": "q4_revenue", "label": label, "flag": None, "detail": "Chưa có năm nào đủ doanh thu dương của 4 quý"}
+    revs = _four(quarters, y, "revenue", positive=True)
+    share = revs[3] / sum(revs)
+    past = {p: r[3] / sum(r) for p in range(y - Q4_PAST, y) if (r := _four(quarters, p, "revenue", positive=True))}
+    if len(past) < Q4_MIN_PAST:
+        return {"id": "q4_revenue", "label": label, "flag": None,
+                "detail": f"Cần doanh thu đủ 4 quý của ít nhất {Q4_MIN_PAST} trong {Q4_PAST} năm trước năm {y}"}
+    shares = sorted(past.values())
+    mid = len(shares) // 2
+    median = shares[mid] if len(shares) % 2 else (shares[mid - 1] + shares[mid]) / 2
+    detail = (f"Năm {y}: doanh thu quý 4 {_bn(revs[3])} ({_pct(share)} cả năm {_bn(sum(revs))}); trung vị {Q4_PAST} năm trước {_pct(median)} ("
+              + ", ".join(f"{p}: {_pct(s)}" for p, s in sorted(past.items())) + ")")
+    ar, ar3 = _q(quarters, f"{y}-Q4", "ar_customers"), _q(quarters, f"{y}-Q3", "ar_customers")
+    if ar is not None and ar3 is not None:
+        detail += f". Phải thu khách hàng cuối năm {_bn(ar)}, cuối quý 3 {_bn(ar3)}"
+    return {"id": "q4_revenue", "label": label, "flag": share - median >= Q4_GAP,
+            "rule": f"tỷ trọng doanh thu quý 4 trong cả năm cao hơn trung vị tỷ trọng quý 4 của chính mã trong {Q4_PAST} năm trước từ "
+                    f"{_num(Q4_GAP * 100, 0)} điểm % trở lên (cần ít nhất {Q4_MIN_PAST} năm đủ 4 quý); doanh thu ghi dồn cuối năm chưa thu tiền "
+                    "thường làm phải thu khách hàng cuối năm tăng",
+            "detail": detail}
+
+
+def _gain(x: Decimal) -> str:
+    return f"{'lỗ' if x < 0 else 'lãi'} {_bn(abs(x))}"
+
+
+def _q4_rescue_sign(quarters: dict) -> dict:
+    """Quý 4 cứu cả năm (owner, 13/12/2026; YEG 2021 in the lesson): three quarters of losses in all, a profit for the year."""
+    label = "Quý 4 cứu cả năm"
+    y = _latest_full(quarters, "npat")
+    if y is None:
+        return {"id": "q4_rescue", "label": label, "flag": None, "detail": "Chưa có năm nào đủ lợi nhuận sau thuế của 4 quý"}
+    p = _four(quarters, y, "npat")
+    nine, year = sum(p[:3]), sum(p)
+    if not (nine < 0 < year):
+        return {"id": "q4_rescue", "label": label, "flag": False, "detail": f"Năm {y}: 9 tháng {_gain(nine)}, cả năm {_gain(year)}"}
+    detail = f"Năm {y}: 9 tháng {_gain(nine)}, quý 4 {_gain(p[3])}, cả năm {_gain(year)}"
+    parts = [(name, _q(quarters, f"{y}-Q4", line)) for name, line in (("thu nhập tài chính", "fin_income"), ("lợi nhuận khác", "other_profit"),
+                                                                       ("LNTT", "pbt"))]
+    if any(v is not None for _, v in parts):
+        detail += ". Quý 4: " + ", ".join(f"{name} {_bn(v)}" for name, v in parts if v is not None)
+    other, other3 = _q(quarters, f"{y}-Q4", "other_receivables"), _q(quarters, f"{y}-Q3", "other_receivables")
+    if other is not None and other3 is not None:
+        detail += f"; phải thu khác cuối năm {_bn(other)}, cuối quý 3 {_bn(other3)}"
+    return {"id": "q4_rescue", "label": label, "flag": True,
+            "rule": "tổng lợi nhuận sau thuế ba quý đầu âm mà cả năm dương; xem lãi quý 4 đến từ đâu (thu nhập tài chính, lợi nhuận khác) và "
+                    "đã thu tiền chưa (phải thu khác cuối năm)",
+            "detail": detail}
+
+
+def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
+    if quarters is None or sector in FINANCIAL:
+        return []
+    q = quarters.get("quarters") or {}
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q)]
+
+
 AUDIT_KINDS = {"chap_nhan": "chấp nhận toàn phần", "ngoai_tru": "ngoại trừ", "trai_nguoc": "trái ngược", "tu_choi": "từ chối đưa ra ý kiến"}
 AUDIT_MODIFIED = {"ngoai_tru", "trai_nguoc", "tu_choi"}
 
@@ -782,11 +866,14 @@ def _audit_sign(audit: dict) -> dict:
 
 
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
-                   statements: dict | None = None, legal: dict | None = None, audit: dict | None = None) -> dict:
+                   statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
+                   quarters: dict | None = None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
     legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
-    audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign."""
-    extra = ([_legal_sign(legal)] if legal is not None else []) + ([_audit_sign(audit)] if audit is not None else [])
+    audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
+    quarters: the non-financial ticker's stored VNDirect statements (data/statements), for the fourth-quarter signs; none, no sign."""
+    extra = (_q4_signs(quarters, sector) + ([_legal_sign(legal)] if legal is not None else [])
+             + ([_audit_sign(audit)] if audit is not None else []))
     if sector in FINANCIAL:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}

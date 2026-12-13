@@ -50,3 +50,34 @@ test("on a computer the strip stays at the top of a long page and marks the sect
   await expect(strip).toBeInViewport();  // still on screen far down the page
   await expect(strip.getByRole("button", { name: "Sự kiện" })).toHaveAttribute("aria-current", "true");
 });
+
+test("a shortcut still lands on its section when a part above it finishes loading during the scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto("/research/FPT");
+  const strip = jumps(page);
+  await expect(strip.getByRole("button", { name: "Bảng số tài chính" })).toBeVisible();
+  await strip.getByRole("button", { name: "Sự kiện" }).click();
+  await page.evaluate(() => {  // a section that loads late, above the target, while the page scrolls
+    const late = document.createElement("div");
+    late.style.height = "2000px";
+    document.getElementById("main")!.prepend(late);
+  });
+  await expect(page.getByRole("heading", { level: 2, name: "Sự kiện" })).toBeInViewport();
+});
+
+test("a shortcut goes to the section it names even when a heading has just appeared above it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto("/research/FPT");
+  const strip = jumps(page);
+  await expect(strip.getByRole("button", { name: "Sự kiện" })).toBeVisible();
+  await page.evaluate(() => {  // sections that load above, their headings on the page before the strip has caught up with it
+    for (let i = 1; i <= 12; i++) {
+      const late = document.createElement("h2");
+      late.textContent = `Phần vừa tải ${i}`;
+      late.style.marginBottom = "400px";
+      document.getElementById("main")!.prepend(late);
+    }
+    (Array.from(document.querySelectorAll<HTMLButtonElement>(".page-jumps button")).find((b) => b.textContent === "Sự kiện"))!.click();
+  });
+  await expect(page.getByRole("heading", { level: 2, name: "Sự kiện" })).toBeInViewport();
+});

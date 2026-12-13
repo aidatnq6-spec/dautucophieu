@@ -1175,6 +1175,52 @@ def test_investment_lines_are_kept_for_the_divestment_gain():
     assert (LINES[(3, 31110)], LINES[(3, 32600)], LINES[(3, 32200)]) == ("invest_gain", "equity_back", "asset_sale_cash") and LINES_VERSION >= 18
 
 
+def bath_years(**override) -> dict:
+    """HNG 2020–2025 in VNDirect's figures (tỷ): lợi nhuận khác, tổng tài sản, lợi nhuận trước thuế; THACO wrote off 2.400 tỷ of orchard
+    conversion costs in 2022 (Behind the Numbers buổi 4)."""
+    lines = {"other_profit": {2020: -56, 2021: -124, 2022: -2258, 2023: -50, 2024: -598, 2025: -786},
+             "total_assets": {2020: 24670, 2021: 14017, 2022: 12670, 2023: 14096, 2024: 16695, 2025: 19678},
+             "pbt": {2020: 48, 2021: -1299, 2022: -3566, 2023: -1110, 2024: -1282, 2025: -980}}
+    for name, values in override.items():
+        lines[name] = {**lines[name], **values}
+    years = {}
+    for name, values in lines.items():
+        for y, v in values.items():
+            if v is not None:
+                years.setdefault(str(y), {})[name] = str(Decimal(str(v)) * 10**9)
+    return {"symbol": "AAA", "lines_version": 18, "quarters": {}, "years": years}
+
+
+def test_a_big_bath_year_in_the_last_five_owner_13_12_2026():
+    """Lợi nhuận khác lost at least 5% of the previous year-end's total assets (owner, 13/12/2026), loss or not that year."""
+    sign = q4("big_bath", quarters=bath_years())
+    assert sign["flag"] is True and sign["label"] == "Năm gột rửa (Take a Big Bath)"
+    assert sign["detail"] == ("Năm 2022: lợi nhuận khác −2.258 tỷ, bằng 16,1% tổng tài sản cuối 2021 (14.017 tỷ); lợi nhuận trước thuế năm đó "
+                              "−3.566 tỷ. Lợi nhuận trước thuế các năm sau: 2023 −1.110 tỷ · 2024 −1.282 tỷ · 2025 −980 tỷ")
+    assert "5%" in sign["rule"] and "thuyết minh chi phí khác" in sign["rule"]
+    two = q4("big_bath", quarters=bath_years(other_profit={2024: -900}, pbt={2022: 500}))
+    assert two["flag"] is True and two["detail"].startswith("Năm 2022: lợi nhuận khác −2.258 tỷ, bằng 16,1% tổng tài sản cuối 2021 (14.017 tỷ); "
+                                                            "lợi nhuận trước thuế năm đó 500 tỷ.")
+    assert two["detail"].endswith("; cũng là năm gột rửa: 2024 (6,4%)")
+
+
+def test_no_big_bath_or_unreadable():
+    calm = q4("big_bath", quarters=bath_years(other_profit={2022: -500}))
+    assert calm["flag"] is False and calm["detail"] == "2021–2025: lỗ khác lớn nhất năm 2025, bằng 4,7% tổng tài sản cuối năm trước"
+    gains = q4("big_bath", quarters=bath_years(other_profit={y: 10 for y in range(2020, 2026)}))
+    assert gains["flag"] is False and gains["detail"] == "2021–2025: không năm nào lỗ khác"
+    gap = q4("big_bath", quarters=bath_years(other_profit={2022: -500, 2023: None}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu lợi nhuận khác năm 2023"
+    old = q4("big_bath", quarters=bath_years(other_profit={2022: -500}, total_assets={2020: None}))
+    assert old["flag"] is None and old["detail"] == "Thiếu tổng tài sản cuối năm 2020"
+    assert q4("big_bath", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
+    assert report_quality(STRONG, "Ngân hàng", quarters=bath_years())["signs"] is not None
+    assert all(s["id"] != "big_bath" for s in report_quality(STRONG, "Ngân hàng", quarters=bath_years())["signs"])
+
+
+def test_big_bath_sits_in_the_narrowing_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["big_bath"] == 2
 BANK_RATIOS = {"kind": "bank", "quarters": {"2021-12-31": {"ROAA_TR_AVG4Q": "0.02"}}}
 
 

@@ -1129,11 +1129,66 @@ def _divest_sign(record: dict) -> dict:
             "detail": detail}
 
 
+BATH_SHARE = Decimal("0.05")  # owner, 13/12/2026: lợi nhuận khác lost at least 5% of the previous year-end's total assets, loss or not that year
+BATH_YEARS = 5
+
+
+def _bath_sign(record: dict) -> dict:
+    """Năm gột rửa (Behind the Numbers buổi 4: THACO wrote off HNG's 2.400 tỷ of orchard conversion costs in 2022): within the last five
+    fiscal years, a year whose other income and expenses lost a large slice of the assets, a one-off write-off that leaves later years
+    against a cleaned base. Only the annual statements' lines are read; a write-off booked in cost of sales or admin is not seen."""
+    id_, label = "big_bath", "Năm gột rửa (Take a Big Bath)"
+    years = record.get("years") or {}
+
+    def line(y: int, name: str) -> Decimal | None:
+        v = (years.get(str(y)) or {}).get(name)
+        return Decimal(v) if v not in (None, "") else None
+    last = max((int(k) for k, row in years.items() if k.isdigit() and row.get("other_profit") not in (None, "")), default=None)
+    if last is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có năm nào có lợi nhuận khác"}
+    window = range(last - BATH_YEARS + 1, last + 1)
+    shares, missing = {}, []
+    for y in window:
+        other, assets = line(y, "other_profit"), line(y - 1, "total_assets")
+        if other is None:
+            missing.append(f"lợi nhuận khác năm {y}")
+        elif other < 0 and (assets is None or assets <= 0):
+            missing.append(f"tổng tài sản cuối năm {y - 1}")
+        elif other < 0:
+            shares[y] = -other / assets
+    baths = [y for y, s in shares.items() if s >= BATH_SHARE]
+    rule = (f"{BATH_YEARS} năm gần nhất: một năm có lợi nhuận khác âm từ {_num(BATH_SHARE * 100, 0)}% tổng tài sản cuối năm trước, dù năm đó lãi "
+            "hay lỗ: thường là xóa sổ, ghi giảm tài sản một lần (Take a Big Bath, như HNG 2022 xóa 2.400 tỷ chi phí chuyển đổi vườn cây khi "
+            "đổi chủ); lợi nhuận các năm sau so với một nền đã dọn sạch; đọc thuyết minh chi phí khác. Khoản xóa sổ ghi qua giá vốn hay chi phí "
+            "quản lý (dự phòng) không nằm ở dòng này")
+    span = f"{window[0]}–{window[-1]}"
+    if baths:
+        top = max(baths, key=lambda y: shares[y])
+        pbt = line(top, "pbt")
+        after = [(y, line(y, "pbt")) for y in window if y > top]
+        detail = (f"Năm {top}: lợi nhuận khác {_bn(line(top, 'other_profit'))}, bằng {_pct(shares[top])} tổng tài sản cuối {top - 1} "
+                  f"({_bn(line(top - 1, 'total_assets'))}); lợi nhuận trước thuế năm đó "
+                  + (_bn(pbt) if pbt is not None else "không có") + ".")
+        if after:
+            detail += " Lợi nhuận trước thuế các năm sau: " + " · ".join(f"{y} {_bn(p) if p is not None else 'không có'}" for y, p in after)
+        others = [y for y in sorted(baths) if y != top]
+        if others:
+            detail += "; cũng là năm gột rửa: " + ", ".join(f"{y} ({_pct(shares[y])})" for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    if not shares:
+        return {"id": id_, "label": label, "flag": False, "rule": rule, "detail": f"{span}: không năm nào lỗ khác"}
+    top = max(shares, key=lambda y: shares[y])
+    return {"id": id_, "label": label, "flag": False, "rule": rule,
+            "detail": f"{span}: lỗ khác lớn nhất năm {top}, bằng {_pct(shares[top])} tổng tài sản cuối năm trước"}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1211,7 +1266,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
            "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
-          ("legal_matters", "contingent_outpace_loans", "cookie_jar")),
+          ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "divest_gain_no_cash",

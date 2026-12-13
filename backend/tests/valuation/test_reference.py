@@ -113,7 +113,8 @@ def test_a_bank_s_stored_statements_reach_its_quality_signs():
     ratios = {"kind": "bank", "quarters": {"2025-09-30": {"ROAA_TR_AVG4Q": "0.015"}, "2026-09-30": {"ROAA_TR_AVG4Q": "0.016"}}}
     board = reference_board(["AAA"], sectors={"AAA": "Ngân hàng"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), ratios={"AAA": ratios}, statements={"AAA": st})
-    assert [s["flag"] for s in board["rows"][0]["quality"]["signs"]] == [True]
+    flags = {s["id"]: s["flag"] for s in board["rows"][0]["quality"]["signs"]}
+    assert flags == {"contingent_outpace_loans": True, "cookie_jar": None}  # no groups of loans handed in: the cookie jar is not judged
 
 
 def test_each_tickers_dispute_reading_reaches_its_quality_signs():

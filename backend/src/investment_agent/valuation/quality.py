@@ -293,7 +293,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _dilution_sign(cur, y), _m_score_sign(cur, prev, y), _m_score_years_sign(a, y), _idle_cash_sign(cur, prev, y),
+              _dilution_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
 
@@ -440,51 +440,48 @@ def _m_driver(index: dict) -> tuple[str, Decimal] | None:
     return (k, push[k]) if push[k] > 0 else None
 
 
-def _m_score_sign(cur: dict, prev: dict, y: int) -> dict:
-    """Beneish's M-Score of the latest year against the one before, with the index that pushed it up most."""
-    label = "M-Score (Beneish) cao"
-    m, index, why, _ = _m_score(cur, prev, y)
-    if m is None:
-        return {"id": "m_score", "label": label, "flag": None, "detail": why}
-    order = ("DSRI", "GMI", "AQI", "SGI", "DEPI", "SGAI", "LVGI", "TATA")
-    driver = _m_driver(index)
-    return {"id": "m_score", "label": label, "flag": m > M_SCORE_CUT,
-            "rule": f"M-Score của Beneish (8 chỉ số so năm gần nhất với năm trước) lớn hơn {_num(M_SCORE_CUT, 2)}; hệ số ước lượng trên doanh nghiệp Mỹ "
-                    "nên chỉ là dấu hiệu cần đọc kỹ (phải thu, biên gộp, tài sản khác, tăng trưởng, khấu hao, chi phí, đòn bẩy, dồn tích), không kết luận "
-                    "gian lận; nợ dài hạn dùng thay vay dài hạn vì nguồn không tách",
-            "value": format(m.quantize(Decimal("0.01"), ROUND_HALF_UP), "f"),
-            "detail": f"Năm {y}: M = {_num(m, 2)} (" + " · ".join(f"{k} {_num(index[k], 2)}" for k in order) + ")"
-                      + (f"; đẩy M lên nhiều nhất: {driver[0]} (+{_num(driver[1], 2)} điểm so với mức trung tính {_num(M_NEUTRAL, 2)})" if driver else "")}
-
-
 M_YEARS, M_YEARS_HITS = 5, 2  # M-Score theo 5 năm (owner, 13/12/2026): over the cut-off in this many of the last M_YEARS years
 
 
-def _m_score_years_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
-    """M-Score cao nhiều năm (Behind the Numbers buổi 3, mục 4.3): one year over the cut-off can be a shock (Covid); from two of the last
-    five it is a sign. Each year's score, and for a year over the cut-off the index that pushed it up most, to know which notes to read.
-    Off only when the years that could not be scored could not change that."""
-    label = "M-Score cao nhiều năm"
+def _m_score_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Beneish's M-Score in one line (Gộp M-Score, owner, 13/12/2026): on from two of the last five years over the cut-off (Behind the
+    Numbers buổi 3, mục 4.3: one year over can be a shock such as Covid); the detail gives the latest year's eight indices and the index
+    that pushed it up most, then each of the five years. Off only when the years that could not be scored could not change that. The
+    value stays the latest year's score, for the thesis indicator and the quarter alerts."""
+    label = "M-Score (Beneish) cao"
+    m, index, why, _ = _m_score(a.get(y, {}), a.get(y - 1, {}), y)
+    order = ("DSRI", "GMI", "AQI", "SGI", "DEPI", "SGAI", "LVGI", "TATA")
+    if m is None:
+        latest = why
+    else:
+        driver = _m_driver(index)
+        latest = (f"Năm {y}: M = {_num(m, 2)} (" + " · ".join(f"{k} {_num(index[k], 2)}" for k in order) + ")"
+                  + (f"; đẩy M lên nhiều nhất: {driver[0]} (+{_num(driver[1], 2)} điểm so với mức trung tính {_num(M_NEUTRAL, 2)})" if driver else ""))
     rows, hits, missing = [], 0, 0
     for t in range(y - M_YEARS + 1, y + 1):
-        m, index, _, short = _m_score(a.get(t, {}), a.get(t - 1, {}), t)
-        if m is None:
+        mt, it, _, short = _m_score(a.get(t, {}), a.get(t - 1, {}), t)
+        if mt is None:
             missing += 1
             rows.append(f"{t}: không tính được ({short})")
             continue
-        over = m > M_SCORE_CUT
+        over = mt > M_SCORE_CUT
         hits += over
-        driver = _m_driver(index) if over else None
-        rows.append(f"{t}: {_num(m, 2)}" + (f" (vượt{', ' + driver[0] if driver else ''})" if over else ""))
+        driver = _m_driver(it) if over else None
+        rows.append(f"{t}: {_num(mt, 2)}" + (f" (vượt{', ' + driver[0] if driver else ''})" if over else ""))
     scored = M_YEARS - missing
     tally = (f"{hits} trong {M_YEARS} năm vượt {_num(M_SCORE_CUT, 2)}" if not missing else
              f"{hits} trong {scored} năm tính được vượt {_num(M_SCORE_CUT, 2)}, {missing} năm không tính được")
     flag = True if hits >= M_YEARS_HITS else False if hits + missing < M_YEARS_HITS else None
-    return {"id": "m_score_years", "label": label, "flag": flag,
-            "rule": f"M-Score của Beneish lớn hơn {_num(M_SCORE_CUT, 2)} từ {M_YEARS_HITS} trong {M_YEARS} năm gần nhất: một năm vượt có thể do cú sốc "
-                    "(doanh thu sụt đột ngột), nhiều năm vượt mới đáng đọc kỹ; chỉ số ghi cạnh năm vượt là chỉ số đẩy M lên nhiều nhất so với mức "
-                    "trung tính, cho biết nên đọc thuyết minh nào",
-            "detail": " · ".join(rows) + f"; {tally}"}
+    out = {"id": "m_score", "label": label, "flag": flag,
+           "rule": f"M-Score của Beneish (8 chỉ số, mỗi năm so với năm trước nó) lớn hơn {_num(M_SCORE_CUT, 2)} từ {M_YEARS_HITS} trong {M_YEARS} năm "
+                   "gần nhất: một năm vượt có thể do cú sốc (doanh thu sụt đột ngột), nhiều năm vượt mới đáng đọc kỹ (phải thu, biên gộp, tài sản "
+                   "khác, tăng trưởng, khấu hao, chi phí, đòn bẩy, dồn tích); chỉ số ghi cạnh năm vượt là chỉ số đẩy M lên nhiều nhất so với mức "
+                   "trung tính, cho biết nên đọc thuyết minh nào; hệ số ước lượng trên doanh nghiệp Mỹ nên chỉ là dấu hiệu cần đọc kỹ, không kết "
+                   "luận gian lận; nợ dài hạn dùng thay vay dài hạn vì nguồn không tách",
+           "detail": f"{latest}. 5 năm: " + " · ".join(rows) + f"; {tally}"}
+    if m is not None:
+        out["value"] = format(m.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")
+    return out
 
 
 def _dilution_sign(cur: dict, y: int) -> dict:
@@ -884,6 +881,64 @@ def _contingent_sign(statements: dict) -> dict:
                       f"{name(ago)}; dư nợ cho vay {'tăng' if loans_grew >= 0 else 'giảm'} {_pct(abs(loans_grew))}"}
 
 
+COOKIE_SHARE = Decimal("0.20")  # owner, 13/12/2026: the reserve beyond bad loans moved by 20% of the four quarters' profit before tax, either way
+
+
+def _cookie_sign(statements: dict | None, bank: dict | None) -> dict:
+    """Hộp bánh dự phòng (Behind the Numbers buổi 4: VCB 2021 raised its loan reserve 6.733 tỷ against 891 tỷ more bad loans): the reserve
+    beyond groups 3–5, the latest quarter against the same quarter a year before, against the four quarters' profit before tax. A
+    write-off takes the same amount off both, so it leaves the cushion where it was."""
+    id_, label = "cookie_jar", "Hộp bánh dự phòng (Cookie Jar)"
+    quarters = (statements or {}).get("quarters") or {}
+    bank = bank or {}
+
+    def reserve(q: str) -> Decimal | None:
+        v = (quarters.get(q) or {}).get("loan_reserve")
+        return -Decimal(v) if v not in (None, "") else None
+
+    def bad(q: str) -> tuple[Decimal, str] | None:
+        v = (bank.get(q) or {}).get("bad_loans")
+        return (Decimal(v[0]), v[1]) if v else None
+    latest = max((q for q in quarters if reserve(q) is not None and bad(q)), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có cả dự phòng cho vay và nợ xấu nhóm 3–5"}
+    ago = f"{int(latest[:4]) - 1}{latest[4:]}"
+    lacking = ([] if reserve(ago) is not None else ["dự phòng cho vay"]) + ([] if bad(ago) else ["nợ xấu nhóm 3–5"])
+    if lacking:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Thiếu {' và '.join(lacking)} {_qname(ago)}" + (" (thuyết minh Vietcap hoặc số nhập tay)" if bad(ago) is None else "")}
+    keys = _quarters_back(latest, 4)
+    gaps = [k for k in keys if _q(quarters, k, "pbt") is None]
+    if gaps:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu lợi nhuận trước thuế " + ", ".join(_qname(k) for k in gaps)}
+    pbt = sum((_q(quarters, k, "pbt") for k in keys), Decimal(0))
+    span = f"{_qname(keys[0])}–{_qname(keys[-1])}"
+    if pbt <= 0:
+        return {"id": id_, "label": label, "flag": None, "detail": f"{span}: lợi nhuận trước thuế 4 quý không dương ({_bn(pbt)})"}
+    (now_bad, source), (ago_bad, _) = bad(latest), bad(ago)
+    now, before = reserve(latest) - now_bad, reserve(ago) - ago_bad
+    change = now - before
+    share = abs(change) / pbt
+    big = share >= COOKIE_SHARE
+    detail = (f"{_qname(latest)} so với {_qname(ago)}: dự phòng cho vay {_bn(reserve(latest))}, nợ xấu nhóm 3–5 {_bn(now_bad)} ({source})"
+              + (f", bao phủ {_pct(reserve(latest) / now_bad)}" if now_bad > 0 else "")
+              + f"; phần dự phòng vượt nợ xấu {_bn(now)} so với {_bn(before)}, {'tăng' if change >= 0 else 'giảm'} {_bn(abs(change))}, bằng "
+              f"{_pct(share)} lợi nhuận trước thuế 4 quý {_bn(pbt)}")
+    if big and change > 0 and now > 0:
+        flag, detail = True, detail + ": nạp hộp, lợi nhuận được cất đi"
+    elif big and change < 0 and before > 0:
+        flag, detail = True, detail + ": rút hộp, lợi nhuận được đỡ bằng dự phòng đã cất"
+    else:
+        flag = False
+        if big and change < 0:
+            detail += "; đầu kỳ dự phòng chưa vượt nợ xấu nên không có hộp để rút"
+    return {"id": id_, "label": label, "flag": flag,
+            "rule": f"phần dự phòng cho vay vượt nợ xấu nhóm 3–5 tăng hoặc giảm từ {_num(COOKIE_SHARE * 100, 0)}% lợi nhuận trước thuế 4 quý, so với "
+                    "cùng quý năm trước: trích dư để cất lợi nhuận (nạp hộp) hay trích ít đi khi đã có phần dư (rút hộp); xóa nợ bằng dự phòng không "
+                    "làm đổi phần này. Đọc thuyết minh dự phòng và nợ theo nhóm",
+            "detail": detail}
+
+
 def _pages(pages: list[int]) -> str:
     return f"{pages[0]}–{pages[-1]}" if len(pages) > 1 and pages == list(range(pages[0], pages[-1] + 1)) else ", ".join(map(str, pages))
 
@@ -1208,11 +1263,11 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
            "low_interest_cover", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
-          ("legal_matters", "contingent_outpace_loans", "big_bath")),
+          ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "divest_gain_no_cash",
-           "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "m_score_years", "dechow_f")),
+           "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
            "idle_cash", "equity_outside_profit")),
@@ -1376,7 +1431,8 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         if not ratios or not ratios.get("quarters") or ratios.get("kind") not in HEALTH:
             return {"applicable": True, "reason": "Chưa có chỉ số ngành từ VNDirect (chờ lần cập nhật sau)", "f_score": None, "signs": loss + extra,
                     "note": None}
-        signs = ([_contingent_sign(statements)] if statements and ratios["kind"] == "bank" else []) + loss
+        bank_signs = [_contingent_sign(statements), _cookie_sign(statements, bank)] if statements else []  # Hộp bánh dự phòng (13/12/2026)
+        signs = (bank_signs if ratios["kind"] == "bank" else []) + loss
         return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
                 "note": None}
     years = [y for y, row in a.items() if "profit" in row]

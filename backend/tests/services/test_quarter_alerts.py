@@ -108,3 +108,8 @@ def test_the_note_names_a_misstatement_model_that_is_flagged_or_changed_against_
     quarter_alerts_run(tmp_path, send=lambda t: texts.append(t) or True)
     line = next(ln for ln in texts[0].splitlines() if "FPT" in ln)
     assert line.endswith(" · M-Score −1,46: mới bật năm 2025 · F-Score Dechow 1,27: hết bật năm 2025")
+    states["2025"]["m_score"] = (True, None)  # Gộp M-Score (13/12/2026): on from the five years, the latest year not scored
+    store.save({**store.read("FPT"), "latest_quarter_seen": {"quarter": "2026-Q2", "on": "2026-07-31"}})
+    texts.clear()
+    quarter_alerts_run(tmp_path, send=lambda t: texts.append(t) or True)
+    assert any("M-Score: mới bật năm 2025" in ln for t in texts for ln in t.splitlines())

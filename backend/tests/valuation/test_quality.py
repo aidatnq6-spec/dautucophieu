@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 22 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one year or five); no issue cash line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 21 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles;
     # profitable every year: no loss streak
 
 
@@ -544,14 +544,22 @@ def _bn_years(years: dict) -> dict:
     return {"annual": {y: {k: str(Decimal(v) * BN) for k, v in row.items()} for y, row in years.items()}}
 
 
-def test_a_beneish_m_score_above_minus_1_78_is_a_sign_owner_12_12_2026():
-    s = sign(report_quality(_bn_years(JVC), "Y tế"), "m_score")
-    assert s["label"] == "M-Score (Beneish) cao" and s["flag"] is True and "−1,78" in s["rule"] and "Mỹ" in s["rule"]
-    assert s["detail"] == ("Năm 2025: M = −1,46 (DSRI 1,08 · GMI 0,89 · AQI 1,21 · SGI 1,55 · DEPI 0,91 · SGAI 0,73 · LVGI 0,90 · TATA 0,08); "
-                           "đẩy M lên nhiều nhất: SGI (+0,49 điểm so với mức trung tính −2,48)")
-    calm = {y: dict(row) for y, row in JVC.items()}
-    calm["2025"].update(ar_customers="400", cfo="200", revenue="650", gross_profit="190")
-    assert sign(report_quality(_bn_years(calm), "Y tế"), "m_score")["flag"] is False
+def test_a_beneish_m_score_above_minus_1_78_in_two_of_five_years_is_a_sign_owner_13_12_2026():
+    """Gộp M-Score (owner, 13/12/2026): one line, on from two of the last five years over −1,78; the latest year's eight indices and the
+    five-year run both in the detail."""
+    calm, hot = JVC["2024"], JVC["2025"]
+    twice = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": hot, "2024": calm, "2025": hot})
+    s = sign(report_quality(twice, "Y tế"), "m_score")
+    assert s["label"] == "M-Score (Beneish) cao" and s["flag"] is True and s["value"] == "-1.46"
+    assert "−1,78" in s["rule"] and "Mỹ" in s["rule"] and "2 trong 5 năm" in s["rule"]
+    assert s["detail"].startswith("Năm 2025: M = −1,46 (DSRI 1,08 · GMI 0,89 · AQI 1,21 · SGI 1,55 · DEPI 0,91 · SGAI 0,73 · LVGI 0,90 · TATA 0,08); "
+                                  "đẩy M lên nhiều nhất: SGI (+0,49 điểm so với mức trung tính −2,48). 5 năm: 2021: −2,70")
+    assert "2023: −1,46 (vượt, SGI)" in s["detail"] and s["detail"].endswith("; 2 trong 5 năm vượt −1,78")
+    once = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": calm, "2024": calm, "2025": hot})
+    s = sign(report_quality(once, "Y tế"), "m_score")  # the latest year over the cut-off alone: off, still said
+    assert s["flag"] is False and s["value"] == "-1.46" and s["detail"].endswith("2025: −1,46 (vượt, SGI); 1 trong 5 năm vượt −1,78")
+    assert all(x["id"] != "m_score_years" for x in report_quality(once, "Y tế")["signs"])
+    assert "m_score" in report_quality(once, "Y tế")["steps"][2]["ids"] and "m_score_years" not in report_quality(once, "Y tế")["steps"][2]["ids"]
 
 
 def test_the_m_score_is_not_evaluated_on_a_missing_line_or_a_tiny_asset_quality_base_owner_12_12_2026():
@@ -1093,25 +1101,18 @@ def test_the_accrual_shift_sign_stays_off_when_receivables_grow_or_little_moves_
 
 
 def test_the_m_score_over_five_years_with_what_pushed_it_owner_13_12_2026():
-    """M-Score theo 5 năm (Behind the Numbers buổi 3, mục 4.3): one year over the cut-off can be a shock; from two of the last five years it
-    is a sign, with each year's score and the index that pushed it up most."""
+    """M-Score theo 5 năm (Behind the Numbers buổi 3, mục 4.3): each year's score and the index that pushed it up most."""
     calm, hot = JVC["2024"], JVC["2025"]
     once = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": calm, "2024": calm, "2025": hot})
-    s = sign(report_quality(once, "Y tế"), "m_score_years")
-    assert s["flag"] is False and s["label"] == "M-Score cao nhiều năm"
-    assert s["detail"] == "2021: −2,70 · 2022: −2,70 · 2023: −2,70 · 2024: −2,70 · 2025: −1,46 (vượt, SGI); 1 trong 5 năm vượt −1,78"
-    assert "2 trong 5 năm" in s["rule"]
-    assert "m_score_years" in report_quality(once, "Y tế")["steps"][2]["ids"]
-    twice = _bn_years({"2020": calm, "2021": calm, "2022": calm, "2023": hot, "2024": calm, "2025": hot})
-    s = sign(report_quality(twice, "Y tế"), "m_score_years")
-    assert s["flag"] is True and "2023: −1,46 (vượt, SGI)" in s["detail"] and s["detail"].endswith("; 2 trong 5 năm vượt −1,78")
+    s = sign(report_quality(once, "Y tế"), "m_score")
+    assert s["detail"].endswith(". 5 năm: 2021: −2,70 · 2022: −2,70 · 2023: −2,70 · 2024: −2,70 · 2025: −1,46 (vượt, SGI); 1 trong 5 năm vượt −1,78")
 
 
 def test_the_m_score_years_sign_says_which_years_could_not_be_scored():
     short = _bn_years({"2024": JVC["2024"], "2025": JVC["2025"]})
-    s = sign(report_quality(short, "Y tế"), "m_score_years")
-    assert s["flag"] is None
-    assert s["detail"].startswith("2021: không tính được (thiếu số liệu) · 2022: không tính được (thiếu số liệu) · 2023: không tính được")
+    s = sign(report_quality(short, "Y tế"), "m_score")
+    assert s["flag"] is None and s["value"] == "-1.46"  # one year over, four unread: could still be two
+    assert "5 năm: 2021: không tính được (thiếu số liệu) · 2022: không tính được (thiếu số liệu) · 2023: không tính được" in s["detail"]
     assert s["detail"].endswith("2025: −1,46 (vượt, SGI); 1 trong 1 năm tính được vượt −1,78, 4 năm không tính được")
 
 
@@ -1121,10 +1122,9 @@ def test_a_negative_depreciation_year_leaves_the_m_score_unevaluated_owner_13_12
     bad = {y: dict(row) for y, row in JVC.items()}
     bad["2024"]["depreciation"] = "-254.9"
     s = sign(report_quality(_bn_years(bad), "Y tế"), "m_score")
-    assert s["flag"] is None and s["detail"] == ("Năm 2024: khấu hao trên lưu chuyển tiền tệ âm (−255 tỷ), không tính được M-Score; khấu hao "
-                                                 "không thể âm, thường là lỗi nguồn")
-    years = sign(report_quality(_bn_years(bad), "Y tế"), "m_score_years")
-    assert "2025: không tính được (khấu hao âm)" in years["detail"]
+    assert s["flag"] is None and s["detail"].startswith("Năm 2024: khấu hao trên lưu chuyển tiền tệ âm (−255 tỷ), không tính được M-Score; khấu "
+                                                        "hao không thể âm, thường là lỗi nguồn. 5 năm: ")
+    assert "value" not in s and "2025: không tính được (khấu hao âm)" in s["detail"]
     worse = {y: dict(row) for y, row in JVC.items()}
     worse["2025"]["depreciation"] = "-4.5"
     s = sign(report_quality(_bn_years(worse), "Y tế"), "m_score")
@@ -1221,3 +1221,77 @@ def test_no_big_bath_or_unreadable():
 def test_big_bath_sits_in_the_narrowing_step():
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["big_bath"] == 2
+BANK_RATIOS = {"kind": "bank", "quarters": {"2021-12-31": {"ROAA_TR_AVG4Q": "0.02"}}}
+
+
+def _bank_groups(bad: tuple[int, int, int], loans: int) -> dict:
+    """One quarter of Vietcap's notes (tỷ → đồng), groups 3–5 as given and group 1 taking the rest, adding up to the loans."""
+    g3, g4, g5 = bad
+    tn = 10**9
+    return {"loans": str(loans * tn), "group1": str((loans - sum(bad) - 1000) * tn), "group2": str(1000 * tn),
+            "group3": str(g3 * tn), "group4": str(g4 * tn), "group5": str(g5 * tn)}
+
+
+def cookie_case(reserve_now=25740, bad_now=(1000, 710, 4411), reserve_ago=19243, bad_ago=(500, 320, 4410), pbt=(6000, 7000, 7000, 7486),
+                entered=None):
+    """VCB Q4/2020 → Q4/2021 in VNDirect's and Vietcap's figures (tỷ): reserve 19.243 → 25.740, groups 3–5 5.230 → 6.121, profit
+    before tax 27.486 for the year (Behind the Numbers buổi 4)."""
+    tn = 10**9
+    quarters = {"2020-Q4": {"loan_reserve": str(-reserve_ago * tn)}}
+    for i, p in enumerate(pbt, 1):
+        if p is not None:
+            quarters.setdefault(f"2021-Q{i}", {})["pbt"] = str(p * tn)
+    if reserve_now is not None:
+        quarters.setdefault("2021-Q4", {})["loan_reserve"] = str(-reserve_now * tn)
+    notes = {"2021-12-31": _bank_groups(bad_now, 960750)}
+    if bad_ago is not None:
+        notes["2020-12-31"] = _bank_groups(bad_ago, 839788)
+    statements = {"symbol": "AAA", "quarters": quarters, "years": {}}
+    signs = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, bank=bank_ratio_rows(entered or {}, notes), statements=statements)["signs"]
+    return next((s for s in signs if s["id"] == "cookie_jar"), None)
+
+
+def test_cookie_jar_filled_vcb_2021_owner_13_12_2026():
+    """Reserve beyond bad loans grew by 20% or more of the four quarters' profit before tax (owner, 13/12/2026)."""
+    sign = cookie_case()
+    assert sign["flag"] is True and sign["label"] == "Hộp bánh dự phòng (Cookie Jar)"
+    assert sign["detail"] == ("Q4/2021 so với Q4/2020: dự phòng cho vay 25.740 tỷ, nợ xấu nhóm 3–5 6.121 tỷ (Vietcap), bao phủ 420,5%; phần "
+                              "dự phòng vượt nợ xấu 19.619 tỷ so với 14.013 tỷ, tăng 5.606 tỷ, bằng 20,4% lợi nhuận trước thuế 4 quý "
+                              "27.486 tỷ: nạp hộp, lợi nhuận được cất đi")
+    assert "20%" in sign["rule"] and "xóa nợ" in sign["rule"]
+
+
+def test_cookie_jar_drawn_and_no_jar_to_draw():
+    drawn = cookie_case(reserve_now=20000, bad_now=(2000, 1000, 6714), reserve_ago=31183, bad_ago=(2000, 1672, 10292))
+    assert drawn["flag"] is True and drawn["detail"].endswith(
+        "phần dự phòng vượt nợ xấu 10.286 tỷ so với 17.219 tỷ, giảm 6.933 tỷ, bằng 25,2% lợi nhuận trước thuế 4 quý 27.486 tỷ: rút hộp, "
+        "lợi nhuận được đỡ bằng dự phòng đã cất")
+    thin = cookie_case(reserve_now=10000, bad_now=(5000, 5000, 10000), reserve_ago=15000, bad_ago=(4000, 4000, 8000))
+    assert thin["flag"] is False and thin["detail"].endswith(
+        "giảm 9.000 tỷ, bằng 32,7% lợi nhuận trước thuế 4 quý 27.486 tỷ; đầu kỳ dự phòng chưa vượt nợ xấu nên không có hộp để rút")
+    small = cookie_case(reserve_now=21000)
+    assert small["flag"] is False and "tăng 866 tỷ, bằng 3,2%" in small["detail"]
+
+
+def test_cookie_jar_unreadable():
+    assert cookie_case(bad_ago=None)["detail"] == "Thiếu nợ xấu nhóm 3–5 Q4/2020 (thuyết minh Vietcap hoặc số nhập tay)"
+    assert cookie_case(bad_ago=None)["flag"] is None
+    gap = cookie_case(pbt=(6000, None, 7000, 7486))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu lợi nhuận trước thuế Q2/2021"
+    losing = cookie_case(pbt=(-9000, 1000, 1000, 1000))
+    assert losing["flag"] is None and losing["detail"] == "Q1/2021–Q4/2021: lợi nhuận trước thuế 4 quý không dương (−6.000 tỷ)"
+    none = cookie_case(reserve_now=None)
+    assert none["flag"] is None and none["detail"] == "Thiếu dự phòng cho vay và nợ xấu nhóm 3–5 Q4/2019 (thuyết minh Vietcap hoặc số nhập tay)"
+    nothing = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, bank=None, statements={"quarters": {}})["signs"]
+    assert next(s for s in nothing if s["id"] == "cookie_jar")["detail"] == "Chưa có quý nào có cả dự phòng cho vay và nợ xấu nhóm 3–5"
+
+
+def test_cookie_jar_reads_the_owners_entered_groups_first():
+    entered = {"2021-Q4": {"group1": "950000", "group2": "1000", "group3": "1000", "group4": "710", "group5": "4411"}}
+    sign = cookie_case(bad_now=(1, 1, 1), entered=entered)
+    assert sign["flag"] is True and "nợ xấu nhóm 3–5 6.121 tỷ (số nhập tay)" in sign["detail"]
+
+
+def test_cookie_jar_sits_in_the_narrowing_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["cookie_jar"] == 2

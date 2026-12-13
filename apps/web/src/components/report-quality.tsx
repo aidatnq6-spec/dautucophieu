@@ -94,7 +94,7 @@ export function QualityList({ symbol, q }: { symbol: string; q: Quality | undefi
             VNDirect công bố, so quý gần nhất với cùng quý năm trước. Mức xếp theo quy tắc của ứng dụng, quy đổi mốc Piotroski theo số tiêu chí: mạnh khi trượt
             nhiều nhất 1 tiêu chí, yếu khi đạt không quá 2/9 số tiêu chí. Không phải lời khuyên mua bán.</p>
           : <p className="caption">F-Score (Piotroski): 9 tiêu chí so năm gần nhất với năm trước; 8–9 mạnh, 0–2 yếu. Dấu hiệu là quy tắc của ứng dụng,
-            chỉ cho thấy điểm bất thường cần đọc kỹ báo cáo, không kết luận gian lận và không phải lời khuyên mua bán. M-Score (Beneish): 8 chỉ số, trên −1,78 là
+            chỉ cho thấy điểm bất thường cần đọc kỹ báo cáo, không kết luận gian lận và không phải lời khuyên mua bán. M-Score (Beneish): 8 chỉ số, trên −1,78 từ 2 trong 5 năm là
             cần xem kỹ. F-Score (Dechow): xác suất sai sót so với mức bình thường, trên 1,85 là cần xem kỹ. Nguồn: báo cáo tài chính năm của VNDirect.</p>}
       </>}
     </section>

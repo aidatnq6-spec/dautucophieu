@@ -326,9 +326,12 @@ def test_a_misstatement_model_flagged_breaks_the_condition_owner_12_12_2026():
     c = cond("forensic_flag")
     signs = [{"id": "m_score", "flag": True, "value": "-1.46"}, {"id": "dechow_f", "flag": False, "value": "1.27"}]
     out = evaluate(c, {"quality_signs": signs})
-    assert out["state"] == "broken" and out["reading"] == "M-Score −1,46 (bật, ngưỡng −1,78); F-Score Dechow 1,27 (không bật, ngưỡng 1,85)"
+    assert out["state"] == "broken" and out["reading"] == "M-Score −1,46 (bật, ngưỡng −1,78 từ 2/5 năm); F-Score Dechow 1,27 (không bật, ngưỡng 1,85)"
     quiet = [{**signs[0], "flag": False}, {"id": "dechow_f", "flag": None}]
     out = evaluate(c, {"quality_signs": quiet})
-    assert out["state"] == "ok" and out["reading"] == "M-Score −1,46 (không bật, ngưỡng −1,78); F-Score Dechow chưa tính được"
+    assert out["state"] == "ok" and out["reading"] == "M-Score −1,46 (không bật, ngưỡng −1,78 từ 2/5 năm); F-Score Dechow chưa tính được"
+    # Gộp M-Score (13/12/2026): on from the five years while the latest year could not be scored
+    unscored = [{"id": "m_score", "flag": True}, {"id": "dechow_f", "flag": False, "value": "1.27"}]
+    assert evaluate(c, {"quality_signs": unscored})["reading"].startswith("M-Score năm gần nhất chưa tính được (bật, ngưỡng −1,78 từ 2/5 năm);")
     assert evaluate(c, {"quality_signs": [{"id": "m_score", "flag": None}]})["state"] == "unknown"
     assert evaluate(c, {"quality_reason": "Chưa có số liệu báo cáo chi tiết"})["reason"] == "Chưa có số liệu báo cáo chi tiết"

@@ -557,7 +557,10 @@ class PublicData:
         symbol = self._symbol(ma)
         sector = ((self._json("industries.json") or {}).get("sectors") or {}).get(symbol)
         from investment_agent.market.audit_opinions import stored_audit_view
-        q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), None, self._json("statements-financial", f"{symbol}.json"),
+        from investment_agent.market.bank_notes import bank_ratio_rows
+        notes = (self._json("bank-notes", f"{symbol}.json") or {}).get("quarters") or {}
+        bank = bank_ratio_rows({}, notes) if notes else None  # Vietcap's public notes only, never the owner's entered figures (Hộp bánh dự phòng)
+        q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), bank, self._json("statements-financial", f"{symbol}.json"),
                            audit=stored_audit_view(self.root, symbol),  # Ý kiến kiểm toán (13/12/2026)
                            quarters=self._json("statements", f"{symbol}.json"))  # Doanh thu dồn vào quý 4, Quý 4 cứu cả năm
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],

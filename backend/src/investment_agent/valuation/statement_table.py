@@ -66,7 +66,7 @@ FIXED = [
 ]
 FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover", "prepaid_to_assets", "prepaid_to_pbt", "goodwill_to_equity",
                 "st_debt_share", "avg_rate", "icr", "cash_to_st_debt", "parent_to_capital", "nci_share", "gross_margin_vs_avg", "deductions_share",
-                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio")
+                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share")
 PER_SHARE = [
     ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
     ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
@@ -86,6 +86,8 @@ EQUITY = [
 DEBT = [
     ("g", "Nợ vay"), ("st_debt", "Vay ngắn hạn", "money", 0), ("lt_debt", "Vay dài hạn", "money", 0), ("st_debt_share", "Tỷ trọng vay ngắn hạn", "pct", 1),
     ("avg_rate", "Lãi suất vay bình quân", "pct", 1), ("icr", "Khả năng trả lãi (EBIT ÷ lãi vay)", "x", 1),
+    ("interest_paid", "Tiền lãi vay đã trả (dòng tiền)", "money", 1), ("interest_paid_share", "Lãi vay đã trả ÷ chi phí lãi vay", "pct", 1),
+    ("accrued_st", "Chi phí phải trả ngắn hạn", "money", 1), ("accrued_lt", "Chi phí phải trả dài hạn", "money", 1),
     ("cash_to_st_debt", "(Tiền + đầu tư tài chính ngắn hạn) ÷ vay ngắn hạn", "x", 1), ("net_borrowing", "Vay thuần trong kỳ (dòng tiền)", "money", 1),
     ("fx_unrealised", "Lãi, lỗ tỷ giá chưa thực hiện (dòng tiền)", "money", 1),
 ]
@@ -262,7 +264,15 @@ def _debt(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dic
             "avg_rate": _ratio(interest, average) if interest is not None and interest > 0 and average is not None and average > 0 else None,
             "icr": _ratio(ebit, interest, _Q2) if ebit is not None and interest is not None and interest > 0 else None,
             "cash_to_st_debt": _ratio(cash_like, st, _Q2) if cash_like is not None and st is not None and st > 0 else None,
-            "net_borrowing": _sum(_d(f.get("borrow_in")), _d(f.get("borrow_out")))}
+            "net_borrowing": _sum(_d(f.get("borrow_in")), _d(f.get("borrow_out"))),
+            "interest_paid_share": _paid_share(f)}
+
+
+def _paid_share(f: dict) -> str | None:
+    """The period's interest paid in cash against its interest expense (Lãi vay ghi nhận mà không trả, 14/12/2026); blank without a
+    positive expense. Cash paid also holds capitalised interest, which the expense leaves out."""
+    interest, paid = _d(f.get("interest")), _d(f.get("interest_paid"))
+    return _ratio(abs(paid), interest) if paid is not None and interest is not None and interest > 0 else None
 
 
 def _equity(f: dict, before: dict | None) -> dict:

@@ -57,3 +57,9 @@ lấy `TOTAL_ASSETS_AQ` và tính `APP_TOTAL_ASSETS_AQ_GR3YR` cho mọi quý. `C
 
 VNDirect `GROSS_PROFIT_TR_GR3YR`, có ở mọi quý; cùng cách tính trung bình cộng trên LN gộp 4 quý (khớp HPG ở 11 quý). Trung bình cộng
 lệch xa CAGR khi có năm giảm sâu (HPG Q2/2024: +62% so với CAGR −17%); chú thích ghi như với LN ròng. `CODES_VERSION` = 7; 22 chỉ số.
+
+## Thêm: tăng trưởng dòng tiền HĐKD 3 năm (14/12/2026)
+
+VNDirect `CFO_TR_GR3YR`, có ở mọi quý; trung bình cộng 3 mức tăng của dòng tiền HĐKD 4 quý (khớp HPG ở 10 quý; quý 4 lệch dưới 0,5
+điểm % vì số cả năm đã kiểm toán). Một mốc dòng tiền âm thì VNDirect không có số (đã thử 4 trường hợp), giữ trống, không tự tính.
+`CODES_VERSION` = 8; 23 chỉ số.

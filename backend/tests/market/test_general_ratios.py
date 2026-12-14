@@ -177,3 +177,12 @@ def test_gross_profit_growth_over_three_years_is_fetched_shown_and_compared_with
     assert "GROSS_PROFIT_TR_GR3YR" in CODES and CODES_VERSION >= 7
     assert SECTOR_CODES.index("GROSS_PROFIT_TR_GR3YR") == SECTOR_CODES.index("NET_SALES_TR_GR3YR") + 1
     assert any(code == "GROSS_PROFIT_TR_GR3YR" and "trung bình 3 năm" in label for code, label, _ in GENERAL_DISPLAY)
+
+
+def test_operating_cash_flow_growth_over_three_years_is_fetched_shown_and_compared_with_the_sector():
+    """Tăng trưởng dòng tiền HĐKD 3 năm (14/12/2026): VNDirect's CFO_TR_GR3YR, every quarter, the same mean of three yearly growths of
+    four-quarter operating cash flow (matched HPG); VNDirect leaves it out when one of the four is negative (four such cases checked)."""
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "CFO_TR_GR3YR" in CODES and CODES_VERSION >= 8 and "CFO_TR_GR3YR" in SECTOR_CODES
+    assert any(code == "CFO_TR_GR3YR" and "trung bình 3 năm" in label for code, label, _ in GENERAL_DISPLAY)

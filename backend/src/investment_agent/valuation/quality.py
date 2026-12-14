@@ -1529,13 +1529,50 @@ def _dress_sign(record: dict) -> dict:
             "detail": f"{span}: nợ vay quý 4 thấp nhất so với quý 3 và quý 1 năm sau ở năm {top}, {_pct(below[top])}"}
 
 
+DUE_TIMES = Decimal("1.5")  # owner, 14/12/2026: borrowings due within 12 months from 1,5 times cash and short-term investments
+DUE_FLOOR = Decimal("0.05")  # borrowings due from 5% of total assets
+DUE_LINES = (("st_debt", "vay ngắn hạn"), ("cash", "tiền"), ("st_investments", "đầu tư ngắn hạn"), ("total_assets", "tổng tài sản"))
+
+
+def _due_sign(record: dict) -> dict:
+    """Nợ vay đến hạn trong 12 tháng lớn (owner, 14/12/2026, after reading KDH's loan note): at the latest quarter, short-term borrowings,
+    long-term debt due within 12 months included, against cash and short-term investments. Debt the balance sheet still holds as long-term
+    is not counted, even when the note shows repayments starting within the year."""
+    id_, label = "debt_due_large", "Nợ vay đến hạn trong 12 tháng lớn"
+    quarters = record.get("quarters") or {}
+    latest = max((k for k, row in quarters.items() if row.get("st_debt") not in (None, "")), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có vay ngắn hạn"}
+    missing = [f"{name} {_qname(latest)}" for line, name in DUE_LINES if _q(quarters, latest, line) is None]
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    debt, cash, invest, assets = (_q(quarters, latest, line) for line, _ in DUE_LINES)
+    rule = (f"quý gần nhất: vay và nợ thuê tài chính ngắn hạn (gồm vay dài hạn đến hạn trả trong 12 tháng) từ {_num(DUE_TIMES, 1)} lần tiền "
+            f"và đầu tư tài chính ngắn hạn, khi khoản vay đó từ {_num(DUE_FLOOR * 100, 0)}% tổng tài sản: phải trả hay gia hạn nợ là động cơ "
+            "làm đẹp số (giữ hạn mức, phát hành, đàm phán với ngân hàng); đọc thuyết minh vay xem ngày đáo hạn, bên cho vay và tài sản đảm bảo. "
+            "Vay dài hạn chưa xếp vào đến hạn trả thì không tính, dù thuyết minh ghi bắt đầu trả gốc trong năm")
+    where = _qname(latest)
+    if assets <= 0 or debt < DUE_FLOOR * assets:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{where}: vay ngắn hạn {_bn(debt)}, dưới {_num(DUE_FLOOR * 100, 0)}% tổng tài sản {_bn(assets)}"}
+    liquid = cash + invest
+    head = f"{where}: vay ngắn hạn (gồm vay dài hạn đến hạn trả) {_bn(debt)}, "
+    tail = f"; bằng {_pct(debt / assets)} tổng tài sản {_bn(assets)}"
+    if liquid <= 0:
+        return {"id": id_, "label": label, "flag": True, "rule": rule,
+                "detail": head + f"không có tiền và đầu tư ngắn hạn (tiền {_bn(cash)}, đầu tư ngắn hạn {_bn(invest)})" + tail}
+    times = debt / liquid
+    return {"id": id_, "label": label, "flag": times >= DUE_TIMES, "rule": rule,
+            "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
     return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters),
             _other_income_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
-            _dress_sign(quarters)]
+            _dress_sign(quarters), _due_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1611,7 +1648,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",

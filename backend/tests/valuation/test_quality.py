@@ -1549,3 +1549,36 @@ def test_no_year_end_dressing_or_unreadable():
     assert all(s["id"] != "year_end_dressing" for s in report_quality(STRONG, "Ngân hàng", quarters=dress_quarters())["signs"])
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["year_end_dressing"] == 4
+
+
+def due_quarters(**latest) -> dict:
+    """Two quarters in tỷ; the latest, Q3/2026, owes 900 tỷ within 12 months against 400 tỷ of cash and 200 tỷ of short-term investments."""
+    rows = {"2026-Q2": {"st_debt": 100, "cash": 500, "st_investments": 200, "total_assets": 5000},
+            "2026-Q3": {"st_debt": 900, "cash": 400, "st_investments": 200, "total_assets": 6000} | latest}
+    quarters = {k: {n: str(Decimal(str(v)) * 10**9) for n, v in row.items() if v is not None} for k, row in rows.items()}
+    return {"symbol": "AAA", "lines_version": 20, "quarters": quarters, "years": {}}
+
+
+def test_debt_due_within_a_year_large_owner_14_12_2026():
+    """Short-term borrowings (with long-term debt due in 12 months) from 1,5 times cash and short-term investments (owner, 14/12/2026),
+    borrowings from 5% of total assets, the latest quarter."""
+    sign = q4("debt_due_large", quarters=due_quarters())
+    assert sign["flag"] is True and sign["label"] == "Nợ vay đến hạn trong 12 tháng lớn"
+    assert sign["detail"] == ("Q3/2026: vay ngắn hạn (gồm vay dài hạn đến hạn trả) 900 tỷ, gấp 1,50 lần tiền 400 tỷ và đầu tư ngắn hạn 200 tỷ; "
+                              "bằng 15,0% tổng tài sản 6.000 tỷ")
+    assert "1,5 lần" in sign["rule"] and "5% tổng tài sản" in sign["rule"]
+    dry = q4("debt_due_large", quarters=due_quarters(cash=0, st_investments=0))
+    assert dry["flag"] is True and dry["detail"].startswith("Q3/2026: vay ngắn hạn (gồm vay dài hạn đến hạn trả) 900 tỷ, không có tiền")
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["debt_due_large"] == 1
+
+
+def test_debt_due_calm_small_or_unreadable():
+    calm = q4("debt_due_large", quarters=due_quarters(st_debt=850))
+    assert calm["flag"] is False and calm["detail"].startswith("Q3/2026: vay ngắn hạn (gồm vay dài hạn đến hạn trả) 850 tỷ, gấp 1,42 lần")
+    small = q4("debt_due_large", quarters=due_quarters(st_debt=250))
+    assert small["flag"] is False and small["detail"] == "Q3/2026: vay ngắn hạn 250 tỷ, dưới 5% tổng tài sản 6.000 tỷ"
+    gap = q4("debt_due_large", quarters=due_quarters(st_investments=None))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu đầu tư ngắn hạn Q3/2026"
+    assert q4("debt_due_large", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
+    assert all(s["id"] != "debt_due_large" for s in report_quality(STRONG, "Ngân hàng", quarters=due_quarters())["signs"])

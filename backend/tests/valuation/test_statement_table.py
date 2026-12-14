@@ -491,6 +491,25 @@ def test_the_debt_group_gives_interest_paid_against_the_charge_and_accrued_expen
     assert r["interest_paid_share"][i24] is None  # no interest expense: blank
 
 
+def test_other_income_and_expense_under_other_profit_owner_14_12_2026():
+    """Thu nhập khác bất thường lớn (KDH Q3/2026: 141,4 tỷ of other income, 129,4 of it contract termination compensation, against 189,0
+    tỷ of profit before tax): the two parts of LN khác and other income against profit before tax, each period on its own."""
+    years = {"2025": q(2000, 164, other_income=141, other_expense=15, other_profit=126, pbt=189),
+             "2024": q(2000, 164, other_income=5, other_expense=2, other_profit=3, pbt=-10)}
+    t = statement_table({**RECORD, "years": years, "quarters": {}, "lines_version": 20}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("other_profit") + 1 == keys.index("other_income") == keys.index("other_expense") - 1 == keys.index("other_income_share") - 2
+    assert keys.index("other_income_share") < keys.index("pbt")
+    labels = {r["key"]: r["label"] for r in t["years"]["rows"]}
+    assert labels["other_income"] == "trong đó: thu nhập khác" and labels["other_expense"] == "chi phí khác"
+    assert labels["other_income_share"] == "Thu nhập khác ÷ lợi nhuận trước thuế"
+    r = rows(t, "years")
+    i25, i24 = t["years"]["periods"].index("2025"), t["years"]["periods"].index("2024")
+    assert r["other_income"][i25] == "141000000000" and r["other_expense"][i25] == "15000000000"
+    assert r["other_income_share"][i25] == "0.7460"  # 141 / 189
+    assert r["other_income_share"][i24] is None  # a loss before tax: blank
+
+
 def test_interest_paid_and_accrued_lines_are_kept_owner_14_12_2026():
     """31170 Tiền lãi vay đã trả, 13160 Chi phí phải trả, 13312 Chi phí phải trả dài hạn; names checked in v4/financial_models on 14/12/2026."""
     from investment_agent.market.statements import LINES, LINES_VERSION

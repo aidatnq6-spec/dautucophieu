@@ -48,6 +48,8 @@ P_AND_L = [
     ("interest", "trong đó: lãi vay", "money", 1), ("net_financial", "Lãi tài chính ròng", "money", 1),
     ("fin_expense_other", "Chi phí tài chính ngoài lãi vay", "money", 1), ("fin_cash_share", "Tiền thu lãi, cổ tức ÷ doanh thu tài chính", "pct", 1),
     ("associates", "LN liên doanh, liên kết", "money", 1), ("other_profit", "LN khác", "money", 1),
+    ("other_income", "trong đó: thu nhập khác", "money", 1), ("other_expense", "chi phí khác", "money", 1),
+    ("other_income_share", "Thu nhập khác ÷ lợi nhuận trước thuế", "pct", 1),
     ("pbt", "Lợi nhuận trước thuế", "money", 0), ("npat_parent", "LNST công ty mẹ", "money", 0), ("npat_parent_yoy", "% so cùng kỳ", "pct", 1),
     ("net_margin", "Biên ròng", "pct", 1),
     ("g", "EBIT · EBITDA"), ("ebit", "EBIT", "money", 0), ("ebit_margin", "Biên EBIT", "pct", 1), ("depreciation", "Khấu hao", "money", 1),
@@ -66,7 +68,7 @@ FIXED = [
 ]
 FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover", "prepaid_to_assets", "prepaid_to_pbt", "goodwill_to_equity",
                 "st_debt_share", "avg_rate", "icr", "cash_to_st_debt", "parent_to_capital", "nci_share", "gross_margin_vs_avg", "deductions_share",
-                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share")
+                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share")
 PER_SHARE = [
     ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
     ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
@@ -328,11 +330,14 @@ def _deductions(f: dict) -> str | None:
 
 def _financial(f: dict) -> dict:
     """The period's financial income less financial costs, the costs beyond interest (shown negative, as the other costs), and the interest
-    and dividends received in cash against financial income (which also holds exchange gains and gains on disposals, cashed elsewhere)."""
+    and dividends received in cash against financial income (which also holds exchange gains and gains on disposals, cashed elsewhere);
+    and the period's other income against its own profit before tax (Thu nhập khác bất thường lớn, 14/12/2026), blank without a profit."""
     income, expense, interest, received = (_d(f.get(k)) for k in ("fin_income", "fin_expense", "interest", "interest_received"))
+    other, pbt = _d(f.get("other_income")), _d(f.get("pbt"))
     return {"net_financial": _sum(income, -expense if expense is not None else None),
             "fin_expense_other": None if expense is None or interest is None else interest - expense,
-            "fin_cash_share": _ratio(received, income) if received is not None and income is not None and income > 0 else None}
+            "fin_cash_share": _ratio(received, income) if received is not None and income is not None and income > 0 else None,
+            "other_income_share": _ratio(other, pbt) if other is not None and pbt is not None and pbt > 0 else None}
 
 
 def _tax(f: dict, flows: dict) -> dict:

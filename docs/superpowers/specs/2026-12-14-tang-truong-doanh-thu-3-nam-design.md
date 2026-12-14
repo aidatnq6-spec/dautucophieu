@@ -47,3 +47,8 @@ hành thêm cổ phiếu. Tính lúc lưu tệp (`derive_growth`), nên trung v�
 VNDirect có `OWNERS_EQUITY_AQ_GR3YR` nhưng chỉ ở mốc cuối năm, nên So sánh ngành (quý mới nhất) sẽ trống ba quý mỗi năm. Ứng dụng lấy
 `OWNERS_EQUITY_AQ` (vốn chủ cuối quý, cả cổ đông không kiểm soát) và tính `APP_OWNERS_EQUITY_AQ_GR3YR` cho mọi quý theo cùng công thức
 (khớp HPG cuối 2024: 8,12%, cuối 2025: 10,98%). Vốn chủ âm hoặc thiếu ở một mốc thì để trống. `CODES_VERSION` = 5; 20 chỉ số.
+
+## Thêm: tăng trưởng tổng tài sản 3 năm, ứng dụng tính (14/12/2026)
+
+Như vốn chủ: `TOTAL_ASSETS_AQ_GR3YR` của VNDirect chỉ có ở cuối năm (khớp HPG cuối 2023, 2024, 2025: 13,78%, 8,45%, 14,89%); ứng dụng
+lấy `TOTAL_ASSETS_AQ` và tính `APP_TOTAL_ASSETS_AQ_GR3YR` cho mọi quý. `CODES_VERSION` = 6; 21 chỉ số.

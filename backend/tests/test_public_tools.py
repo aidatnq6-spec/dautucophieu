@@ -401,7 +401,7 @@ def test_a_ticker_set_against_its_icb_sector_on_the_same_quarter(data):
                    "so_doanh_nghiep": 3, "thu_hang": "3/4 (cao xuống thấp)"}
     dso = next(c for c in out["chi_so"] if c["ma_chi_so"] == "DSO_TR_AVG5Q")
     assert dso["gia_tri"] == "40" and dso["trung_vi"] is None and dso["ly_do"] == "Dưới 3 doanh nghiệp cùng ngành có số quý này"
-    assert len(out["chi_so"]) == 20 and "không gắn nhãn tốt hay xấu" in out["luu_y"].lower()
+    assert len(out["chi_so"]) == 21 and "không gắn nhãn tốt hay xấu" in out["luu_y"].lower()
     assert data.so_sanh_nganh("BNK")["thieu"] is True and "Chưa có chỉ số" in data.so_sanh_nganh("BNK")["ly_do"]  # a bank: its own ratios
     assert data.so_sanh_nganh("ZZZ")["thieu"] is True
 

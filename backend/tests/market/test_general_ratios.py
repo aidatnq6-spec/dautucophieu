@@ -142,3 +142,20 @@ def test_equity_growth_over_three_years_is_worked_out_for_every_quarter(tmp_path
     q = GeneralRatioStore(tmp_path).read("KDH")["quarters"]
     assert Decimal(q["2025-09-30"]["APP_OWNERS_EQUITY_AQ_GR3YR"]) == Decimal("0.1")
     assert "APP_OWNERS_EQUITY_AQ_GR3YR" not in q["2026-06-30"]  # negative equity in 2023
+
+
+def test_total_asset_growth_over_three_years_is_worked_out_for_every_quarter(tmp_path):
+    """Tăng trưởng tổng tài sản 3 năm (14/12/2026): as equity, from the quarter-end total assets (TOTAL_ASSETS_AQ), because VNDirect's
+    TOTAL_ASSETS_AQ_GR3YR is there only at year ends (matched HPG's year ends 2023–2025)."""
+    from decimal import Decimal
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "TOTAL_ASSETS_AQ" in CODES and CODES_VERSION >= 6 and "APP_TOTAL_ASSETS_AQ_GR3YR" in SECTOR_CODES
+    assert any(code == "APP_TOTAL_ASSETS_AQ_GR3YR" and "ứng dụng tính" in label for code, label, _ in GENERAL_DISPLAY)
+    _setup(tmp_path, ["KDH"], {})
+    assets = {"2022-03-31": 2000, "2023-03-31": 2400, "2024-03-31": 1800, "2025-03-31": 2700}
+    text = json.dumps({"data": [{"code": "KDH", "ratioCode": "TOTAL_ASSETS_AQ", "itemName": "Tổng tài sản", "reportDate": d, "value": v * 10**9}
+                                for d, v in assets.items()]})
+    sync_general_ratios(tmp_path, get=lambda url: text, now=NOW, sleep=lambda s: None)
+    q = GeneralRatioStore(tmp_path).read("KDH")["quarters"]
+    assert Decimal(q["2025-03-31"]["APP_TOTAL_ASSETS_AQ_GR3YR"]) == Decimal("0.15")  # (0,2 − 0,25 + 0,5) / 3

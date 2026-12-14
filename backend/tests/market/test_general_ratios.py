@@ -88,3 +88,11 @@ def test_profit_growth_over_three_years_is_fetched_shown_and_compared_with_the_s
     assert SECTOR_CODES.index("NET_PROFIT_TR_GR3YR") == SECTOR_CODES.index("NET_PROFIT_TR_GRYOY") + 1
     label = next(label for code, label, fmt in GENERAL_DISPLAY if code == "NET_PROFIT_TR_GR3YR")
     assert "trung bình 3 năm" in label and "công ty mẹ" in label
+
+
+def test_eps_growth_over_three_years_is_shown_beside_the_sector():
+    """Tăng trưởng EPS 3 năm (14/12/2026): VNDirect's EPS_TR_GR3YR, already in So sánh ngành, now on Bảng số tài chính too; the same mean of
+    three yearly growths, on four-quarter EPS that VNDirect does not adjust for bonus shares (HPG 2021 7.708 đ, 2024 1.879 đ)."""
+    from investment_agent.market.general_ratios import GENERAL_DISPLAY
+    label = next(label for code, label, fmt in GENERAL_DISPLAY if code == "EPS_TR_GR3YR")
+    assert "trung bình 3 năm" in label and "chưa điều chỉnh" in label

@@ -39,7 +39,9 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
                    ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
-                   ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"))
+                   ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
+                   # Tăng trưởng EPS 3 năm (14/12/2026): EPS_TR is not adjusted for bonus shares, so a bonus issue pulls it down
+                   ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"))
 URL = "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:{symbol}~ratioCode:{codes}~reportDate:gte:{start}&sort=reportDate:desc&size=2000"
 SOURCE = "vndirect:finfo"
 STALE = timedelta(days=7)

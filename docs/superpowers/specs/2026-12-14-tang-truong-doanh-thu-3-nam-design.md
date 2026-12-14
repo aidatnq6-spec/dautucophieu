@@ -27,3 +27,10 @@ của HPG trong kho ở 5 quý (Q4/2024, Q3/2025, Q4/2025, Q2/2026, Q3/2026): s�
 VNDirect `NET_PROFIT_TR_GR3YR` ("Tăng trưởng LN ròng BQ 3 năm gần nhất"): cùng cách tính trên LNST công ty mẹ 4 quý (khớp HPG ở 5
 quý). Trung bình cộng nên một năm giảm sâu làm số vọt: HPG Q3/2025 ghi +160% trong khi LNST 4 quý (14.398 tỷ) thấp hơn 3 năm trước
 (17.903 tỷ). Nhãn ghi "trung bình 3 năm", chú thích nói rõ điều này. So sánh ngành có 18 chỉ số; `CODES_VERSION` = 3.
+
+## Thêm: tăng trưởng EPS 3 năm trên Bảng số tài chính (14/12/2026)
+
+`EPS_TR_GR3YR` đã có trong So sánh ngành; nay thêm dòng ở Bảng số tài chính kèm trung vị ngành. Cùng cách tính trung bình cộng trên
+EPS 4 quý (khớp HPG ở 5 quý). EPS 4 quý của VNDirect chưa điều chỉnh cổ phiếu thưởng (HPG 2021 7.708 đ, 2024 1.879 đ khi số cổ phiếu
+tăng từ khoảng 4,47 lên 6,4 tỷ), nên năm có chia thưởng kéo số xuống; nhãn và chú thích ghi rõ. Không thêm mã nguồn, không đổi
+`CODES_VERSION`.

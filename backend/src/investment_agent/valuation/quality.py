@@ -25,7 +25,7 @@ OTHER_RECEIVABLES_SHARE, OTHER_RECEIVABLES_FLOOR = Decimal("0.10"), Decimal("0.0
 CIP_YEARS, CIP_SHARE = 3, Decimal("0.20")
 PREPAID_GAP, PREPAID_MATERIAL = Decimal("0.20"), Decimal("0.10")  # growth above revenue's, in share points; the increase against profit before tax
 GOODWILL_SHARE = Decimal("0.10")  # goodwill against parent equity (owner, 25/11/2026)
-INTEREST_COVER = Decimal(3)  # EBIT over interest expense below this (owner, 25/11/2026)
+INTEREST_COVER = Decimal(4)  # EBIT over interest expense below this (owner: 3 on 25/11/2026, 4 on 14/12/2026 after CGBA buổi 1)
 EQUITY_OUTSIDE = Decimal("0.10")  # equity's change outside profit and shareholder cash against opening equity (owner, 25/11/2026)
 MARGIN_SWING = Decimal("0.10")  # the latest gross margin away from the four years before's average, in points (owner, 25/11/2026)
 LOW_TAX_RATE = Decimal("0.10")  # tax expense against profit before tax, a profitable year (owner, 25/11/2026)
@@ -671,7 +671,7 @@ def _cover(row: dict) -> Decimal | None:
 
 
 def _cover_sign(cur: dict, prev: dict, y: int) -> dict:
-    """EBIT (profit before tax + interest) below three times interest expense, or not positive: a fall in profit soon leaves the interest unpaid."""
+    """EBIT (profit before tax + interest) below INTEREST_COVER times interest expense, or not positive: a fall in profit soon leaves the interest unpaid."""
     label = "Khả năng trả lãi thấp"
     if "pbt" not in cur or "interest" not in cur:
         return {"id": "low_interest_cover", "label": label, "flag": None,

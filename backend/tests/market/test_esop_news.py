@@ -31,6 +31,16 @@ def test_only_titles_naming_an_esop_issue_of_the_ticker_are_kept_with_their_kind
                         "url": "https://www.hsx.vn/vi/tin-tuc/x/2", "tep": "https://www.vndirect.com.vn/a/2.pdf"}
 
 
+def test_an_ssc_letter_about_a_result_report_is_other_news_owner_14_12_2026():
+    """The SSC's letter acknowledging a result report names the report but is not one (KDH titles, read 14/12/2026)."""
+    rows = [news(1, "2025-08-06", "AAA: Công văn của UBCKNN về việc đã nhận được tài liệu báo cáo kết quả phát hành cổ phiếu để trả cổ tức và "
+                                  "phát hành cổ phiếu ESOP", "dividend"),
+            news(2, "2026-10-26", "AAA: Nhận được công văn của UBCKNN về tài liệu báo cáo kết quả đợt phát hành CP ESOP", "os"),
+            news(3, "2025-07-30", "AAA: Báo cáo kết quả đợt phát hành cổ phiếu để trả cổ tức và phát hành ESOP", "dividend")]
+    assert [(i["id"], i["kind"]) for i in esop_items("AAA", rows)] == [("1", "khac"), ("2", "khac"), ("3", "ket_qua")]
+    assert esop_hints(esop_items("AAA", rows), []) == [{"nam": "2025", "tin": ["3"], "loai": "ket_qua"}]
+
+
 def test_a_year_with_a_result_report_but_no_issue_in_the_book_is_a_hint():
     items = esop_items("AAA", ROWS)
     assert esop_hints(items, []) == [{"nam": "2026", "tin": ["2"], "loai": "ket_qua"}, {"nam": "2024", "tin": ["6"], "loai": "ket_qua"}]

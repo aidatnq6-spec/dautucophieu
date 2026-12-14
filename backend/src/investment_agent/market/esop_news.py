@@ -16,6 +16,8 @@ DIR, SOURCE = "esop-news", "vndirect:news"
 YEARS, MAX_PAGES, PAGE_SIZE = 3, 10, 100
 _SYMBOL = re.compile(r"^[A-Z0-9]{3,10}$")
 _ESOP = re.compile(r"\bESOP\b|người lao động|cán bộ nhân viên|\bCBNV\b", re.I)
+# The SSC's letter acknowledging a report names the report ("công văn ... tài liệu báo cáo kết quả") but is not one (owner, 14/12/2026)
+_LETTER = re.compile(r"công văn|đã nhận được tài liệu", re.I)
 _KINDS = (("ket_qua", re.compile(r"kết quả (?:đợt )?(?:phát hành|chào bán)", re.I)), ("thong_bao", re.compile(r"thông báo (?:về việc )?phát hành", re.I)),
           ("nghi_quyet", re.compile(r"nghị quyết", re.I)))
 
@@ -28,7 +30,7 @@ def esop_items(ma: str, rows: list[dict]) -> list[dict]:
         tags = [t.strip() for t in str(r.get("tagCodes") or "").split(",")]
         if ma not in tags or not _ESOP.search(title):
             continue
-        kind = next((k for k, p in _KINDS if p.search(title)), "khac")
+        kind = "khac" if _LETTER.search(title) else next((k for k, p in _KINDS if p.search(title)), "khac")
         files = [a.get("url") for a in r.get("attachments") or [] if a.get("url")]
         out.append({"id": str(r.get("newsId")), "ngay": str(r.get("newsDate") or ""), "tieu_de": title, "kind": kind,
                     "url": r.get("newsUrl") or r.get("dstockUrl"), "tep": files[0] if files else None})

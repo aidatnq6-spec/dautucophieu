@@ -34,3 +34,10 @@ quý). Trung bình cộng nên một năm giảm sâu làm số vọt: HPG Q3/20
 EPS 4 quý (khớp HPG ở 5 quý). EPS 4 quý của VNDirect chưa điều chỉnh cổ phiếu thưởng (HPG 2021 7.708 đ, 2024 1.879 đ khi số cổ phiếu
 tăng từ khoảng 4,47 lên 6,4 tỷ), nên năm có chia thưởng kéo số xuống; nhãn và chú thích ghi rõ. Không thêm mã nguồn, không đổi
 `CODES_VERSION`.
+
+## Thêm: tăng trưởng cổ tức 3 năm, ứng dụng tính (14/12/2026)
+
+VNDirect không có mã tăng trưởng cổ tức 3 năm. Chủ sở hữu chọn: lấy `DIVIDEND_PAID_TR` (tiền cổ tức công ty mẹ trả 4 quý liền kề) cho
+mọi mã, ứng dụng tính `APP_DIVIDEND_PAID_TR_GR3YR` = trung bình cộng 3 mức tăng so với cùng kỳ ở cùng mốc quý, như các mã 3 năm của
+VNDirect. Để trống khi thiếu một trong 4 mốc hoặc một mốc trả dưới 1 tỷ đồng (chủ sở hữu, 14/12/2026: HPG trả 34 triệu đồng tiền cổ phiếu lẻ làm số thành +2.150.560%). Chỉ cổ tức tiền; tổng tiền trả tăng cả khi chỉ do phát
+hành thêm cổ phiếu. Tính lúc lưu tệp (`derive_growth`), nên trung vị ngành đọc như các mã khác. `CODES_VERSION` = 4; 19 chỉ số.

@@ -3,7 +3,7 @@
 import json
 from datetime import datetime, timezone
 
-from investment_agent.market.general_ratios import CODES, GeneralRatioStore, sync_general_ratios
+from investment_agent.market.general_ratios import CODES, CODES_VERSION, GeneralRatioStore, sync_general_ratios
 
 NOW = datetime(2026, 11, 26, 13, tzinfo=timezone.utc)
 
@@ -45,7 +45,7 @@ def test_every_non_financial_hose_ticker_is_fetched_with_vndirects_names(tmp_pat
 def test_a_ticker_refreshed_this_week_waits_and_an_empty_answer_keeps_the_file(tmp_path):
     _setup(tmp_path, ["KDH", "HPG"], {})
     store = GeneralRatioStore(tmp_path)
-    store.save("KDH", {"symbol": "KDH", "fetched_at": "2026-11-24T00:00:00+00:00", "codes_version": 3, "quarters": {"x": {}}})
+    store.save("KDH", {"symbol": "KDH", "fetched_at": "2026-11-24T00:00:00+00:00", "codes_version": CODES_VERSION, "quarters": {"x": {}}})
     out = sync_general_ratios(tmp_path, get=lambda url: json.dumps({"data": []}), now=NOW, sleep=lambda s: None)
     assert out == {"status": "ok", "due": 1, "updated": 0, "empty": 1, "failed": {}}
     assert store.read("KDH")["quarters"] == {"x": {}} and store.read("HPG") is None
@@ -84,7 +84,7 @@ def test_profit_growth_over_three_years_is_fetched_shown_and_compared_with_the_s
     was below three years before), so the label says it is a mean."""
     from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
     from investment_agent.market.sector_compare import SECTOR_CODES
-    assert "NET_PROFIT_TR_GR3YR" in CODES and CODES_VERSION == 3
+    assert "NET_PROFIT_TR_GR3YR" in CODES and CODES_VERSION >= 3
     assert SECTOR_CODES.index("NET_PROFIT_TR_GR3YR") == SECTOR_CODES.index("NET_PROFIT_TR_GRYOY") + 1
     label = next(label for code, label, fmt in GENERAL_DISPLAY if code == "NET_PROFIT_TR_GR3YR")
     assert "trung bình 3 năm" in label and "công ty mẹ" in label
@@ -96,3 +96,29 @@ def test_eps_growth_over_three_years_is_shown_beside_the_sector():
     from investment_agent.market.general_ratios import GENERAL_DISPLAY
     label = next(label for code, label, fmt in GENERAL_DISPLAY if code == "EPS_TR_GR3YR")
     assert "trung bình 3 năm" in label and "chưa điều chỉnh" in label
+
+
+def test_dividend_growth_over_three_years_is_worked_out_from_vndirects_dividends_paid(tmp_path):
+    """Tăng trưởng cổ tức 3 năm (owner, 14/12/2026): VNDirect has none, so the application takes DIVIDEND_PAID_TR (cash dividends the
+    parent paid over four quarters) and works out the mean of its three yearly growths, as VNDirect does for its own three-year codes;
+    none unless all four quarter ends are there and paid at least 1 tỷ đồng (owner: less is no cash dividend)."""
+    from decimal import Decimal
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "DIVIDEND_PAID_TR" in CODES and CODES_VERSION >= 4 and "APP_DIVIDEND_PAID_TR_GR3YR" in SECTOR_CODES
+    assert any(code == "APP_DIVIDEND_PAID_TR_GR3YR" and "ứng dụng tính" in label for code, label, _ in GENERAL_DISPLAY)
+    _setup(tmp_path, ["KDH"], {})
+    paid = {"2022-12-31": 100, "2023-12-31": 150, "2024-12-31": 120, "2025-12-31": 180, "2023-09-30": 0.9, "2024-09-30": 90,
+            "2025-09-30": 99, "2026-09-30": 120, "2022-06-30": 0.5, "2023-06-30": 90, "2024-06-30": 99, "2025-06-30": 120}
+    paid = {d: v * 10**9 for d, v in paid.items()}
+    text = json.dumps({"data": [{"code": "KDH", "ratioCode": "DIVIDEND_PAID_TR", "itemName": "Số tiền công ty mẹ trả cổ tức 4 quý liền kề",
+                                 "reportDate": d, "value": v} for d, v in paid.items()]})
+    sync_general_ratios(tmp_path, get=lambda url: text, now=NOW, sleep=lambda s: None)
+    rec = GeneralRatioStore(tmp_path).read("KDH")
+    q = rec["quarters"]
+    expected = (Decimal(150) / 100 + Decimal(120) / 150 + Decimal(180) / 120 - 3) / 3  # (0,5 − 0,2 + 0,5) / 3
+    assert Decimal(q["2025-12-31"]["APP_DIVIDEND_PAID_TR_GR3YR"]) == expected.quantize(Decimal("1e-10"))
+    assert "APP_DIVIDEND_PAID_TR_GR3YR" not in q["2024-12-31"]  # no 2021 figure
+    assert "APP_DIVIDEND_PAID_TR_GR3YR" not in q["2026-09-30"]  # 2023-09-30 paid 0,9 tỷ: no cash dividend
+    assert "APP_DIVIDEND_PAID_TR_GR3YR" not in q["2025-06-30"]  # 2022-06-30 paid 0,5 tỷ
+    assert "ứng dụng tính" in rec["names"]["APP_DIVIDEND_PAID_TR_GR3YR"]

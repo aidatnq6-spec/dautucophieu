@@ -315,7 +315,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         tính nợ ròng, EV, EBITDA, FCFF: với ngân hàng, công ty chứng khoán và bảo hiểm, đi vay hay giữ tiền của khách là hoạt động kinh doanh. Thiếu một thành phần thì để trống, không ước lượng.
       </p> : <p className="caption wrap">
         {ratios?.kind === "general" && <>Chỉ số tài chính (VNDirect): tỷ lệ VNDirect tính sẵn từ dữ liệu công khai{ratios.fetched_at ? `, đọc ${new Date(ratios.fetched_at).toLocaleDateString("vi-VN")}` : ""},
-          chỉ có theo quý; ROAE, ROAA, ROIC, biên lợi nhuận, dòng tiền / doanh thu và khả năng trả lãi trên 4–5 quý gần nhất, các hệ số khác tại cuối quý;
+          chỉ có theo quý; ROAE, ROAA, ROIC, biên lợi nhuận, dòng tiền / doanh thu và khả năng trả lãi trên 4–5 quý gần nhất, các hệ số khác tại cuối quý; tăng trưởng doanh thu trung bình 3 năm = trung bình cộng 3 mức tăng của doanh thu 4 quý so với cùng kỳ (3 năm gần nhất, không phải tăng trưởng kép);
           quý doanh thu rất nhỏ làm số ngày và biên lệch xa, giữ nguyên như nguồn; có thể lệch ROE 4 quý và ROIC vận hành ở trên vì ứng dụng tự tính từ
           báo cáo tài chính; ô — là quý nguồn chưa có số. </>}
         {ratios && sectorNote(ratios) && <>{sectorNote(ratios)} </>}

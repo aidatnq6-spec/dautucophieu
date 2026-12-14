@@ -133,3 +133,15 @@ def test_debt_due_is_told_to_claude_owner_14_12_2026():
         assert "nợ vay đến hạn trong 12 tháng lớn" in text.lower(), where
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     assert tuple(int(x) for x in version.split(".")) >= (0, 39, 0)
+
+
+def test_loan_repayment_start_is_read_by_claude_owner_14_12_2026():
+    """Long-term loans whose principal starts within 12 months, read from the loan note (14/12/2026: only 2 of 55 tickers' quarterly reports
+    give it, so it is a reading instruction, not a sign), in the skill and the Project instructions."""
+    skill = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    project = (Path(__file__).parents[2] / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    for where, text in (("skill", skill), ("project", project)):
+        assert "bắt đầu trả gốc trong 12 tháng" in text and "vay dài hạn đến hạn trả" in text, where
+        assert "không tính số tiền đến hạn" in text, where
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 40, 0)

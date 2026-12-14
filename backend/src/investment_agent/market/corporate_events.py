@@ -28,11 +28,12 @@ def _num(value) -> float | None:
 
 # VNDirect event types: (kind, Vietnamese name). Its own descriptions mix English in ("Bonus shares"), so the name is set here.
 # A listing's date is the day the added shares start trading, not the day the listing takes effect (owner, 14/12/2026): KDH's ESOP 2025
-# shares, listed from 13/08/2025 and locked for a year, show on 24/07/2026 (HOSE notice 1445/TB-SGDHCM).
+# shares, listed from 13/08/2025 and locked for a year, show on 24/07/2026 (HOSE notice 1445/TB-SGDHCM); VNDirect calls LISTED "GD bổ
+# sung". Its updateListed twin ("NY bổ sung") has no date and keeps the plain name.
 LISTING_NAME, _OLD_LISTING = "Niêm yết bổ sung, ngày được giao dịch", "Niêm yết bổ sung"
 _VND = {"DIVIDEND": ("dividend_cash", "Cổ tức bằng tiền"), "STOCKDIV": ("issue", "Cổ tức bằng cổ phiếu"), "KINDDIV": ("issue", "Thưởng cổ phiếu"),
         "ISSUE": ("issue", "Phát hành thêm"), "MEETING": ("meeting", "Họp ĐHCĐ"), "meetingRight": ("other", "Chốt quyền ĐHCĐ"),
-        "LISTED": ("listing", LISTING_NAME), "updateListed": ("listing", LISTING_NAME), "schedDiv": ("other", "Dự kiến cổ tức"),
+        "LISTED": ("listing", LISTING_NAME), "updateListed": ("listing", _OLD_LISTING), "schedDiv": ("other", "Dự kiến cổ tức"),
         "schedIssue": ("other", "Dự kiến phát hành"), "noticed": ("other", "Nhắc nhở")}
 
 
@@ -68,9 +69,10 @@ def normalise(records: list[dict]) -> list[dict]:
     return out
 
 
-def _renamed(e):
+def named(e):
+    """A stored event as named today: a LISTED event saved before 14/12/2026 under the older name gets the trading-day name."""
     title = e.get("title") if isinstance(e, dict) else None
-    if e.get("kind") == "listing" and isinstance(title, str) and (title == _OLD_LISTING or title.startswith(_OLD_LISTING + " - ")):
+    if e.get("code") == "LISTED" and isinstance(title, str) and (title == _OLD_LISTING or title.startswith(_OLD_LISTING + " - ")):
         return {**e, "title": LISTING_NAME + title[len(_OLD_LISTING):]}
     return e
 
@@ -96,7 +98,7 @@ class EventStore:
         if not isinstance(data, dict):
             return None
         # files saved before 26/11/2026 hold VNDirect's English twin of each event as well; before 14/12/2026, the listing's older name
-        return {**data, "events": [_renamed(e) for e in data.get("events") or []
+        return {**data, "events": [named(e) for e in data.get("events") or []
                                    if not (isinstance(e, dict) and str(e.get("id") or "").endswith("EN_GB"))]}
 
     def events(self, symbols: list[str]) -> list[dict]:

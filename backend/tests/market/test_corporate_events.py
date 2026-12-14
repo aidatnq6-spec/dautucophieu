@@ -92,8 +92,12 @@ def test_a_listing_is_named_as_the_day_its_shares_trade_owner_14_12_2026(tmp_pat
     e = normalise([row])[0]
     assert e["kind"] == "listing" and e["key_date"] == "2026-07-24"
     assert e["title"] == "Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP"
+    # VNDirect's updateListed ("NY bổ sung") twin of the same listing has no date: it keeps the plain name
+    twin = normalise([{**row, "id": 2, "type": "updateListed", "typeDesc": "NY bổ sung", "effectiveDate": None}])[0]
+    assert twin["key_date"] is None and twin["title"] == "Niêm yết bổ sung - Số lượng 9,960,000 CP"
     store = EventStore(tmp_path)  # a file saved before the rename is read with the new name
-    store.save("KDH", [{"id": "KDH-1.VN", "kind": "listing", "title": "Niêm yết bổ sung - Số lượng 9,960,000 CP"},
-                       {"id": "KDH-2.VN", "kind": "other", "title": "Niêm yết bổ sung - khác"}], fetched_at="2026-12-14T08:00:00+07:00")
+    store.save("KDH", [{"id": "KDH-1.VN", "code": "LISTED", "kind": "listing", "title": "Niêm yết bổ sung - Số lượng 9,960,000 CP"},
+                       {"id": "KDH-3.VN", "code": "updateListed", "kind": "listing", "title": "Niêm yết bổ sung - Số lượng 9,960,000 CP"},
+                       {"id": "KDH-2.VN", "code": "X", "kind": "other", "title": "Niêm yết bổ sung - khác"}], fetched_at="2026-12-14T08:00:00+07:00")
     assert [e["title"] for e in store.read("KDH")["events"]] == ["Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP",
-                                                                 "Niêm yết bổ sung - khác"]
+                                                                 "Niêm yết bổ sung - Số lượng 9,960,000 CP", "Niêm yết bổ sung - khác"]

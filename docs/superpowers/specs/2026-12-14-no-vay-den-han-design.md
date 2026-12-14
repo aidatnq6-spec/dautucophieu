@@ -27,3 +27,9 @@ Vay dài hạn mà bảng cân đối chưa xếp vào đến hạn trả thì k
 ## Hiển thị
 
 Tên dấu hiệu được thêm vào docstring `chat_luong_bao_cao`, skill `/dautu-ma` và hướng dẫn Project; plugin 0.39.0.
+
+## Khoản dài hạn bắt đầu trả gốc trong 12 tháng (14/12/2026)
+
+Chủ sở hữu hỏi có đọc được phần vay dài hạn bắt đầu trả gốc trong năm từ thuyết minh vay không. Đo trên BCTC mới nhất của 55 mã có văn bản trong kho: 53 mã có trang thuyết minh vay, 6 mã có dòng vay ghi cả số tiền lẫn ngày trả gốc, 2 mã có khoản dài hạn bắt đầu trả gốc trong 12 tháng, 1 mã có bảng kỳ hạn "dưới 1 năm" ở mục rủi ro thanh khoản. Báo cáo chỉ ghi khoảng thời gian trả gốc, không ghi số tiền từng kỳ, nên không tính được số tiền đến hạn.
+
+Chủ sở hữu chọn không làm dấu hiệu tự động mà hướng dẫn Claude đọc: skill `/dautu-ma` (bước `van_ban_cong_bo`) và hướng dẫn Project yêu cầu liệt kê các khoản vay dài hạn bắt đầu trả gốc trong 12 tháng sau ngày khóa sổ (bên cho vay, số dư, ngày, trang), so với dòng vay dài hạn đến hạn trả của chính báo cáo, và không tính số tiền đến hạn. Plugin 0.40.0.

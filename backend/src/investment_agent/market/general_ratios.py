@@ -34,16 +34,19 @@ CODES = ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_QR", "
          "DIVIDEND_PAID_TR",
          # Tăng trưởng vốn chủ sở hữu 3 năm (14/12/2026): quarter-end equity, minority interests included; VNDirect's own three-year code
          # (OWNERS_EQUITY_AQ_GR3YR) is there only at year ends
-         "OWNERS_EQUITY_AQ")
+         "OWNERS_EQUITY_AQ",
+         # Tăng trưởng tổng tài sản 3 năm (14/12/2026): quarter-end total assets; TOTAL_ASSETS_AQ_GR3YR is there only at year ends
+         "TOTAL_ASSETS_AQ")
 # Raised when CODES gains a code: a file saved under an older set is fetched again before its week is up (a file without one is set 1)
-CODES_VERSION = 5
+CODES_VERSION = 6
 # Three-year growth VNDirect does not give for every quarter, worked out by the application from a stored code: (derived code, base code,
 # name, floor). The mean of the three yearly growths at the same quarter end, as VNDirect's own three-year codes (matched against HPG); none
 # unless all four values are there, above zero and at least the floor. Stock dividends are not in DIVIDEND_PAID_TR; four quarters paying
 # under 1 tỷ đồng count as no cash dividend (owner, 14/12/2026: HPG's 34 million of odd-lot cash made +2.150.560%).
 DERIVED = (("APP_DIVIDEND_PAID_TR_GR3YR", "DIVIDEND_PAID_TR", "Tăng trưởng tiền cổ tức công ty mẹ trả 4 quý BQ 3 năm (ứng dụng tính)",
             Decimal(10**9)),
-           ("APP_OWNERS_EQUITY_AQ_GR3YR", "OWNERS_EQUITY_AQ", "Tăng trưởng vốn chủ sở hữu cuối quý BQ 3 năm (ứng dụng tính)", Decimal(0)))
+           ("APP_OWNERS_EQUITY_AQ_GR3YR", "OWNERS_EQUITY_AQ", "Tăng trưởng vốn chủ sở hữu cuối quý BQ 3 năm (ứng dụng tính)", Decimal(0)),
+           ("APP_TOTAL_ASSETS_AQ_GR3YR", "TOTAL_ASSETS_AQ", "Tăng trưởng tổng tài sản cuối quý BQ 3 năm (ứng dụng tính)", Decimal(0)))
 _PLACES = Decimal("1e-10")
 # Shown in Bảng số tài chính of a general company (owner, 26/11/2026; docs/superpowers/specs/2026-11-26-chi-so-doanh-nghiep-thuong-trang-ma-design.md)
 GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", "pct2"), ("ROIC_TR_AVG4Q", "ROIC", "pct1"),
@@ -57,7 +60,8 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    # Tăng trưởng EPS 3 năm (14/12/2026): EPS_TR is not adjusted for bonus shares, so a bonus issue pulls it down
                    ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("APP_DIVIDEND_PAID_TR_GR3YR", "Tăng trưởng tiền cổ tức công ty mẹ trả 4 quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"),
-                   ("APP_OWNERS_EQUITY_AQ_GR3YR", "Tăng trưởng vốn chủ sở hữu cuối quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"))
+                   ("APP_OWNERS_EQUITY_AQ_GR3YR", "Tăng trưởng vốn chủ sở hữu cuối quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"),
+                   ("APP_TOTAL_ASSETS_AQ_GR3YR", "Tăng trưởng tổng tài sản cuối quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"))
 URL = "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:{symbol}~ratioCode:{codes}~reportDate:gte:{start}&sort=reportDate:desc&size=2000"
 SOURCE = "vndirect:finfo"
 STALE = timedelta(days=7)

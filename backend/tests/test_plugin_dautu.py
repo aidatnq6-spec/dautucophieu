@@ -97,3 +97,15 @@ def test_buoi_4_signs_are_told_to_claude_owner_14_12_2026():
             assert name.lower() in text.lower(), (name, where)
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     assert tuple(int(x) for x in version.split(".")) >= (0, 36, 0)
+
+
+def test_capitalised_interest_is_told_to_claude_owner_14_12_2026():
+    """Lãi vay vốn hoá lớn (14/12/2026, after /dautu-ma KDH) named in the tool, the skill and the Project instructions, plugin raised."""
+    from investment_agent import mcp_server
+    tool = Path(mcp_server.__file__).read_text(encoding="utf-8").split("def chat_luong_bao_cao", 1)[1].split('"""', 2)[1]
+    skill = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    project = (Path(__file__).parents[2] / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    for where, text in (("tool", tool), ("skill", skill), ("project", project)):
+        assert "lãi vay vốn hoá lớn" in text.lower(), where
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 37, 0)

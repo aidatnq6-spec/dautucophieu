@@ -1241,6 +1241,77 @@ def _unpaid_sign(record: dict) -> dict:
     return {"id": id_, "label": label, "flag": False, "rule": rule, "detail": f"{span}: tỷ lệ trả lãi thấp nhất năm {top}, {_pct(shares[top])}"}
 
 
+CAPITALISED_SHARE = Decimal("0.50")  # owner, 14/12/2026: interest paid beyond the expense at least half the profit before tax
+CAPITALISED_FLOOR = Decimal(10) * BN
+
+
+def _capitalised_sign(record: dict) -> dict:
+    """Lãi vay vốn hoá lớn (owner, 14/12/2026, after /dautu-ma KDH: chi phí lãi vay 0 while 740–818 tỷ of interest was paid each year):
+    within the last five fiscal years, a year whose interest paid in cash beyond the interest expense, an estimate of the interest
+    capitalised into inventory or construction in progress, is large against the profit before tax."""
+    id_, label = "interest_capitalised", "Lãi vay vốn hoá lớn"
+    if (record.get("lines_version") or 1) < UNPAID_SINCE:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": "Chưa đồng bộ dòng tiền lãi vay đã trả (có sau lượt 20:00 lấy lại lịch sử của mã)"}
+    years = record.get("years") or {}
+
+    def line(y: int, name: str) -> Decimal | None:
+        v = (years.get(str(y)) or {}).get(name)
+        return Decimal(v) if v not in (None, "") else None
+    last = max((int(k) for k, row in years.items() if k.isdigit() and row.get("interest_paid") not in (None, "")), default=None)
+    if last is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có năm nào có tiền lãi vay đã trả"}
+    window = range(last - UNPAID_YEARS + 1, last + 1)
+    gaps, shares, missing = {}, {}, []
+    for y in window:
+        paid = line(y, "interest_paid")
+        if paid is None or abs(paid) < CAPITALISED_FLOOR:
+            continue
+        interest = line(y, "interest")
+        if interest is None:
+            missing.append(f"chi phí lãi vay năm {y}")
+            continue
+        gap = abs(paid) - interest
+        if gap < CAPITALISED_FLOOR:
+            continue
+        pbt = line(y, "pbt")
+        if pbt is None:
+            missing.append(f"lợi nhuận trước thuế năm {y}")
+            continue
+        gaps[y] = gap
+        shares[y] = gap / pbt if pbt > 0 else None
+    hits = [y for y, r in shares.items() if r is None or r >= CAPITALISED_SHARE]
+    rule = (f"{UNPAID_YEARS} năm gần nhất: một năm có tiền lãi vay đã trả (dòng tiền) vượt chi phí lãi vay trên kết quả kinh doanh từ "
+            f"{_num(CAPITALISED_FLOOR / BN, 0)} tỷ, và phần chênh lệch từ {_num(CAPITALISED_SHARE * 100, 0)}% lợi nhuận trước thuế (hoặc năm lỗ): "
+            "lãi vay được vốn hoá vào hàng tồn kho, XDCB dở dang (VAS 16 cho phép với khoản vay cho dự án) thay vì ghi vào chi phí, nên lợi "
+            "nhuận và khả năng trả lãi trông tốt hơn; chi phí này vào giá vốn khi bàn giao hoặc khấu hao khi đưa vào dùng. Số ước tính từ "
+            "dòng tiền (tiền trả trong năm có thể gồm lãi dồn từ năm trước); đọc thuyết minh chi phí đi vay được vốn hoá")
+    span = f"{window[0]}–{window[-1]}"
+    hit_text = lambda y: f"{y} (lỗ)" if shares[y] is None else f"{y} ({_pct(shares[y])})"
+    if hits:
+        top = max(hits, key=lambda y: (shares[y] is None, shares[y] or 0, y))
+        pbt = line(top, "pbt")
+        detail = (f"Năm {top}: tiền lãi vay đã trả {_bn(abs(line(top, 'interest_paid')))}, chi phí lãi vay {_bn(line(top, 'interest'))}; "
+                  f"phần chênh lệch (ước tính vốn hoá) {_bn(gaps[top])}, "
+                  + (f"lợi nhuận trước thuế {_bn(pbt)} (lỗ)" if shares[top] is None
+                     else f"bằng {_pct(shares[top])} lợi nhuận trước thuế {_bn(pbt)}"))
+        held = [f"{name} {_bn(v)}" for name, v in (("hàng tồn kho", line(top, "inventory")), ("XDCB dở dang", line(top, "cip"))) if v is not None]
+        if held:
+            detail += "; cuối năm " + ", ".join(held)
+        others = [y for y in sorted(hits) if y != top]
+        if others:
+            detail += "; cũng bật: " + ", ".join(hit_text(y) for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    if not shares:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{span}: không năm nào tiền lãi vay đã trả vượt chi phí lãi vay từ {_num(CAPITALISED_FLOOR / BN, 0)} tỷ"}
+    top = max(shares, key=lambda y: shares[y])
+    return {"id": id_, "label": label, "flag": False, "rule": rule,
+            "detail": f"{span}: phần chênh lệch lớn nhất năm {top}, {_pct(shares[top])} lợi nhuận trước thuế"}
+
+
 REVAL_SHARE = Decimal("0.50")  # owner, 14/12/2026: net unrealised FVTPL revaluation at least half the profit before tax
 AFS_SHARE = Decimal("0.10")  # owner, 14/12/2026: an AFS revaluation loss below the line from a tenth of the profit before tax
 REVAL_YEARS = 4
@@ -1417,7 +1488,8 @@ def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _dress_sign(quarters)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
+            _dress_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1501,7 +1573,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
            "q4_rescue", "divest_gain_no_cash", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
-          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand", "year_end_dressing",
+          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "interest_capitalised", "cash_on_hand", "year_end_dressing",
            "idle_cash", "equity_outside_profit")),
          (5, "Chất lượng lợi nhuận", "Tổng hợp bốn bước trên cùng F-Score; chỉ là điểm cần đọc kỹ báo cáo, không kết luận và không phải lời khuyên mua bán.",
           ())]

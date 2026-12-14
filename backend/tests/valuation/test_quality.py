@@ -1343,6 +1343,59 @@ def test_interest_unpaid_sits_in_the_motive_step():
     assert STEP_OF["interest_unpaid"] == 1
 
 
+def capitalised_years(version: int = 19, **override) -> dict:
+    """A developer's years in tỷ, shaped like KDH 2023–2025 (chi phí lãi vay 0 while tiền lãi vay đã trả 740–818 tỷ): interest
+    capitalised into inventory and construction in progress."""
+    lines = {"interest": {2021: 16, 2022: 9, 2023: 0, 2024: 0, 2025: 0},
+             "interest_paid": {2021: -200, 2022: -300, 2023: -740, 2024: -745, 2025: -818},
+             "pbt": {2021: 1540, 2022: 1411, 2023: 1069, 2024: 1051, 2025: 2039},
+             "inventory": {2024: 22178}, "cip": {2024: 1028}}
+    for name, values in override.items():
+        lines[name] = {**lines.get(name, {}), **values}
+    years = {}
+    for name, values in lines.items():
+        for y, v in values.items():
+            if v is not None:
+                years.setdefault(str(y), {})[name] = str(Decimal(str(v)) * 10**9)
+    return {"symbol": "AAA", "lines_version": version, "quarters": {}, "years": years}
+
+
+def test_interest_capitalised_owner_14_12_2026():
+    """Tiền lãi vay đã trả less chi phí lãi vay, from 10 tỷ, at least 50% of lợi nhuận trước thuế (owner, 14/12/2026), within five years."""
+    sign = q4("interest_capitalised", quarters=capitalised_years())
+    assert sign["flag"] is True and sign["label"] == "Lãi vay vốn hoá lớn"
+    assert sign["detail"] == ("Năm 2024: tiền lãi vay đã trả 745 tỷ, chi phí lãi vay 0 tỷ; phần chênh lệch (ước tính vốn hoá) 745 tỷ, bằng 70,9% "
+                              "lợi nhuận trước thuế 1.051 tỷ; cuối năm hàng tồn kho 22.178 tỷ, XDCB dở dang 1.028 tỷ; cũng bật: 2023 (69,2%)")
+    assert "50%" in sign["rule"] and "10 tỷ" in sign["rule"] and "vốn hoá" in sign["rule"] and "thuyết minh" in sign["rule"]
+
+
+def test_interest_capitalised_in_a_losing_year():
+    sign = q4("interest_capitalised", quarters=capitalised_years(pbt={2022: -50}))
+    assert sign["flag"] is True
+    assert sign["detail"].startswith("Năm 2022: tiền lãi vay đã trả 300 tỷ, chi phí lãi vay 9 tỷ; phần chênh lệch (ước tính vốn hoá) 291 tỷ, "
+                                     "lợi nhuận trước thuế −50 tỷ (lỗ); ")
+    assert sign["detail"].endswith("cũng bật: 2023 (69,2%), 2024 (70,9%)")
+
+
+def test_interest_capitalised_calm_or_unreadable():
+    calm = q4("interest_capitalised", quarters=capitalised_years(interest_paid={2023: -300, 2024: -400}))
+    assert calm["flag"] is False and calm["detail"] == "2021–2025: phần chênh lệch lớn nhất năm 2025, 40,1% lợi nhuận trước thuế"
+    expensed = capitalised_years(interest={2021: 200, 2022: 300, 2023: 740, 2024: 745, 2025: 818})
+    none = q4("interest_capitalised", quarters=expensed)
+    assert none["flag"] is False and none["detail"] == "2021–2025: không năm nào tiền lãi vay đã trả vượt chi phí lãi vay từ 10 tỷ"
+    gap = q4("interest_capitalised", quarters=capitalised_years(interest_paid={2023: -300, 2024: -400}, pbt={2022: None}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu lợi nhuận trước thuế năm 2022"
+    pending = q4("interest_capitalised", quarters=capitalised_years(version=18))
+    assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng tiền lãi vay đã trả (có sau lượt 20:00 lấy lại lịch sử của mã)"
+    assert q4("interest_capitalised", quarters={"symbol": "AAA", "lines_version": 19, "quarters": {}, "years": {}})["flag"] is None
+    assert all(s["id"] != "interest_capitalised" for s in report_quality(STRONG, "Ngân hàng", quarters=capitalised_years())["signs"])
+
+
+def test_interest_capitalised_sits_in_the_asset_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["interest_capitalised"] == 4
+
+
 SEC_RATIOS = {"kind": "securities", "quarters": _quarters({"ROAA_TR_AVG4Q": 0.03}, {"ROAA_TR_AVG4Q": 0.02})}
 
 

@@ -604,3 +604,24 @@ def test_ebit_split_is_blank_when_ebit_is_not_positive():
     years = {**YEARS, "2025": q(2000, -40, interest=24, pbt=-50, tax=-10)}  # EBIT −26
     y = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
     assert y["interest_to_ebit"][-1] is None and y["tax_to_ebit"][-1] is None and y["npat_to_ebit"][-1] is None
+
+
+def test_three_year_compound_growth_of_revenue_and_parent_profit():
+    # Tăng trưởng kép 3 năm (owner, 14/12/2026): beside VNDirect's mean of three yearly growths, which overstates after a dip
+    years = {str(y): q(rev, npat) for y, rev, npat in ((2021, 1000, 100), (2022, 1100, 20), (2023, 1200, 60), (2024, 1331, 125),
+                                                         (2025, 1500, -5))}
+    t = statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None)
+    y = rows(t, "years")
+    assert y["revenue_cagr3"] == [None, None, None, "0.1000", "0.1089"]  # 1331 / 1000 ; (1500 / 1100)^(1/3) − 1
+    assert y["npat_parent_cagr3"][3] == "0.0772" and y["npat_parent_cagr3"][4] is None  # (125 / 100)^(1/3) − 1 ; a loss now
+    rq = rows(t, "quarters")
+    assert all(v is None for v in rq["revenue_cagr3"])  # quarters of 2024–2025 only: no four quarters three years before
+    labels = {r["key"]: r["label"] for r in t["quarters"]["rows"]}
+    assert labels["revenue_cagr3"] == "Tăng trưởng kép 3 năm (CAGR) (4 quý)"
+
+
+def test_quarterly_compound_growth_uses_four_quarters_against_the_four_three_years_before():
+    quarters = {f"{y}-Q{k}": q(100 * (y - 2020), 10 * (y - 2020)) for y in (2021, 2022, 2023, 2024) for k in (1, 2, 3, 4)}
+    rq = rows(statement_table({**RECORD, "quarters": quarters}, closes=CLOSES, vnstock=None), "quarters")
+    i = sorted(quarters).index("2024-Q4")
+    assert rq["revenue_cagr3"][i] == "0.5874"  # (1600 / 400)^(1/3) − 1

@@ -25,6 +25,8 @@ Derived lines (đồng; costs shown negative):
   cost; construction in progress ÷ net tangible assets; capital spending ÷ depreciation and revenue ÷ average net tangible assets
   (quarters: four quarters to it over the average of the quarter's end and the same quarter a year before; years: the year over the
   average of its end and the year before's). Balances only: the source has no additions or transfers of the notes.
+- Tăng trưởng kép 3 năm (14/12/2026), under revenue and parent profit: (the period ÷ three years before)^(1/3) − 1 (quarters: four quarters
+  against the four to the same quarter three years before); blank unless both are above zero.
 - Phân bổ EBIT (14/12/2026), after EBITDA: interest, tax and profit after tax (minority interests included) as shares of EBIT, which they
   add up to (quarters: four quarters to it); blank when EBIT is not positive.
 - Phân rã ROE (DuPont, 14/12/2026), non-financial companies, after the valuation block: parent profit ÷ revenue, revenue ÷ average total
@@ -44,7 +46,8 @@ PAR = Decimal(10000)  # đồng per share: charter capital ÷ par = shares at th
 NEGATIVE = {"deductions", "cogs", "selling", "admin", "fin_expense", "interest", "tax", "tax_current", "tax_deferred"}
 P_AND_L = [
     ("g", "Doanh thu"), ("gross_revenue", "Doanh thu bán hàng", "money", 0), ("deductions", "Các khoản giảm trừ", "money", 1),
-    ("revenue", "Doanh thu thuần", "money", 0), ("revenue_yoy", "% so cùng kỳ", "pct", 1), ("cogs", "Giá vốn hàng bán", "money", 0),
+    ("revenue", "Doanh thu thuần", "money", 0), ("revenue_yoy", "% so cùng kỳ", "pct", 1),
+    ("revenue_cagr3", "Tăng trưởng kép 3 năm (CAGR)", "pct", 1), ("cogs", "Giá vốn hàng bán", "money", 0),
     ("gross_profit", "Lợi nhuận gộp", "money", 0), ("gross_profit_yoy", "% so cùng kỳ", "pct", 1), ("gross_margin", "Biên gộp", "pct", 1),
     ("gross_margin_vs_avg", "Biên gộp so với trung bình 4 năm trước (điểm %)", "pct", 1), ("deductions_share", "Giảm trừ ÷ doanh thu bán hàng", "pct", 1),
     ("g", "Chi phí hoạt động"), ("selling", "Chi phí bán hàng", "money", 1), ("admin", "Chi phí quản lý doanh nghiệp", "money", 1),
@@ -56,6 +59,7 @@ P_AND_L = [
     ("other_income", "trong đó: thu nhập khác", "money", 1), ("other_expense", "chi phí khác", "money", 1),
     ("other_income_share", "Thu nhập khác ÷ lợi nhuận trước thuế", "pct", 1),
     ("pbt", "Lợi nhuận trước thuế", "money", 0), ("npat_parent", "LNST công ty mẹ", "money", 0), ("npat_parent_yoy", "% so cùng kỳ", "pct", 1),
+    ("npat_parent_cagr3", "Tăng trưởng kép 3 năm (CAGR)", "pct", 1),
     ("net_margin", "Biên ròng", "pct", 1),
     ("g", "EBIT · EBITDA"), ("ebit", "EBIT", "money", 0), ("ebit_margin", "Biên EBIT", "pct", 1), ("depreciation", "Khấu hao", "money", 1),
     ("ebitda", "EBITDA", "money", 0), ("ebitda_yoy", "% so cùng kỳ", "pct", 1), ("ebitda_margin", "Biên EBITDA", "pct", 1),
@@ -123,6 +127,7 @@ DUPONT = [
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
 ]
+CAGR_KEYS = ("revenue_cagr3", "npat_parent_cagr3")
 EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
 DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver")
 DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
@@ -233,7 +238,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
-        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS:
+        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in CAGR_KEYS:
             return cur.get(key)
         v = cur.get(key)
         return _money(-v if key in NEGATIVE and v is not None else v)
@@ -451,6 +456,26 @@ def _ebit_split(flows: dict[str, Decimal | None]) -> dict[str, str | None]:
 
 
 _SPLIT_FLOWS = ("interest", "tax", "npat", "pbt")
+
+
+def _cagr(now: dict[str, Decimal | None], then: dict[str, Decimal | None]) -> dict[str, str | None]:
+    """Tăng trưởng kép 3 năm (owner, 14/12/2026): (now ÷ three years before)^(1/3) − 1 for revenue and parent profit, beside VNDirect's
+    mean of three yearly growths, which a dip year inflates; blank unless both are above zero."""
+    out = {}
+    for key, base in (("revenue_cagr3", "revenue"), ("npat_parent_cagr3", "npat_parent")):
+        a, b = now.get(base), then.get(base)
+        out[key] = None if a is None or b is None or a <= 0 or b <= 0 else str(((a / b) ** (Decimal(1) / 3) - 1).quantize(_Q4, ROUND_HALF_UP))
+    return out
+
+
+def _cagr_years(years: dict) -> dict[str, dict]:
+    pick = lambda f: {k: _derived(f).get(k) for k in ("revenue", "npat_parent")}  # noqa: E731
+    return {y: _cagr(pick(f), pick(years.get(str(int(y) - 3), {}))) for y, f in years.items()}
+
+
+def _cagr_quarters(quarters: dict) -> dict[str, dict]:
+    keys = ("revenue", "npat_parent")
+    return {p: _cagr(_four(quarters, p, keys), _four(quarters, _years_back(p, 3), keys)) for p in quarters}
 
 
 def _merge(*parts: dict[str, dict]) -> dict[str, dict]:
@@ -745,15 +770,17 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
     year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years),
-                                                         {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()}),
+                                                         {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
+                                                         _cagr_years(years)),
                       spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters),
-                                                                  {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters}),
+                                                                  {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
+                                                                  _cagr_quarters(quarters)),
                          spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS, *CAGR_KEYS):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

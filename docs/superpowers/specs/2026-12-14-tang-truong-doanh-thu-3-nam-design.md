@@ -69,3 +69,10 @@ VNDirect `CFO_TR_GR3YR`, có ở mọi quý; trung bình cộng 3 mức tăng c�
 VNDirect `OPERATING_EBITDA_TR_GR3YR`, có ở mọi quý. EBITDA hoạt động của VNDirect = lãi gộp − chi phí bán hàng − chi phí quản lý +
 khấu hao (LN HĐKD lõi + khấu hao): khớp HPG ở 5/6 quý, quý 4 lệch dưới 0,1 điểm % (số cả năm đã kiểm toán); không phải EBITDA của
 Bảng số tài chính (LNTT + lãi vay + khấu hao, có lãi tài chính), nên nhãn ghi rõ. `CODES_VERSION` = 9; 24 chỉ số.
+
+## Thêm: tăng trưởng kép 3 năm (CAGR) trong Bảng số tài chính (14/12/2026)
+
+Dòng "Tăng trưởng kép 3 năm (CAGR)" dưới doanh thu thuần và LNST công ty mẹ, ứng dụng tính từ báo cáo VNDirect trong kho = (kỳ đó ÷
+cùng kỳ 3 năm trước)^(1/3) − 1; quý: 4 quý tới quý đó so với 4 quý tới cùng quý 3 năm trước. Để trống khi một trong hai mốc không
+dương. Để đọc cạnh số trung bình cộng của VNDirect: HPG Q3/2025 LN ròng trung bình +160%, CAGR −7%. Chỉ có ở mã có báo cáo trong kho
+(mã đang theo dõi), không có trung vị ngành.

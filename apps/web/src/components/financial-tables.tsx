@@ -25,7 +25,7 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
   history?: Record<string, (string | null)[]> };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 
-const SIGNED = new Set(["revenue_yoy", "gross_profit_yoy", "npat_parent_yoy", "ebitda_yoy", "fcff_yield"]);
+const SIGNED = new Set(["revenue_yoy", "gross_profit_yoy", "npat_parent_yoy", "revenue_cagr3", "npat_parent_cagr3", "ebitda_yoy", "fcff_yield"]);
 // VNDirect's ratios read to two places (NPL 1,66%, not 1,7%), as their own table showed them.
 const TWO = new Set(["asset_turnover", "equity_multiplier", "BAD_LOANS_RATIO_AQ", "GROUP2_RATIO", "CAR", "OVERDUE_LOANS_RATIO_AQ", "NET_INTEREST_MARGIN_TR_AVG5Q", "ROAA_TR_AVG4Q", "LOANS_TO_EQUITY_AQ"]);
 const TITLE: Record<Kind, string> = { bank: "ngân hàng", securities: "công ty chứng khoán", insurance: "bảo hiểm" };
@@ -336,6 +336,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         của kỳ (quý: 4 quý). Tăng, giảm chi phí trả trước lấy từ lưu chuyển tiền tệ, chỉ phần vận hành, nên có thể khác chênh lệch số dư. VNDirect không có số phân bổ trong năm.
         Lợi thế thương mại: phần trả cao hơn tài sản thuần khi mua công ty, phân bổ dần tối đa 10 năm; dòng phân bổ của VNDirect thường để trống. P/B loại lợi thế
         thương mại = vốn hoá ÷ (vốn chủ công ty mẹ − lợi thế thương mại); không trừ TSCĐ vô hình vì ở Việt Nam phần lớn là quyền sử dụng đất.
+        Tăng trưởng kép 3 năm (CAGR, ứng dụng tính) dưới doanh thu thuần và LNST công ty mẹ = (kỳ đó ÷ cùng kỳ 3 năm trước)^(1/3) − 1 (quý: 4 quý);
+        để trống khi một trong hai mốc không dương; đọc cạnh số trung bình 3 năm của VNDirect, vốn bị một năm giảm sâu kéo lệch.
         Phân bổ EBIT: lãi vay, thuế TNDN và LNST (cả phần cổ đông không kiểm soát) chia cho EBIT, cộng lại đúng 100% (quý: 4 quý); bài giảng CGBA lấy
         mốc tham khảo ¼ lãi vay, ¼ thuế, ½ LNST (EBIT gấp 4 lần lãi vay); để trống khi EBIT không dương.
         Phân rã ROE (DuPont): ROE = biên ròng (LNST công ty mẹ ÷ doanh thu thuần) × vòng quay tổng tài sản (doanh thu ÷ tổng tài sản bình quân)

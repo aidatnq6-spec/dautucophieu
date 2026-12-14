@@ -1349,11 +1349,75 @@ def _afs_hidden_sign(statements: dict) -> dict:
             "detail": f"{span}: không năm nào vừa lãi đánh giá lại FVTPL vừa lỗ AFS từ {pct}% lợi nhuận trước thuế"}
 
 
+DRESS_DIP = Decimal("0.25")  # owner, 14/12/2026: Q4 borrowings at least a quarter under the lower of Q3 and the next Q1
+DRESS_FLOOR = Decimal("0.05")  # borrowings at Q3 from 5% of Q3 total assets
+DRESS_YEARS = 5
+DRESS_LINES = (("st_debt", "vay ngắn hạn"), ("lt_debt", "vay dài hạn"), ("cash", "tiền"), ("total_assets", "tổng tài sản"))
+
+
+def _dress_sign(record: dict) -> dict:
+    """Số dư đẹp đúng ngày chốt năm (Behind the Numbers buổi 4: Lehman's Repo 105 paid debt down just before the books closed and borrowed
+    again days after; JVC's cash parked over the closing date): borrowings at the fourth quarter's end far under both the third quarter and
+    the next first quarter. Cash is shown, not counted: a high year-end cash balance can be the season's."""
+    id_, label = "year_end_dressing", "Số dư đẹp đúng ngày chốt năm"
+    quarters = record.get("quarters") or {}
+    last = max((int(k[:4]) for k in quarters if k.endswith("-Q4") and f"{int(k[:4]) + 1}-Q1" in quarters), default=None)
+    if last is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa năm nào có cả quý 4 và quý 1 năm sau"}
+    window = range(last - DRESS_YEARS + 1, last + 1)
+    dips, seen, missing = {}, {}, []
+    considered = False
+    for y in window:
+        keys = (f"{y}-Q3", f"{y}-Q4", f"{y + 1}-Q1")
+        gone = [f"{name} {_qname(k)}" for k in keys for line, name in DRESS_LINES
+                if _q(quarters, k, line) is None and not (line == "total_assets" and k != keys[0])]
+        if gone:
+            missing.extend(gone)
+            continue
+        debt = [_q(quarters, k, "st_debt") + _q(quarters, k, "lt_debt") for k in keys]
+        assets = _q(quarters, keys[0], "total_assets")
+        if assets <= 0 or debt[0] < DRESS_FLOOR * assets:
+            continue
+        considered = True
+        low = min(debt[0], debt[2])
+        if low > 0:
+            dips[y] = 1 - debt[1] / low
+            seen[y] = (debt, [_q(quarters, k, "cash") for k in keys])
+    hits = [y for y, d in dips.items() if d >= DRESS_DIP]
+    rule = (f"{DRESS_YEARS} năm gần nhất: nợ vay quý 4 thấp hơn mức thấp hơn của quý 3 và quý 1 năm sau từ {_num(DRESS_DIP * 100, 0)}% (nợ vay quý 3 "
+            f"từ {_num(DRESS_FLOOR * 100, 0)}% tổng tài sản): trả nợ ngay trước ngày chốt năm rồi vay lại (như Repo 105 của Lehman), hay nộp "
+            "tiền vào tài khoản qua ngày chốt rồi rút ra (tiền mặt ảo); đọc thuyết minh vay và tiền, so với ngày đáo hạn các khoản vay. Tiền "
+            "chỉ ghi để đối chiếu, không làm dấu hiệu bật: tiền cuối năm cao có thể do mùa vụ")
+    span = f"{window[0]}–{window[-1]}"
+    if hits:
+        top = max(hits, key=lambda y: dips[y])
+        debt, cash = seen[top]
+        nxt = f"quý 1/{top + 1}"
+        detail = (f"Năm {top}: nợ vay quý 3 {_bn(debt[0])}, quý 4 {_bn(debt[1])}, {nxt} {_bn(debt[2])}: quý 4 thấp hơn {_pct(dips[top])}; "
+                  f"tiền quý 3 {_bn(cash[0])}, quý 4 {_bn(cash[1])}, {nxt} {_bn(cash[2])}")
+        others = [y for y in sorted(hits) if y != top]
+        if others:
+            detail += "; cũng bật: " + ", ".join(f"{y} ({_pct(dips[y])})" for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    if not considered:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{span}: không năm nào nợ vay quý 3 từ {_num(DRESS_FLOOR * 100, 0)}% tổng tài sản"}
+    below = {y: d for y, d in dips.items() if d > 0}
+    if not below:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{span}: không năm nào nợ vay quý 4 thấp hơn cả quý 3 lẫn quý 1 năm sau"}
+    top = max(below, key=lambda y: below[y])
+    return {"id": id_, "label": label, "flag": False, "rule": rule,
+            "detail": f"{span}: nợ vay quý 4 thấp nhất so với quý 3 và quý 1 năm sau ở năm {top}, {_pct(below[top])}"}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters)]
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _dress_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1437,7 +1501,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
            "q4_rescue", "divest_gain_no_cash", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
-          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
+          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand", "year_end_dressing",
            "idle_cash", "equity_outside_profit")),
          (5, "Chất lượng lợi nhuận", "Tổng hợp bốn bước trên cùng F-Score; chỉ là điểm cần đọc kỹ báo cáo, không kết luận và không phải lời khuyên mua bán.",
           ())]

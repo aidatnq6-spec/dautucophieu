@@ -1408,3 +1408,45 @@ def test_revaluation_signs_unreadable_or_not_for_others():
         assert all(x["id"] != id_ for x in bank)
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["fvtpl_reval_profit"] == 3 and STEP_OF["afs_hidden_loss"] == 3
+
+
+def dress_quarters(**override) -> dict:
+    """Quarters in tỷ: borrowings (short + long) dipping at each Q4 and back in Q1, cash and total assets (Repo 105, tiền mặt ảo: Behind the
+    Numbers buổi 4). 2023-Q4 dips 33,3% under the lower of Q3 and the next Q1; 2025-Q4 dips 27,3%."""
+    st = {"2021-Q3": 500, "2021-Q4": 480, "2022-Q1": 500, "2022-Q3": 500, "2022-Q4": 450, "2023-Q1": 500, "2023-Q3": 600, "2023-Q4": 300,
+          "2024-Q1": 500, "2024-Q3": 500, "2024-Q4": 490, "2025-Q1": 500, "2025-Q3": 500, "2025-Q4": 300, "2026-Q1": 450}
+    lines = {"st_debt": st, "lt_debt": {k: 100 for k in st}, "cash": {k: 50 for k in st} | {"2023-Q4": 250},
+             "total_assets": {k: 2000 for k in st}}
+    for name, values in override.items():
+        lines[name] = {**lines[name], **values}
+    quarters = {}
+    for name, values in lines.items():
+        for k, v in values.items():
+            if v is not None:
+                quarters.setdefault(k, {})[name] = str(Decimal(str(v)) * 10**9)
+    return {"symbol": "AAA", "lines_version": 19, "quarters": quarters, "years": {}}
+
+
+def test_borrowings_dressed_down_at_the_year_end_owner_14_12_2026():
+    """Q4 borrowings at least 25% under the lower of Q3 and the next Q1 (owner, 14/12/2026), borrowings from 5% of Q3 assets, five years."""
+    sign = q4("year_end_dressing", quarters=dress_quarters())
+    assert sign["flag"] is True and sign["label"] == "Số dư đẹp đúng ngày chốt năm"
+    assert sign["detail"] == ("Năm 2023: nợ vay quý 3 700 tỷ, quý 4 400 tỷ, quý 1/2024 600 tỷ: quý 4 thấp hơn 33,3%; tiền quý 3 50 tỷ, quý 4 250 tỷ, "
+                              "quý 1/2024 50 tỷ; cũng bật: 2025 (27,3%)")
+    assert "25%" in sign["rule"] and "Repo 105" in sign["rule"]
+
+
+def test_no_year_end_dressing_or_unreadable():
+    calm = q4("year_end_dressing", quarters=dress_quarters(st_debt={"2023-Q4": 550, "2025-Q4": 450}))
+    assert calm["flag"] is False and calm["detail"] == "2021–2025: nợ vay quý 4 thấp nhất so với quý 3 và quý 1 năm sau ở năm 2022, 8,3%"
+    flat = {k: 500 for k in dress_quarters()["quarters"]}
+    up = q4("year_end_dressing", quarters=dress_quarters(st_debt=flat))
+    assert up["flag"] is False and up["detail"] == "2021–2025: không năm nào nợ vay quý 4 thấp hơn cả quý 3 lẫn quý 1 năm sau"
+    small = q4("year_end_dressing", quarters=dress_quarters(total_assets={k: 100000 for k in dress_quarters()["quarters"]}))
+    assert small["flag"] is False and small["detail"] == "2021–2025: không năm nào nợ vay quý 3 từ 5% tổng tài sản"
+    gap = q4("year_end_dressing", quarters=dress_quarters(st_debt={"2023-Q4": 550, "2025-Q4": 450}, lt_debt={"2024-Q1": None}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu vay dài hạn Q1/2024"
+    assert q4("year_end_dressing", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
+    assert all(s["id"] != "year_end_dressing" for s in report_quality(STRONG, "Ngân hàng", quarters=dress_quarters())["signs"])
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["year_end_dressing"] == 4

@@ -95,6 +95,7 @@ def test_ratios_fundamentals_and_company_files(data):
     f = data.eps_co_tuc("BBB", so_ky=1)
     assert f["years"] == {"2025": {"eps": "2"}} and f["dividends"] == [{"year": "2025"}] and f["shares_outstanding"] == "100"
     assert data.su_kien_doanh_nghiep("BBB")["events"] == [{"title": "Trả cổ tức"}]
+    assert "ngày được giao dịch" in data.su_kien_doanh_nghiep("BBB")["luu_y"]  # owner, 14/12/2026
     assert data.co_dong_ban_lanh_dao("BBB")["shareholders"] == [{"name": "Công ty X"}]
     assert data.giao_dich_noi_bo("BBB")["deals"] == []
 

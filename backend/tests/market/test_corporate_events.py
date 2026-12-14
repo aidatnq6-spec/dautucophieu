@@ -83,3 +83,17 @@ def test_stored_english_twins_are_left_out_when_read(tmp_path):
                fetched_at="2026-11-26T08:00:00+07:00")
     assert [e["id"] for e in store.read("KDH")["events"]] == ["KDH-1.VN", "KDH-2"]
     assert [e["id"] for e in store.events(["KDH"])] == ["KDH-1.VN", "KDH-2"]
+
+
+def test_a_listing_is_named_as_the_day_its_shares_trade_owner_14_12_2026(tmp_path):
+    """VNDirect's LISTED date is the day the added shares start trading, not the day the listing takes effect: KDH's ESOP 2025 shares,
+    listed from 13/08/2025 and locked for a year, show on 24/07/2026 (HOSE notice 1445/TB-SGDHCM, read 14/12/2026)."""
+    row = {"id": 1, "code": "KDH", "type": "LISTED", "typeDesc": "Listed", "effectiveDate": "2026-07-24", "note": "Số lượng 9,960,000 CP"}
+    e = normalise([row])[0]
+    assert e["kind"] == "listing" and e["key_date"] == "2026-07-24"
+    assert e["title"] == "Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP"
+    store = EventStore(tmp_path)  # a file saved before the rename is read with the new name
+    store.save("KDH", [{"id": "KDH-1.VN", "kind": "listing", "title": "Niêm yết bổ sung - Số lượng 9,960,000 CP"},
+                       {"id": "KDH-2.VN", "kind": "other", "title": "Niêm yết bổ sung - khác"}], fetched_at="2026-12-14T08:00:00+07:00")
+    assert [e["title"] for e in store.read("KDH")["events"]] == ["Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP",
+                                                                 "Niêm yết bổ sung - khác"]

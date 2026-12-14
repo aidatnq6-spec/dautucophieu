@@ -19,6 +19,17 @@ VN = ZoneInfo("Asia/Ho_Chi_Minh")
 AHEAD, BACK, REMIND_DAYS = 60, 30, 5
 
 
+def _note(e: dict) -> str:
+    return str(e.get("title") or "").split(" - ", 1)[-1]
+
+
+def _without_listing_twins(rows: list[dict]) -> list[dict]:
+    """VNDirect gives each added listing twice: LISTED (dated the day the shares trade) and updateListed (undated, same note). The
+    undated twin is left out when the dated one is there (owner, 14/12/2026); an updateListed alone stays."""
+    dated = {(e["symbol"], _note(e)) for e in rows if e.get("code") == "LISTED"}
+    return [e for e in rows if not (e.get("code") == "updateListed" and (e["symbol"], _note(e)) in dated)]
+
+
 @router.get("/events")
 def events(request: Request):
     require_owner(request)
@@ -32,7 +43,7 @@ def events(request: Request):
     today = now(request).astimezone(VN).date()
     store = EventStore(Path(data_dir))
     symbols = list(load_watchlist(Path(data_dir)).symbols)
-    rows = [{**e, "held": e["symbol"] in held} for e in store.events(symbols)]
+    rows = [{**e, "held": e["symbol"] in held} for e in _without_listing_twins(store.events(symbols))]
     ahead, back = (today + timedelta(days=AHEAD)).isoformat(), (today - timedelta(days=BACK)).isoformat()
     main = [e for e in rows if e["kind"] in (*REMINDED_KINDS, "listing", "other")]
     order = lambda e: (e["key_date"] or "", not e["held"], e["symbol"])

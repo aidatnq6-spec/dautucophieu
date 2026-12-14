@@ -26,4 +26,8 @@ Trên 42 mã phi tài chính trong kho (số VNDirect ngày 14/12/2026): 8 mã b
 
 ## Ngoài phạm vi
 
-Không đọc từng khoản trong thuyết minh (VNDirect không tách). Không thêm dòng vào Bảng số tài chính.
+Không đọc từng khoản trong thuyết minh (VNDirect không tách). Không tách từng khoản của thu nhập khác trong Bảng số tài chính.
+
+## Bảng số tài chính (bổ sung cùng ngày, chủ sở hữu chọn "2")
+
+Nhóm "Tài chính và khác" có thêm ba dòng ngay dưới "LN khác", ở cả bảng quý và bảng năm: "trong đó: thu nhập khác" (21900), "chi phí khác" (22900, số dương như VNDirect) và "Thu nhập khác ÷ lợi nhuận trước thuế" của chính kỳ đó (để trống khi lợi nhuận trước thuế không dương). Dòng không có số ở mọi kỳ thì không hiện, như các dòng khác.

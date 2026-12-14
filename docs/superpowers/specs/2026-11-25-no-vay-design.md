@@ -24,7 +24,7 @@ Nhóm **Nợ vay**, sau Chi phí trả trước, trước Quy mô và định gi
 
 ## Dấu hiệu "Khả năng trả lãi thấp" (bổ sung 25/11/2026, chủ sở hữu duyệt bước 2, ngưỡng dưới 3 lần)
 - Chất lượng báo cáo, sau "Lợi thế thương mại lớn". Bản ghi cơ bản lấy thêm chi phí lãi vay theo năm.
-- ICR = (LNTT + chi phí lãi vay) ÷ chi phí lãi vay năm gần nhất; bật khi **dưới 3 lần**, hoặc EBIT không dương. Hiện ICR hai năm.
+- ICR = (LNTT + chi phí lãi vay) ÷ chi phí lãi vay năm gần nhất; bật khi **dưới 4 lần** (14/12/2026, chủ sở hữu theo CGBA buổi 1: EBIT ≈ 4 lần lãi vay; trước đó dưới 3 lần), hoặc EBIT không dương. Hiện ICR hai năm.
 - Không có lãi vay (0 hoặc thiếu dòng): không đánh giá được, ghi lý do. Thử 40 mã có lãi vay, năm gần nhất: 4 mã bật.
 - Chỉ hiện trên trang.
 

@@ -16,4 +16,4 @@ Thiếu một thành phần hoặc EBIT không dương thì cả ba dòng để 
 ## Không đổi
 
 Dấu hiệu "EBIT thấp so với lãi vay" ở Chất lượng báo cáo giữ ngưỡng 3 lần (chủ sở hữu, 25/11/2026); mốc ¼–¼–½ của bài chỉ ghi ở
-chú thích để tham khảo, không thành dấu hiệu.
+chú thích để tham khảo, không thành dấu hiệu. Cùng ngày chủ sở hữu đổi ngưỡng dấu hiệu sang 4 lần theo bài (spec nợ vay 2026-11-25).

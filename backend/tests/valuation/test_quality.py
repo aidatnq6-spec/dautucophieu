@@ -374,11 +374,12 @@ def interest_years(pbt0, int0, pbt1, int1):
     return {**STRONG, "annual": out}
 
 
-def test_interest_cover_below_three_times_is_a_sign_owner_25_11_2026():
-    s = sign(report_quality(interest_years(30, 10, 13, 7), "Tài nguyên Cơ bản"), "low_interest_cover")
-    assert s["label"] == "Khả năng trả lãi thấp" and s["flag"] is True and "3 lần" in s["rule"]
-    assert s["detail"] == "Năm 2025: EBIT 20 tỷ (LNTT 13 tỷ + lãi vay 7 tỷ) bằng 2,9 lần lãi vay; năm 2024: 4,0 lần"
-    assert sign(report_quality(interest_years(30, 10, 14.1, 7), "x"), "low_interest_cover")["flag"] is False  # 3,01
+def test_interest_cover_below_four_times_is_a_sign_owner_14_12_2026():
+    # 25/11/2026 under 3; 14/12/2026 under 4, the CGBA lesson's rule (¼ interest, ¼ tax, ½ profit)
+    s = sign(report_quality(interest_years(30, 10, 20, 7), "Tài nguyên Cơ bản"), "low_interest_cover")
+    assert s["label"] == "Khả năng trả lãi thấp" and s["flag"] is True and "4 lần" in s["rule"]
+    assert s["detail"] == "Năm 2025: EBIT 27 tỷ (LNTT 20 tỷ + lãi vay 7 tỷ) bằng 3,9 lần lãi vay; năm 2024: 4,0 lần"
+    assert sign(report_quality(interest_years(30, 10, 21.1, 7), "x"), "low_interest_cover")["flag"] is False  # 4,01
     assert sign(report_quality(interest_years(30, 10, -10, 7), "x"), "low_interest_cover")["flag"] is True  # EBIT −3
     nothing = sign(report_quality(interest_years(30, 0, 14, 0), "x"), "low_interest_cover")
     assert nothing["flag"] is None and "không có chi phí lãi vay" in nothing["detail"]

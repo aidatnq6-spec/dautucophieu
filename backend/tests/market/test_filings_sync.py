@@ -86,6 +86,20 @@ def test_new_statements_are_read_first_up_to_four_a_night(data):
     assert web.fetched == [resolutions[1][0], resolutions[0][0]]
 
 
+def test_each_ticker_takes_a_turn_before_any_takes_a_second_owner_14_12_2026(data):
+    """Owner, 14/12/2026: one ticker's 85 waiting statements held every night while 921 resolutions waited; each round now gives every
+    ticker one file (its own order: statements first, then the newest resolution), the round itself in that order."""
+    statements = [(f"{SITE}/2026/{m:02d}/2026{m:02d}29-bctc-hop-nhat.pdf", f"BCTC Hợp nhất (29/{m:02d}/2026)") for m in (4, 7, 10)]
+    fpt = [f"https://cdn.example/2026-0{m}-05/fpt-nq.pdf" for m in (5, 9)]
+    news = "https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:"
+    web = Web({f"{SITE}/bctc": statements_page(*statements), f"{SITE}/cbtt": "", f"{news}KDH": vnd_news(),
+               f"{news}FPT": vnd_news(*[(f"FPT: Nghị quyết HĐQT ({u[23:33]})", u[23:33], "resolutions", u) for u in fpt])},
+              {**{u: b"chu" for u, _ in statements}, **{u: b"nq" for u in fpt}})
+    out = run(data, web, symbols=("KDH", "FPT"), max_files=4)
+    assert web.fetched == [statements[2][0], fpt[1], statements[1][0], fpt[0]]
+    assert out["pending"] == 1
+
+
 def test_a_file_seen_on_both_sources_is_read_once(data):
     site = f"{SITE}/2026/08/20260818-kdh-cbtt-nq-hdqt-thong-qua-thanh-lap-cong-ty-con-1.pdf"
     vnd = "https://cdn.example/2026-08-18/20260818%20-%20KDH%20-%20CBTT%20NQ%20HDQT%20thong%20qua%20thanh%20lap%20Cong%20ty%20con%20sign.pdf"

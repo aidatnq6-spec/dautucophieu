@@ -10,6 +10,8 @@ import math
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from investment_agent.valuation.statement_table import fvtpl_reval_net
+
 
 FINANCIAL = {"Ngân hàng", "Dịch vụ tài chính", "Bảo hiểm"}
 MIN_EVALUATED = 7
@@ -1239,6 +1241,114 @@ def _unpaid_sign(record: dict) -> dict:
     return {"id": id_, "label": label, "flag": False, "rule": rule, "detail": f"{span}: tỷ lệ trả lãi thấp nhất năm {top}, {_pct(shares[top])}"}
 
 
+REVAL_SHARE = Decimal("0.50")  # owner, 14/12/2026: net unrealised FVTPL revaluation at least half the profit before tax
+AFS_SHARE = Decimal("0.10")  # owner, 14/12/2026: an AFS revaluation loss below the line from a tenth of the profit before tax
+REVAL_YEARS = 4
+REVAL_SINCE = 5  # the financial statements' FIN_LINES_VERSION that brought the securities firm's revaluation lines
+REVAL_NEEDS = (("fvtpl_gain", "lãi FVTPL"), ("fvtpl_reval_up", "chênh lệch tăng đánh giá lại FVTPL"), ("fvtpl_loss", "lỗ FVTPL"),
+               ("fvtpl_reval_down", "chênh lệch giảm đánh giá lại FVTPL"))
+
+
+def _reval_years(statements: dict) -> tuple[dict | None, range | None, str | None]:
+    """A securities firm's years and the window of the revaluation signs; a reason instead when they cannot be read."""
+    if (statements.get("lines_version") or 1) < REVAL_SINCE:
+        return None, None, "Chưa đồng bộ dòng đánh giá lại FVTPL, AFS (có sau lượt 20:00 lấy lại lịch sử của mã)"
+    years = statements.get("years") or {}
+    last = max((int(k) for k, row in years.items() if k.isdigit() and row.get("fvtpl_reval_up") not in (None, "")), default=None)
+    if last is None:
+        return None, None, "Chưa có năm nào có chênh lệch đánh giá lại FVTPL"
+    return years, range(last - REVAL_YEARS + 1, last + 1), None
+
+
+def _year_line(years: dict, y: int, name: str) -> Decimal | None:
+    v = (years.get(str(y)) or {}).get(name)
+    return Decimal(v) if v not in (None, "") else None
+
+
+def _reval_profit_sign(statements: dict) -> dict:
+    """Lãi đánh giá lại chiếm phần lớn lợi nhuận (Behind the Numbers buổi 4, mục 9): a securities firm whose profit before tax is mostly
+    unrealised FVTPL revaluation, booked above the line without a sale."""
+    id_, label = "fvtpl_reval_profit", "Lãi đánh giá lại chiếm phần lớn lợi nhuận"
+    years, window, reason = _reval_years(statements)
+    if reason:
+        return {"id": id_, "label": label, "flag": None, "detail": reason}
+    shares, nets, missing = {}, {}, []
+    for y in window:
+        pbt = _year_line(years, y, "pbt")
+        if pbt is None:
+            missing.append(f"lợi nhuận trước thuế năm {y}")
+            continue
+        if pbt <= 0:
+            continue
+        gone = [name for line, name in REVAL_NEEDS if _year_line(years, y, line) is None]
+        if gone:
+            missing.extend(f"{name} năm {y}" for name in gone)
+            continue
+        nets[y] = fvtpl_reval_net(years[str(y)])
+        shares[y] = nets[y] / pbt
+    hits = [y for y, r in shares.items() if r >= REVAL_SHARE]
+    rule = (f"{REVAL_YEARS} năm gần nhất: lãi đánh giá lại FVTPL ròng (chênh lệch tăng trừ giảm, chưa thực hiện) từ "
+            f"{_num(REVAL_SHARE * 100, 0)}% lợi nhuận trước thuế: lãi trên giấy của danh mục chưa bán, vào thẳng lợi nhuận, đảo chiều khi giá "
+            "xuống; đọc thuyết minh danh mục FVTPL")
+    span = f"{window[0]}–{window[-1]}"
+    if hits:
+        top = max(hits, key=lambda y: shares[y])
+        f = years[str(top)]
+        up = fvtpl_reval_net({**f, "fvtpl_reval_down": "0"})
+        detail = (f"Năm {top}: lãi đánh giá lại FVTPL ròng {_bn(nets[top])} (tăng {_bn(up)}, giảm {_bn(up - nets[top])}), bằng "
+                  f"{_pct(shares[top])} lợi nhuận trước thuế {_bn(_year_line(years, top, 'pbt'))}")
+        others = [y for y in sorted(hits) if y != top]
+        if others:
+            detail += "; cũng bật: " + ", ".join(f"{y} ({_pct(shares[y])})" for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    if not shares:
+        return {"id": id_, "label": label, "flag": False, "rule": rule, "detail": f"{span}: không năm nào lợi nhuận trước thuế dương"}
+    top = max(shares, key=lambda y: shares[y])
+    return {"id": id_, "label": label, "flag": False, "rule": rule,
+            "detail": f"{span}: cao nhất năm {top}, {_pct(shares[top])} lợi nhuận trước thuế"}
+
+
+def _afs_hidden_sign(statements: dict) -> dict:
+    """Lãi FVTPL, lỗ nằm ở AFS (Behind the Numbers buổi 4, mục 9, cherry picking): FVTPL revaluation gains in profit while AFS revaluation
+    loses in other comprehensive income, below the line, outside EPS, dividends and ESOP."""
+    id_, label = "afs_hidden_loss", "Lãi FVTPL, lỗ nằm ở AFS"
+    years, window, reason = _reval_years(statements)
+    if reason:
+        return {"id": id_, "label": label, "flag": None, "detail": reason}
+    shares, nets, missing = {}, {}, []
+    for y in window:
+        pbt, afs = _year_line(years, y, "pbt"), _year_line(years, y, "afs_oci")
+        gone = ([f"lợi nhuận trước thuế năm {y}"] if pbt is None else []) + ([f"đánh giá lại AFS năm {y}"] if afs is None else []) \
+            + [f"{name} năm {y}" for line, name in REVAL_NEEDS if _year_line(years, y, line) is None]
+        if gone:
+            missing.extend(gone)
+            continue
+        net = fvtpl_reval_net(years[str(y)])
+        if pbt > 0 and net > 0 and afs < 0:
+            nets[y], shares[y] = net, -afs / pbt
+    hits = [y for y, r in shares.items() if r >= AFS_SHARE]
+    pct = _num(AFS_SHARE * 100, 0)
+    rule = (f"{REVAL_YEARS} năm gần nhất: một năm lãi đánh giá lại FVTPL ròng dương mà đánh giá lại AFS lỗ từ {pct}% lợi nhuận trước thuế: "
+            "mã lên nằm ở FVTPL để lãi vào lợi nhuận, mã xuống nằm ở AFS để lỗ ở dưới đường (thu nhập toàn diện khác), không vào EPS, cổ "
+            "tức hay ESOP (cherry picking); đọc thuyết minh phân loại tài sản tài chính")
+    span = f"{window[0]}–{window[-1]}"
+    if hits:
+        top = max(hits, key=lambda y: shares[y])
+        detail = (f"Năm {top}: lãi đánh giá lại FVTPL ròng {_bn(nets[top])} vào lợi nhuận, lỗ đánh giá lại AFS "
+                  f"{_bn(-_year_line(years, top, 'afs_oci'))} vào thu nhập toàn diện khác ({_pct(shares[top])} lợi nhuận trước thuế "
+                  f"{_bn(_year_line(years, top, 'pbt'))})")
+        others = [y for y in sorted(hits) if y != top]
+        if others:
+            detail += "; cũng bật: " + ", ".join(f"{y} ({_pct(shares[y])})" for y in others)
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": detail}
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    return {"id": id_, "label": label, "flag": False, "rule": rule,
+            "detail": f"{span}: không năm nào vừa lãi đánh giá lại FVTPL vừa lỗ AFS từ {pct}% lợi nhuận trước thuế"}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
@@ -1324,7 +1434,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
-           "q4_rescue", "divest_gain_no_cash",
+           "q4_rescue", "divest_gain_no_cash", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "cash_on_hand",
@@ -1491,6 +1601,8 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
                     "note": None}
         bank_signs = [_contingent_sign(statements), _cookie_sign(statements, bank)] if statements else []  # Hộp bánh dự phòng (13/12/2026)
         signs = (bank_signs if ratios["kind"] == "bank" else []) + loss
+        if ratios["kind"] == "securities" and statements:  # Lãi đánh giá lại (14/12/2026)
+            signs = [_reval_profit_sign(statements), _afs_hidden_sign(statements)] + signs
         return {"applicable": True, "reason": None, "f_score": _health(ratios, (record or {}).get("share_issues"), bank), "signs": signs + extra,
                 "note": None}
     years = [y for y, row in a.items() if "profit" in row]

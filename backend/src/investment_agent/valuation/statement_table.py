@@ -118,11 +118,15 @@ OFF_BALANCE = [("g", "Ngoại bảng (nợ tiềm tàng và cam kết)"), ("offb
 OFF_BALANCE_KEYS = tuple(item[0] for item in OFF_BALANCE[1:8])
 FIN_SCALE = {"bank": _FIN_HEAD + [("p_ppop", "Vốn hoá / LN trước dự phòng", "x", 0), ("p_toi", "Vốn hoá / Tổng thu nhập hoạt động", "x", 0)]
              + OFF_BALANCE,
-             "securities": _FIN_HEAD + [("debt_to_equity", "Vay / vốn chủ", "x", 0), ("p_revenue", "Vốn hoá / Doanh thu hoạt động", "x", 0)],
+             "securities": _FIN_HEAD + [("debt_to_equity", "Vay / vốn chủ", "x", 0), ("p_revenue", "Vốn hoá / Doanh thu hoạt động", "x", 0),
+                                        ("g", "Lãi đánh giá lại (FVTPL, AFS)"),
+                                        ("fvtpl_reval_net", "Lãi đánh giá lại FVTPL ròng (chưa thực hiện)", "money", 0),
+                                        ("fvtpl_reval_share", "Lãi đánh giá lại FVTPL ròng ÷ LNTT", "pct", 1),
+                                        ("afs_oci", "Đánh giá lại AFS (thu nhập toàn diện khác)", "money", 1)],
              "insurance": _FIN_HEAD + [("p_premium", "Vốn hoá / Doanh thu phí bảo hiểm thuần", "x", 0),
                                        ("investments_to_equity", "Danh mục đầu tư / vốn chủ", "x", 0),
                                        ("ins_result", "Kết quả kinh doanh bảo hiểm", "money", 0), ("fin_profit", "Lợi nhuận hoạt động tài chính", "money", 0)]}
-FIN_FLOW_ROWS = {"ins_result", "fin_profit"}  # money over the period: four quarters in the quarterly view
+FIN_FLOW_ROWS = {"ins_result", "fin_profit", "fvtpl_reval_net", "afs_oci"}  # money over the period: four quarters in the quarterly view
 INS_PARTS = ("ins_result", "fin_profit", "other_ops", "other_profit", "associates_before", "associates")
 SUMMED = (("revenue", "Doanh thu thuần"), ("npat_parent", "LNST công ty mẹ"), ("depreciation", "Khấu hao"), ("capex", "Capex"),
           ("cfo", "Lưu chuyển tiền từ HĐKD"), ("ppop", "LN trước dự phòng"), ("operating_income", "Tổng thu nhập hoạt động"),
@@ -164,12 +168,29 @@ def _derived(f: dict) -> dict[str, Decimal | None]:
     out = dict(g)
     gp, sell, adm = g.get("gross_profit"), g.get("selling"), g.get("admin")
     out["core_profit"] = None if None in (gp, sell, adm) else gp - sell - adm
+    out["fvtpl_reval_net"] = fvtpl_reval_net(f)
     out["ebit"] = _sum(g.get("pbt"), g.get("interest"))
     out["ebitda"] = _sum(out["ebit"], g.get("depreciation"))
     pbt, tax, cfo, capex, interest = g.get("pbt"), g.get("tax"), g.get("cfo"), g.get("capex"), g.get("interest")
     rate = tax / pbt if pbt is not None and tax is not None and pbt > 0 else None
     out["fcff"] = None if rate is None or not 0 <= rate <= 1 or None in (cfo, capex, interest) else cfo + interest * (1 - rate) + capex
     return out
+
+
+def _block_signed(v: Decimal | None, total: Decimal | None) -> Decimal | None:
+    """A part of an FVTPL block read by the sign of the block's total: a block written negative (losses as negatives) is turned round; in a
+    positive block a negative part is a reversal and stays negative."""
+    if v is None or total is None:
+        return None
+    return -v if total < 0 else v
+
+
+def fvtpl_reval_net(f: dict) -> Decimal | None:
+    """A securities firm's net unrealised FVTPL revaluation of a period (Lãi đánh giá lại, 14/12/2026): the increase less the decrease, each
+    read by its block's total (VNDirect 700041 in 700039, 700048 in 700046); none without the four lines."""
+    up = _block_signed(_d(f.get("fvtpl_reval_up")), _d(f.get("fvtpl_gain")))
+    down = _block_signed(_d(f.get("fvtpl_reval_down")), _d(f.get("fvtpl_loss")))
+    return None if up is None or down is None else up - down
 
 
 def _prior(period: str) -> str:
@@ -377,7 +398,8 @@ def _quarter_valuation(quarters: dict, quarter_end_close: dict) -> dict[str, dic
     return out
 
 
-FIN_FLOWS = ("npat_parent", "ppop", "operating_income", "operating_revenue", "net_premium", "ins_result", "fin_profit")
+FIN_FLOWS = ("npat_parent", "ppop", "operating_income", "operating_revenue", "net_premium", "ins_result", "fin_profit", "pbt",
+             "fvtpl_reval_net", "afs_oci")
 
 
 def _reconciles(f: dict) -> bool:
@@ -411,6 +433,8 @@ def _fin_block(f: dict, close: Decimal | None, flows: dict[str, Decimal | None],
             "investments_to_equity": _ratio(_sum(_d(f.get("cash")), _d(f.get("st_investments")), _d(f.get("lt_investments"))), equity, _Q2)
             if equity is not None and equity > 0 else None,
             "ins_result": flows.get("ins_result"), "fin_profit": flows.get("fin_profit"),
+            "fvtpl_reval_net": flows.get("fvtpl_reval_net"), "afs_oci": flows.get("afs_oci"),
+            "fvtpl_reval_share": _ratio(flows.get("fvtpl_reval_net"), flows.get("pbt")) if (flows.get("pbt") or 0) > 0 else None,
             **{k: _d(f.get(k)) for k in OFF_BALANCE_KEYS},
             "contingent_to_loans": _ratio(_d(f.get("offbal_contingent")), loans) if loans is not None and loans > 0 else None,
             "credit_to_loans": _ratio(_d(f.get("offbal_credit")), loans) if loans is not None and loans > 0 else None}
@@ -445,7 +469,7 @@ def _fin_table(record: dict, kind: str, vnstock: dict | None) -> dict:
     qclose, yclose = record.get("quarter_end_close", {}), record.get("year_end_close", {})
     q = {p: _fin_block(f, _d((qclose.get(p) or {}).get("close")), _four(quarters, p, FIN_FLOWS), _parent_equity(quarters.get(_prior(p), {})))
          for p, f in quarters.items()}
-    y = {p: _fin_block(f, _d((yclose.get(p) or {}).get("close")), {k: _d(f.get(k)) for k in FIN_FLOWS},
+    y = {p: _fin_block(f, _d((yclose.get(p) or {}).get("close")), {k: _derived(f).get(k) for k in FIN_FLOWS},
                        _parent_equity(years.get(str(int(p) - 1), {}))) for p, f in years.items()}
     return {"symbol": record.get("symbol"), "source": record.get("source"), "fetched_at": record.get("fetched_at"),
             "quarters": _fin_part(quarters, q, FIN_SCALE[kind], four=True), "years": _fin_part(years, y, FIN_SCALE[kind]), "summary": None,

@@ -1341,3 +1341,70 @@ def test_interest_paid_or_unreadable():
 def test_interest_unpaid_sits_in_the_motive_step():
     from investment_agent.valuation.quality import STEP_OF
     assert STEP_OF["interest_unpaid"] == 1
+
+
+SEC_RATIOS = {"kind": "securities", "quarters": _quarters({"ROAA_TR_AVG4Q": 0.03}, {"ROAA_TR_AVG4Q": 0.02})}
+
+
+def reval_years(version: int = 5, **override) -> dict:
+    """A securities firm's years in tỷ (statements-financial): lợi nhuận trước thuế, FVTPL gains and losses with their revaluation lines, AFS
+    revaluation in other comprehensive income. Losses written negative in 2023 (the block's total negative too)."""
+    lines = {"pbt": {2022: 400, 2023: 500, 2024: 600, 2025: 800},
+             "fvtpl_gain": {2022: 900, 2023: 1000, 2024: 1200, 2025: 1500},
+             "fvtpl_reval_up": {2022: 100, 2023: 300, 2024: 150, 2025: 520},
+             "fvtpl_loss": {2022: 500, 2023: -400, 2024: 600, 2025: 700},
+             "fvtpl_reval_down": {2022: 80, 2023: -50, 2024: 100, 2025: 60},
+             "afs_oci": {2022: 10, 2023: -20, 2024: -90, 2025: 5}}
+    for name, values in override.items():
+        lines[name] = {**lines[name], **values}
+    years = {}
+    for name, values in lines.items():
+        for y, v in values.items():
+            if v is not None:
+                years.setdefault(str(y), {})[name] = str(Decimal(str(v)) * 10**9)
+    return {"symbol": "AAA", "kind": "securities", "lines_version": version, "quarters": {}, "years": years}
+
+
+def sec_sign(id_, st):
+    return next((s for s in report_quality({}, "Dịch vụ tài chính", ratios=SEC_RATIOS, statements=st)["signs"] if s["id"] == id_), None)
+
+
+def test_revaluation_gains_make_most_of_a_securities_firm_s_profit_owner_14_12_2026():
+    """Net unrealised FVTPL revaluation at least 50% of profit before tax (owner, 14/12/2026) in a year of the last four."""
+    s = sec_sign("fvtpl_reval_profit", reval_years())
+    assert s["flag"] is True and s["label"] == "Lãi đánh giá lại chiếm phần lớn lợi nhuận"
+    assert s["detail"] == ("Năm 2025: lãi đánh giá lại FVTPL ròng 460 tỷ (tăng 520 tỷ, giảm 60 tỷ), bằng 57,5% lợi nhuận trước thuế 800 tỷ; "
+                           "cũng bật: 2023 (50,0%)")
+    assert "50%" in s["rule"] and "chưa thực hiện" in s["rule"]
+    calm = sec_sign("fvtpl_reval_profit", reval_years(fvtpl_reval_up={2023: 150, 2025: 300}))
+    assert calm["flag"] is False and calm["detail"] == "2022–2025: cao nhất năm 2025, 30,0% lợi nhuận trước thuế"
+    losing = sec_sign("fvtpl_reval_profit", reval_years(pbt={2022: -1, 2023: -1, 2024: -1, 2025: -1}))
+    assert losing["flag"] is False and losing["detail"] == "2022–2025: không năm nào lợi nhuận trước thuế dương"
+
+
+def test_fvtpl_gains_beside_afs_losses_owner_14_12_2026():
+    """FVTPL revaluation gains in profit while AFS revaluation loses at least 10% of profit before tax below the line (owner, 14/12/2026)."""
+    s = sec_sign("afs_hidden_loss", reval_years())
+    assert s["flag"] is True and s["label"] == "Lãi FVTPL, lỗ nằm ở AFS"
+    assert s["detail"] == ("Năm 2024: lãi đánh giá lại FVTPL ròng 50 tỷ vào lợi nhuận, lỗ đánh giá lại AFS 90 tỷ vào thu nhập toàn diện khác "
+                           "(15,0% lợi nhuận trước thuế 600 tỷ)")
+    assert "10%" in s["rule"] and "dưới đường" in s["rule"]
+    calm = sec_sign("afs_hidden_loss", reval_years(afs_oci={2024: -30}))
+    assert calm["flag"] is False and calm["detail"] == "2022–2025: không năm nào vừa lãi đánh giá lại FVTPL vừa lỗ AFS từ 10% lợi nhuận trước thuế"
+
+
+def test_revaluation_signs_unreadable_or_not_for_others():
+    gap = sec_sign("fvtpl_reval_profit", reval_years(fvtpl_loss={2024: None}))
+    assert gap["flag"] is True  # 2025 still lights
+    gap = sec_sign("fvtpl_reval_profit", reval_years(fvtpl_loss={2024: None}, fvtpl_reval_up={2023: 200, 2025: 300}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu lỗ FVTPL năm 2024"
+    gap = sec_sign("afs_hidden_loss", reval_years(afs_oci={2024: None}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu đánh giá lại AFS năm 2024"
+    for id_ in ("fvtpl_reval_profit", "afs_hidden_loss"):
+        pending = sec_sign(id_, reval_years(version=4))
+        assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng đánh giá lại FVTPL, AFS (có sau lượt 20:00 lấy lại lịch sử của mã)"
+        assert sec_sign(id_, {"symbol": "AAA", "kind": "securities", "lines_version": 5, "quarters": {}, "years": {}})["flag"] is None
+        bank = report_quality({}, "Ngân hàng", ratios=BANK_RATIOS, statements=reval_years())["signs"]
+        assert all(x["id"] != id_ for x in bank)
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["fvtpl_reval_profit"] == 3 and STEP_OF["afs_hidden_loss"] == 3

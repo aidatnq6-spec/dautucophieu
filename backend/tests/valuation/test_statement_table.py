@@ -582,3 +582,25 @@ def test_dupont_quarters_use_four_quarters_over_the_quarter_end_and_the_same_qua
     assert (r["dupont_margin"][j], r["asset_turnover"][j], r["dupont_driver"][i]) == ("0.1800", None, None)  # no 2023-Q4 to average with
     labels = {row["key"]: row["label"] for row in t["quarters"]["rows"]}
     assert labels["asset_turnover"].endswith("(4 quý)") and not labels["dupont_driver"].endswith("(4 quý)")
+
+
+def test_ebit_split_shows_interest_tax_and_profit_as_shares_of_ebit_that_add_up_to_one():
+    # Phân bổ EBIT, CGBA buổi 1 (14/12/2026): EBIT = interest + tax + profit after tax (minority interests included)
+    t = statement_table(RECORD, closes=CLOSES, vnstock=None)
+    y = rows(t, "years")
+    j = t["years"]["periods"].index("2025")  # EBIT 229 = 24 of interest + 41 of tax + 164 of profit
+    assert (y["interest_to_ebit"][j], y["tax_to_ebit"][j], y["npat_to_ebit"][j]) == ("0.1048", "0.1790", "0.7162")
+    rq = rows(t, "quarters")
+    i = t["quarters"]["periods"].index("2025-Q4")  # four quarters: 24 + 42,5 + 170 = 236,5
+    assert (rq["interest_to_ebit"][i], rq["tax_to_ebit"][i], rq["npat_to_ebit"][i]) == ("0.1015", "0.1797", "0.7188")
+    assert rq["interest_to_ebit"][t["quarters"]["periods"].index("2024-Q3")] is None  # 2023 quarters are missing
+    labels = {r["key"]: r["label"] for r in t["quarters"]["rows"]}
+    assert labels["npat_to_ebit"].endswith("(4 quý)")
+    groups = [r["label"] for r in t["years"]["rows"] if r["kind"] == "group"]
+    assert groups[groups.index("EBIT · EBITDA") + 1].startswith("Phân bổ EBIT")
+
+
+def test_ebit_split_is_blank_when_ebit_is_not_positive():
+    years = {**YEARS, "2025": q(2000, -40, interest=24, pbt=-50, tax=-10)}  # EBIT −26
+    y = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
+    assert y["interest_to_ebit"][-1] is None and y["tax_to_ebit"][-1] is None and y["npat_to_ebit"][-1] is None

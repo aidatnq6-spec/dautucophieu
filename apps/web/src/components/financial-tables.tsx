@@ -336,6 +336,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         của kỳ (quý: 4 quý). Tăng, giảm chi phí trả trước lấy từ lưu chuyển tiền tệ, chỉ phần vận hành, nên có thể khác chênh lệch số dư. VNDirect không có số phân bổ trong năm.
         Lợi thế thương mại: phần trả cao hơn tài sản thuần khi mua công ty, phân bổ dần tối đa 10 năm; dòng phân bổ của VNDirect thường để trống. P/B loại lợi thế
         thương mại = vốn hoá ÷ (vốn chủ công ty mẹ − lợi thế thương mại); không trừ TSCĐ vô hình vì ở Việt Nam phần lớn là quyền sử dụng đất.
+        Phân bổ EBIT: lãi vay, thuế TNDN và LNST (cả phần cổ đông không kiểm soát) chia cho EBIT, cộng lại đúng 100% (quý: 4 quý); bài giảng CGBA lấy
+        mốc tham khảo ¼ lãi vay, ¼ thuế, ½ LNST (EBIT gấp 4 lần lãi vay); để trống khi EBIT không dương.
         Phân rã ROE (DuPont): ROE = biên ròng (LNST công ty mẹ ÷ doanh thu thuần) × vòng quay tổng tài sản (doanh thu ÷ tổng tài sản bình quân)
         × đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân), bình quân như ROE (quý: 4 quý); ba nhân tố ứng với chiến lược tăng hiệu quả,
         tăng quy mô và tài chính. Nhân tố đổi nhiều nhất: nhân tố có logarit tỷ số với một năm trước lớn nhất, tức phần đóng góp lớn nhất vào thay đổi ROE;

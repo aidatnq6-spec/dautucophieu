@@ -51,11 +51,26 @@ def test_sync_keeps_three_years_of_esop_news_per_ticker_and_pages_through(tmp_pa
                            else [news(7, "2026-06-01", "BBB: Báo cáo kết quả phát hành cổ phiếu ESOP", "os", "BBB")]})
     out = sync_esop_news(tmp_path, ["AAA", "BBB", "bad!"], get_text=get_text, now=NOW, sleep=lambda s: None)
     assert out == {"tickers": 2, "with_news": 2, "errors": {}}
-    assert "newsType:issue,os,charter,resolutions" in asked[0] and "newsDate:gte:2024-01-01" in asked[0]
+    assert "newsType:issue,os,charter,resolutions,dividend,listed" in asked[0] and "newsDate:gte:2024-01-01" in asked[0]
     assert len([u for u in asked if "tagCodes:BBB" in u]) == 2
     kept = stored_esop_news(tmp_path, "AAA")
     assert kept["nguon"] == "vndirect:news" and kept["lay_luc"] == NOW.isoformat() and len(kept["tin"]) == 5
     assert [i["id"] for i in stored_esop_news(tmp_path, "BBB")["tin"]] == ["7"]
+
+
+def test_dividend_and_listing_news_naming_esop_are_asked_for_and_kept_owner_14_12_2026(tmp_path):
+    """A board resolution and notice issuing shares for a dividend and for ESOP comes as newsType dividend (title as read on 14/12/2026);
+    listing news can name ESOP too."""
+    rows = [news(9, "2026-09-18", "AAA: Nghị quyết HĐQT, Thông báo số 147, 148 PHCP để trả cổ tức và ESOP", "dividend"),
+            news(10, "2026-11-02", "AAA: Niêm yết bổ sung cổ phiếu phát hành theo chương trình lựa chọn cho người lao động", "listed"),
+            news(11, "2026-11-04", "AAA: Thông báo về việc giao dịch chứng khoán thay đổi đăng ký niêm yết", "listed")]
+    asked = []
+
+    def get_text(url):
+        asked.append(url)
+        return json.dumps({"data": rows if "newsType:issue,os,charter,resolutions,dividend,listed~" in url else []})
+    sync_esop_news(tmp_path, ["AAA"], get_text=get_text, now=NOW, sleep=lambda s: None)
+    assert [(i["id"], i["kind"]) for i in stored_esop_news(tmp_path, "AAA")["tin"]] == [("9", "nghi_quyet"), ("10", "khac")]
 
 
 def test_a_failing_ticker_keeps_what_was_stored(tmp_path):

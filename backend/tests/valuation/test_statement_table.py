@@ -168,7 +168,7 @@ def test_a_bank_gets_only_its_scale_and_valuation_block_on_four_quarters_and_on_
 
 def test_a_securities_firm_gets_borrowings_to_equity_and_capitalisation_to_operating_revenue():
     t = statement_table({**FIN_RECORD, "kind": "securities"}, closes=CLOSES, vnstock=None, kind="securities")
-    assert [r["key"] for r in t["quarters"]["rows"][1:]] == ["market_cap", "parent_equity", "bvps", "pb", "pe", "roe", "debt_to_equity", "p_revenue"]
+    assert [r["key"] for r in t["quarters"]["rows"][1:9]] == ["market_cap", "parent_equity", "bvps", "pb", "pe", "roe", "debt_to_equity", "p_revenue"]
     r = rows(t, "quarters")
     i = t["quarters"]["periods"].index("2025-Q4")
     assert r["debt_to_equity"][i] == "0.50" and r["p_revenue"][i] == "0.44"  # (300 + 200) / 1000 ; 300 / 680
@@ -495,3 +495,31 @@ def test_interest_paid_and_accrued_lines_are_kept_owner_14_12_2026():
     """31170 Tiền lãi vay đã trả, 13160 Chi phí phải trả, 13312 Chi phí phải trả dài hạn; names checked in v4/financial_models on 14/12/2026."""
     from investment_agent.market.statements import LINES, LINES_VERSION
     assert (LINES[(3, 31170)], LINES[(1, 13160)], LINES[(1, 13312)]) == ("interest_paid", "accrued_st", "accrued_lt") and LINES_VERSION >= 19
+
+
+def test_a_securities_firm_gets_its_fvtpl_revaluation_and_afs_rows_owner_14_12_2026():
+    """Lãi đánh giá lại (Behind the Numbers buổi 4, mục 9): each revaluation line read by the sign of its block's total; four quarters summed."""
+    quarters = {p: fin(10, pbt=20, fvtpl_gain=30, fvtpl_reval_up=12, fvtpl_loss=5, fvtpl_reval_down=2, afs_oci=-3) for p in FIN_RECORD["quarters"]}
+    quarters["2025-Q4"] = fin(10, pbt=20, fvtpl_gain=30, fvtpl_reval_up=-4, fvtpl_loss=-5, fvtpl_reval_down=-2, afs_oci=-3)  # gain reversed; losses written negative
+    years = {"2025": fin(164, pbt=200, fvtpl_gain=300, fvtpl_reval_up=150, fvtpl_loss=-60, fvtpl_reval_down=-40, afs_oci=-25), "2024": fin(84, pbt=-10)}
+    t = statement_table({**FIN_RECORD, "kind": "securities", "quarters": quarters, "years": years}, closes=CLOSES, vnstock=None, kind="securities")
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys[keys.index("p_revenue") + 1:] == [None, "fvtpl_reval_net", "fvtpl_reval_share", "afs_oci"]
+    assert t["years"]["rows"][keys.index("p_revenue") + 1]["label"] == "Lãi đánh giá lại (FVTPL, AFS)"
+    y = rows(t, "years")
+    j, k = t["years"]["periods"].index("2025"), t["years"]["periods"].index("2024")
+    assert y["fvtpl_reval_net"][j] == "110000000000" and y["fvtpl_reval_share"][j] == "0.5500"  # 150 − 40 ; 110 / 200
+    assert y["afs_oci"][j] == "-25000000000" and y["fvtpl_reval_net"][k] is None and y["fvtpl_reval_share"][k] is None
+    q = rows(t, "quarters")
+    i = t["quarters"]["periods"].index("2025-Q4")
+    assert q["fvtpl_reval_net"][i] == "24000000000"  # 3 × (12 − 2) + (−4 − 2)
+    assert q["fvtpl_reval_share"][i] == "0.3000" and q["afs_oci"][i] == "-12000000000"  # 24 / 80 ; 4 × −3
+    labels = {r["key"]: r["label"] for r in t["quarters"]["rows"]}
+    assert labels["fvtpl_reval_net"].endswith("(4 quý)") and labels["afs_oci"].endswith("(4 quý)")
+
+
+def test_the_securities_layout_keeps_the_revaluation_lines_owner_14_12_2026():
+    from investment_agent.market.statements import FIN_LINES_VERSION, LAYOUTS
+    lines = LAYOUTS["securities"]["lines"]
+    assert [lines[(90, c)] for c in (700039, 700041, 700046, 700048, 700076)] == \
+        ["fvtpl_gain", "fvtpl_reval_up", "fvtpl_loss", "fvtpl_reval_down", "afs_oci"] and FIN_LINES_VERSION >= 5

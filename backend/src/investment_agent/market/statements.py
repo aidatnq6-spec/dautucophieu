@@ -44,7 +44,7 @@ LINES_VERSION = 19  # 3: current assets, receivables, current and long-term liab
 # 16: long-term financial investments (Beneish M-Score, 12/12/2026); 17: construction progress receivables and payables (Phải thu theo tiến độ)
 # 18: gains from investing activities, cash from selling stakes and long-term assets (Lãi đầu tư không về tiền, 13/12/2026)
 # 19: interest paid in cash and accrued expenses (Lãi vay ghi nhận mà không trả, 14/12/2026)
-FIN_LINES_VERSION = 4  # 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
+FIN_LINES_VERSION = 5  # 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
 LINES = {
@@ -130,7 +130,12 @@ LAYOUTS = {
              "zero_missing": frozenset({"loans_gross", "loan_reserve", "accrued_interest"})},
     "securities": {"models": "89,90,91", "lines": {**{(89, c): k for k, c in _FIN_COMMON.items()}, (89, 13110): "st_debt", (89, 13340): "lt_debt",
                                                    (90, 21000): "operating_revenue", (90, 23800): "pbt", (90, 23003): "npat", (90, 23000): "npat_parent",
-                                                   (90, 23001): "eps"}},
+                                                   (90, 23001): "eps",
+                                                   # Lãi đánh giá lại (14/12/2026; names checked in v4/financial_models the same day):
+                                                   # FVTPL gains and losses, their revaluation parts, AFS revaluation in other
+                                                   # comprehensive income; each part read by the sign of its block's total
+                                                   (90, 700039): "fvtpl_gain", (90, 700041): "fvtpl_reval_up", (90, 700046): "fvtpl_loss",
+                                                   (90, 700048): "fvtpl_reval_down", (90, 700076): "afs_oci"}},
     # Insurers (models 411, 412): the result of insurance itself and of investments, the parts that add up to profit before tax (from
     # mid-2014; the older layout's do not), the investment book. Both associates lines are kept apart: BVH still fills the old one.
     "insurance": {"models": "411,412,413", "lines": {**{(411, c): k for k, c in _FIN_COMMON.items()}, (411, 11100): "cash",

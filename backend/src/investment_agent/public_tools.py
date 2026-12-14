@@ -592,9 +592,12 @@ class PublicData:
         record, missing = self._per_symbol("events", ma, "sự kiện doanh nghiệp")
         if missing:
             return missing
+        from investment_agent.market.corporate_events import named
+        record = {**record, "events": [named(e) for e in record.get("events") or []]}
         return {**record, "luu_y": "key_date của sự kiện niêm yết bổ sung (kind listing) là ngày được giao dịch của cổ phiếu niêm yết thêm, không phải "
                                    "ngày niêm yết có hiệu lực: cổ phiếu ESOP hạn chế chuyển nhượng chỉ hiện khi hết hạn chế (KDH: ESOP 2025 niêm yết "
-                                   "13/08/2025, hiện ngày 24/07/2026), nên số cổ phiếu lưu hành có thể đã gồm phần chưa có sự kiện. Cổ tức và "
+                                   "13/08/2025, hiện ngày 24/07/2026), nên số cổ phiếu lưu hành có thể đã gồm phần chưa tới ngày giao dịch. Sự kiện niêm yết bổ sung không có "
+                                   "ngày (code updateListed) là bản trùng của cùng đợt. Cổ tức và "
                                    "phát hành: key_date là ngày giao dịch không hưởng quyền; họp ĐHCĐ: ngày họp."}
 
     def co_dong_ban_lanh_dao(self, ma) -> dict:

@@ -96,6 +96,12 @@ def test_ratios_fundamentals_and_company_files(data):
     assert f["years"] == {"2025": {"eps": "2"}} and f["dividends"] == [{"year": "2025"}] and f["shares_outstanding"] == "100"
     assert data.su_kien_doanh_nghiep("BBB")["events"] == [{"title": "Trả cổ tức"}]
     assert "ngày được giao dịch" in data.su_kien_doanh_nghiep("BBB")["luu_y"]  # owner, 14/12/2026
+
+
+def test_a_stored_listing_reads_as_the_day_its_shares_trade_owner_14_12_2026(data, tmp_path):
+    write(tmp_path / "events" / "AAA.json", {"symbol": "AAA", "fetched_at": "x", "events": [
+        {"id": "AAA-1.VN", "code": "LISTED", "kind": "listing", "title": "Niêm yết bổ sung - Số lượng 9,960,000 CP", "key_date": "2026-07-24"}]})
+    assert data.su_kien_doanh_nghiep("AAA")["events"][0]["title"] == "Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP"
     assert data.co_dong_ban_lanh_dao("BBB")["shareholders"] == [{"name": "Công ty X"}]
     assert data.giao_dich_noi_bo("BBB")["deals"] == []
 

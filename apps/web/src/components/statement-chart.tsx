@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cell, periodLabel } from "./financial-tables";
 
 type Kind = "money" | "pct" | "x" | "vnd" | "days";  // days: VNDirect's DSO, DIO and cash cycle (Chỉ số tài chính (VNDirect))
-type Row = { key: string | null; label: string; kind: "group" | Kind; indent: number; values: (string | null)[] };
+type Row = { key: string | null; label: string; kind: "group" | "text" | Kind; indent: number; values: (string | null)[] };
 
 /** Click a row: add it, click again: remove it; at most two rows, a new one replaces the one picked earliest. */
 export function toggleRow(selected: string[], key: string, max = 2): string[] {
@@ -93,7 +93,7 @@ const tick = (v: number, kind: Kind) => `${v.toLocaleString("vi-VN", { maximumFr
 
 /** A small trend in the row's last cell, over the periods shown: bars around zero for money, a broken line for ratios. */
 export function Spark({ row, cols }: { row: Row; cols: number[] }) {
-  if (row.kind === "group") return null;
+  if (row.kind === "group" || row.kind === "text") return null;
   const kind = row.kind;
   const vals = cols.map((i) => plotValue(row.values[i], kind));
   const s = scaleOf(vals, kind === "money");
@@ -147,7 +147,7 @@ export function StatementChart({ rows, periods, cols, keys, forecast, checks, on
   const fc = forecast ? labels.length - 1 : -1;
   const series: Series[] = keys.flatMap((key) => {
     const row = rows.find((r) => r.key === key);
-    if (!row || row.kind === "group") return [];
+    if (!row || row.kind === "group" || row.kind === "text") return [];
     const raw = [...cols.map((i) => row.values[i]), ...(forecast ? [forecast.values[key] ?? null] : [])];
     const m = medianRaw(medians, key, periods, cols, !!forecast);
     return [{ key, name: seriesName(rows, key), kind: row.kind, raw, values: raw.map((v) => plotValue(v, row.kind as Kind)),

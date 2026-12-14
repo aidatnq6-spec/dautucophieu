@@ -107,7 +107,7 @@ def test_quarters_carry_the_valuation_block_on_the_quarter_end_close_and_the_fou
     quarters = {p: {**f, "charter_capital": str(100 * B)} for p, f in QUARTERS.items()}
     t = statement_table({**RECORD, "quarters": quarters, "quarter_end_close": QUARTER_CLOSES}, closes=CLOSES, vnstock=None)
     labels = [r["label"] for r in t["quarters"]["rows"] if r["kind"] == "group"]
-    assert labels[-1] == "Quy mô và định giá"
+    assert labels[-2] == "Quy mô và định giá"  # then Phân rã ROE (DuPont)
     r = rows(t, "quarters")
     i = t["quarters"]["periods"].index("2025-Q4")
     assert r["market_cap"][i] == "300000000000"  # unadjusted 30,000 đ at the quarter's last session × 10 million shares
@@ -542,3 +542,43 @@ def test_the_securities_layout_keeps_the_revaluation_lines_owner_14_12_2026():
     lines = LAYOUTS["securities"]["lines"]
     assert [lines[(90, c)] for c in (700039, 700041, 700046, 700048, 700076)] == \
         ["fvtpl_gain", "fvtpl_reval_up", "fvtpl_loss", "fvtpl_reval_down", "afs_oci"] and FIN_LINES_VERSION >= 5
+
+
+def _dupont_record(years):
+    return {**RECORD, "years": {y: q(rev, npat, total_assets=2000, equity=eq) for y, (rev, npat, eq) in years.items()}}
+
+
+def test_dupont_splits_roe_into_margin_turnover_and_leverage_on_yearly_averages():
+    # Phân rã ROE (DuPont), CGBA buổi 1 (14/12/2026): parent equity = equity − 10 of minority interests
+    t = statement_table(_dupont_record({"2022": (1000, 50, 1000), "2023": (1000, 50, 1000), "2024": (1000, 100, 1010),
+                                        "2025": (2000, 180, 1010)}), closes=CLOSES, vnstock=None)
+    r = rows(t, "years")
+    assert r["dupont_margin"] == ["0.0500", "0.0500", "0.1000", "0.0900"]  # the margin needs no year before
+    assert r["asset_turnover"] == [None, "0.50", "0.50", "1.00"]  # the first year has no year before for the averages
+    assert r["equity_multiplier"] == [None, "2.02", "2.01", "2.00"]  # 2000 over (990 + 1000) / 2
+    m, a, e = (Decimal("0.1"), Decimal("0.5"), Decimal(2000) / Decimal(995))
+    assert Decimal(r["roe"][2]) == (m * a * e).quantize(Decimal("0.0001"))
+    # the factor whose log changed most against the year before, with its direction
+    assert r["dupont_driver"] == [None, None, "Biên ↑", "Vòng quay ↑"]
+    group = [row for row in t["years"]["rows"] if row["kind"] == "group"][-1]
+    assert group["label"].startswith("Phân rã ROE (DuPont)")
+    assert next(row for row in t["years"]["rows"] if row["key"] == "dupont_driver")["kind"] == "text"
+
+
+def test_dupont_shows_a_loss_margin_but_no_driver_across_a_loss():
+    t = statement_table(_dupont_record({"2022": (1000, 50, 1000), "2023": (1000, 50, 1000), "2024": (1000, -10, 1000),
+                                        "2025": (1000, 50, 1000)}), closes=CLOSES, vnstock=None)
+    r = rows(t, "years")
+    assert r["dupont_margin"][2] == "-0.0100"
+    assert r["dupont_driver"] == [None, None, None, None]
+
+
+def test_dupont_quarters_use_four_quarters_over_the_quarter_end_and_the_same_quarter_a_year_before():
+    quarters = {p: {**f, "total_assets": str(2000 * B)} for p, f in QUARTERS.items()}
+    t = statement_table({**RECORD, "quarters": quarters}, closes=CLOSES, vnstock=None)
+    r = rows(t, "quarters")
+    i, j = t["quarters"]["periods"].index("2025-Q4"), t["quarters"]["periods"].index("2024-Q4")
+    assert (r["dupont_margin"][i], r["asset_turnover"][i], r["equity_multiplier"][i]) == ("0.1889", "0.45", "2.02")  # 170 / 900
+    assert (r["dupont_margin"][j], r["asset_turnover"][j], r["dupont_driver"][i]) == ("0.1800", None, None)  # no 2023-Q4 to average with
+    labels = {row["key"]: row["label"] for row in t["quarters"]["rows"]}
+    assert labels["asset_turnover"].endswith("(4 quý)") and not labels["dupont_driver"].endswith("(4 quý)")

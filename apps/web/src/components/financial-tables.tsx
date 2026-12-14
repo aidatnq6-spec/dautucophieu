@@ -5,7 +5,7 @@ import { ApiError, api } from "../lib/api";
 import { type Forecast, ForecastForm } from "./quarter-forecast";
 import { Spark, StatementChart, seriesName, toggleRow } from "./statement-chart";
 
-type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days"; indent: number; values: (string | null)[] };
+type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days" | "text"; indent: number; values: (string | null)[] };
 type Part = { periods: string[]; rows: Row[] };
 type Check = { period: string; check: string; label: string; a: string | null; b: string | null };
 type Conflict = { period: string; line: string; values: string[] };
@@ -27,7 +27,7 @@ export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: 
 
 const SIGNED = new Set(["revenue_yoy", "gross_profit_yoy", "npat_parent_yoy", "ebitda_yoy", "fcff_yield"]);
 // VNDirect's ratios read to two places (NPL 1,66%, not 1,7%), as their own table showed them.
-const TWO = new Set(["BAD_LOANS_RATIO_AQ", "GROUP2_RATIO", "CAR", "OVERDUE_LOANS_RATIO_AQ", "NET_INTEREST_MARGIN_TR_AVG5Q", "ROAA_TR_AVG4Q", "LOANS_TO_EQUITY_AQ"]);
+const TWO = new Set(["asset_turnover", "equity_multiplier", "BAD_LOANS_RATIO_AQ", "GROUP2_RATIO", "CAR", "OVERDUE_LOANS_RATIO_AQ", "NET_INTEREST_MARGIN_TR_AVG5Q", "ROAA_TR_AVG4Q", "LOANS_TO_EQUITY_AQ"]);
 const TITLE: Record<Kind, string> = { bank: "ngân hàng", securities: "công ty chứng khoán", insurance: "bảo hiểm" };
 const COUNTS = [8, 12, 20, 0] as const;
 
@@ -90,6 +90,7 @@ export function peCalm(c: PeContext | null): string | null {
 
 export function cell(v: string | null, kind: Row["kind"], key: string | null): string {
   if (v === null) return "—";
+  if (kind === "text") return v;  // Phân rã ROE (DuPont): the factor that moved most, as words
   const n = Number(v);
   if (kind === "money") return (Math.round(n / 1e9) || 0).toLocaleString("vi-VN");  // || 0: a small loss rounds to 0, not -0
   if (kind === "vnd") return `${Math.round(n).toLocaleString("vi-VN")} đ`;
@@ -170,7 +171,7 @@ function Table({ part, cols, caption, extra = null, sector = null, picked, onPic
         <tbody>{part.rows.map((r, k) => r.kind === "group"
           ? <tr key={`g${k}`} className="ft-group"><th colSpan={cols.length + 2 + (extra ? 1 : 0) + (sector ? 1 : 0)}>{r.label}</th></tr>
           : <tr key={r.key ?? k} className={r.key && picked.includes(r.key) ? "ft-picked" : undefined}><td className={r.indent ? "ft-indent" : undefined}>
-            {r.key ? <>
+            {r.key && r.kind !== "text" ? <>
               {/* The label is a mouse shortcut; the icon button is the keyboard and screen-reader way to the same toggle. */}
               <span className="ft-label" onClick={() => onPick(r.key!)}>{r.label}</span>
               <button type="button" className="ft-pick" aria-pressed={picked.includes(r.key)} aria-label={`Vẽ biểu đồ: ${seriesName(part.rows, r.key)}`}
@@ -335,6 +336,10 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         của kỳ (quý: 4 quý). Tăng, giảm chi phí trả trước lấy từ lưu chuyển tiền tệ, chỉ phần vận hành, nên có thể khác chênh lệch số dư. VNDirect không có số phân bổ trong năm.
         Lợi thế thương mại: phần trả cao hơn tài sản thuần khi mua công ty, phân bổ dần tối đa 10 năm; dòng phân bổ của VNDirect thường để trống. P/B loại lợi thế
         thương mại = vốn hoá ÷ (vốn chủ công ty mẹ − lợi thế thương mại); không trừ TSCĐ vô hình vì ở Việt Nam phần lớn là quyền sử dụng đất.
+        Phân rã ROE (DuPont): ROE = biên ròng (LNST công ty mẹ ÷ doanh thu thuần) × vòng quay tổng tài sản (doanh thu ÷ tổng tài sản bình quân)
+        × đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân), bình quân như ROE (quý: 4 quý); ba nhân tố ứng với chiến lược tăng hiệu quả,
+        tăng quy mô và tài chính. Nhân tố đổi nhiều nhất: nhân tố có logarit tỷ số với một năm trước lớn nhất, tức phần đóng góp lớn nhất vào thay đổi ROE;
+        để trống khi lỗ ở một trong hai kỳ.
         Nợ vay: lãi suất vay bình quân = chi phí lãi vay ÷ nợ vay bình quân cuối kỳ và cùng kỳ năm trước; khả năng trả lãi = EBIT ÷ lãi vay (quý: 4 quý). Vay thuần =
         tiền vay nhận được + tiền trả nợ gốc. Lãi suất từng khoản, loại tiền, nợ dài hạn đến hạn trả chỉ có trong thuyết minh.
         Biên gộp so với trung bình 4 năm trước: biên gộp kỳ đó trừ trung bình biên gộp của cùng kỳ 4 năm trước (quý: 4 quý tới quý đó); lệch nhiều thì đọc

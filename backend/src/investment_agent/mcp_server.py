@@ -72,8 +72,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def so_sanh_nganh(ma: str, so_quy: int = 4) -> dict:
         """Đặt một mã cạnh các doanh nghiệp cùng ngành trên HOSE ở quý mới nhất (nhóm ICB cấp 4 khi có ít nhất 5 mã khác có số, không thì
-        cấp 3, không thì cấp 2; cap_nganh nói cấp nào): 17 chỉ số VNDirect (ROAE, ROIC, biên, nợ vay,
-        khả năng trả lãi, thanh toán, dòng tiền, số ngày phải thu và tồn kho, tăng trưởng, kể cả tăng trưởng doanh thu 4 quý trung bình 3 năm, trả cổ tức), mỗi chỉ số có trung vị, tứ phân vị
+        cấp 3, không thì cấp 2; cap_nganh nói cấp nào): 18 chỉ số VNDirect (ROAE, ROIC, biên, nợ vay,
+        khả năng trả lãi, thanh toán, dòng tiền, số ngày phải thu và tồn kho, tăng trưởng, kể cả tăng trưởng doanh thu và LN ròng 4 quý trung bình 3 năm (trung bình cộng 3 mức tăng hằng năm, một năm giảm sâu làm số vọt), trả cổ tức), mỗi chỉ số có trung vị, tứ phân vị
         và thứ hạng; ngân hàng so với các ngân hàng HOSE trên 9 chỉ số (NPL, nợ quá hạn, bao phủ nợ xấu, NIM, LDR, tăng trưởng cho vay,
         vốn chủ/tài sản, ROAA, ROAE); công ty chứng khoán so với các mã HOSE thuộc ICB cấp 4 Dịch vụ đầu tư trên 5 chỉ số (ROAA, ROAE, biên
         lợi nhuận ròng, cho vay/vốn chủ, vốn chủ/tài sản); bảo hiểm so với các mã bảo hiểm HOSE (gồm cả nhân thọ) trên 5 chỉ số. theo_quy: so_quy quý gần nhất (1–8), giá trị của mã

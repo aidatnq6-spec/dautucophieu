@@ -41,9 +41,12 @@ CODES = ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_QR", "
          "GROSS_PROFIT_TR_GR3YR",
          # Tăng trưởng dòng tiền HĐKD 3 năm (14/12/2026): VNDirect's own, every quarter (matched HPG); left out by VNDirect when one of the
          # four is negative
-         "CFO_TR_GR3YR")
+         "CFO_TR_GR3YR",
+         # Tăng trưởng EBITDA 3 năm (14/12/2026): VNDirect's operating EBITDA = gross profit − selling − administrative + depreciation (matched
+         # HPG), not Bảng số tài chính's EBITDA (EBIT + depreciation)
+         "OPERATING_EBITDA_TR_GR3YR")
 # Raised when CODES gains a code: a file saved under an older set is fetched again before its week is up (a file without one is set 1)
-CODES_VERSION = 8
+CODES_VERSION = 9
 # Three-year growth VNDirect does not give for every quarter, worked out by the application from a stored code: (derived code, base code,
 # name, floor). The mean of the three yearly growths at the same quarter end, as VNDirect's own three-year codes (matched against HPG); none
 # unless all four values are there, above zero and at least the floor. Stock dividends are not in DIVIDEND_PAID_TR; four quarters paying
@@ -62,6 +65,7 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
                    ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("GROSS_PROFIT_TR_GR3YR", "Tăng trưởng lợi nhuận gộp 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
+                   ("OPERATING_EBITDA_TR_GR3YR", "Tăng trưởng EBITDA hoạt động (LN HĐKD lõi + khấu hao) 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    # Tăng trưởng EPS 3 năm (14/12/2026): EPS_TR is not adjusted for bonus shares, so a bonus issue pulls it down
                    ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"),

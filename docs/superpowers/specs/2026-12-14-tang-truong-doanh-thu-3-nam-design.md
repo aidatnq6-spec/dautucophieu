@@ -63,3 +63,9 @@ lệch xa CAGR khi có năm giảm sâu (HPG Q2/2024: +62% so với CAGR −17%)
 VNDirect `CFO_TR_GR3YR`, có ở mọi quý; trung bình cộng 3 mức tăng của dòng tiền HĐKD 4 quý (khớp HPG ở 10 quý; quý 4 lệch dưới 0,5
 điểm % vì số cả năm đã kiểm toán). Một mốc dòng tiền âm thì VNDirect không có số (đã thử 4 trường hợp), giữ trống, không tự tính.
 `CODES_VERSION` = 8; 23 chỉ số.
+
+## Thêm: tăng trưởng EBITDA 3 năm (14/12/2026)
+
+VNDirect `OPERATING_EBITDA_TR_GR3YR`, có ở mọi quý. EBITDA hoạt động của VNDirect = lãi gộp − chi phí bán hàng − chi phí quản lý +
+khấu hao (LN HĐKD lõi + khấu hao): khớp HPG ở 5/6 quý, quý 4 lệch dưới 0,1 điểm % (số cả năm đã kiểm toán); không phải EBITDA của
+Bảng số tài chính (LNTT + lãi vay + khấu hao, có lãi tài chính), nên nhãn ghi rõ. `CODES_VERSION` = 9; 24 chỉ số.

@@ -25,6 +25,9 @@ Derived lines (đồng; costs shown negative):
   cost; construction in progress ÷ net tangible assets; capital spending ÷ depreciation and revenue ÷ average net tangible assets
   (quarters: four quarters to it over the average of the quarter's end and the same quarter a year before; years: the year over the
   average of its end and the year before's). Balances only: the source has no additions or transfers of the notes.
+- Phân rã ROE (DuPont, 14/12/2026), non-financial companies, after the valuation block: parent profit ÷ revenue, revenue ÷ average total
+  assets, average total assets ÷ average parent equity (averages as ROE's; quarters on the four quarters to it), whose product is ROE,
+  and the factor whose log moved most against a year before (none across a loss).
 - Summary: the last four quarters and today's close.
 Checks (more than 0.5 % apart): gross profit against revenue − cost of sales; four quarters against the year for revenue, parent
 profit, depreciation, capital spending and operating cash flow; parent profit against the free Vnstock statements; net = cost +
@@ -107,6 +110,17 @@ SCALE = [
     ("pe", "P/E", "x", 0), ("pb", "P/B", "x", 0), ("pb_ex_goodwill", "P/B loại lợi thế thương mại", "x", 0), ("ev_ebitda", "EV/EBITDA", "x", 0), ("ev_revenue", "EV/Doanh thu", "x", 0),
     ("fcff_yield", "Lợi suất FCFF", "pct", 0), ("roe", "ROE", "pct", 0), ("debt_to_equity", "Vay / vốn chủ", "x", 0),
 ]
+# Phân rã ROE (DuPont), CGBA buổi 1 (14/12/2026): ROE = margin × asset turnover × leverage, each tied to a strategy (efficiency, scale,
+# finance); their product is the ROE above. The driver: the factor whose log moved most against a year before, with its direction.
+DUPONT = [
+    ("g", "Phân rã ROE (DuPont): ROE = biên ròng × vòng quay tài sản × đòn bẩy"),
+    ("dupont_margin", "Biên ròng (LNST công ty mẹ ÷ doanh thu thuần)", "pct", 1),
+    ("asset_turnover", "Vòng quay tổng tài sản (doanh thu thuần ÷ tổng tài sản bình quân)", "x", 1),
+    ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
+    ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
+]
+DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver")
+DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
              ("bvps", "Giá trị sổ sách / cổ phiếu", "vnd", 0), ("pb", "P/B", "x", 0), ("pe", "P/E", "x", 0), ("roe", "ROE", "pct", 0)]
 # Banks and securities firms: borrowing is their trade, so net debt, EV, EBITDA and FCFF say nothing; their block stands alone.
@@ -214,7 +228,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
-        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS:
+        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS:
             return cur.get(key)
         v = cur.get(key)
         return _money(-v if key in NEGATIVE and v is not None else v)
@@ -376,6 +390,49 @@ def _fixed_quarters(quarters: dict) -> dict[str, dict]:
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
                                                   [_four(quarters, _years_back(p, k), ("revenue", "gross_profit")) for k in (1, 2, 3, 4)]),
                "deductions_share": _deductions(f)} | _financial(f) | _tax(f, _four(quarters, p, ("tax", "pbt"))) | _per_share(f) for p, f in quarters.items()}
+
+
+def _factors(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dict[str, Decimal | None]:
+    """The three DuPont factors at a period's end: `flows` the revenue and parent profit of the period (four quarters in the quarterly
+    view), `before` the period a year before for the average total assets and parent equity. A factor without a part or a positive
+    divisor is None; the margin may be negative."""
+    revenue, npat = flows.get("revenue"), flows.get("npat_parent")
+    assets, assets_before = _d(f.get("total_assets")), _d((before or {}).get("total_assets"))
+    parent, parent_before = _parent_equity(f), _parent_equity(before) if before else None
+    avg_assets = None if assets is None or assets_before is None else (assets + assets_before) / 2
+    avg_parent = None if parent is None or parent_before is None else (parent + parent_before) / 2
+    return {"dupont_margin": npat / revenue if npat is not None and revenue is not None and revenue > 0 else None,
+            "asset_turnover": revenue / avg_assets if revenue is not None and avg_assets is not None and avg_assets > 0 else None,
+            "equity_multiplier": avg_assets / avg_parent if avg_assets is not None and avg_parent is not None and avg_parent > 0 else None}
+
+
+def _driver(now: dict, then: dict | None) -> str | None:
+    """The factor whose log changed most from `then` (a year before) to `now`: the logs add up to the log of the ROE ratio, so it is the
+    largest share of the change. None unless all six factors are there and positive (a loss in either year cannot be split)."""
+    pairs = [(k, now.get(k), (then or {}).get(k)) for k in DUPONT_NAMES]
+    if any(a is None or b is None or a <= 0 or b <= 0 for _, a, b in pairs):
+        return None
+    key, a, b = max(pairs, key=lambda x: abs((x[1] / x[2]).ln()))
+    return f"{DUPONT_NAMES[key]} {'↑' if a > b else '↓' if a < b else '='}"
+
+
+def _dupont(periods: dict, flows_of, before_of) -> dict[str, dict]:
+    """The DuPont lines of every period: `flows_of(p)` its revenue and parent profit, `before_of(p)` the period a year before."""
+    raw = {p: _factors(f, flows_of(p), periods.get(before_of(p))) for p, f in periods.items()}
+    out = {}
+    for p, x in raw.items():
+        out[p] = {"dupont_margin": None if x["dupont_margin"] is None else str(x["dupont_margin"].quantize(_Q4, ROUND_HALF_UP)),
+                  **{k: None if x[k] is None else str(x[k].quantize(_Q2, ROUND_HALF_UP)) for k in ("asset_turnover", "equity_multiplier")},
+                  "dupont_driver": _driver(x, raw.get(before_of(p)))}
+    return out
+
+
+def _dupont_years(years: dict) -> dict[str, dict]:
+    return _dupont(years, lambda y: {k: _derived(years[y]).get(k) for k in ("revenue", "npat_parent")}, lambda y: str(int(y) - 1))
+
+
+def _dupont_quarters(quarters: dict) -> dict[str, dict]:
+    return _dupont(quarters, lambda p: _four(quarters, p, ("revenue", "npat_parent")), _prior)
 
 
 def _merge(*parts: dict[str, dict]) -> dict[str, dict]:
@@ -669,12 +726,14 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
-    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years)),
-                      spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE)
+    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years)),
+                      spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
-                                                                  _fixed_quarters(quarters)), spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE)
-    for row in quarter_part["rows"]:  # these two ratios run over the four quarters to each quarter
-        if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr"):
+                                                                  _fixed_quarters(quarters), _dupont_quarters(quarters)),
+                         spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
+    for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
+        if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
+                          "dupont_margin", "asset_turnover", "equity_multiplier"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

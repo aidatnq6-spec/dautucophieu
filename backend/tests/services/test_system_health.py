@@ -1,13 +1,22 @@
 import json
 import os
+import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+import pytest
 
 from investment_agent.market.series import SeriesStore
 from investment_agent.services.system_health import (SOURCES, alert_changes, backup_drill, health_report, parse_log, render_changes,
                                                     stopped_run_problem, stopped_run_problems)
 
 NOW = datetime(2026, 11, 9, 8, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def roomy_disks(monkeypatch):
+    """The machine's own free space never decides a test: every drive reads 200 GB free unless a test passes its own disk_free."""
+    monkeypatch.setattr(shutil, "disk_usage", lambda root: shutil._ntuple_diskusage(500 * 1024**3, 300 * 1024**3, 200 * 1024**3))
 
 
 def stamp(hours_ago):

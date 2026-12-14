@@ -145,3 +145,10 @@ it("turns the sector's quarterly medians into the table's periods", async () => 
   expect(sectorHistory(ratios)).toEqual({ BAD_LOANS_RATIO_AQ: { "2026-Q2": null, "2026-Q3": "0.0222" } });
   expect(sectorHistory({ ...ratios, sector: null })).toEqual({});
 });
+
+it("Phân rã ROE (DuPont): turnover and leverage to two places, the driver as its words", () => {
+  expect(cell("0.97", "x", "asset_turnover")).toBe("0,97x");
+  expect(cell("2.07", "x", "equity_multiplier")).toBe("2,07x");
+  expect(cell("Biên ↑", "text", "dupont_driver")).toBe("Biên ↑");
+  expect(cell(null, "text", "dupont_driver")).toBe("—");
+});

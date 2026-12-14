@@ -36,9 +36,11 @@ CODES = ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_QR", "
          # (OWNERS_EQUITY_AQ_GR3YR) is there only at year ends
          "OWNERS_EQUITY_AQ",
          # Tăng trưởng tổng tài sản 3 năm (14/12/2026): quarter-end total assets; TOTAL_ASSETS_AQ_GR3YR is there only at year ends
-         "TOTAL_ASSETS_AQ")
+         "TOTAL_ASSETS_AQ",
+         # Tăng trưởng LN gộp 3 năm (14/12/2026): VNDirect's own, every quarter; the same mean (matched HPG at eleven quarter ends)
+         "GROSS_PROFIT_TR_GR3YR")
 # Raised when CODES gains a code: a file saved under an older set is fetched again before its week is up (a file without one is set 1)
-CODES_VERSION = 6
+CODES_VERSION = 7
 # Three-year growth VNDirect does not give for every quarter, worked out by the application from a stored code: (derived code, base code,
 # name, floor). The mean of the three yearly growths at the same quarter end, as VNDirect's own three-year codes (matched against HPG); none
 # unless all four values are there, above zero and at least the floor. Stock dividends are not in DIVIDEND_PAID_TR; four quarters paying
@@ -56,6 +58,7 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
                    ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
+                   ("GROSS_PROFIT_TR_GR3YR", "Tăng trưởng lợi nhuận gộp 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    # Tăng trưởng EPS 3 năm (14/12/2026): EPS_TR is not adjusted for bonus shares, so a bonus issue pulls it down
                    ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"),
@@ -101,6 +104,10 @@ def _read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+class TruncatedAnswer(Exception):
+    """VNDirect holds more rows than one page gave: saving would drop quarters."""
+
+
 def derive_growth(quarters: dict[str, dict[str, str]]) -> dict[str, str]:
     """Adds each DERIVED code to the quarters that can have it (in place); returns the names of the derived codes worked out."""
     for code, base, _, floor in DERIVED:
@@ -141,6 +148,9 @@ def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datet
             sleep(pace)
         try:
             text = get(URL.format(symbol=symbol, codes=",".join(CODES), start=FIRST_START))
+            body = json.loads(text)
+            if int(body.get("totalElements") or 0) > len(body.get("data") or []):
+                raise TruncatedAnswer(symbol)
             quarters = parse_ratios(text, symbol=symbol, codes=CODES)
         except Exception as exc:  # noqa: BLE001 - one ticker failing must not stop the run; it is reported
             failed[symbol] = type(exc).__name__

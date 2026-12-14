@@ -53,7 +53,15 @@ def test_a_ticker_refreshed_this_week_waits_and_an_empty_answer_keeps_the_file(t
 
 def test_the_codes_are_quarterly_company_ratios_not_daily_market_ones():
     assert "ROAE_TR_AVG4Q" in CODES and "DEBT_TO_EQUITY_AQ" in CODES and "INTEREST_COVERAGE_TR" in CODES
-    assert not any(c.startswith(("PRICE_", "NMV", "FOREIGN_", "DOMESTIC_")) for c in CODES) and len(CODES) <= 30
+    # one request of size 2000: HPG's 31 codes since 2017 were 1011 rows on 14/12/2026; a cut answer is refused (below)
+    assert not any(c.startswith(("PRICE_", "NMV", "FOREIGN_", "DOMESTIC_")) for c in CODES) and len(CODES) <= 35
+
+
+def test_an_answer_cut_short_by_the_page_size_is_reported_not_saved(tmp_path):
+    _setup(tmp_path, ["KDH"], {})
+    cut = json.dumps({"data": json.loads(answer("KDH"))["data"], "totalElements": 2500})
+    out = sync_general_ratios(tmp_path, get=lambda url: cut, now=NOW, sleep=lambda s: None)
+    assert out["failed"] == {"KDH": "TruncatedAnswer"} and GeneralRatioStore(tmp_path).read("KDH") is None
 
 
 def test_revenue_growth_over_three_years_is_fetched_shown_and_compared_with_the_sector():
@@ -159,3 +167,13 @@ def test_total_asset_growth_over_three_years_is_worked_out_for_every_quarter(tmp
     sync_general_ratios(tmp_path, get=lambda url: text, now=NOW, sleep=lambda s: None)
     q = GeneralRatioStore(tmp_path).read("KDH")["quarters"]
     assert Decimal(q["2025-03-31"]["APP_TOTAL_ASSETS_AQ_GR3YR"]) == Decimal("0.15")  # (0,2 − 0,25 + 0,5) / 3
+
+
+def test_gross_profit_growth_over_three_years_is_fetched_shown_and_compared_with_the_sector():
+    """Tăng trưởng LN gộp 3 năm (14/12/2026): VNDirect's GROSS_PROFIT_TR_GR3YR, every quarter, the same mean of three yearly growths of
+    four-quarter gross profit (matched HPG at eleven quarter ends; Q2/2024 +62% while the compound rate was −17%)."""
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "GROSS_PROFIT_TR_GR3YR" in CODES and CODES_VERSION >= 7
+    assert SECTOR_CODES.index("GROSS_PROFIT_TR_GR3YR") == SECTOR_CODES.index("NET_SALES_TR_GR3YR") + 1
+    assert any(code == "GROSS_PROFIT_TR_GR3YR" and "trung bình 3 năm" in label for code, label, _ in GENERAL_DISPLAY)

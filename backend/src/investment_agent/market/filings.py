@@ -307,10 +307,29 @@ def _candidates(ma: str, source: dict, *, get_text, sleep, since: str, page_erro
     return kept
 
 
+def _priority(c: dict) -> tuple:
+    return (c["loai"] == "bctc", c["ngay"] is not None, c["ngay"] or "")
+
+
+def _in_turns(todo: list[dict]) -> list[dict]:
+    """Each ticker takes a turn (owner, 14/12/2026): round n holds every ticker's n-th file in its own order (statements first, then the
+    newest), and each round is put in that same order, so no ticker's backlog holds the night."""
+    queues: dict[str, list[dict]] = {}
+    for c in todo:
+        queues.setdefault(c["ma"], []).append(c)
+    for q in queues.values():
+        q.sort(key=_priority, reverse=True)
+    out = []
+    for n in range(max((len(q) for q in queues.values()), default=0)):
+        out += sorted((q[n] for q in queues.values() if n < len(q)), key=_priority, reverse=True)
+    return out
+
+
 def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
                  max_files: int = 20, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
     """Read up to max_files new filings of the given tickers within the time budget (counted from the start, source pages included):
-    statements before resolutions, newest first; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
+    each ticker in turn (statements before resolutions, newest first, within a ticker and a round); a file starts only when file_seconds
+    of the budget are left. read_pdf(bytes) ->
     (page texts, pages read by OCR[, page numbers OCR could not read]). A file over 30 MB or 120 pages is skipped for good; each start
     counts as an attempt before the download, so a file whose step is killed is not retried for ever; three attempts and it is left.
     What the budget leaves stays pending."""
@@ -332,7 +351,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                 skipped[c["id"]] = ROBOTS_NO
                 continue
             todo.append(c)
-    todo.sort(key=lambda c: (c["loai"] == "bctc", c["ngay"] is not None, c["ngay"] or ""), reverse=True)
+    todo = _in_turns(todo)
     read, errors, tried = [], {}, 0
     for c in todo:
         if tried >= max_files or budget_seconds - (clock() - start) < file_seconds:

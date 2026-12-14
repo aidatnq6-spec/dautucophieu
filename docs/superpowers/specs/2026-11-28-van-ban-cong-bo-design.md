@@ -41,7 +41,7 @@ Hôm 28/11/2026 các câu hỏi này với KDH phải tải tay và đọc OCR t
 ## Lượt chạy
 
 - Bước `filings-sync` trong lượt 20:00, sau `insider-docs-sync`, `jobs.step --timeout 1800`.
-- Mỗi đêm: đọc trang nguồn của từng mã theo dõi (một lần gọi mỗi trang, nghỉ 1 giây), lập danh sách tệp mới, rồi tải và OCR tối đa 20 tệp (chủ sở hữu nâng từ 4 ngày 28/11/2026, sau khi lượt chạy thử để 901 văn bản chờ), mới nhất trước, báo cáo tài chính trước nghị quyết. Hết 25 phút thì dừng và để phần còn lại cho đêm sau.
+- Mỗi đêm: đọc trang nguồn của từng mã theo dõi (một lần gọi mỗi trang, nghỉ 1 giây), lập danh sách tệp mới, rồi tải và OCR tối đa 20 tệp (chủ sở hữu nâng từ 4 ngày 28/11/2026, sau khi lượt chạy thử để 901 văn bản chờ), xoay vòng theo mã (chủ sở hữu, 14/12/2026): mỗi vòng mỗi mã được một tệp theo thứ tự của chính mã đó (báo cáo tài chính trước nghị quyết, mới nhất trước), vòng sau mới tới tệp thứ hai; trong một vòng cũng xếp theo thứ tự ấy. Trước đó cả hàng đợi xếp chung (báo cáo tài chính trước, rồi nghị quyết mới nhất trước), nên một mã có 85 báo cáo chờ chiếm hết lượt nhiều đêm trong khi 921 nghị quyết của 55 mã chờ. Hết 25 phút thì dừng và để phần còn lại cho đêm sau.
 - Thời gian tính từ đầu bước (cả lúc đọc trang nguồn); một tệp chỉ bắt đầu khi còn ít nhất 10 phút, OCR mỗi tệp tối đa 8 phút. Mỗi lần bắt đầu một tệp được tính là một lần thử trước khi tải, nên tệp làm bước bị dừng giữa chừng không bị thử mãi.
 - Trang OCR không đọc được ghi vào `trang_chua_doc` và hiện trong danh sách của công cụ; không giấu.
 - robots.txt được kiểm mỗi đêm cho trang công ty và tệp PDF trên trang đó; không có robots.txt (404, 410) thì được đọc, lỗi khác thì không đọc đêm đó.

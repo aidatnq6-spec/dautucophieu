@@ -186,3 +186,13 @@ def test_operating_cash_flow_growth_over_three_years_is_fetched_shown_and_compar
     from investment_agent.market.sector_compare import SECTOR_CODES
     assert "CFO_TR_GR3YR" in CODES and CODES_VERSION >= 8 and "CFO_TR_GR3YR" in SECTOR_CODES
     assert any(code == "CFO_TR_GR3YR" and "trung bình 3 năm" in label for code, label, _ in GENERAL_DISPLAY)
+
+
+def test_operating_ebitda_growth_over_three_years_is_fetched_shown_and_compared_with_the_sector():
+    """Tăng trưởng EBITDA 3 năm (14/12/2026): VNDirect's OPERATING_EBITDA_TR_GR3YR, every quarter: the same mean of three yearly growths
+    of four-quarter operating EBITDA = gross profit − selling − administrative expenses + depreciation (matched HPG), not the table's
+    EBITDA (EBIT + depreciation, financial income included), so the label names it."""
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "OPERATING_EBITDA_TR_GR3YR" in CODES and CODES_VERSION >= 9 and "OPERATING_EBITDA_TR_GR3YR" in SECTOR_CODES
+    assert any(code == "OPERATING_EBITDA_TR_GR3YR" and "LN HĐKD lõi + khấu hao" in label for code, label, _ in GENERAL_DISPLAY)

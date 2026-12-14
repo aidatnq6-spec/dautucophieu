@@ -28,6 +28,9 @@ phát hành ESOP để nhập. Chủ sở hữu chọn: hiện trong Sổ ESOP v
   đã dừng. Lý do: báo cáo kết quả của KDH năm 2026 có tiêu đề "báo cáo kết quả đợt phát hành CP", không nhắc ESOP, trên cả VNDirect và
   HOSE. Đã dò tin HOSE (`api.hsx.vn/n/api/v1/1/news/securities/<id>/0`) trên 56 mã từ 01/01/2024: chỉ thêm 1 năm có báo cáo kết quả so
   với VNDirect, nên không lấy. Nhãn định giá chỉ dùng năm có báo cáo kết quả. Chạy thử với sổ trống: 7 năm mới ở 7 mã.
+- **Công văn UBCKNN (chủ sở hữu, 14/12/2026):** tiêu đề có "công văn" hoặc "đã nhận được tài liệu" là tin khác, dù nhắc "báo cáo kết quả
+  phát hành" (công văn xác nhận đã nhận báo cáo, không phải báo cáo). Sổ trống: 8 tin đổi loại; năm có kết quả 36 → 35, năm chưa thấy
+  kết quả 7 → 9.
 - **Sổ ESOP (hồ sơ mã):** khung nhắc từng năm cần nhập kèm ngày báo cáo kết quả; danh sách tin (thu gọn) với loại, liên kết tin và tệp.
 - **Định giá:** nhãn "Chi phí ESOP lớn so với lợi nhuận" có cả ở mã chưa nhập sổ nhưng có năm cần nhập trong 3 năm gần nhất: chưa đánh
   giá, ghi "có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này". Mã đã nhập sổ mà còn năm thiếu: vẫn

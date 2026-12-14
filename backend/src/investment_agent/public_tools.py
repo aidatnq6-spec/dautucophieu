@@ -560,6 +560,7 @@ class PublicData:
         from investment_agent.market.bank_notes import bank_ratio_rows
         notes = (self._json("bank-notes", f"{symbol}.json") or {}).get("quarters") or {}
         bank = bank_ratio_rows({}, notes) if notes else None  # Vietcap's public notes only, never the owner's entered figures (Hộp bánh dự phòng)
+        # statements-financial: a bank's off-balance and reserve lines, a securities firm's FVTPL and AFS revaluation (Lãi đánh giá lại, 14/12/2026)
         q = report_quality(record, sector, self._json("financial-ratios", f"{symbol}.json"), bank, self._json("statements-financial", f"{symbol}.json"),
                            audit=stored_audit_view(self.root, symbol),  # Ý kiến kiểm toán (13/12/2026)
                            quarters=self._json("statements", f"{symbol}.json"))  # Doanh thu dồn vào quý 4, Quý 4 cứu cả năm

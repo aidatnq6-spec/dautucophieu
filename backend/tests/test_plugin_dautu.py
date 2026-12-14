@@ -81,3 +81,19 @@ def test_dautu_ma_fetches_and_presents_report_quality_owner_12_12_2026():
     text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
     fetch, show = text.split("## Trình bày", 1)[0], text.split("## Trình bày", 1)[1].split("## Quy tắc", 1)[0]
     assert "`chat_luong_bao_cao`" in fetch and "Chất lượng báo cáo" in show and "M-Score" in show and "không kết luận gian lận" in show
+
+
+def test_buoi_4_signs_are_told_to_claude_owner_14_12_2026():
+    """Behind the Numbers buổi 4 (13–14/12/2026): Năm gột rửa, Hộp bánh dự phòng, Lãi đầu tư không về tiền, Lãi vay ghi nhận mà không trả,
+    Lãi đánh giá lại (công ty chứng khoán), Số dư đẹp đúng ngày chốt năm named in the tool, the skill and the Project instructions, plugin
+    raised so the update takes it."""
+    from investment_agent import mcp_server
+    tool = Path(mcp_server.__file__).read_text(encoding="utf-8").split("def chat_luong_bao_cao", 1)[1].split('"""', 2)[1]
+    skill = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    project = (Path(__file__).parents[2] / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    for name in ("gột rửa", "hộp bánh dự phòng", "lãi đầu tư không về tiền", "lãi vay ghi nhận mà không trả", "lãi đánh giá lại", "lỗ nằm ở AFS",
+                 "số dư đẹp đúng ngày chốt năm"):
+        for where, text in (("tool", tool), ("skill", skill), ("project", project)):
+            assert name.lower() in text.lower(), (name, where)
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 36, 0)

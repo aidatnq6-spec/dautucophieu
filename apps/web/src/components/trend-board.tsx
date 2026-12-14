@@ -136,6 +136,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
   const last = useRef<Bar | null>(null);
   const latest = useRef<{ t: string | number | null; p: number | null }>({ t: null, p: null });
   useEffect(() => {
+    const node = box.current;
     let chart: IChartApi | null = null;
     let cancelled = false;
     let unlisten = () => {};
@@ -231,11 +232,13 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
         el.removeEventListener("pointercancel", stop); window.removeEventListener("keydown", onKey);
       };
       chartRef.current = chart;
+      // The frame whose chart takes drawing presses: the chart is rebuilt after an async import, so the caption changes first.
+      el.dataset.ready = data.interval;
       LineRef.current = LineSeries;
       MarkersRef.current = createSeriesMarkers;
       setBuilt((n) => n + 1);
     });
-    return () => { cancelled = true; unlisten(); price.current = null; last.current = null; chartRef.current = null; chart?.remove(); };
+    return () => { cancelled = true; unlisten(); if (node) delete node.dataset.ready; price.current = null; last.current = null; chartRef.current = null; chart?.remove(); };
   }, [data, theme]);
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current;

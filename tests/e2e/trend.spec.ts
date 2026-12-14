@@ -82,6 +82,7 @@ test("a level and a trend line are drawn on the price pane, kept per frame, and 
   const fpt = box.getByRole("group", { name: "Biểu đồ FPT" });
   const canvas = fpt.getByTestId("tb-canvas");
   await expect(canvas.locator("canvas").first()).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-ready", /.+/);  // the chart takes drawing presses
   const tools = fpt.getByRole("toolbar", { name: "Công cụ vẽ" });
   const size = (await canvas.boundingBox())!;
   await tools.getByRole("button", { name: "Đường ngang" }).click();
@@ -91,14 +92,16 @@ test("a level and a trend line are drawn on the price pane, kept per frame, and 
   await expect(canvas).toHaveAttribute("data-drawings", "1");
   await fpt.getByRole("radio", { name: "1 giờ" }).click();
   await expect(fpt.getByTestId("tb-chart-caption")).toContainText("Nến 1 giờ");
+  await expect(canvas).toHaveAttribute("data-ready", "1H");  // the hourly chart is built and takes presses
   await expect(list).toContainText("Đường ngang");  // a level shows on both frames
   await expect(tools.getByRole("button", { name: "Con trỏ" })).toHaveAttribute("aria-pressed", "true");  // back to the pointer once drawn
   await tools.getByRole("button", { name: "Đường xu hướng" }).click();
-  // Press on one candle, drag to another, let go.
-  await page.mouse.move(size.x + size.width * 0.4, size.y + 150);
+  // Press on one candle, drag to another, let go: measured again, the hourly chart may sit elsewhere on the page.
+  const hourly = (await canvas.boundingBox())!;
+  await page.mouse.move(hourly.x + hourly.width * 0.4, hourly.y + 150);
   await page.mouse.down();
-  await page.mouse.move(size.x + size.width * 0.55, size.y + 125, { steps: 5 });
-  await page.mouse.move(size.x + size.width * 0.7, size.y + 100, { steps: 5 });
+  await page.mouse.move(hourly.x + hourly.width * 0.55, hourly.y + 125, { steps: 5 });
+  await page.mouse.move(hourly.x + hourly.width * 0.7, hourly.y + 100, { steps: 5 });
   await page.mouse.up();
   await expect(list).toContainText("Đường xu hướng");
   await expect(canvas).toHaveAttribute("data-drawings", "2");

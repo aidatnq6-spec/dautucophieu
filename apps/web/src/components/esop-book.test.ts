@@ -38,4 +38,12 @@ describe("Gợi ý đợt ESOP từ tin công bố (13/12/2026)", () => {
       "Năm 2024: có báo cáo kết quả phát hành ESOP ngày 14/10/2024 trên VNDirect nhưng sổ chưa có đợt nào của năm này.");
     expect(NEWS_KIND.ket_qua).toBe("Kết quả phát hành");
   });
+
+  it("names a year with an ESOP resolution or notice but no result report seen (14/12/2026)", () => {
+    const news = [{ id: "1", ngay: "2026-09-18", tieu_de: "AAA: Nghị quyết HĐQT, Thông báo PHCP để trả cổ tức và ESOP", kind: "nghi_quyet" as const,
+      url: null, tep: null }];
+    expect(hintText({ nam: "2026", tin: ["1"], loai: "chua_ket_qua" }, news)).toBe(
+      "Năm 2026: có nghị quyết hoặc thông báo phát hành ESOP ngày 18/09/2026 trên VNDirect nhưng chưa thấy báo cáo kết quả phát hành; "
+      + "sổ chưa có đợt nào của năm này. Xem văn bản gốc để biết đợt đã phát hành chưa.");
+  });
 });

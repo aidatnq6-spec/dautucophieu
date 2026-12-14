@@ -36,14 +36,24 @@ def esop_items(ma: str, rows: list[dict]) -> list[dict]:
 
 
 def esop_hints(items: list[dict], entries: list[dict]) -> list[dict]:
-    """Years, newest first, with a result report but no issue in the book (an issue covers the year it is booked in and the year of
-    its date), each with the ids of those reports."""
+    """Years, newest first, with no issue in the book (an issue covers the year it is booked in and the year of its date): loai
+    "ket_qua" for a year with a result report, with the ids of those reports; loai "chua_ket_qua" (owner, 14/12/2026) for a year with a
+    board resolution or issue notice but no result report that year or the next (a December resolution may report in January), with
+    the ids of those news. A result report's title may not name ESOP (KDH 2026), so the second kind still asks to enter the year."""
     covered = {e.get("year") for e in entries} | {str(e.get("date") or "")[:4] for e in entries}
-    years: dict[str, list[str]] = {}
+    results: dict[str, list[str]] = {}
+    plans: dict[str, list[str]] = {}
     for i in items:
-        if i["kind"] == "ket_qua" and i["ngay"][:4] not in covered:
-            years.setdefault(i["ngay"][:4], []).append(i["id"])
-    return [{"nam": y, "tin": ids} for y, ids in sorted(years.items(), reverse=True)]
+        year = i["ngay"][:4]
+        if i["kind"] == "ket_qua":
+            results.setdefault(year, []).append(i["id"])
+        elif i["kind"] in ("nghi_quyet", "thong_bao"):
+            plans.setdefault(year, []).append(i["id"])
+    hints = {y: {"nam": y, "tin": ids, "loai": "ket_qua"} for y, ids in results.items() if y not in covered}
+    for y, ids in plans.items():
+        if y not in covered and y not in results and str(int(y) + 1) not in results:
+            hints[y] = {"nam": y, "tin": sorted(ids, key=lambda i: next(n["ngay"] for n in items if n["id"] == i)), "loai": "chua_ket_qua"}
+    return [hints[y] for y in sorted(hints, reverse=True)]
 
 
 def _path(data_dir: Path, ma: str) -> Path | None:

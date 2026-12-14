@@ -12,7 +12,8 @@ export type EsopYear = { year: string; shares: string; cost: string | null; prof
 export type NewsKind = "ket_qua" | "thong_bao" | "nghi_quyet" | "khac";
 export const NEWS_KIND: Record<NewsKind, string> = { ket_qua: "Kết quả phát hành", thong_bao: "Thông báo phát hành", nghi_quyet: "Nghị quyết", khac: "Tin khác" };
 export type EsopNews = { id: string; ngay: string; tieu_de: string; kind: NewsKind; url: string | null; tep: string | null };
-export type EsopHint = { nam: string; tin: string[] };
+// loai "chua_ket_qua" (14/12/2026): a year with an ESOP resolution or notice but no result report seen, that year or the next.
+export type EsopHint = { nam: string; tin: string[]; loai?: "ket_qua" | "chua_ket_qua" };
 type View = { symbol: string; version: number; entries: EsopEntry[]; years: EsopYear[]; news?: { lay_luc: string | null; tin: EsopNews[] };
   hints?: EsopHint[] };
 const vnDate = (d: string) => d.split("-").reverse().join("/");
@@ -20,7 +21,12 @@ const vnDate = (d: string) => d.split("-").reverse().join("/");
 /** A year to enter: it has a result report on VNDirect (the first one's date) but no issue in the book. */
 export function hintText(h: EsopHint, news: EsopNews[]): string {
   const first = news.find((n) => n.id === h.tin[0]);
-  return `Năm ${h.nam}: có báo cáo kết quả phát hành ESOP${first ? ` ngày ${vnDate(first.ngay)}` : ""} trên VNDirect nhưng sổ chưa có đợt nào của năm này.`;
+  const on = first ? ` ngày ${vnDate(first.ngay)}` : "";
+  if (h.loai === "chua_ket_qua") {
+    return `Năm ${h.nam}: có nghị quyết hoặc thông báo phát hành ESOP${on} trên VNDirect nhưng chưa thấy báo cáo kết quả phát hành; `
+      + "sổ chưa có đợt nào của năm này. Xem văn bản gốc để biết đợt đã phát hành chưa.";
+  }
+  return `Năm ${h.nam}: có báo cáo kết quả phát hành ESOP${on} trên VNDirect nhưng sổ chưa có đợt nào của năm này.`;
 }
 export type Draft = { year: string; date: string; shares: string; price: string; market_price: string; market_source: string | null; source: string };
 

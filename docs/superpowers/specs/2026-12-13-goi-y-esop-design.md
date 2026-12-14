@@ -23,6 +23,11 @@ phát hành ESOP để nhập. Chủ sở hữu chọn: hiện trong Sổ ESOP v
   `data/esop-news/<MÃ>.json`: ngày, tiêu đề, loại (kết quả phát hành, thông báo phát hành, nghị quyết, tin khác), đường dẫn tin và tệp
   đính kèm. Một mã lỗi thì giữ bản đã lưu. Không lấy số nào từ tin.
 - **Gợi ý:** năm có báo cáo kết quả phát hành mà Sổ ESOP chưa có đợt nào (một đợt phủ năm tài chính ghi trong sổ và năm của ngày phát hành).
+- **Năm chưa thấy kết quả (chủ sở hữu, 14/12/2026):** năm có nghị quyết hoặc thông báo phát hành nhắc ESOP mà năm đó và năm sau không có
+  báo cáo kết quả nhắc ESOP, và sổ chưa có đợt nào, cũng là gợi ý (loại `chua_ket_qua`), câu nhắc yêu cầu xem văn bản gốc vì đợt có thể
+  đã dừng. Lý do: báo cáo kết quả của KDH năm 2026 có tiêu đề "báo cáo kết quả đợt phát hành CP", không nhắc ESOP, trên cả VNDirect và
+  HOSE. Đã dò tin HOSE (`api.hsx.vn/n/api/v1/1/news/securities/<id>/0`) trên 56 mã từ 01/01/2024: chỉ thêm 1 năm có báo cáo kết quả so
+  với VNDirect, nên không lấy. Nhãn định giá chỉ dùng năm có báo cáo kết quả. Chạy thử với sổ trống: 7 năm mới ở 7 mã.
 - **Sổ ESOP (hồ sơ mã):** khung nhắc từng năm cần nhập kèm ngày báo cáo kết quả; danh sách tin (thu gọn) với loại, liên kết tin và tệp.
 - **Định giá:** nhãn "Chi phí ESOP lớn so với lợi nhuận" có cả ở mã chưa nhập sổ nhưng có năm cần nhập trong 3 năm gần nhất: chưa đánh
   giá, ghi "có tin kết quả phát hành ESOP trên VNDirect nhưng Sổ ESOP chưa có đợt nào của năm này". Mã đã nhập sổ mà còn năm thiếu: vẫn

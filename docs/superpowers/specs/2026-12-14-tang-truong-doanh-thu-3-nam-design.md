@@ -52,3 +52,8 @@ VNDirect có `OWNERS_EQUITY_AQ_GR3YR` nhưng chỉ ở mốc cuối năm, nên S
 
 Như vốn chủ: `TOTAL_ASSETS_AQ_GR3YR` của VNDirect chỉ có ở cuối năm (khớp HPG cuối 2023, 2024, 2025: 13,78%, 8,45%, 14,89%); ứng dụng
 lấy `TOTAL_ASSETS_AQ` và tính `APP_TOTAL_ASSETS_AQ_GR3YR` cho mọi quý. `CODES_VERSION` = 6; 21 chỉ số.
+
+## Thêm: tăng trưởng LN gộp 3 năm (14/12/2026)
+
+VNDirect `GROSS_PROFIT_TR_GR3YR`, có ở mọi quý; cùng cách tính trung bình cộng trên LN gộp 4 quý (khớp HPG ở 11 quý). Trung bình cộng
+lệch xa CAGR khi có năm giảm sâu (HPG Q2/2024: +62% so với CAGR −17%); chú thích ghi như với LN ròng. `CODES_VERSION` = 7; 22 chỉ số.

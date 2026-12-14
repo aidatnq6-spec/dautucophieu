@@ -487,7 +487,7 @@ def test_the_weekly_series_takes_vndirect_quarters_when_the_ticker_has_them(tmp_
     assert monthly["source"] == "vndirect" and (monthly["pe"]["points"][0]["basis"], monthly["pe"]["points"][0]["year"]) == ("4 quý", "2025-Q1")
 
 
-def test_a_general_company_gets_fourteen_of_vndirects_ratios_and_one_without_them_still_404s(tmp_path):
+def test_a_general_company_gets_fifteen_of_vndirects_ratios_and_one_without_them_still_404s(tmp_path):
     from investment_agent.market.general_ratios import GeneralRatioStore
     (tmp_path / "market-symbols.txt").write_text("FPT\nHPG\n", encoding="utf-8")
     (tmp_path / "industries.json").write_text(json.dumps({"as_of": "2026-10-25", "source": "t", "level": 2,
@@ -499,7 +499,7 @@ def test_a_general_company_gets_fourteen_of_vndirects_ratios_and_one_without_the
     body = call(c, clock, "GET", "/internal/fairvalue/ratios/FPT").json()
     assert body["kind"] == "general" and [q["label"] for q in body["quarters"]] == ["Q2/2026", "Q3/2026"]
     by = {m["code"]: m for m in body["metrics"]}
-    assert len(body["metrics"]) == 14 and list(by)[:3] == ["ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q"]
+    assert len(body["metrics"]) == 15 and list(by)[:3] == ["ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q"]
     assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"]}
     assert by["DSO_TR_AVG5Q"]["format"] == "days" and by["DSO_TR_AVG5Q"]["values"] == [None, "61.4"]  # a quarter the source lacks stays blank
     assert by["DEBT_TO_EQUITY_AQ"]["format"] == "times" and body["fetched_at"] == "2026-11-26T13:00:00+00:00"

@@ -21,3 +21,9 @@ của HPG trong kho ở 5 quý (Q4/2024, Q3/2025, Q4/2025, Q2/2026, Q3/2026): s�
 
 `CODES_VERSION` = 2: tệp `data/financial-ratios-general/` lưu trước khi thêm mã được lấy lại ngay ở lượt sau, không chờ đủ 7 ngày
 (lượt 20:00 vẫn 60 mã một lần). Quý nguồn chưa có số thì để trống, không tự tính thay.
+
+## Thêm: tăng trưởng LN ròng 3 năm (14/12/2026)
+
+VNDirect `NET_PROFIT_TR_GR3YR` ("Tăng trưởng LN ròng BQ 3 năm gần nhất"): cùng cách tính trên LNST công ty mẹ 4 quý (khớp HPG ở 5
+quý). Trung bình cộng nên một năm giảm sâu làm số vọt: HPG Q3/2025 ghi +160% trong khi LNST 4 quý (14.398 tỷ) thấp hơn 3 năm trước
+(17.903 tỷ). Nhãn ghi "trung bình 3 năm", chú thích nói rõ điều này. So sánh ngành có 18 chỉ số; `CODES_VERSION` = 3.

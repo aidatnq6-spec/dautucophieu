@@ -45,7 +45,7 @@ def test_every_non_financial_hose_ticker_is_fetched_with_vndirects_names(tmp_pat
 def test_a_ticker_refreshed_this_week_waits_and_an_empty_answer_keeps_the_file(tmp_path):
     _setup(tmp_path, ["KDH", "HPG"], {})
     store = GeneralRatioStore(tmp_path)
-    store.save("KDH", {"symbol": "KDH", "fetched_at": "2026-11-24T00:00:00+00:00", "codes_version": 2, "quarters": {"x": {}}})
+    store.save("KDH", {"symbol": "KDH", "fetched_at": "2026-11-24T00:00:00+00:00", "codes_version": 3, "quarters": {"x": {}}})
     out = sync_general_ratios(tmp_path, get=lambda url: json.dumps({"data": []}), now=NOW, sleep=lambda s: None)
     assert out == {"status": "ok", "due": 1, "updated": 0, "empty": 1, "failed": {}}
     assert store.read("KDH")["quarters"] == {"x": {}} and store.read("HPG") is None
@@ -76,3 +76,15 @@ def test_a_file_saved_before_the_codes_changed_is_fetched_again_within_the_week(
     out = sync_general_ratios(tmp_path, get=lambda url: asked.append(url.split("code:")[1].split("~")[0]) or answer(asked[-1]), now=NOW,
                               sleep=lambda s: None)
     assert asked == ["KDH"] and out["updated"] == 1 and store.read("KDH")["codes_version"] == CODES_VERSION
+
+
+def test_profit_growth_over_three_years_is_fetched_shown_and_compared_with_the_sector():
+    """Tăng trưởng LN ròng 3 năm (14/12/2026): VNDirect's NET_PROFIT_TR_GR3YR, the mean of the three yearly growths of four-quarter parent
+    profit (checked against HPG's statements at five quarter ends); a year that dips makes it overstate (HPG Q3/2025: +160% while profit
+    was below three years before), so the label says it is a mean."""
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "NET_PROFIT_TR_GR3YR" in CODES and CODES_VERSION == 3
+    assert SECTOR_CODES.index("NET_PROFIT_TR_GR3YR") == SECTOR_CODES.index("NET_PROFIT_TR_GRYOY") + 1
+    label = next(label for code, label, fmt in GENERAL_DISPLAY if code == "NET_PROFIT_TR_GR3YR")
+    assert "trung bình 3 năm" in label and "công ty mẹ" in label

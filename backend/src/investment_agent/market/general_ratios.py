@@ -25,9 +25,12 @@ CODES = ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_QR", "
          "EPS_TR", "BVPS_AQ", "NET_SALES_TR_GRYOY", "NET_PROFIT_TR_GRYOY", "EPS_TR_GR3YR", "DIVIDEND_PAYOUT_TR",
          # Tăng trưởng doanh thu 3 năm (CGBA buổi 1, 14/12/2026): the mean of the three yearly growths of four-quarter net revenue, not a
          # compound rate (matched HPG's statements at five quarter ends to the fifth decimal)
-         "NET_SALES_TR_GR3YR")
+         "NET_SALES_TR_GR3YR",
+         # Tăng trưởng LN ròng 3 năm (14/12/2026): the same mean for four-quarter parent profit (matched HPG at five quarter ends); a year that
+         # dips makes it overstate the three years (HPG Q3/2025: +160% while profit was below three years before)
+         "NET_PROFIT_TR_GR3YR")
 # Raised when CODES gains a code: a file saved under an older set is fetched again before its week is up (a file without one is set 1)
-CODES_VERSION = 2
+CODES_VERSION = 3
 # Shown in Bảng số tài chính of a general company (owner, 26/11/2026; docs/superpowers/specs/2026-11-26-chi-so-doanh-nghiep-thuong-trang-ma-design.md)
 GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", "pct2"), ("ROIC_TR_AVG4Q", "ROIC", "pct1"),
                    ("GROSS_MARGIN_TR", "Biên lợi nhuận gộp 4 quý", "pct1"), ("NET_MARGIN_TR", "Biên lợi nhuận ròng 4 quý", "pct1"),
@@ -35,7 +38,8 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("CURRENT_RATIO_AQ", "Thanh toán hiện thời", "times"), ("INTEREST_COVERAGE_TR", "Khả năng trả lãi vay 4 quý", "times"),
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
-                   ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"))
+                   ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
+                   ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"))
 URL = "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:{symbol}~ratioCode:{codes}~reportDate:gte:{start}&sort=reportDate:desc&size=2000"
 SOURCE = "vndirect:finfo"
 STALE = timedelta(days=7)

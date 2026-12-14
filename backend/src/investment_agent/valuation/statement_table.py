@@ -25,6 +25,8 @@ Derived lines (đồng; costs shown negative):
   cost; construction in progress ÷ net tangible assets; capital spending ÷ depreciation and revenue ÷ average net tangible assets
   (quarters: four quarters to it over the average of the quarter's end and the same quarter a year before; years: the year over the
   average of its end and the year before's). Balances only: the source has no additions or transfers of the notes.
+- Phân bổ EBIT (14/12/2026), after EBITDA: interest, tax and profit after tax (minority interests included) as shares of EBIT, which they
+  add up to (quarters: four quarters to it); blank when EBIT is not positive.
 - Phân rã ROE (DuPont, 14/12/2026), non-financial companies, after the valuation block: parent profit ÷ revenue, revenue ÷ average total
   assets, average total assets ÷ average parent equity (averages as ROE's; quarters on the four quarters to it), whose product is ROE,
   and the factor whose log moved most against a year before (none across a loss).
@@ -57,6 +59,8 @@ P_AND_L = [
     ("net_margin", "Biên ròng", "pct", 1),
     ("g", "EBIT · EBITDA"), ("ebit", "EBIT", "money", 0), ("ebit_margin", "Biên EBIT", "pct", 1), ("depreciation", "Khấu hao", "money", 1),
     ("ebitda", "EBITDA", "money", 0), ("ebitda_yoy", "% so cùng kỳ", "pct", 1), ("ebitda_margin", "Biên EBITDA", "pct", 1),
+    ("g", "Phân bổ EBIT: lãi vay + thuế TNDN + LNST = EBIT"), ("interest_to_ebit", "Lãi vay ÷ EBIT", "pct", 1),
+    ("tax_to_ebit", "Thuế TNDN ÷ EBIT", "pct", 1), ("npat_to_ebit", "LNST (cả cổ đông không kiểm soát) ÷ EBIT", "pct", 1),
     ("g", "Dòng tiền"), ("cfo", "Lưu chuyển tiền từ HĐKD", "money", 0), ("capex", "Mua sắm TSCĐ (capex)", "money", 1),
     ("fcff", "FCFF", "money", 0),
 ]
@@ -119,6 +123,7 @@ DUPONT = [
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
 ]
+EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
 DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver")
 DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
@@ -228,7 +233,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
-        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS:
+        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS:
             return cur.get(key)
         v = cur.get(key)
         return _money(-v if key in NEGATIVE and v is not None else v)
@@ -433,6 +438,19 @@ def _dupont_years(years: dict) -> dict[str, dict]:
 
 def _dupont_quarters(quarters: dict) -> dict[str, dict]:
     return _dupont(quarters, lambda p: _four(quarters, p, ("revenue", "npat_parent")), _prior)
+
+
+def _ebit_split(flows: dict[str, Decimal | None]) -> dict[str, str | None]:
+    """Phân bổ EBIT (CGBA buổi 1, 14/12/2026): the interest, tax and profit after tax of `flows` (the period's, or four quarters') as shares
+    of their sum, EBIT = profit before tax + interest; they add up to one. Blank without a part or a positive EBIT."""
+    interest, tax, npat, pbt = (flows.get(k) for k in ("interest", "tax", "npat", "pbt"))
+    ebit = _sum(pbt, interest)
+    if ebit is None or ebit <= 0 or tax is None or npat is None:
+        return dict.fromkeys(EBIT_SPLIT_KEYS)
+    return {"interest_to_ebit": _ratio(interest, ebit), "tax_to_ebit": _ratio(tax, ebit), "npat_to_ebit": _ratio(npat, ebit)}
+
+
+_SPLIT_FLOWS = ("interest", "tax", "npat", "pbt")
 
 
 def _merge(*parts: dict[str, dict]) -> dict[str, dict]:
@@ -726,14 +744,16 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
-    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years)),
+    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years),
+                                                         {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()}),
                       spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
-                                                                  _fixed_quarters(quarters), _dupont_quarters(quarters)),
+                                                                  _fixed_quarters(quarters), _dupont_quarters(quarters),
+                                                                  {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters}),
                          spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

@@ -1128,6 +1128,51 @@ def _divest_sign(record: dict) -> dict:
             "detail": detail}
 
 
+OTHER_INCOME_SHARE = Decimal("0.20")  # owner, 14/12/2026: other income of the last four quarters at least a fifth of profit before tax
+OTHER_INCOME_FLOOR = Decimal(10) * BN
+OTHER_INCOME_SINCE = 20  # the statements' LINES_VERSION that brought other income and other expense
+
+
+def _other_income_sign(record: dict) -> dict:
+    """Thu nhập khác bất thường lớn (owner, 14/12/2026, after /dautu-ma KDH: 129,4 tỷ of contract termination compensation in Q3/2026 and
+    285,2 tỷ of bargain purchase gain in Q1): over the last four quarters, other income before other expenses against profit before tax."""
+    id_, label = "other_income_large", "Thu nhập khác bất thường lớn"
+    if (record.get("lines_version") or 1) < OTHER_INCOME_SINCE:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": "Chưa đồng bộ dòng thu nhập khác (có sau lượt 20:00 lấy lại lịch sử của mã)"}
+    quarters = record.get("quarters") or {}
+    latest = max((k for k, row in quarters.items() if row.get("other_income") not in (None, "")), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có thu nhập khác"}
+    keys = _quarters_back(latest, 4)
+    missing = [f"{name} {_qname(k)}" for k in keys for line, name in (("other_income", "thu nhập khác"), ("pbt", "lợi nhuận trước thuế"))
+               if _q(quarters, k, line) is None]
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": "Thiếu " + ", ".join(missing)}
+    income = sum((_q(quarters, k, "other_income") for k in keys), Decimal(0))
+    pbt = sum((_q(quarters, k, "pbt") for k in keys), Decimal(0))
+    span = f"{_qname(keys[0])}–{_qname(keys[-1])}"
+    rule = (f"4 quý gần nhất: thu nhập khác (số gộp, trước chi phí khác) từ {_num(OTHER_INCOME_FLOOR / BN, 0)} tỷ và từ "
+            f"{_num(OTHER_INCOME_SHARE * 100, 0)}% lợi nhuận trước thuế: bồi thường, phạt hợp đồng, lãi mua rẻ, thanh lý tài sản, xóa nợ phải "
+            "trả… thường là khoản một lần, không lặp lại, nên lợi nhuận và P/E dựa vào đó không bền; đọc thuyết minh thu nhập và chi phí khác "
+            "xem khoản gì, bên nào trả và đã thu tiền chưa")
+    if income < OTHER_INCOME_FLOOR:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"{span}: thu nhập khác {_bn(income)}, dưới {_num(OTHER_INCOME_FLOOR / BN, 0)} tỷ"}
+    if pbt <= 0:
+        return {"id": id_, "label": label, "flag": None, "detail": f"{span}: lợi nhuận trước thuế 4 quý không dương ({_bn(pbt)})"}
+    detail = f"{span}: thu nhập khác {_bn(income)}, bằng {_pct(income / pbt)} lợi nhuận trước thuế {_bn(pbt)}"
+    expense = [_q(quarters, k, "other_expense") for k in keys]
+    net = [_q(quarters, k, "other_profit") for k in keys]
+    if None not in expense and None not in net:
+        detail += f"; chi phí khác {_bn(sum(expense, Decimal(0)))}, lợi nhuận khác {_bn(sum(net, Decimal(0)))}"
+    top = max(keys, key=lambda k: _q(quarters, k, "other_income"))
+    top_pbt = _q(quarters, top, "pbt")
+    detail += (f". Quý lớn nhất {_qname(top)}: thu nhập khác {_bn(_q(quarters, top, 'other_income'))}"
+               + (f" ({_pct(_q(quarters, top, 'other_income') / top_pbt)} lợi nhuận trước thuế quý)" if top_pbt > 0 else " (quý lỗ trước thuế)"))
+    return {"id": id_, "label": label, "flag": income >= OTHER_INCOME_SHARE * pbt, "rule": rule, "detail": detail}
+
+
 BATH_SHARE = Decimal("0.05")  # owner, 13/12/2026: lợi nhuận khác lost at least 5% of the previous year-end's total assets, loss or not that year
 BATH_YEARS = 5
 
@@ -1488,7 +1533,8 @@ def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters),
+            _other_income_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
             _dress_sign(quarters)]
 
 
@@ -1570,7 +1616,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
-           "q4_rescue", "divest_gain_no_cash", "fvtpl_reval_profit", "afs_hidden_loss",
+           "q4_rescue", "divest_gain_no_cash", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "interest_capitalised", "cash_on_hand", "year_end_dressing",

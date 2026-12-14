@@ -1343,6 +1343,52 @@ def test_interest_unpaid_sits_in_the_motive_step():
     assert STEP_OF["interest_unpaid"] == 1
 
 
+def other_income_quarters(version: int = 20, **override) -> dict:
+    """KDH Q4/2025–Q3/2026 in VNDirect's figures (tỷ): thu nhập khác (21900) with the An Lập bargain purchase in Q1 and the contract
+    termination compensation in Q3, chi phí khác (22900), lợi nhuận khác (23900), lợi nhuận trước thuế."""
+    keys = ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")
+    lines = {"other_income": (30.563773, 290.522347, 12.249325, 141.432614), "other_expense": (4.740763, 11.382928, 35.079283, 14.800513),
+             "other_profit": (25.82301, 279.139419, -22.829958, 126.632101), "pbt": (983.473798, 355.653178, 802.095106, 189.048866),
+             **override}
+    quarters = {k: {name: str(Decimal(str(values[i])) * 10**9) for name, values in lines.items() if values[i] is not None}
+                for i, k in enumerate(keys)}
+    quarters["2025-Q3"] = {"pbt": str(653 * 10**9)}  # an older quarter without the new lines
+    return {"symbol": "AAA", "lines_version": version, "quarters": quarters}
+
+
+def test_other_income_large_over_four_quarters_owner_14_12_2026():
+    """Thu nhập khác of the last four quarters, from 10 tỷ, at least 20% of lợi nhuận trước thuế (owner, 14/12/2026)."""
+    sign = q4("other_income_large", quarters=other_income_quarters())
+    assert sign["flag"] is True and sign["label"] == "Thu nhập khác bất thường lớn"
+    assert sign["detail"] == ("Q4/2025–Q3/2026: thu nhập khác 475 tỷ, bằng 20,4% lợi nhuận trước thuế 2.330 tỷ; chi phí khác 66,0 tỷ, "
+                              "lợi nhuận khác 409 tỷ. Quý lớn nhất Q1/2026: thu nhập khác 291 tỷ (81,7% lợi nhuận trước thuế quý)")
+    assert "20%" in sign["rule"] and "10 tỷ" in sign["rule"] and "thuyết minh thu nhập và chi phí khác" in sign["rule"]
+
+
+def test_other_income_small_or_unreadable():
+    calm = q4("other_income_large", quarters=other_income_quarters(other_income=(30, 100, 12, 141)))
+    assert calm["flag"] is False and calm["detail"].startswith("Q4/2025–Q3/2026: thu nhập khác 283 tỷ, bằng 12,1% lợi nhuận trước thuế")
+    tiny = q4("other_income_large", quarters=other_income_quarters(other_income=(1, 2, 3, 3), pbt=(10, 10, 10, 10)))
+    assert tiny["flag"] is False and tiny["detail"] == "Q4/2025–Q3/2026: thu nhập khác 9 tỷ, dưới 10 tỷ"
+    loss = q4("other_income_large", quarters=other_income_quarters(pbt=(-500, -10, -20, -30)))
+    assert loss["flag"] is None and loss["detail"] == "Q4/2025–Q3/2026: lợi nhuận trước thuế 4 quý không dương (−560 tỷ)"
+    gap = q4("other_income_large", quarters=other_income_quarters(other_income=(30, None, 12, 141)))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu thu nhập khác Q1/2026"
+    pending = q4("other_income_large", quarters=other_income_quarters(version=19))
+    assert pending["flag"] is None and pending["detail"] == "Chưa đồng bộ dòng thu nhập khác (có sau lượt 20:00 lấy lại lịch sử của mã)"
+    assert all(s["id"] != "other_income_large" for s in report_quality(STRONG, "Ngân hàng", quarters=other_income_quarters())["signs"])
+
+
+def test_other_income_sits_in_the_accrual_step():
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["other_income_large"] == 3
+
+
+def test_statements_keep_other_income_and_expense():
+    from investment_agent.market.statements import LINES, LINES_VERSION
+    assert LINES[(2, 21900)] == "other_income" and LINES[(2, 22900)] == "other_expense" and LINES_VERSION >= 20
+
+
 def capitalised_years(version: int = 19, **override) -> dict:
     """A developer's years in tỷ, shaped like KDH 2023–2025 (chi phí lãi vay 0 while tiền lãi vay đã trả 740–818 tỷ): interest
     capitalised into inventory and construction in progress."""

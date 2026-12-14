@@ -34,7 +34,7 @@ PRICE_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:
 FIRST_START, REFRESH_DAYS, MAX_AGE_DAYS, PACE_SECONDS = "2010-01-01", 730, 7, 1.0
 # Raised when LINES gains lines: a non-financial ticker kept with an older version is due and takes its whole history once, so the new
 # lines reach back as far as the old ones. 2: customer advances and inventory.
-LINES_VERSION = 19  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
+LINES_VERSION = 20  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
 # 6: inventory at cost and its provision (Khối Tồn kho, 22/11/2026); 7: no new line, the whole history read once for the update days of
 # years before the 2-year refresh (Dự phòng chốt khi kiểm toán, review 23/11/2026)
 # 8: fixed assets, investment property and construction in progress (Tài sản cố định, 25/11/2026); 9: prepaid expenses (Chi phí trả trước);
@@ -44,6 +44,7 @@ LINES_VERSION = 19  # 3: current assets, receivables, current and long-term liab
 # 16: long-term financial investments (Beneish M-Score, 12/12/2026); 17: construction progress receivables and payables (Phải thu theo tiến độ)
 # 18: gains from investing activities, cash from selling stakes and long-term assets (Lãi đầu tư không về tiền, 13/12/2026)
 # 19: interest paid in cash and accrued expenses (Lãi vay ghi nhận mà không trả, 14/12/2026)
+# 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
 FIN_LINES_VERSION = 5  # 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
@@ -52,6 +53,9 @@ LINES = {
     (2, 22110): "selling", (2, 22200): "admin", (2, 21500): "fin_income", (2, 22500): "fin_expense", (2, 22510): "interest",
     (2, 23300): "associates", (2, 23200): "associates_old", (2, 23900): "other_profit", (2, 23800): "pbt", (2, 22070): "tax",
     (2, 23003): "npat", (2, 23500): "minority_profit", (2, 23000): "npat_parent",
+    # Thu nhập khác bất thường lớn (14/12/2026; names checked in v4/financial_models the same day, KDH Q1 and Q3/2026 match its BCTC):
+    # other income and other expense, the two parts of lợi nhuận khác (23900).
+    (2, 21900): "other_income", (2, 22900): "other_expense",
     (1, 11100): "cash", (1, 11200): "st_investments", (1, 12700): "total_assets", (1, 13000): "liabilities", (1, 13110): "st_debt",
     (1, 13340): "lt_debt", (1, 14000): "equity", (1, 14240): "minority_equity", (1, 15000): "minority_equity_outside", (1, 14110): "charter_capital",
     # Customer advances (Người mua trả tiền trước, short term 13130 and long term 13311) and inventory (11400, after its provision): names

@@ -1,7 +1,7 @@
 """Gợi ý đợt ESOP từ tin công bố (owner, 13/12/2026; docs/superpowers/specs/2026-12-13-goi-y-esop-design.md).
 
 The 20:00 run lists each watched ticker's VNDirect disclosure news of the three latest years (issues, issue results, charters,
-resolutions) and keeps those whose title names an ESOP issue in data/esop-news/<MÃ>.json: date, title, links, and the kind (board
+resolutions, dividends, listings) and keeps those whose title names an ESOP issue in data/esop-news/<MÃ>.json: date, title, links, and the kind (board
 resolution, notice, result report). A year with a result report but no issue in the owner's Sổ ESOP is a hint to enter it. Titles only:
 no figure is taken from the news. Public data; no AI.
 """
@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-NEWS_URL = ("https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:{ma}~newsType:issue,os,charter,resolutions~newsDate:gte:{since}"
+NEWS_URL = ("https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:{ma}~newsType:issue,os,charter,resolutions,dividend,listed~newsDate:gte:{since}"
             "&size=100&page={page}&sort=newsDate:desc")
 DIR, SOURCE = "esop-news", "vndirect:news"
 YEARS, MAX_PAGES, PAGE_SIZE = 3, 10, 100

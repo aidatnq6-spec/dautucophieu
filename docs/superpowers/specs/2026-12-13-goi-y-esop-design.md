@@ -12,6 +12,10 @@ phát hành ESOP để nhập. Chủ sở hữu chọn: hiện trong Sổ ESOP v
 - 56 mã đang theo dõi: 23 mã có tin ESOP từ 01/01/2024, 20 mã có báo cáo kết quả phát hành (191 tin; tiêu đề "Báo cáo kết quả đợt phát
   hành" cũng là kết quả).
 
+- 14/12/2026: tin nghị quyết và thông báo phát hành cổ phiếu trả cổ tức kèm ESOP mang loại `dividend` (KDH, 18/09/2026: "Nghị
+  quyết HĐQT, Thông báo số 147, 148 PHCP để trả cổ tức và ESOP"), nên KDH không có tin ESOP nào dù đã phát hành 2026. Chủ sở hữu chọn lấy
+  thêm các loại `dividend` và `listed` (tin niêm yết bổ sung, thay đổi đăng ký niêm yết); vẫn chỉ giữ tin có tiêu đề nhắc ESOP.
+
 ## Thiết kế
 
 - **Lấy:** lệnh `esop-news-sync`, lượt 20:00 trước văn bản công bố (giới hạn 5 phút): mỗi mã đang theo dõi một hoặc vài lần gọi (lật

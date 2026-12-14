@@ -590,7 +590,12 @@ class PublicData:
     # Doanh nghiệp
     def su_kien_doanh_nghiep(self, ma) -> dict:
         record, missing = self._per_symbol("events", ma, "sự kiện doanh nghiệp")
-        return missing or record
+        if missing:
+            return missing
+        return {**record, "luu_y": "key_date của sự kiện niêm yết bổ sung (kind listing) là ngày được giao dịch của cổ phiếu niêm yết thêm, không phải "
+                                   "ngày niêm yết có hiệu lực: cổ phiếu ESOP hạn chế chuyển nhượng chỉ hiện khi hết hạn chế (KDH: ESOP 2025 niêm yết "
+                                   "13/08/2025, hiện ngày 24/07/2026), nên số cổ phiếu lưu hành có thể đã gồm phần chưa có sự kiện. Cổ tức và "
+                                   "phát hành: key_date là ngày giao dịch không hưởng quyền; họp ĐHCĐ: ngày họp."}
 
     def co_dong_ban_lanh_dao(self, ma) -> dict:
         record, missing = self._per_symbol("company", ma, "cổ đông và ban lãnh đạo")

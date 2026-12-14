@@ -33,10 +33,24 @@ def test_only_titles_naming_an_esop_issue_of_the_ticker_are_kept_with_their_kind
 
 def test_a_year_with_a_result_report_but_no_issue_in_the_book_is_a_hint():
     items = esop_items("AAA", ROWS)
-    assert esop_hints(items, []) == [{"nam": "2026", "tin": ["2"]}, {"nam": "2024", "tin": ["6"]}]
+    assert esop_hints(items, []) == [{"nam": "2026", "tin": ["2"], "loai": "ket_qua"}, {"nam": "2024", "tin": ["6"], "loai": "ket_qua"}]
     entered = [{"year": "2026", "date": "2026-06-20"}]
-    assert esop_hints(items, entered) == [{"nam": "2024", "tin": ["6"]}]
-    assert esop_hints(items, [{"year": "2025", "date": "2024-09-30"}]) == [{"nam": "2026", "tin": ["2"]}]  # issued in 2024, booked as 2025
+    assert esop_hints(items, entered) == [{"nam": "2024", "tin": ["6"], "loai": "ket_qua"}]
+    assert esop_hints(items, [{"year": "2025", "date": "2024-09-30"}]) == [{"nam": "2026", "tin": ["2"], "loai": "ket_qua"}]  # issued in 2024, booked as 2025
+
+
+def test_a_year_with_an_esop_resolution_or_notice_but_no_result_report_is_a_hint_too_owner_14_12_2026():
+    """KDH 2026 (read 14/12/2026): the board resolution and notice name ESOP, the result report's title does not ("báo cáo kết quả đợt
+    phát hành CP"), on VNDirect and on HOSE alike; the year is still one to enter. A result in the next year covers a December resolution."""
+    rows = [news(1, "2026-09-18", "AAA: Nghị quyết HĐQT, Thông báo số 147, 148 PHCP để trả cổ tức và ESOP", "dividend"),
+            news(2, "2026-09-25", "AAA: Thông báo phát hành cổ phiếu theo chương trình lựa chọn cho người lao động"),
+            news(3, "2026-10-13", "AAA: Báo cáo kết quả giao dịch cổ phiếu ESOP của Người nội bộ X", "os"),
+            news(4, "2024-12-20", "AAA: Nghị quyết HĐQT về việc phát hành cổ phiếu ESOP", "resolutions"),
+            news(5, "2025-01-15", "AAA: Báo cáo kết quả phát hành cổ phiếu ESOP", "os")]
+    items = esop_items("AAA", rows)
+    assert esop_hints(items, []) == [{"nam": "2026", "tin": ["1", "2"], "loai": "chua_ket_qua"}, {"nam": "2025", "tin": ["5"], "loai": "ket_qua"}]
+    assert esop_hints(items, [{"year": "2026", "date": "2026-10-21"}, {"year": "2025", "date": "2025-01-10"}]) == []
+    assert esop_hints(esop_items("AAA", rows[2:3]), []) == []  # an insider's ESOP trade is no issue
 
 
 def test_sync_keeps_three_years_of_esop_news_per_ticker_and_pages_through(tmp_path):

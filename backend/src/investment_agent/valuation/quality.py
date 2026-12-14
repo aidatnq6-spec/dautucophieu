@@ -1613,8 +1613,11 @@ ESOP_YEARS = 3
 def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: list[dict] = ()) -> dict | None:
     """Chi phí ESOP lớn so với lợi nhuận (owner, 13/12/2026; Sổ ESOP nhập tay, domain/esop): the issues the owner entered for the latest
     three years, each year's cost (shares times the market price less the issue price) against its profit after tax. hints: years
-    with an ESOP result report on VNDirect but no issue in the book (market/esop_news.esop_hints): they leave the sign unevaluated."""
+    with an ESOP result report on VNDirect but no issue in the book (market/esop_news.esop_hints): they leave the sign unevaluated. A
+    year with only a resolution or notice (loai "chua_ket_qua", 14/12/2026) is a reminder in the book, not here: the issue may not have
+    happened."""
     from investment_agent.domain.esop import yearly
+    hints = [h for h in hints if h.get("loai", "ket_qua") == "ket_qua"]
     label = "Chi phí ESOP lớn so với lợi nhuận"
     years = [y for y, row in a.items() if "profit" in row]
     y = max(years) if years else max([int(e["year"]) for e in entries] + [int(h["nam"]) for h in hints])

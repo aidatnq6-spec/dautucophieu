@@ -73,7 +73,7 @@ def test_the_book_shows_the_esop_news_and_the_years_to_enter(tmp_path, monkeypat
     (tmp_path / "esop-news" / "VJC.json").write_text(json.dumps({"ma": "VJC", "nguon": "vndirect:news", "lay_luc": "2026-12-13T13:00:00+00:00",
                                                                   "tin": [item]}), encoding="utf-8")
     view = call(c, clock, "GET", "/internal/esop/VJC").json()
-    assert view["news"] == {"lay_luc": "2026-12-13T13:00:00+00:00", "tin": [item]} and view["hints"] == [{"nam": "2025", "tin": ["2"]}]
+    assert view["news"] == {"lay_luc": "2026-12-13T13:00:00+00:00", "tin": [item]} and view["hints"] == [{"nam": "2025", "tin": ["2"], "loai": "ket_qua"}]
     saved = call(c, clock, "PUT", "/internal/esop/VJC", {"entries": [{**ISSUE, "year": "2025", "date": "2025-06-20"}], "expected_version": 0,
                                                           "request_id": "e9"}).json()
     assert saved["hints"] == []

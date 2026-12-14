@@ -881,6 +881,10 @@ def test_esop_news_without_an_entered_issue_leave_the_esop_sign_unevaluated_owne
     assert {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=big, esop_hints=hints)["signs"]}["esop_cost"]["flag"] is True
     old = [{"nam": "2020", "tin": ["9"]}]
     assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop_hints=old)["signs"]}
+    # a year with only a resolution or notice (owner, 14/12/2026) is a reminder in the book, not a sign: the issue may not have happened
+    unseen = [{"nam": "2026", "tin": ["1"], "loai": "chua_ket_qua"}]
+    assert "esop_cost" not in {x["id"] for x in report_quality(rec, "Bán lẻ", esop_hints=unseen)["signs"]}
+    assert {x["id"]: x for x in report_quality(rec, "Bán lẻ", esop=small, esop_hints=unseen)["signs"]}["esop_cost"]["flag"] is False
 
 
 def test_losses_above_the_charter_capital_or_negative_equity_name_the_delisting_rule_nd_245_2025():

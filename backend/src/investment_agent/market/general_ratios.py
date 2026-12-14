@@ -12,6 +12,7 @@ import os
 import re
 import time
 from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Callable
 
@@ -28,9 +29,18 @@ CODES = ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_QR", "
          "NET_SALES_TR_GR3YR",
          # Tăng trưởng LN ròng 3 năm (14/12/2026): the same mean for four-quarter parent profit (matched HPG at five quarter ends); a year that
          # dips makes it overstate the three years (HPG Q3/2025: +160% while profit was below three years before)
-         "NET_PROFIT_TR_GR3YR")
+         "NET_PROFIT_TR_GR3YR",
+         # Tăng trưởng cổ tức 3 năm (owner, 14/12/2026): cash dividends the parent paid over four quarters, for the growth worked out below
+         "DIVIDEND_PAID_TR")
 # Raised when CODES gains a code: a file saved under an older set is fetched again before its week is up (a file without one is set 1)
-CODES_VERSION = 3
+CODES_VERSION = 4
+# Three-year growth VNDirect does not give for every quarter, worked out by the application from a stored code: (derived code, base code,
+# name, floor). The mean of the three yearly growths at the same quarter end, as VNDirect's own three-year codes (matched against HPG); none
+# unless all four values are there, above zero and at least the floor. Stock dividends are not in DIVIDEND_PAID_TR; four quarters paying
+# under 1 tỷ đồng count as no cash dividend (owner, 14/12/2026: HPG's 34 million of odd-lot cash made +2.150.560%).
+DERIVED = (("APP_DIVIDEND_PAID_TR_GR3YR", "DIVIDEND_PAID_TR", "Tăng trưởng tiền cổ tức công ty mẹ trả 4 quý BQ 3 năm (ứng dụng tính)",
+            Decimal(10**9)),)
+_PLACES = Decimal("1e-10")
 # Shown in Bảng số tài chính of a general company (owner, 26/11/2026; docs/superpowers/specs/2026-11-26-chi-so-doanh-nghiep-thuong-trang-ma-design.md)
 GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", "pct2"), ("ROIC_TR_AVG4Q", "ROIC", "pct1"),
                    ("GROSS_MARGIN_TR", "Biên lợi nhuận gộp 4 quý", "pct1"), ("NET_MARGIN_TR", "Biên lợi nhuận ròng 4 quý", "pct1"),
@@ -41,7 +51,8 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("NET_PROFIT_TR_GR3YR", "Tăng trưởng LNST công ty mẹ 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    # Tăng trưởng EPS 3 năm (14/12/2026): EPS_TR is not adjusted for bonus shares, so a bonus issue pulls it down
-                   ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"))
+                   ("EPS_TR_GR3YR", "Tăng trưởng EPS 4 quý (chưa điều chỉnh cổ phiếu thưởng) so cùng kỳ, trung bình 3 năm", "pct1"),
+                   ("APP_DIVIDEND_PAID_TR_GR3YR", "Tăng trưởng tiền cổ tức công ty mẹ trả 4 quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"))
 URL = "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:{symbol}~ratioCode:{codes}~reportDate:gte:{start}&sort=reportDate:desc&size=2000"
 SOURCE = "vndirect:finfo"
 STALE = timedelta(days=7)
@@ -81,6 +92,21 @@ def _read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def derive_growth(quarters: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Adds each DERIVED code to the quarters that can have it (in place); returns the names of the derived codes worked out."""
+    for code, base, _, floor in DERIVED:
+        for day, row in quarters.items():
+            back = [quarters.get(f"{int(day[:4]) - k}{day[4:]}", {}).get(base) for k in range(4)]
+            if any(v is None for v in back):
+                continue
+            values = [Decimal(v) for v in back]
+            if any(v <= 0 or v < floor for v in values):
+                continue
+            mean = sum((values[k] / values[k + 1] - 1 for k in range(3)), Decimal(0)) / 3
+            row[code] = format(mean.quantize(_PLACES, ROUND_HALF_UP).normalize(), "f")
+    return {code: name for code, _, name, _ in DERIVED if any(code in row for row in quarters.values())}
+
+
 def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datetime, symbols: list[str] | None = None, limit: int = 60,
                         sleep: Callable[[float], None] = time.sleep, pace: float = 0.5) -> dict:
     store = GeneralRatioStore(data_dir)
@@ -113,7 +139,8 @@ def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datet
         if not quarters:
             empty += 1
             continue
+        derived = derive_growth(quarters)
         store.save(symbol, {"symbol": symbol, "kind": "general", "fetched_at": now.isoformat(), "source": SOURCE, "codes_version": CODES_VERSION,
-                            "names": _names(text, symbol=symbol), "quarters": quarters})
+                            "names": _names(text, symbol=symbol) | derived, "quarters": quarters})
         updated += 1
     return {"status": "partial" if failed else "ok", "due": due, "updated": updated, "empty": empty, "failed": failed}

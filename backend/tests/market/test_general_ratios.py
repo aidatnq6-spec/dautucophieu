@@ -122,3 +122,23 @@ def test_dividend_growth_over_three_years_is_worked_out_from_vndirects_dividends
     assert "APP_DIVIDEND_PAID_TR_GR3YR" not in q["2026-09-30"]  # 2023-09-30 paid 0,9 tỷ: no cash dividend
     assert "APP_DIVIDEND_PAID_TR_GR3YR" not in q["2025-06-30"]  # 2022-06-30 paid 0,5 tỷ
     assert "ứng dụng tính" in rec["names"]["APP_DIVIDEND_PAID_TR_GR3YR"]
+
+
+def test_equity_growth_over_three_years_is_worked_out_for_every_quarter(tmp_path):
+    """Tăng trưởng vốn chủ sở hữu 3 năm (14/12/2026): VNDirect gives OWNERS_EQUITY_AQ_GR3YR only at year ends, so the application works it out
+    from the quarter-end equity (OWNERS_EQUITY_AQ, minority interests included) for every quarter, with the same mean that matched HPG's year
+    ends; none when one of the four is missing or not above zero."""
+    from decimal import Decimal
+    from investment_agent.market.general_ratios import CODES_VERSION, GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "OWNERS_EQUITY_AQ" in CODES and CODES_VERSION >= 5 and "APP_OWNERS_EQUITY_AQ_GR3YR" in SECTOR_CODES
+    assert any(code == "APP_OWNERS_EQUITY_AQ_GR3YR" and "ứng dụng tính" in label for code, label, _ in GENERAL_DISPLAY)
+    _setup(tmp_path, ["KDH"], {})
+    equity = {"2022-09-30": 1000, "2023-09-30": 1100, "2024-09-30": 1210, "2025-09-30": 1331, "2023-06-30": -5, "2024-06-30": 900,
+              "2025-06-30": 950, "2026-06-30": 990}
+    text = json.dumps({"data": [{"code": "KDH", "ratioCode": "OWNERS_EQUITY_AQ", "itemName": "Vốn chủ sở hữu", "reportDate": d, "value": v * 10**9}
+                                for d, v in equity.items()]})
+    sync_general_ratios(tmp_path, get=lambda url: text, now=NOW, sleep=lambda s: None)
+    q = GeneralRatioStore(tmp_path).read("KDH")["quarters"]
+    assert Decimal(q["2025-09-30"]["APP_OWNERS_EQUITY_AQ_GR3YR"]) == Decimal("0.1")
+    assert "APP_OWNERS_EQUITY_AQ_GR3YR" not in q["2026-06-30"]  # negative equity in 2023

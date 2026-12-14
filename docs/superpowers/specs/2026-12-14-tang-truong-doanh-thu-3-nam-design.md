@@ -41,3 +41,9 @@ VNDirect không có mã tăng trưởng cổ tức 3 năm. Chủ sở hữu ch�
 mọi mã, ứng dụng tính `APP_DIVIDEND_PAID_TR_GR3YR` = trung bình cộng 3 mức tăng so với cùng kỳ ở cùng mốc quý, như các mã 3 năm của
 VNDirect. Để trống khi thiếu một trong 4 mốc hoặc một mốc trả dưới 1 tỷ đồng (chủ sở hữu, 14/12/2026: HPG trả 34 triệu đồng tiền cổ phiếu lẻ làm số thành +2.150.560%). Chỉ cổ tức tiền; tổng tiền trả tăng cả khi chỉ do phát
 hành thêm cổ phiếu. Tính lúc lưu tệp (`derive_growth`), nên trung vị ngành đọc như các mã khác. `CODES_VERSION` = 4; 19 chỉ số.
+
+## Thêm: tăng trưởng vốn chủ sở hữu 3 năm, ứng dụng tính (14/12/2026)
+
+VNDirect có `OWNERS_EQUITY_AQ_GR3YR` nhưng chỉ ở mốc cuối năm, nên So sánh ngành (quý mới nhất) sẽ trống ba quý mỗi năm. Ứng dụng lấy
+`OWNERS_EQUITY_AQ` (vốn chủ cuối quý, cả cổ đông không kiểm soát) và tính `APP_OWNERS_EQUITY_AQ_GR3YR` cho mọi quý theo cùng công thức
+(khớp HPG cuối 2024: 8,12%, cuối 2025: 10,98%). Vốn chủ âm hoặc thiếu ở một mốc thì để trống. `CODES_VERSION` = 5; 20 chỉ số.

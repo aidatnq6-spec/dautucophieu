@@ -26,6 +26,7 @@ import { IndirectNotes } from "./indirect-notes";
 import { CommitmentBook } from "./commitment-book";
 import { RelatedReceivables } from "./related-receivables";
 import { EsopBook } from "./esop-book";
+import { FiveForces } from "./five-forces";
 import { DocAsk } from "./doc-ask";
 import { ReportReaction } from "./report-reaction";
 import { ProfitBridge } from "./profit-bridge";
@@ -103,6 +104,7 @@ export function StockProfile({ symbol }: { symbol: string }) {
       {p.watched && <BalanceWatch symbol={p.symbol} />}
       {p.watched && <RelatedReceivables symbol={p.symbol} />}
       {p.watched && <EsopBook symbol={p.symbol} />}
+      {p.watched && <FiveForces symbol={p.symbol} />}
       {p.watched && <IndirectNotes symbol={p.symbol} />}
       {p.watched && <CommitmentBook symbol={p.symbol} />}
       {p.watched && <DocAsk symbol={p.symbol} />}

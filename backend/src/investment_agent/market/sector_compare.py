@@ -280,6 +280,47 @@ def _focus_note(records: dict, symbol: str, q: str, zone: str) -> dict:
                                          "lợi nhuận dễ chững; xem biên gộp các quý tới."}
 
 
+# Ma trận BCG (owner, 15/12/2026; CGBA buổi 4 phần III): relative share = the ticker's four-quarter sales over its largest peer's, high from
+# BCG_SHARE; sector growth = the group's four-quarter sales, the ticker included, over the same quarter a year before, high from BCG_GROWTH
+# (the lesson's 10%/năm, nominal). Read at the share's quarter, so every peer has sales then; a peer without sales a year before leaves
+# the growth unknown, as a missing peer leaves the share. Shown on Định giá only (owner), not by so_sanh_nganh.
+BCG_SHARE, BCG_GROWTH = Decimal("1"), Decimal("0.10")
+BCG = {(True, True): ("Ngôi sao", "Máy hút tiền: dẫn đầu một ngành tăng nhanh, phải liên tục đầu tư mở rộng để giữ vị trí; dừng đầu tư thì "
+                                  "đối thủ dễ giành phần tăng thêm và mã tụt xuống Dấu hỏi."),
+       (False, True): ("Dấu hỏi", "Ngành tăng nhanh mà thua đối thủ lớn nhất: hoặc dồn lực đầu tư giành thị phần để lên Ngôi sao, hoặc rút "
+                                  "lui, thoái vốn mảng này để giữ vốn."),
+       (True, False): ("Bò sữa", "Máy sinh tiền: dẫn đầu một ngành tăng chậm, ít cần đầu tư mới, thường thu hoạch bằng cổ tức tiền mặt; khó "
+                                 "quay lại tăng trưởng nhanh, việc chính là kéo dài giai đoạn trưởng thành."),
+       (False, False): ("Con chó", "Thua đối thủ lớn nhất trong một ngành tăng chậm: lợi nhuận mỏng, không đi thẳng sang Bò sữa được; lối ra "
+                                   "là đổi mới để mở thị trường mới.")}
+BCG_NOTE = ("Ma trận BCG (CGBA buổi 4): thị phần tương đối là doanh thu 4 quý của mã chia cho của mã lớn nhất còn lại trong nhóm mã HOSE cùng "
+            "ngành (cao từ 1 lần); tăng trưởng ngành là doanh thu 4 quý cộng lại của cả nhóm so cùng kỳ năm trước (cao từ 10%), số danh "
+            "nghĩa chưa trừ lạm phát. Bài dùng ma trận cho từng mảng sản phẩm; doanh nghiệp nhiều mảng hay nhóm ngành gộp nhiều mô hình dễ lệch.")
+
+
+def _bcg(records: dict, symbol: str, peers: list[str], q: str) -> dict:
+    """The BCG cell at the share's quarter, with both axes; a reason where the growth or the rival is missing."""
+    mine = _sales_of(records, symbol, q)
+    rivals = sorted(((_sales_of(records, s, q), s) for s in peers), key=lambda x: (-x[0], x[1]))
+    out = {"quy": q, "o": None, "chien_luoc": None, "thi_phan_tuong_doi": None, "doi_thu_lon_nhat": None, "tang_truong_nganh": None,
+           "luu_y": BCG_NOTE}
+    if not rivals or rivals[0][0] <= 0:
+        return {**out, "ly_do": "Không có mã cùng ngành có doanh thu 4 quý dương để so"}
+    relative = (mine / rivals[0][0]).quantize(Decimal("0.0001"))
+    out.update(thi_phan_tuong_doi=_plain(relative), doi_thu_lon_nhat=rivals[0][1])
+    before = _years_before(q, 1)
+    missing = [s for s in [symbol, *peers] if _sales_of(records, s, before) is None]
+    if missing:
+        return {**out, "ly_do": f"Thiếu doanh thu 4 quý cùng kỳ năm trước (quý {_dmy(before)}) của {len(missing)} mã: {', '.join(missing)}"}
+    then = sum(_sales_of(records, s, before) for s in [symbol, *peers])
+    if then <= 0:
+        return {**out, "ly_do": f"Tổng doanh thu 4 quý của ngành quý {_dmy(before)} không dương"}
+    now = mine + sum(v for v, _ in rivals)
+    growth = (now / then - 1).quantize(Decimal("0.0001"))
+    cell, plan = BCG[(relative >= BCG_SHARE, growth >= BCG_GROWTH)]
+    return {**out, "o": cell, "chien_luoc": plan, "tang_truong_nganh": _plain(growth), "ly_do": None}
+
+
 def _zone(share: Decimal) -> str:
     return next(name for cut, name in SHARE_ZONES if cut is None or share < cut)
 
@@ -319,15 +360,17 @@ def market_share(root: Path, folder: str, symbol: str, peers: list[str]) -> dict
     own = sorted((q for q in records.get(symbol, {}) if _sales_of(records, symbol, q) is not None), reverse=True)[:SHARE_LOOKBACK]
     if not own:
         return {**base, "quy": None, "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": f"{symbol} chưa có doanh thu 4 quý",
-                "trong_tam": None, "nhac": None}
+                "trong_tam": None, "nhac": None, "bcg": None}
     latest = _share_at(records, symbol, peers, own[0])
     point = next((p for p in (latest, *(_share_at(records, symbol, peers, q) for q in own[1:])) if p["ty_le"] is not None), None)
     if point is None:
         missing = latest.get("ma_thieu") or []
         why = (f"Không có quý nào trong {len(own)} quý gần nhất có số của {symbol} mà mọi mã cùng ngành đều có doanh thu 4 quý "
                f"(quý {_dmy(own[0])} thiếu {len(missing)} mã: {', '.join(missing)})") if missing else latest["ly_do"]
-        return {**base, "quy": own[0], "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": why, "trong_tam": None, "nhac": None}
+        return {**base, "quy": own[0], "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": why, "trong_tam": None, "nhac": None,
+                "bcg": None}
     newer = None if point["quy"] == own[0] else {"quy": own[0], "ma": latest.get("ma_thieu") or []}
     before = {key: {k: v for k, v in _share_at(records, symbol, peers, _years_before(point["quy"], n)).items() if k != "ma_thieu"}
               for key, n in (("mot_nam_truoc", 1), ("hai_nam_truoc", 2))}
-    return {**base, **point, "thieu_quy_moi": newer, **before, **_focus_note(records, symbol, point["quy"], point["vung"])}
+    return {**base, **point, "thieu_quy_moi": newer, **before, **_focus_note(records, symbol, point["quy"], point["vung"]),
+            "bcg": _bcg(records, symbol, peers, point["quy"])}

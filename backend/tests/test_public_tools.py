@@ -1015,3 +1015,41 @@ def test_positioning_warns_when_the_ticker_lies_far_outside_its_sector_owner_15_
     assert "mô hình kinh doanh" in w
     _positioning_group(data, "0.45", "0.01")  # turnover peers 0,4–1,0: lower fence 0,05
     assert data.so_sanh_nganh("KKK")["dinh_vi"]["canh_bao"].startswith("Vòng quay tổng tài sản 0,01 lần nằm xa ngoài khoảng của ngành")
+
+
+def test_bcg_cell_from_relative_share_and_sector_growth_owner_15_12_2026(data):
+    """Ma trận BCG (owner, 15/12/2026; CGBA buổi 4 phần III): relative share = the ticker's four-quarter sales over its largest peer's (high
+    from 1 time), sector growth = the group's four-quarter sales over a year before (high from 10%), both at the share's quarter."""
+    from investment_agent.market.sector_compare import compare_sector
+
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), _sales("200", ["150"] * 4, "2025-09-30")))
+    b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
+    assert (b["quy"], b["o"], b["thi_phan_tuong_doi"], b["doi_thu_lon_nhat"], b["tang_truong_nganh"]) == ("2026-09-30", "Ngôi sao", "1.5", "PPB", "0.25")
+    assert b["ly_do"] is None and "Máy hút tiền" in b["chien_luoc"] and "CGBA buổi 4" in b["luu_y"]
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), _sales("300", ["100", "200", "200", "200"], "2025-09-30")))
+    b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
+    assert (b["o"], b["tang_truong_nganh"]) == ("Bò sữa", "0") and "Máy sinh tiền" in b["chien_luoc"]
+    _share_group(data, _merge(_sales("200", ["100", "200", "200", "300"]), _sales("200", ["150"] * 4, "2025-09-30")))
+    b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
+    assert (b["o"], b["thi_phan_tuong_doi"], b["doi_thu_lon_nhat"]) == ("Dấu hỏi", "0.6667", "PPD")
+    _share_group(data, _merge(_sales("200", ["100", "200", "200", "300"]), _sales("200", ["100", "200", "200", "300"], "2025-09-30")))
+    b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
+    assert b["o"] == "Con chó" and "đổi mới" in b["chien_luoc"]
+    _share_group(data, _merge(_sales("200", ["200", "100", "100", "100"]), _sales("100", ["100"] * 4, "2025-09-30")))
+    assert compare_sector(data.root, "KKK")["thi_phan"]["bcg"]["o"] == "Ngôi sao"  # level with the largest peer: 1 time counts as high
+
+
+def test_bcg_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(data):
+    """A peer without sales a year before leaves the growth unknown: no cell, the peers named; no share, no cell. Only Định giá shows the
+    cell (owner): so_sanh_nganh leaves it out."""
+    from investment_agent.market.sector_compare import compare_sector
+
+    before = _sales("200", ["150"] * 4, "2025-09-30")
+    del before["PPC"]["2025-09-30"]
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), before))
+    b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
+    assert b["o"] is None and b["thi_phan_tuong_doi"] == "1.5"
+    assert b["ly_do"] == "Thiếu doanh thu 4 quý cùng kỳ năm trước (quý 30/09/2025) của 1 mã: PPC"
+    assert "bcg" not in data.so_sanh_nganh("KKK")["thi_phan"]
+    _share_group(data, {"KKK": {"2026-09-30": None}})
+    assert compare_sector(data.root, "KKK")["thi_phan"]["bcg"] is None

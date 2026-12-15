@@ -383,6 +383,9 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         × đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân), bình quân như ROE (quý: 4 quý); ba nhân tố ứng với chiến lược tăng hiệu quả,
         tăng quy mô và tài chính. Nhân tố đổi nhiều nhất: nhân tố có logarit tỷ số với một năm trước lớn nhất, tức phần đóng góp lớn nhất vào thay đổi ROE;
         để trống khi lỗ ở một trong hai kỳ.
+        Trọng tâm chiến lược (CGBA buổi 3): so với một năm trước (quý: 4 quý so với 4 quý cùng kỳ), doanh thu tăng từ 10% là tăng quy mô, biên gộp
+        tăng từ 1 điểm % là tăng hiệu quả (tăng giá, giảm giá vốn, đổi cơ cấu sản phẩm); ô ghi Cả hai, Quy mô, Hiệu quả hoặc Chưa rõ (không đạt cả hai); doanh nghiệp đang lớn thường dồn vào quy mô, đã bão hòa thì
+        dồn vào hiệu quả; để trống khi thiếu doanh thu hoặc lợi nhuận gộp của một trong hai kỳ.
         Điểm Z (bài CGBA 2.3c): Altman 4 biến = 6,56 × (TSNH − nợ ngắn hạn) ÷ tổng tài sản + 3,26 × LNST chưa phân phối ÷ tổng tài sản + 6,72 × EBIT ÷
         tổng tài sản + 1,05 × vốn hoá ÷ nợ phải trả; Altman 5 biến = 1,2 · 1,4 · 3,3 · 0,6 cho bốn tỷ số đó + 0,999 × doanh thu ÷ tổng tài sản; Taffler =
         0,53 × LNTT ÷ nợ ngắn hạn + 0,13 × TSNH ÷ nợ phải trả + 0,18 × nợ ngắn hạn ÷ tổng tài sản + 0,16 × doanh thu ÷ tổng tài sản (quý: dòng chảy 4 quý,

@@ -15,7 +15,7 @@ from investment_agent.market.erp import ErpStore
 from investment_agent.market.financial_ratios import DISPLAY, FinancialRatioStore, kind_of
 from investment_agent.market.general_ratios import GENERAL_DISPLAY, GeneralRatioStore
 from investment_agent.market.report_flags import eps_jumps, outside_sales_flag
-from investment_agent.market.sector_compare import compare_sector, sector_history
+from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_history
 from investment_agent.market.valuation_history import history_summary
 from investment_agent.market.fundamentals import FundamentalsStore
 from investment_agent.market.insider_deals import InsiderStore, insider_deals
@@ -177,6 +177,9 @@ def _sector_medians(data_dir: Path, symbol: str, rows: list[str], codes: tuple[s
     out = compare_sector(data_dir, symbol, codes)
     if out.get("thieu"):
         return None
+    bcg = (out.get("thi_phan") or {}).get("bcg")
+    if bcg:  # Dòng tiền khớp ô BCG (CGBA buổi 4, 15/12/2026), from the ticker's statements when kept
+        bcg["dong_tien"] = bcg_cash(bcg, (StatementStore(data_dir / "statements").read(symbol) or {}).get("quarters") or {})
     medians = {c["ma_chi_so"]: c["trung_vi"] for c in out["chi_so"]}
     counts = {c["ma_chi_so"]: c["so_doanh_nghiep"] for c in out["chi_so"]}
     return {"name": out["nganh"], "level": out["cap_nganh"], "quarter": out["quy"], "peers": out["so_doanh_nghiep_nganh"] - out["chua_co_quy_nay"] - out["chua_co_chi_so"],

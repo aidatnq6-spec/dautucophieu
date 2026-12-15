@@ -681,3 +681,24 @@ def test_each_board_row_carries_its_own_pe_and_pb_against_five_years_like_the_in
     os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 1_000_000_000))
     again = {r["symbol"]: r for r in call(c, clock, "GET", "/internal/fairvalue").json()["rows"]}
     assert again["KKK"]["own_history"]["date"] == "2026-09-30" and again["KKK"]["own_history"]["pe"]["now"] == "50"
+
+
+def test_a_general_companys_bcg_cell_carries_whether_its_cash_flows_fit_owner_15_12_2026(tmp_path):
+    """Dòng tiền khớp ô BCG (CGBA buổi 4): the four quarters to the BCG quarter from the ticker's statements, under the cell on Định giá."""
+    from investment_agent.market.general_ratios import GeneralRatioStore
+    from investment_agent.market.statements import StatementStore
+    (tmp_path / "market-symbols.txt").write_text("KKK\n", encoding="utf-8")
+    (tmp_path / "industries.json").write_text(json.dumps({"as_of": "x", "source": "t", "level": 2, "sectors": {"KKK": "Bất động sản"}}), encoding="utf-8")
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"at": "t", "listing": {"symbols": ["KKK", "PPA", "PPB", "PPC"],
+        "icb_codes": {"KKK": "8600", "PPA": "8600", "PPB": "8600", "PPC": "8600"}, "icb_names": {"8600": "Bất động sản"}}}), encoding="utf-8")
+    for sym, now, then in (("KKK", "300", "200"), ("PPA", "100", "100"), ("PPB", "200", "100"), ("PPC", "100", "100")):
+        GeneralRatioStore(tmp_path).save(sym, {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo", "names": {},
+                                               "quarters": {"2026-09-30": {"NET_SALES_TR": now, "ROAE_TR_AVG4Q": "0.1"}, "2025-09-30": {"NET_SALES_TR": then}}})
+    quarters = {q: {"capex": "-10", "depreciation": "30"} for q in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")}
+    StatementStore(tmp_path / "statements").save({"symbol": "KKK", "fetched_at": "t", "source": "vndirect:finfo", "lines_version": 14,
+                                                   "quarters": quarters, "years": {}})
+    c, clock = _app(tmp_path)
+    body = call(c, clock, "GET", "/internal/fairvalue/ratios/KKK").json()
+    bcg = body["sector"]["share"]["bcg"]
+    assert bcg["o"] == "Ngôi sao" and bcg["dong_tien"]["khop"] is False and bcg["dong_tien"]["canh_bao"] is True
+    assert bcg["dong_tien"]["cau"].startswith("Ngôi sao mà không đầu tư mở rộng")

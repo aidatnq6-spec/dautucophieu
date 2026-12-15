@@ -968,6 +968,42 @@ def test_market_share_only_where_every_peer_has_sales_else_an_earlier_quarter_ow
     assert data.so_sanh_nganh("KKK")["thi_phan"]["ly_do"] == "KKK chưa có doanh thu 4 quý"
 
 
+def _kkk_focus(data, growth, margin_now, margin_before="0.3"):
+    path = data.root / "financial-ratios-general" / "KKK.json"
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    rec["quarters"]["2026-09-30"].update({k: v for k, v in (("NET_SALES_TR_GRYOY", growth), ("GROSS_MARGIN_TR", margin_now)) if v is not None})
+    rec["quarters"].setdefault("2025-09-30", {})["GROSS_MARGIN_TR"] = margin_before
+    write(path, rec)
+
+
+def test_market_share_warns_a_scale_push_in_the_pims_danger_zone_owner_15_12_2026(data):
+    """PIMS và trọng tâm (owner, 15/12/2026; CGBA buổi 3 mục 5 và 6.2): in the 20–35% zone with four-quarter sales up 10% or more on a
+    year before (Quy mô or Cả hai, as Trọng tâm on the statements), the profit tends to stall: big rivals strike back on price."""
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), _sales("200", ["200"] * 4, "2025-09-30")))
+    _kkk_focus(data, "0.18", "0.292")
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert t["trong_tam"] == "Quy mô"
+    assert t["nhac"] == ("Ở vùng nguy hiểm mà vẫn đẩy quy mô (doanh thu 4 quý +18% so cùng kỳ, biên gộp −0,8 điểm %): theo PIMS (CGBA buổi 3), "
+                         "đối thủ lớn dễ đáp trả bằng giá và khuyến mại, chi phí giành khách tăng, lợi nhuận dễ chững; xem biên gộp các quý tới.")
+    _kkk_focus(data, "0.18", "0.32")
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert t["trong_tam"] == "Cả hai" and "biên gộp +2 điểm %" in t["nhac"]
+    _kkk_focus(data, "0.05", "0.32")
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert t["trong_tam"] == "Hiệu quả" and t["nhac"] is None
+    _kkk_focus(data, "0.18", None, margin_before="x")  # no gross margin a year before: still a scale push, the margin said missing
+    assert "biên gộp chưa có số cùng kỳ" in data.so_sanh_nganh("KKK")["thi_phan"]["nhac"]
+    _share_group(data, _sales("40", ["200", "200", "200", "260"]))  # Khởi đầu: no reminder
+    _kkk_focus(data, "0.5", "0.3")
+    assert data.so_sanh_nganh("KKK")["thi_phan"]["nhac"] is None
+
+
+def test_the_focus_cuts_match_the_statement_table():
+    from investment_agent.market.sector_compare import FOCUS_MARGIN as M, FOCUS_SALES as S
+    from investment_agent.valuation.statement_table import FOCUS_MARGIN, FOCUS_SALES
+    assert (S, M) == (FOCUS_SALES, FOCUS_MARGIN)
+
+
 def test_positioning_warns_when_the_ticker_lies_far_outside_its_sector_owner_15_12_2026(data):
     """A margin or turnover beyond the quartiles by more than 1,5 times their spread (Tukey's fences) says the group may not share the
     ticker's business (an integrated producer among traders, as HPG among Thép): the label is kept, a warning added."""

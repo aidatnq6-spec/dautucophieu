@@ -565,6 +565,24 @@ def test_dupont_splits_roe_into_margin_turnover_and_leverage_on_yearly_averages(
     assert next(row for row in t["years"]["rows"] if row["key"] == "dupont_driver")["kind"] == "text"
 
 
+def test_strategy_focus_scale_from_ten_percent_sales_efficiency_from_one_point_of_gross_margin_owner_15_12_2026():
+    """Trọng tâm chiến lược (owner, 15/12/2026; CGBA buổi 3 mục 5.1 và 6.1): against a year before, sales up 10% or more is scale, the gross
+    margin up one point or more is efficiency; both, either or neither; blank without both years' sales above zero and gross profit."""
+    years = {"2021": q(1000, 50), "2022": q(1000, 50), "2023": q(1200, 50, gross_profit=252),  # +20% sales, margin 20% → 21%: both
+             "2024": q(1260, 50, gross_profit=289.8),  # +5% sales, margin 21% → 23%: efficiency
+             "2025": q(1386, 50, gross_profit=290), "2026": q(1386, 50, gross_profit=290)}  # +10% sales, margin falls: scale; flat: neither
+    t = statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None)
+    assert rows(t, "years")["strategy_focus"] == [None, "Chưa tăng quy mô hay hiệu quả", "Quy mô và hiệu quả", "Tăng hiệu quả", "Tăng quy mô",
+                                                  "Chưa tăng quy mô hay hiệu quả"]
+    row = next(r for r in t["years"]["rows"] if r["key"] == "strategy_focus")
+    assert row["kind"] == "text" and "10%" in row["label"] and "1 điểm %" in row["label"]
+    no_gross = {**years, "2022": {k: v for k, v in years["2022"].items() if k != "gross_profit"}}
+    assert rows(statement_table({**RECORD, "years": no_gross}, closes=CLOSES, vnstock=None), "years")["strategy_focus"][1:3] == [None, None]
+    tq = statement_table({**RECORD, "quarters": QUARTERS}, closes=CLOSES, vnstock=None)
+    labels = {r["key"]: r["label"] for r in tq["quarters"]["rows"]}
+    assert labels["strategy_focus"].endswith("(4 quý)")
+
+
 def test_dupont_shows_a_loss_margin_but_no_driver_across_a_loss():
     t = statement_table(_dupont_record({"2022": (1000, 50, 1000), "2023": (1000, 50, 1000), "2024": (1000, -10, 1000),
                                         "2025": (1000, 50, 1000)}), closes=CLOSES, vnstock=None)

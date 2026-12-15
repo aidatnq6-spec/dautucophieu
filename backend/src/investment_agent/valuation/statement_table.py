@@ -129,7 +129,13 @@ DUPONT = [
     ("asset_turnover", "Vòng quay tổng tài sản (doanh thu thuần ÷ tổng tài sản bình quân)", "x", 1),
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
+    ("strategy_focus", "Trọng tâm so với một năm trước (doanh thu tăng từ 10%: quy mô; biên gộp tăng từ 1 điểm %: hiệu quả)", "text", 1),
 ]
+# Trọng tâm chiến lược (owner, 15/12/2026; CGBA buổi 3 mục 5.1 và 6.1): a growing firm puts volume first (scale, the turnover), a mature
+# one the margin (price, cost, product mix: efficiency); read from the sales growth and the gross margin change against a year before
+FOCUS_SALES, FOCUS_MARGIN = Decimal("0.10"), Decimal("0.01")
+FOCUS = {(True, True): "Quy mô và hiệu quả", (True, False): "Tăng quy mô", (False, True): "Tăng hiệu quả",
+         (False, False): "Chưa tăng quy mô hay hiệu quả"}
 # Điểm Z, CGBA tệp 2.3c (owner, 15/12/2026): the lesson's three models with its weights and cut-offs; Altman 4 biến takes the market
 # value of equity over total liabilities as the lesson does (Altman's Z'' takes book equity). Retained earnings are LNST chưa phân phối,
 # which in Vietnam excludes profit moved to funds or paid as stock dividends, so they run lower than the models' retained earnings.
@@ -150,7 +156,7 @@ Z_ZONES = {"z_altman4": ((Decimal("1.1"), DISTRESS), (Decimal("2.6"), GREY, True
 Z_FLOWS = ("revenue", "pbt", "interest")
 CAGR_KEYS = ("revenue_cagr3", "npat_parent_cagr3")
 EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
-DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver")
+DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver", "strategy_focus")
 DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
              ("bvps", "Giá trị sổ sách / cổ phiếu", "vnd", 0), ("pb", "P/B", "x", 0), ("pe", "P/E", "x", 0), ("roe", "ROE", "pct", 0)]
@@ -461,6 +467,24 @@ def _dupont(periods: dict, flows_of, before_of) -> dict[str, dict]:
                   **{k: None if x[k] is None else str(x[k].quantize(_Q2, ROUND_HALF_UP)) for k in ("asset_turnover", "equity_multiplier")},
                   "dupont_driver": _driver(x, raw.get(before_of(p)))}
     return out
+
+
+def _focus(now: dict, then: dict) -> str | None:
+    """Trọng tâm chiến lược of `now` against `then` (each its revenue and gross profit); None without both, or sales not above zero."""
+    r1, g1, r0, g0 = now.get("revenue"), now.get("gross_profit"), then.get("revenue"), then.get("gross_profit")
+    if None in (r1, g1, r0, g0) or r1 <= 0 or r0 <= 0:
+        return None
+    return FOCUS[(r1 / r0 - 1 >= FOCUS_SALES, g1 / r1 - g0 / r0 >= FOCUS_MARGIN)]
+
+
+def _focus_years(years: dict) -> dict[str, dict]:
+    pick = lambda f: {k: _d((f or {}).get(k)) for k in ("revenue", "gross_profit")}  # noqa: E731
+    return {y: {"strategy_focus": _focus(pick(f), pick(years.get(str(int(y) - 1))))} for y, f in years.items()}
+
+
+def _focus_quarters(quarters: dict) -> dict[str, dict]:
+    keys = ("revenue", "gross_profit")
+    return {p: {"strategy_focus": _focus(_four(quarters, p, keys), _four(quarters, _prior(p), keys))} for p in quarters}
 
 
 def _dupont_years(years: dict) -> dict[str, dict]:
@@ -851,18 +875,18 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
-    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years),
+    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                          {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {}))),
                       spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
-                                                                  _fixed_quarters(quarters), _dupont_quarters(quarters),
+                                                                  _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
                                                                   _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
                          spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", "strategy_focus", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

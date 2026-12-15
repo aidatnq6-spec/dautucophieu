@@ -107,7 +107,7 @@ def test_quarters_carry_the_valuation_block_on_the_quarter_end_close_and_the_fou
     quarters = {p: {**f, "charter_capital": str(100 * B)} for p, f in QUARTERS.items()}
     t = statement_table({**RECORD, "quarters": quarters, "quarter_end_close": QUARTER_CLOSES}, closes=CLOSES, vnstock=None)
     labels = [r["label"] for r in t["quarters"]["rows"] if r["kind"] == "group"]
-    assert labels[-2] == "Quy mô và định giá"  # then Phân rã ROE (DuPont)
+    assert labels[-3] == "Quy mô và định giá"  # then Phân rã ROE (DuPont) and Điểm Z
     r = rows(t, "quarters")
     i = t["quarters"]["periods"].index("2025-Q4")
     assert r["market_cap"][i] == "300000000000"  # unadjusted 30,000 đ at the quarter's last session × 10 million shares
@@ -560,7 +560,7 @@ def test_dupont_splits_roe_into_margin_turnover_and_leverage_on_yearly_averages(
     assert Decimal(r["roe"][2]) == (m * a * e).quantize(Decimal("0.0001"))
     # the factor whose log changed most against the year before, with its direction
     assert r["dupont_driver"] == [None, None, "Biên ↑", "Vòng quay ↑"]
-    group = [row for row in t["years"]["rows"] if row["kind"] == "group"][-1]
+    group = [row for row in t["years"]["rows"] if row["kind"] == "group"][-2]  # before Điểm Z
     assert group["label"].startswith("Phân rã ROE (DuPont)")
     assert next(row for row in t["years"]["rows"] if row["key"] == "dupont_driver")["kind"] == "text"
 
@@ -625,3 +625,62 @@ def test_quarterly_compound_growth_uses_four_quarters_against_the_four_three_yea
     rq = rows(statement_table({**RECORD, "quarters": quarters}, closes=CLOSES, vnstock=None), "quarters")
     i = sorted(quarters).index("2024-Q4")
     assert rq["revenue_cagr3"][i] == "0.5874"  # (1600 / 400)^(1/3) − 1
+
+
+# Điểm Z, CGBA tệp 2.3c (15/12/2026): the lesson's HPG figures, which are VNDirect's year 2017 (labelled 31/12/2018 in the lesson), at its
+# price 35.000 đ and 1.516.909.673 shares: Altman 4 biến 6,56, Altman 5 biến 3,71, Taffler 0,68.
+HPG_2017 = {"revenue": "46161", "pbt": "9288", "interest": "479", "current_assets": "33068", "total_assets": "53022",
+            "current_liabilities": "18519", "liabilities": "20624", "retained": "13397"}
+
+
+def _z_record(lines=HPG_2017, close="35", period="2017"):
+    year = {k: str(Decimal(v) * B) for k, v in lines.items()} | {"charter_capital": str(1516909673 * 10000)}
+    return {**RECORD, "years": {period: year}, "year_end_close": {period: {"date": "2017-12-29", "close": close}} if close else {}}
+
+
+def test_z_scores_match_the_lessons_hpg_sheet_owner_15_12_2026():
+    t = statement_table(_z_record(), closes=CLOSES, vnstock=None)
+    y = rows(t, "years")
+    assert (y["z_altman4"], y["z_altman5"], y["z_taffler"]) == (["6.56"], ["3.71"], ["0.68"])
+    assert (y["z_altman4_zone"], y["z_altman5_zone"], y["z_taffler_zone"]) == (["an toàn"], ["an toàn"], ["an toàn"])
+    groups = [r["label"] for r in t["years"]["rows"] if r["kind"] == "group"]
+    assert groups[-1].startswith("Điểm Z")
+
+
+def test_z_score_zones_follow_the_lessons_cut_offs():
+    # Altman 4 biến: above 2,6 safe, 1,1 to 2,6 grey, under 1,1 distress; Altman 5 biến: from 3,0 safe, 2,7 caution, 1,8 grey, under 1,8
+    # distress; Taffler: above 0,3 safe, 0,2 to 0,3 grey, under 0,2 distress. A loss-making, thinly capitalised year falls in distress.
+    weak = {**HPG_2017, "revenue": "10000", "pbt": "-3000", "retained": "-2000", "current_assets": "15000"}
+    y = rows(statement_table(_z_record(weak, close="5"), closes=CLOSES, vnstock=None), "years")
+    assert Decimal(y["z_altman4"][0]) < Decimal("1.1") and y["z_altman4_zone"] == ["nguy hiểm"]
+    assert Decimal(y["z_altman5"][0]) < Decimal("1.8") and y["z_altman5_zone"] == ["nguy hiểm"]
+    assert Decimal(y["z_taffler"][0]) < Decimal("0.2") and y["z_taffler_zone"] == ["nguy hiểm"]
+
+
+def test_z_scores_stay_blank_without_their_parts():
+    # no year-end close: no market value, so neither Altman score; Taffler needs no price
+    y = rows(statement_table(_z_record(close=None), closes=CLOSES, vnstock=None), "years")
+    assert y["z_altman4"] == [None] and y["z_altman5"] == [None] and y["z_altman4_zone"] == [None] and y["z_taffler"] == ["0.68"]
+    # no retained earnings line: no Altman score
+    lines = {k: v for k, v in HPG_2017.items() if k != "retained"}
+    y = rows(statement_table(_z_record(lines), closes=CLOSES, vnstock=None), "years")
+    assert y["z_altman4"] == [None] and y["z_altman5"] == [None] and y["z_taffler"] == ["0.68"]
+    # no liabilities: nothing to divide by
+    y = rows(statement_table(_z_record({**HPG_2017, "liabilities": "0"}), closes=CLOSES, vnstock=None), "years")
+    assert y["z_altman4"] == [None] and y["z_taffler"] == [None]
+
+
+def test_quarterly_z_scores_use_four_quarters_of_flows_and_the_quarter_end():
+    flows = ("revenue", "pbt", "interest")
+    quarters = {}
+    for k in (1, 2, 3, 4):  # each quarter a quarter of the year's revenue, profit and interest; the balance sheet at every quarter end
+        quarters[f"2017-Q{k}"] = {key: str(Decimal(v) * B / (4 if key in flows else 1)) for key, v in HPG_2017.items()} \
+            | {"charter_capital": str(1516909673 * 10000)}
+    record = {**RECORD, "quarters": quarters, "quarter_end_close": {"2017-Q4": {"date": "2017-12-29", "close": "35"}}}
+    t = statement_table(record, closes=CLOSES, vnstock=None)
+    r = rows(t, "quarters")
+    i = t["quarters"]["periods"].index("2017-Q4")
+    assert (r["z_altman4"][i], r["z_altman5"][i], r["z_taffler"][i]) == ("6.56", "3.71", "0.68")
+    assert r["z_taffler"][t["quarters"]["periods"].index("2017-Q3")] is None  # 2016 quarters are missing
+    labels = {row["key"]: row["label"] for row in t["quarters"]["rows"]}
+    assert labels["z_altman4"].endswith("(4 quý)")

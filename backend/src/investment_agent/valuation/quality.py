@@ -10,7 +10,7 @@ import math
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from investment_agent.valuation.statement_table import fvtpl_reval_net
+from investment_agent.valuation.statement_table import altman4_terms, cap_at, fvtpl_reval_net, z_scores, z_zone
 
 
 FINANCIAL = {"Ngân hàng", "Dịch vụ tài chính", "Bảo hiểm"}
@@ -1566,13 +1566,61 @@ def _due_sign(record: dict) -> dict:
             "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail}
 
 
+ALTMAN_CUT = Decimal("1.1")  # owner, 15/12/2026: Altman 4 biến under 1,1, the lesson's distress zone (CGBA tệp 2.3c)
+Z_LINES = (("current_assets", "tài sản ngắn hạn"), ("total_assets", "tổng tài sản"), ("current_liabilities", "nợ ngắn hạn"),
+           ("liabilities", "nợ phải trả"), ("retained", "LNST chưa phân phối"), ("revenue", "doanh thu thuần"),
+           ("pbt", "lợi nhuận trước thuế"), ("interest", "chi phí lãi vay"))
+Z_NAMES = (("z_altman5", "Altman 5 biến"), ("z_taffler", "Taffler"))
+
+
+def _z_of(record: dict, y: str) -> dict[str, Decimal | None]:
+    row = (record.get("years") or {}).get(y) or {}
+    close = ((record.get("year_end_close") or {}).get(y) or {}).get("close")
+    flows = {k: Decimal(str(row[k])) if row.get(k) not in (None, "") else None for k in ("revenue", "pbt", "interest")}
+    return z_scores(row, flows, cap_at(row, Decimal(str(close)) if close else None))
+
+
+def _altman_sign(record: dict) -> dict:
+    """Điểm Z (owner, 15/12/2026; CGBA tệp 2.3c): Altman 4 biến of the latest year with a balance sheet, market value at the year's last
+    close as in the lesson, flagged under 1,1; the detail gives its four terms, the lesson's other two models and the years before."""
+    id_, label = "altman_z", "Điểm Z (Altman) vùng nguy hiểm"
+    years = record.get("years") or {}
+    latest = max((y for y, row in years.items() if row.get("total_assets") not in (None, "")), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có năm nào có bảng cân đối kế toán"}
+    row = years[latest]
+    missing = [name for line, name in Z_LINES if row.get(line) in (None, "")]
+    if not ((record.get("year_end_close") or {}).get(latest) or {}).get("close"):
+        missing.append("giá đóng cửa cuối năm")
+    if missing:
+        return {"id": id_, "label": label, "flag": None, "detail": f"Năm {latest}: thiếu {', '.join(missing)}, không tính được điểm Altman"}
+    z = _z_of(record, latest)
+    if z["z_altman4"] is None:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Năm {latest}: tổng tài sản, nợ phải trả hoặc nợ ngắn hạn không dương, không tính được điểm Altman"}
+    g = {k: Decimal(str(row[k])) for k, _ in Z_LINES}
+    terms = altman4_terms(g, g["pbt"] + g["interest"], cap_at(row, Decimal(str(record["year_end_close"][latest]["close"]))))
+    score = z["z_altman4"]
+    others = "; ".join(f"{name} {_num(z[k], 2)} ({z_zone(k, z[k])})" for k, name in Z_NAMES if z[k] is not None)
+    before = [f"{y}: {_num(s, 2)}" for y in (str(int(latest) - 2), str(int(latest) - 1)) if (s := _z_of(record, y)["z_altman4"]) is not None]
+    detail = (f"Năm {latest}: Altman 4 biến {_num(score, 2)} ({z_zone('z_altman4', score)}): "
+              + " · ".join(f"{name} {_num(t, 2)}" for name, t in zip(("vốn lưu động", "LNST chưa phân phối", "EBIT", "vốn hoá so với nợ"), terms))
+              + (f"; {others}" if others else "") + (f"; năm trước: {' · '.join(before)}" if before else ""))
+    return {"id": id_, "label": label, "flag": score < ALTMAN_CUT, "value": format(score.quantize(Decimal("0.01"), ROUND_HALF_UP), "f"),
+            "rule": f"Altman 4 biến (bài CGBA 2.3c, vốn hoá theo giá đóng cửa cuối năm) dưới {_num(ALTMAN_CUT, 1)}, vùng nguy hiểm của bài: "
+                    "công ty gần vùng phá sản có động cơ làm đẹp số (giữ hạn mức vay, tránh vi phạm cam kết nợ, phát hành); đọc thuyết minh vay, "
+                    "tài sản đảm bảo và đoạn hoạt động liên tục của kiểm toán. Hệ số ước lượng trên doanh nghiệp nước ngoài và LNST chưa phân phối "
+                    "ở Việt Nam thấp hơn lợi nhuận giữ lại của mô hình: chỉ là dấu hiệu cần đọc kỹ, không kết luận",
+            "detail": detail}
+
+
 def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
     return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters),
             _other_income_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
-            _dress_sign(quarters), _due_sign(quarters)]
+            _dress_sign(quarters), _due_sign(quarters), _altman_sign(quarters)]
 
 
 def _loss_sign(a: dict[int, dict[str, Decimal]], y: int, matched: set[int] = frozenset()) -> dict:
@@ -1651,7 +1699,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",

@@ -27,7 +27,7 @@ export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: 
 
 const SIGNED = new Set(["revenue_yoy", "gross_profit_yoy", "npat_parent_yoy", "revenue_cagr3", "npat_parent_cagr3", "ebitda_yoy", "fcff_yield"]);
 // VNDirect's ratios read to two places (NPL 1,66%, not 1,7%), as their own table showed them.
-const TWO = new Set(["asset_turnover", "equity_multiplier", "BAD_LOANS_RATIO_AQ", "GROUP2_RATIO", "CAR", "OVERDUE_LOANS_RATIO_AQ", "NET_INTEREST_MARGIN_TR_AVG5Q", "ROAA_TR_AVG4Q", "LOANS_TO_EQUITY_AQ"]);
+const TWO = new Set(["asset_turnover", "equity_multiplier", "z_altman4", "z_altman5", "z_taffler", "BAD_LOANS_RATIO_AQ", "GROUP2_RATIO", "CAR", "OVERDUE_LOANS_RATIO_AQ", "NET_INTEREST_MARGIN_TR_AVG5Q", "ROAA_TR_AVG4Q", "LOANS_TO_EQUITY_AQ"]);
 const TITLE: Record<Kind, string> = { bank: "ngân hàng", securities: "công ty chứng khoán", insurance: "bảo hiểm" };
 const COUNTS = [8, 12, 20, 0] as const;
 
@@ -344,6 +344,12 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         × đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân), bình quân như ROE (quý: 4 quý); ba nhân tố ứng với chiến lược tăng hiệu quả,
         tăng quy mô và tài chính. Nhân tố đổi nhiều nhất: nhân tố có logarit tỷ số với một năm trước lớn nhất, tức phần đóng góp lớn nhất vào thay đổi ROE;
         để trống khi lỗ ở một trong hai kỳ.
+        Điểm Z (bài CGBA 2.3c): Altman 4 biến = 6,56 × (TSNH − nợ ngắn hạn) ÷ tổng tài sản + 3,26 × LNST chưa phân phối ÷ tổng tài sản + 6,72 × EBIT ÷
+        tổng tài sản + 1,05 × vốn hoá ÷ nợ phải trả; Altman 5 biến = 1,2 · 1,4 · 3,3 · 0,6 cho bốn tỷ số đó + 0,999 × doanh thu ÷ tổng tài sản; Taffler =
+        0,53 × LNTT ÷ nợ ngắn hạn + 0,13 × TSNH ÷ nợ phải trả + 0,18 × nợ ngắn hạn ÷ tổng tài sản + 0,16 × doanh thu ÷ tổng tài sản (quý: dòng chảy 4 quý,
+        số dư cuối quý). Vốn hoá = giá đóng cửa cuối kỳ × cổ phiếu cuối kỳ; không có giá thì không có điểm Altman. Hệ số ước lượng trên doanh nghiệp nước
+        ngoài: Altman 5 biến cho doanh nghiệp sản xuất, phạt ngành nhiều tài sản (bất động sản); LNST chưa phân phối ở Việt Nam đã trừ phần trích quỹ và
+        chia cổ tức bằng cổ phiếu nên thấp hơn lợi nhuận giữ lại của mô hình. Chỉ là dấu hiệu cần đọc kỹ, không kết luận.
         Nợ vay: lãi suất vay bình quân = chi phí lãi vay ÷ nợ vay bình quân cuối kỳ và cùng kỳ năm trước; khả năng trả lãi = EBIT ÷ lãi vay (quý: 4 quý). Vay thuần =
         tiền vay nhận được + tiền trả nợ gốc. Lãi suất từng khoản, loại tiền, nợ dài hạn đến hạn trả chỉ có trong thuyết minh.
         Biên gộp so với trung bình 4 năm trước: biên gộp kỳ đó trừ trung bình biên gộp của cùng kỳ 4 năm trước (quý: 4 quý tới quý đó); lệch nhiều thì đọc

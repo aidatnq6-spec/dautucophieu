@@ -1761,3 +1761,45 @@ def test_leadership_change_calm_unread_or_absent():
     s = next(x for x in report_quality(STRONG, "Ngân hàng", statements=bank, leadership=leaders(("2025-03-07", CEO)))["signs"]
              if x["id"] == "leadership_change")
     assert s["flag"] is True and "Q1/2025 LNST công ty mẹ 0,0% so cùng kỳ, dự phòng +60,0% so cùng kỳ (tắm lớn)" in s["detail"]
+
+
+def funding_quarters(rows: dict | None = None, **latest) -> dict:
+    """Four quarters in tỷ to Q3/2026, short-term liabilities above short-term assets in each, with short-term borrowing."""
+    base = {k: {"current_assets": 800, "current_liabilities": 1000, "st_debt": 300} for k in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")}
+    for k, row in (rows or {}).items():
+        base[k] = base.get(k, {}) | row
+    base["2026-Q3"] |= latest
+    quarters = {k: {n: str(Decimal(str(v)) * 10**9) for n, v in row.items() if v is not None} for k, row in base.items()}
+    return {"symbol": "AAA", "lines_version": 20, "quarters": quarters, "years": {}}
+
+
+def test_short_term_funds_paying_for_long_term_assets_owner_15_12_2026():
+    """Cân đối tài sản – nguồn vốn (owner, 15/12/2026; CGBA buổi 4 phần IV mục 4): short-term liabilities above short-term assets in each of
+    the last four quarters, with short-term borrowing in each: short-term money pays for long-term assets, a liquidity risk."""
+    sign = q4("short_funds_long", quarters=funding_quarters())
+    assert sign["flag"] is True and sign["label"] == "Vốn ngắn hạn tài trợ tài sản dài hạn"
+    assert sign["detail"] == ("Q3/2026: nợ ngắn hạn 1.000 tỷ vượt tài sản ngắn hạn 800 tỷ 200 tỷ (hệ số thanh toán hiện hành 0,80 lần), "
+                              "vay ngắn hạn 300 tỷ; nợ ngắn hạn vượt tài sản ngắn hạn 4/4 quý gần nhất")
+    assert "4 quý" in sign["rule"] and "CGBA buổi 4" in sign["rule"]
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["short_funds_long"] == 1
+
+
+def test_short_term_funding_calm_borrowing_free_or_unreadable():
+    one_good = q4("short_funds_long", quarters=funding_quarters({"2026-Q1": {"current_assets": 1200}}))
+    assert one_good["flag"] is False
+    assert one_good["detail"] == ("Q3/2026: nợ ngắn hạn 1.000 tỷ vượt tài sản ngắn hạn 800 tỷ 200 tỷ (hệ số thanh toán hiện hành 0,80 lần), "
+                                  "vay ngắn hạn 300 tỷ; nợ ngắn hạn vượt tài sản ngắn hạn 3/4 quý gần nhất")
+    healthy = q4("short_funds_long", quarters=funding_quarters(current_assets=1500))
+    assert healthy["flag"] is False and healthy["detail"].startswith("Q3/2026: tài sản ngắn hạn 1.500 tỷ, nợ ngắn hạn 1.000 tỷ (hệ số thanh toán "
+                                                                     "hiện hành 1,50 lần)")
+    advances = q4("short_funds_long", quarters=funding_quarters({"2026-Q2": {"st_debt": 0}}))
+    assert advances["flag"] is False and advances["detail"].endswith(
+        "; Q2/2026 không có vay ngắn hạn: phần thiếu đến từ chiếm dụng (người mua trả trước, phải trả), không phải vay")
+    gap = q4("short_funds_long", quarters=funding_quarters({"2026-Q1": {"current_liabilities": None}}))
+    assert gap["flag"] is None and gap["detail"] == "Thiếu nợ ngắn hạn Q1/2026"
+    short = funding_quarters()
+    del short["quarters"]["2025-Q4"]
+    assert q4("short_funds_long", quarters=short)["detail"] == "Thiếu tài sản ngắn hạn Q4/2025"
+    bank = next(s for s in report_quality(STRONG, "Ngân hàng", quarters=funding_quarters())["signs"] if s["id"] == "short_funds_long")
+    assert bank["flag"] is None and bank["detail"].startswith("Không đánh giá: ngân hàng, chứng khoán, bảo hiểm")

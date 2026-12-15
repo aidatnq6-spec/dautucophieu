@@ -1567,6 +1567,51 @@ def _due_sign(record: dict) -> dict:
             "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail}
 
 
+# Cân đối tài sản – nguồn vốn (owner, 15/12/2026; CGBA buổi 4 phần IV mục 4): short-term liabilities above short-term assets in each of the
+# last FUNDING_QUARTERS quarters, with short-term borrowing in each, is short-term money paying for long-term assets. A shortfall carried
+# by customer advances and payables alone (no short-term borrowing) is the supplier's money, as Coteccons had: noted, not flagged.
+FUNDING_QUARTERS = 4
+FUNDING_LINES = (("current_assets", "tài sản ngắn hạn"), ("current_liabilities", "nợ ngắn hạn"), ("st_debt", "vay ngắn hạn"))
+
+
+def _funding_sign(record: dict, sector: str | None) -> dict:
+    """Vốn ngắn hạn tài trợ tài sản dài hạn: the balance-sheet rule that long-term assets want long-term money, at the last four quarters."""
+    id_, label = "short_funds_long", "Vốn ngắn hạn tài trợ tài sản dài hạn"
+    if sector in FINANCIAL:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": "Không đánh giá: ngân hàng, chứng khoán, bảo hiểm không chia tài sản và nợ theo ngắn hạn, dài hạn như doanh nghiệp thường"}
+    quarters = record.get("quarters") or {}
+    latest = max((k for k, row in quarters.items() if row.get("current_assets") not in (None, "")), default=None)
+    if latest is None:
+        return {"id": id_, "label": label, "flag": None, "detail": "Chưa có quý nào có tài sản ngắn hạn"}
+    keys = _quarters_back(latest, FUNDING_QUARTERS)
+    for key in keys:
+        for line, name in FUNDING_LINES:
+            if _q(quarters, key, line) is None:
+                return {"id": id_, "label": label, "flag": None, "detail": f"Thiếu {name} {_qname(key)}"}
+    rows = [tuple(_q(quarters, key, line) for line, _ in FUNDING_LINES) for key in keys]
+    short = [ca < cl for ca, cl, _ in rows]
+    no_debt = [_qname(k) for k, (ca, cl, debt) in zip(keys, rows) if ca < cl and debt <= 0]
+    ca, cl, debt = rows[-1]
+    where = _qname(latest)
+    ratio = f"hệ số thanh toán hiện hành {_ratio(ca / cl)} lần" if cl > 0 else "không có nợ ngắn hạn"
+    if ca < cl:
+        detail = (f"{where}: nợ ngắn hạn {_bn(cl)} vượt tài sản ngắn hạn {_bn(ca)} {_bn(cl - ca)} ({ratio}), vay ngắn hạn {_bn(debt)}; "
+                  f"nợ ngắn hạn vượt tài sản ngắn hạn {sum(short)}/{FUNDING_QUARTERS} quý gần nhất")
+    else:
+        detail = (f"{where}: tài sản ngắn hạn {_bn(ca)}, nợ ngắn hạn {_bn(cl)} ({ratio})"
+                  + (f"; nợ ngắn hạn vượt tài sản ngắn hạn {sum(short)}/{FUNDING_QUARTERS} quý gần nhất" if any(short) else ""))
+    if no_debt:
+        detail += (f"; {', '.join(no_debt)} không có vay ngắn hạn: phần thiếu đến từ chiếm dụng (người mua trả trước, phải trả), "
+                   "không phải vay")
+    return {"id": id_, "label": label, "flag": all(short) and not no_debt,
+            "rule": f"nợ ngắn hạn lớn hơn tài sản ngắn hạn cả {FUNDING_QUARTERS} quý gần nhất và quý nào cũng có vay ngắn hạn: đang lấy vốn "
+                    "ngắn hạn tài trợ tài sản dài hạn (nhà xưởng, dự án), nợ đến hạn mà tài sản chưa ra tiền là mất khả năng thanh toán "
+                    "(CGBA buổi 4, nguyên tắc cân đối tài sản – nguồn vốn); phần thiếu chỉ do người mua trả trước, phải trả nhà cung cấp "
+                    "thì không tính; đọc thuyết minh vay xem kỳ hạn và khả năng đảo nợ",
+            "detail": detail}
+
+
 # Mức cô đặc sở hữu (owner, 15/12/2026; CGBA buổi 2 mục 5.4): the two extremes of the lesson, stakes from 5% adding up to 80% or more
 # (the controlling holder runs the listed company as its own) and officers holding under 5% together (little to gain from the profit they
 # make for others: profit led out to their own firms, or ESOP after ESOP to raise their stake)
@@ -1906,7 +1951,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
@@ -2081,7 +2126,8 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     a = _lines(record or {})
     checks = _profit_checks(audit, a)  # Lợi nhuận đối chiếu BCTC đã kiểm toán (13/12/2026)
     matched = {int(nam) for nam, r, _ in checks if r == "match"}
-    extra = (_q4_signs(quarters, sector) + ([_legal_sign(legal)] if legal is not None else [])
+    extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
+             + ([_legal_sign(legal)] if legal is not None else [])
              + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks)] if audit is not None else []))
     if sector in FINANCIAL:
         # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company

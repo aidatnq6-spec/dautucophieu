@@ -702,3 +702,4 @@ def test_a_general_companys_bcg_cell_carries_whether_its_cash_flows_fit_owner_15
     bcg = body["sector"]["share"]["bcg"]
     assert bcg["o"] == "Ngôi sao" and bcg["dong_tien"]["khop"] is False and bcg["dong_tien"]["canh_bao"] is True
     assert bcg["dong_tien"]["cau"].startswith("Ngôi sao mà không đầu tư mở rộng")
+    assert body["sector"]["capital"]["ly_do"] == "KKK chưa có vay ÷ vốn chủ quý 30/09/2026"  # Cấu trúc vốn tối ưu rides along

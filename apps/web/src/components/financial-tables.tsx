@@ -23,7 +23,8 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 // Trung vị ngành (26/11/2026): peers of the same ICB sector on HOSE with figures for the ticker's own latest quarter; a general
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
-  history?: Record<string, (string | null)[]>; positioning?: Positioning | null; share?: MarketShare | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+  history?: Record<string, (string | null)[]>; positioning?: Positioning | null; share?: MarketShare | null;
+  capital?: Capital | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 /** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
 export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; canh_bao?: string | null; bien_gop?: string; vong_quay?: string;
   bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
@@ -61,6 +62,18 @@ export function bcgLine(b: Bcg | null | undefined): string | null {
   const times = Number(b.thi_phan_tuong_doi).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
   return `Ma trận BCG ${quarterName(b.quy)}: ${b.o} — thị phần tương đối ${times} lần ${b.doi_thu_lon_nhat} (mã lớn nhất còn lại), `
     + `doanh thu ngành ${signed} so cùng kỳ. ${b.chien_luoc}`;
+}
+
+/** Cấu trúc vốn tối ưu (CGBA buổi 4, 15/12/2026): debt ÷ (debt + equity) against the sector median, the group and the lesson's advice. */
+export type Capital = { quy: string; ty_le_no: string | null; trung_vi_nganh: string | null; so_doanh_nghiep: number; nhom: string | null;
+  cau: string | null; canh_bao: boolean; ly_do: string | null; luu_y: string };
+
+/** One line for Cấu trúc vốn, or null without one. */
+export function capitalLine(c: Capital | null | undefined): string | null {
+  if (!c) return null;
+  if (!c.nhom || !c.ty_le_no || !c.trung_vi_nganh) return `Cấu trúc vốn: chưa xếp được (${c.ly_do ?? "thiếu số"}).`;
+  return `Cấu trúc vốn ${quarterName(c.quy)}: tỷ lệ nợ ${sharePct(c.ty_le_no)} (trung vị ngành ${sharePct(c.trung_vi_nganh)}, `
+    + `${c.so_doanh_nghiep} mã) — ${c.nhom}.`;
 }
 
 /** The cash-flow sentence under the BCG cell, or null without one. */
@@ -342,6 +355,11 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {bcgCashText(ratios.sector?.share?.bcg?.dong_tien) && <>{" "}<span className={ratios.sector?.share?.bcg?.dong_tien?.canh_bao ? "pill warn" : undefined}
                 data-testid="bcg-cash">{bcgCashText(ratios.sector?.share?.bcg?.dong_tien)}</span></>}
               {" "}<span className="caption">{ratios.sector?.share?.bcg?.luu_y}</span></p>}
+          {view === "quarters" && ratios?.kind === "general" && capitalLine(ratios.sector?.capital) &&
+            <p data-testid="capital">{capitalLine(ratios.sector?.capital)}
+              {ratios.sector?.capital?.cau && <>{" "}<span className={ratios.sector.capital.canh_bao ? "pill warn" : undefined}
+                data-testid="capital-advice">{ratios.sector.capital.cau}</span></>}
+              {" "}<span className="caption">{ratios.sector?.capital?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

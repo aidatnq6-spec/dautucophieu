@@ -19,16 +19,16 @@ Bốn nhãn:
 
 | Doanh thu tăng từ 10% | Biên gộp tăng từ 1 điểm % | Nhãn |
 |---|---|---|
-| có | có | Quy mô và hiệu quả |
-| có | không | Tăng quy mô |
-| không | có | Tăng hiệu quả |
-| không | không | Chưa tăng quy mô hay hiệu quả |
+| có | có | Cả hai |
+| có | không | Quy mô |
+| không | có | Hiệu quả |
+| không | không | Chưa rõ |
 
 Ô để trống khi một trong hai kỳ thiếu doanh thu hoặc lợi nhuận gộp, hoặc doanh thu không dương.
 
 ## Hiển thị
 
-Dòng "Trọng tâm so với một năm trước" nằm trong nhóm Phân rã ROE (DuPont) của bảng số tài chính, ngay dưới ba nhân tố biên, vòng quay và đòn bẩy. Chú thích cuối bảng giải thích quy tắc.
+Dòng "Trọng tâm" nằm trong nhóm Phân rã ROE (DuPont) của bảng số tài chính, ngay dưới ba nhân tố biên, vòng quay và đòn bẩy. Nhãn trong ô ngắn (Cả hai, Quy mô, Hiệu quả, Chưa rõ) để bảng không phải cuộn ngang ở màn hình rộng 1440px; chú thích cuối bảng giải thích quy tắc.
 
 Dòng này không áp dụng cho ngân hàng, công ty chứng khoán và bảo hiểm, vì các loại này có bảng riêng.
 
@@ -38,7 +38,7 @@ Dòng này không áp dụng cho ngân hàng, công ty chứng khoán và bảo 
 
 | Nhãn | Số mã |
 |---|---|
-| Quy mô và hiệu quả | 15 |
-| Tăng quy mô | 11 |
-| Tăng hiệu quả | 9 |
-| Chưa tăng quy mô hay hiệu quả | 7 |
+| Cả hai | 15 |
+| Quy mô | 11 |
+| Hiệu quả | 9 |
+| Chưa rõ | 7 |

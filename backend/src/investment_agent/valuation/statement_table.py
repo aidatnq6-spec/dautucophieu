@@ -129,13 +129,12 @@ DUPONT = [
     ("asset_turnover", "Vòng quay tổng tài sản (doanh thu thuần ÷ tổng tài sản bình quân)", "x", 1),
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
-    ("strategy_focus", "Trọng tâm so với một năm trước (doanh thu tăng từ 10%: quy mô; biên gộp tăng từ 1 điểm %: hiệu quả)", "text", 1),
+    ("strategy_focus", "Trọng tâm (doanh thu +10%: quy mô; biên gộp +1 điểm %: hiệu quả)", "text", 1),
 ]
 # Trọng tâm chiến lược (owner, 15/12/2026; CGBA buổi 3 mục 5.1 và 6.1): a growing firm puts volume first (scale, the turnover), a mature
 # one the margin (price, cost, product mix: efficiency); read from the sales growth and the gross margin change against a year before
 FOCUS_SALES, FOCUS_MARGIN = Decimal("0.10"), Decimal("0.01")
-FOCUS = {(True, True): "Quy mô và hiệu quả", (True, False): "Tăng quy mô", (False, True): "Tăng hiệu quả",
-         (False, False): "Chưa tăng quy mô hay hiệu quả"}
+FOCUS = {(True, True): "Cả hai", (True, False): "Quy mô", (False, True): "Hiệu quả", (False, False): "Chưa rõ"}
 # Điểm Z, CGBA tệp 2.3c (owner, 15/12/2026): the lesson's three models with its weights and cut-offs; Altman 4 biến takes the market
 # value of equity over total liabilities as the lesson does (Altman's Z'' takes book equity). Retained earnings are LNST chưa phân phối,
 # which in Vietnam excludes profit moved to funds or paid as stock dividends, so they run lower than the models' retained earnings.

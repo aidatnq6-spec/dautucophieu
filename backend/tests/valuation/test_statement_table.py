@@ -572,10 +572,9 @@ def test_strategy_focus_scale_from_ten_percent_sales_efficiency_from_one_point_o
              "2024": q(1260, 50, gross_profit=289.8),  # +5% sales, margin 21% → 23%: efficiency
              "2025": q(1386, 50, gross_profit=290), "2026": q(1386, 50, gross_profit=290)}  # +10% sales, margin falls: scale; flat: neither
     t = statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None)
-    assert rows(t, "years")["strategy_focus"] == [None, "Chưa tăng quy mô hay hiệu quả", "Quy mô và hiệu quả", "Tăng hiệu quả", "Tăng quy mô",
-                                                  "Chưa tăng quy mô hay hiệu quả"]
+    assert rows(t, "years")["strategy_focus"] == [None, "Chưa rõ", "Cả hai", "Hiệu quả", "Quy mô", "Chưa rõ"]
     row = next(r for r in t["years"]["rows"] if r["key"] == "strategy_focus")
-    assert row["kind"] == "text" and "10%" in row["label"] and "1 điểm %" in row["label"]
+    assert row["kind"] == "text" and "+10%" in row["label"] and "+1 điểm %" in row["label"]
     no_gross = {**years, "2022": {k: v for k, v in years["2022"].items() if k != "gross_profit"}}
     assert rows(statement_table({**RECORD, "years": no_gross}, closes=CLOSES, vnstock=None), "years")["strategy_focus"][1:3] == [None, None]
     tq = statement_table({**RECORD, "quarters": QUARTERS}, closes=CLOSES, vnstock=None)

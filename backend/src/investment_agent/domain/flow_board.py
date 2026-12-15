@@ -12,10 +12,13 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 FLAGS = ("volume_spike", "new_high", "new_low", "cross_up_ma20", "cross_up_ma50", "cross_down_ma20", "cross_down_ma50", "foreign_buy_5",
-         "foreign_sell_5")
+         "foreign_sell_5", "foreign_sell_focus")
 SPIKE = Decimal(2)       # volume at least twice the 20-session average
 RUN = 5                  # foreign net on the same side at least this many sessions in a row
 YEAR = timedelta(days=365)
+# Khối ngoại xả tập trung (owner, 15/12/2026; CGBA buổi 3 mục 2.1: HPG a third of the foreign net selling in early 2021): the ticker's
+# foreign net sale over FOCUS_SESSIONS sessions as a share of every net-sold ticker's, from this share up
+FOCUS, FOCUS_SESSIONS = Decimal("0.10"), 20
 
 Closes = list[tuple[date, Decimal]]          # thousand đồng, oldest first
 Bars = list[tuple[date, Decimal, Decimal, Decimal, int]]  # (day, high, low, close in đồng, volume), oldest first

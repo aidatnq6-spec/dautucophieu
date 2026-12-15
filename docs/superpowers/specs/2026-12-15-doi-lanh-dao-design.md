@@ -53,4 +53,4 @@ Ghi chú của dấu hiệu liệt kê từng tin: ngày, tiêu đề, rồi s�
 
 LNST công ty mẹ và dự phòng theo quý lấy từ kho báo cáo tài chính (`data/statements`; ngân hàng dùng `data/statements-financial`).
 
-Trên trang Định giá, công ty chứng khoán và bảo hiểm chưa có số theo quý đi kèm dấu hiệu này, nên sẽ hiện "chưa có số". Công cụ MCP `chat_luong_bao_cao` đọc được cả hai kho.
+Trang Định giá truyền cho mọi mã số theo quý của kho tương ứng (`services/holdings_view._quarter_records`, sửa ngày 15/12/2026): ngân hàng, công ty chứng khoán và bảo hiểm lấy từ `data/statements-financial`. Các dấu hiệu quý 4 vẫn bỏ qua ngành tài chính như trước. Công cụ MCP `chat_luong_bao_cao` đọc được cả hai kho.

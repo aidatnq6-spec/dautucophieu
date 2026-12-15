@@ -74,6 +74,13 @@ def _esop_hints(data_dir: Path, symbols, books: dict[str, list[dict]]) -> dict[s
     return out
 
 
+def _quarter_records(data_dir: Path, symbols, sectors: dict) -> dict:
+    """Each ticker's stored VNDirect quarters: data/statements for a non-financial one (the fourth-quarter signs), data/statements-financial
+    for a bank, securities firm or insurer, whose parent profit Đổi lãnh đạo reads (15/12/2026); the fourth-quarter signs leave those out."""
+    general, fin = StatementStore(Path(data_dir) / "statements"), StatementStore(Path(data_dir) / "statements-financial")
+    return {t: (fin if sectors.get(t) in FINANCIAL else general).read(t) for t in symbols}
+
+
 def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], today: date) -> dict:
     """Reference valuation of the watched tickers; raises RepositoryUnavailable."""
     settings, _ = valuation_settings(repo, owner)
@@ -84,7 +91,6 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
     prices = {s: p.price for s in symbols if (p := market.price(s)) is not None}
     s = Settings(settings.required_return, settings.long_term_growth, settings.threshold)
     ratio_store = FinancialRatioStore(data_dir / "financial-ratios")
-    general = StatementStore(data_dir / "statements")  # non-financial quarters: Doanh thu dồn vào quý 4, Quý 4 cứu cả năm
     fin = StatementStore(data_dir / "statements-financial")  # banks' VNDirect statements: the off-balance sign (29/11/2026)
     sectors = load_sectors(data_dir)[0]
     board = reference_board(symbols, sectors=sectors, records=records, prices=prices,
@@ -93,7 +99,7 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"},
                             legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
                             audit={t: stored_audit_view(data_dir, t) for t in symbols},  # Ý kiến kiểm toán (13/12/2026)
-                            quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL},  # quý 4 (13/12/2026)
+                            quarters=_quarter_records(data_dir, symbols, sectors),  # quý 4 (13/12/2026); đổi lãnh đạo, mọi ngành (15/12/2026)
                             esop=(books := _esop_books(repo, owner, symbols)),  # Sổ ESOP nhập tay (13/12/2026)
                             esop_hints=_esop_hints(data_dir, symbols, books),  # gợi ý đợt ESOP từ tin công bố (13/12/2026)
                             people={t: PeopleStore(data_dir).read(t) for t in symbols},  # cổ đông lớn đã lưu: cô đặc sở hữu (15/12/2026)

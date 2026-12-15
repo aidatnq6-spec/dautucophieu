@@ -32,6 +32,9 @@ Derived lines (đồng; costs shown negative):
 - Phân rã ROE (DuPont, 14/12/2026), non-financial companies, after the valuation block: parent profit ÷ revenue, revenue ÷ average total
   assets, average total assets ÷ average parent equity (averages as ROE's; quarters on the four quarters to it), whose product is ROE,
   and the factor whose log moved most against a year before (none across a loss).
+- Điểm Z (15/12/2026), non-financial companies, after DuPont: the CGBA lesson's Altman 4 biến (market value of equity), Altman 5 biến
+  and Taffler, each with its zone by the lesson's cut-offs (quarters: revenue, profit before tax and interest over four quarters, the
+  quarter-end balance sheet and close); blank without a part, Altman without a close or retained earnings.
 - Summary: the last four quarters and today's close.
 Checks (more than 0.5 % apart): gross profit against revenue − cost of sales; four quarters against the year for revenue, parent
 profit, depreciation, capital spending and operating cash flow; parent profit against the free Vnstock statements; net = cost +
@@ -127,6 +130,24 @@ DUPONT = [
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
 ]
+# Điểm Z, CGBA tệp 2.3c (owner, 15/12/2026): the lesson's three models with its weights and cut-offs; Altman 4 biến takes the market
+# value of equity over total liabilities as the lesson does (Altman's Z'' takes book equity). Retained earnings are LNST chưa phân phối,
+# which in Vietnam excludes profit moved to funds or paid as stock dividends, so they run lower than the models' retained earnings.
+Z_SCORE = [
+    ("g", "Điểm Z (nguy cơ phá sản)"),
+    ("z_altman4", "Altman 4 biến (an toàn trên 2,6; nguy hiểm dưới 1,1)", "x", 1), ("z_altman4_zone", "vùng", "text", 1),
+    ("z_altman5", "Altman 5 biến (an toàn từ 3,0; thận trọng từ 2,7; nguy hiểm dưới 1,8)", "x", 1), ("z_altman5_zone", "vùng", "text", 1),
+    ("z_taffler", "Taffler (an toàn trên 0,3; nguy hiểm dưới 0,2)", "x", 1), ("z_taffler_zone", "vùng", "text", 1),
+]
+Z_KEYS = tuple(item[0] for item in Z_SCORE[1:])
+ALTMAN4 = (Decimal("6.56"), Decimal("3.26"), Decimal("6.72"), Decimal("1.05"))  # working capital, retained, EBIT, market value
+ALTMAN5 = (Decimal("1.2"), Decimal("1.4"), Decimal("3.3"), Decimal("0.6"), Decimal("0.999"))  # the same four, then revenue; all over assets
+TAFFLER = (Decimal("0.53"), Decimal("0.13"), Decimal("0.18"), Decimal("0.16"))  # PBT ÷ CL, CA ÷ TL, CL ÷ TA, revenue ÷ TA
+SAFE, CAUTION, GREY, DISTRESS = "an toàn", "thận trọng", "xám", "nguy hiểm"
+Z_ZONES = {"z_altman4": ((Decimal("1.1"), DISTRESS), (Decimal("2.6"), GREY, True)),
+           "z_altman5": ((Decimal("1.8"), DISTRESS), (Decimal("2.7"), GREY), (Decimal("3.0"), CAUTION)),
+           "z_taffler": ((Decimal("0.2"), DISTRESS), (Decimal("0.3"), GREY, True))}
+Z_FLOWS = ("revenue", "pbt", "interest")
 CAGR_KEYS = ("revenue_cagr3", "npat_parent_cagr3")
 EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
 DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver")
@@ -238,7 +259,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
-        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in CAGR_KEYS:
+        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in CAGR_KEYS or key in Z_KEYS:
             return cur.get(key)
         v = cur.get(key)
         return _money(-v if key in NEGATIVE and v is not None else v)
@@ -252,12 +273,17 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
     return {"periods": keys, "rows": rows}
 
 
+def cap_at(f: dict, close: Decimal | None) -> Decimal | None:
+    """Market value at a period's end: its close (thousand đồng) × its shares (charter capital ÷ par); none without both."""
+    capital = _d(f.get("charter_capital"))
+    return close * 1000 * (capital / PAR) if close is not None and capital is not None and capital > 0 else None
+
+
 def _block(f: dict, close: Decimal | None, flows: dict[str, Decimal | None], parent_before: Decimal | None) -> dict:
     """Scale and valuation at a period's end: its close × its shares, its balance sheet, and the profit and cash of `flows`."""
     d = _derived(f)
-    capital = _d(f.get("charter_capital"))
-    cap = close * 1000 * (capital / PAR) if close is not None and capital is not None and capital > 0 else None
-    debt = _sum(d.get("st_debt"), d.get("lt_debt"))
+    cap = cap_at(f, close)
+    debt =_sum(d.get("st_debt"), d.get("lt_debt"))
     cash_like = _sum(d.get("cash"), d.get("st_investments"))
     net = None if debt is None or cash_like is None else debt - cash_like
     ev = None if cap is None or net is None else cap + net + _minority(f)
@@ -476,6 +502,62 @@ def _cagr_years(years: dict) -> dict[str, dict]:
 def _cagr_quarters(quarters: dict) -> dict[str, dict]:
     keys = ("revenue", "npat_parent")
     return {p: _cagr(_four(quarters, p, keys), _four(quarters, _years_back(p, 3), keys)) for p in quarters}
+
+
+def z_zone(key: str, score: Decimal) -> str:
+    """The lesson's zone of a score: under a cut-off falls in its zone; a cut-off marked True includes itself (2,6 is still grey)."""
+    for cut, zone, *inclusive in Z_ZONES[key]:
+        if score < cut or (inclusive and score == cut):
+            return zone
+    return SAFE
+
+
+def z_scores(f: dict, flows: dict[str, Decimal | None], cap: Decimal | None) -> dict[str, Decimal | None]:
+    """Altman 4 biến, Altman 5 biến and Taffler at a period's end: `f` its balance sheet, `flows` the revenue, profit before tax and
+    interest of the period (four quarters in the quarterly view), `cap` its market value. A score without a part, or with total assets,
+    total liabilities or current liabilities not positive, is None; Altman needs the market value and retained earnings, Taffler neither."""
+    g = {k: _d(f.get(k)) for k in ("current_assets", "total_assets", "current_liabilities", "liabilities", "retained")}
+    revenue, pbt, interest = (flows.get(k) for k in Z_FLOWS)
+    ca, ta, cl, tl, retained = g["current_assets"], g["total_assets"], g["current_liabilities"], g["liabilities"], g["retained"]
+    out: dict[str, Decimal | None] = dict.fromkeys(("z_altman4", "z_altman5", "z_taffler"))
+    if None in (ca, ta, cl, tl, revenue, pbt) or ta <= 0 or tl <= 0 or cl <= 0:
+        return out
+    out["z_taffler"] = sum((w * x for w, x in zip(TAFFLER, (pbt / cl, ca / tl, cl / ta, revenue / ta))), Decimal(0))
+    if retained is None or interest is None or cap is None:
+        return out
+    parts = _altman_ratios(g, pbt + interest, cap)
+    out["z_altman4"] = sum(altman4_terms(g, pbt + interest, cap), Decimal(0))
+    out["z_altman5"] = sum((w * x for w, x in zip(ALTMAN5, (*parts, revenue / ta))), Decimal(0))
+    return out
+
+
+def _altman_ratios(g: dict[str, Decimal], ebit: Decimal, cap: Decimal) -> tuple[Decimal, ...]:
+    ta = g["total_assets"]
+    return (g["current_assets"] - g["current_liabilities"]) / ta, g["retained"] / ta, ebit / ta, cap / g["liabilities"]
+
+
+def altman4_terms(g: dict[str, Decimal], ebit: Decimal, cap: Decimal) -> tuple[Decimal, ...]:
+    """The four weighted terms of Altman 4 biến (working capital, retained earnings, EBIT, market value over liabilities); they add up to
+    the score. `g` holds current assets, total assets, current liabilities, liabilities and retained earnings, all present and the
+    divisors positive."""
+    return tuple(w * x for w, x in zip(ALTMAN4, _altman_ratios(g, ebit, cap)))
+
+
+def _z_lines(f: dict, flows: dict[str, Decimal | None], cap: Decimal | None) -> dict[str, str | None]:
+    out = {}
+    for key, score in z_scores(f, flows, cap).items():
+        out[key] = None if score is None else str(score.quantize(_Q2, ROUND_HALF_UP))
+        out[f"{key}_zone"] = None if score is None else z_zone(key, score)
+    return out
+
+
+def _z_years(years: dict, year_end_close: dict) -> dict[str, dict]:
+    return {y: _z_lines(f, {k: _derived(f).get(k) for k in Z_FLOWS}, cap_at(f, _d((year_end_close.get(y) or {}).get("close"))))
+            for y, f in years.items()}
+
+
+def _z_quarters(quarters: dict, quarter_end_close: dict) -> dict[str, dict]:
+    return {p: _z_lines(f, _four(quarters, p, Z_FLOWS), cap_at(f, _d((quarter_end_close.get(p) or {}).get("close")))) for p, f in quarters.items()}
 
 
 def _merge(*parts: dict[str, dict]) -> dict[str, dict]:
@@ -771,16 +853,16 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
     quarters, years = record.get("quarters", {}), record.get("years", {})
     year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years),
                                                          {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
-                                                         _cagr_years(years)),
-                      spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
+                                                         _cagr_years(years), _z_years(years, record.get("year_end_close", {}))),
+                      spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
-                                                                  _cagr_quarters(quarters)),
-                         spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT)
+                                                                  _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
+                         spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS, *CAGR_KEYS):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

@@ -1587,3 +1587,39 @@ def test_debt_due_calm_small_or_unreadable():
     assert gap["flag"] is None and gap["detail"] == "Thiếu đầu tư ngắn hạn Q3/2026"
     assert q4("debt_due_large", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
     assert all(s["id"] != "debt_due_large" for s in report_quality(STRONG, "Ngân hàng", quarters=due_quarters())["signs"])
+
+
+HPG_2017 = {"revenue": 46161, "pbt": 9288, "interest": 479, "current_assets": 33068, "total_assets": 53022, "current_liabilities": 18519,
+            "liabilities": 20624, "retained": 13397}
+
+
+def z_record(years: dict, closes: dict) -> dict:
+    """Stored statements in tỷ, 1.516.909.673 shares at every year end; closes in thousand đồng by year."""
+    rows = {y: {k: str(Decimal(str(v)) * 10**9) for k, v in row.items() if v is not None} | {"charter_capital": str(1516909673 * 10000)}
+            for y, row in years.items()}
+    return {"symbol": "AAA", "lines_version": 20, "quarters": {}, "years": rows,
+            "year_end_close": {y: {"date": f"{y}-12-29", "close": c} for y, c in closes.items()}}
+
+
+def test_altman_z_under_the_lessons_distress_cut_owner_15_12_2026():
+    """Altman 4 biến under 1,1 (owner, 15/12/2026; CGBA tệp 2.3c, market value as in the lesson), the latest year; the lesson's HPG is safe."""
+    sign = q4("altman_z", quarters=z_record({"2017": HPG_2017}, {"2017": "35"}))
+    assert sign["flag"] is False and sign["label"] == "Điểm Z (Altman) vùng nguy hiểm" and sign["value"] == "6.56"
+    assert sign["detail"] == ("Năm 2017: Altman 4 biến 6,56 (an toàn): vốn lưu động 1,80 · LNST chưa phân phối 0,82 · EBIT 1,24 · vốn hoá so "
+                              "với nợ 2,70; Altman 5 biến 3,71 (an toàn); Taffler 0,68 (an toàn)")
+    assert "1,1" in sign["rule"]
+    weak = {**HPG_2017, "revenue": 10000, "pbt": -3000, "retained": -2000, "current_assets": 15000}
+    bad = q4("altman_z", quarters=z_record({"2016": HPG_2017, "2017": weak}, {"2016": "35", "2017": "5"}))
+    assert bad["flag"] is True and bad["detail"].startswith("Năm 2017: Altman 4 biến −0,49 (nguy hiểm)")
+    assert bad["detail"].endswith("; năm trước: 2016: 6,56")
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["altman_z"] == 1
+
+
+def test_altman_z_unreadable_without_a_close_or_a_line():
+    no_close = q4("altman_z", quarters=z_record({"2017": HPG_2017}, {}))
+    assert no_close["flag"] is None and no_close["detail"] == "Năm 2017: thiếu giá đóng cửa cuối năm, không tính được điểm Altman"
+    no_line = q4("altman_z", quarters=z_record({"2017": {**HPG_2017, "retained": None}}, {"2017": "35"}))
+    assert no_line["flag"] is None and no_line["detail"] == "Năm 2017: thiếu LNST chưa phân phối, không tính được điểm Altman"
+    assert q4("altman_z", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
+    assert all(s["id"] != "altman_z" for s in report_quality(STRONG, "Ngân hàng", quarters=z_record({"2017": HPG_2017}, {"2017": "35"}))["signs"])

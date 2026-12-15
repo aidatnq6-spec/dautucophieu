@@ -10,6 +10,7 @@ from pathlib import Path
 from investment_agent.api.routes.value_chains import chain_labels
 from investment_agent.domain.screener import CRITERIA, MAX_SCREENS, ScreenError, build_rows, entered, match, validate_screen
 from investment_agent.market.corporate_events import EventStore
+from investment_agent.market.sector_compare import compare_sector
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
@@ -72,6 +73,19 @@ def signal_dates(data_dir: Path) -> dict:
     return {"trend": (SnapshotStore(Path(data_dir) / "trend").latest() or {}).get("session_date"), "foreign": sessions[-1] if sessions else None}
 
 
+def _strategy_views(data_dir: Path, symbols: list[str]) -> dict:
+    """Each general company's sector comparison, for Ma trận BCG and Cấu trúc vốn (owner, 15/12/2026); others and unreadable ones left out."""
+    out = {}
+    for s in symbols:
+        try:
+            view = compare_sector(data_dir, s)
+        except (OSError, ValueError):
+            continue
+        if not view.get("thieu") and "cau_truc_von" in view:
+            out[s] = view
+    return out
+
+
 def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, market=None) -> list[dict]:
     """The watched tickers with every criterion's value, from stored data; raises RepositoryUnavailable."""
     data_dir = Path(data_dir)
@@ -90,7 +104,8 @@ def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, mar
     rows = build_rows(symbols=symbols, valuation=valuation, trend=trend,
                       trend_meta={"session_date": snapshot.get("session_date"), "previous_date": snapshot.get("previous_date")},
                       chains=chains, foreign=foreign_by_symbol(data_dir), events=store.events(symbols),
-                      events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today)
+                      events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today,
+                      strategy=_strategy_views(data_dir, symbols))
     sectors = load_sectors(data_dir)[0]
     return [{**r, "sector": sectors.get(r["symbol"])} for r in rows]
 

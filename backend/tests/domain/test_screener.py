@@ -32,7 +32,8 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     rows = _rows()
     fpt, hpg, vcb = rows["FPT"], rows["HPG"], rows["VCB"]
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
-                             "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None}
+                             "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
+                             "bcg": None, "capital": None, "short_funds": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -103,3 +104,35 @@ def test_the_two_misstatement_models_are_a_criterion_owner_12_12_2026():
     none = _rows(valuation={"FPT": {"verdict": "cheap", "quality": q(None, None)}})["FPT"]
     assert none["values"]["forensic"] is None
     assert match({"forensic": ["dechow"]}, rows["FPT"]) == (True, []) and match({"forensic": ["m_score"]}, rows["HPG"]) == (False, [])
+
+
+def _sector(o=None, nhom=None, canh_bao=False, bcg_reason=None, capital_reason=None):
+    bcg = {"o": o, "ly_do": bcg_reason} if o or bcg_reason else None
+    return {"thi_phan": {"bcg": bcg}, "cau_truc_von": {"nhom": nhom, "canh_bao": canh_bao, "ly_do": capital_reason}}
+
+
+def test_bcg_capital_and_short_funding_from_the_research_page_owner_15_12_2026():
+    """Ma trận BCG, Cấu trúc vốn (Định giá) and Vốn ngắn hạn tài trợ tài sản dài hạn (Chất lượng báo cáo) as criteria on Theo dõi (owner,
+    15/12/2026), so the warned tickers show at once."""
+    sign = lambda flag, detail="d": {"id": "short_funds_long", "flag": flag, "detail": detail}
+    valuation = {"FPT": {"verdict": "cheap", "quality": {"f_score": {"level": "strong"}, "signs": [sign(True)]}},
+                 "HPG": {"verdict": "fair", "quality": {"f_score": {"level": "weak"}, "signs": [sign(False)]}},
+                 "VCB": {"verdict": "fair", "quality": {"f_score": None, "signs": [sign(None, "Không đánh giá: ngân hàng")]}}}
+    rows = _rows(valuation=valuation, strategy={
+        "FPT": _sector("Ngôi sao", "Vay quá mức, có nguy cơ phá sản", True),
+        "HPG": _sector("Bò sữa", "Vay quá mức, không có nguy cơ phá sản", True)})
+    fpt, hpg, vcb = rows["FPT"]["values"], rows["HPG"]["values"], rows["VCB"]
+    assert (fpt["bcg"], fpt["capital"], fpt["short_funds"]) == ("star", "over_risk", "yes")
+    assert (hpg["bcg"], hpg["capital"], hpg["short_funds"]) == ("cow", "over_dividend", "no")
+    assert vcb["values"]["bcg"] is None and vcb["missing"]["bcg"] == "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
+    assert vcb["missing"]["capital"] == "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
+    assert vcb["missing"]["short_funds"] == "Không đánh giá: ngân hàng"
+    more = _rows(strategy={"FPT": _sector("Dấu hỏi", "Vay quá mức, không có nguy cơ phá sản"), "HPG": _sector("Con chó", "Còn dư địa đòn bẩy"),
+                           "VCB": _sector(None, None, bcg_reason="Thiếu doanh thu 4 quý cùng kỳ năm trước", capital_reason="Vốn chủ âm")})
+    assert (more["FPT"]["values"]["bcg"], more["FPT"]["values"]["capital"]) == ("question", "over")
+    assert (more["HPG"]["values"]["bcg"], more["HPG"]["values"]["capital"]) == ("dog", "room")
+    assert more["VCB"]["missing"]["bcg"] == "Thiếu doanh thu 4 quý cùng kỳ năm trước" and more["VCB"]["missing"]["capital"] == "Vốn chủ âm"
+    near = _rows(strategy={"FPT": _sector("Ngôi sao", "Gần mức của ngành"), "HPG": _sector(None, "Vay quá mức")})
+    assert near["FPT"]["values"]["capital"] == "near" and near["HPG"]["values"]["capital"] == "over"
+    assert near["HPG"]["missing"]["bcg"] == "Chưa có thị phần trong ngành để xếp ô"
+    assert match({"capital": ["over_risk", "over_dividend"]}, rows["HPG"]) == (True, [])

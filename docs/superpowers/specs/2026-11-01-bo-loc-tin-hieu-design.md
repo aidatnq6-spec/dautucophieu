@@ -36,3 +36,28 @@ Telegram khi có mã mới lọt vào. Chỉ thu hẹp danh sách để xem, kh�
 ## Giao diện
 Trang Theo dõi: mục "Bộ lọc tín hiệu" — chọn tiêu chí, bảng kết quả (mỗi mã kèm giá trị từng tiêu chí), số mã thiếu dữ liệu, lưu/xóa bộ
 lọc, bật/tắt nhắn. Không gửi gì cho AI.
+
+## Bổ sung 15/12/2026: tiêu chí từ CGBA buổi 4
+
+Chủ sở hữu yêu cầu thêm ba tiêu chí, để trên trang Theo dõi thấy ngay mã nào đang bị cảnh báo.
+
+**Ma trận BCG**
+- Giá trị: Ngôi sao, Dấu hỏi, Bò sữa, Con chó.
+- Lấy từ dòng Ma trận BCG trên Định giá.
+
+**Cấu trúc vốn**
+- Giá trị:
+  - Vay quá mức, có nguy cơ phá sản.
+  - Vay quá mức mà vẫn chia cổ tức tiền.
+  - Vay quá mức, khác. Gồm trường hợp không có nguy cơ phá sản và không chia cổ tức, và trường hợp chưa có số khả năng trả lãi.
+  - Gần mức ngành.
+  - Còn dư địa đòn bẩy.
+- Lấy từ dòng Cấu trúc vốn trên Định giá.
+
+**Vốn ngắn hạn tài trợ dài hạn**
+- Giá trị: Bật, Không bật.
+- Lấy từ dấu hiệu `short_funds_long` của Chất lượng báo cáo.
+
+**Khi thiếu số**
+- Ngân hàng, chứng khoán, bảo hiểm và mã không có So sánh ngành: không có giá trị BCG và Cấu trúc vốn. Lý do ghi là "Chỉ xếp cho doanh nghiệp thường có So sánh ngành".
+- Các trường hợp thiếu khác: ghi đúng lý do mà Định giá hoặc Chất lượng báo cáo đã nêu.

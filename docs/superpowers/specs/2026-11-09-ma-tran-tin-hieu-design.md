@@ -6,3 +6,13 @@ Duyệt 09/11/2026 (chủ sở hữu). Trên trang Theo dõi, trong Bộ lọc t
 - Nhóm tích cực khi tín hiệu tốt nhiều hơn xấu, tiêu cực khi ngược lại. Ô thiếu số liệu không tính và ghi lý do. RSI chỉ hiển thị, không có chiều.
 - Lọc: mọi mã, từ 2 nhóm tích cực, cả 3 nhóm; theo ngành. Xếp theo số nhóm tích cực, rồi ít nhóm tiêu cực.
 - Không cộng thành điểm, không khuyến nghị. Không có cột giá mục tiêu công ty chứng khoán vì chưa có nguồn số này.
+
+## Bổ sung 15/12/2026: nhóm Chiến lược & vốn
+
+Chủ sở hữu yêu cầu thêm nhóm cột này vào Ma trận tín hiệu.
+
+- Nhóm "Chiến lược & vốn" gồm ba cột: Ô BCG, Cấu trúc vốn, Vốn ngắn hạn tài trợ dài hạn.
+- Ba cột chỉ để xem, không tính vào số nhóm tích cực hay tiêu cực. Vì vậy bộ lọc "Cả 3 nhóm" vẫn giữ nghĩa cũ.
+- Ô tô đỏ khi:
+  - Cấu trúc vốn là "Vay quá mức, có nguy cơ phá sản" hoặc "Vay quá mức mà vẫn chia cổ tức tiền";
+  - hoặc Vốn ngắn hạn tài trợ dài hạn đang bật.

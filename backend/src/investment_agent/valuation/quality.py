@@ -1571,6 +1571,9 @@ def _due_sign(record: dict) -> dict:
 # (the controlling holder runs the listed company as its own) and officers holding under 5% together (little to gain from the profit they
 # make for others: profit led out to their own firms, or ESOP after ESOP to raise their stake)
 CONCENTRATED, OFFICERS_LOW = Decimal("0.80"), Decimal("0.05")
+# Lãnh đạo nắm ít cổ phiếu is not judged (owner, 15/12/2026) where the largest holder has this much or the ticker is financial: officers
+# there usually sit for the capital owner, so a small own stake says little
+CONTROLLING = Decimal("0.50")
 
 
 def _read_on(people: dict) -> str:
@@ -1583,7 +1586,7 @@ def _dmy(iso: str) -> str:
     return f"{d}/{m}/{y}"
 
 
-def _ownership_signs(people: dict) -> list[dict]:
+def _ownership_signs(people: dict, sector: str | None) -> list[dict]:
     c = concentration(people)
     on = _read_on(people)
     a = ("ownership_concentrated", "Sở hữu cô đặc quá cao")
@@ -1600,12 +1603,22 @@ def _ownership_signs(people: dict) -> list[dict]:
              "detail": f"{c['major_count']} cổ đông từ 5% nắm tổng {_pct(major)} (lớn nhất {_pct(largest)}){oldest}; {on}"}
     held = (f"{c['officers_count']} lãnh đạo đang nắm cổ phiếu, tổng {_pct(officers)}" if c["officers_count"]
             else "Nguồn không liệt kê lãnh đạo nào đang nắm cổ phiếu")
-    second = {"id": b[0], "label": b[1], "flag": officers < OFFICERS_LOW,
-              "rule": f"lãnh đạo đang nắm cổ phiếu cộng lại dưới {_num(OFFICERS_LOW * 100, 0)}%: lợi nhuận làm ra phần lớn thuộc người khác nên dễ "
-                      "nảy động cơ tuồn lợi nhuận ra công ty riêng hoặc phát hành ESOP liên tục để tăng tỷ lệ (CGBA buổi 2); doanh nghiệp có cổ đông "
-                      "Nhà nước hay ngân hàng thường bật vì lãnh đạo là người đại diện vốn; nguồn chỉ liệt kê người đang nắm cổ phiếu, không gồm "
-                      "người có liên quan",
-              "detail": f"{held}; cổ đông lớn nhất {_pct(largest)}; {on}"}
+    rule = (f"lãnh đạo đang nắm cổ phiếu cộng lại dưới {_num(OFFICERS_LOW * 100, 0)}%: lợi nhuận làm ra phần lớn thuộc người khác nên dễ "
+            "nảy động cơ tuồn lợi nhuận ra công ty riêng hoặc phát hành ESOP liên tục để tăng tỷ lệ (CGBA buổi 2); không đánh giá khi cổ đông "
+            f"lớn nhất nắm từ {_num(CONTROLLING * 100, 0)}% hoặc mã thuộc ngân hàng, chứng khoán, bảo hiểm vì lãnh đạo ở đó thường là người đại "
+            "diện vốn; nguồn chỉ liệt kê người đang nắm cổ phiếu, không gồm người có liên quan")
+    if largest >= CONTROLLING:
+        skip = f"cổ đông lớn nhất nắm {_pct(largest)}"
+    elif sector in FINANCIAL:
+        skip = f"ngành {sector.lower()} có"
+    else:
+        skip = None
+    if skip:
+        second = {"id": b[0], "label": b[1], "flag": None, "rule": rule,
+                  "detail": f"Không đánh giá: {skip}{' nên' if largest >= CONTROLLING else ''} lãnh đạo thường là người đại diện vốn; {held[0].lower() + held[1:]}; {on}"}
+    else:
+        second = {"id": b[0], "label": b[1], "flag": officers < OFFICERS_LOW, "rule": rule,
+                  "detail": f"{held}; cổ đông lớn nhất {_pct(largest)}; {on}"}
     return [first, second]
 
 
@@ -1952,7 +1965,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
-        out = {**out, "signs": out["signs"] + _ownership_signs(people)}
+        out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + [_esop_rebalance_sign(insider, esop or [], esop_news or [])]}
     if esop or esop_hints:

@@ -1039,7 +1039,7 @@ def test_bcg_cell_from_relative_share_and_sector_growth_owner_15_12_2026(data):
     assert compare_sector(data.root, "KKK")["thi_phan"]["bcg"]["o"] == "Ngôi sao"  # level with the largest peer: 1 time counts as high
 
 
-def test_bcg_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(data):
+def test_bcg_says_what_is_missing_owner_15_12_2026(data):
     """A peer without sales a year before leaves the growth unknown: no cell, the peers named; no share, no cell. Only Định giá shows the
     cell (owner): so_sanh_nganh leaves it out."""
     from investment_agent.market.sector_compare import compare_sector
@@ -1050,7 +1050,6 @@ def test_bcg_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(da
     b = compare_sector(data.root, "KKK")["thi_phan"]["bcg"]
     assert b["o"] is None and b["thi_phan_tuong_doi"] == "1.5"
     assert b["ly_do"] == "Thiếu doanh thu 4 quý cùng kỳ năm trước (quý 30/09/2025) của 1 mã: PPC"
-    assert "bcg" not in data.so_sanh_nganh("KKK")["thi_phan"]
     _share_group(data, {"KKK": {"2026-09-30": None}})
     assert compare_sector(data.root, "KKK")["thi_phan"]["bcg"] is None
 
@@ -1096,7 +1095,7 @@ def test_capital_structure_against_the_sector_median_owner_15_12_2026(data):
     assert (c["ty_le_no"], c["nhom"], c["cau"]) == ("0.4", "Gần mức của ngành", None)
 
 
-def test_capital_structure_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(data):
+def test_capital_structure_says_what_is_missing_owner_15_12_2026(data):
     from investment_agent.market.sector_compare import compare_sector
 
     _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1"})
@@ -1110,4 +1109,16 @@ def test_capital_structure_says_what_is_missing_and_stays_off_the_mcp_tool_owner
     assert compare_sector(data.root, "KKK")["cau_truc_von"]["ly_do"] == "Vay ÷ vốn chủ âm (vốn chủ âm): không tính được tỷ lệ nợ"
     _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1"}, peers=("0.25", None, None))
     assert compare_sector(data.root, "KKK")["cau_truc_von"]["ly_do"] == "Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này"
-    assert "cau_truc_von" not in data.so_sanh_nganh("KKK")
+
+
+def test_so_sanh_nganh_gives_the_bcg_cell_with_its_cash_flows_and_the_capital_structure_owner_15_12_2026(data):
+    """Owner, 15/12/2026: Claude reads Ma trận BCG (with Dòng tiền khớp ô BCG from the stored statements) and Cấu trúc vốn too."""
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), _sales("200", ["150"] * 4, "2025-09-30")))
+    quarters = {q: {"capex": str(-10 * 10**9), "depreciation": str(30 * 10**9)} for q in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")}
+    write(data.root / "statements" / "KKK.json", {"symbol": "KKK", "quarters": quarters, "years": {}})
+    out = data.so_sanh_nganh("KKK")
+    b = out["thi_phan"]["bcg"]
+    assert b["o"] == "Ngôi sao" and b["dong_tien"]["canh_bao"] is True and b["dong_tien"]["cau"].startswith("Ngôi sao mà không đầu tư mở rộng")
+    assert out["cau_truc_von"]["ly_do"] == "KKK chưa có vay ÷ vốn chủ quý 30/09/2026"
+    (data.root / "statements" / "KKK.json").unlink()
+    assert data.so_sanh_nganh("KKK")["thi_phan"]["bcg"]["dong_tien"] is None  # no statements kept: no cash-flow line

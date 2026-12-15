@@ -20,7 +20,7 @@ from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
 from investment_agent.market.insider_docs import DocStore, fill_from_docs
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
-from investment_agent.market.sector_compare import compare_sector, sector_trend
+from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -339,8 +339,9 @@ class PublicData:
         out = compare_sector(self.root, symbol)
         if out.get("thieu"):
             return out
-        (out.get("thi_phan") or {}).pop("bcg", None)  # Ma trận BCG is shown on Định giá only (owner, 15/12/2026)
-        out.pop("cau_truc_von", None)  # and so is Cấu trúc vốn tối ưu (owner, 15/12/2026)
+        bcg = (out.get("thi_phan") or {}).get("bcg")
+        if bcg:  # Ma trận BCG with Dòng tiền khớp ô BCG, as on Định giá (owner, 15/12/2026)
+            bcg["dong_tien"] = bcg_cash(bcg, (self._json("statements", f"{symbol}.json") or {}).get("quarters") or {})
         trend = sector_trend(self.root, symbol, _count(so_quy, 4, 8))  # theo quý (owner, 27/11/2026)
         if trend:
             out["theo_quy"] = trend

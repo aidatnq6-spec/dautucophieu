@@ -1715,3 +1715,49 @@ def test_esop_rebalance_quiet_from_the_book_and_unread_without_notices():
     early = q4("esop_rebalance", insider=insider(("2026-01-01", "Bán", 5, "Tin của người nội bộ Lê D")), esop_news=ESOP_RESULT)
     assert early["flag"] is None and "chưa lưu tin giao dịch nội bộ" in early["detail"]
     assert q4("esop_rebalance", esop_news=ESOP_RESULT) is None  # no notices kept: no sign
+
+
+CEO = "AAA: Thông báo thay đổi nhân sự - Miễn nhiệm và bổ nhiệm Tổng Giám đốc"
+
+
+def leaders(*news, since="2024-01-01"):
+    """Stored personnel news (data/personnel-news): (date, title)."""
+    return {"ma": "AAA", "tu_ngay": since, "tin": [{"id": str(i), "ngay": f"{d}T09:00:00", "tieu_de": t, "url": None} for i, (d, t) in enumerate(news)]}
+
+
+def profits(**by_quarter):
+    """A statements record whose quarters carry the parent's profit (and a bank's provision as 'prov'): Q4_2024=(180,) or (100, 60)."""
+    out = {}
+    for k, v in by_quarter.items():
+        q, y = k.split("_")
+        out[f"{y}-{q}"] = {"npat_parent": str(v[0]), **({"provision_expense": str(v[1])} if len(v) > 1 else {})}
+    return {"symbol": "AAA", "quarters": out}
+
+
+def test_leadership_change_shows_the_profit_before_and_after_owner_15_12_2026():
+    """Đổi lãnh đạo (owner, 15/12/2026; CGBA buổi 3 mục 2.2): a new or departing chair or CEO; báo công when the parent's profit of the quarter
+    before the news' quarter is up 50% or more on a year before, tắm lớn when the news' quarter or the next shows a loss, the profit down 50%
+    or more, or a bank's provisions up 50% or more."""
+    st = profits(Q4_2023=(100,), Q4_2024=(180,), Q1_2024=(100,), Q1_2025=(-10,), Q2_2024=(100,), Q2_2025=(100,))
+    sign = q4("leadership_change", quarters=st, leadership=leaders(("2025-03-07", CEO)))
+    assert sign["flag"] is True and sign["label"] == "Đổi lãnh đạo: báo công, tắm lớn"
+    assert sign["detail"] == (f"07/03/2025 {CEO}: Q4/2024 LNST công ty mẹ +80,0% so cùng kỳ (báo công); Q1/2025 lỗ (tắm lớn); Q2/2025 LNST "
+                              "công ty mẹ 0,0% so cùng kỳ. Tin nhân sự VNDirect đã lưu từ 01/01/2024")
+    assert "50%" in sign["rule"] and "Vietcombank" in sign["rule"]
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["leadership_change"] == 1
+
+
+def test_leadership_change_calm_unread_or_absent():
+    calm = profits(Q4_2023=(100,), Q4_2024=(120,), Q1_2024=(100,), Q1_2025=(90,))
+    sign = q4("leadership_change", quarters=calm, leadership=leaders(("2025-03-07", CEO)))
+    assert sign["flag"] is False and sign["detail"].endswith("Q2/2025 chưa có số. Tin nhân sự VNDirect đã lưu từ 01/01/2024")
+    unread = q4("leadership_change", quarters=profits(), leadership=leaders(("2025-03-07", CEO)))
+    assert unread["flag"] is None and "Q4/2024 chưa có số" in unread["detail"]
+    none = q4("leadership_change", quarters=calm, leadership=leaders())
+    assert none["flag"] is False and none["detail"] == "Không có tin đổi Chủ tịch HĐQT hay Tổng Giám đốc từ 01/01/2024 (tin nhân sự VNDirect)"
+    assert q4("leadership_change", quarters=calm) is None  # no news kept: no sign
+    bank = profits(Q4_2023=(100, 50), Q4_2024=(110, 50), Q1_2024=(100, 50), Q1_2025=(100, 80))
+    s = next(x for x in report_quality(STRONG, "Ngân hàng", statements=bank, leadership=leaders(("2025-03-07", CEO)))["signs"]
+             if x["id"] == "leadership_change")
+    assert s["flag"] is True and "Q1/2025 LNST công ty mẹ 0,0% so cùng kỳ, dự phòng +60,0% so cùng kỳ (tắm lớn)" in s["detail"]

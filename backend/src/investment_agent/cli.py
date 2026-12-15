@@ -1018,10 +1018,15 @@ def holders_sync(data_dir: Path, *, people_fetch=None, get_text=None, now=None, 
         from investment_agent.market.providers.vndirect_data import company_people as vndirect_people
         shares = (FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol) or {}).get("shares_outstanding")
         return vndirect_people(symbol, shares=shares)
-    out = sync_holders(Path(data_dir), list(load_watchlist(data_dir).symbols), people_fetch=people_fetch or fetch, get=get_text or _default_get,
-                       now=now or datetime.now(timezone.utc), sleep=sleep or time.sleep)
-    print(json.dumps(out, ensure_ascii=False))
-    return 1 if out["status"] != "ok" else 0
+    symbols, when = list(load_watchlist(data_dir).symbols), now or datetime.now(timezone.utc)
+    out = sync_holders(Path(data_dir), symbols, people_fetch=people_fetch or fetch, get=get_text or _default_get, now=when, sleep=sleep or time.sleep)
+    # Đổi lãnh đạo (15/12/2026): the changes of chair or CEO in VNDirect's personnel news, beside the officers
+    from investment_agent.market.personnel_news import sync_personnel_news
+    news = sync_personnel_news(Path(data_dir), symbols, get_text=get_text or _default_get, now=when, sleep=sleep or time.sleep)
+    status = "partial" if out["status"] != "ok" or news["errors"] else "ok"
+    print(json.dumps({**out, "status": status, "personnel": {"tickers": news["tickers"], "with_news": news["with_news"], "failed": len(news["errors"])}},
+                     ensure_ascii=False))
+    return 1 if status != "ok" else 0
 
 
 def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, now=None, sleep=None) -> int:

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cell, checkLines, epsNote, fixedNotes, historyCards, lastN, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -161,4 +161,15 @@ it("positioningLine names Porter's group with the margin and turnover against th
   expect(positioningLine({ nhom: null, ly_do: "Thiếu vòng quay tổng tài sản của mã hoặc trung vị ngành quý này", luu_y: "" }))
     .toBe("Định vị chiến lược: chưa xếp được (Thiếu vòng quay tổng tài sản của mã hoặc trung vị ngành quý này).");
   expect(positioningLine(null)).toBeNull();
+});
+
+it("marketShareLine gives the share, its PIMS zone and the years before (CGBA buổi 3, 15/12/2026)", () => {
+  const base = { luu_y: "", so_doanh_nghiep: 5, ly_do: null };
+  expect(marketShareLine({ ...base, quy: "2026-06-30", ty_le: "0.3195", vung: "Vùng nguy hiểm (20–35%)", thieu_quy_moi: { quy: "2026-09-30", ma: ["PPA"] },
+    mot_nam_truoc: { quy: "2025-06-30", ty_le: "0.28", vung: "x", ly_do: null }, hai_nam_truoc: { quy: "2024-06-30", ty_le: null, vung: null, ly_do: "thiếu" } }))
+    .toBe("Thị phần trong ngành Q2/2026: 32% trong 5 mã — Vùng nguy hiểm (20–35%) (một năm trước 28%, hai năm trước chưa có). "
+      + "Q3/2026 chưa tính vì thiếu doanh thu của PPA.");
+  expect(marketShareLine({ ...base, quy: null, ty_le: null, vung: null, thieu_quy_moi: null, ly_do: "KKK chưa có doanh thu 4 quý" }))
+    .toBe("Thị phần trong ngành: chưa tính được (KKK chưa có doanh thu 4 quý).");
+  expect(marketShareLine(undefined)).toBeNull();
 });

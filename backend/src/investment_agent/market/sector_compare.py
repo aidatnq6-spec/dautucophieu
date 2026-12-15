@@ -184,7 +184,7 @@ def _against(root: Path, symbol: str, kind, folder: str, codes, peers: list[str]
         out.append({**item, "trung_vi": _plain(median(others)), "phan_vi_25": _plain(q1), "phan_vi_75": _plain(q3),
                     "so_doanh_nghiep": len(others), "thu_hang": f"{rank}/{len(others) + 1} (cao xuống thấp)"})
     note = NOTE.replace("ICB cấp 2", "ICB cấp 4 (Dịch vụ đầu tư)") if kind == "securities" else NOTE.replace("ICB cấp 2", f"ICB cấp {level}")
-    extra = {"dinh_vi": positioning(out)} if kind is None else {}
+    extra = {"dinh_vi": positioning(out), "thi_phan": market_share(root, folder, symbol, peers)} if kind is None else {}
     return {**extra, "ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
             "so_doanh_nghiep_nganh": len(peers), "chua_co_quy_nay": no_quarter, "chua_co_chi_so": no_file, "chi_so": out, "luu_y": note}
 
@@ -235,3 +235,68 @@ def _pct(d: Decimal) -> str:
 
 def _times(d: Decimal) -> str:
     return f"{_vn(d, 2)} lần"
+
+
+# Thị phần trong ngành (owner, 15/12/2026; CGBA buổi 3 mục 6.2, PIMS): the ticker's four-quarter net sales over those of every HOSE ticker of
+# its comparison group, itself included. A peer without sales would shrink the total, so a quarter counts only when every peer has sales;
+# the latest such quarter among the ticker's last SHARE_LOOKBACK with sales. The lesson leaves 35–40% out: a zone of its own (owner).
+SALES, SHARE_LOOKBACK = "NET_SALES_TR", 4
+SHARE_ZONES = ((Decimal("0.10"), "Khởi đầu (dưới 10%)"), (Decimal("0.20"), "Tăng tốc (10–20%)"),
+               (Decimal("0.35"), "Vùng nguy hiểm (20–35%): đối thủ lớn dễ đáp trả bằng giá và khuyến mại, lợi nhuận dễ chững"),
+               (Decimal("0.40"), "Chuyển tiếp (35–40%): sắp tới ngưỡng chi phối"),
+               (None, "Chi phối (từ 40%): dễ áp đặt giá bán và ép giá nhà cung ứng"))
+SHARE_NOTE = ("Thị phần trong nhóm mã HOSE cùng ngành (doanh thu thuần 4 quý), không phải thị phần cả thị trường: doanh nghiệp chưa niêm yết, "
+              "niêm yết sàn khác và hàng nhập khẩu không được tính, nhóm ngành ICB có thể gộp nhiều mô hình kinh doanh. Vùng theo mô hình PIMS "
+              "(CGBA buổi 3): lợi nhuận thường chững ở 20–35% và bùng nổ khi vượt 40%.")
+
+
+def _zone(share: Decimal) -> str:
+    return next(name for cut, name in SHARE_ZONES if cut is None or share < cut)
+
+
+def _dmy(q: str) -> str:
+    return f"{q[8:10]}/{q[5:7]}/{q[:4]}"
+
+
+def _sales_of(records: dict, symbol: str, q: str) -> Decimal | None:
+    return _num(((records.get(symbol) or {}).get(q) or {}).get(SALES))
+
+
+def _share_at(records: dict, symbol: str, peers: list[str], q: str) -> dict:
+    mine = _sales_of(records, symbol, q)
+    if mine is None:
+        return {"quy": q, "ty_le": None, "vung": None, "ly_do": f"Thiếu doanh thu 4 quý của {symbol} quý {_dmy(q)}"}
+    missing = [s for s in peers if _sales_of(records, s, q) is None]
+    if missing:
+        return {"quy": q, "ty_le": None, "vung": None, "ma_thieu": missing,
+                "ly_do": f"Thiếu doanh thu 4 quý của {len(missing)} mã cùng ngành quý {_dmy(q)}: {', '.join(missing)}"}
+    total = mine + sum(_sales_of(records, s, q) for s in peers)
+    if total <= 0:
+        return {"quy": q, "ty_le": None, "vung": None, "ly_do": f"Tổng doanh thu 4 quý của ngành quý {_dmy(q)} không dương"}
+    share = (mine / total).quantize(Decimal("0.0001"))
+    return {"quy": q, "ty_le": _plain(share), "vung": _zone(share), "doanh_thu": _plain(mine), "tong_nganh": _plain(total), "ly_do": None}
+
+
+def _years_before(q: str, n: int) -> str:
+    return f"{int(q[:4]) - n}{q[4:]}"
+
+
+def market_share(root: Path, folder: str, symbol: str, peers: list[str]) -> dict:
+    """Thị phần trong ngành: the share, its PIMS zone and the same a year and two years before; a reason where there is none."""
+    records = {s: (_json(root / folder / f"{s}.json") or {}).get("quarters") or {} for s in [symbol, *peers] if _SYMBOL.fullmatch(s)}
+    peers = [s for s in peers if _SYMBOL.fullmatch(s)]
+    base = {"so_doanh_nghiep": len(peers) + 1, "luu_y": SHARE_NOTE}
+    own = sorted((q for q in records.get(symbol, {}) if _sales_of(records, symbol, q) is not None), reverse=True)[:SHARE_LOOKBACK]
+    if not own:
+        return {**base, "quy": None, "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": f"{symbol} chưa có doanh thu 4 quý"}
+    latest = _share_at(records, symbol, peers, own[0])
+    point = next((p for p in (latest, *(_share_at(records, symbol, peers, q) for q in own[1:])) if p["ty_le"] is not None), None)
+    if point is None:
+        missing = latest.get("ma_thieu") or []
+        why = (f"Không có quý nào trong {len(own)} quý gần nhất có số của {symbol} mà mọi mã cùng ngành đều có doanh thu 4 quý "
+               f"(quý {_dmy(own[0])} thiếu {len(missing)} mã: {', '.join(missing)})") if missing else latest["ly_do"]
+        return {**base, "quy": own[0], "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": why}
+    newer = None if point["quy"] == own[0] else {"quy": own[0], "ma": latest.get("ma_thieu") or []}
+    before = {key: {k: v for k, v in _share_at(records, symbol, peers, _years_before(point["quy"], n)).items() if k != "ma_thieu"}
+              for key, n in (("mot_nam_truoc", 1), ("hai_nam_truoc", 2))}
+    return {**base, **point, "thieu_quy_moi": newer, **before}

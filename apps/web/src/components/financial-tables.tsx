@@ -23,10 +23,28 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 // Trung vị ngành (26/11/2026): peers of the same ICB sector on HOSE with figures for the ticker's own latest quarter; a general
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
-  history?: Record<string, (string | null)[]>; positioning?: Positioning | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+  history?: Record<string, (string | null)[]>; positioning?: Positioning | null; share?: MarketShare | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 /** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
 export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; canh_bao?: string | null; bien_gop?: string; vong_quay?: string;
   bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
+
+/** Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026): four-quarter sales over the sector group's, with a year and two years before. */
+type SharePoint = { quy: string | null; ty_le: string | null; vung: string | null; ly_do: string | null };
+export type MarketShare = SharePoint & { luu_y: string; so_doanh_nghiep: number; thieu_quy_moi: { quy: string; ma: string[] } | null;
+  mot_nam_truoc?: SharePoint; hai_nam_truoc?: SharePoint };
+
+const quarterName = (q: string) => `Q${Math.floor((Number(q.slice(5, 7)) + 2) / 3)}/${q.slice(0, 4)}`;
+const sharePct = (v: string) => `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+
+/** One line for Thị phần trong ngành, or null without one. */
+export function marketShareLine(s: MarketShare | null | undefined): string | null {
+  if (!s) return null;
+  if (!s.ty_le || !s.quy) return `Thị phần trong ngành: chưa tính được (${s.ly_do ?? "thiếu số"}).`;
+  const past = ([["một năm trước", s.mot_nam_truoc], ["hai năm trước", s.hai_nam_truoc]] as const)
+    .map(([name, p]) => `${name} ${p?.ty_le ? sharePct(p.ty_le) : "chưa có"}`).join(", ");
+  const newer = s.thieu_quy_moi ? ` ${quarterName(s.thieu_quy_moi.quy)} chưa tính vì thiếu doanh thu của ${s.thieu_quy_moi.ma.join(", ")}.` : "";
+  return `Thị phần trong ngành ${quarterName(s.quy)}: ${sharePct(s.ty_le)} trong ${s.so_doanh_nghiep} mã — ${s.vung} (${past}).${newer}`;
+}
 
 /** One line for Định vị chiến lược, or null without a sector comparison. */
 export function positioningLine(p: Positioning | null | undefined): string | null {
@@ -291,6 +309,9 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {ratios.sector?.positioning?.canh_bao && <>{" "}<span className="pill warn" data-testid="positioning-warning">
                 {ratios.sector.positioning.canh_bao}</span></>}
               {" "}<span className="caption">{ratios.sector?.positioning?.luu_y}</span></p>}
+          {view === "quarters" && ratios?.kind === "general" && marketShareLine(ratios.sector?.share) &&
+            <p data-testid="market-share">{marketShareLine(ratios.sector?.share)}
+              {" "}<span className="caption">{ratios.sector?.share?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

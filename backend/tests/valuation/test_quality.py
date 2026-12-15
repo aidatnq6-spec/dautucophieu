@@ -1661,3 +1661,42 @@ def test_ownership_signs_need_the_stored_holders():
     assert q4("ownership_concentrated", people=empty)["flag"] is None and q4("officers_low_stake", people=empty)["flag"] is None
     bank = report_quality(STRONG, "Ngân hàng", people=people())["signs"]
     assert any(s["id"] == "officers_low_stake" for s in bank)  # every sector
+
+
+def insider(*deals):
+    """Stored HOSE notices (data/insider): (date, kind, shares, title)."""
+    return {"symbol": "AAA", "fetched_at": "2026-12-01T00:00:00+00:00", "source": "vndirect:finfo",
+            "deals": [{"date": d, "kind": k, "shares": n, "source": "HOSE", "title": t, "url": None, "doc_url": None} for d, k, n, t in deals]}
+
+
+ESOP_RESULT = [{"id": "1", "ngay": "2025-08-15", "tieu_de": "Báo cáo kết quả đợt phát hành cổ phiếu ESOP", "kind": "ket_qua"},
+               {"id": "2", "ngay": "2025-05-10", "tieu_de": "Nghị quyết HĐQT phát hành ESOP", "kind": "nghi_quyet"}]
+
+
+def test_insiders_selling_around_an_esop_issue_owner_15_12_2026():
+    """Bán ra quanh đợt ESOP (owner, 15/12/2026; CGBA buổi 2 mục 5.3): an insider's own sale or registered sale within 3 months either side of
+    an ESOP issue (the owner's Sổ ESOP date or VNDirect's result report): new restricted shares in, free shares out."""
+    deals = insider(("2025-10-01", "Đăng kí bán", 100000, "Thông báo giao dịch cổ phiếu của người nội bộ Nguyễn Văn A"),
+                    ("2025-07-01", "Bán", 50000, "Báo cáo kết quả giao dịch cổ phiếu của tổ chức có liên quan đến người nội bộ CTCP B"),
+                    ("2025-12-20", "Bán", 70000, "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Trần Thị C"),  # more than 3 months after
+                    ("2025-08-01", "Mua", 10000, "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Lê D"),
+                    ("2024-01-05", None, None, "Thông báo khác"))
+    sign = q4("esop_rebalance", insider=deals, esop_news=ESOP_RESULT)
+    assert sign["flag"] is True and sign["label"] == "Bán ra quanh đợt ESOP"
+    assert sign["detail"] == ("Đợt ESOP 15/08/2025 (báo cáo kết quả phát hành): người nội bộ bán trong 3 tháng trước, sau: 01/10/2025 Nguyễn Văn A "
+                              "đăng kí bán 100.000 cổ phiếu. Tin giao dịch nội bộ đã lưu từ 05/01/2024")
+    assert "3 tháng" in sign["rule"] and "tái cân bằng" in sign["rule"]
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["esop_rebalance"] == 1
+
+
+def test_esop_rebalance_quiet_from_the_book_and_unread_without_notices():
+    book = [{"year": "2025", "date": "2025-03-01", "shares": "1000", "price": "10000", "market_price": None, "market_source": None, "source": "BCTC"}]
+    calm = q4("esop_rebalance", insider=insider(("2025-08-01", "Bán", 5, "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Lê D"),
+                                                ("2024-06-01", None, None, "Tin")), esop=book)
+    assert calm["flag"] is False and calm["detail"].startswith("Đợt ESOP 01/03/2025 (Sổ ESOP): không có tin người nội bộ bán")
+    none = q4("esop_rebalance", insider=insider(("2025-08-01", "Bán", 5, "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Lê D")))
+    assert none["flag"] is False and none["detail"].startswith("Không thấy đợt ESOP nào")
+    early = q4("esop_rebalance", insider=insider(("2026-01-01", "Bán", 5, "Tin của người nội bộ Lê D")), esop_news=ESOP_RESULT)
+    assert early["flag"] is None and "chưa lưu tin giao dịch nội bộ" in early["detail"]
+    assert q4("esop_rebalance", esop_news=ESOP_RESULT) is None  # no notices kept: no sign

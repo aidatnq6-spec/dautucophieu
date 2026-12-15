@@ -11,6 +11,8 @@ from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.index_valuation import INDICES, series_key
 from investment_agent.market.audit_opinions import stored_audit_view
 from investment_agent.market.company_people import PeopleStore
+from investment_agent.market.esop_news import stored_esop_news
+from investment_agent.market.insider_deals import InsiderStore
 from investment_agent.valuation.quality import FINANCIAL
 from investment_agent.market.indirect_notes import stored_legal_matters
 from investment_agent.market.sectors import load_sectors
@@ -93,7 +95,9 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             quarters={t: general.read(t) for t in symbols if sectors.get(t) not in FINANCIAL},  # quý 4 (13/12/2026)
                             esop=(books := _esop_books(repo, owner, symbols)),  # Sổ ESOP nhập tay (13/12/2026)
                             esop_hints=_esop_hints(data_dir, symbols, books),  # gợi ý đợt ESOP từ tin công bố (13/12/2026)
-                            people={t: PeopleStore(data_dir).read(t) for t in symbols})  # cổ đông lớn đã lưu: cô đặc sở hữu (15/12/2026)
+                            people={t: PeopleStore(data_dir).read(t) for t in symbols},  # cổ đông lớn đã lưu: cô đặc sở hữu (15/12/2026)
+                            insider={t: InsiderStore(data_dir).read(t) for t in symbols},  # tin giao dịch nội bộ đã lưu: bán quanh đợt ESOP (15/12/2026)
+                            esop_news={t: (stored_esop_news(data_dir, t) or {}).get("tin") or [] for t in symbols})
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)
         row["own_history"] = cached_history_summary(data_dir, row["symbol"])
     multiples = SeriesStore(data_dir / "index-valuation")

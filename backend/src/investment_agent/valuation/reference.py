@@ -183,7 +183,7 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                     ratios: dict | None = None, bank: dict | None = None, statements: dict | None = None,
                     legal: dict | None = None, audit: dict | None = None,
                     quarters: dict | None = None, esop: dict | None = None, esop_hints: dict | None = None,
-                    people: dict | None = None) -> dict:
+                    people: dict | None = None, insider: dict | None = None, esop_news: dict | None = None) -> dict:
     ms = {s: metrics(records[s], today=today, year_end_prices=year_end.get(s, {})) if records.get(s) else None for s in symbols}
     current = {}
     for s, m in ms.items():
@@ -202,7 +202,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                      "quality": report_quality(records.get(s), sector, (ratios or {}).get(s), (bank or {}).get(s), (statements or {}).get(s),
                                               (legal or {}).get(s), (audit or {}).get(s), (quarters or {}).get(s),
                                               esop=(esop or {}).get(s), esop_hints=(esop_hints or {}).get(s),  # Sổ ESOP nhập tay, gợi ý từ tin (13/12/2026)
-                                              people=(people or {}).get(s)),  # Mức cô đặc sở hữu (15/12/2026)
+                                              people=(people or {}).get(s),  # Mức cô đặc sở hữu (15/12/2026)
+                                              insider=(insider or {}).get(s), esop_news=(esop_news or {}).get(s)),  # Bán ra quanh đợt ESOP (15/12/2026)
                      "new_quarter": fresh})
     return {"as_of": today.isoformat(), "rows": rows,
             "settings": {"required_return": str(settings.required_return), "long_term_growth": str(settings.long_term_growth),

@@ -25,7 +25,7 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
   history?: Record<string, (string | null)[]>; positioning?: Positioning | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 /** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
-export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; bien_gop?: string; vong_quay?: string;
+export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; canh_bao?: string | null; bien_gop?: string; vong_quay?: string;
   bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
 
 /** One line for Định vị chiến lược, or null without a sector comparison. */
@@ -288,6 +288,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
             medians={view === "quarters" && ratios && showsSector(ratios.kind) ? sectorHistory(ratios) : undefined} />
           {view === "quarters" && ratios?.kind === "general" && positioningLine(ratios.sector?.positioning) &&
             <p data-testid="positioning" title={ratios.sector?.positioning?.luu_y}>{positioningLine(ratios.sector?.positioning)}
+              {ratios.sector?.positioning?.canh_bao && <>{" "}<span className="pill warn" data-testid="positioning-warning">
+                {ratios.sector.positioning.canh_bao}</span></>}
               {" "}<span className="caption">{ratios.sector?.positioning?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />

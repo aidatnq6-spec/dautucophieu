@@ -76,7 +76,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         khả năng trả lãi, thanh toán, dòng tiền, số ngày phải thu và tồn kho, tăng trưởng, kể cả tăng trưởng doanh thu, LN gộp, EBITDA hoạt động (LN HĐKD lõi + khấu hao), LN ròng và dòng tiền HĐKD 4 quý trung bình 3 năm (trung bình cộng 3 mức tăng hằng năm, một năm giảm sâu làm số vọt), tăng trưởng tiền cổ tức trả, vốn chủ sở hữu và tổng tài sản trung bình 3 năm (ứng dụng tính từ số VNDirect, mã APP_), trả cổ tức), mỗi chỉ số có trung vị, tứ phân vị
         và thứ hạng; ngân hàng so với các ngân hàng HOSE trên 9 chỉ số (NPL, nợ quá hạn, bao phủ nợ xấu, NIM, LDR, tăng trưởng cho vay,
         vốn chủ/tài sản, ROAA, ROAE); công ty chứng khoán so với các mã HOSE thuộc ICB cấp 4 Dịch vụ đầu tư trên 5 chỉ số (ROAA, ROAE, biên
-        lợi nhuận ròng, cho vay/vốn chủ, vốn chủ/tài sản); bảo hiểm so với các mã bảo hiểm HOSE (gồm cả nhân thọ) trên 5 chỉ số. dinh_vi (doanh nghiệp thường): biên gộp và vòng quay tổng tài sản so với trung vị ngành, gợi ý nhóm chiến lược Porter (khác biệt hóa, chi phí thấp, vượt trội, kẹt ở giữa), chỉ là gợi ý. theo_quy: so_quy quý gần nhất (1–8), giá trị của mã
+        lợi nhuận ròng, cho vay/vốn chủ, vốn chủ/tài sản); bảo hiểm so với các mã bảo hiểm HOSE (gồm cả nhân thọ) trên 5 chỉ số. dinh_vi (doanh nghiệp thường): biên gộp và vòng quay tổng tài sản so với trung vị ngành, gợi ý nhóm chiến lược Porter (khác biệt hóa, chi phí thấp, vượt trội, kẹt ở giữa), chỉ là gợi ý; canh_bao khi mã nằm xa ngoài khoảng của ngành (rào Tukey), nhóm so sánh có thể khác mô hình kinh doanh. theo_quy: so_quy quý gần nhất (1–8), giá trị của mã
         cạnh trung vị ngành từng quý."""
         return vn_times(data.so_sanh_nganh(ma, so_quy))
 

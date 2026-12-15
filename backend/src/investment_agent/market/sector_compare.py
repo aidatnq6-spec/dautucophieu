@@ -203,12 +203,35 @@ def positioning(rows: list[dict]) -> dict:
     """The ticker's place on gross margin and asset turnover against its sector's medians, from compare_sector's rows; a reason when
     either has no figure or no median."""
     by = {r["ma_chi_so"]: r for r in rows}
-    sides, out = {}, {"luu_y": POSITIONING_NOTE}
+    sides, out, far = {}, {"luu_y": POSITIONING_NOTE}, []
     for key, code, name in (("bien_gop", "GROSS_MARGIN_TR", "biên gộp"), ("vong_quay", "APP_ASSET_TURNOVER_TR", "vòng quay tổng tài sản")):
         r = by.get(code) or {}
         value, mid = _num(r.get("gia_tri")), _num(r.get("trung_vi"))
         if value is None or mid is None:
-            return {**out, "nhom": None, "ly_do": f"Thiếu {name} của mã hoặc trung vị ngành quý này"}
+            return {**out, "nhom": None, "ly_do": f"Thiếu {name} của mã hoặc trung vị ngành quý này", "canh_bao": None}
         sides[key] = "cao" if value >= mid else "thấp"
         out |= {key: sides[key], f"{key}_gia_tri": r["gia_tri"], f"{key}_trung_vi": r["trung_vi"]}
-    return {**out, "nhom": GROUPS[(sides["bien_gop"], sides["vong_quay"])], "ly_do": None}
+        q1, q3 = _num(r.get("phan_vi_25")), _num(r.get("phan_vi_75"))
+        if q1 is not None and q3 is not None and not q1 - FENCE * (q3 - q1) <= value <= q3 + FENCE * (q3 - q1):
+            show = _pct if key == "bien_gop" else _times
+            far.append(f"{name.capitalize()} {show(value)} nằm xa ngoài khoảng của ngành (tứ phân vị {show(q1)}–{show(q3)})")
+    warning = ("; ".join(far) + ": nhóm so sánh có thể không cùng mô hình kinh doanh (ví dụ doanh nghiệp sản xuất tích hợp giữa các doanh "
+               "nghiệp thương mại), nhãn định vị dễ sai") if far else None
+    return {**out, "nhom": GROUPS[(sides["bien_gop"], sides["vong_quay"])], "ly_do": None, "canh_bao": warning}
+
+
+FENCE = Decimal("1.5")  # Tukey's fences: beyond a quartile by more than 1,5 times the spread between the quartiles
+
+
+def _vn(d: Decimal, places: int) -> str:
+    text = format(d.quantize(Decimal(1).scaleb(-places)), "f")
+    text = text.rstrip("0").rstrip(".") if "." in text else text
+    return text.replace(".", ",")
+
+
+def _pct(d: Decimal) -> str:
+    return f"{_vn(d * 100, 1)}%"
+
+
+def _times(d: Decimal) -> str:
+    return f"{_vn(d, 2)} lần"

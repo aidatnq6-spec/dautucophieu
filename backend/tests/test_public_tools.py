@@ -876,3 +876,16 @@ def test_strategy_positioning_sets_gross_margin_and_asset_turnover_against_the_s
     _positioning_group(data, "0.25", None)
     p = data.so_sanh_nganh("KKK")["dinh_vi"]
     assert p["nhom"] is None and "vòng quay" in p["ly_do"]
+
+
+def test_positioning_warns_when_the_ticker_lies_far_outside_its_sector_owner_15_12_2026(data):
+    """A margin or turnover beyond the quartiles by more than 1,5 times their spread (Tukey's fences) says the group may not share the
+    ticker's business (an integrated producer among traders, as HPG among Thép): the label is kept, a warning added."""
+    _positioning_group(data, "0.45", "0.5")
+    assert data.so_sanh_nganh("KKK")["dinh_vi"]["canh_bao"] is None
+    _positioning_group(data, "0.95", "0.5")  # peers 0,2–0,5: quartiles 0,275 and 0,425, upper fence 0,65
+    w = data.so_sanh_nganh("KKK")["dinh_vi"]["canh_bao"]
+    assert w.startswith("Biên gộp 95% nằm xa ngoài khoảng của ngành (tứ phân vị 27,5%–42,5%)")
+    assert "mô hình kinh doanh" in w
+    _positioning_group(data, "0.45", "0.01")  # turnover peers 0,4–1,0: lower fence 0,05
+    assert data.so_sanh_nganh("KKK")["dinh_vi"]["canh_bao"].startswith("Vòng quay tổng tài sản 0,01 lần nằm xa ngoài khoảng của ngành")

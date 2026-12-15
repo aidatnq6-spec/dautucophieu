@@ -33,7 +33,7 @@ Không đoán số. Thiếu thì không xếp ô và ghi lý do như sau:
 ## Phạm vi
 
 - Chỉ áp dụng cho doanh nghiệp thường; ngân hàng, chứng khoán và bảo hiểm không có ô.
-- Chỉ hiện trên Định giá theo lựa chọn của chủ sở hữu. Công cụ MCP `so_sanh_nganh` bỏ trường này đi.
+- Ban đầu chỉ hiện trên Định giá. Từ ngày 15/12/2026, theo yêu cầu của chủ sở hữu, công cụ MCP `so_sanh_nganh` cũng trả về ô này, kèm nhận xét dòng tiền đọc từ `data/statements`.
 - Lưu ý hiện trên trang: bài giảng dùng ma trận cho từng mảng sản phẩm, còn ở đây xếp cả doanh nghiệp. Doanh nghiệp nhiều mảng, hay nhóm ngành gộp nhiều mô hình kinh doanh, dễ bị xếp lệch.
 
 ## Đếm trên dữ liệu ngày 15/12/2026

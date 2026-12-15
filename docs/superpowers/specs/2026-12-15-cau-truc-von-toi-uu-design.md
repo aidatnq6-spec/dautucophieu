@@ -33,7 +33,7 @@ Không xếp nhóm, và ghi rõ lý do, trong các trường hợp:
 
 - Chỉ áp dụng cho doanh nghiệp thường.
 - Chỉ hiện trên Định giá, ngay dưới dòng Ma trận BCG.
-- Công cụ MCP `so_sanh_nganh` bỏ trường này.
+- Từ ngày 15/12/2026, theo yêu cầu của chủ sở hữu, công cụ MCP `so_sanh_nganh` cũng trả về phần này (trường `cau_truc_von`).
 
 ## Đếm ngày 15/12/2026
 

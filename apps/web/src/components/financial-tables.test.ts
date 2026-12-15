@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -172,4 +172,16 @@ it("marketShareLine gives the share, its PIMS zone and the years before (CGBA bu
   expect(marketShareLine({ ...base, quy: null, ty_le: null, vung: null, thieu_quy_moi: null, ly_do: "KKK chưa có doanh thu 4 quý" }))
     .toBe("Thị phần trong ngành: chưa tính được (KKK chưa có doanh thu 4 quý).");
   expect(marketShareLine(undefined)).toBeNull();
+});
+
+it("bcgLine gives the BCG cell, both axes and the lesson's strategy (CGBA buổi 4, 15/12/2026)", () => {
+  const base = { quy: "2026-09-30", luu_y: "", doi_thu_lon_nhat: "PPB" };
+  expect(bcgLine({ ...base, o: "Ngôi sao", chien_luoc: "Máy hút tiền: …", thi_phan_tuong_doi: "1.5", tang_truong_nganh: "0.2512", ly_do: null }))
+    .toBe("Ma trận BCG Q3/2026: Ngôi sao — thị phần tương đối 1,5 lần PPB (mã lớn nhất còn lại), doanh thu ngành +25,1% so cùng kỳ. Máy hút tiền: …");
+  expect(bcgLine({ ...base, o: "Con chó", chien_luoc: "x", thi_phan_tuong_doi: "0.6667", tang_truong_nganh: "-0.031", ly_do: null }))
+    .toContain("thị phần tương đối 0,67 lần PPB (mã lớn nhất còn lại), doanh thu ngành −3,1% so cùng kỳ");
+  expect(bcgLine({ ...base, o: null, chien_luoc: null, thi_phan_tuong_doi: "1.5", tang_truong_nganh: null, ly_do: "Thiếu doanh thu 4 quý cùng kỳ năm trước" }))
+    .toBe("Ma trận BCG: chưa xếp được (Thiếu doanh thu 4 quý cùng kỳ năm trước).");
+  expect(bcgLine(null)).toBeNull();
+  expect(bcgLine(undefined)).toBeNull();
 });

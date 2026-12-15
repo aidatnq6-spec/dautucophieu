@@ -10,6 +10,7 @@ import math
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from investment_agent.market.company_people import concentration
 from investment_agent.valuation.statement_table import altman4_terms, cap_at, fvtpl_reval_net, z_scores, z_zone
 
 
@@ -1566,6 +1567,48 @@ def _due_sign(record: dict) -> dict:
             "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail}
 
 
+# Mức cô đặc sở hữu (owner, 15/12/2026; CGBA buổi 2 mục 5.4): the two extremes of the lesson, stakes from 5% adding up to 80% or more
+# (the controlling holder runs the listed company as its own) and officers holding under 5% together (little to gain from the profit they
+# make for others: profit led out to their own firms, or ESOP after ESOP to raise their stake)
+CONCENTRATED, OFFICERS_LOW = Decimal("0.80"), Decimal("0.05")
+
+
+def _read_on(people: dict) -> str:
+    at = people.get("fetched_at")
+    return f"danh sách đọc ngày {_dmy(at[:10])}" if at else "chưa rõ ngày đọc danh sách"
+
+
+def _dmy(iso: str) -> str:
+    y, m, d = iso[:10].split("-")
+    return f"{d}/{m}/{y}"
+
+
+def _ownership_signs(people: dict) -> list[dict]:
+    c = concentration(people)
+    on = _read_on(people)
+    a = ("ownership_concentrated", "Sở hữu cô đặc quá cao")
+    b = ("officers_low_stake", "Lãnh đạo nắm ít cổ phiếu")
+    if c["largest"] is None:
+        why = f"Chưa có tỷ lệ cổ đông lớn ({on})"
+        return [{"id": a[0], "label": a[1], "flag": None, "detail": why}, {"id": b[0], "label": b[1], "flag": None, "detail": why}]
+    major, largest, officers = Decimal(c["major"]), Decimal(c["largest"]), Decimal(c["officers"])
+    oldest = f"; dòng công bố cũ nhất {_dmy(c['major_oldest'])}" if c["major_oldest"] else ""
+    first = {"id": a[0], "label": a[1], "flag": major >= CONCENTRATED,
+             "rule": f"các cổ đông từ 5% cộng lại từ {_num(CONCENTRATED * 100, 0)}%: cổ đông chi phối dễ coi công ty niêm yết như công ty riêng "
+                     "(rút ruột, giao dịch với bên liên quan, đối xử bất bình đẳng với cổ đông nhỏ; CGBA buổi 2); VNDirect không có tỷ lệ Nhà nước "
+                     "và tỷ lệ có thể đã đổi sau ngày công bố của từng dòng",
+             "detail": f"{c['major_count']} cổ đông từ 5% nắm tổng {_pct(major)} (lớn nhất {_pct(largest)}){oldest}; {on}"}
+    held = (f"{c['officers_count']} lãnh đạo đang nắm cổ phiếu, tổng {_pct(officers)}" if c["officers_count"]
+            else "Nguồn không liệt kê lãnh đạo nào đang nắm cổ phiếu")
+    second = {"id": b[0], "label": b[1], "flag": officers < OFFICERS_LOW,
+              "rule": f"lãnh đạo đang nắm cổ phiếu cộng lại dưới {_num(OFFICERS_LOW * 100, 0)}%: lợi nhuận làm ra phần lớn thuộc người khác nên dễ "
+                      "nảy động cơ tuồn lợi nhuận ra công ty riêng hoặc phát hành ESOP liên tục để tăng tỷ lệ (CGBA buổi 2); doanh nghiệp có cổ đông "
+                      "Nhà nước hay ngân hàng thường bật vì lãnh đạo là người đại diện vốn; nguồn chỉ liệt kê người đang nắm cổ phiếu, không gồm "
+                      "người có liên quan",
+              "detail": f"{held}; cổ đông lớn nhất {_pct(largest)}; {on}"}
+    return [first, second]
+
+
 ALTMAN_CUT = Decimal("1.1")  # owner, 15/12/2026: Altman 4 biến under 1,1, the lesson's distress zone (CGBA tệp 2.3c)
 Z_LINES = (("current_assets", "tài sản ngắn hạn"), ("total_assets", "tổng tài sản"), ("current_liabilities", "nợ ngắn hạn"),
            ("liabilities", "nợ phải trả"), ("retained", "LNST chưa phân phối"), ("revenue", "doanh thu thuần"),
@@ -1699,7 +1742,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -1840,11 +1883,15 @@ def _review_sign(audit: dict) -> dict:
 
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
-                   quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None) -> dict:
+                   quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
+                   people: dict | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
-    but no issue entered (market/esop_news.esop_hints); neither, no sign."""
+    but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
+    for the ownership signs of every sector; none kept, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
+    if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
+        out = {**out, "signs": out["signs"] + _ownership_signs(people)}
     if esop or esop_hints:
         sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}

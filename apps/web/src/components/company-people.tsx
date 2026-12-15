@@ -8,7 +8,9 @@ type Officer = { name: string; position: string | null; percent: number | null; 
 type Stakes = { foreign: string | null; foreign_max: string | null; state: string | null; free_float: string | null };
 type OwnerType = { type: string; percent: string | null; shares: number | null; updated: string | null };
 type View = { symbol: string; shareholders: Holder[]; officers: Officer[]; ownership: Stakes | null; structure: OwnerType[] | null;
-  others_percent: string | null; fetched_at: string | null; stale: boolean; reason: string | null };
+  others_percent: string | null; fetched_at: string | null; stale: boolean; reason: string | null; concentration?: Concentration };
+/** Mức cô đặc sở hữu (CGBA buổi 2, 15/12/2026): the largest stake, the stakes from 5% added up, the officers' own stakes added up. */
+type Concentration = { largest: string | null; major: string; major_count: number; major_oldest: string | null; officers: string; officers_count: number };
 
 const TYPE: Record<string, string> = { Individual: "Cá nhân", Organization: "Tổ chức" };
 const day = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -47,7 +49,13 @@ export function CompanyPeople({ symbol }: { symbol: string }) {
         {own ? <p>Nước ngoài <strong>{stake(own.foreign)}</strong> (room tối đa {stake(own.foreign_max)}) · Nhà nước <strong>{stake(own.state)}</strong>
           {" "}· Tự do chuyển nhượng {stake(own.free_float)} <span className="caption">(khối ngoại theo room hôm nay; Nhà nước và tự do chuyển nhượng: VNDirect không có số)</span></p>
           : <p className="muted">Chưa đọc được tỷ lệ sở hữu nước ngoài và nhà nước (nguồn VCI lỗi).</p>}
-        {view.structure?.length ? <table className="fv-table" aria-label={`Cơ cấu sở hữu ${symbol}`}>
+        {view.concentration && view.concentration.largest !== null && <p data-testid="concentration">
+          Mức cô đặc: cổ đông lớn nhất <strong>{formatRatio(view.concentration.largest, 2)}</strong>
+          {" "}· {view.concentration.major_count} cổ đông từ 5% nắm tổng <strong>{formatRatio(view.concentration.major, 2)}</strong>
+          {" "}· lãnh đạo đang nắm tổng <strong>{formatRatio(view.concentration.officers, 2)}</strong> ({view.concentration.officers_count} người)
+          {" "}<span className="caption">(CGBA buổi 2: tổng cổ đông lớn từ 80% là cô đặc quá cao; lãnh đạo nắm dưới 5% thì ít động lực vì lợi nhuận
+          phần lớn thuộc người khác; dấu hiệu ở Chất lượng báo cáo)</span></p>}
+        {view.structure?.length ?<table className="fv-table" aria-label={`Cơ cấu sở hữu ${symbol}`}>
           <thead><tr><th>Nhóm cổ đông</th><th className="num">Tỷ lệ</th><th className="num">Số cổ phiếu</th><th>Ngày</th></tr></thead>
           <tbody>{view.structure.map((t) => <tr key={t.type}><td data-label="Nhóm cổ đông">{t.type}</td>
             <td data-label="Tỷ lệ" className="num">{t.percent === null ? "—" : formatRatio(t.percent, 2)}</td>

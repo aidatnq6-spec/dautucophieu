@@ -1623,3 +1623,41 @@ def test_altman_z_unreadable_without_a_close_or_a_line():
     assert no_line["flag"] is None and no_line["detail"] == "Năm 2017: thiếu LNST chưa phân phối, không tính được điểm Altman"
     assert q4("altman_z", quarters={"symbol": "AAA", "quarters": {}, "years": {}})["flag"] is None
     assert all(s["id"] != "altman_z" for s in report_quality(STRONG, "Ngân hàng", quarters=z_record({"2017": HPG_2017}, {"2017": "35"}))["signs"])
+
+
+def people(major=(0.6, 0.25), officers=(0.02, 0.001), fetched="2026-11-14T04:47:31+00:00"):
+    holders = [{"name": f"Cổ đông {i}", "type": "Organization", "quantity": 1, "percent": p, "updated": f"202{5 + i % 2}-01-10"}
+               for i, p in enumerate(major)]
+    return {"symbol": "AAA", "shareholders": holders + [{"name": "Nhỏ", "type": "Individual", "quantity": 1, "percent": 0.01, "updated": None}],
+            "officers": [{"name": f"Lãnh đạo {i}", "position": "Thành viên HĐQT", "percent": p, "quantity": 1} for i, p in enumerate(officers)],
+            "fetched_at": fetched}
+
+
+def test_ownership_concentrated_from_eighty_percent_held_by_major_holders_owner_15_12_2026():
+    """Sở hữu cô đặc quá cao (owner, 15/12/2026; CGBA buổi 2 mục 5.4): the stakes from 5% add up to 80% or more."""
+    sign = q4("ownership_concentrated", people=people())
+    assert sign["flag"] is True and sign["label"] == "Sở hữu cô đặc quá cao"
+    assert sign["detail"] == ("2 cổ đông từ 5% nắm tổng 85,0% (lớn nhất 60,0%); dòng công bố cũ nhất 10/01/2025; danh sách đọc ngày 14/11/2026")
+    assert "80%" in sign["rule"]
+    assert q4("ownership_concentrated", people=people(major=(0.5, 0.2)))["flag"] is False
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["ownership_concentrated"] == 1 and STEP_OF["officers_low_stake"] == 1
+
+
+def test_officers_holding_under_five_percent_owner_15_12_2026():
+    """Lãnh đạo nắm ít cổ phiếu (owner, 15/12/2026): the officers' own stakes add up to under 5%."""
+    sign = q4("officers_low_stake", people=people())
+    assert sign["flag"] is True and sign["label"] == "Lãnh đạo nắm ít cổ phiếu"
+    assert sign["detail"] == "2 lãnh đạo đang nắm cổ phiếu, tổng 2,1%; cổ đông lớn nhất 60,0%; danh sách đọc ngày 14/11/2026"
+    assert "5%" in sign["rule"]
+    assert q4("officers_low_stake", people=people(officers=(0.04, 0.02)))["flag"] is False
+    none = q4("officers_low_stake", people=people(officers=()))
+    assert none["flag"] is True and none["detail"].startswith("Nguồn không liệt kê lãnh đạo nào đang nắm cổ phiếu")
+
+
+def test_ownership_signs_need_the_stored_holders():
+    assert q4("ownership_concentrated") is None and q4("officers_low_stake") is None  # no record kept: no sign
+    empty = {"symbol": "AAA", "shareholders": [], "officers": [], "fetched_at": "2026-11-14T00:00:00+00:00"}
+    assert q4("ownership_concentrated", people=empty)["flag"] is None and q4("officers_low_stake", people=empty)["flag"] is None
+    bank = report_quality(STRONG, "Ngân hàng", people=people())["signs"]
+    assert any(s["id"] == "officers_low_stake" for s in bank)  # every sector

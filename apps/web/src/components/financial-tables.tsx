@@ -35,7 +35,9 @@ export type MarketShare = SharePoint & { luu_y: string; so_doanh_nghiep: number;
   bcg?: Bcg | null };
 /** Ma trận BCG (CGBA buổi 4, 15/12/2026): relative share against the largest peer and the sector's growth, at the share's quarter. */
 export type Bcg = { quy: string; o: string | null; chien_luoc: string | null; thi_phan_tuong_doi: string | null; doi_thu_lon_nhat: string | null;
-  tang_truong_nganh: string | null; ly_do: string | null; luu_y: string };
+  tang_truong_nganh: string | null; ly_do: string | null; luu_y: string; dong_tien?: BcgCash | null };
+/** Dòng tiền khớp ô BCG (CGBA buổi 4, 15/12/2026): the four quarters to the BCG quarter from the statements; canh_bao when they do not fit. */
+export type BcgCash = { tu_quy: string; den_quy: string; cau: string | null; khop: boolean | null; canh_bao: boolean; ly_do: string | null };
 
 const quarterName = (q: string) => `Q${Math.floor((Number(q.slice(5, 7)) + 2) / 3)}/${q.slice(0, 4)}`;
 const sharePct = (v: string) => `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
@@ -59,6 +61,13 @@ export function bcgLine(b: Bcg | null | undefined): string | null {
   const times = Number(b.thi_phan_tuong_doi).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
   return `Ma trận BCG ${quarterName(b.quy)}: ${b.o} — thị phần tương đối ${times} lần ${b.doi_thu_lon_nhat} (mã lớn nhất còn lại), `
     + `doanh thu ngành ${signed} so cùng kỳ. ${b.chien_luoc}`;
+}
+
+/** The cash-flow sentence under the BCG cell, or null without one. */
+export function bcgCashText(d: BcgCash | null | undefined): string | null {
+  if (!d) return null;
+  if (!d.cau) return `Dòng tiền: chưa xét được (${d.ly_do ?? "thiếu số"}).`;
+  return `Dòng tiền ${d.tu_quy} đến ${d.den_quy}: ${d.cau}`;
 }
 
 /** One line for Định vị chiến lược, or null without a sector comparison. */
@@ -330,6 +339,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {" "}<span className="caption">{ratios.sector?.share?.luu_y}</span></p>}
           {view === "quarters" && ratios?.kind === "general" && bcgLine(ratios.sector?.share?.bcg) &&
             <p data-testid="bcg">{bcgLine(ratios.sector?.share?.bcg)}
+              {bcgCashText(ratios.sector?.share?.bcg?.dong_tien) && <>{" "}<span className={ratios.sector?.share?.bcg?.dong_tien?.canh_bao ? "pill warn" : undefined}
+                data-testid="bcg-cash">{bcgCashText(ratios.sector?.share?.bcg?.dong_tien)}</span></>}
               {" "}<span className="caption">{ratios.sector?.share?.bcg?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />

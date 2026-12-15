@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bcgLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -184,4 +184,13 @@ it("bcgLine gives the BCG cell, both axes and the lesson's strategy (CGBA buổi
     .toBe("Ma trận BCG: chưa xếp được (Thiếu doanh thu 4 quý cùng kỳ năm trước).");
   expect(bcgLine(null)).toBeNull();
   expect(bcgLine(undefined)).toBeNull();
+});
+
+it("bcgCashText says whether the four quarters' cash flows fit the BCG cell (CGBA buổi 4, 15/12/2026)", () => {
+  const base = { tu_quy: "2025-Q4", den_quy: "2026-Q3", khop: false, canh_bao: true, ly_do: null };
+  expect(bcgCashText({ ...base, cau: "Ngôi sao mà không đầu tư mở rộng: …" })).toBe("Dòng tiền 2025-Q4 đến 2026-Q3: Ngôi sao mà không đầu tư mở rộng: …");
+  expect(bcgCashText({ ...base, cau: null, khop: null, canh_bao: false, ly_do: "Thiếu báo cáo tài chính quý 2025-Q4" }))
+    .toBe("Dòng tiền: chưa xét được (Thiếu báo cáo tài chính quý 2025-Q4).");
+  expect(bcgCashText(null)).toBeNull();
+  expect(bcgCashText(undefined)).toBeNull();
 });

@@ -48,3 +48,39 @@ Có 363 mã HOSE có Thị phần trong ngành:
 | Con chó | 75 | 4 |
 | Thiếu số cùng kỳ năm trước | 44 | 6 |
 | Không có mã cùng ngành có doanh thu dương | 1 | – |
+
+## Dòng tiền khớp ô BCG (chủ sở hữu chọn ngày 15/12/2026)
+
+Theo CGBA buổi 4, phần III và phần V. Số lấy từ báo cáo tài chính trên máy, cộng 4 quý tính đến quý của ô BCG, đơn vị tỷ đồng. Câu nhận xét nằm ngay sau dòng Ma trận BCG trên Định giá.
+
+**Ngôi sao** cần đầu tư mở rộng.
+- Đạt khi capex 4 quý lớn hơn khấu hao 4 quý. Dòng ghi "Khớp".
+- Không đạt thì cảnh báo: "Ngôi sao mà không đầu tư mở rộng".
+
+**Bò sữa** cần thu hoạch.
+- Đạt khi tiền từ kinh doanh 4 quý dương và có trả cổ tức tiền mặt. Dòng ghi "Khớp".
+- Thiếu một trong hai điều trên thì cảnh báo: "Bò sữa mà không thu hoạch".
+
+**Dấu hỏi** chỉ nêu doanh nghiệp đang đi hướng nào, không cảnh báo.
+- Capex lớn hơn khấu hao: "đang dồn lực đầu tư".
+- Ngược lại: "chưa đầu tư mạnh; xem doanh nghiệp định giành thị phần hay rút lui".
+
+**Con chó** dựa vào tiền từ kinh doanh 4 quý.
+- Âm thì cảnh báo.
+- Dương thì chỉ ghi con số.
+
+**Khi thiếu số hoặc thiếu dữ liệu:**
+- Thiếu một quý báo cáo, hay thiếu một dòng cần dùng ở một quý: ghi rõ quý nào, thiếu gì. Không đoán số.
+- Mã không có báo cáo chi tiết trên máy: không hiện câu dòng tiền.
+
+**Đếm ngày 15/12/2026** trên 42 mã có báo cáo chi tiết.
+
+| Ô BCG | Kết quả | Số mã |
+| :-- | :-- | --: |
+| Ngôi sao | Khớp | 8 |
+| Ngôi sao | Cảnh báo không đầu tư mở rộng | 1 |
+| Bò sữa | Khớp | 2 |
+| Dấu hỏi | Đang dồn lực đầu tư | 14 |
+| Dấu hỏi | Chưa đầu tư mạnh | 7 |
+| Con chó | Tiền từ kinh doanh dương | 4 |
+| Chưa có ô | – | 6 |

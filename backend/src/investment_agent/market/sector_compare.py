@@ -321,6 +321,64 @@ def _bcg(records: dict, symbol: str, peers: list[str], q: str) -> dict:
     return {**out, "o": cell, "chien_luoc": plan, "tang_truong_nganh": _plain(growth), "ly_do": None}
 
 
+# Dòng tiền khớp ô BCG (owner, 15/12/2026; CGBA buổi 4 phần III và V): the four quarters to the BCG quarter from the statements (đồng).
+# Ngôi sao must invest beyond upkeep (capex over depreciation); Bò sữa must harvest (cash from operations positive and cash dividends
+# paid); Dấu hỏi is only told which road it is on; Con chó is warned when its cash from operations is negative.
+BCG_FIELDS = {"Ngôi sao": ("capex", "depreciation"), "Dấu hỏi": ("capex", "depreciation"), "Bò sữa": ("cfo", "dividends_paid"),
+              "Con chó": ("cfo",)}
+BCG_FIELD_NAMES = {"capex": "capex", "depreciation": "khấu hao", "cfo": "tiền từ kinh doanh", "dividends_paid": "cổ tức đã trả"}
+_BN = Decimal(10) ** 9
+
+
+def _bn(d: Decimal) -> str:
+    return ("−" if d < 0 else "") + f"{_vn(abs(d) / _BN, 0)} tỷ"
+
+
+def bcg_cash(bcg: dict | None, quarters: dict) -> dict | None:
+    """Whether the four quarters' cash flows fit the BCG cell; None without a cell or without statements for the ticker."""
+    if not bcg or not bcg.get("o") or not quarters:
+        return None
+    q = bcg["quy"]
+    year, quarter = int(q[:4]), (int(q[5:7]) + 2) // 3
+    keys = [f"{year - (quarter - i <= 0)}-Q{(quarter - i - 1) % 4 + 1}" for i in (3, 2, 1, 0)]
+    out = {"tu_quy": keys[0], "den_quy": keys[-1], "cau": None, "khop": None, "canh_bao": False, "ly_do": None}
+    cell, sums = bcg["o"], {}
+    for key in keys:
+        if key not in quarters:
+            return {**out, "ly_do": f"Thiếu báo cáo tài chính quý {key}"}
+    for field in BCG_FIELDS[cell]:
+        values = [_num(quarters[key].get(field)) for key in keys]
+        gap = next((key for key, v in zip(keys, values) if v is None), None)
+        if gap:
+            return {**out, "ly_do": f"Thiếu {BCG_FIELD_NAMES[field]} quý {gap} trong báo cáo tài chính"}
+        sums[field] = sum(values)
+    if cell in ("Ngôi sao", "Dấu hỏi"):
+        spend, wear = -sums["capex"], sums["depreciation"]
+        grows, pair = spend > wear, f"capex 4 quý {_bn(spend)}"
+        if cell == "Ngôi sao" and grows:
+            return {**out, "khop": True, "cau": f"Khớp Ngôi sao: {pair}, lớn hơn khấu hao {_bn(wear)}: đang đầu tư mở rộng."}
+        if cell == "Ngôi sao":
+            return {**out, "khop": False, "canh_bao": True,
+                    "cau": f"Ngôi sao mà không đầu tư mở rộng: {pair}, không vượt khấu hao {_bn(wear)}; dừng đầu tư thì đối thủ dễ "
+                           "giành phần tăng thêm (CGBA buổi 4)."}
+        if grows:
+            return {**out, "cau": f"Dấu hỏi đang dồn lực đầu tư: {pair}, lớn hơn khấu hao {_bn(wear)}."}
+        return {**out, "cau": f"Dấu hỏi chưa đầu tư mạnh: {pair}, không vượt khấu hao {_bn(wear)}; xem doanh nghiệp định giành thị phần hay rút lui."}
+    cfo = sums["cfo"]
+    if cell == "Bò sữa":
+        paid = -sums["dividends_paid"]
+        if cfo > 0 and paid > 0:
+            return {**out, "khop": True, "cau": f"Khớp Bò sữa: tiền từ kinh doanh 4 quý {_bn(cfo)}, trả cổ tức tiền mặt {_bn(paid)}."}
+        dividend = f"trả cổ tức tiền mặt {_bn(paid)}" if paid > 0 else "không trả cổ tức tiền mặt"
+        return {**out, "khop": False, "canh_bao": True,
+                "cau": f"Bò sữa mà không thu hoạch: tiền từ kinh doanh 4 quý {_bn(cfo)}, {dividend}; theo bài, Bò sữa vắt dòng tiền để "
+                       "chia cổ tức hay đầu tư mảng mới (CGBA buổi 4)."}
+    if cfo < 0:
+        return {**out, "khop": False, "canh_bao": True,
+                "cau": f"Con chó mà tiền từ kinh doanh 4 quý âm ({_bn(cfo)}): lợi nhuận mỏng mà còn không ra tiền."}
+    return {**out, "cau": f"Tiền từ kinh doanh 4 quý dương ({_bn(cfo)})."}
+
+
 def _zone(share: Decimal) -> str:
     return next(name for cut, name in SHARE_ZONES if cut is None or share < cut)
 

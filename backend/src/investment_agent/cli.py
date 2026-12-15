@@ -117,6 +117,8 @@ def main() -> int:
     fls.add_argument("--data-dir", type=Path, required=True)
     ens = commands.add_parser("esop-news-sync", help="Gợi ý đợt ESOP: VNDirect disclosure news of watched tickers of the three latest years whose title names an ESOP issue, into data/esop-news (titles only)")
     ens.add_argument("--data-dir", type=Path, required=True)
+    hol = commands.add_parser("holders-sync", help="Đọc cổ đông và giao dịch nội bộ: every watched ticker's major holders and officers (after 30 days) and HOSE trade notices (after a day) from VNDirect, into data/company and data/insider; counts only")
+    hol.add_argument("--data-dir", type=Path, required=True)
     aos = commands.add_parser("audit-opinions-sync", help="Ý kiến kiểm toán: the auditor's report pages of watched tickers' audited annual statements of the three latest years and reviewed half-year statements of the two latest (CafeF, the first 20 pages read on this machine), at most 30 files and 20 minutes a night, into data/audit-opinions")
     aos.add_argument("--data-dir", type=Path, required=True)
     flc = commands.add_parser("filings-check", help="whether robots.txt lets this app read a company's shareholder page, and the statements and resolutions it links to; writes nothing")
@@ -277,6 +279,8 @@ def main() -> int:
         return audit_opinions_sync(args.data_dir)
     if args.command == "esop-news-sync":
         return esop_news_sync(args.data_dir)
+    if args.command == "holders-sync":
+        return holders_sync(args.data_dir)
     if args.command == "filings-check":
         return filings_check(args.url)
     if args.command == "industries":
@@ -997,6 +1001,27 @@ def esop_news_sync(data_dir: Path, *, get_text=None, now=None, sleep=None) -> in
                          now=now or datetime.now(timezone.utc), sleep=sleep)
     print(json.dumps({"status": "partial" if out["errors"] else "ok", **out}, ensure_ascii=False))
     return 1 if out["errors"] else 0
+
+
+def holders_sync(data_dir: Path, *, people_fetch=None, get_text=None, now=None, sleep=None) -> int:
+    """Đọc cổ đông và giao dịch nội bộ hằng đêm (15/12/2026): exit 0 when every ticker was read or still fresh, 1 when a source failed
+    (the saved copy stays). Prints counts only, never the tickers."""
+    import time
+    from datetime import datetime, timezone
+
+    from investment_agent.market.fundamentals import FundamentalsStore
+    from investment_agent.market.holders_sync import sync_holders
+    from investment_agent.market.providers.vndirect_market import _default_get
+    from investment_agent.market.watchlist import load_watchlist
+
+    def fetch(symbol: str) -> dict:  # as the ticker page's: the shares held in the fundamentals record give the foreign stake
+        from investment_agent.market.providers.vndirect_data import company_people as vndirect_people
+        shares = (FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol) or {}).get("shares_outstanding")
+        return vndirect_people(symbol, shares=shares)
+    out = sync_holders(Path(data_dir), list(load_watchlist(data_dir).symbols), people_fetch=people_fetch or fetch, get=get_text or _default_get,
+                       now=now or datetime.now(timezone.utc), sleep=sleep or time.sleep)
+    print(json.dumps(out, ensure_ascii=False))
+    return 1 if out["status"] != "ok" else 0
 
 
 def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, now=None, sleep=None) -> int:

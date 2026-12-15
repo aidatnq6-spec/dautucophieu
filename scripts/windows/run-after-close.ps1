@@ -161,6 +161,10 @@ if ((Get-Date).Hour -ge 20) {
     # Goi y dot ESOP: VNDirect news of watched tickers whose title names an ESOP issue (three years, titles only) into data/esop-news.
     $esn = & $python -W ignore -m investment_agent.jobs.step --timeout 300 esop-news-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) esop-news-sync exit=$LASTEXITCODE $esn" | Add-Content -LiteralPath $log -Encoding UTF8
+    # Doc co dong va giao dich noi bo: every watched ticker's major holders (after 30 days) and HOSE trade notices (after a day) from
+    # VNDirect, so the ownership and ESOP signs of Chat luong bao cao cover the whole watchlist; counts only.
+    $hol = & $python -W ignore -m investment_agent.jobs.step --timeout 600 holders-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) holders-sync exit=$LASTEXITCODE $hol" | Add-Content -LiteralPath $log -Encoding UTF8
     # Van ban cong bo: watched tickers' statements (company shareholder pages, data/report-sources.json) and resolutions (those
     # pages and VNDirect), read on this machine (OCR) into data/filings; at most 20 files and 25 minutes a night.
     $fil = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --data-dir $data 2>$null

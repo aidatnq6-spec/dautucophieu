@@ -250,6 +250,36 @@ SHARE_NOTE = ("Thị phần trong nhóm mã HOSE cùng ngành (doanh thu thuần
               "(CGBA buổi 3): lợi nhuận thường chững ở 20–35% và bùng nổ khi vượt 40%.")
 
 
+# PIMS và trọng tâm (owner, 15/12/2026; CGBA buổi 3 mục 5 và 6.2): in the danger zone, a ticker still pushing scale (four-quarter sales up
+# FOCUS_SALES or more on a year before) is told its profit tends to stall. The cuts are Trọng tâm's on the statements
+# (valuation/statement_table, a test keeps them equal), read here from VNDirect's ratios of the share's quarter.
+FOCUS_SALES, FOCUS_MARGIN = Decimal("0.10"), Decimal("0.01")
+FOCUS = {(True, True): "Cả hai", (True, False): "Quy mô", (False, True): "Hiệu quả", (False, False): "Chưa rõ"}
+DANGER = SHARE_ZONES[2][1]
+
+
+def _signed_vn(d: Decimal, places: int) -> str:
+    return ("+" if d > 0 else "−" if d < 0 else "") + _vn(abs(d), places)
+
+
+def _focus_note(records: dict, symbol: str, q: str, zone: str) -> dict:
+    """Trọng tâm of the share's quarter from the ticker's ratios, and the reminder when it pushes scale in the danger zone."""
+    now = (records.get(symbol) or {}).get(q) or {}
+    then = (records.get(symbol) or {}).get(_years_before(q, 1)) or {}
+    growth, m1, m0 = _num(now.get("NET_SALES_TR_GRYOY")), _num(now.get("GROSS_MARGIN_TR")), _num(then.get("GROSS_MARGIN_TR"))
+    if growth is None:
+        return {"trong_tam": None, "nhac": None}
+    scale = growth >= FOCUS_SALES
+    change = None if m1 is None or m0 is None else m1 - m0
+    focus = FOCUS[(scale, change >= FOCUS_MARGIN)] if change is not None else None
+    if not (scale and zone == DANGER):
+        return {"trong_tam": focus, "nhac": None}
+    margin = "biên gộp chưa có số cùng kỳ" if change is None else f"biên gộp {_signed_vn(change * 100, 1)} điểm %"
+    return {"trong_tam": focus, "nhac": f"Ở vùng nguy hiểm mà vẫn đẩy quy mô (doanh thu 4 quý {_signed_vn(growth * 100, 1)}% so cùng kỳ, {margin}): "
+                                         "theo PIMS (CGBA buổi 3), đối thủ lớn dễ đáp trả bằng giá và khuyến mại, chi phí giành khách tăng, "
+                                         "lợi nhuận dễ chững; xem biên gộp các quý tới."}
+
+
 def _zone(share: Decimal) -> str:
     return next(name for cut, name in SHARE_ZONES if cut is None or share < cut)
 
@@ -288,15 +318,16 @@ def market_share(root: Path, folder: str, symbol: str, peers: list[str]) -> dict
     base = {"so_doanh_nghiep": len(peers) + 1, "luu_y": SHARE_NOTE}
     own = sorted((q for q in records.get(symbol, {}) if _sales_of(records, symbol, q) is not None), reverse=True)[:SHARE_LOOKBACK]
     if not own:
-        return {**base, "quy": None, "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": f"{symbol} chưa có doanh thu 4 quý"}
+        return {**base, "quy": None, "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": f"{symbol} chưa có doanh thu 4 quý",
+                "trong_tam": None, "nhac": None}
     latest = _share_at(records, symbol, peers, own[0])
     point = next((p for p in (latest, *(_share_at(records, symbol, peers, q) for q in own[1:])) if p["ty_le"] is not None), None)
     if point is None:
         missing = latest.get("ma_thieu") or []
         why = (f"Không có quý nào trong {len(own)} quý gần nhất có số của {symbol} mà mọi mã cùng ngành đều có doanh thu 4 quý "
                f"(quý {_dmy(own[0])} thiếu {len(missing)} mã: {', '.join(missing)})") if missing else latest["ly_do"]
-        return {**base, "quy": own[0], "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": why}
+        return {**base, "quy": own[0], "ty_le": None, "vung": None, "thieu_quy_moi": None, "ly_do": why, "trong_tam": None, "nhac": None}
     newer = None if point["quy"] == own[0] else {"quy": own[0], "ma": latest.get("ma_thieu") or []}
     before = {key: {k: v for k, v in _share_at(records, symbol, peers, _years_before(point["quy"], n)).items() if k != "ma_thieu"}
               for key, n in (("mot_nam_truoc", 1), ("hai_nam_truoc", 2))}
-    return {**base, **point, "thieu_quy_moi": newer, **before}
+    return {**base, **point, "thieu_quy_moi": newer, **before, **_focus_note(records, symbol, point["quy"], point["vung"])}

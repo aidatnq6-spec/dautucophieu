@@ -31,7 +31,7 @@ export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: st
 /** Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026): four-quarter sales over the sector group's, with a year and two years before. */
 type SharePoint = { quy: string | null; ty_le: string | null; vung: string | null; ly_do: string | null };
 export type MarketShare = SharePoint & { luu_y: string; so_doanh_nghiep: number; thieu_quy_moi: { quy: string; ma: string[] } | null;
-  mot_nam_truoc?: SharePoint; hai_nam_truoc?: SharePoint };
+  mot_nam_truoc?: SharePoint; hai_nam_truoc?: SharePoint; trong_tam?: string | null; nhac?: string | null };  // nhac: a scale push in the danger zone
 
 const quarterName = (q: string) => `Q${Math.floor((Number(q.slice(5, 7)) + 2) / 3)}/${q.slice(0, 4)}`;
 const sharePct = (v: string) => `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
@@ -311,6 +311,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {" "}<span className="caption">{ratios.sector?.positioning?.luu_y}</span></p>}
           {view === "quarters" && ratios?.kind === "general" && marketShareLine(ratios.sector?.share) &&
             <p data-testid="market-share">{marketShareLine(ratios.sector?.share)}
+              {ratios.sector?.share?.nhac && <>{" "}<span className="pill warn" data-testid="market-share-warning">{ratios.sector.share.nhac}</span></>}
               {" "}<span className="caption">{ratios.sector?.share?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />

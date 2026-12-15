@@ -6,12 +6,15 @@ import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 
 export type FlowRow = { symbol: string; held: boolean; date: string | null; close: string | null; pct: string | null; volume: number | null;
   volume_ratio: string | null; range_position: string | null; foreign_net_bn: string | null; foreign_run: number | null; high_52w: string | null;
-  low_52w: string | null; ma20: string | null; ma50: string | null; flags: string[]; missing: string[] };
-type Board = { date: string | null; rows: FlowRow[]; counts: Record<string, number>; basis: "closes" };
+  low_52w: string | null; ma20: string | null; ma50: string | null; flags: string[]; missing: string[]; foreign_sell_share?: string | null };
+/** Khối ngoại xả tập trung (CGBA buổi 3, 15/12/2026): the 20 stored sessions the shares of the foreign net selling are taken over. */
+export type ForeignWindow = { from: string; to: string; sessions: number; total_sell_bn: string };
+type Board = { date: string | null; rows: FlowRow[]; counts: Record<string, number>; basis: "closes"; foreign_window?: ForeignWindow | null };
 
 export const FILTERS: [string, string][] = [["volume_spike", "KL đột biến (≥ 2× TB20)"], ["new_high", "Vượt đỉnh 52 tuần"], ["new_low", "Thủng đáy 52 tuần"],
   ["cross_up_ma20", "Cắt lên MA20"], ["cross_up_ma50", "Cắt lên MA50"], ["cross_down_ma20", "Cắt xuống MA20"], ["cross_down_ma50", "Cắt xuống MA50"],
-  ["foreign_buy_5", "Khối ngoại gom ≥ 5 phiên"], ["foreign_sell_5", "Khối ngoại xả ≥ 5 phiên"]];
+  ["foreign_buy_5", "Khối ngoại gom ≥ 5 phiên"], ["foreign_sell_5", "Khối ngoại xả ≥ 5 phiên"],
+  ["foreign_sell_focus", "Khối ngoại xả tập trung (≥ 10% bán ròng 20 phiên)"]];
 
 const num = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v: string) => { const n = Number(v) * 100; return `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n), 2)}%`; };
@@ -21,7 +24,17 @@ export function foreignText(r: FlowRow): string {
   if (r.foreign_net_bn === null) return "—";
   const v = Number(r.foreign_net_bn), run = r.foreign_run ?? 0;
   const side = run > 0 ? `gom ${run} phiên` : run < 0 ? `xả ${-run} phiên` : "";
-  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), 1)} tỷ${side ? ` · ${side}` : ""}`;
+  const focus = r.flags.includes("foreign_sell_focus") && r.foreign_sell_share
+    ? ` · ${num(Number(r.foreign_sell_share) * 100, 1)}% bán ròng 20 phiên` : "";
+  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), 1)} tỷ${side ? ` · ${side}` : ""}${focus}`;
+}
+
+/** The span of Khối ngoại xả tập trung: "20 phiên 13/11–14/12/2026, khối ngoại bán ròng tổng 16.420 tỷ ở các mã bị bán ròng." */
+export function foreignWindowText(w: ForeignWindow | null | undefined): string {
+  if (!w) return "Khối ngoại xả tập trung: chưa đủ 20 phiên khối ngoại trong kho.";
+  const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  return `Khối ngoại xả tập trung: ${w.sessions} phiên ${dm(w.from)}–${dm(w.to)}/${w.to.slice(0, 4)}, khối ngoại bán ròng tổng `
+    + `${Number(w.total_sell_bn).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷ ở các mã bị bán ròng; tỷ trọng của một mã từ 10% là tập trung.`;
 }
 
 /** Where the close sits between the 52-week low and high, as a share: null when the year is not stored. */
@@ -54,6 +67,7 @@ export function FlowBoard() {
             disabled={!board.counts[id]} onClick={() => setOnly(only === id ? null : id)}>{label} {board.counts[id] ?? 0}</button>)}
         </div>
         {board.date && <p className="caption">Phiên {board.date.slice(8, 10)}/{board.date.slice(5, 7)}/{board.date.slice(0, 4)}.</p>}
+        <p className="caption" data-testid="foreign-window">{foreignWindowText(board.foreign_window)}</p>
         {rows.length === 0 ? <p className="muted">Không có mã nào khớp bộ lọc.</p> :
         <table className="fv-table" aria-label="Dòng tiền theo mã">
           <thead><tr><th>Mã</th><th className="num">Giá</th><th className="num">±%</th><th className="num">KL/TB20</th><th>Trong phiên</th>

@@ -25,3 +25,12 @@ có hai dấu hiệu này; danh sách rỗng thì không đánh giá được. N
 đạo nắm ít (nhiều mã là ngân hàng hay có cổ đông Nhà nước, nơi lãnh đạo là người đại diện vốn; quy tắc ghi điều này).
 
 Công cụ MCP `chat_luong_bao_cao` đọc cùng tệp công khai đó.
+
+## Bỏ qua mã chi phối hoặc tài chính (chủ sở hữu chọn, 15/12/2026)
+
+"Lãnh đạo nắm ít cổ phiếu" bật ở 37/56 mã theo dõi, phần lớn là ngân hàng, chứng khoán, bảo hiểm và doanh nghiệp có cổ đông chi phối, nơi lãnh đạo là người đại diện vốn. Dấu hiệu nay **không đánh giá** (trạng thái chưa đánh giá, không phải đạt) khi:
+
+- cổ đông lớn nhất nắm từ 50%, hoặc
+- mã thuộc ngành Ngân hàng, Dịch vụ tài chính, Bảo hiểm.
+
+Ghi chú nêu lý do, kèm số lãnh đạo đang nắm và tổng tỷ lệ. Ngưỡng 5% giữ nguyên. Số mã còn xét bật: 14/56 khi đếm lúc làm. "Sở hữu cô đặc quá cao" không đổi.

@@ -57,10 +57,33 @@ def _latest(holders: list[dict]) -> list[dict]:
     return list(keep.values())
 
 
+MAJOR = Decimal("0.05")  # cổ đông lớn under the Securities Law: 5% of the voting shares or more
+
+
+def _plain(d: Decimal) -> str:
+    return format(d.normalize(), "f") if d else "0"
+
+
+def concentration(record: dict) -> dict:
+    """Mức cô đặc sở hữu (owner, 15/12/2026; CGBA buổi 2, mục 5.4): the largest stake, the stakes from 5% added up and how many, the oldest
+    disclosure date among them, and the officers' own stakes added up (each person once: the source lists a person under each role).
+    Holders are read as _latest keeps them; a line without a figure counts for nothing. Officers are only those holding shares."""
+    stakes = [(Decimal(str(h["percent"])), h.get("updated")) for h in _latest(record.get("shareholders") or []) if h.get("percent") is not None]
+    major = [(p, u) for p, u in stakes if p >= MAJOR]
+    people: dict[str, Decimal] = {}
+    for o in record.get("officers") or []:
+        if o.get("percent") is not None:
+            people.setdefault(" ".join(o["name"].split()).casefold(), Decimal(str(o["percent"])))
+    dates = [u for _, u in major if u]
+    return {"largest": _plain(max(p for p, _ in stakes)) if stakes else None, "major": _plain(sum((p for p, _ in major), Decimal(0))),
+            "major_count": len(major), "major_oldest": min(dates)[:10] if dates else None,
+            "officers": _plain(sum(people.values(), Decimal(0))), "officers_count": len(people)}
+
+
 def _view(record: dict, *, stale: bool) -> dict:
     holders = _latest(record["shareholders"])
     return {"ownership": None, "structure": None, **record, "shareholders": holders, "others_percent": _others(holders), "stale": stale,
-            "reason": None}
+            "reason": None, "concentration": concentration(record)}
 
 
 def company_people(store: PeopleStore, symbol: str, *, fetch: Callable[[str], dict], now: datetime) -> dict:

@@ -120,7 +120,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Chất lượng báo cáo của một mã như trên trang mã: F-Score Piotroski (ngân hàng, chứng khoán, bảo hiểm: điểm sức khỏe ngành) và các dấu hiệu
         cần xem kỹ (dồn tích, phải thu, trả trước, XDCB, tiền không sinh lãi, tiền mặt tại quỹ, M-Score Beneish, F-Score Dechow…), mỗi dấu hiệu
         kèm số, quy tắc và có bật hay không. Gồm các thủ thuật kế toán: năm gột rửa (Take a Big Bath), hộp bánh dự phòng (Cookie Jar, ngân
-        hàng), lãi đầu tư không về tiền, thu nhập khác bất thường lớn (bồi thường, lãi mua rẻ…), lãi vay ghi nhận mà không trả, lãi vay vốn hoá lớn (tiền lãi đã trả vượt xa chi phí lãi vay), nợ vay đến hạn trong 12 tháng lớn (vay ngắn hạn gấp 1,5 lần tiền và đầu tư ngắn hạn), số dư đẹp đúng ngày chốt năm (nợ vay quý 4 thấp hẳn rồi quay lại), điểm Z Altman vùng nguy hiểm (Altman 4 biến dưới 1,1, kèm Altman 5 biến và Taffler);
+        hàng), lãi đầu tư không về tiền, thu nhập khác bất thường lớn (bồi thường, lãi mua rẻ…), lãi vay ghi nhận mà không trả, lãi vay vốn hoá lớn (tiền lãi đã trả vượt xa chi phí lãi vay), nợ vay đến hạn trong 12 tháng lớn (vay ngắn hạn gấp 1,5 lần tiền và đầu tư ngắn hạn), số dư đẹp đúng ngày chốt năm (nợ vay quý 4 thấp hẳn rồi quay lại), điểm Z Altman vùng nguy hiểm (Altman 4 biến dưới 1,1, kèm Altman 5 biến và Taffler), sở hữu cô đặc quá cao (cổ đông từ 5% cộng lại từ 80%) và lãnh đạo nắm ít cổ phiếu (dưới 5%) khi đã lưu danh sách cổ đông;
         công ty chứng khoán: lãi đánh giá lại chiếm phần lớn lợi nhuận và lãi FVTPL, lỗ nằm ở AFS."""
         return vn_times(data.chat_luong_bao_cao(ma))
 

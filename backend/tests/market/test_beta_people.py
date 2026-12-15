@@ -82,3 +82,23 @@ def test_a_holder_listed_twice_keeps_only_the_latest_disclosure(tmp_path):
                           now=datetime(2026, 10, 31, tzinfo=timezone.utc))
     assert [(h["name"], h["percent"]) for h in view["shareholders"]] == [("Nguyễn Thiên Hương Jenny", 0.0295), ("Sather Gate Investments Limited", 0.0499)]
     assert view["others_percent"] == "0.9206"
+
+
+def _holder(name, percent, updated="2026-06-30"):
+    return {"name": name, "type": "Organization", "quantity": 1, "percent": percent, "updated": updated}
+
+
+def test_concentration_sums_the_five_percent_holders_and_what_officers_hold_owner_15_12_2026():
+    # Mức cô đặc sở hữu, CGBA buổi 2 mục 5.4: the largest stake, the stakes from 5% added up (each holder once, its latest line) and the
+    # officers' own stakes (each person once, though listed under two roles)
+    from investment_agent.market.company_people import concentration
+    record = {"shareholders": [_holder("Mẹ A", 0.6, "2025-01-10"), _holder("Quỹ B", 0.07, "2019-03-01"), _holder("Quỹ  b", 0.25, "2026-05-01"),
+                               _holder("Nhỏ C", 0.049), _holder("Không số", None)],
+              "officers": [{"name": "Ông D", "position": "Chủ tịch HĐQT", "percent": 0.02, "quantity": 1},
+                           {"name": "Ông D", "position": "Tổng giám đốc", "percent": 0.02, "quantity": 1},
+                           {"name": "Bà E", "position": "Kế toán trưởng", "percent": 0.001, "quantity": 1},
+                           {"name": "Ông F", "position": "Thành viên BKS", "percent": None, "quantity": None}]}
+    c = concentration(record)
+    assert c == {"largest": "0.6", "major": "0.85", "major_count": 2, "major_oldest": "2025-01-10", "officers": "0.021", "officers_count": 2}
+    assert concentration({"shareholders": [], "officers": []}) == {"largest": None, "major": "0", "major_count": 0, "major_oldest": None,
+                                                                   "officers": "0", "officers_count": 0}

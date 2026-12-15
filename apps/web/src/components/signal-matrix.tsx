@@ -70,7 +70,7 @@ export function SignalMatrix({ rows, criteria }: { rows: MatrixInput[]; criteria
         </thead>
         <tbody>{shown.map((r) => <tr key={r.symbol}>
           <td data-label="Mã"><Link href={`/research/${r.symbol}`}>{r.symbol}</Link>{r.sector && <span className="caption"> {r.sector}</span>}</td>
-          {GROUPS.flatMap((g) => g.columns.map((c) => <td key={c.key} data-label={c.short} className={cls(tone(c.key, r.values[c.key]))} title={r.missing[c.key]}>{show(c.key, r.values[c.key], criteria)}</td>))}
+          {GROUPS.flatMap((g) => g.columns.map((c) => <td key={c.key} data-label={c.short} className={`${cls(tone(c.key, r.values[c.key]))}${g.counted === false ? " sm-wrap" : ""}`} title={r.missing[c.key]}>{show(c.key, r.values[c.key], criteria)}</td>))}
           <td data-label="Nhóm tích cực" className="num positive">{r.good}</td><td data-label="Nhóm tiêu cực" className="num negative">{r.bad}</td>
         </tr>)}</tbody>
       </table></div>

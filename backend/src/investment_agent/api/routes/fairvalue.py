@@ -182,7 +182,8 @@ def _sector_medians(data_dir: Path, symbol: str, rows: list[str], codes: tuple[s
     return {"name": out["nganh"], "level": out["cap_nganh"], "quarter": out["quy"], "peers": out["so_doanh_nghiep_nganh"] - out["chua_co_quy_nay"] - out["chua_co_chi_so"],
             "medians": {c: medians.get(c) for c in rows}, "counts": {c: counts.get(c, 0) for c in rows},
             # Trung vị ngành theo quý (27/11/2026): each compared ratio's median for every quarter of the table, in the same order
-            "history": sector_history(data_dir, symbol, list(quarters), codes)}
+            "history": sector_history(data_dir, symbol, list(quarters), codes),
+            "positioning": out.get("dinh_vi")}  # Định vị chiến lược (CGBA buổi 2, 15/12/2026), general companies only
 
 
 def _report_flags(data_dir: Path, symbol: str) -> dict:

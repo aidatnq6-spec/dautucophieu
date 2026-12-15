@@ -196,3 +196,22 @@ def test_operating_ebitda_growth_over_three_years_is_fetched_shown_and_compared_
     from investment_agent.market.sector_compare import SECTOR_CODES
     assert "OPERATING_EBITDA_TR_GR3YR" in CODES and CODES_VERSION >= 9 and "OPERATING_EBITDA_TR_GR3YR" in SECTOR_CODES
     assert any(code == "OPERATING_EBITDA_TR_GR3YR" and "LN HĐKD lõi + khấu hao" in label for code, label, _ in GENERAL_DISPLAY)
+
+
+def test_asset_turnover_is_worked_out_from_four_quarter_revenue_over_average_total_assets(tmp_path):
+    """Vòng quay tổng tài sản (owner, 15/12/2026; CGBA buổi 2, định vị chiến lược Porter): VNDirect's four-quarter net revenue (NET_SALES_TR)
+    over the average of the quarter-end total assets and those a year before, as DuPont's in Bảng số tài chính; none without both ends or
+    with an average not above zero."""
+    from decimal import Decimal
+    from investment_agent.market.general_ratios import GENERAL_DISPLAY
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "NET_SALES_TR" in CODES and CODES_VERSION >= 10 and "APP_ASSET_TURNOVER_TR" in SECTOR_CODES
+    assert any(code == "APP_ASSET_TURNOVER_TR" and "ứng dụng tính" in label for code, label, _ in GENERAL_DISPLAY)
+    _setup(tmp_path, ["KDH"], {})
+    rows = [("NET_SALES_TR", "2026-09-30", 1200), ("TOTAL_ASSETS_AQ", "2026-09-30", 1400), ("TOTAL_ASSETS_AQ", "2025-09-30", 1000),
+            ("NET_SALES_TR", "2026-06-30", 900), ("TOTAL_ASSETS_AQ", "2026-06-30", 1300)]  # no total assets at 30/06/2025
+    text = json.dumps({"data": [{"code": "KDH", "ratioCode": c, "itemName": c, "reportDate": d, "value": v * 10**9} for c, d, v in rows]})
+    sync_general_ratios(tmp_path, get=lambda url: text, now=NOW, sleep=lambda s: None)
+    q = GeneralRatioStore(tmp_path).read("KDH")["quarters"]
+    assert Decimal(q["2026-09-30"]["APP_ASSET_TURNOVER_TR"]) == Decimal("1")  # 1200 / ((1400 + 1000) / 2)
+    assert "APP_ASSET_TURNOVER_TR" not in q["2026-06-30"]

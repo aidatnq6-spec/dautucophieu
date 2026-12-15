@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cell, checkLines, epsNote, fixedNotes, historyCards, lastN, outsideSalesNote, periodLabel, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { cell, checkLines, epsNote, fixedNotes, historyCards, lastN, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -151,4 +151,14 @@ it("Phân rã ROE (DuPont): turnover and leverage to two places, the driver as i
   expect(cell("2.07", "x", "equity_multiplier")).toBe("2,07x");
   expect(cell("Biên ↑", "text", "dupont_driver")).toBe("Biên ↑");
   expect(cell(null, "text", "dupont_driver")).toBe("—");
+});
+
+
+it("positioningLine names Porter's group with the margin and turnover against the sector (CGBA buổi 2, 15/12/2026)", () => {
+  expect(positioningLine({ nhom: "Gần chiến lược khác biệt hóa", ly_do: null, luu_y: "gợi ý", bien_gop_gia_tri: "0.45", bien_gop_trung_vi: "0.35",
+    vong_quay_gia_tri: "0.5", vong_quay_trung_vi: "0.7" }))
+    .toBe("Định vị chiến lược: Gần chiến lược khác biệt hóa — biên gộp 4 quý 45% (trung vị ngành 35%), vòng quay tổng tài sản 0,5 lần (trung vị 0,7).");
+  expect(positioningLine({ nhom: null, ly_do: "Thiếu vòng quay tổng tài sản của mã hoặc trung vị ngành quý này", luu_y: "" }))
+    .toBe("Định vị chiến lược: chưa xếp được (Thiếu vòng quay tổng tài sản của mã hoặc trung vị ngành quý này).");
+  expect(positioningLine(null)).toBeNull();
 });

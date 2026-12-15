@@ -401,7 +401,7 @@ def test_a_ticker_set_against_its_icb_sector_on_the_same_quarter(data):
                    "so_doanh_nghiep": 3, "thu_hang": "3/4 (cao xuống thấp)"}
     dso = next(c for c in out["chi_so"] if c["ma_chi_so"] == "DSO_TR_AVG5Q")
     assert dso["gia_tri"] == "40" and dso["trung_vi"] is None and dso["ly_do"] == "Dưới 3 doanh nghiệp cùng ngành có số quý này"
-    assert len(out["chi_so"]) == 24 and "không gắn nhãn tốt hay xấu" in out["luu_y"].lower()
+    assert len(out["chi_so"]) == 25 and "không gắn nhãn tốt hay xấu" in out["luu_y"].lower()
     assert data.so_sanh_nganh("BNK")["thieu"] is True and "Chưa có chỉ số" in data.so_sanh_nganh("BNK")["ly_do"]  # a bank: its own ratios
     assert data.so_sanh_nganh("ZZZ")["thieu"] is True
 
@@ -845,3 +845,34 @@ def test_report_quality_reads_a_banks_bad_loans_from_vietcaps_stored_notes_only(
                                                  "quarters": {"2020-12-31": groups((500, 320, 4410), 839788), "2021-12-31": groups((1000, 710, 4411), 960750)}})
     signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("AAA")["dau_hieu"]}
     assert signs["cookie_jar"]["flag"] is True and "nợ xấu nhóm 3–5 6.121 tỷ (Vietcap)" in signs["cookie_jar"]["detail"]
+
+
+def _positioning_group(data, own_margin, own_turnover):
+    """KKK and four peers of "Bất động sản"; peers' gross margins 0,2–0,5 (median 0,35) and turnovers 0,4–1,0 (median 0,7)."""
+    syms = ["KKK", "PPA", "PPB", "PPC", "PPD"]
+    write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": syms, "icb_codes": {s: "8600" for s in syms},
+                                                                  "icb_names": {"8600": "Bất động sản"}}})
+    values = {"KKK": (own_margin, own_turnover), "PPA": ("0.2", "0.4"), "PPB": ("0.3", "0.6"), "PPC": ("0.4", "0.8"), "PPD": ("0.5", "1.0")}
+    for sym, (gm, at) in values.items():
+        row = {k: v for k, v in (("GROSS_MARGIN_TR", gm), ("APP_ASSET_TURNOVER_TR", at)) if v is not None}
+        write(data.root / "financial-ratios-general" / f"{sym}.json", {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                                      "names": {}, "quarters": {"2026-09-30": row}})
+
+
+def test_strategy_positioning_sets_gross_margin_and_asset_turnover_against_the_sector_owner_15_12_2026(data):
+    """Định vị chiến lược (owner, 15/12/2026; CGBA buổi 2, Porter's generic strategies): margin above the median and turnover below reads as
+    differentiation, the reverse as cost leadership, both above as ahead on both, both below as stuck in the middle; a hint only."""
+    _positioning_group(data, "0.45", "0.5")
+    p = data.so_sanh_nganh("KKK")["dinh_vi"]
+    assert p["nhom"] == "Gần chiến lược khác biệt hóa" and p["bien_gop"] == "cao" and p["vong_quay"] == "thấp"
+    assert (p["bien_gop_gia_tri"], p["bien_gop_trung_vi"], p["vong_quay_gia_tri"], p["vong_quay_trung_vi"]) == ("0.45", "0.35", "0.5", "0.7")
+    assert "gợi ý" in p["luu_y"]
+    _positioning_group(data, "0.25", "0.9")
+    assert data.so_sanh_nganh("KKK")["dinh_vi"]["nhom"] == "Gần chiến lược chi phí thấp"
+    _positioning_group(data, "0.45", "0.9")
+    assert data.so_sanh_nganh("KKK")["dinh_vi"]["nhom"] == "Vượt trội cả biên và vòng quay"
+    _positioning_group(data, "0.25", "0.5")
+    assert data.so_sanh_nganh("KKK")["dinh_vi"]["nhom"] == "Kẹt ở giữa (biên và vòng quay đều thấp hơn ngành)"
+    _positioning_group(data, "0.25", None)
+    p = data.so_sanh_nganh("KKK")["dinh_vi"]
+    assert p["nhom"] is None and "vòng quay" in p["ly_do"]

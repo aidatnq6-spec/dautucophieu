@@ -15,7 +15,7 @@ from statistics import median, quantiles
 from .financial_ratios import DISPLAY, INVESTMENT_SERVICES, kind_of
 
 # The ratios the owner chose, in this order (three-year growths added 14/12/2026)
-SECTOR_CODES = ("ROAE_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR",
+SECTOR_CODES = ("ROAE_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR", "APP_ASSET_TURNOVER_TR", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR",
                 "CURRENT_RATIO_AQ", "DEBT_EBITDA", "CFO_TO_SALES_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q",
                 "NET_SALES_TR_GRYOY", "NET_SALES_TR_GR3YR", "GROSS_PROFIT_TR_GR3YR", "OPERATING_EBITDA_TR_GR3YR", "NET_PROFIT_TR_GRYOY", "NET_PROFIT_TR_GR3YR", "EPS_TR_GR3YR", "CFO_TR_GR3YR", "APP_DIVIDEND_PAID_TR_GR3YR", "APP_OWNERS_EQUITY_AQ_GR3YR", "APP_TOTAL_ASSETS_AQ_GR3YR", "DIVIDEND_PAYOUT_TR")
 # Trung vị ngành cho ngân hàng (owner, 27/11/2026): a bank against the other HOSE banks on VNDirect's bank rows of Bảng số tài chính
@@ -184,5 +184,31 @@ def _against(root: Path, symbol: str, kind, folder: str, codes, peers: list[str]
         out.append({**item, "trung_vi": _plain(median(others)), "phan_vi_25": _plain(q1), "phan_vi_75": _plain(q3),
                     "so_doanh_nghiep": len(others), "thu_hang": f"{rank}/{len(others) + 1} (cao xuống thấp)"})
     note = NOTE.replace("ICB cấp 2", "ICB cấp 4 (Dịch vụ đầu tư)") if kind == "securities" else NOTE.replace("ICB cấp 2", f"ICB cấp {level}")
-    return {"ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
+    extra = {"dinh_vi": positioning(out)} if kind is None else {}
+    return {**extra, "ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
             "so_doanh_nghiep_nganh": len(peers), "chua_co_quy_nay": no_quarter, "chua_co_chi_so": no_file, "chi_so": out, "luu_y": note}
+
+
+# Định vị chiến lược (owner, 15/12/2026; CGBA buổi 2, mục 7, Porter's three generic strategies): gross margin and asset turnover against
+# the sector's medians. A cost leader sells cheap and turns its assets fast; a differentiator sells dear on fewer turns; below on both is
+# the lesson's "stuck in the middle". The figures only hint; the annual report's strategy section decides.
+GROUPS = {("cao", "thấp"): "Gần chiến lược khác biệt hóa", ("thấp", "cao"): "Gần chiến lược chi phí thấp",
+          ("cao", "cao"): "Vượt trội cả biên và vòng quay", ("thấp", "thấp"): "Kẹt ở giữa (biên và vòng quay đều thấp hơn ngành)"}
+POSITIONING_NOTE = ("Chỉ là gợi ý từ số theo mô hình ba chiến lược tổng quát của Porter (CGBA buổi 2): biên gộp 4 quý và vòng quay tổng tài sản "
+                    "4 quý so với trung vị ngành; bằng trung vị tính là cao. Ngành có nhiều mảng hay mã đang đầu tư lớn (tài sản tăng trước doanh "
+                    "thu) dễ lệch; đọc chiến lược trong báo cáo thường niên để kết luận.")
+
+
+def positioning(rows: list[dict]) -> dict:
+    """The ticker's place on gross margin and asset turnover against its sector's medians, from compare_sector's rows; a reason when
+    either has no figure or no median."""
+    by = {r["ma_chi_so"]: r for r in rows}
+    sides, out = {}, {"luu_y": POSITIONING_NOTE}
+    for key, code, name in (("bien_gop", "GROSS_MARGIN_TR", "biên gộp"), ("vong_quay", "APP_ASSET_TURNOVER_TR", "vòng quay tổng tài sản")):
+        r = by.get(code) or {}
+        value, mid = _num(r.get("gia_tri")), _num(r.get("trung_vi"))
+        if value is None or mid is None:
+            return {**out, "nhom": None, "ly_do": f"Thiếu {name} của mã hoặc trung vị ngành quý này"}
+        sides[key] = "cao" if value >= mid else "thấp"
+        out |= {key: sides[key], f"{key}_gia_tri": r["gia_tri"], f"{key}_trung_vi": r["trung_vi"]}
+    return {**out, "nhom": GROUPS[(sides["bien_gop"], sides["vong_quay"])], "ly_do": None}

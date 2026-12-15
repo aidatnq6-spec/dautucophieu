@@ -23,7 +23,20 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 // Trung vị ngành (26/11/2026): peers of the same ICB sector on HOSE with figures for the ticker's own latest quarter; a general
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
-  history?: Record<string, (string | null)[]> };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+  history?: Record<string, (string | null)[]>; positioning?: Positioning | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+/** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
+export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; bien_gop?: string; vong_quay?: string;
+  bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
+
+/** One line for Định vị chiến lược, or null without a sector comparison. */
+export function positioningLine(p: Positioning | null | undefined): string | null {
+  if (!p) return null;
+  if (!p.nhom) return `Định vị chiến lược: chưa xếp được (${p.ly_do ?? "thiếu số"}).`;
+  const pct = (v?: string) => (v === undefined ? "—" : `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`);
+  const x = (v?: string) => (v === undefined ? "—" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
+  return `Định vị chiến lược: ${p.nhom} — biên gộp 4 quý ${pct(p.bien_gop_gia_tri)} (trung vị ngành ${pct(p.bien_gop_trung_vi)}), `
+    + `vòng quay tổng tài sản ${x(p.vong_quay_gia_tri)} lần (trung vị ${x(p.vong_quay_trung_vi)}).`;
+}
 
 const SIGNED = new Set(["revenue_yoy", "gross_profit_yoy", "npat_parent_yoy", "revenue_cagr3", "npat_parent_cagr3", "ebitda_yoy", "fcff_yield"]);
 // VNDirect's ratios read to two places (NPL 1,66%, not 1,7%), as their own table showed them.
@@ -273,6 +286,9 @@ export function FinancialTables({ symbol }: { symbol: string }) {
           <StatementChart rows={part.rows} periods={part.periods} cols={cols} keys={picked} forecast={extra} checks={data.checks}
             onRemove={(key) => setPicked((p) => p.filter((k) => k !== key))}
             medians={view === "quarters" && ratios && showsSector(ratios.kind) ? sectorHistory(ratios) : undefined} />
+          {view === "quarters" && ratios?.kind === "general" && positioningLine(ratios.sector?.positioning) &&
+            <p data-testid="positioning" title={ratios.sector?.positioning?.luu_y}>{positioningLine(ratios.sector?.positioning)}
+              {" "}<span className="caption">{ratios.sector?.positioning?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

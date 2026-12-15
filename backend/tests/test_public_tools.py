@@ -1053,3 +1053,61 @@ def test_bcg_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(da
     assert "bcg" not in data.so_sanh_nganh("KKK")["thi_phan"]
     _share_group(data, {"KKK": {"2026-09-30": None}})
     assert compare_sector(data.root, "KKK")["thi_phan"]["bcg"] is None
+
+
+def _debt_group(data, kkk: dict, peers=("0.25", "0.4286", "0.6667")):
+    """KKK and three peers of "Bất động sản" at Q3/2026; peers' debt-to-equity 0.25, 0.4286, 0.6667 give debt ratios 20%, 30%, 40%."""
+    syms = ["KKK", "PPA", "PPB", "PPC"]
+    write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": syms, "icb_codes": {s: "8600" for s in syms},
+                                                                  "icb_names": {"8600": "Bất động sản"}}})
+    rows = {"KKK": kkk, **{s: {"DEBT_TO_EQUITY_AQ": v} for s, v in zip(syms[1:], peers)}}
+    for sym, row in rows.items():
+        write(data.root / "financial-ratios-general" / f"{sym}.json", {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                                      "names": {}, "quarters": {"2026-09-30": {"ROAE_TR_AVG4Q": "0.1", **row}}})
+
+
+def test_capital_structure_against_the_sector_median_owner_15_12_2026(data):
+    """Cấu trúc vốn tối ưu (owner, 15/12/2026; CGBA buổi 4 phần V): debt ÷ (debt + equity) against the peers' median at the same quarter;
+    over-leveraged from 15 points above it, room to borrow at half of it or below; at risk of bankruptcy when over-leveraged with interest
+    cover under 1,5 times or EBIT negative."""
+    from investment_agent.market.sector_compare import compare_sector
+
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1", "INTEREST_COVERAGE_TR": "1.2", "DIVIDEND_PAID_TR": "0"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["quy"], c["ty_le_no"], c["trung_vi_nganh"], c["so_doanh_nghiep"]) == ("2026-09-30", "0.5", "0.3", 3)
+    assert (c["nhom"], c["canh_bao"], c["ly_do"]) == ("Vay quá mức, có nguy cơ phá sản", True, None)
+    assert c["cau"].startswith("Khả năng trả lãi 4 quý 1,2 lần: lợi nhuận hoạt động gần như chỉ đủ trả lãi; theo bài, bán bớt tài sản")
+    assert "trung vị ngành làm mốc" in c["luu_y"]
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1", "INTEREST_COVERAGE_TR": "-0.5", "DIVIDEND_PAID_TR": "120000000000"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert c["nhom"] == "Vay quá mức, có nguy cơ phá sản" and c["cau"].endswith("Vẫn chia cổ tức tiền mặt 120 tỷ trong 4 quý.")
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1", "INTEREST_COVERAGE_TR": "5", "DIVIDEND_PAID_TR": "120000000000"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["nhom"], c["canh_bao"]) == ("Vay quá mức, không có nguy cơ phá sản", True)
+    assert c["cau"].startswith("Vay quá mức mà vẫn chia cổ tức tiền mặt 120 tỷ trong 4 quý: theo bài, nên giữ lại lợi nhuận")
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1", "INTEREST_COVERAGE_TR": "5", "DIVIDEND_PAID_TR": "0"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["nhom"], c["canh_bao"]) == ("Vay quá mức, không có nguy cơ phá sản", False) and "đúng hướng của bài" in c["cau"]
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "0.1765"})  # 15%: half the median
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["nhom"], c["canh_bao"]) == ("Còn dư địa đòn bẩy", False) and "HPG 2017–2018" in c["cau"]
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "0.6667"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["ty_le_no"], c["nhom"], c["cau"]) == ("0.4", "Gần mức của ngành", None)
+
+
+def test_capital_structure_says_what_is_missing_and_stays_off_the_mcp_tool_owner_15_12_2026(data):
+    from investment_agent.market.sector_compare import compare_sector
+
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1"})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert (c["nhom"], c["canh_bao"]) == ("Vay quá mức", False)
+    assert c["cau"] == "Chưa có khả năng trả lãi 4 quý (VNDirect) để xét nguy cơ phá sản."
+    _debt_group(data, {})
+    c = compare_sector(data.root, "KKK")["cau_truc_von"]
+    assert c["nhom"] is None and c["ly_do"] == "KKK chưa có vay ÷ vốn chủ quý 30/09/2026"
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "-2"})
+    assert compare_sector(data.root, "KKK")["cau_truc_von"]["ly_do"] == "Vay ÷ vốn chủ âm (vốn chủ âm): không tính được tỷ lệ nợ"
+    _debt_group(data, {"DEBT_TO_EQUITY_AQ": "1"}, peers=("0.25", None, None))
+    assert compare_sector(data.root, "KKK")["cau_truc_von"]["ly_do"] == "Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này"
+    assert "cau_truc_von" not in data.so_sanh_nganh("KKK")

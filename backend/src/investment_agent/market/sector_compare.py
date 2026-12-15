@@ -184,9 +184,69 @@ def _against(root: Path, symbol: str, kind, folder: str, codes, peers: list[str]
         out.append({**item, "trung_vi": _plain(median(others)), "phan_vi_25": _plain(q1), "phan_vi_75": _plain(q3),
                     "so_doanh_nghiep": len(others), "thu_hang": f"{rank}/{len(others) + 1} (cao xuống thấp)"})
     note = NOTE.replace("ICB cấp 2", "ICB cấp 4 (Dịch vụ đầu tư)") if kind == "securities" else NOTE.replace("ICB cấp 2", f"ICB cấp {level}")
-    extra = {"dinh_vi": positioning(out), "thi_phan": market_share(root, folder, symbol, peers)} if kind is None else {}
+    extra = {"dinh_vi": positioning(out), "thi_phan": market_share(root, folder, symbol, peers),
+             "cau_truc_von": capital_structure(symbol, quarter, mine, rows)} if kind is None else {}
     return {**extra, "ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
             "so_doanh_nghiep_nganh": len(peers), "chua_co_quy_nay": no_quarter, "chua_co_chi_so": no_file, "chi_so": out, "luu_y": note}
+
+
+# Cấu trúc vốn tối ưu (owner, 15/12/2026; CGBA buổi 4 phần V): debt ÷ (debt + equity), from VNDirect's debt-to-equity, against the median
+# of the peers' at the same quarter; the optimum itself needs the WACC and the business risk, which no public source gives, so the
+# sector's median stands as the mark. Over-leveraged from OCS_OVER above it, room to borrow at OCS_UNDER of it or below; over-leveraged
+# with four-quarter interest cover under OCS_COVER (or negative: EBIT below zero) is at risk of bankruptcy. Shown on Định giá only.
+OCS_OVER, OCS_UNDER, OCS_COVER = Decimal("0.15"), Decimal("0.5"), Decimal("1.5")
+DEBT_EQUITY, COVER, DIVIDEND = "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR", "DIVIDEND_PAID_TR"
+OCS_NOTE = ("Khung cấu trúc vốn tối ưu (CGBA buổi 4): tỷ lệ nợ là vay ÷ (vay + vốn chủ) theo số VNDirect. Mức tối ưu thật phụ thuộc chi phí "
+            "vốn (WACC) và rủi ro kinh doanh, không có nguồn công khai, nên lấy trung vị ngành làm mốc: vay quá mức khi cao hơn trung vị từ "
+            "15 điểm %, còn dư địa khi từ nửa trung vị trở xuống; có nguy cơ phá sản khi vay quá mức mà khả năng trả lãi 4 quý dưới 1,5 lần "
+            "hoặc EBIT âm. Cổ tức tiền mặt là số đã chi trong 4 quý.")
+
+
+def _debt_ratio(row: dict) -> Decimal | None:
+    de = _num(row.get(DEBT_EQUITY))
+    return None if de is None or de < 0 else (de / (1 + de)).quantize(Decimal("0.0001"))
+
+
+def _bn_vn(d: Decimal) -> str:
+    return f"{_vn(d / Decimal(10) ** 9, 0)} tỷ"
+
+
+def capital_structure(symbol: str, quarter: str, mine: dict, rows: dict[str, dict]) -> dict:
+    """Over-leveraged (at risk of bankruptcy or not), room to borrow, or near the sector, with what the lesson says to do."""
+    out = {"quy": quarter, "ty_le_no": None, "trung_vi_nganh": None, "so_doanh_nghiep": 0, "nhom": None, "cau": None, "canh_bao": False,
+           "luu_y": OCS_NOTE}
+    de = _num(mine.get(DEBT_EQUITY))
+    if de is None:
+        return {**out, "ly_do": f"{symbol} chưa có vay ÷ vốn chủ quý {_dmy(quarter)}"}
+    if de < 0:
+        return {**out, "ly_do": "Vay ÷ vốn chủ âm (vốn chủ âm): không tính được tỷ lệ nợ"}
+    others = [r for r in (_debt_ratio(row) for row in rows.values()) if r is not None]
+    ratio = _debt_ratio(mine)
+    out.update(ty_le_no=_plain(ratio), so_doanh_nghiep=len(others))
+    if len(others) < MIN_PEERS:
+        return {**out, "ly_do": f"Dưới {MIN_PEERS} doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này"}
+    mid = Decimal(median(others)).quantize(Decimal("0.0001"))
+    out.update(trung_vi_nganh=_plain(mid), ly_do=None)
+    if ratio <= mid * OCS_UNDER:
+        return {**out, "nhom": "Còn dư địa đòn bẩy",
+                "cau": "Theo bài, có thể vay thêm để tài trợ dự án mở rộng; lãi vay thấp và đòn bẩy giúp ROE tăng mạnh (HPG 2017–2018)."}
+    if ratio < mid + OCS_OVER:
+        return {**out, "nhom": "Gần mức của ngành"}
+    cover, paid = _num(mine.get(COVER)), _num(mine.get(DIVIDEND))
+    pays = paid is not None and paid > 0
+    if cover is None:
+        return {**out, "nhom": "Vay quá mức", "cau": "Chưa có khả năng trả lãi 4 quý (VNDirect) để xét nguy cơ phá sản."}
+    if cover < OCS_COVER:
+        return {**out, "nhom": "Vay quá mức, có nguy cơ phá sản", "canh_bao": True,
+                "cau": f"Khả năng trả lãi 4 quý {_vn(cover, 1)} lần: lợi nhuận hoạt động gần như chỉ đủ trả lãi; theo bài, bán bớt tài sản, "
+                       "hoán đổi nợ thành cổ phần, thương lượng với chủ nợ (bài học HAG, HNG)."
+                       + (f" Vẫn chia cổ tức tiền mặt {_bn_vn(paid)} trong 4 quý." if pays else "")}
+    if pays:
+        return {**out, "nhom": "Vay quá mức, không có nguy cơ phá sản", "canh_bao": True,
+                "cau": f"Vay quá mức mà vẫn chia cổ tức tiền mặt {_bn_vn(paid)} trong 4 quý: theo bài, nên giữ lại lợi nhuận; có dự án tốt "
+                       "thì phát hành thêm cổ phần, không có thì trả bớt nợ gốc để kéo tỷ lệ nợ về mức tối ưu."}
+    return {**out, "nhom": "Vay quá mức, không có nguy cơ phá sản",
+            "cau": "Không chia cổ tức tiền mặt trong 4 quý: đúng hướng của bài (giữ lợi nhuận để trả nợ hay tài trợ dự án)."}
 
 
 # Định vị chiến lược (owner, 15/12/2026; CGBA buổi 2, mục 7, Porter's three generic strategies): gross margin and asset turnover against

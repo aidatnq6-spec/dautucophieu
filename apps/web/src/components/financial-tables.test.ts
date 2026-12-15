@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bcgCashText, bcgLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, capitalLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -193,4 +193,14 @@ it("bcgCashText says whether the four quarters' cash flows fit the BCG cell (CGB
     .toBe("Dòng tiền: chưa xét được (Thiếu báo cáo tài chính quý 2025-Q4).");
   expect(bcgCashText(null)).toBeNull();
   expect(bcgCashText(undefined)).toBeNull();
+});
+
+it("capitalLine gives the debt ratio against the sector median, the group and the lesson's advice (CGBA buổi 4, 15/12/2026)", () => {
+  const base = { quy: "2026-09-30", so_doanh_nghiep: 12, luu_y: "", canh_bao: true, ly_do: null };
+  expect(capitalLine({ ...base, ty_le_no: "0.5123", trung_vi_nganh: "0.3", nhom: "Vay quá mức, có nguy cơ phá sản", cau: "Khả năng trả lãi …" }))
+    .toBe("Cấu trúc vốn Q3/2026: tỷ lệ nợ 51,2% (trung vị ngành 30%, 12 mã) — Vay quá mức, có nguy cơ phá sản.");
+  expect(capitalLine({ ...base, ty_le_no: "0.5", trung_vi_nganh: null, so_doanh_nghiep: 1, nhom: null, cau: null, canh_bao: false,
+    ly_do: "Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này" }))
+    .toBe("Cấu trúc vốn: chưa xếp được (Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này).");
+  expect(capitalLine(null)).toBeNull();
 });

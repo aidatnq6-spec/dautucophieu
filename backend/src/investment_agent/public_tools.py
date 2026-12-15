@@ -340,6 +340,7 @@ class PublicData:
         if out.get("thieu"):
             return out
         (out.get("thi_phan") or {}).pop("bcg", None)  # Ma trận BCG is shown on Định giá only (owner, 15/12/2026)
+        out.pop("cau_truc_von", None)  # and so is Cấu trúc vốn tối ưu (owner, 15/12/2026)
         trend = sector_trend(self.root, symbol, _count(so_quy, 4, 8))  # theo quý (owner, 27/11/2026)
         if trend:
             out["theo_quy"] = trend

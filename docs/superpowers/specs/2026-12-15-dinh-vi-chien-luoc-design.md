@@ -27,3 +27,10 @@ Thiếu số của mã hoặc trung vị ngành thì ghi lý do, không xếp. C
 Lời ghi: chỉ là gợi ý từ số; ngành nhiều mảng hay mã đang đầu tư lớn dễ lệch; đọc chiến lược trong báo cáo thường niên để kết luận.
 
 Công cụ MCP `so_sanh_nganh` trả cùng `dinh_vi`.
+
+## Cảnh báo nhóm so sánh khác mô hình (15/12/2026, sau khi chạy thật)
+
+HPG ra "Gần chiến lược khác biệt hóa" vì nhóm Thép (ICB cấp 4, 7 mã) chủ yếu là doanh nghiệp thương mại, gia công có biên gộp rất mỏng.
+Khi biên gộp hoặc vòng quay của mã nằm ngoài rào Tukey (tứ phân vị ± 1,5 lần khoảng tứ phân vị), `dinh_vi.canh_bao` ghi số, khoảng tứ
+phân vị và câu "nhóm so sánh có thể không cùng mô hình kinh doanh, nhãn định vị dễ sai"; nhãn vẫn giữ. Không dùng "ngoài khoảng tứ phân
+vị" vì theo định nghĩa nửa số mã nằm ngoài khoảng đó. Ngày 15/12/2026: 5/42 mã phi tài chính đang theo dõi có cảnh báo, gồm HPG.

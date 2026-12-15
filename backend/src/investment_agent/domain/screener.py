@@ -26,7 +26,47 @@ CRITERIA = {
     "held": ("Đang nắm", {"yes": "Có", "no": "Không"}),
     # M-Score (Beneish) and F-Score (Dechow) of Chất lượng báo cáo (owner, 12/12/2026): the models flagged, or "none" when those computed are quiet
     "forensic": ("M-Score / F-Score Dechow", {"m_score": "M-Score bật", "dechow": "Dechow bật", "none": "Không bật"}),
+    # CGBA buổi 4 on Theo dõi (owner, 15/12/2026): Ma trận BCG and Cấu trúc vốn of Định giá, Vốn ngắn hạn tài trợ tài sản dài hạn of
+    # Chất lượng báo cáo
+    "bcg": ("Ma trận BCG", {"star": "Ngôi sao", "question": "Dấu hỏi", "cow": "Bò sữa", "dog": "Con chó"}),
+    "capital": ("Cấu trúc vốn", {"over_risk": "Vay quá mức, có nguy cơ phá sản", "over_dividend": "Vay quá mức mà vẫn chia cổ tức tiền",
+                                 "over": "Vay quá mức, khác", "near": "Gần mức ngành", "room": "Còn dư địa đòn bẩy"}),
+    "short_funds": ("Vốn ngắn hạn tài trợ dài hạn", {"yes": "Bật", "no": "Không bật"}),
 }
+BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
+NO_SECTOR = "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
+
+
+def _capital(c: dict) -> str | None:
+    group = c.get("nhom") or ""
+    if group.startswith("Vay quá mức, có nguy cơ"):
+        return "over_risk"
+    if group.startswith("Vay quá mức"):
+        return "over_dividend" if c.get("canh_bao") else "over"
+    return {"Gần mức của ngành": "near", "Còn dư địa đòn bẩy": "room"}.get(group)
+
+
+def _strategy(view: dict | None, signs: list[dict]) -> tuple[dict, dict]:
+    """The three CGBA buổi 4 criteria from the ticker's sector comparison (sector_compare.compare_sector) and its quality signs."""
+    values, missing = {}, {}
+    if view is None:
+        values["bcg"] = values["capital"] = None
+        missing["bcg"] = missing["capital"] = NO_SECTOR
+    else:
+        bcg = (view.get("thi_phan") or {}).get("bcg")
+        values["bcg"] = BCG_CELLS.get((bcg or {}).get("o"))
+        if values["bcg"] is None:
+            missing["bcg"] = (bcg or {}).get("ly_do") or "Chưa có thị phần trong ngành để xếp ô"
+        capital = view.get("cau_truc_von") or {}
+        values["capital"] = _capital(capital)
+        if values["capital"] is None:
+            missing["capital"] = capital.get("ly_do") or "Chưa xếp được cấu trúc vốn"
+    sign = next((x for x in signs if x.get("id") == "short_funds_long"), None)
+    flag = (sign or {}).get("flag")
+    values["short_funds"] = None if flag is None else "yes" if flag else "no"
+    if flag is None:
+        missing["short_funds"] = (sign or {}).get("detail") or "Chưa có báo cáo chi tiết để xét"
+    return values, missing
 
 
 class ScreenError(ValueError):
@@ -45,10 +85,11 @@ def _dmy(iso: str) -> str:
 
 
 def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: dict, chains: dict | None, foreign: dict, events: list[dict],
-               events_known: set[str], held: set[str], today: date) -> list[dict]:
+               events_known: set[str], held: set[str], today: date, strategy: dict | None = None) -> list[dict]:
     """Each ticker's value for every criterion (None with a reason when the data is missing or stale). `trend` holds the Xu hướng
     cells by frame and `trend_meta` that board's session and the one it was compared with; `foreign` the stored sessions (oldest
-    first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read."""
+    first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read; `strategy`
+    each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn."""
     fresh = (today - timedelta(days=FRESH_DAYS)).isoformat()
     trend_date = trend_meta.get("session_date")
     trend_stale = None if trend_date and trend_date >= fresh else f"Bảng Xu hướng chỉ tới {_dmy(trend_date)}" if trend_date else None
@@ -106,6 +147,9 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         values["forensic"] = [FORENSIC[k] for k in FORENSIC if flags.get(k)] or (["none"] if False in flags.values() else None)
         if values["forensic"] is None:
             missing["forensic"] = "Chưa tính được M-Score và F-Score Dechow"
+        more, lacking = _strategy((strategy or {}).get(s), q.get("signs") or [])
+        values.update(more)
+        missing.update(lacking)
         rows.append({"symbol": s, "values": values, "missing": missing,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows

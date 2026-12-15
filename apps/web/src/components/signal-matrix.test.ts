@@ -46,3 +46,19 @@ describe("matrixRows", () => {
     expect(matrixRows(held, { minGroups: 3, sector: "", held: "held" }).map((r) => r.symbol)).toEqual(["AAA"]);
   });
 });
+
+
+describe("Chiến lược & vốn (CGBA buổi 4, 15/12/2026)", () => {
+  it("shows Ma trận BCG, Cấu trúc vốn and short-term funding with warnings red, counted in no group", () => {
+    const strategy = GROUPS.find((g) => g.id === "strategy");
+    expect(strategy?.counted).toBe(false);
+    expect(strategy?.columns.map((c) => c.key)).toEqual(["bcg", "capital", "short_funds"]);
+    expect(tone("capital", "over_risk")).toBe(-1);
+    expect(tone("capital", "over_dividend")).toBe(-1);
+    expect(tone("capital", "room")).toBe(0);
+    expect(tone("short_funds", "yes")).toBe(-1);
+    expect(tone("bcg", "dog")).toBe(0);
+    const out = matrixRows([row("AAA", { verdict: "cheap", capital: "over_risk", short_funds: "yes" })], { minGroups: 0, sector: "" });
+    expect(out[0]).toMatchObject({ good: 1, bad: 0 });
+  });
+});

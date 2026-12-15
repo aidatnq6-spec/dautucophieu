@@ -1622,6 +1622,97 @@ def _ownership_signs(people: dict, sector: str | None) -> list[dict]:
     return [first, second]
 
 
+# Đổi lãnh đạo (owner, 15/12/2026; CGBA buổi 3 mục 2.2): around a new or departing chair or CEO (market/personnel_news.py), the parent's
+# profit of the quarter before the news' quarter up this much on a year before is báo công (the outgoing team dressing its record); the
+# news' quarter or the next with a loss, the profit down this much, or a bank's provisions up this much is tắm lớn (the newcomer clearing
+# the books in its first reports)
+BOAST_UP, BATH_DOWN, BATH_PROVISION = Decimal("0.5"), Decimal("-0.5"), Decimal("0.5")
+
+
+def _quarter_of(day: str) -> tuple[int, int]:
+    return int(day[:4]), (int(day[5:7]) - 1) // 3 + 1
+
+
+def _shift(y: int, q: int, n: int) -> tuple[int, int]:
+    i = y * 4 + q - 1 + n
+    return i // 4, i % 4 + 1
+
+
+def _qv(quarters: dict, key: str, y: int, q: int) -> Decimal | None:
+    v = (quarters.get(f"{y}-Q{q}") or {}).get(key)
+    try:
+        return None if v in (None, "") else Decimal(str(v))
+    except ArithmeticError:
+        return None
+
+
+def _yoy(quarters: dict, key: str, y: int, q: int) -> Decimal | None:
+    now, then = _qv(quarters, key, y, q), _qv(quarters, key, y - 1, q)
+    return None if now is None or then is None or then <= 0 else now / then - 1
+
+
+def _signed(x: Decimal) -> str:
+    return ("+" if x > 0 else "") + _pct(x)
+
+
+def _around_change(quarters: dict, day: str) -> tuple[list[str], bool, bool]:
+    """The words for the quarter before the news' quarter and the two from it, whether báo công or tắm lớn shows, and whether any figure was read."""
+    y, q = _quarter_of(day)
+    parts, hit, read = [], False, False
+    by, bq = _shift(y, q, -1)
+    g = _yoy(quarters, "npat_parent", by, bq)
+    if g is None:
+        parts.append(f"Q{bq}/{by} chưa có số")
+    else:
+        read = True
+        hit |= (boast := g >= BOAST_UP)
+        parts.append(f"Q{bq}/{by} LNST công ty mẹ {_signed(g)} so cùng kỳ" + (" (báo công)" if boast else ""))
+    for n in (0, 1):
+        ay, aq = _shift(y, q, n)
+        profit = _qv(quarters, "npat_parent", ay, aq)
+        if profit is None:
+            parts.append(f"Q{aq}/{ay} chưa có số")
+            continue
+        read = True
+        if profit < 0:
+            hit = True
+            parts.append(f"Q{aq}/{ay} lỗ (tắm lớn)")
+            continue
+        words, bath = [], False
+        if (g := _yoy(quarters, "npat_parent", ay, aq)) is not None:
+            words.append(f"LNST công ty mẹ {_signed(g)} so cùng kỳ")
+            bath |= g <= BATH_DOWN
+        if (p := _yoy(quarters, "provision_expense", ay, aq)) is not None:
+            words.append(f"dự phòng {_signed(p)} so cùng kỳ")
+            bath |= p >= BATH_PROVISION
+        hit |= bath
+        parts.append(f"Q{aq}/{ay} " + (", ".join(words) if words else "chưa có số cùng kỳ") + (" (tắm lớn)" if bath else ""))
+    return parts, hit, read
+
+
+def _leadership_sign(news: dict, quarters: dict) -> dict:
+    id_, label = "leadership_change", "Đổi lãnh đạo: báo công, tắm lớn"
+    rule = (f"tin VNDirect bổ nhiệm mới hay miễn nhiệm Chủ tịch HĐQT, Tổng Giám đốc (không tính phó, tái bổ nhiệm); báo công khi LNST công ty "
+            f"mẹ quý ngay trước quý có tin tăng từ {_num(BOAST_UP * 100, 0)}% so cùng kỳ, tắm lớn khi quý có tin hoặc quý sau lỗ, LNST giảm từ "
+            f"{_num(-BATH_DOWN * 100, 0)}% hay dự phòng (ngân hàng) tăng từ {_num(BATH_PROVISION * 100, 0)}% (CGBA buổi 3: ban cũ đẩy lãi "
+            "trước chuyển giao, ban mới trích lập tối đa ở kỳ đầu như VietinBank 2018; Vietcombank trích lập trước nên không sốc khi đổi người); "
+            "tiêu đề không cho biết người cũ hay mới, đọc tin để chắc")
+    since = news.get("tu_ngay")
+    tail = f"Tin nhân sự VNDirect đã lưu từ {_dmy(since)}" if since else "Chưa rõ tin nhân sự lưu từ ngày nào"
+    items = sorted(news.get("tin") or [], key=lambda i: i.get("ngay") or "")
+    if not items:
+        start = f" từ {_dmy(since)}" if since else ""
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"Không có tin đổi Chủ tịch HĐQT hay Tổng Giám đốc{start} (tin nhân sự VNDirect)"}
+    lines, hit, read = [], False, False
+    for i in items:
+        parts, h, r = _around_change(quarters, i["ngay"][:10])
+        hit, read = hit or h, read or r
+        lines.append(f"{_dmy(i['ngay'][:10])} {i['tieu_de']}: " + "; ".join(parts))
+    return {"id": id_, "label": label, "flag": True if hit else False if read else None, "rule": rule,
+            "detail": ". ".join(lines) + f". {tail}"}
+
+
 # Bán ra quanh đợt ESOP (owner, 15/12/2026; CGBA buổi 2 mục 5.3): an insider's own sale or registered sale within this many days either
 # side of an ESOP issue; issues looked at over the three years before the notices were read
 ESOP_WINDOW, ESOP_YEARS = timedelta(days=90), 3
@@ -1815,7 +1906,8 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "leadership_change")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -1957,17 +2049,23 @@ def _review_sign(audit: dict) -> dict:
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
-                   people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None) -> dict:
+                   people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None,
+                   leadership: dict | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
     but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
     for the ownership signs of every sector; none kept, no sign. insider: the stored HOSE notices (data/insider) and esop_news the stored
-    ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign."""
+    ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign.
+    leadership: the stored changes of chair or CEO (data/personnel-news), with the quarters of `quarters` or, for a financial ticker,
+    `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + [_esop_rebalance_sign(insider, esop or [], esop_news or [])]}
+    if leadership is not None:  # Đổi lãnh đạo (owner, 15/12/2026; CGBA buổi 3): every sector
+        figures = (quarters or {}).get("quarters") or (statements or {}).get("quarters") or {}
+        out = {**out, "signs": out["signs"] + [_leadership_sign(leadership, figures)]}
     if esop or esop_hints:
         sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}

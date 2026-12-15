@@ -147,7 +147,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     def khoi_ngoai(so_phien: int = 60, ma: str | None = None) -> dict:
         """Khối ngoại (nhà đầu tư nước ngoài) trên HOSE theo số VNDirect công bố, như tu_doanh: so_phien phiên gần nhất có số (60 ≈ 3 tháng,
         120 ≈ 6 tháng, tối đa 250). Toàn sàn là tổng các mã cổ phiếu. Không có ma: 10 mã mua ròng, 10 mã bán ròng mạnh nhất theo giá trị.
-        Có ma: từng phiên của mã đó và tổng. Luôn có khoảng phiên, phiên VNDirect thiếu số, phiên kho chưa tải và số phiên chậm."""
+        Có ma: từng phiên của mã đó và tổng. Luôn có khoảng phiên, phiên VNDirect thiếu số, phiên kho chưa tải và số phiên chậm.
+        Khối ngoại xả tập trung: mã bị bán ròng có ty_trong_ban_rong (phần của mã trong tong_ban_rong_gt, tổng bán ròng của mọi mã bị bán
+        ròng trong khoảng) và xa_tap_trung khi từ 10%; bảng Dòng tiền của ứng dụng dùng 20 phiên có số, khoảng ở đây theo lịch HOSE nên có thể lệch đôi chút."""
         return vn_times(data.khoi_ngoai(so_phien, ma))
 
     @tool

@@ -10,6 +10,7 @@ import json
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal as _Decimal
 from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, snippets
@@ -31,6 +32,11 @@ GENERAL_RATIO_NOTE = ("Số do VNDirect tự tính, giữ nguyên. Tỷ lệ, bi
                       "vận động vốn là số ngày; EPS_TR, BVPS_AQ là đồng; các hệ số thanh toán và DEBT_EBITDA là số lần. Quý có doanh thu rất "
                       "nhỏ làm số ngày và biên lệch rất xa: nói rõ khi gặp, không bỏ đi. EPS_TR, BVPS_AQ và các chỉ số trên mỗi cổ phiếu dùng số cổ phiếu cuối quý "
                       "của VNDirect: có đợt thưởng hay phát hành sau quý đó thì không so trực tiếp với giá hiện tại mà nói rõ hai số cổ phiếu.")
+
+# Khối ngoại xả tập trung (owner, 15/12/2026): the same 10% as the Dòng tiền board (domain/flow_board.FOCUS); this server never
+# imports domain code, a test keeps the two equal
+FOREIGN_FOCUS = _Decimal("0.10")
+
 def _sessions(start: date, end: date, data_dir: Path) -> tuple[set[date], str | None]:
     """HOSE sessions between start and end from the official calendar files in config/ (the years that exist); before the first of them,
     the days VN-Index traded at VNDirect (owner, 26/11/2026), said to be no official calendar. What was read, named."""
@@ -443,6 +449,26 @@ class PublicData:
                          "không có trong tổng hay danh sách, nêu rõ khi dùng. VNDirect đăng chậm vài phiên (cham_phien). "
                          + total_note + "so_phien là số phiên thật của khoảng, có thể ít hơn so_phien_hoi khi lịch không đủ. Mua, bán ròng không nói lên "
                          "ý định hay tốt xấu."}
+        # Khối ngoại xả tập trung (owner, 15/12/2026; CGBA buổi 3 mục 2.1): a net-sold ticker's share of every net-sold ticker's sales
+        net_of: dict[str, Decimal] = {}
+        for r in present:
+            for sym, figures in r["stocks"].items():
+                net_of[sym] = net_of.get(sym, z) + Decimal(figures["buy_value"]) - Decimal(figures["sell_value"])
+        sold = sum((-v for v in net_of.values() if v < 0), z)
+        skipped = {s for r in present for s in r.get("bo_qua") or []}
+
+        def share(sym: str) -> dict:
+            v = net_of.get(sym)
+            if sym in skipped or v is None or v >= 0 or sold <= 0:
+                return {"ty_trong_ban_rong": None, "xa_tap_trung": None if sym in skipped else False if v is not None and v >= 0 else None}
+            s = (-v / sold).quantize(Decimal("0.0001"))
+            return {"ty_trong_ban_rong": _plain(s), "xa_tap_trung": s >= FOREIGN_FOCUS}
+        if not by_index:
+            head["tong_ban_rong_gt"] = _plain(sold)
+            head["luu_y"] += (" ty_trong_ban_rong: phần bán ròng của mã trong tong_ban_rong_gt (tổng bán ròng của mọi mã bị khối ngoại bán ròng "
+                              "trong khoảng); xa_tap_trung khi từ 10% (CGBA buổi 3: HPG từng chiếm 1/3 khi quỹ ESG rút); bảng Dòng tiền của "
+                              "ứng dụng tính trên 20 phiên có số (bỏ phiên VNDirect thiếu số), còn ở đây khoảng là so_phien phiên theo lịch "
+                              "HOSE kể cả phiên thiếu số, nên tỷ trọng có thể lệch đôi chút. Mã VNDirect để trống số ở một phiên trong khoảng thì không có tỷ trọng.")
         if symbol:
             rows, mine = [], []
             for d, r in zip(window, kept):
@@ -453,7 +479,7 @@ class PublicData:
                     rows.append({"ngay": d.isoformat(), **flow([r["stocks"][symbol]])})
                 else:
                     rows.append({"ngay": d.isoformat(), "khong_giao_dich": True})
-            return {"ma": symbol, **head, "phien": rows, "tong": {**flow(mine), "so_phien": len(mine)}}
+            return {"ma": symbol, **head, "phien": rows, "tong": {**flow(mine), "so_phien": len(mine), **({} if by_index else share(symbol))}}
         by_symbol: dict[str, list[dict]] = {}
         for r in present:
             for sym, figures in r["stocks"].items():
@@ -461,6 +487,8 @@ class PublicData:
         totals = [{"ma": sym, **flow(rows), "so_phien": len(rows)} for sym, rows in by_symbol.items()]
         buys = sorted((t for t in totals if Decimal(t["rong_gt"]) > 0), key=lambda t: (-Decimal(t["rong_gt"]), t["ma"]))[:10]
         sells = sorted((t for t in totals if Decimal(t["rong_gt"]) < 0), key=lambda t: (Decimal(t["rong_gt"]), t["ma"]))[:10]
+        if not by_index:
+            sells = [{**t, **share(t["ma"])} for t in sells]
         head["phien_bo_qua"] = [{"ngay": r["date"], "ma": r["bo_qua"]} for r in present if r.get("bo_qua")]  # left out of every sum
         if not by_index:
             return {**head, "toan_san": flow([f for r in present for f in r["stocks"].values()]), "mua_rong_manh": buys, "ban_rong_manh": sells}

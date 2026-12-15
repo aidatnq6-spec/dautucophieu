@@ -687,6 +687,37 @@ def test_khoi_ngoai_totals_are_the_sum_of_the_stocks_with_the_same_window_as_tu_
     assert [r.get("khong_giao_dich") or r.get("thieu") or r["rong_gt"] for r in one["phien"]] == [True, True, "-2"]
 
 
+def test_khoi_ngoai_gives_each_net_sold_tickers_share_of_the_foreign_net_selling_owner_15_12_2026(data):
+    """Khối ngoại xả tập trung (owner, 15/12/2026; CGBA buổi 3 mục 2.1): a net-sold ticker's share of every net-sold ticker's sales over
+    the window asked, 10% or more focused; the app's Dòng tiền board takes 20 sessions."""
+    _foreign(data, "2026-11-19", [("FPT", 5, 1), ("SSI", 1, 4)])
+    _foreign(data, "2026-11-23", [("FPT", 3, 0), ("HPG", 0, 2), ("VNM", 1000, 1001)])
+    out = data.khoi_ngoai(so_phien=3, now=TU_DOANH_NOW)
+    assert out["tong_ban_rong_gt"] == "6"  # SSI 3, HPG 2, VNM 1
+    sells = {x["ma"]: (x["ty_trong_ban_rong"], x["xa_tap_trung"]) for x in out["ban_rong_manh"]}
+    assert sells == {"SSI": ("0.5", True), "HPG": ("0.3333", True), "VNM": ("0.1667", True)}
+    assert all("ty_trong_ban_rong" not in x for x in out["mua_rong_manh"])
+    assert "10%" in out["luu_y"] and "20 phiên" in out["luu_y"]
+    one = data.khoi_ngoai(so_phien=3, ma="HPG", now=TU_DOANH_NOW)
+    assert (one["tong"]["ty_trong_ban_rong"], one["tong"]["xa_tap_trung"], one["tong_ban_rong_gt"]) == ("0.3333", True, "6")
+    assert data.khoi_ngoai(so_phien=3, ma="FPT", now=TU_DOANH_NOW)["tong"]["ty_trong_ban_rong"] is None  # a net buyer
+
+
+def test_the_mcp_focus_threshold_is_the_dong_tien_boards():
+    from investment_agent.domain.flow_board import FOCUS
+    from investment_agent.public_tools import FOREIGN_FOCUS
+    assert FOREIGN_FOCUS == FOCUS
+
+
+def test_khoi_ngoai_share_of_a_ticker_vndirect_left_empty_is_not_given(data):
+    _foreign(data, "2026-11-19", [("SSI", 1, 4)])
+    rec = json.loads((data.root / "foreign" / "2026-11-19.json").read_text(encoding="utf-8"))
+    rec["bo_qua"] = ["HPG"]
+    write(data.root / "foreign" / "2026-11-19.json", rec)
+    one = data.khoi_ngoai(so_phien=1, ma="HPG", now=TU_DOANH_NOW)
+    assert one["tong"]["ty_trong_ban_rong"] is None and one["tong"]["xa_tap_trung"] is None
+
+
 def test_khoi_ngoai_with_an_empty_store_says_so(data):
     assert data.khoi_ngoai(now=TU_DOANH_NOW)["thieu"] is True
 

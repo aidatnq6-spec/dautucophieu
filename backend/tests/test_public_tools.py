@@ -878,6 +878,65 @@ def test_strategy_positioning_sets_gross_margin_and_asset_turnover_against_the_s
     assert p["nhom"] is None and "vòng quay" in p["ly_do"]
 
 
+def _share_group(data, sales):
+    """KKK and four peers of "Bất động sản"; sales: {symbol: {quarter: NET_SALES_TR}}."""
+    syms = ["KKK", "PPA", "PPB", "PPC", "PPD"]
+    write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": syms, "icb_codes": {s: "8600" for s in syms},
+                                                                  "icb_names": {"8600": "Bất động sản"}}})
+    for sym in syms:
+        quarters = {q: {"GROSS_MARGIN_TR": "0.3", **({"NET_SALES_TR": v} if v is not None else {})} for q, v in sales.get(sym, {}).items()}
+        write(data.root / "financial-ratios-general" / f"{sym}.json", {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                                      "names": {}, "quarters": quarters})
+
+
+def _sales(kkk, peers, quarter="2026-09-30"):
+    return {"KKK": {quarter: kkk}, **{s: {quarter: v} for s, v in zip(["PPA", "PPB", "PPC", "PPD"], peers)}}
+
+
+def _merge(*groups):
+    out = {}
+    for g in groups:
+        for s, qs in g.items():
+            out.setdefault(s, {}).update(qs)
+    return out
+
+
+def test_market_share_in_the_sector_with_the_pims_zone_owner_15_12_2026(data):
+    """Thị phần trong ngành (owner, 15/12/2026; CGBA buổi 3 mục 6.2, PIMS): the ticker's four-quarter sales over those of every HOSE ticker of
+    its sector group, itself included; five zones, 35–40% its own; a year and two years before with the same peers."""
+    _share_group(data, _merge(_sales("300", ["100", "200", "200", "200"]), _sales("200", ["200"] * 4, "2025-09-30"),
+                              _sales("50", ["150", "150", "100", "50"], "2024-09-30")))
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert (t["quy"], t["ty_le"], t["doanh_thu"], t["tong_nganh"], t["so_doanh_nghiep"]) == ("2026-09-30", "0.3", "300", "1000", 5)
+    assert t["vung"].startswith("Vùng nguy hiểm (20–35%)") and t["ly_do"] is None and t["thieu_quy_moi"] is None
+    assert (t["mot_nam_truoc"]["quy"], t["mot_nam_truoc"]["ty_le"]) == ("2025-09-30", "0.2")
+    assert t["mot_nam_truoc"]["vung"].startswith("Vùng nguy hiểm")
+    assert (t["hai_nam_truoc"]["ty_le"], t["hai_nam_truoc"]["vung"]) == ("0.1", "Tăng tốc (10–20%)")
+    assert "không phải thị phần cả thị trường" in t["luu_y"] and "PIMS" in t["luu_y"]
+    for own, zone in (("40", "Khởi đầu (dưới 10%)"), ("540", "Chuyển tiếp (35–40%)"), ("700", "Chi phối (từ 40%)")):
+        _share_group(data, _sales(own, ["200", "200", "200", "260"]))
+        assert data.so_sanh_nganh("KKK")["thi_phan"]["vung"].startswith(zone), own
+
+
+def test_market_share_only_where_every_peer_has_sales_else_an_earlier_quarter_owner_15_12_2026(data):
+    """A peer without sales makes the total too small: the latest of the ticker's last four quarters where every peer has sales, naming the
+    peers missing from the newer one; none of the four, no share and the peers named."""
+    newer = _sales("300", ["100", "200", "200", "200"])
+    del newer["PPA"]["2026-09-30"]
+    _share_group(data, _merge(newer, _sales("100", ["100"] * 4, "2026-06-30")))
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert (t["quy"], t["ty_le"]) == ("2026-06-30", "0.2")
+    assert t["thieu_quy_moi"] == {"quy": "2026-09-30", "ma": ["PPA"]}
+    assert t["mot_nam_truoc"]["ty_le"] is None and t["mot_nam_truoc"]["ly_do"] == "Thiếu doanh thu 4 quý của KKK quý 30/06/2025"
+    _share_group(data, newer)
+    t = data.so_sanh_nganh("KKK")["thi_phan"]
+    assert t["ty_le"] is None and t["vung"] is None
+    assert t["ly_do"] == ("Không có quý nào trong 1 quý gần nhất có số của KKK mà mọi mã cùng ngành đều có doanh thu 4 quý "
+                          "(quý 30/09/2026 thiếu 1 mã: PPA)")
+    _share_group(data, {"KKK": {"2026-09-30": None}})
+    assert data.so_sanh_nganh("KKK")["thi_phan"]["ly_do"] == "KKK chưa có doanh thu 4 quý"
+
+
 def test_positioning_warns_when_the_ticker_lies_far_outside_its_sector_owner_15_12_2026(data):
     """A margin or turnover beyond the quartiles by more than 1,5 times their spread (Tukey's fences) says the group may not share the
     ticker's business (an integrated producer among traders, as HPG among Thép): the label is kept, a warning added."""

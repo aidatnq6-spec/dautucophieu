@@ -12,6 +12,7 @@ argument-hint: "(không cần)"
 2. `dinh_gia_chi_so`: VNINDEX pe, VNINDEX pb, VN30 pe, VN30 pb, mỗi chuỗi so_diem 20.
 3. `chi_so_chau_a`, `gia_vang`, `omo` với so_phien 5.
 4. `tu_doanh` và `khoi_ngoai`, mỗi công cụ so_phien 60; `cung_chieu` với so_phien 20.
+5. `khoi_ngoai` thêm một lần với so_phien 20, cho phần khối ngoại xả tập trung.
 
 ## Trình bày
 
@@ -21,9 +22,10 @@ argument-hint: "(không cần)"
 4. **Vàng**: giá mua/bán từng loại, đơn vị và thời điểm.
 5. **OMO**: các phiên gần nhất, khối lượng và lãi suất.
 6. **Tự doanh và khối ngoại 60 phiên**: với mỗi bên, tổng mua, bán, ròng toàn sàn (tỷ đồng), 5 mã mua ròng và 5 mã bán ròng mạnh nhất; ghi phiên đầu, phiên cuối, số phiên thiếu và số phiên chậm.
-7. **Cùng chiều 20 phiên**: các mã khối ngoại và tự doanh cùng mua ròng, cùng bán ròng (tỷ đồng mỗi bên); ghi khoảng phiên, số phiên bỏ và số phiên chậm.
-8. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
-9. **Nguồn** và thời điểm lấy.
+7. **Khối ngoại xả tập trung 20 phiên**: các mã bán ròng mạnh có cờ xả tập trung (tỷ trọng từ 10% trong tổng bán ròng của khoảng), mỗi mã kèm tỷ trọng (phần trăm) và giá trị bán ròng (tỷ đồng); ghi tổng bán ròng của mọi mã bị bán ròng (tỷ đồng) và khoảng phiên. Không mã nào từ 10% thì nói là không có. Tỷ trọng không nói lên lý do khối ngoại bán.
+8. **Cùng chiều 20 phiên**: các mã khối ngoại và tự doanh cùng mua ròng, cùng bán ròng (tỷ đồng mỗi bên); ghi khoảng phiên, số phiên bỏ và số phiên chậm.
+9. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
+10. **Nguồn** và thời điểm lấy.
 
 ## Quy tắc
 

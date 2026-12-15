@@ -1609,6 +1609,66 @@ def _ownership_signs(people: dict) -> list[dict]:
     return [first, second]
 
 
+# Bán ra quanh đợt ESOP (owner, 15/12/2026; CGBA buổi 2 mục 5.3): an insider's own sale or registered sale within this many days either
+# side of an ESOP issue; issues looked at over the three years before the notices were read
+ESOP_WINDOW, ESOP_YEARS = timedelta(days=90), 3
+SELLS = {"Bán": "bán", "Đăng kí bán": "đăng kí bán"}
+INSIDER_OWN = "của người nội bộ "
+
+
+def _esop_days(book: list[dict], news: list[dict]) -> dict[date, str]:
+    days: dict[date, str] = {}
+    for e in book:
+        if e.get("date"):
+            days.setdefault(date.fromisoformat(e["date"][:10]), "Sổ ESOP")
+    for i in news:
+        if i.get("kind") == "ket_qua" and i.get("ngay"):
+            days.setdefault(date.fromisoformat(i["ngay"][:10]), "báo cáo kết quả phát hành")
+    return days
+
+
+def _shares_vn(n) -> str:
+    return f"{int(n):,}".replace(",", ".")
+
+
+def _esop_rebalance_sign(insider: dict, book: list[dict], news: list[dict]) -> dict:
+    """Insiders selling their own free shares around an ESOP issue (the lesson's "tái cân bằng": the restricted ESOP shares come in, as
+    many free ones go out at the market price, the year's lock-up then means nothing). Only notices titled as an insider's own; an issue
+    whose window starts before the oldest notice kept cannot be read."""
+    id_, label = "esop_rebalance", "Bán ra quanh đợt ESOP"
+    deals = insider.get("deals") or []
+    oldest = min((date.fromisoformat(d["date"]) for d in deals), default=None)
+    read_on = date.fromisoformat(str(insider.get("fetched_at") or date.today().isoformat())[:10])
+    since = read_on.replace(year=read_on.year - ESOP_YEARS)
+    days = {d: why for d, why in _esop_days(book, news).items() if d >= since}
+    kept = f"Tin giao dịch nội bộ đã lưu từ {_dmy(oldest.isoformat())}" if oldest else "Chưa lưu tin giao dịch nội bộ nào"
+    rule = (f"người nội bộ tự bán hoặc đăng ký bán cổ phiếu trong {ESOP_WINDOW.days // 30} tháng trước, sau một đợt ESOP (ngày trong Sổ ESOP hoặc "
+            "ngày báo cáo kết quả phát hành): nhận cổ phiếu ESOP giá rẻ bị hạn chế chuyển nhượng rồi bán ra số cổ phiếu tự do tương ứng, tổng nắm "
+            "giữ không đổi mà đã chốt tiền (tái cân bằng, CGBA buổi 2); chỉ tính tin của chính người nội bộ, không gồm người, tổ chức có liên "
+            "quan; nguồn không nói ai nhận ESOP")
+    if not days:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"Không thấy đợt ESOP nào trong {ESOP_YEARS} năm (Sổ ESOP, báo cáo kết quả phát hành). {kept}"}
+    parts, hit, read = [], False, 0
+    for d in sorted(days, reverse=True):
+        head = f"Đợt ESOP {_dmy(d.isoformat())} ({days[d]})"
+        if oldest is None or d - ESOP_WINDOW < oldest:
+            parts.append(f"{head}: chưa lưu tin giao dịch nội bộ đủ xa để xem")
+            continue
+        read += 1
+        sells = sorted((x for x in deals if x.get("kind") in SELLS and INSIDER_OWN in x.get("title", "")
+                        and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW), key=lambda x: x["date"])
+        if not sells:
+            parts.append(f"{head}: không có tin người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau")
+            continue
+        hit = True
+        parts.append(f"{head}: người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau: " + "; ".join(
+            f"{_dmy(x['date'])} {x['title'].split(INSIDER_OWN, 1)[1].strip()} {SELLS[x['kind']]}"
+            + (f" {_shares_vn(x['shares'])} cổ phiếu" if x.get("shares") else "") for x in sells))
+    flag = True if hit else (False if read else None)
+    return {"id": id_, "label": label, "flag": flag, "rule": rule, "detail": "; ".join(parts) + f". {kept}"}
+
+
 ALTMAN_CUT = Decimal("1.1")  # owner, 15/12/2026: Altman 4 biến under 1,1, the lesson's distress zone (CGBA tệp 2.3c)
 Z_LINES = (("current_assets", "tài sản ngắn hạn"), ("total_assets", "tổng tài sản"), ("current_liabilities", "nợ ngắn hạn"),
            ("liabilities", "nợ phải trả"), ("retained", "LNST chưa phân phối"), ("revenue", "doanh thu thuần"),
@@ -1742,7 +1802,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_cost")),
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -1884,14 +1944,17 @@ def _review_sign(audit: dict) -> dict:
 def report_quality(record: dict | None, sector: str | None, ratios: dict | None = None, bank: dict | None = None,
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
-                   people: dict | None = None) -> dict:
+                   people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
     but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
-    for the ownership signs of every sector; none kept, no sign."""
+    for the ownership signs of every sector; none kept, no sign. insider: the stored HOSE notices (data/insider) and esop_news the stored
+    ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people)}
+    if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
+        out = {**out, "signs": out["signs"] + [_esop_rebalance_sign(insider, esop or [], esop_news or [])]}
     if esop or esop_hints:
         sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}

@@ -211,3 +211,17 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 - Nhóm phân tán theo P/B duy nhất ở ICB cấp 3 (16 mã), Q3/Q1 3,47.
 - Ngưỡng 3,5 chỉ bỏ nhãn của nhóm P/B này; nhãn P/E vẫn ở 17 mã.
 - Ngưỡng 4 trả nhóm 52 mã về xếp mức cao/thấp, tức đúng trường hợp so sánh kém tin cậy mà nhãn này nhằm tránh.
+
+**P/E cao vì lợi nhuận 4 quý giảm mạnh** (chủ sở hữu, 16/12/2026)
+- Rà 4 mã có cờ cao bất thường: không mã nào bị gắn cờ vì giá. Hai ngân hàng có P/E 147 và 86 vì quý 4/2025 lỗ làm lợi nhuận 4 quý tụt.
+- Quy tắc mới:
+  - P/E trên rào, và LNST công ty mẹ 4 quý liên tiếp gần nhất dưới 50% bình quân 3 năm gần nhất → mức `high_drop`, nhãn "Cao vì lợi nhuận 4 quý giảm mạnh".
+  - Số lấy từ báo cáo đã lưu: `statements`, hoặc `statements-financial` với ngân hàng, chứng khoán, bảo hiểm. Thiếu quý, hoặc bình quân không dương, thì không xét.
+  - Mức này không tô đỏ ở Ma trận tín hiệu và không có nhãn cảnh báo trên trang mã.
+  - Bộ lọc có thêm giá trị này cho tiêu chí "P/E so với ngành".
+  - MCP trả thêm `loi_nhuan_4_quy_so_binh_quan_3_nam`.
+- Cờ P/B xét riêng, không phụ thuộc lợi nhuận. Điều kiện "P/B trong khoảng" đã nêu khi hỏi được bỏ, vì lợi nhuận tụt chỉ làm méo P/E.
+- Đếm ngày 16/12/2026: P/E cao bất thường từ 3 xuống 1 mã (mã còn lại có lợi nhuận 4 quý bằng 95% bình quân, nên P/E cao là thật); 2 ngân hàng thành `high_drop`.
+- Hai điểm dữ liệu cần đối chiếu, chưa làm:
+  - một ngân hàng có lợi nhuận quý 2 và quý 3/2026 giống hệt nhau (1.346,7 tỷ);
+  - một mã có lợi nhuận quý mới nhất gấp đôi cả năm 2025.

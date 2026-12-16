@@ -200,7 +200,7 @@ def _peer_gap(peers: dict) -> dict | None:
     if "gap_pe" not in peers:
         return None
     text = lambda v: None if v is None else format(Decimal(v).quantize(Decimal("0.0001"), ROUND_HALF_UP).normalize(), "f")
-    return {"group": peers.get("group"), **{k: {f: text(v) if f in ("own", "median", "low", "high", "roe", "roe_median", "spread") else v for f, v in peers[f"gap_{k}"].items()}
+    return {"group": peers.get("group"), **{k: {f: text(v) if f in ("own", "median", "low", "high", "roe", "roe_median", "spread", "profit_ratio") else v for f, v in peers[f"gap_{k}"].items()}
                                             for k in ("pe", "pb")}}
 
 

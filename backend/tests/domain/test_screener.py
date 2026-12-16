@@ -183,3 +183,8 @@ def test_a_pb_high_because_of_its_roe_is_its_own_value_owner_16_12_2026():
     assert rows["FPT"]["values"]["pb_sector"] == "high_roe"
     from investment_agent.domain.screener import CRITERIA
     assert CRITERIA["pb_sector"][1]["high_roe"] == "Cao vì ROE cao hơn ngành"
+
+
+def test_a_pe_high_on_a_sunken_profit_is_its_own_value_owner_16_12_2026():
+    from investment_agent.domain.screener import CRITERIA
+    assert CRITERIA["pe_sector"][1]["high_drop"] == "Cao vì lợi nhuận 4 quý giảm mạnh"

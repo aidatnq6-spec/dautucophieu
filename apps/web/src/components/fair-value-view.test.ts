@@ -71,6 +71,12 @@ describe("peerGapLines (Bội số lệch ngành, 16/12/2026)", () => {
       text: "P/E 60,00 so với Xây dựng: nhóm phân tán rộng (Q3/Q1 = 3,71 lần, trên 3), so sánh kém tin cậy nên không xếp mức.", flag: false });
     expect(`${INPUT.dispersion} ${inputText("dispersion", "3.7100")}`).toBe("Nhóm phân tán rộng, Q3/Q1 3,71 lần");
   });
+  it("says a high P/E comes from a sunken four-quarter profit, without the warning (16/12/2026)", () => {
+    const pe = { ...one("86", "high_drop"), profit_ratio: "0.19" };
+    expect(peerGapLines({ group: "Ngân hàng", pe, pb: one("1.2", "within") })[0]).toEqual({
+      text: "P/E 86,00 trên rào Tukey của Ngân hàng (6,00–14,00, trung vị 10,00) vì lợi nhuận 4 quý chỉ bằng 19,0% bình quân 3 năm: "
+        + "P/E cao do lợi nhuận giảm mạnh, không phải do giá.", flag: false });
+  });
   it("says a high P/B is explained by a ROE above the group's, without the warning (16/12/2026)", () => {
     const pb = { ...one("3", "high_roe"), roe: "0.3", roe_median: "0.1" };
     expect(peerGapLines({ group: "Thép", pe: one("10", "within"), pb })[1]).toEqual({

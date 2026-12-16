@@ -547,6 +547,7 @@ def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], be
 # company of its So sánh ngành group (VNDirect's latest P/E and P/B, kept by beta-sync), after leaving out outliers beyond Tukey's fences
 # (1,5 quartile ranges), as the lesson drops Vietcombank from its bank set. Under four values nothing is called an outlier.
 TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
+PROFIT_DROP = Decimal("0.5")  # four quarters under half the three-year average: P/E high on a sunken profit (owner, 16/12/2026)
 SPREAD_MAX = Decimal(3)  # Q3/Q1 above this: the group is too spread to judge a multiple by (owner, 16/12/2026)
 
 
@@ -581,7 +582,7 @@ def multiple_gap(own: Decimal | None, values: list[Decimal], kept: list[Decimal]
     fences = tukey_fences(values)
     out = {"own": own if own is not None and own > 0 else None, "median": median(kept) if kept else None,
            "low": fences[0] if fences else None, "high": fences[1] if fences else None, "level": None, "reason": None,
-           "roe": None, "roe_median": None, "spread": spread(values), "dispersed": False}
+           "roe": None, "roe_median": None, "spread": spread(values), "dispersed": False, "profit_ratio": None}
     if own is None:
         return {**out, "reason": f"Chưa có {name} VNDirect của mã"}
     if own <= 0:
@@ -608,7 +609,25 @@ def _explain_by_roe(gap: dict, pe: Decimal, peers: list[str], multiples: dict) -
         gap["level"] = "high_roe"
 
 
-def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own: str | None = None) -> dict:
+def profit_ratio(data_dir: Path, symbol: str) -> Decimal | None:
+    """Parent profit of the last four consecutive quarters over the average of the last three years (statements, or statements-financial
+    for a bank, securities firm or insurer), to 4 places; None when a figure is missing or the average is not positive."""
+    root = Path(data_dir)
+    record = _json(root / "statements" / f"{symbol}.json") or _json(root / "statements-financial" / f"{symbol}.json") or {}
+    quarters, years = record.get("quarters") or {}, record.get("years") or {}
+    if not quarters:
+        return None
+    year, n = (int(x) for x in max(quarters).split("-Q"))
+    keys = [f"{(year * 4 + n - 1 - b) // 4}-Q{(year * 4 + n - 1 - b) % 4 + 1}" for b in range(4)]
+    recent = [_num((quarters.get(k) or {}).get("npat_parent")) for k in keys]
+    past = [_num((years.get(y) or {}).get("npat_parent")) for y in sorted(y for y in years if y.isdigit())[-3:]]
+    if None in recent or len(past) < 3 or None in past or sum(past) <= 0:
+        return None
+    return (sum(recent) / (sum(past) / 3)).quantize(Decimal("0.0001"))
+
+
+def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own: str | None = None,
+                   profit_ratio: Decimal | None = None) -> dict:
     """The peers' positive P/E and P/B with outliers left out, how many were, the group's name and the multiples' date; with `own`,
     that ticker's multiples against the peers' fences (gap_pe, gap_pb)."""
     out = {"group": group, "date": None}
@@ -618,6 +637,10 @@ def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own:
         out[f"spread_{key}"] = spread(values)
         if own is not None:
             out[f"gap_{key}"] = multiple_gap(_num((multiples.get(own) or {}).get(key)), values, out[key], "P/E" if key == "pe" else "P/B")
+    if own is not None and out["gap_pe"]["level"] == "high" and profit_ratio is not None:
+        out["gap_pe"]["profit_ratio"] = profit_ratio
+        if profit_ratio < PROFIT_DROP:  # P/E high because its denominator sank, not because the price is (owner, 16/12/2026)
+            out["gap_pe"]["level"] = "high_drop"
     if own is not None and out["gap_pb"]["level"] == "high" and out["gap_pe"]["level"] in ("within", "low"):
         _explain_by_roe(out["gap_pb"], out["gap_pe"]["own"], peers, multiples)
     dates = [m.get("date") for s in peers if (m := multiples.get(s)) and m.get("date")]
@@ -633,7 +656,8 @@ def market_peers(data_dir: Path, symbol: str) -> dict | None:
         return None
     level = found["level"]
     name = f"{found['sector']} (ICB cấp {level})"
-    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name, own=symbol)
+    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name, own=symbol,
+                          profit_ratio=profit_ratio(root, symbol))
 
 
 def _text(v) -> str | None:
@@ -650,14 +674,16 @@ def reference_multiples(data_dir: Path, symbol: str) -> dict:
         peer = {"nhom": None, "ngay": None, "pe": None, "pb": None, "reason": found["ly_do"]}
     else:
         got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})",
-                             own=symbol)
+                             own=symbol, profit_ratio=profit_ratio(root, symbol))
         levels = {"high": "cao bất thường", "low": "thấp bất thường", "within": "trong khoảng ngành",
-                  "high_roe": "cao hơn rào nhưng vì ROE cao hơn ngành (P/E trong khoảng)"}
+                  "high_roe": "cao hơn rào nhưng vì ROE cao hơn ngành (P/E trong khoảng)",
+                  "high_drop": "cao hơn rào vì lợi nhuận 4 quý dưới một nửa bình quân 3 năm"}
         peer = {"nhom": got["group"], "ngay": got["date"], "reason": None,
                 "lech_nganh": {k: {"cua_ma": _text(g["own"]), "rao_duoi": _text(g["low"]), "rao_tren": _text(g["high"]),
                                    "muc": levels.get(g["level"]), "reason": g["reason"],
                                    "roe_ngam_dinh": _text(g["roe"]), "roe_trung_vi_nhom": _text(g["roe_median"]),
-                                   "q3_q1": _text(g["spread"]), "phan_tan_rong": g["dispersed"]} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
+                                   "q3_q1": _text(g["spread"]), "phan_tan_rong": g["dispersed"],
+                                   "loi_nhuan_4_quy_so_binh_quan_3_nam": _text(g["profit_ratio"])} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
         for key in ("pe", "pb"):
             values = got[key]
             peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None

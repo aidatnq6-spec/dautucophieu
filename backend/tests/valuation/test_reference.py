@@ -212,3 +212,13 @@ def test_a_peer_method_of_a_widely_spread_group_carries_the_spread_owner_16_12_2
     assert out["value"] == Decimal("20000") and out["inputs"]["dispersion"] == "3.7100"  # still counted, labelled
     calm = _method("pe_peers", m, {**peers, "spread_pe": Decimal("1.9")}, Settings())
     assert "dispersion" not in calm["inputs"]
+
+
+def test_the_row_gives_the_profit_ratio_behind_a_high_drop_pe_owner_16_12_2026():
+    gap = {"own": Decimal("86"), "median": Decimal("10"), "low": Decimal("2.6"), "high": Decimal("20.7"), "level": "high_drop", "reason": None,
+           "roe": None, "roe_median": None, "spread": Decimal("1.9"), "dispersed": False, "profit_ratio": Decimal("0.19")}
+    within = {**gap, "own": Decimal("1"), "level": "within", "profit_ratio": None}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(),
+                            market_peers={"AAA": {"pe": [], "pb": [], "group": "Thép", "gap_pe": gap, "gap_pb": within}})
+    assert board["rows"][0]["peer_gap"]["pe"]["profit_ratio"] == "0.19"

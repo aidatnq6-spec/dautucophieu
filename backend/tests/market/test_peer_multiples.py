@@ -29,13 +29,13 @@ def test_a_ticker_multiple_beyond_the_groups_tukey_fences_is_flagged_owner_16_12
     high = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "30", "pb": "1.3"}}, group="Thép (ICB cấp 4)", own="ZZZ")
     # on the log scale (owner, 16/12/2026): P/E 8–12, ln Q1 = ln 9, ln Q3 = ln 11, fences 9 ÷ (11/9)^1.5 = 6.6607 and 11 × (11/9)^1.5 = 14.8634
     assert high["gap_pe"] == {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6.6607"), "high": Decimal("14.8634"), "level": "high", "reason": None,
-                              "roe": None, "roe_median": None, "spread": Decimal("1.2222"), "dispersed": False}
+                              "roe": None, "roe_median": None, "spread": Decimal("1.2222"), "dispersed": False, "profit_ratio": None}
     assert high["gap_pb"]["level"] == "within"
     low = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "5", "pb": "-1"}}, group=None, own="ZZZ")
     assert low["gap_pe"]["level"] == "low"
     assert low["gap_pb"] == {"own": None, "median": Decimal("1.3"), "low": Decimal("0.8082"), "high": Decimal("2.0535"), "level": None,
                              "reason": "P/B của mã không dương", "roe": None, "roe_median": None,
-                             "spread": Decimal("1.2609"), "dispersed": False}
+                             "spread": Decimal("1.2609"), "dispersed": False, "profit_ratio": None}
     few = peer_multiples(["AAA", "BBB", "CCC"], {**multiples, "ZZZ": {"pe": "30"}}, group=None, own="ZZZ")
     assert few["gap_pe"]["level"] is None and few["gap_pe"]["reason"] == "Cần ít nhất 4 mã cùng nhóm có P/E dương để dựng rào Tukey (có 3)"
     assert few["gap_pb"]["reason"] == "Chưa có P/B VNDirect của mã"
@@ -66,3 +66,30 @@ def test_a_widely_spread_group_gives_a_label_instead_of_a_level_owner_16_12_2026
     assert gap["reason"] == "Nhóm phân tán rộng (Q3/Q1 = 4 lần, trên 3): so sánh P/E kém tin cậy"
     assert out["pe"] and out["spread_pe"] == Decimal("4")  # the peer method keeps its median, with the spread beside it
     assert out["gap_pb"]["dispersed"] is False and out["gap_pb"]["spread"] == Decimal("1")
+
+
+def test_a_high_pe_on_a_sunken_four_quarter_profit_is_told_apart_owner_16_12_2026():
+    """P/E beyond the fences while the parent profit of the last four quarters is under half its three-year average: high_drop."""
+    multiples = {s: {"pe": pe, "pb": "1"} for s, pe in (("AAA", "8"), ("BBB", "9"), ("CCC", "10"), ("DDD", "11"), ("EEE", "12"))}
+    peers = ["AAA", "BBB", "CCC", "DDD", "EEE"]
+    own = {**multiples, "ZZZ": {"pe": "80", "pb": "1"}}
+    out = peer_multiples(peers, own, group=None, own="ZZZ", profit_ratio=Decimal("0.19"))
+    assert out["gap_pe"]["level"] == "high_drop" and out["gap_pe"]["profit_ratio"] == Decimal("0.19")
+    assert peer_multiples(peers, own, group=None, own="ZZZ", profit_ratio=Decimal("0.95"))["gap_pe"]["level"] == "high"
+    assert peer_multiples(peers, own, group=None, own="ZZZ")["gap_pe"]["level"] == "high"  # no profit figures: as before
+
+
+def test_profit_ratio_is_the_last_four_quarters_over_the_three_year_average(tmp_path):
+    import json
+    from investment_agent.market.sector_compare import profit_ratio
+    B = 10 ** 9
+    years = {"2023": {"npat_parent": str(2000 * B)}, "2024": {"npat_parent": str(3000 * B)}, "2025": {"npat_parent": str(1000 * B)}}
+    quarters = {"2025-Q4": {"npat_parent": str(-500 * B)}, "2026-Q1": {"npat_parent": str(200 * B)}, "2026-Q2": {"npat_parent": str(100 * B)},
+                "2026-Q3": {"npat_parent": str(400 * B)}}
+    (tmp_path / "statements-financial").mkdir()
+    (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"years": years, "quarters": quarters}), encoding="utf-8")
+    assert profit_ratio(tmp_path, "VCB") == Decimal("0.1")  # 200 ÷ 2.000
+    (tmp_path / "statements").mkdir()
+    gap = {k: v for k, v in quarters.items() if k != "2026-Q1"}
+    (tmp_path / "statements" / "AAA.json").write_text(json.dumps({"years": years, "quarters": gap}), encoding="utf-8")
+    assert profit_ratio(tmp_path, "AAA") is None  # a quarter missing: no ratio

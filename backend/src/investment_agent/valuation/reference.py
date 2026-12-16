@@ -190,6 +190,15 @@ def value_ticker(symbol: str, sector: str | None, m: dict | None, price: Decimal
     return {**row, "gap": str(gap.quantize(Decimal("0.0001"), ROUND_HALF_UP)), "verdict": verdict}
 
 
+def _peer_gap(peers: dict) -> dict | None:
+    """Bội số lệch ngành (owner, 16/12/2026): sector_compare.multiple_gap of P/E and P/B as text; None without a HOSE group."""
+    if "gap_pe" not in peers:
+        return None
+    text = lambda v: None if v is None else format(Decimal(v).quantize(Decimal("0.0001"), ROUND_HALF_UP).normalize(), "f")
+    return {"group": peers.get("group"), **{k: {f: text(v) if f in ("own", "median", "low", "high") else v for f, v in peers[f"gap_{k}"].items()}
+                                            for k in ("pe", "pb")}}
+
+
 def reference_board(symbols, *, sectors, records, prices, year_end, settings: Settings, today: date, held: set[str],
                     ratios: dict | None = None, bank: dict | None = None, statements: dict | None = None,
                     legal: dict | None = None, audit: dict | None = None,
@@ -223,7 +232,7 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                                               people=(people or {}).get(s),  # Mức cô đặc sở hữu (15/12/2026)
                                               insider=(insider or {}).get(s), esop_news=(esop_news or {}).get(s),  # Bán ra quanh đợt ESOP (15/12/2026)
                                               leadership=(leadership or {}).get(s)),  # Đổi lãnh đạo (15/12/2026)
-                     "new_quarter": fresh})
+                     "new_quarter": fresh, "peer_gap": _peer_gap(peers)})
     return {"as_of": today.isoformat(), "rows": rows,
             "settings": {"required_return": str(settings.required_return), "long_term_growth": str(settings.long_term_growth),
                          "threshold": str(settings.threshold.normalize())}}

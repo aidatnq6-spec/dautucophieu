@@ -1149,12 +1149,15 @@ def test_published_valuation_carries_sector_multiples_and_ev_ebitda_history_owne
     write(data.root / "hose-listing.json", {"listing": {"icb_codes": {s: "2350" for s in ("BBB",) + peers}, "icb_names": {"2350": "Xây dựng"}}})
     write(data.root / "beta.json", {"multiples": {"CCC": {"pe": "8", "pb": "1", "date": "2026-12-15"}, "DDD": {"pe": "10", "pb": "2", "date": "2026-12-15"},
                                                   "EEE": {"pe": "12", "pb": "3", "date": "2026-12-15"}, "FFF": {"pe": "14", "pb": None, "date": "2026-12-15"},
-                                                  "GGG": {"pe": "95", "pb": "-1", "date": "2026-12-15"}}})
+                                                  "GGG": {"pe": "95", "pb": "-1", "date": "2026-12-15"}, "BBB": {"pe": "30", "pb": "2.5"}}})
     out = data.dinh_gia_ma("BBB")["boi_so_tham_chieu"]
     peer = out["cung_nganh"]
     assert peer["nhom"] == "Xây dựng (ICB cấp 2)" and peer["ngay"] == "2026-12-15"
     assert peer["pe"] == {"trung_vi": "11", "so_ma": 4, "bo_outlier": 1}  # 95 out by Tukey's fences
     assert peer["pb"] == {"trung_vi": "2", "so_ma": 3, "bo_outlier": 0}  # negative and missing P/B are not multiples
+    # Bội số lệch ngành (16/12/2026): BBB's own VNDirect multiples against the fences of 8, 10, 12, 14, 95 (Q1 10, Q3 14: 4 to 20)
+    assert peer["lech_nganh"]["pe"] == {"cua_ma": "30", "rao_duoi": "4", "rao_tren": "20", "muc": "cao bất thường", "reason": None}
+    assert peer["lech_nganh"]["pb"]["muc"] is None and peer["lech_nganh"]["pb"]["reason"].startswith("Cần ít nhất 4 mã")
     assert out["ev_ebitda_lich_su"]["reason"].startswith("Cần EV/EBITDA của ít nhất 12 quý") and out["ev_ebitda_lich_su"]["trung_vi"] is None
 
 

@@ -68,3 +68,8 @@ Thêm tiêu chí "ROIC so với WACC" (CGBA bài 3.2), lấy từ câu so sánh 
 
 - Giá trị: "ROIC dưới WACC" hoặc "ROIC từ WACC trở lên".
 - Thiếu số thì ghi đúng lý do trang mã nêu. Spec: [2026-12-16-chi-phi-von-wacc-design.md](2026-12-16-chi-phi-von-wacc-design.md).
+
+**Bổ sung 16/12/2026: P/E so với ngành, P/B so với ngành**
+- Mỗi tiêu chí có ba mức: cao bất thường, trong khoảng ngành, thấp bất thường.
+- Mức lấy từ bội số VNDirect của mã so với rào Tukey của nhóm So sánh ngành trên HOSE. Cách tính ở mục 4 của [2026-12-16-dinh-gia-cong-ty-design.md](2026-12-16-dinh-gia-cong-ty-design.md).
+- Mã thiếu số được đếm riêng, kèm lý do.

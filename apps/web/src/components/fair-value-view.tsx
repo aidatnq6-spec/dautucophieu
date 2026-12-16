@@ -10,7 +10,10 @@ import { FScoreCell, QualityList, type Quality } from "./report-quality";
 export type Method = { method: string; label: string; value: string | null; reason: string | null; inputs: Record<string, string | number> };
 export type Row = { symbol: string; sector: string; price: string | null; fair: string | null; low: string | null; high: string | null; gap: string | null;
   verdict: "cheap" | "fair" | "expensive" | "insufficient"; reason: string | null; methods: Method[]; latest_year: string | null;
-  latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory };
+  latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory; peer_gap?: PeerGap | null };
+/** Bội số lệch ngành (16/12/2026): VNDirect's P/E, P/B against the HOSE group's Tukey fences. */
+export type GapOne = { own: string | null; median: string | null; low: string | null; high: string | null; level: string | null; reason: string | null };
+export type PeerGap = { group: string | null; pe: GapOne; pb: GapOne };
 export type IndexRow = { symbol: string; name: string; as_of: string | null; close: string | null; fair: string | null; low: string | null; high: string | null;
   gap: string | null; verdict: Row["verdict"]; reason: string | null; methods: Method[] };
 type Board = { as_of: string; rows: Row[]; indices?: IndexRow[]; settings: { required_return: string; long_term_growth: string; threshold: string } };
@@ -59,6 +62,19 @@ export function inputText(k: string, v: string | number) {
   return formatVnd(v);
 }
 
+/** One sentence per multiple: the ticker's value, high, low or within its group's fences, or why it cannot be told. */
+export function peerGapLines(g: PeerGap | null | undefined): { text: string; flag: boolean }[] {
+  if (!g) return [];
+  return (["pe", "pb"] as const).map((k) => {
+    const name = k === "pe" ? "P/E" : "P/B";
+    const o = g[k];
+    if (!o.level || !o.own) return { text: `${name} so với ngành: chưa tính được (${o.reason ?? "thiếu số"}).`, flag: false };
+    const fences = `rào Tukey ${formatDecimal(o.low!, 2)}–${formatDecimal(o.high!, 2)}, trung vị ${o.median ? formatDecimal(o.median, 2) : "—"}`;
+    const where = o.level === "within" ? "trong khoảng ngành" : `${o.level === "high" ? "cao" : "thấp"} bất thường so với ${g.group ?? "nhóm cùng ngành"}`;
+    return { text: `${name} ${formatDecimal(o.own, 2)} ${where}: ${fences}.`, flag: o.level !== "within" };
+  });
+}
+
 /** Each valuation method with its inputs, then the share-count caveat. */
 export function MethodList({ row }: { row: Row }) {
   return (
@@ -68,6 +84,8 @@ export function MethodList({ row }: { row: Row }) {
         <li key={m.method}><strong>{m.label}</strong>: {m.value ? formatVnd(m.value) : <span className="muted">Không áp dụng — {m.reason}</span>}
           {m.value && <span className="caption"> ({Object.entries(m.inputs).map(([k, v]) => `${INPUT[k] ?? k} ${inputText(k, v)}`).join(" · ")})</span>}</li>))}
       </ul>
+      {peerGapLines(row.peer_gap).map((l) => (
+        <p key={l.text} data-testid="peer-gap">{l.flag ? <span className="pill warn">{l.text}</span> : <span className="caption">{l.text}</span>}</p>))}
       <p className="caption">Số cổ phiếu ước tính từ lợi nhuận / EPS năm {row.latest_year ?? "—"} và các đợt phát hành sau đó; có thể lệch vài phần trăm.</p>
     </section>
   );

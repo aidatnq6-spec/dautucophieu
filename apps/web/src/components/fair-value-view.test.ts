@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belowOwnMedian, inputText, INPUT, ownMultiple } from "./fair-value-view";
+import { belowOwnMedian, inputText, INPUT, ownMultiple, peerGapLines } from "./fair-value-view";
 
 describe("ownMultiple", () => {
   it("shows today's multiple beside its own five-year median, as the index rows do", () => {
@@ -48,5 +48,21 @@ describe("EV/EBITDA lịch sử (16/12/2026)", () => {
     expect(`${INPUT.ev_ebitda_median} ${inputText("ev_ebitda_median", "5.3800")}`).toBe("EV/EBITDA trung vị 5 năm 5,3800");
     expect(`${INPUT.ev_ebitda_now} ${inputText("ev_ebitda_now", "2.88")}`).toBe("EV/EBITDA hiện tại 2,88");
     expect(`${INPUT.quarters} ${inputText("quarters", 20)}`).toBe("Số quý 20");
+  });
+});
+
+describe("peerGapLines (Bội số lệch ngành, 16/12/2026)", () => {
+  const one = (own: string | null, level: string | null, reason: string | null = null) =>
+    ({ own, median: "10", low: "6", high: "14", level, reason });
+  it("says a multiple beyond the group's Tukey fences and flags it", () => {
+    expect(peerGapLines({ group: "Thép (ICB cấp 4)", pe: one("30", "high"), pb: one("1.2", "within") })).toEqual([
+      { text: "P/E 30,00 cao bất thường so với Thép (ICB cấp 4): rào Tukey 6,00–14,00, trung vị 10,00.", flag: true },
+      { text: "P/B 1,20 trong khoảng ngành: rào Tukey 6,00–14,00, trung vị 10,00.", flag: false }]);
+  });
+  it("gives the reason when the gap cannot be told, and nothing without a group", () => {
+    expect(peerGapLines({ group: "Thép", pe: one(null, null, "P/E của mã không dương"), pb: one("3", "low") })).toEqual([
+      { text: "P/E so với ngành: chưa tính được (P/E của mã không dương).", flag: false },
+      { text: "P/B 3,00 thấp bất thường so với Thép: rào Tukey 6,00–14,00, trung vị 10,00.", flag: true }]);
+    expect(peerGapLines(null)).toEqual([]);
   });
 });

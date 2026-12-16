@@ -19,3 +19,21 @@ def test_peer_multiples_use_every_hose_peer_of_the_ticker_group_with_outliers_ou
     assert out["pe"] == [Decimal("8"), Decimal("9"), Decimal("10"), Decimal("11")] and out["removed_pe"] == 1  # 95 out; -3 not a multiple
     assert out["pb"] == [Decimal("1.1"), Decimal("1.2"), Decimal("1.3"), Decimal("1.4")] and out["removed_pb"] == 0
     assert out["group"] == "Thép (ICB cấp 4)" and out["date"] == "2026-12-15"
+
+
+def test_a_ticker_multiple_beyond_the_groups_tukey_fences_is_flagged_owner_16_12_2026():
+    """Bội số lệch ngành: the ticker's own VNDirect P/E, P/B against the fences of its peers' positive multiples (outliers included)."""
+    multiples = {s: {"pe": pe, "pb": pb, "date": "2026-12-15"} for s, pe, pb in
+                 (("AAA", "8", "1"), ("BBB", "9", "1.2"), ("CCC", "10", "1.4"), ("DDD", "11", "1.6"), ("EEE", "12", None))}
+    peers = ["AAA", "BBB", "CCC", "DDD", "EEE"]
+    high = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "30", "pb": "1.3"}}, group="Thép (ICB cấp 4)", own="ZZZ")
+    # P/E 8–12: Q1 9, Q3 11, IQR 2, fences 6 and 14
+    assert high["gap_pe"] == {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6"), "high": Decimal("14"), "level": "high", "reason": None}
+    assert high["gap_pb"]["level"] == "within"
+    low = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "5", "pb": "-1"}}, group=None, own="ZZZ")
+    assert low["gap_pe"]["level"] == "low"
+    assert low["gap_pb"] == {"own": None, "median": Decimal("1.3"), "low": Decimal("0.7"), "high": Decimal("1.9"), "level": None,
+                             "reason": "P/B của mã không dương"}
+    few = peer_multiples(["AAA", "BBB", "CCC"], {**multiples, "ZZZ": {"pe": "30"}}, group=None, own="ZZZ")
+    assert few["gap_pe"]["level"] is None and few["gap_pe"]["reason"] == "Cần ít nhất 4 mã cùng nhóm có P/E dương để dựng rào Tukey (có 3)"
+    assert few["gap_pb"]["reason"] == "Chưa có P/B VNDirect của mã"

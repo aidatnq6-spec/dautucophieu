@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spreadLine, waccLine, waccFloorNote, type Spread, type Wacc } from "./capm";
+import { dcfGrid, dcfLine, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -35,5 +35,28 @@ describe("ROIC so với WACC (CGBA bài 3.2, 16/12/2026)", () => {
     expect(spreadLine({ ...spread, huy_gia_tri: null, roic: null, chenh_lech: null, cau: null, ly_do: "Chưa có ROIC 4 quý (VNDirect)" }))
       .toBe("ROIC so với WACC: chưa so được (Chưa có ROIC 4 quý (VNDirect)).");
     expect(spreadLine(undefined)).toBeNull();
+  });
+});
+
+
+describe("DCF ngược (CGBA bài 4.1.2, 16/12/2026)", () => {
+  const cell = (wacc: string, tang_truong: string, lan_von_hoa: string | null) => ({ wacc, tang_truong, lan_von_hoa });
+  const dcf: Dcf = { nam: ["2023", "2024", "2025"], fcff_binh_quan: "100000000000", ev_thi_truong: "2000000000000", no_rong: "200000000000",
+    tang_truong_ngam_dinh: "0.0476", tang_truong_goc: "0.05", reason: null, luu_y: "…",
+    do_nhay: [cell("0.09", "0.04", "1.0444"), cell("0.09", "0.05", "1.3472"), cell("0.09", "0.06", "1.8519"),
+      cell("0.1", "0.04", "0.8519"), cell("0.1", "0.05", "1.0556"), cell("0.1", "0.06", "1.3611"),
+      cell("0.11", "0.04", "0.7143"), cell("0.11", "0.05", "0.8611"), cell("0.11", "0.06", null)] };
+  it("states the growth today's price implies, on the three-year FCFF and the market EV", () => {
+    expect(dcfLine(dcf)).toBe("DCF ngược: giá hôm nay ngầm định FCFF tăng đều 4,76%/năm mãi mãi (FCFF bình quân 2023–2025: 100 tỷ; EV theo giá: 2.000 tỷ).");
+  });
+  it("lays the sensitivity out with WACC down the side and growth across", () => {
+    expect(dcfGrid(dcf)).toEqual({ growths: ["4,0%", "5,0%", "6,0%"], rows: [
+      { wacc: "9,0%", cells: ["1,04", "1,35", "1,85"] }, { wacc: "10,0%", cells: ["0,85", "1,06", "1,36"] },
+      { wacc: "11,0%", cells: ["0,71", "0,86", "—"] }] });
+  });
+  it("gives the reason when DCF does not apply", () => {
+    expect(dcfLine({ ...dcf, reason: "FCFF bình quân 3 năm không dương: DCF không áp dụng", tang_truong_ngam_dinh: null }))
+      .toBe("DCF ngược: chưa tính được (FCFF bình quân 3 năm không dương: DCF không áp dụng).");
+    expect(dcfGrid({ ...dcf, do_nhay: [] })).toBeNull();
   });
 });

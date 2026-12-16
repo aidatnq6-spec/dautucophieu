@@ -60,3 +60,38 @@ Phương pháp mới trong Định giá tham khảo, được tính vào giá h�
   - 41/42 mã thường ra giá; 1 mã có EBITDA 4 quý không dương.
   - So với sau bước 1, có 13 mã đổi kết luận.
   - Kết luận sau cả hai bước: 24 rẻ, 22 hợp lý, 10 đắt.
+
+## 3. DCF ngược và bảng độ nhạy
+
+Hiện trên trang mã, dưới dòng ROIC so với WACC. **Không** tính vào giá hợp lý. Chủ sở hữu đã duyệt.
+
+**Vì sao không dùng DCF làm giá hợp lý**
+- Bài 4.1.2 cảnh báo: lãi suất chiết khấu có độ nhạy rất cao, và việc dự phóng mang nhiều yếu tố chủ quan.
+- Dò ngày 16/12/2026 với FCFF bình quân 3 năm, WACC và tăng trưởng 5%: giá trị DCF chia vốn hóa có trung vị 1,84 lần, phân vị 75% là 3,86 lần. 17/42 mã có FCFF bình quân không dương.
+
+**Các số dùng**
+- **FCFF** = bình quân 3 năm gần nhất của dòng FCFF trong Bảng số tài chính (CFO + lãi vay × (1 − thuế/LNTT) + capex). Cần đủ 3 năm.
+- **EV theo giá** = vốn hóa mới nhất VNDirect (lấy trong `beta-sync`) + nợ ròng + cổ đông không kiểm soát của quý mới nhất.
+- **Tăng trưởng ngầm định** g = (EV × WACC − FCFF) ÷ (EV + FCFF). Đây là mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF (mô hình Gordon).
+- **Bảng độ nhạy**: giá trị vốn chủ theo DCF chia vốn hóa hiện tại.
+  - Hàng: WACC − 1 điểm, WACC, WACC + 1 điểm. Cột: tăng trưởng − 1 điểm, tăng trưởng, tăng trưởng + 1 điểm.
+  - Tăng trưởng gốc lấy từ Cài đặt (tăng trưởng dài hạn). MCP dùng 5%.
+  - Ô có WACC không lớn hơn tăng trưởng thì để trống.
+
+**Khi không tính được thì ghi lý do**
+- thiếu FCFF của 3 năm;
+- FCFF bình quân không dương;
+- chưa có WACC;
+- chưa có vốn hóa;
+- thiếu số để tính nợ ròng.
+
+**Đếm ngày 16/12/2026** (ERP Damodaran, 56 mã đang theo dõi)
+
+| Kết quả | Số mã |
+| :-- | --: |
+| Tính được | 22 |
+| FCFF bình quân 3 năm không dương | 17 |
+| Thiếu FCFF đủ 3 năm (14 ngân hàng, chứng khoán, bảo hiểm và 2 mã thường) | 16 |
+| Chưa có WACC | 1 |
+
+Với 22 mã tính được: tăng trưởng ngầm định trung vị 1,9%; 6 mã âm; 6 mã trên 5%.

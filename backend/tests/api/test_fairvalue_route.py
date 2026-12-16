@@ -725,5 +725,6 @@ def test_a_tickers_capm_view_carries_its_wacc_from_the_quarterly_statements_owne
     body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()
     w = body["wacc"]
     assert body["roic_wacc"]["roic"] == "0.0912" and body["roic_wacc"]["huy_gia_tri"] is True and body["roic_wacc"]["chenh_lech"] == "-0.0103"
+    assert body["dcf"]["reason"] == "Cần FCFF của 3 năm gần nhất"  # DCF ngược rides along (16/12/2026)
     # Ke 4,49% + 1 × 7,8% = 12,29%; Kd 100 ÷ 1.000 = 10%; 0,5 × 10% × 0,8 + 0,5 × 12,29% = 10,145%
     assert w["kd"] == "0.1" and w["ty_le_no"] == "0.5" and w["ke"] == "0.1229" and w["wacc"] == "0.1015" and w["quy"] == "2026-Q3"

@@ -7,7 +7,30 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; published: string | null };
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
-  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null };
+  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null };
+/** DCF ngược (CGBA bài 4.1.2, 16/12/2026): the growth today's price implies, and DCF equity over market cap at WACC ± 1 and growth ± 1 point. */
+export type Dcf = { nam: string[]; fcff_binh_quan: string | null; ev_thi_truong: string | null; no_rong: string | null; tang_truong_ngam_dinh: string | null;
+  tang_truong_goc: string | null; do_nhay: { wacc: string; tang_truong: string; lan_von_hoa: string | null }[]; reason: string | null; luu_y: string };
+
+const billions = (v: string) => { const [i] = v.replace("-", "").split("."); const sign = v.startsWith("-") ? "−" : "";
+  return `${sign}${formatDecimal(i.length > 9 ? `${i.slice(0, -9)}.${i.slice(-9)}` : `0.${i.padStart(9, "0")}`, 0)} tỷ`; };
+
+/** The implied-growth sentence, the reason when DCF does not apply, or null without a view. */
+export function dcfLine(d: Dcf | null | undefined): string | null {
+  if (!d) return null;
+  if (d.reason || !d.tang_truong_ngam_dinh) return `DCF ngược: chưa tính được (${d.reason ?? "thiếu số"}).`;
+  return `DCF ngược: giá hôm nay ngầm định FCFF tăng đều ${formatRatio(d.tang_truong_ngam_dinh, 2)}/năm mãi mãi (FCFF bình quân `
+    + `${d.nam[0]}–${d.nam[d.nam.length - 1]}: ${billions(d.fcff_binh_quan!)}; EV theo giá: ${billions(d.ev_thi_truong!)}).`;
+}
+
+/** The sensitivity grid: WACC down the side, growth across, DCF equity value in times today's market cap. */
+export function dcfGrid(d: Dcf | null | undefined): { growths: string[]; rows: { wacc: string; cells: string[] }[] } | null {
+  if (!d || d.do_nhay.length === 0) return null;
+  const growths = [...new Set(d.do_nhay.map((c) => c.tang_truong))];
+  const waccs = [...new Set(d.do_nhay.map((c) => c.wacc))];
+  return { growths: growths.map((g) => formatRatio(g, 1)), rows: waccs.map((w) => ({ wacc: formatRatio(w, 1),
+    cells: growths.map((g) => { const c = d.do_nhay.find((x) => x.wacc === w && x.tang_truong === g); return c?.lan_von_hoa ? formatDecimal(c.lan_von_hoa, 2) : "—"; }) })) };
+}
 /** ROIC dưới WACC (CGBA bài 3.2, 16/12/2026): VNDirect's four-quarter ROIC against the WACC of the same quarter. */
 export type Spread = { quy: string | null; roic: string | null; wacc: string | null; chenh_lech: string | null; huy_gia_tri: boolean | null;
   cau: string | null; ly_do: string | null; luu_y: string };
@@ -99,5 +122,11 @@ export function CapmTicker({ symbol }: { symbol: string }) {
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
       {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}
-      {" "}<span className="caption">{view.roic_wacc?.luu_y}</span></p>}</div>;
+      {" "}<span className="caption">{view.roic_wacc?.luu_y}</span></p>}
+    {dcfLine(view.dcf) && <div data-testid="dcf"><p>{dcfLine(view.dcf)}</p>
+      {dcfGrid(view.dcf) && <div className="tablewrap"><table className="fv-table" aria-label="Độ nhạy DCF"><caption>Giá trị vốn chủ theo DCF ÷ vốn hóa hiện tại (lần)</caption>
+        <thead><tr><th scope="col">WACC \ tăng trưởng</th>{dcfGrid(view.dcf)!.growths.map((g) => <th key={g} scope="col">{g}</th>)}</tr></thead>
+        <tbody>{dcfGrid(view.dcf)!.rows.map((r) => <tr key={r.wacc}><th scope="row">{r.wacc}</th>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+      </table></div>}
+      <p className="caption">{view.dcf?.luu_y}</p></div>}</div>;
 }

@@ -15,6 +15,7 @@ from investment_agent.market.sectors import load_sectors
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
+from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version
 from investment_agent.services.weekly_brief import VN
@@ -86,6 +87,20 @@ def _strategy_views(data_dir: Path, symbols: list[str]) -> dict:
     return out
 
 
+def _costs(data_dir: Path, repo, owner, symbols: list[str]) -> dict:
+    """Each ticker's cost of capital on the owner's equity risk premium, else Damodaran's (ROIC so với WACC, owner 16/12/2026)."""
+    from investment_agent.api.routes.fairvalue import CAPM_RECORD
+    record = read_version(repo, owner, *CAPM_RECORD, None) if repo is not None else None
+    erp = (record.payload.get("erp") if record else None) or damodaran_erp(data_dir)
+    out = {}
+    for s in symbols:
+        try:
+            out[s] = ticker_cost(data_dir, s, erp=erp)
+        except (OSError, ValueError):
+            continue
+    return out
+
+
 def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, market=None) -> list[dict]:
     """The watched tickers with every criterion's value, from stored data; raises RepositoryUnavailable."""
     data_dir = Path(data_dir)
@@ -105,7 +120,7 @@ def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, mar
                       trend_meta={"session_date": snapshot.get("session_date"), "previous_date": snapshot.get("previous_date")},
                       chains=chains, foreign=foreign_by_symbol(data_dir), events=store.events(symbols),
                       events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today,
-                      strategy=_strategy_views(data_dir, symbols))
+                      strategy=_strategy_views(data_dir, symbols), costs=_costs(data_dir, repo, owner, symbols))
     sectors = load_sectors(data_dir)[0]
     return [{**r, "sector": sectors.get(r["symbol"])} for r in rows]
 

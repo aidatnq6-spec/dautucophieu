@@ -15,8 +15,8 @@ def test_betas_for_the_whole_watchlist_come_in_one_call_and_bad_rows_are_dropped
                                     {"code": "HPG", "reportDate": "2026-10-30", "value": None}, {"code": "ZZZ", "reportDate": "2026-10-30", "value": 1.0}]})
 
     store = BetaStore(tmp_path)
-    assert fetch_betas(store, ["FPT", "HPG"], get=get) == {"status": "ok", "betas": 1, "missing": ["HPG"]}
-    assert len(urls) == 1 and "where=code:FPT,HPG" in urls[0] and "ratioCode:BETA" in urls[0]
+    assert fetch_betas(store, ["FPT", "HPG"], get=get) == {"status": "ok", "betas": 1, "missing": ["HPG"], "market_caps": 1}
+    assert len(urls) == 2 and "where=code:FPT,HPG" in urls[0] and "ratioCode:BETA" in urls[0] and "ratioCode:MARKETCAP" in urls[1]
     assert store.read()["values"] == {"FPT": {"beta": "0.7344580000710823", "date": "2026-10-30"}}
 
 
@@ -102,3 +102,35 @@ def test_concentration_sums_the_five_percent_holders_and_what_officers_hold_owne
     assert c == {"largest": "0.6", "major": "0.85", "major_count": 2, "major_oldest": "2025-01-10", "officers": "0.021", "officers_count": 2}
     assert concentration({"shareholders": [], "officers": []}) == {"largest": None, "major": "0", "major_count": 0, "major_oldest": None,
                                                                    "officers": "0", "officers_count": 0}
+
+
+
+def test_betas_and_market_caps_of_the_whole_market_come_in_calls_of_a_hundred_owner_16_12_2026(tmp_path):
+    """Beta theo ngành needs every peer's beta and market cap: the watched tickers first, then the market, a hundred codes a call."""
+    urls = []
+    market = [f"A{i:02d}" for i in range(150)]
+
+    def get(url):
+        urls.append(url)
+        codes = url.split("where=code:")[1].split("&")[0].split(",")
+        value = 2000 if "MARKETCAP" in url else 1.1
+        return json.dumps({"data": [{"code": c, "reportDate": "2026-12-15", "value": value} for c in codes if c != "A07"]})
+
+    store = BetaStore(tmp_path)
+    out = fetch_betas(store, ["FPT", "A07"], get=get, market=market)
+    assert out == {"status": "ok", "betas": 150, "missing": ["A07"], "market_caps": 150}
+    assert len(urls) == 4 and all(len(u.split("where=code:")[1].split("&")[0].split(",")) <= 100 for u in urls)
+    assert urls[0].split("where=code:")[1].startswith("FPT,A07,A00")  # watched first, no code twice
+    saved = store.read()
+    assert saved["values"]["FPT"] == {"beta": "1.1", "date": "2026-12-15"} and saved["market_caps"]["A00"] == {"value": "2000", "date": "2026-12-15"}
+
+
+
+def test_cli_beta_sync_adds_the_markets_general_companies_for_the_sector_beta(tmp_path, capsys):
+    from investment_agent.cli import beta_sync
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"symbols": ["FPT", "HPG", "VCB", "bad!"]}}), encoding="utf-8")
+    (tmp_path / "industries.json").write_text(json.dumps({"sectors": {"VCB": "Ngân hàng", "HPG": "Tài nguyên Cơ bản"}}), encoding="utf-8")
+    urls = []
+    assert beta_sync(tmp_path, get=lambda url: urls.append(url) or json.dumps({"data": []})) == 0
+    assert "where=code:FPT,HPG&" in urls[0]  # the bank and the malformed code left out

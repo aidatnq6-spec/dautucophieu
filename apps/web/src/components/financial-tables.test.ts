@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { bcgCashText, bcgLine, capitalLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorColumn, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { describe, expect, it } from "vitest";
+import { bcgCashText, bcgLine, capitalLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -203,4 +203,21 @@ it("capitalLine gives the debt ratio against the sector median, the group and th
     ly_do: "Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này" }))
     .toBe("Cấu trúc vốn: chưa xếp được (Dưới 3 doanh nghiệp cùng ngành có vay ÷ vốn chủ quý này).");
   expect(capitalLine(null)).toBeNull();
+});
+
+
+describe("Beta theo ngành (CGBA bài 3.2, 16/12/2026)", () => {
+  const beta: SectorBeta = { quy: "2026-09-30", beta_khong_no_nganh: "0.8648", so_doanh_nghiep: 12, de: "1", beta_theo_nganh: "1.5566",
+    beta_rieng: "0.9", ngay_beta: "2026-12-15", ly_do: null, luu_y: "…" };
+  it("gives the sector's unlevered beta relevered on the ticker's debt-to-equity, next to its own beta", () => {
+    expect(sectorBetaLine(beta)).toBe("Beta theo ngành: 1,56 (β không đòn bẩy ngành 0,86 bình quân theo vốn hóa của 12 mã, tái đòn bẩy với "
+      + "vay ÷ vốn chủ 1,00); beta riêng của mã 0,90 (VNDirect, 15/12/2026).");
+  });
+  it("keeps the sector figure when the ticker cannot be relevered, and gives the reason", () => {
+    expect(sectorBetaLine({ ...beta, beta_theo_nganh: null, de: null, ly_do: "KKK chưa có vay ÷ vốn chủ" }))
+      .toBe("Beta theo ngành: chưa tính được (KKK chưa có vay ÷ vốn chủ); β không đòn bẩy ngành 0,86 (12 mã).");
+    expect(sectorBetaLine({ ...beta, beta_khong_no_nganh: null, beta_theo_nganh: null, ly_do: "Dưới 3 doanh nghiệp" }))
+      .toBe("Beta theo ngành: chưa tính được (Dưới 3 doanh nghiệp).");
+    expect(sectorBetaLine(null)).toBeNull();
+  });
 });

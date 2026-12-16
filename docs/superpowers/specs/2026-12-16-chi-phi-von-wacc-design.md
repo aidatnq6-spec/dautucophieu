@@ -1,0 +1,107 @@
+# Chi phí vốn bình quân (WACC) trên trang mã
+
+Ngày: 16/12/2026. Nguồn: CGBA, Module 3, bài 3.2 (Chi phí vốn bình quân, Chi phí vốn vay và vốn chủ, Tính Beta). Các lựa chọn do chủ sở hữu đưa ra ngày 16/12/2026.
+
+## Công thức
+
+Theo bài:
+
+- WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke
+- Ke = Rf + β × ERP. Đây là gợi ý CAPM đã có, dùng beta VNDirect và ERP của chủ sở hữu, nếu chưa nhập thì dùng số Damodaran.
+- β không đòn bẩy (unlevered) = β ÷ (1 + (1 − T) × D/E).
+
+Các thành phần:
+
+- **D** là vay ngắn hạn cộng vay dài hạn, lấy theo sổ sách ở quý mới nhất của báo cáo VNDirect. **E** là vốn chủ sở hữu cùng quý. Bài cũng dùng số sổ sách: ví dụ HPG quý 2/2020 có vay 22.014 + 20.652 tỷ và vốn chủ 52.581 tỷ, khớp với bài.
+- **Kd thực tế** = chi phí lãi vay 4 quý ÷ nợ vay bình quân. Nợ vay bình quân là trung bình của quý mới nhất và quý cùng kỳ năm trước.
+- **Kd dùng trong WACC** là số lớn hơn giữa Kd thực tế và Rf (lợi suất TPCP 10 năm). Bài coi Rf là sàn của chi phí vay. Kd thực tế thấp hơn Rf thường do lãi vay được vốn hóa hoặc do vay rất ít. Khi phải dùng Rf thì ghi rõ.
+- **T = 20%** (thuế TNDN phổ thông), như ví dụ HSG/HPG trong bài.
+- Không cộng khoản điều chỉnh đặc tính thị trường (DOLM 1,5% trong Excel của bài). Chủ sở hữu muốn tính thêm khoản này thì tự nâng ERP.
+
+## Khi thiếu số
+
+Khi thiếu số thì không tính WACC, và ghi rõ lý do:
+
+- chưa có báo cáo theo quý;
+- quý mới nhất không có vốn chủ, hoặc vốn chủ âm;
+- thiếu quý cùng kỳ năm trước, hoặc thiếu chi phí lãi vay của một trong 4 quý trong khi có vay;
+- tổng lãi vay 4 quý không dương trong khi có vay;
+- chưa có Ke (thiếu Rf, beta hoặc ERP).
+
+Không vay ở cả hai quý thì WACC = Ke, và không cần Kd.
+
+## Phạm vi
+
+- Chỉ áp dụng cho doanh nghiệp thường. Ngân hàng, công ty chứng khoán và bảo hiểm không có tệp `data/statements/`, nên báo thiếu báo cáo.
+- Hiện ngay dưới dòng "Chi phí vốn chủ theo CAPM" trên trang mã.
+- Đây là gợi ý. Phần mềm không đổi lợi suất yêu cầu.
+
+## Đếm ngày 16/12/2026 (42 mã phi tài chính đang theo dõi)
+
+| Số | Phân vị 25% | Trung vị | Phân vị 75% |
+| :-- | --: | --: | --: |
+| Ke | 9,0% | 10,5% | 11,2% |
+| WACC (Kd thực tế, thuế thực tế) | 7,1% | 8,6% | 9,7% |
+| β không đòn bẩy | 0,39 | 0,50 | 0,63 |
+
+Khoảng 13 mã có Kd thực tế dưới Rf (4,45%), nên khi tính WACC dùng Rf cho các mã này.
+
+Bảng trên là số dò trước khi chốt cách tính (lúc đó dùng Kd thực tế và thuế thực tế). Với cách tính đã chốt (Kd không dưới Rf, T = 20%, ERP Damodaran 8,13%):
+
+- 41/42 mã tính được WACC;
+- WACC thấp nhất 5,38%, trung vị 8,41%, cao nhất 13,26%;
+- 13 mã dùng Rf thay cho Kd thực tế;
+- 1 mã thiếu số vì tổng lãi vay 4 quý không dương.
+
+## ROIC dưới WACC
+
+Bổ sung ngày 16/12/2026. Ngưỡng do chủ sở hữu chọn, đúng quy tắc của bài.
+
+- Lấy ROIC 4 quý của VNDirect (`ROIC_TR_AVG4Q`) so với WACC.
+- ROIC thấp hơn WACC là **hủy giá trị**: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp. ROIC từ WACC trở lên là tạo ra giá trị.
+- Chỉ so khi ROIC và WACC cùng một quý. Khác quý thì không so, và ghi rõ hai quý.
+- Câu so sánh hiện dưới dòng WACC. Khi hủy giá trị thì câu nhắc có viền đỏ.
+- Trên Theo dõi:
+  - thêm tiêu chí "ROIC so với WACC", giá trị "ROIC dưới WACC" hoặc "ROIC từ WACC trở lên";
+  - thêm cột cùng tên trong nhóm Chiến lược & vốn của Ma trận tín hiệu (chỉ để xem, ô đỏ khi dưới WACC).
+- ERP dùng số chủ sở hữu nhập. Chưa nhập thì dùng số Damodaran.
+- Đếm ngày 16/12/2026 với ERP Damodaran 8,13%, trên 56 mã đang theo dõi:
+
+| Kết quả | Số mã |
+| :-- | --: |
+| ROIC dưới WACC | 19 |
+| ROIC từ WACC trở lên | 22 |
+| Chưa so được | 15 |
+
+  15 mã chưa so được gồm 14 ngân hàng, chứng khoán, bảo hiểm và 1 mã có lãi vay 4 quý không dương.
+
+## Beta theo ngành
+
+Bổ sung ngày 16/12/2026. Làm theo bước 2–3 của bài 3.2.2a.
+
+- **Cách tính**:
+  1. Bỏ đòn bẩy beta của từng mã cùng nhóm ngành (nhóm của So sánh ngành): β ÷ (1 + 0,8 × D/E), với D/E là vay ÷ vốn chủ (VNDirect) ở cùng quý.
+  2. Lấy bình quân theo vốn hóa của các mã đó.
+  3. Tái đòn bẩy bằng D/E của mã đang xem.
+  - Ví dụ của bài: HSG và HPG cho β không đòn bẩy ngành 0,8648. Tái đòn bẩy với D/E = 1 được 1,5566.
+- **Dữ liệu**: lượt `beta-sync` nay lấy beta và vốn hóa mới nhất của VNDirect cho các mã đang theo dõi và mọi mã thường trên HOSE, mỗi lần gọi tối đa 100 mã. Tất cả lưu trong `data/beta.json`.
+- **Loại khỏi bình quân**: mã vốn chủ âm, mã không có vốn hóa, mã không có D/E.
+- **Khi thiếu số**:
+  - dưới 3 mã đủ số: không tính, ghi lý do;
+  - mã đang xem không có D/E: vẫn hiện β không đòn bẩy của ngành, kèm lý do không tái đòn bẩy được.
+- **Phạm vi**: chỉ cho doanh nghiệp thường. Hiện dưới dòng Cấu trúc vốn trong bảng chỉ số theo quý. Chỉ để tham khảo, không thay beta trong gợi ý CAPM.
+- **Đếm ngày 16/12/2026**: chạy trong bộ nhớ, không ghi `data/`. VNDirect trả 408 beta.
+  - Cả 42 mã thường đang theo dõi đều tính được; số mã cùng ngành ít nhất là 3, trung vị 13.
+  - 8 mã có beta theo ngành lệch beta riêng quá 0,5.
+
+## MCP
+
+Bổ sung ngày 16/12/2026.
+
+- **`dinh_gia_ma`** có thêm phần `chi_phi_von` gồm:
+  - Rf, beta và ERP, mỗi số kèm ngày;
+  - WACC với từng thành phần;
+  - ROIC so với WACC.
+- MCP **chỉ dùng ERP Damodaran**, không đọc ERP chủ sở hữu nhập (đó là cài đặt cá nhân).
+- **`so_sanh_nganh`** có thêm phần `beta_nganh`.
+- Đã cập nhật hướng dẫn Project và skill `/dautu-ma`. Plugin lên bản 0.43.0.

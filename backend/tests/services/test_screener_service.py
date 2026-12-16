@@ -126,3 +126,24 @@ def test_a_corrupt_state_file_starts_a_baseline_and_the_note_shows_hanoi_time(tm
     utc = datetime(2026, 11, 2, 8, 30, tzinfo=timezone.utc)  # 15:30 in Hà Nội
     screen_check_run(repo, OWNER, tmp_path, rows=[_row("FPT", "cheap"), _row("HPG", "cheap")], send=send, now=utc)
     assert "15:30 02/11" in box[0]
+
+
+def test_roic_against_wacc_uses_the_owners_premium_else_damodarans_owner_16_12_2026(tmp_path):
+    from investment_agent.market.beta import BetaStore
+    from investment_agent.market.erp import ErpStore
+    from investment_agent.market.general_ratios import GeneralRatioStore
+    from investment_agent.market.leading import MacroStore
+    from investment_agent.market.statements import StatementStore
+    from investment_agent.api.routes.fairvalue import CAPM_RECORD
+    from investment_agent.services.screener import _costs
+    MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 30), "4")], entry="auto")
+    BetaStore(tmp_path).save({"values": {"FPT": {"beta": "1", "date": "2026-10-30"}}})
+    ErpStore(tmp_path).save({"erp": "0.08", "published": "2026-02-16", "fetched_at": "2026-10-31T00:00:00+00:00"})
+    StatementStore(tmp_path / "statements").save({"symbol": "FPT", "quarters": {"2025-Q3": {"equity": "900"}, "2026-Q3": {"equity": "1000"}}})
+    GeneralRatioStore(tmp_path).save("FPT", {"quarters": {"2026-09-30": {"ROIC_TR_AVG4Q": "0.11"}}})
+    repo = _repo()
+    damodaran = _costs(tmp_path, repo, OWNER, ["FPT"])["FPT"]["roic_wacc"]
+    assert damodaran["wacc"] == "0.12" and damodaran["huy_gia_tri"] is True  # no debt: WACC = Ke = 4% + 1 × 8%
+    repo.write(OWNER, *CAPM_RECORD, {"erp": "6"}, expected_version=0, request_id="e1")
+    own = _costs(tmp_path, repo, OWNER, ["FPT"])["FPT"]["roic_wacc"]
+    assert own["wacc"] == "0.1" and own["huy_gia_tri"] is False

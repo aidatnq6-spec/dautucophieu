@@ -576,6 +576,12 @@ class PublicData:
         out["lech_gia"] = format(((latest.close - then) / then).quantize(Decimal("0.001")).normalize(), "f") if then and latest else None
         out["luu_y"] = ("gia_ngay_dinh_gia = von_hoa ÷ so_co_phieu, giá VNDirect dùng cho P/E, P/B ở ngày đó (đồng). Nếu lech_gia so với giá mới nhất "
                         "trong kho quá 5% thì nói rõ; muốn quy P/E, P/B về giá mới nhất thì nhân với gia_moi_nhat ÷ gia_ngay_dinh_gia và ghi là tự tính.")
+        # Chi phí vốn (CGBA bài 3.2, owner 16/12/2026): Ke, WACC and ROIC against WACC as on the ticker page, but on Damodaran's premium only
+        from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
+        erp = damodaran_erp(self.root)
+        published = (self._json("erp.json") or {}).get("published")
+        out["chi_phi_von"] = {**ticker_cost(self.root, symbol, erp=erp),
+                              "nguon_erp": f"Damodaran (Việt Nam), bảng ngày {published}" if erp else None}
         return out
 
     def chat_luong_bao_cao(self, ma) -> dict:

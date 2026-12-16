@@ -1122,3 +1122,20 @@ def test_so_sanh_nganh_gives_the_bcg_cell_with_its_cash_flows_and_the_capital_st
     assert out["cau_truc_von"]["ly_do"] == "KKK chưa có vay ÷ vốn chủ quý 30/09/2026"
     (data.root / "statements" / "KKK.json").unlink()
     assert data.so_sanh_nganh("KKK")["thi_phan"]["bcg"]["dong_tien"] is None  # no statements kept: no cash-flow line
+
+
+def test_published_valuation_carries_the_cost_of_capital_on_damodarans_premium_owner_16_12_2026(data):
+    """Chi phí vốn (CGBA bài 3.2) for Claude: Ke, WACC and ROIC against WACC, on Damodaran's premium only (never the owner's setting)."""
+    from investment_agent.market.leading import MacroStore
+    write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "2026-11-25T13:04:50+00:00", "date": "2026-11-23", "market_cap": "191",
+                                                        "pe": "11.26", "pb": "1.02", "shares": "1245", "profit_quarter": "2026-Q3"})
+    MacroStore(data.root).upsert("vn10y", [(date(2026, 11, 20), "4")], entry="auto")
+    write(data.root / "beta.json", {"values": {"BBB": {"beta": "1", "date": "2026-11-20"}}})
+    write(data.root / "erp.json", {"erp": "0.08", "published": "2026-02-16"})
+    write(data.root / "statements" / "BBB.json", {"symbol": "BBB", "quarters": {"2025-Q3": {"equity": "900"}, "2026-Q3": {"equity": "1000"}}})
+    write(data.root / "financial-ratios-general" / "BBB.json", {"quarters": {"2026-09-30": {"ROIC_TR_AVG4Q": "0.15"}}})
+    cost = data.dinh_gia_ma("BBB")["chi_phi_von"]
+    assert cost["rf"] == {"gia_tri": "4", "ngay": "2026-11-20"} and cost["beta"] == {"gia_tri": "1", "ngay": "2026-11-20"}
+    assert cost["erp"] == "8" and cost["nguon_erp"] == "Damodaran (Việt Nam), bảng ngày 2026-02-16"
+    assert cost["wacc"]["ke"] == "0.1200" and cost["wacc"]["wacc"] == "0.12"  # no borrowing: WACC = Ke = 4% + 1 × 8%
+    assert cost["roic_wacc"]["huy_gia_tri"] is False and cost["roic_wacc"]["chenh_lech"] == "0.03"

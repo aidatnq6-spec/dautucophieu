@@ -32,6 +32,8 @@ CRITERIA = {
     "capital": ("Cấu trúc vốn", {"over_risk": "Vay quá mức, có nguy cơ phá sản", "over_dividend": "Vay quá mức mà vẫn chia cổ tức tiền",
                                  "over": "Vay quá mức, khác", "near": "Gần mức ngành", "room": "Còn dư địa đòn bẩy"}),
     "short_funds": ("Vốn ngắn hạn tài trợ dài hạn", {"yes": "Bật", "no": "Không bật"}),
+    # ROIC dưới WACC (owner, 16/12/2026; CGBA bài 3.2): the ticker page's ROIC against its WACC
+    "roic_wacc": ("ROIC so với WACC", {"destroy": "ROIC dưới WACC", "create": "ROIC từ WACC trở lên"}),
 }
 BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
 NO_SECTOR = "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
@@ -85,11 +87,12 @@ def _dmy(iso: str) -> str:
 
 
 def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: dict, chains: dict | None, foreign: dict, events: list[dict],
-               events_known: set[str], held: set[str], today: date, strategy: dict | None = None) -> list[dict]:
+               events_known: set[str], held: set[str], today: date, strategy: dict | None = None, costs: dict | None = None) -> list[dict]:
     """Each ticker's value for every criterion (None with a reason when the data is missing or stale). `trend` holds the Xu hướng
     cells by frame and `trend_meta` that board's session and the one it was compared with; `foreign` the stored sessions (oldest
     first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read; `strategy`
-    each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn."""
+    each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn; `costs` each ticker's
+    cost of capital (market.cost_of_capital), for ROIC so với WACC."""
     fresh = (today - timedelta(days=FRESH_DAYS)).isoformat()
     trend_date = trend_meta.get("session_date")
     trend_stale = None if trend_date and trend_date >= fresh else f"Bảng Xu hướng chỉ tới {_dmy(trend_date)}" if trend_date else None
@@ -150,6 +153,11 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         more, lacking = _strategy((strategy or {}).get(s), q.get("signs") or [])
         values.update(more)
         missing.update(lacking)
+        spread = ((costs or {}).get(s) or {}).get("roic_wacc") or {}
+        destroys = spread.get("huy_gia_tri")
+        values["roic_wacc"] = None if destroys is None else "destroy" if destroys else "create"
+        if destroys is None:
+            missing["roic_wacc"] = spread.get("ly_do") or "Chưa tính được chi phí vốn"
         rows.append({"symbol": s, "values": values, "missing": missing,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows

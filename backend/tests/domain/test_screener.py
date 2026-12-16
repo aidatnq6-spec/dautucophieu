@@ -33,7 +33,7 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     fpt, hpg, vcb = rows["FPT"], rows["HPG"], rows["VCB"]
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
                              "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
-                             "bcg": None, "capital": None, "short_funds": None}
+                             "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -136,3 +136,14 @@ def test_bcg_capital_and_short_funding_from_the_research_page_owner_15_12_2026()
     assert near["FPT"]["values"]["capital"] == "near" and near["HPG"]["values"]["capital"] == "over"
     assert near["HPG"]["missing"]["bcg"] == "Chưa có thị phần trong ngành để xếp ô"
     assert match({"capital": ["over_risk", "over_dividend"]}, rows["HPG"]) == (True, [])
+
+
+def test_roic_against_wacc_is_a_criterion_owner_16_12_2026():
+    """ROIC dưới WACC (CGBA bài 3.2) on Theo dõi: destroy below, create at or above; the reason when it cannot be told."""
+    spread = lambda destroys, reason=None: {"roic_wacc": {"huy_gia_tri": destroys, "ly_do": reason}}
+    rows = _rows(costs={"FPT": spread(True), "HPG": spread(False), "VCB": spread(None, "Chưa có WACC: Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)")})
+    assert rows["FPT"]["values"]["roic_wacc"] == "destroy" and rows["HPG"]["values"]["roic_wacc"] == "create"
+    assert rows["VCB"]["values"]["roic_wacc"] is None
+    assert rows["VCB"]["missing"]["roic_wacc"] == "Chưa có WACC: Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"
+    assert _rows()["FPT"]["missing"]["roic_wacc"] == "Chưa tính được chi phí vốn"
+    assert match({"roic_wacc": ["destroy"]}, rows["FPT"]) == (True, [])

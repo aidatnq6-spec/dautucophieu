@@ -321,6 +321,8 @@ def test_capm_hint_uses_stored_bond_yield_and_beta_and_the_owner_premium(tmp_pat
     assert saved["erp"] == "7.8" and saved["ke"] == "0.1229" and saved["version"] == 1  # 4,49% + 1 × 7,8%
     fpt = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()
     assert fpt["beta"] == {"value": "0.73", "date": "2026-10-30"} and fpt["ke"] == "0.1018" and fpt["required_return"] is not None
+    assert fpt["wacc"]["reason"] == "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"  # Chi phí vốn (WACC) rides along, 16/12/2026
+    assert "wacc" not in market
     assert call(c, clock, "PUT", "/internal/fairvalue/capm", {"erp": "40", "expected_version": 1, "request_id": "k2"}).status_code == 422
     for bad in ("", "abc"):
         assert call(c, clock, "PUT", "/internal/fairvalue/capm", {"erp": bad, "expected_version": 1, "request_id": "k3"}).json()["code"] == "invalid_erp"
@@ -703,3 +705,25 @@ def test_a_general_companys_bcg_cell_carries_whether_its_cash_flows_fit_owner_15
     assert bcg["o"] == "Ngôi sao" and bcg["dong_tien"]["khop"] is False and bcg["dong_tien"]["canh_bao"] is True
     assert bcg["dong_tien"]["cau"].startswith("Ngôi sao mà không đầu tư mở rộng")
     assert body["sector"]["capital"]["ly_do"] == "KKK chưa có vay ÷ vốn chủ quý 30/09/2026"  # Cấu trúc vốn tối ưu rides along
+
+
+def test_a_tickers_capm_view_carries_its_wacc_from_the_quarterly_statements_owner_16_12_2026(tmp_path):
+    from investment_agent.market.beta import BetaStore
+    from investment_agent.market.leading import MacroStore
+    from investment_agent.market.statements import StatementStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 30), "4.49")], entry="auto")
+    BetaStore(tmp_path).save({"values": {"FPT": {"beta": "1", "date": "2026-10-30"}}})
+    bn = lambda n: str(n * 10 ** 9)
+    quarters = {"2025-Q3": {"st_debt": bn(1000), "equity": bn(900)}, "2025-Q4": {"interest": bn(25)}, "2026-Q1": {"interest": bn(25)},
+                "2026-Q2": {"interest": bn(25)}, "2026-Q3": {"st_debt": bn(1000), "equity": bn(1000), "interest": bn(25)}}
+    StatementStore(tmp_path / "statements").save({"symbol": "FPT", "quarters": quarters})
+    c, clock = _app(tmp_path)
+    call(c, clock, "PUT", "/internal/fairvalue/capm", {"erp": "7.8", "expected_version": 0, "request_id": "w1"})
+    from investment_agent.market.general_ratios import GeneralRatioStore
+    GeneralRatioStore(tmp_path).save("FPT", {"quarters": {"2026-09-30": {"ROIC_TR_AVG4Q": "0.0912"}}})
+    body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()
+    w = body["wacc"]
+    assert body["roic_wacc"]["roic"] == "0.0912" and body["roic_wacc"]["huy_gia_tri"] is True and body["roic_wacc"]["chenh_lech"] == "-0.0103"
+    # Ke 4,49% + 1 × 7,8% = 12,29%; Kd 100 ÷ 1.000 = 10%; 0,5 × 10% × 0,8 + 0,5 × 12,29% = 10,145%
+    assert w["kd"] == "0.1" and w["ty_le_no"] == "0.5" and w["ke"] == "0.1229" and w["wacc"] == "0.1015" and w["quy"] == "2026-Q3"

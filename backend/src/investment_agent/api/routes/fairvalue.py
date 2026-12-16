@@ -28,6 +28,7 @@ from investment_agent.market.valuation_check import ValuationCheckStore
 from investment_agent.market.valuation_check import compare as compare_valuation
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
+from investment_agent.market.cost_of_capital import cost_of_capital
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version, valuation_settings
 from investment_agent.valuation.capm import capm
@@ -188,7 +189,8 @@ def _sector_medians(data_dir: Path, symbol: str, rows: list[str], codes: tuple[s
             "history": sector_history(data_dir, symbol, list(quarters), codes),
             "positioning": out.get("dinh_vi"),  # Định vị chiến lược (CGBA buổi 2, 15/12/2026), general companies only
             "share": out.get("thi_phan"),
-            "capital": out.get("cau_truc_von")}  # Cấu trúc vốn tối ưu (CGBA buổi 4, 15/12/2026), general companies only  # Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026), general companies only
+            "capital": out.get("cau_truc_von"),
+            "beta": out.get("beta_nganh")}  # Beta theo ngành (CGBA bài 3.2, 16/12/2026), general companies only  # Cấu trúc vốn tối ưu (CGBA buổi 4, 15/12/2026), general companies only  # Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026), general companies only
 
 
 def _report_flags(data_dir: Path, symbol: str) -> dict:
@@ -506,7 +508,9 @@ def dividends(symbol: str, request: Request):
                                               today=now(request).astimezone(VN).date())}
 
 
-CAPM_RECORD = ("settings", "capm")
+
+
+CAPM_RECORD = ("settings", "capm")  # the owner's equity risk premium (Cài đặt), in the personal repository
 
 
 class CapmRequest(ContractModel):
@@ -519,7 +523,7 @@ def _percent(ratio: str | None) -> str | None:
     return format((Decimal(ratio) * 100).normalize(), "f") if ratio else None
 
 
-def _capm_view(request: Request, data_dir: Path, record, beta: dict | None) -> dict:
+def _capm_view(request: Request, data_dir: Path, record, beta: dict | None, symbol: str | None = None) -> dict:
     """Ke = Rf + β × ERP with each input and its date, next to the owner's required return (a hint, never applied)."""
     owner, repo = require_owner(request), request.app.state.personal_repository
     points = MacroStore(data_dir).read("vn10y")
@@ -531,9 +535,12 @@ def _capm_view(request: Request, data_dir: Path, record, beta: dict | None) -> d
     erp = owner_erp if owner_erp is not None else damodaran["erp"] if damodaran else None
     source = "owner" if owner_erp is not None else "damodaran" if erp is not None else None
     settings, _ = valuation_settings(repo, owner)
+    hint = capm(rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, erp=erp)
+    # Chi phí vốn bình quân (CGBA bài 3.2, owner 16/12/2026): a ticker's WACC on its quarterly statements, next to its Ke
+    # and ROIC against it (the lesson's rule: below WACC destroys value)
+    extra = cost_of_capital(data_dir, symbol, rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, ke=hint["ke"]) if symbol else {}
     return {"version": record.version if record else 0, "rf": rf, "beta": beta, "erp": erp, "erp_source": source, "owner_erp": owner_erp,
-            "damodaran": damodaran, "required_return": str(settings.required_return),
-            **capm(rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, erp=erp)}
+            "damodaran": damodaran, "required_return": str(settings.required_return), **hint, **extra}
 
 
 @router.get("/fairvalue/capm")
@@ -558,7 +565,7 @@ def capm_ticker(symbol: str, request: Request):
     stored = BetaStore(data_dir).read()["values"].get(sym)
     try:
         return _capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
-                          {"value": stored["beta"], "date": stored["date"]} if stored else None)
+                          {"value": stored["beta"], "date": stored["date"]} if stored else None, sym)
     except RepositoryUnavailable:
         return unavailable()
 

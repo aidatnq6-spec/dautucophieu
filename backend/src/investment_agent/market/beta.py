@@ -27,16 +27,33 @@ class BetaStore:
         os.replace(tmp, self.path)
 
 
-def fetch_betas(store: BetaStore, symbols: list[str], *, get: Callable[[str], str]) -> dict:
-    wanted = {s.upper() for s in symbols}
-    values = {}
-    for row in json.loads(get(URL.format(codes=",".join(symbols)))).get("data") or []:
-        code = str(row.get("code") or "").upper()
-        try:
-            beta = Decimal(str(row.get("value")))
-        except InvalidOperation:
-            continue
-        if code in wanted and beta.is_finite():
-            values[code] = {"beta": str(row["value"]), "date": str(row.get("reportDate"))[:10]}
-    store.save({"fetched_at": datetime.now(timezone.utc).isoformat(), "source": "vndirect:finfo", "values": values})
-    return {"status": "ok", "betas": len(values), "missing": sorted(wanted - set(values))}
+CHUNK = 100  # codes per call
+CAP_URL = URL.replace("ratioCode:BETA", "ratioCode:MARKETCAP")
+
+
+def _latest(get: Callable[[str], str], url: str, codes: list[str]) -> dict:
+    out = {}
+    for i in range(0, len(codes), CHUNK):
+        wanted = set(codes[i:i + CHUNK])
+        for row in json.loads(get(url.format(codes=",".join(codes[i:i + CHUNK])))).get("data") or []:
+            code = str(row.get("code") or "").upper()
+            try:
+                value = Decimal(str(row.get("value")))
+            except InvalidOperation:
+                continue
+            if code in wanted and value.is_finite():
+                out[code] = (str(row["value"]), str(row.get("reportDate"))[:10])
+    return out
+
+
+def fetch_betas(store: BetaStore, symbols: list[str], *, get: Callable[[str], str], market: list[str] | None = None) -> dict:
+    """Betas of the watched tickers and, for Beta theo ngành (owner, 16/12/2026), of the market's general companies with their market
+    caps; `missing` lists only watched tickers."""
+    watched = [s.upper() for s in symbols]
+    codes = list(dict.fromkeys(watched + [s.upper() for s in market or []]))
+    betas = _latest(get, URL, codes)
+    caps = _latest(get, CAP_URL, codes)
+    store.save({"fetched_at": datetime.now(timezone.utc).isoformat(), "source": "vndirect:finfo",
+                "values": {c: {"beta": v, "date": d} for c, (v, d) in betas.items()},
+                "market_caps": {c: {"value": v, "date": d} for c, (v, d) in caps.items()}})
+    return {"status": "ok", "betas": len(betas), "missing": sorted(set(watched) - set(betas)), "market_caps": len(caps)}

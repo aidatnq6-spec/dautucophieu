@@ -29,12 +29,13 @@ def test_a_ticker_multiple_beyond_the_groups_tukey_fences_is_flagged_owner_16_12
     high = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "30", "pb": "1.3"}}, group="Thép (ICB cấp 4)", own="ZZZ")
     # on the log scale (owner, 16/12/2026): P/E 8–12, ln Q1 = ln 9, ln Q3 = ln 11, fences 9 ÷ (11/9)^1.5 = 6.6607 and 11 × (11/9)^1.5 = 14.8634
     assert high["gap_pe"] == {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6.6607"), "high": Decimal("14.8634"), "level": "high", "reason": None,
-                              "roe": None, "roe_median": None}
+                              "roe": None, "roe_median": None, "spread": Decimal("1.2222"), "dispersed": False}
     assert high["gap_pb"]["level"] == "within"
     low = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "5", "pb": "-1"}}, group=None, own="ZZZ")
     assert low["gap_pe"]["level"] == "low"
     assert low["gap_pb"] == {"own": None, "median": Decimal("1.3"), "low": Decimal("0.8082"), "high": Decimal("2.0535"), "level": None,
-                             "reason": "P/B của mã không dương", "roe": None, "roe_median": None}
+                             "reason": "P/B của mã không dương", "roe": None, "roe_median": None,
+                             "spread": Decimal("1.2609"), "dispersed": False}
     few = peer_multiples(["AAA", "BBB", "CCC"], {**multiples, "ZZZ": {"pe": "30"}}, group=None, own="ZZZ")
     assert few["gap_pe"]["level"] is None and few["gap_pe"]["reason"] == "Cần ít nhất 4 mã cùng nhóm có P/E dương để dựng rào Tukey (có 3)"
     assert few["gap_pb"]["reason"] == "Chưa có P/B VNDirect của mã"
@@ -54,3 +55,14 @@ def test_a_high_pb_with_a_normal_pe_and_a_higher_roe_than_the_group_is_told_apar
     # peers' implied ROE median 50% > 30%: the high P/B is not explained by ROE
     assert peer_multiples(peers, low_roe, group=None, own="ZZZ")["gap_pb"]["level"] in ("high", "within")
     assert peer_multiples(peers, {**multiples, "ZZZ": {"pe": "10", "pb": "1"}}, group=None, own="ZZZ")["gap_pb"]["roe"] is None
+
+
+def test_a_widely_spread_group_gives_a_label_instead_of_a_level_owner_16_12_2026():
+    """Q3/Q1 of the peers' positive multiple above 3: the comparison is labelled unreliable and no level is given; the peer median stays."""
+    wide = {s: {"pe": pe, "pb": "1"} for s, pe in (("AAA", "4"), ("BBB", "5"), ("CCC", "10"), ("DDD", "20"), ("EEE", "25"))}
+    out = peer_multiples(["AAA", "BBB", "CCC", "DDD", "EEE"], {**wide, "ZZZ": {"pe": "60", "pb": "1"}}, group=None, own="ZZZ")
+    gap = out["gap_pe"]  # Q1 5, Q3 20: 4 times
+    assert gap["level"] is None and gap["spread"] == Decimal("4") and gap["dispersed"] is True
+    assert gap["reason"] == "Nhóm phân tán rộng (Q3/Q1 = 4 lần, trên 3): so sánh P/E kém tin cậy"
+    assert out["pe"] and out["spread_pe"] == Decimal("4")  # the peer method keeps its median, with the spread beside it
+    assert out["gap_pb"]["dispersed"] is False and out["gap_pb"]["spread"] == Decimal("1")

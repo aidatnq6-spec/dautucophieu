@@ -13,7 +13,7 @@ export type Row = { symbol: string; sector: string; price: string | null; fair: 
   latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory; peer_gap?: PeerGap | null };
 /** Bội số lệch ngành (16/12/2026): VNDirect's P/E, P/B against the HOSE group's Tukey fences. */
 export type GapOne = { own: string | null; median: string | null; low: string | null; high: string | null; level: string | null; reason: string | null;
-  roe?: string | null; roe_median?: string | null };
+  roe?: string | null; roe_median?: string | null; spread?: string | null; dispersed?: boolean };
 export type PeerGap = { group: string | null; pe: GapOne; pb: GapOne };
 export type IndexRow = { symbol: string; name: string; as_of: string | null; close: string | null; fair: string | null; low: string | null; high: string | null;
   gap: string | null; verdict: Row["verdict"]; reason: string | null; methods: Method[] };
@@ -26,7 +26,7 @@ export const VERDICT: Record<Row["verdict"], { label: string; tone: string }> = 
 export const INPUT: Record<string, string> = { eps: "EPS", bvps: "Giá trị sổ sách/cp", pe_median: "P/E trung vị", pb_median: "P/B trung vị", years: "Số năm",
   base: "Cơ sở", peer_median: "Trung vị cùng ngành", peers: "Số mã cùng ngành", roe: "ROE", justified_pb: "P/B hợp lý",
   dividend_avg3: "Cổ tức tiền bình quân 3 năm", paying_years: "Số năm trả cổ tức",
-  group: "Nhóm so sánh", outliers: "Outlier đã bỏ",
+  group: "Nhóm so sánh", outliers: "Outlier đã bỏ", dispersion: "Nhóm phân tán rộng, Q3/Q1",
   ev_ebitda_median: "EV/EBITDA trung vị 5 năm", ev_ebitda_now: "EV/EBITDA hiện tại", quarters: "Số quý" };  // EV/EBITDA lịch sử (16/12/2026)  // P/E, P/B cùng ngành toàn sàn (16/12/2026)
 const pct = (v: string) => formatRatio(v, 1);
 const signedPct = (v: string) => `${v.startsWith("-") ? "" : "+"}${pct(v)}`;
@@ -58,6 +58,7 @@ function OwnCell({ row, kind }: { row: Row; kind: "pe" | "pb" }) {
 export function inputText(k: string, v: string | number) {
   if (typeof v === "number") return String(v);
   if (k === "group") return v;
+  if (k === "dispersion") return `${formatDecimal(v, 2)} lần`;
   if (k === "ev_ebitda_now") return v.replace(".", ",").slice(0, 6);
   if (k === "roe" || k === "justified_pb" || k.endsWith("median")) return k === "roe" ? pct(v) : v.replace(".", ",").slice(0, 6);
   return formatVnd(v);
@@ -69,6 +70,8 @@ export function peerGapLines(g: PeerGap | null | undefined): { text: string; fla
   return (["pe", "pb"] as const).map((k) => {
     const name = k === "pe" ? "P/E" : "P/B";
     const o = g[k];
+    if (o.dispersed && o.own && o.spread) return { text: `${name} ${formatDecimal(o.own, 2)} so với ${g.group ?? "nhóm cùng ngành"}: nhóm phân tán `
+      + `rộng (Q3/Q1 = ${formatDecimal(o.spread, 2)} lần, trên 3), so sánh kém tin cậy nên không xếp mức.`, flag: false };
     if (!o.level || !o.own) return { text: `${name} so với ngành: chưa tính được (${o.reason ?? "thiếu số"}).`, flag: false };
     const fences = `rào Tukey ${formatDecimal(o.low!, 2)}–${formatDecimal(o.high!, 2)}, trung vị ${o.median ? formatDecimal(o.median, 2) : "—"}`;
     if (o.level === "high_roe") return { text: `${name} ${formatDecimal(o.own, 2)} trên rào Tukey của ${g.group ?? "nhóm cùng ngành"} `

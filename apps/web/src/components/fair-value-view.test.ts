@@ -65,6 +65,12 @@ describe("peerGapLines (Bội số lệch ngành, 16/12/2026)", () => {
       { text: "P/B 3,00 thấp bất thường so với Thép: rào Tukey 6,00–14,00, trung vị 10,00.", flag: true }]);
     expect(peerGapLines(null)).toEqual([]);
   });
+  it("labels a widely spread group instead of giving a level (16/12/2026)", () => {
+    const pe = { ...one("60", null, "Nhóm phân tán rộng (Q3/Q1 = 3,71 lần, trên 3): so sánh P/E kém tin cậy"), spread: "3.71", dispersed: true };
+    expect(peerGapLines({ group: "Xây dựng", pe, pb: one("1.2", "within") })[0]).toEqual({
+      text: "P/E 60,00 so với Xây dựng: nhóm phân tán rộng (Q3/Q1 = 3,71 lần, trên 3), so sánh kém tin cậy nên không xếp mức.", flag: false });
+    expect(`${INPUT.dispersion} ${inputText("dispersion", "3.7100")}`).toBe("Nhóm phân tán rộng, Q3/Q1 3,71 lần");
+  });
   it("says a high P/B is explained by a ROE above the group's, without the warning (16/12/2026)", () => {
     const pb = { ...one("3", "high_roe"), roe: "0.3", roe_median: "0.1" };
     expect(peerGapLines({ group: "Thép", pe: one("10", "within"), pb })[1]).toEqual({

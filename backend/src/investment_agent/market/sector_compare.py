@@ -547,6 +547,7 @@ def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], be
 # company of its So sánh ngành group (VNDirect's latest P/E and P/B, kept by beta-sync), after leaving out outliers beyond Tukey's fences
 # (1,5 quartile ranges), as the lesson drops Vietcombank from its bank set. Under four values nothing is called an outlier.
 TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
+SPREAD_MAX = Decimal(3)  # Q3/Q1 above this: the group is too spread to judge a multiple by (owner, 16/12/2026)
 
 
 def tukey_fences(values: list[Decimal]) -> tuple[Decimal, Decimal] | None:
@@ -557,6 +558,14 @@ def tukey_fences(values: list[Decimal]) -> tuple[Decimal, Decimal] | None:
     q1, _, q3 = quantiles([v.ln() for v in values], n=4, method="inclusive")
     four = Decimal("0.0001")
     return (q1 - TUKEY_K * (q3 - q1)).exp().quantize(four), (q3 + TUKEY_K * (q3 - q1)).exp().quantize(four)
+
+
+def spread(values: list[Decimal]) -> Decimal | None:
+    """Q3 ÷ Q1 of positive values (TUKEY_MIN at least), to 4 places; None otherwise."""
+    if len(values) < TUKEY_MIN:
+        return None
+    q1, _, q3 = quantiles(values, n=4, method="inclusive")
+    return (q3 / q1).quantize(Decimal("0.0001")) if q1 > 0 else None
 
 
 def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:
@@ -572,13 +581,16 @@ def multiple_gap(own: Decimal | None, values: list[Decimal], kept: list[Decimal]
     fences = tukey_fences(values)
     out = {"own": own if own is not None and own > 0 else None, "median": median(kept) if kept else None,
            "low": fences[0] if fences else None, "high": fences[1] if fences else None, "level": None, "reason": None,
-           "roe": None, "roe_median": None}
+           "roe": None, "roe_median": None, "spread": spread(values), "dispersed": False}
     if own is None:
         return {**out, "reason": f"Chưa có {name} VNDirect của mã"}
     if own <= 0:
         return {**out, "reason": f"{name} của mã không dương"}
     if fences is None:
         return {**out, "reason": f"Cần ít nhất {TUKEY_MIN} mã cùng nhóm có {name} dương để dựng rào Tukey (có {len(values)})"}
+    if out["spread"] is not None and out["spread"] > SPREAD_MAX:
+        return {**out, "dispersed": True, "reason": f"Nhóm phân tán rộng (Q3/Q1 = {format(out['spread'].normalize(), 'f').replace('.', ',')} lần, "
+                                                    f"trên {SPREAD_MAX}): so sánh {name} kém tin cậy"}
     out["level"] = "high" if own > fences[1] else "low" if own < fences[0] else "within"
     return out
 
@@ -603,6 +615,7 @@ def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own:
     for key in ("pe", "pb"):
         values = [v for v in (_num((multiples.get(s) or {}).get(key)) for s in peers) if v is not None and v > 0]
         out[key], out[f"removed_{key}"] = tukey(values)
+        out[f"spread_{key}"] = spread(values)
         if own is not None:
             out[f"gap_{key}"] = multiple_gap(_num((multiples.get(own) or {}).get(key)), values, out[key], "P/E" if key == "pe" else "P/B")
     if own is not None and out["gap_pb"]["level"] == "high" and out["gap_pe"]["level"] in ("within", "low"):
@@ -643,7 +656,8 @@ def reference_multiples(data_dir: Path, symbol: str) -> dict:
         peer = {"nhom": got["group"], "ngay": got["date"], "reason": None,
                 "lech_nganh": {k: {"cua_ma": _text(g["own"]), "rao_duoi": _text(g["low"]), "rao_tren": _text(g["high"]),
                                    "muc": levels.get(g["level"]), "reason": g["reason"],
-                                   "roe_ngam_dinh": _text(g["roe"]), "roe_trung_vi_nhom": _text(g["roe_median"])} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
+                                   "roe_ngam_dinh": _text(g["roe"]), "roe_trung_vi_nhom": _text(g["roe_median"]),
+                                   "q3_q1": _text(g["spread"]), "phan_tan_rong": g["dispersed"]} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
         for key in ("pe", "pb"):
             values = got[key]
             peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None

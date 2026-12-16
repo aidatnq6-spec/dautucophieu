@@ -541,3 +541,40 @@ def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], be
     if de is None or de < 0:
         return {**out, "ly_do": f"{symbol} chưa có vay ÷ vốn chủ quý {_dmy(quarter)} (hoặc vốn chủ âm) để tái đòn bẩy"}
     return {**out, "de": _plain(de), "beta_theo_nganh": _plain((unlevered * (1 + (1 - BETA_TAX) * de)).quantize(four))}
+
+
+# P/E, P/B cùng ngành toàn sàn (owner, 16/12/2026; CGBA bài 4.1.3): Định giá tham khảo prices a ticker on the median multiple of every HOSE
+# company of its So sánh ngành group (VNDirect's latest P/E and P/B, kept by beta-sync), after leaving out outliers beyond Tukey's fences
+# (1,5 quartile ranges), as the lesson drops Vietcombank from its bank set. Under four values nothing is called an outlier.
+TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
+
+
+def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:
+    if len(values) < TUKEY_MIN:
+        return list(values), 0
+    q1, _, q3 = quantiles(values, n=4, method="inclusive")
+    low, high = q1 - TUKEY_K * (q3 - q1), q3 + TUKEY_K * (q3 - q1)
+    kept = [v for v in values if low <= v <= high]
+    return kept, len(values) - len(kept)
+
+
+def peer_multiples(peers: list[str], multiples: dict, *, group: str | None) -> dict:
+    """The peers' positive P/E and P/B with outliers left out, how many were, the group's name and the multiples' date."""
+    out = {"group": group, "date": None}
+    for key in ("pe", "pb"):
+        values = [v for v in (_num((multiples.get(s) or {}).get(key)) for s in peers) if v is not None and v > 0]
+        out[key], out[f"removed_{key}"] = tukey(values)
+    dates = [m.get("date") for s in peers if (m := multiples.get(s)) and m.get("date")]
+    out["date"] = max(dates) if dates else None
+    return out
+
+
+def market_peers(data_dir: Path, symbol: str) -> dict | None:
+    """peer_multiples for a ticker's So sánh ngành group from the stored market multiples; None without a group."""
+    root = Path(data_dir)
+    found = _group(root, symbol, None)
+    if "thieu" in found:
+        return None
+    level = found["level"]
+    name = f"{found['sector']} (ICB cấp {level})"
+    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name)

@@ -29,6 +29,8 @@ class BetaStore:
 
 CHUNK = 100  # codes per call
 CAP_URL = URL.replace("ratioCode:BETA", "ratioCode:MARKETCAP")
+PE_URL = URL.replace("ratioCode:BETA", "ratioCode:PRICE_TO_EARNINGS")  # P/E, P/B cùng ngành toàn sàn (owner, 16/12/2026)
+PB_URL = URL.replace("ratioCode:BETA", "ratioCode:PRICE_TO_BOOK")
 
 
 def _latest(get: Callable[[str], str], url: str, codes: list[str]) -> dict:
@@ -47,13 +49,16 @@ def _latest(get: Callable[[str], str], url: str, codes: list[str]) -> dict:
 
 
 def fetch_betas(store: BetaStore, symbols: list[str], *, get: Callable[[str], str], market: list[str] | None = None) -> dict:
-    """Betas of the watched tickers and, for Beta theo ngành (owner, 16/12/2026), of the market's general companies with their market
-    caps; `missing` lists only watched tickers."""
+    """Betas of the watched tickers and, for Beta theo ngành (owner, 16/12/2026), of every listed company with its market cap, P/E and
+    P/B (P/E, P/B cùng ngành toàn sàn); `missing` lists only watched tickers."""
     watched = [s.upper() for s in symbols]
     codes = list(dict.fromkeys(watched + [s.upper() for s in market or []]))
     betas = _latest(get, URL, codes)
     caps = _latest(get, CAP_URL, codes)
+    pe, pb = _latest(get, PE_URL, codes), _latest(get, PB_URL, codes)
+    multiples = {c: {"pe": pe[c][0] if c in pe else None, "pb": pb[c][0] if c in pb else None, "date": max(x[c][1] for x in (pe, pb) if c in x)}
+                 for c in sorted(set(pe) | set(pb))}
     store.save({"fetched_at": datetime.now(timezone.utc).isoformat(), "source": "vndirect:finfo",
                 "values": {c: {"beta": v, "date": d} for c, (v, d) in betas.items()},
-                "market_caps": {c: {"value": v, "date": d} for c, (v, d) in caps.items()}})
-    return {"status": "ok", "betas": len(betas), "missing": sorted(set(watched) - set(betas)), "market_caps": len(caps)}
+                "market_caps": {c: {"value": v, "date": d} for c, (v, d) in caps.items()}, "multiples": multiples})
+    return {"status": "ok", "betas": len(betas), "missing": sorted(set(watched) - set(betas)), "market_caps": len(caps), "multiples": len(multiples)}

@@ -15,8 +15,9 @@ def test_betas_for_the_whole_watchlist_come_in_one_call_and_bad_rows_are_dropped
                                     {"code": "HPG", "reportDate": "2026-10-30", "value": None}, {"code": "ZZZ", "reportDate": "2026-10-30", "value": 1.0}]})
 
     store = BetaStore(tmp_path)
-    assert fetch_betas(store, ["FPT", "HPG"], get=get) == {"status": "ok", "betas": 1, "missing": ["HPG"], "market_caps": 1}
-    assert len(urls) == 2 and "where=code:FPT,HPG" in urls[0] and "ratioCode:BETA" in urls[0] and "ratioCode:MARKETCAP" in urls[1]
+    assert fetch_betas(store, ["FPT", "HPG"], get=get) == {"status": "ok", "betas": 1, "missing": ["HPG"], "market_caps": 1, "multiples": 1}
+    assert len(urls) == 4 and "where=code:FPT,HPG" in urls[0] and "ratioCode:BETA" in urls[0] and "ratioCode:MARKETCAP" in urls[1]
+    assert "ratioCode:PRICE_TO_EARNINGS" in urls[2] and "ratioCode:PRICE_TO_BOOK" in urls[3]
     assert store.read()["values"] == {"FPT": {"beta": "0.7344580000710823", "date": "2026-10-30"}}
 
 
@@ -118,19 +119,20 @@ def test_betas_and_market_caps_of_the_whole_market_come_in_calls_of_a_hundred_ow
 
     store = BetaStore(tmp_path)
     out = fetch_betas(store, ["FPT", "A07"], get=get, market=market)
-    assert out == {"status": "ok", "betas": 150, "missing": ["A07"], "market_caps": 150}
-    assert len(urls) == 4 and all(len(u.split("where=code:")[1].split("&")[0].split(",")) <= 100 for u in urls)
+    assert out == {"status": "ok", "betas": 150, "missing": ["A07"], "market_caps": 150, "multiples": 150}
+    assert len(urls) == 8 and all(len(u.split("where=code:")[1].split("&")[0].split(",")) <= 100 for u in urls)
     assert urls[0].split("where=code:")[1].startswith("FPT,A07,A00")  # watched first, no code twice
     saved = store.read()
     assert saved["values"]["FPT"] == {"beta": "1.1", "date": "2026-12-15"} and saved["market_caps"]["A00"] == {"value": "2000", "date": "2026-12-15"}
+    assert saved["multiples"]["A00"] == {"pe": "1.1", "pb": "1.1", "date": "2026-12-15"}  # P/E, P/B cùng ngành toàn sàn (16/12/2026)
 
 
 
-def test_cli_beta_sync_adds_the_markets_general_companies_for_the_sector_beta(tmp_path, capsys):
+def test_cli_beta_sync_adds_every_listed_company_for_the_sector_beta_and_peer_multiples(tmp_path, capsys):
     from investment_agent.cli import beta_sync
     (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
     (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"symbols": ["FPT", "HPG", "VCB", "bad!"]}}), encoding="utf-8")
     (tmp_path / "industries.json").write_text(json.dumps({"sectors": {"VCB": "Ngân hàng", "HPG": "Tài nguyên Cơ bản"}}), encoding="utf-8")
     urls = []
     assert beta_sync(tmp_path, get=lambda url: urls.append(url) or json.dumps({"data": []})) == 0
-    assert "where=code:FPT,HPG&" in urls[0]  # the bank and the malformed code left out
+    assert "where=code:FPT,HPG,VCB&" in urls[0]  # banks too since P/B cùng ngành toàn sàn (16/12/2026); the malformed code left out

@@ -135,7 +135,8 @@ def _method(name: str, m: dict, peers: dict, s: Settings) -> dict:
         if not base or base <= 0:
             return _result(name, reason="Lợi nhuận hoặc vốn chủ sở hữu không dương")
         med = _median(ratios)
-        return _result(name, base * med, base=base, peer_median=med, peers=len(ratios))
+        extra = {"outliers": peers.get(f"removed_{name[:2]}", 0), "group": peers["group"]} if peers.get("group") else {}
+        return _result(name, base * med, base=base, peer_median=med, peers=len(ratios), **extra)
     if name == "justified_pb":
         roe = m["roe"]
         if roe is None or not bvps or bvps <= 0:
@@ -184,7 +185,9 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                     legal: dict | None = None, audit: dict | None = None,
                     quarters: dict | None = None, esop: dict | None = None, esop_hints: dict | None = None,
                     people: dict | None = None, insider: dict | None = None, esop_news: dict | None = None,
-                    leadership: dict | None = None) -> dict:
+                    leadership: dict | None = None, market_peers: dict | None = None) -> dict:
+    """market_peers: each ticker's HOSE-wide peer multiples (sector_compare.market_peers, owner 16/12/2026); without it, the watched
+    tickers of the same sector stand in, as before."""
     ms = {s: metrics(records[s], today=today, year_end_prices=year_end.get(s, {})) if records.get(s) else None for s in symbols}
     current = {}
     for s, m in ms.items():
@@ -196,7 +199,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
     for s in symbols:
         sector = sectors.get(s)
         mates = [o for o in symbols if o != s and sector and sectors.get(o) == sector and o in current]
-        peers = {k: [current[o][k] for o in mates if current[o][k] is not None] for k in ("pe", "pb")}
+        peers = {k: [current[o][k] for o in mates if current[o][k] is not None] for k in ("pe", "pb")} if market_peers is None \
+            else market_peers.get(s) or {"pe": [], "pb": []}
         seen = (records.get(s) or {}).get("latest_quarter_seen")
         fresh = seen["quarter"] if seen and (today - date.fromisoformat(seen["on"])).days <= NEW_QUARTER_DAYS else None
         rows.append({**value_ticker(s, sector, ms[s], prices.get(s), peers, settings), "held": s in held,

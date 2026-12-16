@@ -49,7 +49,7 @@ def main() -> int:
     sync.add_argument("--index", action="store_true", help="the symbols are indices (e.g. VNINDEX), quoted in points")
     macro = commands.add_parser("macro-sync", help="fetch automatic macro indicators (FRED, Vietcombank) into data/macro")
     macro.add_argument("--data-dir", type=Path, required=True)
-    bs = commands.add_parser("beta-sync", help="beta of every watched ticker and of HOSE's general companies, with market caps (VNDirect), into data/beta.json for the CAPM hint and Beta theo ngành")
+    bs = commands.add_parser("beta-sync", help="beta, market cap, P/E and P/B of every watched ticker and HOSE listed company (VNDirect) into data/beta.json, for the CAPM hint, Beta theo ngành and P/E, P/B cùng ngành")
     bs.add_argument("--data-dir", type=Path, required=True)
     es = commands.add_parser("erp-sync", help="Damodaran's equity risk premium for Vietnam into data/erp.json, at most weekly")
     es.add_argument("--data-dir", type=Path, required=True)
@@ -1348,17 +1348,12 @@ def _drawdown_run(data_dir: Path, repo, owner, *, send) -> dict:
     return drawdown_run(repo, owner, data_dir, fetch=fetch, send=send, request_id=f"drawdown-{uuid.uuid4().hex[:16]}")
 
 
-def _general_listed(data_dir: Path) -> list[str]:
-    """HOSE's listed general companies (not banks, securities firms or insurers), for Beta theo ngành (owner, 16/12/2026)."""
+def _listed(data_dir: Path) -> list[str]:
+    """Every HOSE listed company, for Beta theo ngành and P/E, P/B cùng ngành toàn sàn (owner, 16/12/2026)."""
     import re
-    from investment_agent.market.financial_ratios import kind_of
-
-    def read(name):
-        path = Path(data_dir) / name
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    sectors = read("industries.json").get("sectors") or {}
-    return [s for s in (read("hose-listing.json").get("listing") or {}).get("symbols") or []
-            if re.fullmatch(r"[A-Z0-9]{3,10}", str(s)) and kind_of(sectors.get(s)) is None]
+    path = Path(data_dir) / "hose-listing.json"
+    listing = json.loads(path.read_text(encoding="utf-8")).get("listing") or {} if path.is_file() else {}
+    return [s for s in listing.get("symbols") or [] if re.fullmatch(r"[A-Z0-9]{3,10}", str(s))]
 
 
 def beta_sync(data_dir: Path, get=None) -> int:
@@ -1373,7 +1368,7 @@ def beta_sync(data_dir: Path, get=None) -> int:
             response.raise_for_status()
             return response.text
     try:
-        out = fetch_betas(BetaStore(data_dir), list(load_watchlist(data_dir).symbols), get=get, market=_general_listed(data_dir))
+        out = fetch_betas(BetaStore(data_dir), list(load_watchlist(data_dir).symbols), get=get, market=_listed(data_dir))
     except Exception as exc:
         print(json.dumps({"status": "error", "reason": type(exc).__name__}))
         return 1

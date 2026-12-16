@@ -61,3 +61,10 @@ Chủ sở hữu yêu cầu thêm ba tiêu chí, để trên trang Theo dõi th�
 **Khi thiếu số**
 - Ngân hàng, chứng khoán, bảo hiểm và mã không có So sánh ngành: không có giá trị BCG và Cấu trúc vốn. Lý do ghi là "Chỉ xếp cho doanh nghiệp thường có So sánh ngành".
 - Các trường hợp thiếu khác: ghi đúng lý do mà Định giá hoặc Chất lượng báo cáo đã nêu.
+
+## Bổ sung 16/12/2026: ROIC so với WACC
+
+Thêm tiêu chí "ROIC so với WACC" (CGBA bài 3.2), lấy từ câu so sánh trên trang mã.
+
+- Giá trị: "ROIC dưới WACC" hoặc "ROIC từ WACC trở lên".
+- Thiếu số thì ghi đúng lý do trang mã nêu. Spec: [2026-12-16-chi-phi-von-wacc-design.md](2026-12-16-chi-phi-von-wacc-design.md).

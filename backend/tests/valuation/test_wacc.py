@@ -62,3 +62,25 @@ def test_missing_figures_give_a_reason_and_no_number():
     assert wacc(quarters=hole, rf="4.45", beta="1", ke="0.12")["reason"] == "Thiếu chi phí lãi vay quý 31/03/2026"
     reversed_ = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (-50, 10, 10, 10))
     assert wacc(quarters=reversed_, rf="4.45", beta="1", ke="0.12")["reason"] == "Chi phí lãi vay 4 quý không dương mà vẫn có vay"
+
+
+def test_roic_below_wacc_destroys_value_the_lessons_rule_owner_16_12_2026():
+    from investment_agent.valuation.wacc import value_spread
+    w = {"quy": "2026-Q3", "wacc": "0.0861", "reason": None}
+    below = value_spread(w, {"2026-06-30": {"ROIC_TR_AVG4Q": "0.2"}, "2026-09-30": {"ROIC_TR_AVG4Q": "0.0634"}})
+    assert below["roic"] == "0.0634" and below["wacc"] == "0.0861" and below["chenh_lech"] == "-0.0227" and below["huy_gia_tri"] is True
+    assert below["ly_do"] is None and below["quy"] == "2026-Q3"
+    assert below["cau"] == "ROIC thấp hơn WACC: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp."
+    above = value_spread(w, {"2026-09-30": {"ROIC_TR_AVG4Q": "0.0861"}})
+    assert above["huy_gia_tri"] is False and above["chenh_lech"] == "0"
+    assert above["cau"] == "ROIC không thấp hơn WACC: doanh nghiệp tạo ra giá trị trên vốn đầu tư."
+
+
+def test_roic_against_wacc_needs_both_in_the_same_quarter():
+    from investment_agent.valuation.wacc import value_spread
+    w = {"quy": "2026-Q3", "wacc": "0.0861", "reason": None}
+    assert value_spread({"quy": "2026-Q3", "wacc": None, "reason": "Chưa có Ke (thiếu Rf, beta hoặc ERP)"}, {})["ly_do"] == \
+        "Chưa có WACC: Chưa có Ke (thiếu Rf, beta hoặc ERP)"
+    assert value_spread(w, None)["ly_do"] == "Chưa có ROIC 4 quý (VNDirect)"
+    late = value_spread(w, {"2026-06-30": {"ROIC_TR_AVG4Q": "0.1"}})
+    assert late["huy_gia_tri"] is None and late["ly_do"] == "ROIC mới tới quý 30/06/2026, WACC tính ở quý 30/09/2026"

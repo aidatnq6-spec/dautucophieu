@@ -28,6 +28,7 @@ from investment_agent.market.valuation_check import ValuationCheckStore
 from investment_agent.market.valuation_check import compare as compare_valuation
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
+from investment_agent.services.cost_of_capital import CAPM_RECORD, cost_of_capital
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version, valuation_settings
 from investment_agent.valuation.capm import capm
@@ -40,7 +41,6 @@ from investment_agent.valuation.bands import percentile_bands
 from investment_agent.valuation.milestones import price_milestones
 from investment_agent.valuation.sources import merged_fundamentals, valuation_record
 from investment_agent.valuation.statement_table import statement_table
-from investment_agent.valuation.wacc import wacc
 from investment_agent.valuation.weekly import weekly_multiples
 from investment_agent.valuation.what_if import what_if
 from investment_agent.valuation.reference import _d, metrics
@@ -507,7 +507,6 @@ def dividends(symbol: str, request: Request):
                                               today=now(request).astimezone(VN).date())}
 
 
-CAPM_RECORD = ("settings", "capm")
 
 
 class CapmRequest(ContractModel):
@@ -534,8 +533,8 @@ def _capm_view(request: Request, data_dir: Path, record, beta: dict | None, symb
     settings, _ = valuation_settings(repo, owner)
     hint = capm(rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, erp=erp)
     # Chi phí vốn bình quân (CGBA bài 3.2, owner 16/12/2026): a ticker's WACC on its quarterly statements, next to its Ke
-    extra = {"wacc": wacc(quarters=(StatementStore(data_dir / "statements").read(symbol) or {}).get("quarters"), rf=rf["value"] if rf else None,
-                          beta=beta["value"] if beta else None, ke=hint["ke"])} if symbol else {}
+    # and ROIC against it (the lesson's rule: below WACC destroys value)
+    extra = cost_of_capital(data_dir, symbol, rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, ke=hint["ke"]) if symbol else {}
     return {"version": record.version if record else 0, "rf": rf, "beta": beta, "erp": erp, "erp_source": source, "owner_erp": owner_erp,
             "damodaran": damodaran, "required_return": str(settings.required_return), **hint, **extra}
 

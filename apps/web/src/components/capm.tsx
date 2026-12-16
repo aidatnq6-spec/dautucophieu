@@ -7,7 +7,17 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; published: string | null };
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
-  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null };
+  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null };
+/** ROIC dưới WACC (CGBA bài 3.2, 16/12/2026): VNDirect's four-quarter ROIC against the WACC of the same quarter. */
+export type Spread = { quy: string | null; roic: string | null; wacc: string | null; chenh_lech: string | null; huy_gia_tri: boolean | null;
+  cau: string | null; ly_do: string | null; luu_y: string };
+
+/** ROIC against WACC with the gap, the reason when they cannot be compared, or null without a view. */
+export function spreadLine(s: Spread | null | undefined): string | null {
+  if (!s) return null;
+  if (s.huy_gia_tri === null) return `ROIC so với WACC: chưa so được (${s.ly_do ?? "thiếu số"}).`;
+  return `ROIC 4 quý ${formatRatio(s.roic, 2)} so với WACC ${formatRatio(s.wacc, 2)}: chênh ${formatRatio(s.chenh_lech, 2)}.`;
+}
 /** Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026): book weights of the latest quarter, Kd floored at Rf, T = 20%; ratios as decimal strings. */
 export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string | null; lai_vay_4_quy: string | null; kd_thuc_te: string | null;
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
@@ -86,5 +96,8 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}
-      {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}</div>;
+      {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
+    {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
+      {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}
+      {" "}<span className="caption">{view.roic_wacc?.luu_y}</span></p>}</div>;
 }

@@ -45,3 +45,32 @@ Không vay ở cả hai quý thì WACC = Ke, và không cần Kd.
 | β không đòn bẩy | 0,39 | 0,50 | 0,63 |
 
 Khoảng 13 mã có Kd thực tế dưới Rf (4,45%), nên khi tính WACC dùng Rf cho các mã này.
+
+Bảng trên là số dò trước khi chốt cách tính (lúc đó dùng Kd thực tế và thuế thực tế). Với cách tính đã chốt (Kd không dưới Rf, T = 20%, ERP Damodaran 8,13%):
+
+- 41/42 mã tính được WACC;
+- WACC thấp nhất 5,38%, trung vị 8,41%, cao nhất 13,26%;
+- 13 mã dùng Rf thay cho Kd thực tế;
+- 1 mã thiếu số vì tổng lãi vay 4 quý không dương.
+
+## ROIC dưới WACC
+
+Bổ sung ngày 16/12/2026. Ngưỡng do chủ sở hữu chọn, đúng quy tắc của bài.
+
+- Lấy ROIC 4 quý của VNDirect (`ROIC_TR_AVG4Q`) so với WACC.
+- ROIC thấp hơn WACC là **hủy giá trị**: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp. ROIC từ WACC trở lên là tạo ra giá trị.
+- Chỉ so khi ROIC và WACC cùng một quý. Khác quý thì không so, và ghi rõ hai quý.
+- Câu so sánh hiện dưới dòng WACC. Khi hủy giá trị thì câu nhắc có viền đỏ.
+- Trên Theo dõi:
+  - thêm tiêu chí "ROIC so với WACC", giá trị "ROIC dưới WACC" hoặc "ROIC từ WACC trở lên";
+  - thêm cột cùng tên trong nhóm Chiến lược & vốn của Ma trận tín hiệu (chỉ để xem, ô đỏ khi dưới WACC).
+- ERP dùng số chủ sở hữu nhập. Chưa nhập thì dùng số Damodaran.
+- Đếm ngày 16/12/2026 với ERP Damodaran 8,13%, trên 56 mã đang theo dõi:
+
+| Kết quả | Số mã |
+| :-- | --: |
+| ROIC dưới WACC | 19 |
+| ROIC từ WACC trở lên | 22 |
+| Chưa so được | 15 |
+
+  15 mã chưa so được gồm 14 ngân hàng, chứng khoán, bảo hiểm và 1 mã có lãi vay 4 quý không dương.

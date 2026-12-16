@@ -16,3 +16,9 @@ Chủ sở hữu yêu cầu thêm nhóm cột này vào Ma trận tín hiệu.
 - Ô tô đỏ khi:
   - Cấu trúc vốn là "Vay quá mức, có nguy cơ phá sản" hoặc "Vay quá mức mà vẫn chia cổ tức tiền";
   - hoặc Vốn ngắn hạn tài trợ dài hạn đang bật.
+
+## Bổ sung 16/12/2026: cột ROIC so với WACC
+
+- Nhóm Chiến lược & vốn có thêm cột "ROIC so với WACC".
+- Cột chỉ để xem, không tính vào nhóm.
+- Ô tô đỏ khi ROIC dưới WACC.

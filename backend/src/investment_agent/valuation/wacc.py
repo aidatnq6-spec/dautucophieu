@@ -98,3 +98,31 @@ def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
         return {**out, "reason": "Chưa có Ke (thiếu Rf, beta hoặc ERP)"}
     cost = weight * (kd or Decimal(0)) * (1 - TAX) + (1 - weight) * k_e
     return {**out, "wacc": _plain(cost)}
+
+
+# ROIC dưới WACC (owner, 16/12/2026; CGBA bài 3.2, threshold the lesson's own): a company earning less on its invested capital than the
+# capital costs destroys value as it grows. ROIC is VNDirect's four-quarter average (ROIC_TR_AVG4Q), compared only in the quarter of the WACC.
+ROIC = "ROIC_TR_AVG4Q"
+SPREAD_NOTE = ("ROIC 4 quý (VNDirect) so với WACC cùng quý (CGBA bài 3.2): ROIC dưới WACC là hủy giá trị. WACC là ước tính từ beta, ERP và "
+               "Kd nên chênh lệch nhỏ chỉ để tham khảo.")
+
+
+def value_spread(w: dict, ratios: dict | None) -> dict:
+    """ROIC − WACC and whether the company destroys value, or the reason it cannot be told."""
+    out = {"quy": w.get("quy"), "roic": None, "wacc": w.get("wacc"), "chenh_lech": None, "huy_gia_tri": None, "cau": None, "ly_do": None,
+           "luu_y": SPREAD_NOTE}
+    if not w.get("wacc"):
+        return {**out, "ly_do": f"Chưa có WACC: {w.get('reason') or 'thiếu số'}"}
+    dated = sorted(k for k, row in (ratios or {}).items() if _d((row or {}).get(ROIC)) is not None)
+    if not dated:
+        return {**out, "ly_do": "Chưa có ROIC 4 quý (VNDirect)"}
+    year, n = w["quy"].split("-Q")
+    end = f"{year}-{('03-31', '06-30', '09-30', '12-31')[int(n) - 1]}"
+    if dated[-1] != end:
+        last = dated[-1]
+        return {**out, "ly_do": f"ROIC mới tới quý {last[8:10]}/{last[5:7]}/{last[:4]}, WACC tính ở quý {_end(w['quy'])}"}
+    roic, cost = _d(ratios[end][ROIC]), _d(w["wacc"])
+    destroys = roic < cost
+    return {**out, "roic": _plain(roic), "chenh_lech": _plain(roic - cost), "huy_gia_tri": destroys,
+            "cau": "ROIC thấp hơn WACC: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp." if destroys
+            else "ROIC không thấp hơn WACC: doanh nghiệp tạo ra giá trị trên vốn đầu tư."}

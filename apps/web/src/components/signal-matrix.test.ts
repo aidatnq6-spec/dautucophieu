@@ -52,7 +52,9 @@ describe("Chiến lược & vốn (CGBA buổi 4, 15/12/2026)", () => {
   it("shows Ma trận BCG, Cấu trúc vốn and short-term funding with warnings red, counted in no group", () => {
     const strategy = GROUPS.find((g) => g.id === "strategy");
     expect(strategy?.counted).toBe(false);
-    expect(strategy?.columns.map((c) => c.key)).toEqual(["bcg", "capital", "short_funds"]);
+    expect(strategy?.columns.map((c) => c.key)).toEqual(["bcg", "capital", "short_funds", "roic_wacc"]);
+    expect(tone("roic_wacc", "destroy")).toBe(-1);  // ROIC dưới WACC (16/12/2026)
+    expect(tone("roic_wacc", "create")).toBe(0);
     expect(tone("capital", "over_risk")).toBe(-1);
     expect(tone("capital", "over_dividend")).toBe(-1);
     expect(tone("capital", "room")).toBe(0);

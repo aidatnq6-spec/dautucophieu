@@ -541,3 +541,67 @@ def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], be
     if de is None or de < 0:
         return {**out, "ly_do": f"{symbol} chưa có vay ÷ vốn chủ quý {_dmy(quarter)} (hoặc vốn chủ âm) để tái đòn bẩy"}
     return {**out, "de": _plain(de), "beta_theo_nganh": _plain((unlevered * (1 + (1 - BETA_TAX) * de)).quantize(four))}
+
+
+# P/E, P/B cùng ngành toàn sàn (owner, 16/12/2026; CGBA bài 4.1.3): Định giá tham khảo prices a ticker on the median multiple of every HOSE
+# company of its So sánh ngành group (VNDirect's latest P/E and P/B, kept by beta-sync), after leaving out outliers beyond Tukey's fences
+# (1,5 quartile ranges), as the lesson drops Vietcombank from its bank set. Under four values nothing is called an outlier.
+TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
+
+
+def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:
+    if len(values) < TUKEY_MIN:
+        return list(values), 0
+    q1, _, q3 = quantiles(values, n=4, method="inclusive")
+    low, high = q1 - TUKEY_K * (q3 - q1), q3 + TUKEY_K * (q3 - q1)
+    kept = [v for v in values if low <= v <= high]
+    return kept, len(values) - len(kept)
+
+
+def peer_multiples(peers: list[str], multiples: dict, *, group: str | None) -> dict:
+    """The peers' positive P/E and P/B with outliers left out, how many were, the group's name and the multiples' date."""
+    out = {"group": group, "date": None}
+    for key in ("pe", "pb"):
+        values = [v for v in (_num((multiples.get(s) or {}).get(key)) for s in peers) if v is not None and v > 0]
+        out[key], out[f"removed_{key}"] = tukey(values)
+    dates = [m.get("date") for s in peers if (m := multiples.get(s)) and m.get("date")]
+    out["date"] = max(dates) if dates else None
+    return out
+
+
+def market_peers(data_dir: Path, symbol: str) -> dict | None:
+    """peer_multiples for a ticker's So sánh ngành group from the stored market multiples; None without a group."""
+    root = Path(data_dir)
+    found = _group(root, symbol, None)
+    if "thieu" in found:
+        return None
+    level = found["level"]
+    name = f"{found['sector']} (ICB cấp {level})"
+    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name)
+
+
+def _text(v) -> str | None:
+    return None if v is None else format(Decimal(v).normalize(), "f")
+
+
+def reference_multiples(data_dir: Path, symbol: str) -> dict:
+    """Định giá công ty (CGBA bài 4.1) for Claude: the peers' median P/E and P/B as on Định giá tham khảo, and the ticker's EV/EBITDA history."""
+    from .statements import StatementStore
+    from investment_agent.valuation.statement_table import ev_ebitda_history
+    root = Path(data_dir)
+    found = _group(root, symbol, None)
+    if "thieu" in found:
+        peer = {"nhom": None, "ngay": None, "pe": None, "pb": None, "reason": found["ly_do"]}
+    else:
+        got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})")
+        peer = {"nhom": got["group"], "ngay": got["date"], "reason": None}
+        for key in ("pe", "pb"):
+            values = got[key]
+            peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None
+        if peer["pe"] is None and peer["pb"] is None:
+            peer["reason"] = "Chưa có P/E, P/B VNDirect của mã cùng nhóm (beta-sync chạy ở lượt 20:00)"
+    ev = ev_ebitda_history(StatementStore(root / "statements").read(symbol))
+    history = {"trung_vi": _text(ev["median"]), "so_quy": ev["quarters"], "hien_tai": _text(ev["now"]), "quy": ev["quarter"],
+               "ebitda_4_quy": _text(ev["ebitda_ttm"]), "no_rong": _text(ev["net_debt"]), "co_dong_khong_kiem_soat": _text(ev["minority"]),
+               "reason": ev["reason"]}
+    return {"cung_nganh": peer, "ev_ebitda_lich_su": history}

@@ -84,3 +84,31 @@ def test_roic_against_wacc_needs_both_in_the_same_quarter():
     assert value_spread(w, None)["ly_do"] == "Chưa có ROIC 4 quý (VNDirect)"
     late = value_spread(w, {"2026-06-30": {"ROIC_TR_AVG4Q": "0.1"}})
     assert late["huy_gia_tri"] is None and late["ly_do"] == "ROIC mới tới quý 30/06/2026, WACC tính ở quý 30/09/2026"
+
+
+def _years(fcff_parts):
+    """Years whose FCFF = CFO + lãi vay × (1 − thuế/LNTT) + capex comes out at each given tỷ (thuế 0, lãi vay 0, capex 0)."""
+    return {str(2023 + i): {"cfo": str(v * B), "capex": "0", "interest": "0", "pbt": str(100 * B), "tax": "0"} for i, v in enumerate(fcff_parts)}
+
+
+def test_reverse_dcf_gives_the_growth_the_price_implies_and_a_sensitivity_grid_owner_16_12_2026():
+    from investment_agent.valuation.wacc import reverse_dcf
+    quarters = {"2026-Q3": {"st_debt": str(300 * B), "lt_debt": "0", "cash": str(100 * B), "st_investments": "0", "minority_equity": "0"}}
+    out = reverse_dcf(years=_years([90, 100, 110]), quarters=quarters, wacc="0.10", market_cap=str(1800 * B), growth="0.05")
+    # FCFF bình quân 100 tỷ; EV = 1.800 + 200 = 2.000 tỷ; g = (2.000 × 10% − 100) ÷ (2.000 + 100) = 4,76%
+    assert out["fcff_binh_quan"] == str(100 * B) and out["ev_thi_truong"] == str(2000 * B) and out["tang_truong_ngam_dinh"] == "0.0476"
+    assert out["nam"] == ["2023", "2024", "2025"] and out["reason"] is None
+    grid = {(c["wacc"], c["tang_truong"]): c["lan_von_hoa"] for c in out["do_nhay"]}
+    # WACC 10%, g 5%: EV = 100 × 1,05 ÷ 5% = 2.100; vốn chủ 1.900 ÷ 1.800 = 1,0556 lần
+    assert grid[("0.1", "0.05")] == "1.0556" and len(out["do_nhay"]) == 9
+    assert grid[("0.09", "0.06")] == "1.8519" and grid[("0.11", "0.04")] == "0.7143"  # (100 × 1,04 ÷ 7% − 200) ÷ 1.800
+
+
+def test_reverse_dcf_says_why_it_does_not_apply():
+    from investment_agent.valuation.wacc import reverse_dcf
+    q = {"2026-Q3": {"st_debt": "0", "lt_debt": "0", "cash": "0", "st_investments": "0"}}
+    assert reverse_dcf(years=_years([-50, 10, 20]), quarters=q, wacc="0.1", market_cap="1000", growth="0.05")["reason"] == \
+        "FCFF bình quân 3 năm không dương: DCF không áp dụng"
+    assert reverse_dcf(years=_years([10, 20]), quarters=q, wacc="0.1", market_cap="1000", growth="0.05")["reason"] == "Cần FCFF của 3 năm gần nhất"
+    assert reverse_dcf(years=_years([10, 20, 30]), quarters=q, wacc=None, market_cap="1000", growth="0.05")["reason"] == "Chưa có WACC"
+    assert reverse_dcf(years=_years([10, 20, 30]), quarters=q, wacc="0.1", market_cap=None, growth="0.05")["reason"] == "Chưa có vốn hóa VNDirect"

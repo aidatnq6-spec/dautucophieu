@@ -163,3 +163,14 @@ def test_each_tickers_esop_news_hints_reach_its_esop_sign():
                             esop_hints={"AAA": [{"nam": str(TODAY.year - 1), "tin": ["1"]}]})
     sign = board["rows"][0]["quality"]["signs"][-1]
     assert sign["id"] == "esop_cost" and sign["flag"] is None
+
+
+def test_peer_methods_say_which_group_and_how_many_outliers_were_left_out_owner_16_12_2026():
+    from investment_agent.valuation.reference import _method
+    m = {"eps_ttm": Decimal("2000"), "bvps": Decimal("15000"), "eps_normalized": None, "pe_history": {}, "pb_history": {}, "roe": None,
+         "dividend_avg3": None, "paying_years": 0}
+    peers = {"pe": [Decimal("8"), Decimal("10"), Decimal("12")], "pb": [], "removed_pe": 2, "removed_pb": 0, "group": "Thép (ICB cấp 4)"}
+    out = _method("pe_peers", m, peers, Settings())
+    assert out["value"] == Decimal("20000") and out["inputs"]["peers"] == 3 and out["inputs"]["outliers"] == 2
+    assert out["inputs"]["group"] == "Thép (ICB cấp 4)"
+    assert _method("pb_peers", m, peers, Settings())["reason"] == "Cần ít nhất 3 mã cùng ngành có số liệu"

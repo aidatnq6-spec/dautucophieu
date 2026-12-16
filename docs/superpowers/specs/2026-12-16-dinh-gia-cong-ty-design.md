@@ -1,0 +1,97 @@
+# Định giá công ty: cùng ngành toàn sàn, EV/EBITDA lịch sử, DCF ngược
+
+Ngày: 16/12/2026. Nguồn: CGBA, Module 4, bài 4.1:
+
+- 4.1.2: Định giá theo DCF.
+- 4.1.3: Phương pháp so sánh EBITDA Multiples, P/E, P/B.
+
+Các lựa chọn do chủ sở hữu đưa ra ngày 16/12/2026.
+
+## 1. P/E, P/B cùng ngành so với toàn sàn
+
+Thay đổi hành vi của Định giá tham khảo. Chủ sở hữu đã duyệt.
+
+**Trước đây**
+- P/E, P/B cùng ngành lấy trung vị của các mã *đang theo dõi* cùng ngành cấp 2.
+- Không bỏ outlier.
+- Hệ quả: 15/37 mã dùng phương pháp này có dưới 3 mã so sánh, nên phương pháp bị bỏ.
+
+**Nay** (theo bài: chọn tập công ty cùng ngành, lấy trung vị, loại outlier)
+- Nhóm so sánh là nhóm của So sánh ngành, gồm mọi mã HOSE cùng nhóm, không tính mã đang xem:
+  - doanh nghiệp thường: ICB cấp 4, nếu không đủ thì cấp 3, nếu không đủ thì cấp 2;
+  - ngân hàng: các ngân hàng HOSE;
+  - công ty chứng khoán: nhóm Dịch vụ đầu tư (ICB cấp 4);
+  - bảo hiểm: các mã bảo hiểm HOSE.
+- P/E, P/B là số mới nhất VNDirect công bố. Lượt `beta-sync` lấy số này cho mọi mã niêm yết HOSE và lưu trong `data/beta.json`, mục `multiples`. Chỉ dùng số dương.
+- **Outlier**: số nằm ngoài rào Tukey, tức thấp hơn Q1 − 1,5 × (Q3 − Q1) hoặc cao hơn Q3 + 1,5 × (Q3 − Q1). Bài lấy ví dụ loại Vietcombank khỏi tập ngân hàng. Khi có dưới 4 số thì không loại số nào.
+- Vẫn cần ít nhất 3 mã còn lại. Giá = EPS 4 quý (hoặc giá trị sổ sách mỗi cổ phiếu) × trung vị.
+- Phần chi tiết của phương pháp ghi thêm nhóm so sánh và số outlier đã bỏ.
+
+**Đếm ngày 16/12/2026** (56 mã đang theo dõi, cài đặt mặc định, chạy trong bộ nhớ):
+
+| | Trước | Sau |
+| :-- | --: | --: |
+| Số phương pháp cùng ngành ra được giá | 22 | 37 |
+| Rẻ | 23 | 22 |
+| Hợp lý | 14 | 20 |
+| Đắt | 16 | 14 |
+| Chưa đủ dữ liệu | 3 | 0 |
+
+- 13 mã đổi kết luận.
+- Tổng cộng 47 outlier bị loại.
+
+## 2. EV/EBITDA lịch sử
+
+Phương pháp mới trong Định giá tham khảo, được tính vào giá hợp lý. Chủ sở hữu đã duyệt.
+
+- **Áp dụng cho**: mọi ngành trừ ngân hàng, chứng khoán và bảo hiểm.
+- **Vì sao so với quá khứ của chính mã**: VNDirect không có EV/EBITDA đáng tin của các mã cùng ngành. Bài 4.1.3 cũng có cách này (ví dụ 1: so với chính doanh nghiệp trong quá khứ).
+- **EV/EBITDA của mỗi quý** lấy từ Bảng số tài chính:
+  - EV = vốn hóa (giá cuối quý × vốn điều lệ ÷ 10.000) + nợ ròng + cổ đông không kiểm soát;
+  - EBITDA = LNTT + lãi vay + khấu hao, cộng 4 quý.
+- **Trung vị** của 20 quý trước quý mới nhất (5 năm). Cần ít nhất 12 quý.
+- **Giá** = (trung vị × EBITDA 4 quý gần nhất − nợ ròng − cổ đông không kiểm soát) ÷ số cổ phiếu của Định giá tham khảo.
+- **Khi không tính được thì ghi lý do**:
+  - dưới 12 quý;
+  - EBITDA 4 quý không dương;
+  - thiếu số để tính nợ ròng;
+  - nợ ròng lớn hơn EV theo trung vị.
+- **Đếm ngày 16/12/2026**:
+  - 41/42 mã thường ra giá; 1 mã có EBITDA 4 quý không dương.
+  - So với sau bước 1, có 13 mã đổi kết luận.
+  - Kết luận sau cả hai bước: 24 rẻ, 22 hợp lý, 10 đắt.
+
+## 3. DCF ngược và bảng độ nhạy
+
+Hiện trên trang mã, dưới dòng ROIC so với WACC. **Không** tính vào giá hợp lý. Chủ sở hữu đã duyệt.
+
+**Vì sao không dùng DCF làm giá hợp lý**
+- Bài 4.1.2 cảnh báo: lãi suất chiết khấu có độ nhạy rất cao, và việc dự phóng mang nhiều yếu tố chủ quan.
+- Dò ngày 16/12/2026 với FCFF bình quân 3 năm, WACC và tăng trưởng 5%: giá trị DCF chia vốn hóa có trung vị 1,84 lần, phân vị 75% là 3,86 lần. 17/42 mã có FCFF bình quân không dương.
+
+**Các số dùng**
+- **FCFF** = bình quân 3 năm gần nhất của dòng FCFF trong Bảng số tài chính (CFO + lãi vay × (1 − thuế/LNTT) + capex). Cần đủ 3 năm.
+- **EV theo giá** = vốn hóa mới nhất VNDirect (lấy trong `beta-sync`) + nợ ròng + cổ đông không kiểm soát của quý mới nhất.
+- **Tăng trưởng ngầm định** g = (EV × WACC − FCFF) ÷ (EV + FCFF). Đây là mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF (mô hình Gordon).
+- **Bảng độ nhạy**: giá trị vốn chủ theo DCF chia vốn hóa hiện tại.
+  - Hàng: WACC − 1 điểm, WACC, WACC + 1 điểm. Cột: tăng trưởng − 1 điểm, tăng trưởng, tăng trưởng + 1 điểm.
+  - Tăng trưởng gốc lấy từ Cài đặt (tăng trưởng dài hạn). MCP dùng 5%.
+  - Ô có WACC không lớn hơn tăng trưởng thì để trống.
+
+**Khi không tính được thì ghi lý do**
+- thiếu FCFF của 3 năm;
+- FCFF bình quân không dương;
+- chưa có WACC;
+- chưa có vốn hóa;
+- thiếu số để tính nợ ròng.
+
+**Đếm ngày 16/12/2026** (ERP Damodaran, 56 mã đang theo dõi)
+
+| Kết quả | Số mã |
+| :-- | --: |
+| Tính được | 22 |
+| FCFF bình quân 3 năm không dương | 17 |
+| Thiếu FCFF đủ 3 năm (14 ngân hàng, chứng khoán, bảo hiểm và 2 mã thường) | 16 |
+| Chưa có WACC | 1 |
+
+Với 22 mã tính được: tăng trưởng ngầm định trung vị 1,9%; 6 mã âm; 6 mã trên 5%.

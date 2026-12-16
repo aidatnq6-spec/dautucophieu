@@ -126,3 +126,49 @@ def value_spread(w: dict, ratios: dict | None) -> dict:
     return {**out, "roic": _plain(roic), "chenh_lech": _plain(roic - cost), "huy_gia_tri": destroys,
             "cau": "ROIC thấp hơn WACC: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp." if destroys
             else "ROIC không thấp hơn WACC: doanh nghiệp tạo ra giá trị trên vốn đầu tư."}
+
+
+# DCF ngược (owner, 16/12/2026; CGBA bài 4.1.2): a DCF of the company's own figures is too sensitive to stand as a fair value (the
+# lesson's warning on the discount rate), so the page asks instead what growth today's price implies. FCFF is the average of the last
+# three years (Bảng số tài chính: CFO + lãi vay × (1 − thuế/LNTT) + capex); EV the VNDirect market cap plus the latest quarter's net debt
+# and non-controlling interests; Gordon: EV = FCFF × (1 + g) ÷ (WACC − g), so g = (EV × WACC − FCFF) ÷ (EV + FCFF). The grid gives the
+# DCF equity value over today's market cap at WACC ± 1 point and growth ± 1 point around the long-term growth of Cài đặt.
+DCF_YEARS, STEP = 3, Decimal("0.01")
+DCF_NOTE = ("DCF ngược (CGBA bài 4.1.2): FCFF bình quân 3 năm, EV = vốn hóa VNDirect + nợ ròng + cổ đông không kiểm soát quý mới nhất; "
+            "tăng trưởng ngầm định là mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF với WACC. Bảng độ nhạy: giá trị "
+            "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
+
+
+def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dict:
+    from investment_agent.valuation.statement_table import _derived
+    out = {"nam": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
+           "tang_truong_goc": _plain(_d(growth)) if _d(growth) is not None else None, "reason": None, "luu_y": DCF_NOTE}
+    keys = sorted(k for k in (years or {}) if k.isdigit())[-DCF_YEARS:]
+    flows = [_derived(years[k]).get("fcff") for k in keys]
+    if len(keys) < DCF_YEARS or None in flows:
+        return {**out, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất"}
+    fcff = sum(flows) / DCF_YEARS
+    out.update(nam=keys, fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
+    if fcff <= 0:
+        return {**out, "reason": "FCFF bình quân 3 năm không dương: DCF không áp dụng"}
+    w, cap, g0 = _d(wacc), _d(market_cap), _d(growth)
+    if w is None:
+        return {**out, "reason": "Chưa có WACC"}
+    if cap is None or cap <= 0:
+        return {**out, "reason": "Chưa có vốn hóa VNDirect"}
+    latest = (quarters or {}).get(max(quarters)) if quarters else None
+    parts = [_d((latest or {}).get(k)) for k in ("st_debt", "lt_debt", "cash", "st_investments")]
+    if None in parts:
+        return {**out, "reason": "Thiếu vay hoặc tiền quý mới nhất để tính nợ ròng"}
+    net = parts[0] + parts[1] - parts[2] - parts[3]
+    minority = _d((latest or {}).get("minority_equity")) or Decimal(0)
+    ev = cap + net + minority
+    out.update(no_rong=format(net.normalize(), "f"), ev_thi_truong=format(ev.normalize(), "f"),
+               tang_truong_ngam_dinh=_plain((ev * w - fcff) / (ev + fcff)))
+    if g0 is not None:
+        for dw in (-STEP, 0, STEP):
+            for dg in (-STEP, 0, STEP):
+                rate, g = w + dw, g0 + dg
+                value = (fcff * (1 + g) / (rate - g) - net - minority) / cap if rate > g else None
+                out["do_nhay"].append({"wacc": _plain(rate), "tang_truong": _plain(g), "lan_von_hoa": _plain(value) if value is not None else None})
+    return out

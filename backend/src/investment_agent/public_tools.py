@@ -582,6 +582,9 @@ class PublicData:
         published = (self._json("erp.json") or {}).get("published")
         out["chi_phi_von"] = {**ticker_cost(self.root, symbol, erp=erp),
                               "nguon_erp": f"Damodaran (Việt Nam), bảng ngày {published}" if erp else None}
+        # Định giá công ty (CGBA bài 4.1, owner 16/12/2026): peers' P/E, P/B across HOSE with outliers out, and the own EV/EBITDA history
+        from investment_agent.market.sector_compare import reference_multiples
+        out["boi_so_tham_chieu"] = reference_multiples(self.root, symbol)
         return out
 
     def chat_luong_bao_cao(self, ma) -> dict:

@@ -1139,3 +1139,27 @@ def test_published_valuation_carries_the_cost_of_capital_on_damodarans_premium_o
     assert cost["erp"] == "8" and cost["nguon_erp"] == "Damodaran (Việt Nam), bảng ngày 2026-02-16"
     assert cost["wacc"]["ke"] == "0.1200" and cost["wacc"]["wacc"] == "0.12"  # no borrowing: WACC = Ke = 4% + 1 × 8%
     assert cost["roic_wacc"]["huy_gia_tri"] is False and cost["roic_wacc"]["chenh_lech"] == "0.03"
+
+
+def test_published_valuation_carries_sector_multiples_and_ev_ebitda_history_owner_16_12_2026(data):
+    """Định giá công ty (CGBA bài 4.1) for Claude: P/E, P/B of every HOSE peer with outliers out, and the ticker's own EV/EBITDA history."""
+    write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "2026-11-25T13:04:50+00:00", "date": "2026-11-23", "market_cap": "191",
+                                                        "pe": "11.26", "pb": "1.02", "shares": "1245", "profit_quarter": "2026-Q3"})
+    peers = ("CCC", "DDD", "EEE", "FFF", "GGG")
+    write(data.root / "hose-listing.json", {"listing": {"icb_codes": {s: "2350" for s in ("BBB",) + peers}, "icb_names": {"2350": "Xây dựng"}}})
+    write(data.root / "beta.json", {"multiples": {"CCC": {"pe": "8", "pb": "1", "date": "2026-12-15"}, "DDD": {"pe": "10", "pb": "2", "date": "2026-12-15"},
+                                                  "EEE": {"pe": "12", "pb": "3", "date": "2026-12-15"}, "FFF": {"pe": "14", "pb": None, "date": "2026-12-15"},
+                                                  "GGG": {"pe": "95", "pb": "-1", "date": "2026-12-15"}}})
+    out = data.dinh_gia_ma("BBB")["boi_so_tham_chieu"]
+    peer = out["cung_nganh"]
+    assert peer["nhom"] == "Xây dựng (ICB cấp 2)" and peer["ngay"] == "2026-12-15"
+    assert peer["pe"] == {"trung_vi": "11", "so_ma": 4, "bo_outlier": 1}  # 95 out by Tukey's fences
+    assert peer["pb"] == {"trung_vi": "2", "so_ma": 3, "bo_outlier": 0}  # negative and missing P/B are not multiples
+    assert out["ev_ebitda_lich_su"]["reason"].startswith("Cần EV/EBITDA của ít nhất 12 quý") and out["ev_ebitda_lich_su"]["trung_vi"] is None
+
+
+def test_published_valuation_says_why_there_is_no_sector_group(data):
+    write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "x", "date": "2026-11-23", "market_cap": "191", "pe": "11", "pb": "1",
+                                                        "shares": "1245", "profit_quarter": "2026-Q3"})
+    peer = data.dinh_gia_ma("BBB")["boi_so_tham_chieu"]["cung_nganh"]
+    assert peer["pe"] is None and peer["reason"]

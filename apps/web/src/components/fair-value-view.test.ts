@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belowOwnMedian, ownMultiple } from "./fair-value-view";
+import { belowOwnMedian, inputText, INPUT, ownMultiple } from "./fair-value-view";
 
 describe("ownMultiple", () => {
   it("shows today's multiple beside its own five-year median, as the index rows do", () => {
@@ -31,5 +31,22 @@ describe("belowOwnMedian", () => {
     expect(belowOwnMedian(h(["3", null], null), "pe")).toBe(false);  // under five years: no five-year median
     expect(belowOwnMedian(null, "pb")).toBe(false);
     expect(belowOwnMedian(undefined, "all")).toBe(true);
+  });
+});
+
+
+describe("P/E, P/B cùng ngành toàn sàn (16/12/2026)", () => {
+  it("names the comparison group as text and counts the outliers left out", () => {
+    expect(`${INPUT.group} ${inputText("group", "Thép (ICB cấp 4)")}`).toBe("Nhóm so sánh Thép (ICB cấp 4)");
+    expect(`${INPUT.outliers} ${inputText("outliers", 2)}`).toBe("Outlier đã bỏ 2");
+  });
+});
+
+
+describe("EV/EBITDA lịch sử (16/12/2026)", () => {
+  it("shows the five-year median and today's multiple as plain numbers", () => {
+    expect(`${INPUT.ev_ebitda_median} ${inputText("ev_ebitda_median", "5.3800")}`).toBe("EV/EBITDA trung vị 5 năm 5,3800");
+    expect(`${INPUT.ev_ebitda_now} ${inputText("ev_ebitda_now", "2.88")}`).toBe("EV/EBITDA hiện tại 2,88");
+    expect(`${INPUT.quarters} ${inputText("quarters", 20)}`).toBe("Số quý 20");
   });
 });

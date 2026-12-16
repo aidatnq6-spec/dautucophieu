@@ -899,3 +899,33 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
             # a record kept before the fixed-asset lines (version 8) has none yet; periods with a finance lease, which has no line of its own
             "fixed_assets_pending": record.get("lines_version", 1) < FIXED_LINES_SINCE,
             "finance_lease": sorted({p for part in (quarters, years) for p, f in part.items() if (_d(f.get("ppe_lease_net")) or 0) != 0})}
+
+
+# EV/EBITDA lịch sử (owner, 16/12/2026; CGBA bài 4.1.3, ví dụ 1 "so sánh với chính doanh nghiệp trong quá khứ"): the median EV/EBITDA of
+# the twenty quarters before the latest (five years; twelve at least), each at its quarter's close and four quarters of EBITDA, with the
+# latest quarter's four-quarter EBITDA, net debt and non-controlling interests, for Định giá tham khảo. Peers have no public EV.
+EV_QUARTERS, EV_MIN_QUARTERS = 20, 12
+
+
+def ev_ebitda_history(record: dict | None) -> dict:
+    out = {"median": None, "quarters": 0, "now": None, "quarter": None, "ebitda_ttm": None, "net_debt": None, "minority": None, "reason": None}
+    quarters = (record or {}).get("quarters") or {}
+    if not quarters:
+        return {**out, "reason": "Chưa có báo cáo theo quý"}
+    blocks = _quarter_valuation(quarters, (record or {}).get("quarter_end_close") or {})
+    keys = sorted(quarters)
+    latest = keys[-1]
+    past = [Decimal(blocks[k]["ev_ebitda"]) for k in keys[:-1][-EV_QUARTERS:] if blocks[k].get("ev_ebitda") is not None]
+    if len(past) < EV_MIN_QUARTERS:
+        return {**out, "quarter": latest, "reason": f"Cần EV/EBITDA của ít nhất {EV_MIN_QUARTERS} quý trước quý mới nhất (có {len(past)})"}
+    flows, now = _four(quarters, latest, ("ebitda",)), blocks[latest]
+    ordered = sorted(past)
+    mid = len(ordered) // 2
+    median = ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+    out.update(median=median, quarters=len(past), now=_d(now.get("ev_ebitda")), quarter=latest, ebitda_ttm=flows["ebitda"],
+               net_debt=now.get("net_debt"), minority=_minority(quarters[latest]))
+    if flows["ebitda"] is None or flows["ebitda"] <= 0:
+        return {**out, "reason": "EBITDA 4 quý gần nhất không dương hoặc thiếu"}
+    if now.get("net_debt") is None:
+        return {**out, "reason": f"Thiếu vay hoặc tiền quý {latest} để tính nợ ròng"}
+    return out

@@ -12,7 +12,7 @@ from investment_agent.market.general_ratios import GeneralRatioStore
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.statements import StatementStore
 from investment_agent.valuation.capm import capm
-from investment_agent.valuation.wacc import value_spread, wacc
+from investment_agent.valuation.wacc import reverse_dcf, value_spread, wacc
 
 
 def damodaran_erp(data_dir: Path) -> str | None:
@@ -21,18 +21,21 @@ def damodaran_erp(data_dir: Path) -> str | None:
     return format((Decimal(stored["erp"]) * 100).normalize(), "f") if stored and stored.get("erp") else None
 
 
-def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke) -> dict:
-    """WACC and ROIC − WACC for a ticker whose Rf, beta and Ke are already known."""
+def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -> dict:
+    """WACC, ROIC − WACC and DCF ngược (on `growth`, the long-term growth, for its grid) for a ticker whose Rf, beta and Ke are known."""
     data_dir = Path(data_dir)
-    w = wacc(quarters=(StatementStore(data_dir / "statements").read(symbol) or {}).get("quarters"), rf=rf, beta=beta, ke=ke)
+    record = StatementStore(data_dir / "statements").read(symbol) or {}
+    w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke)
+    cap = ((BetaStore(data_dir).read().get("market_caps") or {}).get(symbol) or {}).get("value")
+    dcf = reverse_dcf(years=record.get("years") or {}, quarters=record.get("quarters") or {}, wacc=w["wacc"], market_cap=cap, growth=growth)
     try:
         ratios = (GeneralRatioStore(data_dir).read(symbol) or {}).get("quarters")
     except ValueError:
         ratios = None
-    return {"wacc": w, "roic_wacc": value_spread(w, ratios)}
+    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf}
 
 
-def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None) -> dict:
+def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None, growth: str = "0.05") -> dict:
     """The same from the stores alone: Rf the latest 10-year bond yield, beta VNDirect's, Ke = Rf + β × ERP; with each input and its date."""
     data_dir = Path(data_dir)
     points = MacroStore(data_dir).read("vn10y")
@@ -41,4 +44,4 @@ def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None) -> dict:
     beta = stored.get("beta")
     return {"rf": {"gia_tri": rf, "ngay": points[-1]["date"]} if points else None,
             "beta": {"gia_tri": beta, "ngay": stored.get("date")} if beta else None, "erp": erp,
-            **cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"])}
+            **cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"], growth=growth)}

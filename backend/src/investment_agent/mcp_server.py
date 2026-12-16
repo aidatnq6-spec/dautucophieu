@@ -70,7 +70,12 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         chi_phi_von (CGBA bài 3.2): Ke = Rf (TPCP 10 năm) + beta VNDirect × ERP Damodaran cho Việt Nam (không phải số chủ sở hữu tự đặt); wacc
         (doanh nghiệp thường) = tỷ trọng nợ vay sổ sách quý mới nhất × Kd × (1 − 20%) + tỷ trọng vốn chủ × Ke, Kd là lãi vay 4 quý ÷ nợ vay bình
         quân nhưng không thấp hơn Rf (kd_la_rf khi phải lấy Rf), kèm beta_khong_no; roic_wacc: ROIC 4 quý VNDirect so với WACC cùng quý,
-        huy_gia_tri khi ROIC dưới WACC. Tỷ lệ là số thập phân; thiếu thì reason hoặc ly_do nói vì sao."""
+        huy_gia_tri khi ROIC dưới WACC; dcf (CGBA bài 4.1): DCF ngược, tang_truong_ngam_dinh là mức FCFF (bình quân 3 năm) phải tăng đều mãi mãi để
+        EV theo vốn hóa VNDirect bằng giá trị DCF với WACC trên (Gordon), do_nhay là giá trị vốn chủ DCF chia vốn hóa ở WACC ±1 điểm × tăng trưởng
+        5% ±1 điểm; chỉ để tham khảo, không phải giá hợp lý. boi_so_tham_chieu: cung_nganh là trung vị P/E, P/B VNDirect của mọi mã HOSE cùng
+        nhóm So sánh ngành (chỉ số dương, bỏ outlier theo rào Tukey 1,5 IQR, bo_outlier đếm số mã bị bỏ); ev_ebitda_lich_su là trung vị EV/EBITDA
+        của chính mã trong 20 quý trước quý mới nhất (cần ít nhất 12) cạnh EV/EBITDA hiện tại, kèm EBITDA 4 quý và nợ ròng (tỷ đồng).
+        Tỷ lệ là số thập phân; thiếu thì reason hoặc ly_do nói vì sao."""
         return vn_times(data.dinh_gia_ma(ma))
 
     @tool

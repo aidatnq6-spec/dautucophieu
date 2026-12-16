@@ -578,3 +578,30 @@ def market_peers(data_dir: Path, symbol: str) -> dict | None:
     level = found["level"]
     name = f"{found['sector']} (ICB cấp {level})"
     return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name)
+
+
+def _text(v) -> str | None:
+    return None if v is None else format(Decimal(v).normalize(), "f")
+
+
+def reference_multiples(data_dir: Path, symbol: str) -> dict:
+    """Định giá công ty (CGBA bài 4.1) for Claude: the peers' median P/E and P/B as on Định giá tham khảo, and the ticker's EV/EBITDA history."""
+    from .statements import StatementStore
+    from investment_agent.valuation.statement_table import ev_ebitda_history
+    root = Path(data_dir)
+    found = _group(root, symbol, None)
+    if "thieu" in found:
+        peer = {"nhom": None, "ngay": None, "pe": None, "pb": None, "reason": found["ly_do"]}
+    else:
+        got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})")
+        peer = {"nhom": got["group"], "ngay": got["date"], "reason": None}
+        for key in ("pe", "pb"):
+            values = got[key]
+            peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None
+        if peer["pe"] is None and peer["pb"] is None:
+            peer["reason"] = "Chưa có P/E, P/B VNDirect của mã cùng nhóm (beta-sync chạy ở lượt 20:00)"
+    ev = ev_ebitda_history(StatementStore(root / "statements").read(symbol))
+    history = {"trung_vi": _text(ev["median"]), "so_quy": ev["quarters"], "hien_tai": _text(ev["now"]), "quy": ev["quarter"],
+               "ebitda_4_quy": _text(ev["ebitda_ttm"]), "no_rong": _text(ev["net_debt"]), "co_dong_khong_kiem_soat": _text(ev["minority"]),
+               "reason": ev["reason"]}
+    return {"cung_nganh": peer, "ev_ebitda_lich_su": history}

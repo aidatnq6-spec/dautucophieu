@@ -149,3 +149,8 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 - Thiếu dù chỉ một dòng ở một quý thì vẫn ghi lý do thiếu như trước.
 - Chỉ áp dụng cho DCF ngược. Bảng số tài chính vẫn để trống năm đó.
 - Đếm ngày 16/12/2026: 1 mã (năm 2023) nay tính được DCF ngược, nâng số mã tính được từ 22 lên 23.
+
+**Ngân hàng, chứng khoán, bảo hiểm** (16/12/2026)
+- Mã có báo cáo ở `statements-financial` và không có báo cáo doanh nghiệp thường thì DCF ngược ghi: "DCF ngược theo FCFF không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: vay và giữ tiền của khách là hoạt động kinh doanh".
+- Câu này thay cho lý do "mới có báo cáo của 0 năm", vốn dễ hiểu nhầm là thiếu dữ liệu.
+- Áp dụng cho 14 mã. Cùng lý do hiện ở Bộ lọc (Tăng trưởng ngầm định) và MCP.

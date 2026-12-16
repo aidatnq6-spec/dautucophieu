@@ -1040,6 +1040,34 @@ def _q4_rescue_sign(quarters: dict) -> dict:
             "detail": detail}
 
 
+def _quarter_spike_sign(quarters: dict) -> dict:
+    """Lợi nhuận quý đột biến (owner, 16/12/2026; CGBA 4.1 review of the high multiples): the latest quarter's parent profit above the whole
+    previous year's (its four stored quarters added up), and where that quarter's profit came from."""
+    label = "Lợi nhuận quý đột biến"
+    keys = sorted(k for k in quarters if _q(quarters, k, "npat_parent") is not None)
+    if not keys:
+        return {"id": "quarter_spike", "label": label, "flag": None, "detail": "Chưa có lợi nhuận sau thuế công ty mẹ theo quý"}
+    latest = keys[-1]
+    year, n = int(latest[:4]), latest[-1]
+    before = _four(quarters, year - 1, "npat_parent")
+    if before is None:
+        return {"id": "quarter_spike", "label": label, "flag": None, "detail": f"Chưa đủ 4 quý của năm {year - 1}"}
+    prior, now = sum(before), _q(quarters, latest, "npat_parent")
+    if prior <= 0:
+        return {"id": "quarter_spike", "label": label, "flag": None, "detail": f"Năm {year - 1} không lãi: không so được"}
+    head = f"Quý {n}/{year} {_gain(now)}, bằng {_num(now / prior, 2)} lần cả năm {year - 1} ({_gain(prior)})"
+    if now <= prior:
+        return {"id": "quarter_spike", "label": label, "flag": False, "detail": head}
+    parts = [(name, _q(quarters, latest, line)) for name, line in (("thu nhập tài chính", "fin_income"), ("lợi nhuận khác", "other_profit"),
+                                                                   ("LNTT", "pbt"))]
+    if any(v is not None for _, v in parts):
+        head += ". Quý đó: " + ", ".join(f"{name} {_bn(v)}" for name, v in parts if v is not None)
+    return {"id": "quarter_spike", "label": label, "flag": True,
+            "rule": "lợi nhuận sau thuế công ty mẹ của quý mới nhất lớn hơn cả năm trước cộng lại: đối chiếu báo cáo xem lãi đến từ hoạt động "
+                    "chính hay khoản một lần (thu nhập tài chính, lợi nhuận khác, đánh giá lại), và số của nguồn có đúng không",
+            "detail": head}
+
+
 PROGRESS_SHARE = Decimal("0.20")  # owner, 13/12/2026: HBC 2019–2025 stood at 23–51% of revenue; no HOSE ticker reached 10% in 2025
 PROGRESS_SINCE = 17  # the statements' LINES_VERSION that brought the progress lines
 
@@ -1870,7 +1898,7 @@ def _q4_signs(quarters: dict | None, sector: str | None) -> list[dict]:
     if quarters is None or sector in FINANCIAL:
         return []
     q = quarters.get("quarters") or {}
-    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _progress_sign(quarters), _divest_sign(quarters),
+    return [_q4_revenue_sign(q), _q4_rescue_sign(q), _quarter_spike_sign(q), _progress_sign(quarters), _divest_sign(quarters),
             _other_income_sign(quarters), _bath_sign(quarters), _unpaid_sign(quarters), _capitalised_sign(quarters),
             _dress_sign(quarters), _due_sign(quarters), _altman_sign(quarters)]
 
@@ -1957,7 +1985,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
-           "q4_rescue", "divest_gain_no_cash", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
+           "q4_rescue", "quarter_spike", "divest_gain_no_cash", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "interest_capitalised", "cash_on_hand", "year_end_dressing",

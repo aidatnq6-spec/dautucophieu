@@ -155,3 +155,27 @@ def test_reverse_dcf_adds_up_four_quarters_for_a_year_whose_annual_lines_are_mis
     del q["2023-Q4"]["cfo"]  # a quarter short of a line: still missing, said as the annual lines stand
     gap = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap=str(1800 * B), growth="0.05")
     assert gap["reason"].startswith("Cần FCFF của 3 năm gần nhất: năm 2023 báo cáo năm thiếu") and gap["nam_cong_quy"] == []
+
+
+def test_a_first_loan_in_the_latest_quarter_takes_the_bond_yield_as_kd_owner_16_12_2026():
+    """No borrowing the same quarter a year ago and no interest yet: Kd = Rf (the max(actual, Rf) rule), named as a new loan."""
+    out = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="1", ke="0.1258")
+    assert out["vay_moi"] is True and out["kd_la_rf"] is True and out["kd"] == "0.0445" and out["kd_thuc_te"] is None
+    assert out["reason"] is None and out["wacc"] == "0.1078"  # 0,2 × 4,45% × 0,8 + 0,8 × 12,58% = 0,712% + 10,064%
+    no_rf = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf=None, beta="1", ke="0.1258")
+    assert no_rf["reason"] == "Vay mới trong năm, chưa có lãi vay và chưa có Rf để lấy làm Kd"
+    held = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (0, 0, 0, 0))  # borrowing a year ago too: still a gap
+    assert wacc(quarters=held, rf="4.45", beta="1", ke="0.12")["reason"] == "Chi phí lãi vay 4 quý không dương mà vẫn có vay"
+
+
+def test_dcf_carries_the_reason_wacc_is_missing():
+    import json
+    from investment_agent.market.cost_of_capital import cost_of_capital
+    from pathlib import Path
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d); (root / "statements").mkdir()
+        quarters = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (-50, 10, 10, 10))
+        (root / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "quarters": quarters, "years": _years([10, 20, 30])}), encoding="utf-8")
+        dcf = cost_of_capital(root, "AAA", rf="4.45", beta="1", ke="0.12")["dcf"]
+        assert dcf["reason"] == "Chưa có WACC: Chi phí lãi vay 4 quý không dương mà vẫn có vay"

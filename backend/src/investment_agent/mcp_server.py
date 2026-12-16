@@ -69,7 +69,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Vốn hoá, P/E, P/B và số cổ phiếu do VNDirect công bố cho một mã, kèm ngày, quý lợi nhuận, giá ứng với số đó và độ lệch so với giá mới nhất.
         chi_phi_von (CGBA bài 3.2): Ke = Rf (TPCP 10 năm) + beta VNDirect × ERP Damodaran cho Việt Nam (không phải số chủ sở hữu tự đặt); wacc
         (doanh nghiệp thường) = tỷ trọng nợ vay sổ sách quý mới nhất × Kd × (1 − 20%) + tỷ trọng vốn chủ × Ke, Kd là lãi vay 4 quý ÷ nợ vay bình
-        quân nhưng không thấp hơn Rf (kd_la_rf khi phải lấy Rf), kèm beta_khong_no; roic_wacc: ROIC 4 quý VNDirect so với WACC cùng quý,
+        quân nhưng không thấp hơn Rf (kd_la_rf khi phải lấy Rf; vay_moi khi khoản vay mới trong năm chưa có lãi vay nên Kd lấy Rf), kèm beta_khong_no; roic_wacc: ROIC 4 quý VNDirect so với WACC cùng quý,
         huy_gia_tri khi ROIC dưới WACC; dcf (CGBA bài 4.1): DCF ngược, tang_truong_ngam_dinh là mức FCFF (bình quân 3 năm) phải tăng đều mãi mãi để
         EV theo vốn hóa VNDirect bằng giá trị DCF với WACC trên (Gordon), do_nhay là giá trị vốn chủ DCF chia vốn hóa ở WACC ±1 điểm × tăng trưởng
         5% ±1 điểm; năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%, năm báo cáo năm thiếu dòng mà đủ 4 quý (nam_cong_quy) lấy tổng 4 quý; chỉ để tham khảo, không phải giá hợp lý. boi_so_tham_chieu: cung_nganh là trung vị P/E, P/B VNDirect của mọi mã HOSE cùng

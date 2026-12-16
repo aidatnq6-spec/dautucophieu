@@ -64,3 +64,17 @@ describe("Chiến lược & vốn (CGBA buổi 4, 15/12/2026)", () => {
     expect(out[0]).toMatchObject({ good: 1, bad: 0 });
   });
 });
+
+describe("Bội số lệch ngành in Định giá (owner, 16/12/2026)", () => {
+  it("puts P/E and P/B against the group beside the verdict, high red, low and within neutral", () => {
+    expect(value.columns.map((c) => c.key)).toEqual(["verdict", "pe_sector", "pb_sector"]);
+    expect(tone("pe_sector", "high")).toBe(-1);
+    expect(tone("pb_sector", "high")).toBe(-1);
+    expect(tone("pe_sector", "low")).toBe(0);
+    expect(tone("pb_sector", "within")).toBe(0);
+  });
+  it("counts in the Định giá group: a cheap verdict with an abnormally high P/E is neither side", () => {
+    expect(groupState(value, row("A", { verdict: "cheap", pe_sector: "high", pb_sector: "within" }).values)).toBe(0);
+    expect(groupState(value, row("A", { verdict: "cheap", pe_sector: "low", pb_sector: null }).values)).toBe(1);
+  });
+});

@@ -40,6 +40,7 @@ from investment_agent.valuation.bands import percentile_bands
 from investment_agent.valuation.milestones import price_milestones
 from investment_agent.valuation.sources import merged_fundamentals, valuation_record
 from investment_agent.valuation.statement_table import statement_table
+from investment_agent.valuation.wacc import wacc
 from investment_agent.valuation.weekly import weekly_multiples
 from investment_agent.valuation.what_if import what_if
 from investment_agent.valuation.reference import _d, metrics
@@ -519,7 +520,7 @@ def _percent(ratio: str | None) -> str | None:
     return format((Decimal(ratio) * 100).normalize(), "f") if ratio else None
 
 
-def _capm_view(request: Request, data_dir: Path, record, beta: dict | None) -> dict:
+def _capm_view(request: Request, data_dir: Path, record, beta: dict | None, symbol: str | None = None) -> dict:
     """Ke = Rf + β × ERP with each input and its date, next to the owner's required return (a hint, never applied)."""
     owner, repo = require_owner(request), request.app.state.personal_repository
     points = MacroStore(data_dir).read("vn10y")
@@ -531,9 +532,12 @@ def _capm_view(request: Request, data_dir: Path, record, beta: dict | None) -> d
     erp = owner_erp if owner_erp is not None else damodaran["erp"] if damodaran else None
     source = "owner" if owner_erp is not None else "damodaran" if erp is not None else None
     settings, _ = valuation_settings(repo, owner)
+    hint = capm(rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, erp=erp)
+    # Chi phí vốn bình quân (CGBA bài 3.2, owner 16/12/2026): a ticker's WACC on its quarterly statements, next to its Ke
+    extra = {"wacc": wacc(quarters=(StatementStore(data_dir / "statements").read(symbol) or {}).get("quarters"), rf=rf["value"] if rf else None,
+                          beta=beta["value"] if beta else None, ke=hint["ke"])} if symbol else {}
     return {"version": record.version if record else 0, "rf": rf, "beta": beta, "erp": erp, "erp_source": source, "owner_erp": owner_erp,
-            "damodaran": damodaran, "required_return": str(settings.required_return),
-            **capm(rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, erp=erp)}
+            "damodaran": damodaran, "required_return": str(settings.required_return), **hint, **extra}
 
 
 @router.get("/fairvalue/capm")
@@ -558,7 +562,7 @@ def capm_ticker(symbol: str, request: Request):
     stored = BetaStore(data_dir).read()["values"].get(sym)
     try:
         return _capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
-                          {"value": stored["beta"], "date": stored["date"]} if stored else None)
+                          {"value": stored["beta"], "date": stored["date"]} if stored else None, sym)
     except RepositoryUnavailable:
         return unavailable()
 

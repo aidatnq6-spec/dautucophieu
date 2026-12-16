@@ -1,0 +1,64 @@
+from decimal import Decimal
+
+from investment_agent.valuation.wacc import unlevered_beta, wacc
+
+B = 10 ** 9
+
+
+def q(st=None, lt=None, equity=None, interest=None):
+    row = {}
+    for key, value in (("st_debt", st), ("lt_debt", lt), ("equity", equity), ("interest", interest)):
+        if value is not None:
+            row[key] = str(value * B)
+    return row
+
+
+def five(latest, year_ago, interest=(100, 100, 100, 100)):
+    """Quarters 2025-Q3 .. 2026-Q3: the year-ago balance, then three quarters of interest, then the latest balance."""
+    return {"2025-Q3": q(**year_ago), "2025-Q4": q(interest=interest[0]), "2026-Q1": q(interest=interest[1]),
+            "2026-Q2": q(interest=interest[2]), "2026-Q3": q(**latest, interest=interest[3])}
+
+
+def test_unlevered_beta_matches_the_lessons_hsg_and_hpg():
+    # CGBA 3.2.2b: HSG β 1,5232, vay 8.469 / vốn chủ 6.150 → 0,7247; HPG β 1,4424, 42.665 / 52.580 → 0,8746 (T = 20%)
+    assert unlevered_beta(Decimal("1.5231608849602729"), Decimal(8469), Decimal(6150)).quantize(Decimal("0.0001")) == Decimal("0.7247")
+    assert unlevered_beta(Decimal("1.4423563777495176"), Decimal(42665), Decimal(52580)).quantize(Decimal("0.0001")) == Decimal("0.8746")
+
+
+def test_wacc_weights_book_debt_and_equity_with_the_actual_cost_of_debt():
+    # debt 400 + 600 = 1.000, equity 1.000 → 50/50; interest 4 × 20 = 80 on average debt (1.000 + 600) / 2 = 800 → Kd 10%
+    out = wacc(quarters=five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20)),
+               rf="4.45", beta="1.2", ke="0.1421")
+    assert out["quy"] == "2026-Q3" and out["reason"] is None
+    assert out["kd_thuc_te"] == "0.1" and out["kd"] == "0.1" and out["kd_la_rf"] is False
+    assert out["ty_le_no"] == "0.5" and out["thue"] == "0.2" and out["ke"] == "0.1421"
+    assert out["wacc"] == "0.1111"  # 0,5 × 10% × 0,8 + 0,5 × 14,21% = 4% + 7,105%
+    assert out["beta_khong_no"] == "0.6667"  # 1,2 ÷ (1 + 0,8 × 1)
+    assert out["no_vay"] == str(1000 * B) and out["von_chu"] == str(1000 * B) and out["lai_vay_4_quy"] == str(80 * B)
+
+
+def test_an_actual_cost_of_debt_below_the_bond_yield_takes_the_bond_yield():
+    out = wacc(quarters=five({"st": 1000, "equity": 1000}, {"st": 1000, "equity": 1000}, (5, 5, 5, 5)), rf="4.45", beta="1", ke="0.1258")
+    assert out["kd_thuc_te"] == "0.02" and out["kd"] == "0.0445" and out["kd_la_rf"] is True
+    assert out["wacc"] == "0.0807"  # 0,5 × 4,45% × 0,8 + 0,5 × 12,58% = 1,78% + 6,29%
+
+
+def test_no_borrowing_in_either_quarter_makes_wacc_the_cost_of_equity():
+    out = wacc(quarters=five({"equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="0.8", ke="0.1095")
+    assert out["wacc"] == "0.1095" and out["kd"] is None and out["ty_le_no"] == "0" and out["beta_khong_no"] == "0.8"
+
+
+def test_missing_figures_give_a_reason_and_no_number():
+    full = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (5, 5, 5, 5))
+    assert wacc(quarters=None, rf="4.45", beta="1", ke="0.12")["reason"] == "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"
+    no_ke = wacc(quarters=full, rf=None, beta=None, ke=None)  # no Rf: the actual cost of debt stands, without a floor
+    assert no_ke["wacc"] is None and no_ke["reason"] == "Chưa có Ke (thiếu Rf, beta hoặc ERP)" and no_ke["kd"] == "0.05"
+    assert no_ke["beta_khong_no"] is None and no_ke["ty_le_no"] == "0.2857" and no_ke["ty_le_von_chu"] == "0.7143"  # 400 ÷ 1.400
+    negative = five({"st": 400, "equity": -5}, {"st": 400, "equity": 900})
+    assert wacc(quarters=negative, rf="4.45", beta="1", ke="0.12")["reason"] == "Vốn chủ quý 30/09/2026 âm: không tính được tỷ trọng"
+    gap = {k: v for k, v in full.items() if k != "2025-Q3"}
+    assert wacc(quarters=gap, rf="4.45", beta="1", ke="0.12")["reason"] == "Thiếu quý 30/09/2025 để tính nợ vay bình quân"
+    hole = {**full, "2026-Q1": {}}
+    assert wacc(quarters=hole, rf="4.45", beta="1", ke="0.12")["reason"] == "Thiếu chi phí lãi vay quý 31/03/2026"
+    reversed_ = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (-50, 10, 10, 10))
+    assert wacc(quarters=reversed_, rf="4.45", beta="1", ke="0.12")["reason"] == "Chi phí lãi vay 4 quý không dương mà vẫn có vay"

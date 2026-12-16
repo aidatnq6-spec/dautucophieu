@@ -7,7 +7,28 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; published: string | null };
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
-  required_return: string; ke: string | null; reason: string | null };
+  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null };
+/** Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026): book weights of the latest quarter, Kd floored at Rf, T = 20%; ratios as decimal strings. */
+export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string | null; lai_vay_4_quy: string | null; kd_thuc_te: string | null;
+  kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
+  beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string };
+
+const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
+
+/** WACC as one sentence with its weights and costs, the reason when it is missing, or null without a view. */
+export function waccLine(w: Wacc | null | undefined): string | null {
+  if (!w) return null;
+  if (!w.wacc) return `Chi phí vốn bình quân (WACC): chưa tính được (${w.reason ?? "thiếu số"}).`;
+  const debt = w.kd ? `nợ vay ${formatRatio(w.ty_le_no, 1)} × Kd ${formatRatio(w.kd, 2)} × (1 − ${formatRatio(w.thue, 0)}) + vốn chủ ${formatRatio(w.ty_le_von_chu, 1)} × ` : "";
+  return `Chi phí vốn bình quân (WACC)${w.quy ? ` quý ${quarterEnd(w.quy)}` : ""}: ${formatRatio(w.wacc, 2)} = ${debt}Ke ${w.kd ? formatRatio(w.ke, 2) : "(không có nợ vay)"}`
+    + (w.beta_khong_no ? ` · β không đòn bẩy ${formatDecimal(w.beta_khong_no, 2)}` : "");
+}
+
+/** The note when the bond yield stood in for a lower actual cost of debt, else null. */
+export function waccFloorNote(w: Wacc | null | undefined): string | null {
+  if (!w?.kd_la_rf || !w.kd_thuc_te || !w.kd) return null;
+  return `Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn Rf (thường do vốn hóa lãi vay hoặc vay rất ít) nên lấy Rf ${formatRatio(w.kd, 2)}.`;
+}
 
 const day = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
 const pct = (v: string) => `${v.replace(".", ",")}%`;
@@ -62,5 +83,8 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   const [view, setView] = useState<Capm | null>(null);
   useEffect(() => { api<Capm>(`fairvalue/capm/${encodeURIComponent(symbol)}`).then(setView, () => setView(null)); }, [symbol]);
   if (!view) return null;
-  return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} /></div>;
+  const line = waccLine(view.wacc);
+  return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
+    {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}
+      {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}</div>;
 }

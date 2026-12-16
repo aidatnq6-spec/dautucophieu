@@ -174,3 +174,12 @@ def test_the_growth_todays_price_implies_is_a_criterion_against_long_term_growth
     assert rows["VCB"]["missing"]["implied_growth"] == "FCFF bình quân 3 năm không dương: DCF không áp dụng"
     assert _rows(costs={"FPT": dcf("0.05")})["FPT"]["values"]["implied_growth"] == "low"  # up to the long-term growth itself
     assert _rows()["FPT"]["missing"]["implied_growth"] == "Chưa tính được chi phí vốn"
+
+
+def test_a_pb_high_because_of_its_roe_is_its_own_value_owner_16_12_2026():
+    valuation = {"FPT": {"verdict": "cheap", "quality": {}, "peer_gap": {"group": "Thép", "pe": {"level": "within", "reason": None},
+                                                                          "pb": {"level": "high_roe", "reason": None}}}}
+    rows = _rows(valuation=valuation)
+    assert rows["FPT"]["values"]["pb_sector"] == "high_roe"
+    from investment_agent.domain.screener import CRITERIA
+    assert CRITERIA["pb_sector"][1]["high_roe"] == "Cao vì ROE cao hơn ngành"

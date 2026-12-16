@@ -188,3 +188,15 @@ def test_each_row_carries_its_multiples_against_the_groups_tukey_fences_owner_16
                                        "pe": {"own": "30", "median": "10", "low": "6", "high": "14", "level": "high", "reason": None},
                                        "pb": {"own": None, "median": None, "low": None, "high": None, "level": None, "reason": "Chưa có P/B VNDirect của mã"}}
     assert rows["BBB"]["peer_gap"] is None  # no group: nothing to compare
+
+
+def test_the_row_gives_the_implied_roe_when_a_high_pb_is_explained_by_it_owner_16_12_2026():
+    gap = {"own": Decimal("3"), "median": Decimal("1"), "low": Decimal("0.6"), "high": Decimal("1.4"), "level": "high_roe", "reason": None,
+           "roe": Decimal("0.3"), "roe_median": Decimal("0.1")}
+    within = {"own": Decimal("10"), "median": Decimal("10"), "low": Decimal("6"), "high": Decimal("14"), "level": "within", "reason": None,
+              "roe": None, "roe_median": None}
+    peers = {"AAA": {"pe": [], "pb": [], "group": "Thép", "gap_pe": within, "gap_pb": gap}}
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), market_peers=peers)
+    pb = board["rows"][0]["peer_gap"]["pb"]
+    assert pb["level"] == "high_roe" and pb["roe"] == "0.3" and pb["roe_median"] == "0.1"

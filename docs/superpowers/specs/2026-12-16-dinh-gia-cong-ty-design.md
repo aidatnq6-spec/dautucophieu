@@ -154,3 +154,14 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 - Mã có báo cáo ở `statements-financial` và không có báo cáo doanh nghiệp thường thì DCF ngược ghi: "DCF ngược theo FCFF không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: vay và giữ tiền của khách là hoạt động kinh doanh".
 - Câu này thay cho lý do "mới có báo cáo của 0 năm", vốn dễ hiểu nhầm là thiếu dữ liệu.
 - Áp dụng cho 14 mã. Cùng lý do hiện ở Bộ lọc (Tăng trưởng ngầm định) và MCP.
+
+**P/B cao vì ROE cao** (chủ sở hữu, 16/12/2026)
+- Rà 10 mã có P/B cao bất thường: 9 mã có P/E vẫn trong khoảng ngành. Vì P/B ≈ P/E × ROE, P/B cao của các mã này là do ROE cao hơn ngành.
+- Quy tắc mới:
+  - P/B trên rào, P/E trong khoảng hoặc thấp, và ROE ngầm định (P/B ÷ P/E) cao hơn trung vị ROE ngầm định của nhóm (các mã có cả hai bội số dương) → mức `high_roe`, nhãn "Cao vì ROE cao hơn ngành".
+  - Mức này không tô đỏ ở Ma trận tín hiệu và không có nhãn cảnh báo trên trang mã.
+  - Bộ lọc có thêm giá trị này cho tiêu chí "P/B so với ngành".
+  - MCP trả thêm `roe_ngam_dinh` và `roe_trung_vi_nhom`.
+- P/E cũng cao bất thường, hoặc ROE ngầm định không cao hơn nhóm → vẫn là cao bất thường.
+- Đếm ngày 16/12/2026: P/B cao bất thường giảm từ 10 xuống 1 mã (mã đó có P/E cũng cao bất thường); 9 mã thành "cao vì ROE cao".
+- Lưu ý: một mã có P/B gấp 4,6 lần rào trên vẫn được xếp "cao vì ROE cao", vì nhóm của nó có 52 mã với P/E phân tán rộng nên P/E 43 vẫn nằm trong rào.

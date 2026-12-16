@@ -32,6 +32,8 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
     w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke)
     cap = ((BetaStore(data_dir).read().get("market_caps") or {}).get(symbol) or {}).get("value")
     dcf = reverse_dcf(years=record.get("years") or {}, quarters=record.get("quarters") or {}, wacc=w["wacc"], market_cap=cap, growth=growth)
+    if dcf.get("reason") == "Chưa có WACC" and w.get("reason"):  # say why, as ROIC so với WACC does
+        dcf = {**dcf, "reason": f"Chưa có WACC: {w['reason']}"}
     if not record and (data_dir / "statements-financial" / f"{symbol}.json").is_file():  # a bank, securities firm or insurer (16/12/2026)
         dcf = {**dcf, "reason": FINANCIAL_DCF}
     try:

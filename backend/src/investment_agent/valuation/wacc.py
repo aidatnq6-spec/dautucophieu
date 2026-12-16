@@ -55,7 +55,7 @@ def _debt(row: dict) -> Decimal:
 
 def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
     """WACC with each of its parts; ratios as decimal strings (0.0861 for 8,61%), money in đồng."""
-    out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False,
+    out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
            "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE}
     keys = sorted(quarters or {})
     if not keys:
@@ -84,10 +84,16 @@ def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
             if part is None:
                 return {**out, "reason": f"Thiếu chi phí lãi vay quý {_end(k)}"}
             interest += part
-        if interest <= 0:
-            return {**out, "reason": "Chi phí lãi vay 4 quý không dương mà vẫn có vay"}
-        actual = interest / average
         floor = _d(rf) / 100 if _d(rf) is not None else None
+        if interest <= 0 and _debt(before) == 0:  # a first loan within the year: no interest yet, Kd = Rf (owner, 16/12/2026)
+            if floor is None:
+                return {**out, "reason": "Vay mới trong năm, chưa có lãi vay và chưa có Rf để lấy làm Kd"}
+            kd = floor
+            out.update(lai_vay_4_quy=format(interest.normalize(), "f"), kd=_plain(kd), kd_la_rf=True, vay_moi=True)
+        elif interest <= 0:
+            return {**out, "reason": "Chi phí lãi vay 4 quý không dương mà vẫn có vay"}
+    if average > 0 and not out["vay_moi"]:
+        actual = interest / average
         kd = max(actual, floor) if floor is not None else actual
         out.update(lai_vay_4_quy=format(interest.normalize(), "f"), kd_thuc_te=_plain(actual), kd=_plain(kd),
                    kd_la_rf=floor is not None and floor > actual)

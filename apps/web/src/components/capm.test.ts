@@ -14,6 +14,8 @@ describe("Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026)", () => {
     expect(waccFloorNote({ ...base, kd_thuc_te: "0.02", kd: "0.0445", kd_la_rf: true }))
       .toBe("Kd thực tế 2,00% thấp hơn Rf (thường do vốn hóa lãi vay hoặc vay rất ít) nên lấy Rf 4,45%.");
     expect(waccFloorNote(base)).toBeNull();
+    expect(waccFloorNote({ ...base, kd_thuc_te: null, kd: "0.0445", kd_la_rf: true, vay_moi: true }))  // a first loan (16/12/2026)
+      .toBe("Vay mới trong năm, chưa có lãi vay đủ 4 quý nên Kd lấy Rf 4,45%.");
   });
   it("drops the debt term without borrowing and gives the reason when a figure is missing", () => {
     expect(waccLine({ ...base, ty_le_no: "0", ty_le_von_chu: "1", kd: null, kd_thuc_te: null, wacc: "0.1095", ke: "0.1095", beta_khong_no: "0.8" }))

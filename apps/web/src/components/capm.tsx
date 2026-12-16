@@ -47,7 +47,7 @@ export function spreadLine(s: Spread | null | undefined): string | null {
 /** Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026): book weights of the latest quarter, Kd floored at Rf, T = 20%; ratios as decimal strings. */
 export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string | null; lai_vay_4_quy: string | null; kd_thuc_te: string | null;
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
-  beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string };
+  beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
 
@@ -62,6 +62,7 @@ export function waccLine(w: Wacc | null | undefined): string | null {
 
 /** The note when the bond yield stood in for a lower actual cost of debt, else null. */
 export function waccFloorNote(w: Wacc | null | undefined): string | null {
+  if (w?.vay_moi && w.kd) return `Vay mới trong năm, chưa có lãi vay đủ 4 quý nên Kd lấy Rf ${formatRatio(w.kd, 2)}.`;
   if (!w?.kd_la_rf || !w.kd_thuc_te || !w.kd) return null;
   return `Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn Rf (thường do vốn hóa lãi vay hoặc vay rất ít) nên lấy Rf ${formatRatio(w.kd, 2)}.`;
 }

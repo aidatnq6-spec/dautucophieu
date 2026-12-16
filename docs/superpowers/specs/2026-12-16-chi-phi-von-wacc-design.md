@@ -105,3 +105,9 @@ Bổ sung ngày 16/12/2026.
 - MCP **chỉ dùng ERP Damodaran**, không đọc ERP chủ sở hữu nhập (đó là cài đặt cá nhân).
 - **`so_sanh_nganh`** có thêm phần `beta_nganh`.
 - Đã cập nhật hướng dẫn Project và skill `/dautu-ma`. Plugin lên bản 0.43.0.
+
+**Bổ sung 16/12/2026: khoản vay mới**
+- Cùng quý năm trước không có nợ vay và lãi vay 4 quý bằng 0 (vay mới trong năm): Kd lấy Rf, theo đúng quy tắc Kd = max(Kd thực tế, Rf). Kết quả có `vay_moi` và `kd_la_rf`; trang ghi "Vay mới trong năm, chưa có lãi vay đủ 4 quý nên Kd lấy Rf".
+- Vay cả năm mà lãi vay 4 quý vẫn không dương thì vẫn báo thiếu như trước.
+- DCF ngược và ROIC so với WACC nêu kèm lý do thiếu WACC ("Chưa có WACC: …").
+- Đếm ngày 16/12/2026: 1 mã (vay ngắn hạn lần đầu ở quý 3/2026) nay có WACC.

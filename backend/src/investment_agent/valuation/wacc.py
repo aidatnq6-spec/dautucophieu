@@ -136,7 +136,7 @@ def value_spread(w: dict, ratios: dict | None) -> dict:
 DCF_YEARS, STEP = 3, Decimal("0.01")
 DCF_NOTE = ("DCF ngược (CGBA bài 4.1.2): FCFF bình quân 3 năm, EV = vốn hóa VNDirect + nợ ròng + cổ đông không kiểm soát quý mới nhất; "
             "tăng trưởng ngầm định là mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF với WACC. Bảng độ nhạy: giá trị "
-            "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
+            "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%. Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
 
 
 FCFF_LINES = (("cfo", "lưu chuyển tiền HĐKD"), ("capex", "tiền chi mua sắm TSCĐ"), ("interest", "chi phí lãi vay"),
@@ -145,17 +145,16 @@ FCFF_LINES = (("cfo", "lưu chuyển tiền HĐKD"), ("capex", "tiền chi mua s
 
 def _fcff_gap(year: dict) -> str:
     """Why a year has no FCFF, said as the year's own lines stand; nothing is filled in from the quarters (owner, 16/12/2026)."""
-    missing = [label for key, label in FCFF_LINES if _d(year.get(key)) is None]
+    loss = (_d(year.get("pbt")) or Decimal(1)) <= 0  # a loss year needs no tax line: its rate is 0%
+    missing = [label for key, label in FCFF_LINES if _d(year.get(key)) is None and not (loss and key == "tax")]
     if missing:
         return "báo cáo năm thiếu " + ", ".join(missing)
-    if _d(year["pbt"]) <= 0:
-        return "lỗ trước thuế nên không có thuế suất"
     return "thuế TNDN ÷ LNTT ngoài khoảng 0–100%"
 
 
 def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dict:
     from investment_agent.valuation.statement_table import _derived
-    out = {"nam": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
+    out = {"nam": [], "nam_lo": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
            "tang_truong_goc": _plain(_d(growth)) if _d(growth) is not None else None, "reason": None, "luu_y": DCF_NOTE}
     keys = sorted(k for k in (years or {}) if k.isdigit())[-DCF_YEARS:]
     flows = [_derived(years[k]).get("fcff") for k in keys]
@@ -165,7 +164,7 @@ def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dic
         gaps = "; ".join(f"năm {k} {_fcff_gap(years[k])}" for k, f in zip(keys, flows) if f is None)
         return {**out, "nam": keys, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất: {gaps}"}
     fcff = sum(flows) / DCF_YEARS
-    out.update(nam=keys, fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
+    out.update(nam=keys, nam_lo=[k for k in keys if (_d(years[k].get("pbt")) or Decimal(1)) <= 0], fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
     if fcff <= 0:
         return {**out, "reason": "FCFF bình quân 3 năm không dương: DCF không áp dụng"}
     w, cap, g0 = _d(wacc), _d(market_cap), _d(growth)

@@ -121,14 +121,22 @@ def test_reverse_dcf_names_each_year_without_fcff_and_why_owner_16_12_2026():
     q = {"2026-Q3": {"st_debt": "0", "lt_debt": "0", "cash": "0", "st_investments": "0"}}
     years = _years([10, 20, 30, 40])
     years["2023"] = {"share_premium": "5"}  # the annual report holds only side lines
-    years["2024"]["pbt"] = str(-5 * B)  # a loss before tax: no tax rate
+    years["2024"]["pbt"] = str(-5 * B)  # a loss before tax: tax rate 0% (owner, 16/12/2026), not a gap
     years["2025"]["tax"] = str(200 * B)  # tax above profit before tax
     out = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap="1000", growth="0.05")
     assert out["nam"] == ["2024", "2025", "2026"]
-    assert out["reason"] == ("Cần FCFF của 3 năm gần nhất: năm 2024 lỗ trước thuế nên không có thuế suất; "
-                             "năm 2025 thuế TNDN ÷ LNTT ngoài khoảng 0–100%")
+    assert out["reason"] == "Cần FCFF của 3 năm gần nhất: năm 2025 thuế TNDN ÷ LNTT ngoài khoảng 0–100%"
     years = _years([10, 20, 30])
     years["2023"] = {"share_premium": "5"}
     assert reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap="1000", growth="0.05")["reason"] == (
         "Cần FCFF của 3 năm gần nhất: năm 2023 báo cáo năm thiếu lưu chuyển tiền HĐKD, tiền chi mua sắm TSCĐ, chi phí lãi vay, "
         "thuế TNDN, LNTT")
+
+
+def test_reverse_dcf_names_the_loss_years_taken_at_a_zero_tax_rate_owner_16_12_2026():
+    from investment_agent.valuation.wacc import reverse_dcf
+    q = {"2026-Q3": {"st_debt": "0", "lt_debt": "0", "cash": "0", "st_investments": "0"}}
+    years = _years([90, 100, 110])
+    years["2024"].update(pbt=str(-5 * B), interest=str(10 * B))  # FCFF 2024 = 100 + 10 × (1 − 0) + 0 = 110
+    out = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap=str(1800 * B), growth="0.05")
+    assert out["reason"] is None and out["nam_lo"] == ["2024"] and out["fcff_binh_quan"] == "103333333333"

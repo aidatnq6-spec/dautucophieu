@@ -65,4 +65,10 @@ describe("peerGapLines (Bội số lệch ngành, 16/12/2026)", () => {
       { text: "P/B 3,00 thấp bất thường so với Thép: rào Tukey 6,00–14,00, trung vị 10,00.", flag: true }]);
     expect(peerGapLines(null)).toEqual([]);
   });
+  it("says a high P/B is explained by a ROE above the group's, without the warning (16/12/2026)", () => {
+    const pb = { ...one("3", "high_roe"), roe: "0.3", roe_median: "0.1" };
+    expect(peerGapLines({ group: "Thép", pe: one("10", "within"), pb })[1]).toEqual({
+      text: "P/B 3,00 trên rào Tukey của Thép (6,00–14,00, trung vị 10,00) nhưng P/E trong khoảng ngành: ROE ngầm định (P/B ÷ P/E) 30,0% "
+        + "cao hơn trung vị nhóm 10,0%, nên P/B cao vì ROE cao.", flag: false });
+  });
 });

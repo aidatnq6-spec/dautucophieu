@@ -74,7 +74,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         EV theo vốn hóa VNDirect bằng giá trị DCF với WACC trên (Gordon), do_nhay là giá trị vốn chủ DCF chia vốn hóa ở WACC ±1 điểm × tăng trưởng
         5% ±1 điểm; năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%, năm báo cáo năm thiếu dòng mà đủ 4 quý (nam_cong_quy) lấy tổng 4 quý; chỉ để tham khảo, không phải giá hợp lý. boi_so_tham_chieu: cung_nganh là trung vị P/E, P/B VNDirect của mọi mã HOSE cùng
         nhóm So sánh ngành (chỉ số dương, bỏ outlier theo rào Tukey 1,5 IQR, bo_outlier đếm số mã bị bỏ), lech_nganh đặt P/E, P/B VNDirect của chính mã cạnh rào
-        Tukey của nhóm (cao hoặc thấp bất thường khi nằm ngoài rào, cần ít nhất 4 mã cùng nhóm có số dương); ev_ebitda_lich_su là trung vị EV/EBITDA
+        Tukey của nhóm (cao hoặc thấp bất thường khi nằm ngoài rào, cần ít nhất 4 mã cùng nhóm có số dương; P/B trên rào mà P/E trong khoảng và ROE ngầm định
+        P/B ÷ P/E cao hơn trung vị nhóm thì muc nói P/B cao vì ROE cao, kèm roe_ngam_dinh và roe_trung_vi_nhom); ev_ebitda_lich_su là trung vị EV/EBITDA
         của chính mã trong 20 quý trước quý mới nhất (cần ít nhất 12) cạnh EV/EBITDA hiện tại, kèm EBITDA 4 quý và nợ ròng (tỷ đồng).
         Tỷ lệ là số thập phân; thiếu thì reason hoặc ly_do nói vì sao."""
         return vn_times(data.dinh_gia_ma(ma))

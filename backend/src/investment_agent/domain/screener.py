@@ -36,7 +36,8 @@ CRITERIA = {
     "roic_wacc": ("ROIC so với WACC", {"destroy": "ROIC dưới WACC", "create": "ROIC từ WACC trở lên"}),
     # Bội số lệch ngành (owner, 16/12/2026; CGBA bài 4.1): VNDirect's P/E, P/B against the HOSE group's Tukey fences
     "pe_sector": ("P/E so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
-    "pb_sector": ("P/B so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
+    "pb_sector": ("P/B so với ngành", {"high": "Cao bất thường", "high_roe": "Cao vì ROE cao hơn ngành", "within": "Trong khoảng ngành",
+                                       "low": "Thấp bất thường"}),  # high_roe: P/E within, implied ROE above the group's (16/12/2026)
     # DCF ngược (owner, 16/12/2026): the FCFF growth today's price implies against the owner's long-term growth
     "implied_growth": ("Tăng trưởng ngầm định", {"negative": "Âm", "low": "Từ 0 đến tăng trưởng dài hạn", "high": "Trên tăng trưởng dài hạn"}),
 }

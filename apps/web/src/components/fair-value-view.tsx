@@ -12,7 +12,8 @@ export type Row = { symbol: string; sector: string; price: string | null; fair: 
   verdict: "cheap" | "fair" | "expensive" | "insufficient"; reason: string | null; methods: Method[]; latest_year: string | null;
   latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory; peer_gap?: PeerGap | null };
 /** Bội số lệch ngành (16/12/2026): VNDirect's P/E, P/B against the HOSE group's Tukey fences. */
-export type GapOne = { own: string | null; median: string | null; low: string | null; high: string | null; level: string | null; reason: string | null };
+export type GapOne = { own: string | null; median: string | null; low: string | null; high: string | null; level: string | null; reason: string | null;
+  roe?: string | null; roe_median?: string | null };
 export type PeerGap = { group: string | null; pe: GapOne; pb: GapOne };
 export type IndexRow = { symbol: string; name: string; as_of: string | null; close: string | null; fair: string | null; low: string | null; high: string | null;
   gap: string | null; verdict: Row["verdict"]; reason: string | null; methods: Method[] };
@@ -70,6 +71,9 @@ export function peerGapLines(g: PeerGap | null | undefined): { text: string; fla
     const o = g[k];
     if (!o.level || !o.own) return { text: `${name} so với ngành: chưa tính được (${o.reason ?? "thiếu số"}).`, flag: false };
     const fences = `rào Tukey ${formatDecimal(o.low!, 2)}–${formatDecimal(o.high!, 2)}, trung vị ${o.median ? formatDecimal(o.median, 2) : "—"}`;
+    if (o.level === "high_roe") return { text: `${name} ${formatDecimal(o.own, 2)} trên rào Tukey của ${g.group ?? "nhóm cùng ngành"} `
+      + `(${fences.slice("rào Tukey ".length)}) nhưng P/E trong khoảng ngành: ROE ngầm định (P/B ÷ P/E) ${formatRatio(o.roe!, 1)} cao hơn `
+      + `trung vị nhóm ${formatRatio(o.roe_median!, 1)}, nên P/B cao vì ROE cao.`, flag: false };
     const where = o.level === "within" ? "trong khoảng ngành" : `${o.level === "high" ? "cao" : "thấp"} bất thường so với ${g.group ?? "nhóm cùng ngành"}`;
     return { text: `${name} ${formatDecimal(o.own, 2)} ${where}: ${fences}.`, flag: o.level !== "within" };
   });

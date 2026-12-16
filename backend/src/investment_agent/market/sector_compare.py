@@ -569,7 +569,8 @@ def multiple_gap(own: Decimal | None, values: list[Decimal], kept: list[Decimal]
     """Bội số lệch ngành (owner, 16/12/2026): the ticker's multiple against its peers' Tukey fences; high, low, within, or a reason."""
     fences = tukey_fences(values)
     out = {"own": own if own is not None and own > 0 else None, "median": median(kept) if kept else None,
-           "low": fences[0] if fences else None, "high": fences[1] if fences else None, "level": None, "reason": None}
+           "low": fences[0] if fences else None, "high": fences[1] if fences else None, "level": None, "reason": None,
+           "roe": None, "roe_median": None}
     if own is None:
         return {**out, "reason": f"Chưa có {name} VNDirect của mã"}
     if own <= 0:
@@ -578,6 +579,19 @@ def multiple_gap(own: Decimal | None, values: list[Decimal], kept: list[Decimal]
         return {**out, "reason": f"Cần ít nhất {TUKEY_MIN} mã cùng nhóm có {name} dương để dựng rào Tukey (có {len(values)})"}
     out["level"] = "high" if own > fences[1] else "low" if own < fences[0] else "within"
     return out
+
+
+def _explain_by_roe(gap: dict, pe: Decimal, peers: list[str], multiples: dict) -> None:
+    """P/B ≈ P/E × ROE (owner, 16/12/2026): a P/B beyond the fences with a P/E inside them is high_roe when the implied ROE (P/B ÷ P/E)
+    beats the median implied ROE of the peers with both multiples positive."""
+    implied = [pb / pe_ for s in peers if (pe_ := _num((multiples.get(s) or {}).get("pe"))) and pe_ > 0
+               and (pb := _num((multiples.get(s) or {}).get("pb"))) and pb > 0]
+    if not implied:
+        return
+    four = Decimal("0.0001")
+    gap["roe"], gap["roe_median"] = (gap["own"] / pe).quantize(four), median(implied).quantize(four)
+    if gap["roe"] > gap["roe_median"]:
+        gap["level"] = "high_roe"
 
 
 def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own: str | None = None) -> dict:
@@ -589,6 +603,8 @@ def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own:
         out[key], out[f"removed_{key}"] = tukey(values)
         if own is not None:
             out[f"gap_{key}"] = multiple_gap(_num((multiples.get(own) or {}).get(key)), values, out[key], "P/E" if key == "pe" else "P/B")
+    if own is not None and out["gap_pb"]["level"] == "high" and out["gap_pe"]["level"] in ("within", "low"):
+        _explain_by_roe(out["gap_pb"], out["gap_pe"]["own"], peers, multiples)
     dates = [m.get("date") for s in peers if (m := multiples.get(s)) and m.get("date")]
     out["date"] = max(dates) if dates else None
     return out
@@ -620,10 +636,12 @@ def reference_multiples(data_dir: Path, symbol: str) -> dict:
     else:
         got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})",
                              own=symbol)
-        levels = {"high": "cao bất thường", "low": "thấp bất thường", "within": "trong khoảng ngành"}
+        levels = {"high": "cao bất thường", "low": "thấp bất thường", "within": "trong khoảng ngành",
+                  "high_roe": "cao hơn rào nhưng vì ROE cao hơn ngành (P/E trong khoảng)"}
         peer = {"nhom": got["group"], "ngay": got["date"], "reason": None,
                 "lech_nganh": {k: {"cua_ma": _text(g["own"]), "rao_duoi": _text(g["low"]), "rao_tren": _text(g["high"]),
-                                   "muc": levels.get(g["level"]), "reason": g["reason"]} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
+                                   "muc": levels.get(g["level"]), "reason": g["reason"],
+                                   "roe_ngam_dinh": _text(g["roe"]), "roe_trung_vi_nhom": _text(g["roe_median"])} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
         for key in ("pe", "pb"):
             values = got[key]
             peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None

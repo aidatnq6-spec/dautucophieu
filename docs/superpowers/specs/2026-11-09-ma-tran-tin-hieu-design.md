@@ -30,3 +30,9 @@ Chủ sở hữu yêu cầu thêm nhóm cột này vào Ma trận tín hiệu.
   - **thấp bất thường** và **trong khoảng ngành**: trung tính, vì thấp bất thường có thể là bẫy giá trị (lợi nhuận đột biến, mô hình kinh doanh khác).
 - Nhóm Định giá lấy bên có nhiều tín hiệu hơn, nên một mã "Rẻ" mà P/E cao bất thường sẽ thành trung tính ở nhóm này.
 - Cách tính mức ở mục 4 của [2026-12-16-dinh-gia-cong-ty-design.md](2026-12-16-dinh-gia-cong-ty-design.md).
+
+**Bổ sung 16/12/2026: Tăng trưởng ngầm định** (DCF ngược, chủ sở hữu duyệt)
+- Cột đặt trong nhóm **Định giá**, sau P/B so với ngành, và được tính vào trạng thái của nhóm.
+- Màu:
+  - **trên tăng trưởng dài hạn**: đỏ (−1), vì giá đòi hỏi FCFF tăng nhanh hơn mức dài hạn mãi mãi;
+  - **âm** và **từ 0 đến tăng trưởng dài hạn**: trung tính, vì DCF rất nhạy với WACC và FCFF 3 năm có thể đột biến.

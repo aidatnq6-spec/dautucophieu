@@ -139,14 +139,31 @@ DCF_NOTE = ("DCF ngược (CGBA bài 4.1.2): FCFF bình quân 3 năm, EV = vốn
             "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
 
 
+FCFF_LINES = (("cfo", "lưu chuyển tiền HĐKD"), ("capex", "tiền chi mua sắm TSCĐ"), ("interest", "chi phí lãi vay"),
+              ("tax", "thuế TNDN"), ("pbt", "LNTT"))
+
+
+def _fcff_gap(year: dict) -> str:
+    """Why a year has no FCFF, said as the year's own lines stand; nothing is filled in from the quarters (owner, 16/12/2026)."""
+    missing = [label for key, label in FCFF_LINES if _d(year.get(key)) is None]
+    if missing:
+        return "báo cáo năm thiếu " + ", ".join(missing)
+    if _d(year["pbt"]) <= 0:
+        return "lỗ trước thuế nên không có thuế suất"
+    return "thuế TNDN ÷ LNTT ngoài khoảng 0–100%"
+
+
 def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dict:
     from investment_agent.valuation.statement_table import _derived
     out = {"nam": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
            "tang_truong_goc": _plain(_d(growth)) if _d(growth) is not None else None, "reason": None, "luu_y": DCF_NOTE}
     keys = sorted(k for k in (years or {}) if k.isdigit())[-DCF_YEARS:]
     flows = [_derived(years[k]).get("fcff") for k in keys]
-    if len(keys) < DCF_YEARS or None in flows:
-        return {**out, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất"}
+    if len(keys) < DCF_YEARS:
+        return {**out, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất: mới có báo cáo của {len(keys)} năm"}
+    if None in flows:
+        gaps = "; ".join(f"năm {k} {_fcff_gap(years[k])}" for k, f in zip(keys, flows) if f is None)
+        return {**out, "nam": keys, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất: {gaps}"}
     fcff = sum(flows) / DCF_YEARS
     out.update(nam=keys, fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
     if fcff <= 0:

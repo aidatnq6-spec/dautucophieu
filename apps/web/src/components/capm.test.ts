@@ -42,12 +42,16 @@ describe("ROIC so với WACC (CGBA bài 3.2, 16/12/2026)", () => {
 describe("DCF ngược (CGBA bài 4.1.2, 16/12/2026)", () => {
   const cell = (wacc: string, tang_truong: string, lan_von_hoa: string | null) => ({ wacc, tang_truong, lan_von_hoa });
   const dcf: Dcf = { nam: ["2023", "2024", "2025"], fcff_binh_quan: "100000000000", ev_thi_truong: "2000000000000", no_rong: "200000000000",
-    tang_truong_ngam_dinh: "0.0476", tang_truong_goc: "0.05", reason: null, luu_y: "…",
+    tang_truong_ngam_dinh: "0.0476", tang_truong_goc: "0.05", reason: null, luu_y: "…", nam_lo: [],
     do_nhay: [cell("0.09", "0.04", "1.0444"), cell("0.09", "0.05", "1.3472"), cell("0.09", "0.06", "1.8519"),
       cell("0.1", "0.04", "0.8519"), cell("0.1", "0.05", "1.0556"), cell("0.1", "0.06", "1.3611"),
       cell("0.11", "0.04", "0.7143"), cell("0.11", "0.05", "0.8611"), cell("0.11", "0.06", null)] };
   it("states the growth today's price implies, on the three-year FCFF and the market EV", () => {
     expect(dcfLine(dcf)).toBe("DCF ngược: giá hôm nay ngầm định FCFF tăng đều 4,76%/năm mãi mãi (FCFF bình quân 2023–2025: 100 tỷ; EV theo giá: 2.000 tỷ).");
+  });
+  it("names the loss years whose FCFF took a zero tax rate (16/12/2026)", () => {
+    expect(dcfLine({ ...dcf, nam_lo: ["2024"] })).toBe("DCF ngược: giá hôm nay ngầm định FCFF tăng đều 4,76%/năm mãi mãi (FCFF bình quân "
+      + "2023–2025: 100 tỷ, năm lỗ 2024 tính thuế suất 0%; EV theo giá: 2.000 tỷ).");
   });
   it("lays the sensitivity out with WACC down the side and growth across", () => {
     expect(dcfGrid(dcf)).toEqual({ growths: ["4,0%", "5,0%", "6,0%"], rows: [

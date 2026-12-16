@@ -106,3 +106,12 @@ Với 22 mã tính được: tăng trưởng ngầm định trung vị 1,9%; 6 m
 - Hai doanh nghiệp thường thuộc trường hợp này (đếm ngày 16/12/2026):
   - một mã lỗ trước thuế năm 2024;
   - một mã có báo cáo năm 2023 trên VNDirect chỉ gồm 12 dòng phụ, dù 4 quý của năm 2023 vẫn đủ số.
+
+**Năm lỗ tính thuế suất 0%** (chủ sở hữu, 16/12/2026)
+- FCFF của kỳ có LNTT ≤ 0 lấy thuế suất 0%: lỗ thì không nộp thuế, lãi vay không có lá chắn thuế, nên cộng lại toàn bộ lãi vay.
+- Áp dụng ở mọi nơi dùng FCFF:
+  - dòng FCFF và lợi suất FCFF trong Bảng số tài chính, theo năm và theo quý;
+  - DCF ngược (`nam_lo` nêu các năm lỗ, câu trên trang ghi "năm lỗ … tính thuế suất 0%");
+  - MCP.
+- Kỳ có lãi mà thuế ÷ LNTT nằm ngoài 0–100% thì vẫn để trống.
+- Mã lỗ trước thuế năm 2024 (mục trên) nay có FCFF đủ 3 năm.

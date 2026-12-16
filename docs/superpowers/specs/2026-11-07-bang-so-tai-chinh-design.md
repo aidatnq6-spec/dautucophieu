@@ -20,7 +20,7 @@ năm ĐHCĐ, dự phóng quý tới, số liệu vận hành nhập tay (và đ�
 - Quý và năm: doanh thu bán hàng, giảm trừ, doanh thu thuần, giá vốn, lãi gộp, chi phí bán hàng, quản lý, **LN HĐKD lõi** (= gộp − bán hàng
   − quản lý), doanh thu và chi phí tài chính, lãi vay, liên doanh liên kết, LN khác, LNTT, LNST công ty mẹ; **EBIT** = LNTT + lãi vay;
   **EBITDA** = EBIT + khấu hao; % so cùng kỳ (doanh thu, lãi gộp, LNST, EBITDA), biên gộp, ròng, EBIT, EBITDA; lưu chuyển tiền HĐKD, capex,
-  **FCFF** = lưu chuyển HĐKD + lãi vay × (1 − thuế ÷ LNTT) + capex, không tính khi LNTT ≤ 0 hoặc thuế suất ngoài 0–100 %.
+  **FCFF** = lưu chuyển HĐKD + lãi vay × (1 − thuế ÷ LNTT) + capex; kỳ LNTT ≤ 0 lấy thuế suất 0% (chủ sở hữu, 16/12/2026: lỗ thì không nộp thuế, lãi vay không có lá chắn thuế); không tính khi thuế suất ngoài 0–100 %.
 - Năm thêm: **vốn hoá** = giá đóng cửa thực (chưa điều chỉnh) phiên cuối năm × số cổ phiếu cuối năm (vốn góp ÷ mệnh giá 10.000 đ), đổi ngày
   07/11/2026 theo chủ sở hữu (bản đầu dùng giá điều chỉnh × số cổ phiếu hiện tại, làm các năm cũ thấp: HPG 2018 63.152 so với 65.735 tỷ). Giá
   thực từ API giá VNDirect (`v4/stock_prices`, từ 02/01/2013; một lượt gọi mỗi mã, giữ giá phiên cuối mỗi năm); năm không có giá thực hoặc vốn góp

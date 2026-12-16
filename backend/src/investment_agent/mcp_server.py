@@ -72,7 +72,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         quân nhưng không thấp hơn Rf (kd_la_rf khi phải lấy Rf), kèm beta_khong_no; roic_wacc: ROIC 4 quý VNDirect so với WACC cùng quý,
         huy_gia_tri khi ROIC dưới WACC; dcf (CGBA bài 4.1): DCF ngược, tang_truong_ngam_dinh là mức FCFF (bình quân 3 năm) phải tăng đều mãi mãi để
         EV theo vốn hóa VNDirect bằng giá trị DCF với WACC trên (Gordon), do_nhay là giá trị vốn chủ DCF chia vốn hóa ở WACC ±1 điểm × tăng trưởng
-        5% ±1 điểm; chỉ để tham khảo, không phải giá hợp lý. boi_so_tham_chieu: cung_nganh là trung vị P/E, P/B VNDirect của mọi mã HOSE cùng
+        5% ±1 điểm; năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%; chỉ để tham khảo, không phải giá hợp lý. boi_so_tham_chieu: cung_nganh là trung vị P/E, P/B VNDirect của mọi mã HOSE cùng
         nhóm So sánh ngành (chỉ số dương, bỏ outlier theo rào Tukey 1,5 IQR, bo_outlier đếm số mã bị bỏ); ev_ebitda_lich_su là trung vị EV/EBITDA
         của chính mã trong 20 quý trước quý mới nhất (cần ít nhất 12) cạnh EV/EBITDA hiện tại, kèm EBITDA 4 quý và nợ ròng (tỷ đồng).
         Tỷ lệ là số thập phân; thiếu thì reason hoặc ly_do nói vì sao."""

@@ -58,12 +58,20 @@ def test_years_add_scale_and_valuation_on_the_year_end_close_and_that_year_s_sha
     assert r["roe"][t["years"]["periods"].index("2024")] is None  # no year before 2024 to average with
 
 
-def test_fcff_needs_a_positive_profit_before_tax_and_valuation_needs_a_price():
+def test_fcff_of_a_loss_year_takes_a_zero_tax_rate_and_valuation_needs_a_price_owner_16_12_2026():
+    """A loss before tax pays no tax, so interest carries no tax shield: the whole interest is added back (owner, 16/12/2026)."""
     years = {**YEARS, "2025": q(2000, -10, pbt=-12, tax=-2)}
     t = statement_table({**RECORD, "years": years, "year_end_close": {}}, closes=[], vnstock=None)
     r = rows(t, "years")
     i = t["years"]["periods"].index("2025")
-    assert r["fcff"][i] is None and r["pe"][i] is None and r["market_cap"][i] is None
+    assert r["fcff"][i] == "26000000000"  # 50 + 6 × (1 − 0) − 30
+    assert r["pe"][i] is None and r["market_cap"][i] is None
+
+
+def test_fcff_still_needs_a_tax_rate_within_0_to_100_percent_when_profitable():
+    years = {**YEARS, "2025": q(2000, 10, pbt=12, tax=20)}
+    t = statement_table({**RECORD, "years": years, "year_end_close": {}}, closes=[], vnstock=None)
+    assert rows(t, "years")["fcff"][t["years"]["periods"].index("2025")] is None
 
 
 def test_the_summary_uses_the_last_four_quarters_and_today_s_close():

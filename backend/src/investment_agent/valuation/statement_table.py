@@ -5,7 +5,8 @@ Derived lines (đồng; costs shown negative):
 - LN HĐKD lõi = gross profit − selling − administrative expenses. EBIT = profit before tax + interest expense. EBITDA = EBIT +
   depreciation. Margins over net revenue; growth against the same quarter a year before, or the year before.
 - FCFF = operating cash flow + interest expense × (1 − effective tax rate) + capital spending (negative), the tax rate being the
-  period's tax ÷ profit before tax; no value when profit before tax is not positive or the rate falls outside 0–100 %.
+  period's tax ÷ profit before tax, 0 % when profit before tax is not positive (no tax, no shield); no value when the rate falls
+  outside 0–100 %.
 - Years: market capitalisation = the year's last unadjusted close (VNDirect, from 2013) × that year-end's shares (charter capital ÷
   10,000 đ par), as the market valued it then; no value without both; net debt = short + long borrowings − cash − short-term financial investments; EV =
   capitalisation + net debt + non-controlling interests; P/E on parent profit, P/B on parent equity (equity − non-controlling
@@ -224,7 +225,8 @@ def _derived(f: dict) -> dict[str, Decimal | None]:
     out["ebit"] = _sum(g.get("pbt"), g.get("interest"))
     out["ebitda"] = _sum(out["ebit"], g.get("depreciation"))
     pbt, tax, cfo, capex, interest = g.get("pbt"), g.get("tax"), g.get("cfo"), g.get("capex"), g.get("interest")
-    rate = tax / pbt if pbt is not None and tax is not None and pbt > 0 else None
+    # a loss before tax pays no tax: rate 0%, the whole interest added back (owner, 16/12/2026)
+    rate = Decimal(0) if pbt is not None and pbt <= 0 else tax / pbt if pbt is not None and tax is not None else None
     out["fcff"] = None if rate is None or not 0 <= rate <= 1 or None in (cfo, capex, interest) else cfo + interest * (1 - rate) + capex
     return out
 

@@ -10,7 +10,8 @@ type Capm = { version: number; rf: { value: string; date: string } | null; beta:
   required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null };
 /** DCF ngược (CGBA bài 4.1.2, 16/12/2026): the growth today's price implies, and DCF equity over market cap at WACC ± 1 and growth ± 1 point. */
 export type Dcf = { nam: string[]; fcff_binh_quan: string | null; ev_thi_truong: string | null; no_rong: string | null; tang_truong_ngam_dinh: string | null;
-  tang_truong_goc: string | null; do_nhay: { wacc: string; tang_truong: string; lan_von_hoa: string | null }[]; reason: string | null; luu_y: string };
+  tang_truong_goc: string | null; do_nhay: { wacc: string; tang_truong: string; lan_von_hoa: string | null }[]; reason: string | null; luu_y: string;
+  nam_lo?: string[] };
 
 const billions = (v: string) => { const [i] = v.replace("-", "").split("."); const sign = v.startsWith("-") ? "−" : "";
   return `${sign}${formatDecimal(i.length > 9 ? `${i.slice(0, -9)}.${i.slice(-9)}` : `0.${i.padStart(9, "0")}`, 0)} tỷ`; };
@@ -20,7 +21,8 @@ export function dcfLine(d: Dcf | null | undefined): string | null {
   if (!d) return null;
   if (d.reason || !d.tang_truong_ngam_dinh) return `DCF ngược: chưa tính được (${d.reason ?? "thiếu số"}).`;
   return `DCF ngược: giá hôm nay ngầm định FCFF tăng đều ${formatRatio(d.tang_truong_ngam_dinh, 2)}/năm mãi mãi (FCFF bình quân `
-    + `${d.nam[0]}–${d.nam[d.nam.length - 1]}: ${billions(d.fcff_binh_quan!)}; EV theo giá: ${billions(d.ev_thi_truong!)}).`;
+    + `${d.nam[0]}–${d.nam[d.nam.length - 1]}: ${billions(d.fcff_binh_quan!)}`
+    + `${d.nam_lo?.length ? `, năm lỗ ${d.nam_lo.join(", ")} tính thuế suất 0%` : ""}; EV theo giá: ${billions(d.ev_thi_truong!)}).`;
 }
 
 /** The sensitivity grid: WACC down the side, growth across, DCF equity value in times today's market cap. */

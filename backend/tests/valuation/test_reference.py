@@ -174,3 +174,17 @@ def test_peer_methods_say_which_group_and_how_many_outliers_were_left_out_owner_
     assert out["value"] == Decimal("20000") and out["inputs"]["peers"] == 3 and out["inputs"]["outliers"] == 2
     assert out["inputs"]["group"] == "Thép (ICB cấp 4)"
     assert _method("pb_peers", m, peers, Settings())["reason"] == "Cần ít nhất 3 mã cùng ngành có số liệu"
+
+
+def test_each_row_carries_its_multiples_against_the_groups_tukey_fences_owner_16_12_2026():
+    """Bội số lệch ngành on Định giá tham khảo: the ticker's VNDirect P/E, P/B beside its HOSE group's fences, high, low or within."""
+    gap = {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6"), "high": Decimal("14"), "level": "high", "reason": None}
+    none = {"own": None, "median": None, "low": None, "high": None, "level": None, "reason": "Chưa có P/B VNDirect của mã"}
+    peers = {"AAA": {"pe": [Decimal("10")] * 4, "pb": [], "removed_pe": 0, "removed_pb": 0, "group": "Thép (ICB cấp 4)", "gap_pe": gap, "gap_pb": none}}
+    board = reference_board(["AAA", "BBB"], sectors={"AAA": "Thép", "BBB": "Thép"}, records={"AAA": record(), "BBB": record()},
+                            prices={"AAA": Decimal(26000)}, year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), market_peers=peers)
+    rows = {r["symbol"]: r for r in board["rows"]}
+    assert rows["AAA"]["peer_gap"] == {"group": "Thép (ICB cấp 4)",
+                                       "pe": {"own": "30", "median": "10", "low": "6", "high": "14", "level": "high", "reason": None},
+                                       "pb": {"own": None, "median": None, "low": None, "high": None, "level": None, "reason": "Chưa có P/B VNDirect của mã"}}
+    assert rows["BBB"]["peer_gap"] is None  # no group: nothing to compare

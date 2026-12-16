@@ -34,7 +34,11 @@ CRITERIA = {
     "short_funds": ("Vốn ngắn hạn tài trợ dài hạn", {"yes": "Bật", "no": "Không bật"}),
     # ROIC dưới WACC (owner, 16/12/2026; CGBA bài 3.2): the ticker page's ROIC against its WACC
     "roic_wacc": ("ROIC so với WACC", {"destroy": "ROIC dưới WACC", "create": "ROIC từ WACC trở lên"}),
+    # Bội số lệch ngành (owner, 16/12/2026; CGBA bài 4.1): VNDirect's P/E, P/B against the HOSE group's Tukey fences
+    "pe_sector": ("P/E so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
+    "pb_sector": ("P/B so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
 }
+NO_PEER_GROUP = "Chưa có nhóm cùng ngành trên HOSE"
 BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
 NO_SECTOR = "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
 
@@ -158,6 +162,12 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         values["roic_wacc"] = None if destroys is None else "destroy" if destroys else "create"
         if destroys is None:
             missing["roic_wacc"] = spread.get("ly_do") or "Chưa tính được chi phí vốn"
+        peer_gap = (valuation.get(s) or {}).get("peer_gap")
+        for key in ("pe", "pb"):
+            gap = (peer_gap or {}).get(key) or {}
+            values[f"{key}_sector"] = gap.get("level")
+            if values[f"{key}_sector"] is None:
+                missing[f"{key}_sector"] = gap.get("reason") or NO_PEER_GROUP
         rows.append({"symbol": s, "values": values, "missing": missing,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows

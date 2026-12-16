@@ -115,3 +115,29 @@ Với 22 mã tính được: tăng trưởng ngầm định trung vị 1,9%; 6 m
   - MCP.
 - Kỳ có lãi mà thuế ÷ LNTT nằm ngoài 0–100% thì vẫn để trống.
 - Mã lỗ trước thuế năm 2024 (mục trên) nay có FCFF đủ 3 năm.
+
+## 4. Bội số lệch ngành
+
+Chủ sở hữu duyệt ngày 16/12/2026.
+
+**Cách gắn cờ**
+- Lấy P/E và P/B VNDirect của chính mã (lưu trong `beta-sync`, cùng nguồn và cùng ngày với các mã cùng nhóm).
+- Đặt cạnh rào Tukey của nhóm So sánh ngành trên HOSE: từ Q1 − 1,5·IQR đến Q3 + 1,5·IQR. Rào dựng trên mọi bội số dương của nhóm, kể cả outlier, đúng như lúc bỏ outlier.
+- Phân loại:
+  - **cao bất thường**: nằm trên rào trên;
+  - **thấp bất thường**: nằm dưới rào dưới;
+  - **trong khoảng ngành**: còn lại.
+- Áp dụng cho cả P/E và P/B.
+
+**Không gắn cờ khi** (trang ghi lý do)
+- chưa có bội số VNDirect của mã;
+- bội số của mã không dương;
+- nhóm có dưới 4 mã có bội số dương;
+- mã không có nhóm ngành.
+
+**Cờ hiện ở đâu**
+- **Trang mã, Định giá tham khảo**: mỗi bội số một câu dưới danh sách phương án, có nhãn cảnh báo khi cao hoặc thấp bất thường.
+- **Bộ lọc**: hai tiêu chí "P/E so với ngành" và "P/B so với ngành", mỗi tiêu chí có ba mức cao bất thường, trong khoảng ngành, thấp bất thường.
+- **MCP**: trường `lech_nganh` trong bội số tham chiếu của `dinh_gia_ma`.
+
+**Lưu ý**: lệch xa ngành có thể do mô hình kinh doanh khác hoặc lợi nhuận bất thường. Cờ chỉ là lời nhắc xem lại, tự nó không kết luận mã rẻ hay đắt.

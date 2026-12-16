@@ -549,21 +549,46 @@ def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], be
 TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
 
 
-def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:
+def tukey_fences(values: list[Decimal]) -> tuple[Decimal, Decimal] | None:
+    """Q1 − 1.5·IQR and Q3 + 1.5·IQR; None under TUKEY_MIN values."""
     if len(values) < TUKEY_MIN:
-        return list(values), 0
+        return None
     q1, _, q3 = quantiles(values, n=4, method="inclusive")
-    low, high = q1 - TUKEY_K * (q3 - q1), q3 + TUKEY_K * (q3 - q1)
-    kept = [v for v in values if low <= v <= high]
+    return q1 - TUKEY_K * (q3 - q1), q3 + TUKEY_K * (q3 - q1)
+
+
+def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:
+    fences = tukey_fences(values)
+    if fences is None:
+        return list(values), 0
+    kept = [v for v in values if fences[0] <= v <= fences[1]]
     return kept, len(values) - len(kept)
 
 
-def peer_multiples(peers: list[str], multiples: dict, *, group: str | None) -> dict:
-    """The peers' positive P/E and P/B with outliers left out, how many were, the group's name and the multiples' date."""
+def multiple_gap(own: Decimal | None, values: list[Decimal], kept: list[Decimal], name: str) -> dict:
+    """Bội số lệch ngành (owner, 16/12/2026): the ticker's multiple against its peers' Tukey fences; high, low, within, or a reason."""
+    fences = tukey_fences(values)
+    out = {"own": own if own is not None and own > 0 else None, "median": median(kept) if kept else None,
+           "low": fences[0] if fences else None, "high": fences[1] if fences else None, "level": None, "reason": None}
+    if own is None:
+        return {**out, "reason": f"Chưa có {name} VNDirect của mã"}
+    if own <= 0:
+        return {**out, "reason": f"{name} của mã không dương"}
+    if fences is None:
+        return {**out, "reason": f"Cần ít nhất {TUKEY_MIN} mã cùng nhóm có {name} dương để dựng rào Tukey (có {len(values)})"}
+    out["level"] = "high" if own > fences[1] else "low" if own < fences[0] else "within"
+    return out
+
+
+def peer_multiples(peers: list[str], multiples: dict, *, group: str | None, own: str | None = None) -> dict:
+    """The peers' positive P/E and P/B with outliers left out, how many were, the group's name and the multiples' date; with `own`,
+    that ticker's multiples against the peers' fences (gap_pe, gap_pb)."""
     out = {"group": group, "date": None}
     for key in ("pe", "pb"):
         values = [v for v in (_num((multiples.get(s) or {}).get(key)) for s in peers) if v is not None and v > 0]
         out[key], out[f"removed_{key}"] = tukey(values)
+        if own is not None:
+            out[f"gap_{key}"] = multiple_gap(_num((multiples.get(own) or {}).get(key)), values, out[key], "P/E" if key == "pe" else "P/B")
     dates = [m.get("date") for s in peers if (m := multiples.get(s)) and m.get("date")]
     out["date"] = max(dates) if dates else None
     return out
@@ -577,7 +602,7 @@ def market_peers(data_dir: Path, symbol: str) -> dict | None:
         return None
     level = found["level"]
     name = f"{found['sector']} (ICB cấp {level})"
-    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name)
+    return peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=name, own=symbol)
 
 
 def _text(v) -> str | None:
@@ -593,8 +618,12 @@ def reference_multiples(data_dir: Path, symbol: str) -> dict:
     if "thieu" in found:
         peer = {"nhom": None, "ngay": None, "pe": None, "pb": None, "reason": found["ly_do"]}
     else:
-        got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})")
-        peer = {"nhom": got["group"], "ngay": got["date"], "reason": None}
+        got = peer_multiples(found["peers"], BetaStore(root).read().get("multiples") or {}, group=f"{found['sector']} (ICB cấp {found['level']})",
+                             own=symbol)
+        levels = {"high": "cao bất thường", "low": "thấp bất thường", "within": "trong khoảng ngành"}
+        peer = {"nhom": got["group"], "ngay": got["date"], "reason": None,
+                "lech_nganh": {k: {"cua_ma": _text(g["own"]), "rao_duoi": _text(g["low"]), "rao_tren": _text(g["high"]),
+                                   "muc": levels.get(g["level"]), "reason": g["reason"]} for k in ("pe", "pb") if (g := got[f"gap_{k}"])}}
         for key in ("pe", "pb"):
             values = got[key]
             peer[key] = {"trung_vi": _text(median(values)), "so_ma": len(values), "bo_outlier": got[f"removed_{key}"]} if values else None

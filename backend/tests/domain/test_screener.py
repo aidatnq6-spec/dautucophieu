@@ -33,7 +33,8 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     fpt, hpg, vcb = rows["FPT"], rows["HPG"], rows["VCB"]
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
                              "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
-                             "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None}
+                             "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None,
+                             "pe_sector": None, "pb_sector": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -147,3 +148,17 @@ def test_roic_against_wacc_is_a_criterion_owner_16_12_2026():
     assert rows["VCB"]["missing"]["roic_wacc"] == "Chưa có WACC: Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"
     assert _rows()["FPT"]["missing"]["roic_wacc"] == "Chưa tính được chi phí vốn"
     assert match({"roic_wacc": ["destroy"]}, rows["FPT"]) == (True, [])
+
+
+def test_multiples_against_the_group_are_criteria_owner_16_12_2026():
+    """Bội số lệch ngành: P/E and P/B beyond the HOSE group's Tukey fences on Theo dõi; the reason when it cannot be told."""
+    gap = lambda pe, pb=None, reason=None: {"group": "Thép", "pe": {"level": pe, "reason": reason}, "pb": {"level": pb, "reason": "Chưa có P/B VNDirect của mã"}}
+    valuation = {"FPT": {"verdict": "cheap", "quality": {}, "peer_gap": gap("high", "within")},
+                 "HPG": {"verdict": "fair", "quality": {}, "peer_gap": gap(None, reason="P/E của mã không dương")},
+                 "VCB": {"verdict": "fair", "quality": {}, "peer_gap": None}}
+    rows = _rows(valuation=valuation)
+    assert rows["FPT"]["values"]["pe_sector"] == "high" and rows["FPT"]["values"]["pb_sector"] == "within"
+    assert rows["HPG"]["values"]["pe_sector"] is None and rows["HPG"]["missing"]["pe_sector"] == "P/E của mã không dương"
+    assert rows["HPG"]["missing"]["pb_sector"] == "Chưa có P/B VNDirect của mã"
+    assert rows["VCB"]["missing"]["pe_sector"] == "Chưa có nhóm cùng ngành trên HOSE"
+    assert match({"pe_sector": ["high", "low"]}, rows["FPT"]) == (True, [])

@@ -18,14 +18,16 @@ SECTOR_METHODS = {
     "Ngân hàng": ("pb_history", "justified_pb", "pe_history", "pb_peers"),
     "Dịch vụ tài chính": ("pb_history", "pe_history", "pb_peers"),
     "Bảo hiểm": ("pb_history", "pe_history", "pb_peers"),
-    "Bất động sản": ("pb_history", "pe_history"),
-    "Tài nguyên Cơ bản": ("pe_normalized", "pb_history"),
-    "Hóa chất": ("pe_normalized", "pb_history"),
-    "Dầu khí": ("pe_normalized", "pb_history"),
+    "Bất động sản": ("pb_history", "pe_history", "ev_ebitda_history"),
+    "Tài nguyên Cơ bản": ("pe_normalized", "pb_history", "ev_ebitda_history"),
+    "Hóa chất": ("pe_normalized", "pb_history", "ev_ebitda_history"),
+    "Dầu khí": ("pe_normalized", "pb_history", "ev_ebitda_history"),
 }
-DEFAULT_METHODS = ("pe_history", "pe_peers", "ddm")
+# EV/EBITDA lịch sử (owner, 16/12/2026; CGBA bài 4.1.3) for every company outside banking, securities and insurance
+DEFAULT_METHODS = ("pe_history", "pe_peers", "ddm", "ev_ebitda_history")
 LABELS = {"pe_history": "P/E lịch sử", "pb_history": "P/B lịch sử", "pe_peers": "P/E cùng ngành", "pb_peers": "P/B cùng ngành",
-          "justified_pb": "P/B hợp lý theo ROE", "ddm": "Chiết khấu cổ tức", "pe_normalized": "P/E trên lợi nhuận bình quân"}
+          "justified_pb": "P/B hợp lý theo ROE", "ddm": "Chiết khấu cổ tức", "pe_normalized": "P/E trên lợi nhuận bình quân",
+          "ev_ebitda_history": "EV/EBITDA lịch sử"}
 MIN_YEARS, MIN_PEERS, MIN_PAYING_YEARS = 4, 3, 4
 NEW_QUARTER_DAYS = 7  # "Quý mới" mark after a ticker's latest quarter first appears
 
@@ -137,6 +139,14 @@ def _method(name: str, m: dict, peers: dict, s: Settings) -> dict:
         med = _median(ratios)
         extra = {"outliers": peers.get(f"removed_{name[:2]}", 0), "group": peers["group"]} if peers.get("group") else {}
         return _result(name, base * med, base=base, peer_median=med, peers=len(ratios), **extra)
+    if name == "ev_ebitda_history":
+        h = m.get("ev_ebitda") or {}
+        if h.get("median") is None or h.get("reason"):
+            return _result(name, reason=h.get("reason") or "Chưa có EV/EBITDA theo quý")
+        equity = h["median"] * h["ebitda_ttm"] - h["net_debt"] - h["minority"]
+        if equity <= 0:
+            return _result(name, reason="Nợ ròng lớn hơn giá trị doanh nghiệp theo trung vị: không ra giá dương")
+        return _result(name, equity / m["shares"], ev_ebitda_median=h["median"], ev_ebitda_now=h["now"], quarters=h["quarters"])
     if name == "justified_pb":
         roe = m["roe"]
         if roe is None or not bvps or bvps <= 0:
@@ -185,10 +195,13 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                     legal: dict | None = None, audit: dict | None = None,
                     quarters: dict | None = None, esop: dict | None = None, esop_hints: dict | None = None,
                     people: dict | None = None, insider: dict | None = None, esop_news: dict | None = None,
-                    leadership: dict | None = None, market_peers: dict | None = None) -> dict:
+                    leadership: dict | None = None, market_peers: dict | None = None, ev_history: dict | None = None) -> dict:
     """market_peers: each ticker's HOSE-wide peer multiples (sector_compare.market_peers, owner 16/12/2026); without it, the watched
-    tickers of the same sector stand in, as before."""
+    tickers of the same sector stand in, as before. ev_history: each ticker's statement_table.ev_ebitda_history (EV/EBITDA lịch sử)."""
     ms = {s: metrics(records[s], today=today, year_end_prices=year_end.get(s, {})) if records.get(s) else None for s in symbols}
+    for s, m in ms.items():
+        if m is not None:
+            m["ev_ebitda"] = (ev_history or {}).get(s)
     current = {}
     for s, m in ms.items():
         p = prices.get(s)

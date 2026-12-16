@@ -39,3 +39,24 @@ Thay đổi hành vi của Định giá tham khảo. Chủ sở hữu đã duy�
 
 - 13 mã đổi kết luận.
 - Tổng cộng 47 outlier bị loại.
+
+## 2. EV/EBITDA lịch sử
+
+Phương pháp mới trong Định giá tham khảo, được tính vào giá hợp lý. Chủ sở hữu đã duyệt.
+
+- **Áp dụng cho**: mọi ngành trừ ngân hàng, chứng khoán và bảo hiểm.
+- **Vì sao so với quá khứ của chính mã**: VNDirect không có EV/EBITDA đáng tin của các mã cùng ngành. Bài 4.1.3 cũng có cách này (ví dụ 1: so với chính doanh nghiệp trong quá khứ).
+- **EV/EBITDA của mỗi quý** lấy từ Bảng số tài chính:
+  - EV = vốn hóa (giá cuối quý × vốn điều lệ ÷ 10.000) + nợ ròng + cổ đông không kiểm soát;
+  - EBITDA = LNTT + lãi vay + khấu hao, cộng 4 quý.
+- **Trung vị** của 20 quý trước quý mới nhất (5 năm). Cần ít nhất 12 quý.
+- **Giá** = (trung vị × EBITDA 4 quý gần nhất − nợ ròng − cổ đông không kiểm soát) ÷ số cổ phiếu của Định giá tham khảo.
+- **Khi không tính được thì ghi lý do**:
+  - dưới 12 quý;
+  - EBITDA 4 quý không dương;
+  - thiếu số để tính nợ ròng;
+  - nợ ròng lớn hơn EV theo trung vị.
+- **Đếm ngày 16/12/2026**:
+  - 41/42 mã thường ra giá; 1 mã có EBITDA 4 quý không dương.
+  - So với sau bước 1, có 13 mã đổi kết luận.
+  - Kết luận sau cả hai bước: 24 rẻ, 22 hợp lý, 10 đắt.

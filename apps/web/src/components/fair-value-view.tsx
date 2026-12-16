@@ -22,7 +22,8 @@ export const VERDICT: Record<Row["verdict"], { label: string; tone: string }> = 
 export const INPUT: Record<string, string> = { eps: "EPS", bvps: "Giá trị sổ sách/cp", pe_median: "P/E trung vị", pb_median: "P/B trung vị", years: "Số năm",
   base: "Cơ sở", peer_median: "Trung vị cùng ngành", peers: "Số mã cùng ngành", roe: "ROE", justified_pb: "P/B hợp lý",
   dividend_avg3: "Cổ tức tiền bình quân 3 năm", paying_years: "Số năm trả cổ tức",
-  group: "Nhóm so sánh", outliers: "Outlier đã bỏ" };  // P/E, P/B cùng ngành toàn sàn (16/12/2026)
+  group: "Nhóm so sánh", outliers: "Outlier đã bỏ",
+  ev_ebitda_median: "EV/EBITDA trung vị 5 năm", ev_ebitda_now: "EV/EBITDA hiện tại", quarters: "Số quý" };  // EV/EBITDA lịch sử (16/12/2026)  // P/E, P/B cùng ngành toàn sàn (16/12/2026)
 const pct = (v: string) => formatRatio(v, 1);
 const signedPct = (v: string) => `${v.startsWith("-") ? "" : "+"}${pct(v)}`;
 const vnDate = (iso: string) => iso.split("-").reverse().join("/");
@@ -53,6 +54,7 @@ function OwnCell({ row, kind }: { row: Row; kind: "pe" | "pb" }) {
 export function inputText(k: string, v: string | number) {
   if (typeof v === "number") return String(v);
   if (k === "group") return v;
+  if (k === "ev_ebitda_now") return v.replace(".", ",").slice(0, 6);
   if (k === "roe" || k === "justified_pb" || k.endsWith("median")) return k === "roe" ? pct(v) : v.replace(".", ",").slice(0, 6);
   return formatVnd(v);
 }

@@ -41,3 +41,12 @@ describe("P/E, P/B cùng ngành toàn sàn (16/12/2026)", () => {
     expect(`${INPUT.outliers} ${inputText("outliers", 2)}`).toBe("Outlier đã bỏ 2");
   });
 });
+
+
+describe("EV/EBITDA lịch sử (16/12/2026)", () => {
+  it("shows the five-year median and today's multiple as plain numbers", () => {
+    expect(`${INPUT.ev_ebitda_median} ${inputText("ev_ebitda_median", "5.3800")}`).toBe("EV/EBITDA trung vị 5 năm 5,3800");
+    expect(`${INPUT.ev_ebitda_now} ${inputText("ev_ebitda_now", "2.88")}`).toBe("EV/EBITDA hiện tại 2,88");
+    expect(`${INPUT.quarters} ${inputText("quarters", 20)}`).toBe("Số quý 20");
+  });
+});

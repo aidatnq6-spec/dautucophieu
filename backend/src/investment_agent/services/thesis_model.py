@@ -80,7 +80,7 @@ def reference_row(data_dir, market, repo, owner, symbol: str, *, today: date) ->
     from investment_agent.market.sectors import load_sectors
     from investment_agent.market.series import SeriesStore
     from investment_agent.market.watchlist import load_watchlist
-    from investment_agent.services.holdings_view import _bank_figures, _market_peers
+    from investment_agent.services.holdings_view import _bank_figures, _ev_history, _market_peers
     from investment_agent.services.records import valuation_settings
     from investment_agent.valuation.reference import Settings, reference_board, year_end_prices
     from investment_agent.valuation.sources import merged_fundamentals
@@ -95,7 +95,8 @@ def reference_row(data_dir, market, repo, owner, symbol: str, *, today: date) ->
                             prices={s: p.price for s in symbols if (p := market.price(s)) is not None},
                             year_end={s: year_end_prices(series.read(f"{s}-1d"), today=today) for s in symbols},
                             settings=Settings(settings.required_return, settings.long_term_growth, settings.threshold), today=today, held=set(),
-                            bank=_bank_figures(repo, owner, data_dir, symbols, sectors), market_peers=_market_peers(data_dir, symbols))
+                            bank=_bank_figures(repo, owner, data_dir, symbols, sectors), market_peers=_market_peers(data_dir, symbols),
+                            ev_history=_ev_history(data_dir, symbols))
     return next((r for r in board["rows"] if r["symbol"] == symbol), None)
 
 

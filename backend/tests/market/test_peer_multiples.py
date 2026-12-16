@@ -27,13 +27,13 @@ def test_a_ticker_multiple_beyond_the_groups_tukey_fences_is_flagged_owner_16_12
                  (("AAA", "8", "1"), ("BBB", "9", "1.2"), ("CCC", "10", "1.4"), ("DDD", "11", "1.6"), ("EEE", "12", None))}
     peers = ["AAA", "BBB", "CCC", "DDD", "EEE"]
     high = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "30", "pb": "1.3"}}, group="Thép (ICB cấp 4)", own="ZZZ")
-    # P/E 8–12: Q1 9, Q3 11, IQR 2, fences 6 and 14
-    assert high["gap_pe"] == {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6"), "high": Decimal("14"), "level": "high", "reason": None,
+    # on the log scale (owner, 16/12/2026): P/E 8–12, ln Q1 = ln 9, ln Q3 = ln 11, fences 9 ÷ (11/9)^1.5 = 6.6607 and 11 × (11/9)^1.5 = 14.8634
+    assert high["gap_pe"] == {"own": Decimal("30"), "median": Decimal("10"), "low": Decimal("6.6607"), "high": Decimal("14.8634"), "level": "high", "reason": None,
                               "roe": None, "roe_median": None}
     assert high["gap_pb"]["level"] == "within"
     low = peer_multiples(peers, {**multiples, "ZZZ": {"pe": "5", "pb": "-1"}}, group=None, own="ZZZ")
     assert low["gap_pe"]["level"] == "low"
-    assert low["gap_pb"] == {"own": None, "median": Decimal("1.3"), "low": Decimal("0.7"), "high": Decimal("1.9"), "level": None,
+    assert low["gap_pb"] == {"own": None, "median": Decimal("1.3"), "low": Decimal("0.8082"), "high": Decimal("2.0535"), "level": None,
                              "reason": "P/B của mã không dương", "roe": None, "roe_median": None}
     few = peer_multiples(["AAA", "BBB", "CCC"], {**multiples, "ZZZ": {"pe": "30"}}, group=None, own="ZZZ")
     assert few["gap_pe"]["level"] is None and few["gap_pe"]["reason"] == "Cần ít nhất 4 mã cùng nhóm có P/E dương để dựng rào Tukey (có 3)"

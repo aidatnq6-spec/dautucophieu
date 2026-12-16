@@ -165,3 +165,20 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 - P/E cũng cao bất thường, hoặc ROE ngầm định không cao hơn nhóm → vẫn là cao bất thường.
 - Đếm ngày 16/12/2026: P/B cao bất thường giảm từ 10 xuống 1 mã (mã đó có P/E cũng cao bất thường); 9 mã thành "cao vì ROE cao".
 - Lưu ý: một mã có P/B gấp 4,6 lần rào trên vẫn được xếp "cao vì ROE cao", vì nhóm của nó có 52 mã với P/E phân tán rộng nên P/E 43 vẫn nằm trong rào.
+
+**Rào Tukey trên thang log** (chủ sở hữu, 16/12/2026; áp dụng cả khi bỏ outlier lẫn khi gắn cờ lệch ngành)
+- Rào = exp(Q1 − 1,5·IQR) đến exp(Q3 + 1,5·IQR), tính trên logarit của các bội số dương, làm tròn 4 chữ số.
+- Lý do: bội số định giá luôn dương và xiên phải. Rào tuyến tính trước đây có rào dưới âm ở nhiều nhóm và cắt đuôi phải quá tay.
+- Đếm ngày 16/12/2026 (56 mã):
+
+| | Trước | Sau |
+| :-- | --: | --: |
+| Outlier bị bỏ (P/E + P/B) | 210 | 98 |
+| P/E cao bất thường | 4 | 3 |
+| P/E thấp bất thường | 1 | 2 |
+| P/B cao bất thường | 1 | 1 |
+| P/B cao vì ROE cao | 9 | 4 |
+| P/B thấp bất thường | 0 | 1 |
+
+- Trung vị cùng ngành dịch lên khi giữ lại thêm mã. 3/4 số trường hợp dịch dưới 5%; 8/112 trường hợp dịch trên 10%, cao nhất 33%. Giá hợp lý theo P/E, P/B cùng ngành tăng theo.
+- Một nhóm 52 mã có P/E phân tán rất rộng (rào trên trên thang log là 195), nên mã có P/B 9,7 và P/E 43 trong nhóm đó vẫn được xếp "cao vì ROE cao".

@@ -1155,8 +1155,8 @@ def test_published_valuation_carries_sector_multiples_and_ev_ebitda_history_owne
     assert peer["nhom"] == "Xây dựng (ICB cấp 2)" and peer["ngay"] == "2026-12-15"
     assert peer["pe"] == {"trung_vi": "11", "so_ma": 4, "bo_outlier": 1}  # 95 out by Tukey's fences
     assert peer["pb"] == {"trung_vi": "2", "so_ma": 3, "bo_outlier": 0}  # negative and missing P/B are not multiples
-    # Bội số lệch ngành (16/12/2026): BBB's own VNDirect multiples against the fences of 8, 10, 12, 14, 95 (Q1 10, Q3 14: 4 to 20)
-    assert peer["lech_nganh"]["pe"] == {"cua_ma": "30", "rao_duoi": "4", "rao_tren": "20", "muc": "cao bất thường", "reason": None,
+    # Bội số lệch ngành (16/12/2026): BBB's own VNDirect multiples against the log-scale fences of 8, 10, 12, 14, 95
+    assert peer["lech_nganh"]["pe"] == {"cua_ma": "30", "rao_duoi": "6.0368", "rao_tren": "23.191", "muc": "cao bất thường", "reason": None,
                                         "roe_ngam_dinh": None, "roe_trung_vi_nhom": None}
     assert peer["lech_nganh"]["pb"]["muc"] is None and peer["lech_nganh"]["pb"]["reason"].startswith("Cần ít nhất 4 mã")
     assert out["ev_ebitda_lich_su"]["reason"].startswith("Cần EV/EBITDA của ít nhất 12 quý") and out["ev_ebitda_lich_su"]["trung_vi"] is None

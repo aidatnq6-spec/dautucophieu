@@ -147,3 +147,8 @@ def test_roic_against_wacc_uses_the_owners_premium_else_damodarans_owner_16_12_2
     repo.write(OWNER, *CAPM_RECORD, {"erp": "6"}, expected_version=0, request_id="e1")
     own = _costs(tmp_path, repo, OWNER, ["FPT"])["FPT"]["roic_wacc"]
     assert own["wacc"] == "0.1" and own["huy_gia_tri"] is False
+    # DCF ngược on Bộ lọc compares against the owner's long-term growth (16/12/2026)
+    assert _costs(tmp_path, repo, OWNER, ["FPT"])["FPT"]["dcf"]["tang_truong_goc"] == "0.05"
+    repo.write(OWNER, "settings", "valuation", {"required_return": "0.13", "long_term_growth": "0.04", "threshold": "0.2"},
+               expected_version=0, request_id="v1")
+    assert _costs(tmp_path, repo, OWNER, ["FPT"])["FPT"]["dcf"]["tang_truong_goc"] == "0.04"

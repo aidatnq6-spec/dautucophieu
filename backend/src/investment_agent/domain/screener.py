@@ -37,6 +37,8 @@ CRITERIA = {
     # Bội số lệch ngành (owner, 16/12/2026; CGBA bài 4.1): VNDirect's P/E, P/B against the HOSE group's Tukey fences
     "pe_sector": ("P/E so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
     "pb_sector": ("P/B so với ngành", {"high": "Cao bất thường", "within": "Trong khoảng ngành", "low": "Thấp bất thường"}),
+    # DCF ngược (owner, 16/12/2026): the FCFF growth today's price implies against the owner's long-term growth
+    "implied_growth": ("Tăng trưởng ngầm định", {"negative": "Âm", "low": "Từ 0 đến tăng trưởng dài hạn", "high": "Trên tăng trưởng dài hạn"}),
 }
 NO_PEER_GROUP = "Chưa có nhóm cùng ngành trên HOSE"
 BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
@@ -162,6 +164,12 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         values["roic_wacc"] = None if destroys is None else "destroy" if destroys else "create"
         if destroys is None:
             missing["roic_wacc"] = spread.get("ly_do") or "Chưa tính được chi phí vốn"
+        dcf = ((costs or {}).get(s) or {}).get("dcf") or {}
+        implied, base = dcf.get("tang_truong_ngam_dinh"), dcf.get("tang_truong_goc")
+        values["implied_growth"] = None if implied is None or base is None else \
+            "negative" if Decimal(implied) < 0 else "low" if Decimal(implied) <= Decimal(base) else "high"
+        if values["implied_growth"] is None:
+            missing["implied_growth"] = dcf.get("reason") or ("Chưa có tăng trưởng dài hạn" if dcf else "Chưa tính được chi phí vốn")
         peer_gap = (valuation.get(s) or {}).get("peer_gap")
         for key in ("pe", "pb"):
             gap = (peer_gap or {}).get(key) or {}

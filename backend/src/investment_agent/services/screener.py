@@ -17,7 +17,7 @@ from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
 from investment_agent.services.holdings_view import fair_value_board
-from investment_agent.services.records import read_version
+from investment_agent.services.records import read_version, valuation_settings
 from investment_agent.services.weekly_brief import VN
 
 RECORD = ("settings", "screens")
@@ -92,10 +92,11 @@ def _costs(data_dir: Path, repo, owner, symbols: list[str]) -> dict:
     from investment_agent.api.routes.fairvalue import CAPM_RECORD
     record = read_version(repo, owner, *CAPM_RECORD, None) if repo is not None else None
     erp = (record.payload.get("erp") if record else None) or damodaran_erp(data_dir)
+    growth = str(valuation_settings(repo, owner)[0].long_term_growth) if repo is not None else "0.05"  # DCF ngược against Cài đặt (16/12/2026)
     out = {}
     for s in symbols:
         try:
-            out[s] = ticker_cost(data_dir, s, erp=erp)
+            out[s] = ticker_cost(data_dir, s, erp=erp, growth=growth)
         except (OSError, ValueError):
             continue
     return out

@@ -73,3 +73,12 @@ Thêm tiêu chí "ROIC so với WACC" (CGBA bài 3.2), lấy từ câu so sánh 
 - Mỗi tiêu chí có ba mức: cao bất thường, trong khoảng ngành, thấp bất thường.
 - Mức lấy từ bội số VNDirect của mã so với rào Tukey của nhóm So sánh ngành trên HOSE. Cách tính ở mục 4 của [2026-12-16-dinh-gia-cong-ty-design.md](2026-12-16-dinh-gia-cong-ty-design.md).
 - Mã thiếu số được đếm riêng, kèm lý do.
+
+**Bổ sung 16/12/2026: Tăng trưởng ngầm định** (DCF ngược, chủ sở hữu duyệt)
+- Mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF, chia ba mức so với tăng trưởng dài hạn trong Cài đặt:
+  - **âm**: giá hàm ý FCFF giảm dần;
+  - **từ 0 đến tăng trưởng dài hạn**: tính cả mức bằng;
+  - **trên tăng trưởng dài hạn**.
+- WACC lấy ERP của chủ sở hữu, không có thì của Damodaran, như tiêu chí ROIC so với WACC.
+- Mã không tính được DCF ngược (FCFF bình quân không dương, thiếu năm, ngân hàng, chứng khoán, bảo hiểm) được đếm riêng, kèm lý do của DCF ngược.
+- Đếm ngày 16/12/2026 với tăng trưởng 5%: âm 6, từ 0 đến 5% 10, trên 5% 6, không tính được 34.

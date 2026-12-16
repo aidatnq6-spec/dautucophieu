@@ -34,7 +34,7 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
                              "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
                              "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None,
-                             "pe_sector": None, "pb_sector": None}
+                             "pe_sector": None, "pb_sector": None, "implied_growth": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -162,3 +162,15 @@ def test_multiples_against_the_group_are_criteria_owner_16_12_2026():
     assert rows["HPG"]["missing"]["pb_sector"] == "Chưa có P/B VNDirect của mã"
     assert rows["VCB"]["missing"]["pe_sector"] == "Chưa có nhóm cùng ngành trên HOSE"
     assert match({"pe_sector": ["high", "low"]}, rows["FPT"]) == (True, [])
+
+
+def test_the_growth_todays_price_implies_is_a_criterion_against_long_term_growth_owner_16_12_2026():
+    """DCF ngược on Bộ lọc: negative, from 0 up to the owner's long-term growth, or above it; the reason when it cannot be told."""
+    dcf = lambda g, reason=None: {"dcf": {"tang_truong_ngam_dinh": g, "tang_truong_goc": "0.05", "reason": reason}}
+    rows = _rows(costs={"FPT": dcf("0.0712"), "HPG": dcf("-0.008"),
+                        "VCB": dcf(None, "FCFF bình quân 3 năm không dương: DCF không áp dụng")})
+    assert rows["FPT"]["values"]["implied_growth"] == "high" and rows["HPG"]["values"]["implied_growth"] == "negative"
+    assert rows["VCB"]["values"]["implied_growth"] is None
+    assert rows["VCB"]["missing"]["implied_growth"] == "FCFF bình quân 3 năm không dương: DCF không áp dụng"
+    assert _rows(costs={"FPT": dcf("0.05")})["FPT"]["values"]["implied_growth"] == "low"  # up to the long-term growth itself
+    assert _rows()["FPT"]["missing"]["implied_growth"] == "Chưa tính được chi phí vốn"

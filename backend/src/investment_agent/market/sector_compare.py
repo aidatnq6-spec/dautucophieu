@@ -550,11 +550,13 @@ TUKEY_K, TUKEY_MIN = Decimal("1.5"), 4
 
 
 def tukey_fences(values: list[Decimal]) -> tuple[Decimal, Decimal] | None:
-    """Q1 − 1.5·IQR and Q3 + 1.5·IQR; None under TUKEY_MIN values."""
+    """Q1 − 1.5·IQR and Q3 + 1.5·IQR of the logarithms, taken back (owner, 16/12/2026): multiples are positive and skewed right, so the
+    fences sit evenly around them and the lower one is never below zero. Positive values only; None under TUKEY_MIN values."""
     if len(values) < TUKEY_MIN:
         return None
-    q1, _, q3 = quantiles(values, n=4, method="inclusive")
-    return q1 - TUKEY_K * (q3 - q1), q3 + TUKEY_K * (q3 - q1)
+    q1, _, q3 = quantiles([v.ln() for v in values], n=4, method="inclusive")
+    four = Decimal("0.0001")
+    return (q1 - TUKEY_K * (q3 - q1)).exp().quantize(four), (q3 + TUKEY_K * (q3 - q1)).exp().quantize(four)
 
 
 def tukey(values: list[Decimal]) -> tuple[list[Decimal], int]:

@@ -28,7 +28,7 @@ from investment_agent.market.valuation_check import ValuationCheckStore
 from investment_agent.market.valuation_check import compare as compare_valuation
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import RepositoryUnavailable
-from investment_agent.services.cost_of_capital import CAPM_RECORD, cost_of_capital
+from investment_agent.market.cost_of_capital import cost_of_capital
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version, valuation_settings
 from investment_agent.valuation.capm import capm
@@ -508,6 +508,9 @@ def dividends(symbol: str, request: Request):
                                               today=now(request).astimezone(VN).date())}
 
 
+
+
+CAPM_RECORD = ("settings", "capm")  # the owner's equity risk premium (Cài đặt), in the personal repository
 
 
 class CapmRequest(ContractModel):

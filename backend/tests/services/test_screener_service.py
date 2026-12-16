@@ -134,7 +134,7 @@ def test_roic_against_wacc_uses_the_owners_premium_else_damodarans_owner_16_12_2
     from investment_agent.market.general_ratios import GeneralRatioStore
     from investment_agent.market.leading import MacroStore
     from investment_agent.market.statements import StatementStore
-    from investment_agent.services.cost_of_capital import CAPM_RECORD
+    from investment_agent.api.routes.fairvalue import CAPM_RECORD
     from investment_agent.services.screener import _costs
     MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 30), "4")], entry="auto")
     BetaStore(tmp_path).save({"values": {"FPT": {"beta": "1", "date": "2026-10-30"}}})

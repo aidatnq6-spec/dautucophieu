@@ -15,7 +15,7 @@ from investment_agent.market.sectors import load_sectors
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
-from investment_agent.services.cost_of_capital import CAPM_RECORD, damodaran_erp, ticker_cost
+from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version
 from investment_agent.services.weekly_brief import VN
@@ -89,6 +89,7 @@ def _strategy_views(data_dir: Path, symbols: list[str]) -> dict:
 
 def _costs(data_dir: Path, repo, owner, symbols: list[str]) -> dict:
     """Each ticker's cost of capital on the owner's equity risk premium, else Damodaran's (ROIC so với WACC, owner 16/12/2026)."""
+    from investment_agent.api.routes.fairvalue import CAPM_RECORD
     record = read_version(repo, owner, *CAPM_RECORD, None) if repo is not None else None
     erp = (record.payload.get("erp") if record else None) or damodaran_erp(data_dir)
     out = {}

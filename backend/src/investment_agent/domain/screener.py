@@ -92,7 +92,7 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
     cells by frame and `trend_meta` that board's session and the one it was compared with; `foreign` the stored sessions (oldest
     first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read; `strategy`
     each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn; `costs` each ticker's
-    cost of capital (services.cost_of_capital), for ROIC so với WACC."""
+    cost of capital (market.cost_of_capital), for ROIC so với WACC."""
     fresh = (today - timedelta(days=FRESH_DAYS)).isoformat()
     trend_date = trend_meta.get("session_date")
     trend_stale = None if trend_date and trend_date >= fresh else f"Bảng Xu hướng chỉ tới {_dmy(trend_date)}" if trend_date else None

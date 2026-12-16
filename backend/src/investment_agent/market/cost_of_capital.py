@@ -1,6 +1,6 @@
 """Chi phí vốn của một mã (CGBA bài 3.2, owner 16/12/2026), from stored public data: Ke by CAPM, WACC on the quarterly statements, and
 ROIC against WACC. Shared by the ticker page, Theo dõi and the public MCP; the equity risk premium is passed in (the owner's, else
-Damodaran's, which `damodaran_erp` gives), so this module never reads personal data.
+Damodaran's, which `damodaran_erp` gives), so this module never reads personal data: the public MCP calls it too.
 """
 
 from decimal import Decimal
@@ -13,8 +13,6 @@ from investment_agent.market.leading import MacroStore
 from investment_agent.market.statements import StatementStore
 from investment_agent.valuation.capm import capm
 from investment_agent.valuation.wacc import value_spread, wacc
-
-CAPM_RECORD = ("settings", "capm")  # the owner's equity risk premium (Cài đặt), in the personal repository
 
 
 def damodaran_erp(data_dir: Path) -> str | None:
@@ -35,9 +33,12 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke) -> dict:
 
 
 def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None) -> dict:
-    """The same from the stores alone: Rf the latest 10-year bond yield, beta VNDirect's, Ke = Rf + β × ERP."""
+    """The same from the stores alone: Rf the latest 10-year bond yield, beta VNDirect's, Ke = Rf + β × ERP; with each input and its date."""
     data_dir = Path(data_dir)
     points = MacroStore(data_dir).read("vn10y")
     rf = points[-1]["value"] if points else None
-    beta = ((BetaStore(data_dir).read().get("values") or {}).get(symbol) or {}).get("beta")
-    return cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"])
+    stored = (BetaStore(data_dir).read().get("values") or {}).get(symbol) or {}
+    beta = stored.get("beta")
+    return {"rf": {"gia_tri": rf, "ngay": points[-1]["date"]} if points else None,
+            "beta": {"gia_tri": beta, "ngay": stored.get("date")} if beta else None, "erp": erp,
+            **cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"])}

@@ -93,3 +93,15 @@ Bổ sung ngày 16/12/2026. Làm theo bước 2–3 của bài 3.2.2a.
 - **Đếm ngày 16/12/2026**: chạy trong bộ nhớ, không ghi `data/`. VNDirect trả 408 beta.
   - Cả 42 mã thường đang theo dõi đều tính được; số mã cùng ngành ít nhất là 3, trung vị 13.
   - 8 mã có beta theo ngành lệch beta riêng quá 0,5.
+
+## MCP
+
+Bổ sung ngày 16/12/2026.
+
+- **`dinh_gia_ma`** có thêm phần `chi_phi_von` gồm:
+  - Rf, beta và ERP, mỗi số kèm ngày;
+  - WACC với từng thành phần;
+  - ROIC so với WACC.
+- MCP **chỉ dùng ERP Damodaran**, không đọc ERP chủ sở hữu nhập (đó là cài đặt cá nhân).
+- **`so_sanh_nganh`** có thêm phần `beta_nganh`.
+- Đã cập nhật hướng dẫn Project và skill `/dautu-ma`. Plugin lên bản 0.43.0.

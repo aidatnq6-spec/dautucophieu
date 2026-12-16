@@ -141,3 +141,11 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 - **MCP**: trường `lech_nganh` trong bội số tham chiếu của `dinh_gia_ma`.
 
 **Lưu ý**: lệch xa ngành có thể do mô hình kinh doanh khác hoặc lợi nhuận bất thường. Cờ chỉ là lời nhắc xem lại, tự nó không kết luận mã rẻ hay đắt.
+
+**Năm thiếu dòng trong báo cáo năm: cộng 4 quý** (chủ sở hữu, 16/12/2026)
+- Khi báo cáo năm trên VNDirect thiếu một trong năm dòng của FCFF (lưu chuyển tiền HĐKD, capex, lãi vay, thuế TNDN, LNTT), DCF ngược lấy tổng 4 quý của năm đó cho cả năm dòng.
+- Chỉ làm vậy khi cả 4 quý đều có đủ năm dòng. Đây là phép cộng số đã công bố, không ước lượng.
+- Năm cộng quý được nêu trong `nam_cong_quy`; trên trang ghi "năm … cộng 4 quý vì báo cáo năm thiếu dòng". Số quý chưa kiểm toán.
+- Thiếu dù chỉ một dòng ở một quý thì vẫn ghi lý do thiếu như trước.
+- Chỉ áp dụng cho DCF ngược. Bảng số tài chính vẫn để trống năm đó.
+- Đếm ngày 16/12/2026: 1 mã (năm 2023) nay tính được DCF ngược, nâng số mã tính được từ 22 lên 23.

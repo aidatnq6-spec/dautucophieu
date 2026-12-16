@@ -140,3 +140,18 @@ def test_reverse_dcf_names_the_loss_years_taken_at_a_zero_tax_rate_owner_16_12_2
     years["2024"].update(pbt=str(-5 * B), interest=str(10 * B))  # FCFF 2024 = 100 + 10 × (1 − 0) + 0 = 110
     out = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap=str(1800 * B), growth="0.05")
     assert out["reason"] is None and out["nam_lo"] == ["2024"] and out["fcff_binh_quan"] == "103333333333"
+
+
+def test_reverse_dcf_adds_up_four_quarters_for_a_year_whose_annual_lines_are_missing_owner_16_12_2026():
+    """Only for DCF ngược, only when the annual report lacks a line and all four quarters hold every FCFF line; the year is named."""
+    from investment_agent.valuation.wacc import reverse_dcf
+    years = _years([90, 100, 110])
+    years["2023"] = {"share_premium": "5"}
+    quarter = {"cfo": str(25 * B), "capex": "0", "interest": "0", "pbt": str(30 * B), "tax": "0"}  # 4 × 25 = 100 tỷ
+    q = {**{f"2023-Q{i}": dict(quarter) for i in (1, 2, 3, 4)},
+         "2026-Q3": {"st_debt": "0", "lt_debt": "0", "cash": "0", "st_investments": "0"}}
+    out = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap=str(1800 * B), growth="0.05")
+    assert out["reason"] is None and out["nam_cong_quy"] == ["2023"] and out["fcff_binh_quan"] == str(Decimal(310 * B) // 3 + 0)
+    del q["2023-Q4"]["cfo"]  # a quarter short of a line: still missing, said as the annual lines stand
+    gap = reverse_dcf(years=years, quarters=q, wacc="0.1", market_cap=str(1800 * B), growth="0.05")
+    assert gap["reason"].startswith("Cần FCFF của 3 năm gần nhất: năm 2023 báo cáo năm thiếu") and gap["nam_cong_quy"] == []

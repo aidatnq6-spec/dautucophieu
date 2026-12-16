@@ -182,3 +182,15 @@ Chủ sở hữu duyệt ngày 16/12/2026.
 
 - Trung vị cùng ngành dịch lên khi giữ lại thêm mã. 3/4 số trường hợp dịch dưới 5%; 8/112 trường hợp dịch trên 10%, cao nhất 33%. Giá hợp lý theo P/E, P/B cùng ngành tăng theo.
 - Một nhóm 52 mã có P/E phân tán rất rộng (rào trên trên thang log là 195), nên mã có P/B 9,7 và P/E 43 trong nhóm đó vẫn được xếp "cao vì ROE cao".
+
+**Nhóm phân tán rộng** (chủ sở hữu, 16/12/2026)
+- Độ phân tán = Q3 ÷ Q1 của các bội số dương trong nhóm (cần ít nhất 4 mã).
+- Trên 3 lần thì cờ lệch ngành của bội số đó không xếp mức. Trang ghi "nhóm phân tán rộng (Q3/Q1 = … lần, trên 3), so sánh kém tin cậy". Bộ lọc và Ma trận tín hiệu đếm mã đó là thiếu, kèm lý do.
+- Phương án P/E (P/B) cùng ngành vẫn tính vào giá hợp lý, kèm nhãn "Nhóm phân tán rộng, Q3/Q1".
+- P/B cao bất thường mà P/E mang nhãn phân tán thì không giải thích bằng ROE được, nên vẫn là cao bất thường.
+- MCP trả thêm `q3_q1` và `phan_tan_rong`.
+- Đếm ngày 16/12/2026 (21 nhóm, 56 mã):
+  - 6 nhóm phân tán theo P/E và 2 nhóm theo P/B;
+  - số mã mang nhãn: P/E 20, P/B 9;
+  - còn xếp mức theo P/E: cao 3, thấp 2, trong khoảng 28;
+  - còn xếp mức theo P/B: cao 2, cao vì ROE 3, thấp 1, trong khoảng 38.

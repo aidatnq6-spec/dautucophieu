@@ -200,3 +200,15 @@ def test_the_row_gives_the_implied_roe_when_a_high_pb_is_explained_by_it_owner_1
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), market_peers=peers)
     pb = board["rows"][0]["peer_gap"]["pb"]
     assert pb["level"] == "high_roe" and pb["roe"] == "0.3" and pb["roe_median"] == "0.1"
+
+
+def test_a_peer_method_of_a_widely_spread_group_carries_the_spread_owner_16_12_2026():
+    from investment_agent.valuation.reference import _method
+    m = {"eps_ttm": Decimal("2000"), "bvps": Decimal("15000"), "eps_normalized": None, "pe_history": {}, "pb_history": {}, "roe": None,
+         "dividend_avg3": None, "paying_years": 0}
+    peers = {"pe": [Decimal("5"), Decimal("10"), Decimal("20")], "pb": [], "removed_pe": 0, "removed_pb": 0, "group": "Thép",
+             "spread_pe": Decimal("3.71"), "spread_pb": None}
+    out = _method("pe_peers", m, peers, Settings())
+    assert out["value"] == Decimal("20000") and out["inputs"]["dispersion"] == "3.7100"  # still counted, labelled
+    calm = _method("pe_peers", m, {**peers, "spread_pe": Decimal("1.9")}, Settings())
+    assert "dispersion" not in calm["inputs"]

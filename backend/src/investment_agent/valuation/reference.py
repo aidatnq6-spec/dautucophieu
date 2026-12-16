@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from investment_agent.market.sector_compare import SPREAD_MAX
+
 from .quality import report_quality
 
 UNCLASSIFIED = "Chưa phân ngành"
@@ -138,6 +140,9 @@ def _method(name: str, m: dict, peers: dict, s: Settings) -> dict:
             return _result(name, reason="Lợi nhuận hoặc vốn chủ sở hữu không dương")
         med = _median(ratios)
         extra = {"outliers": peers.get(f"removed_{name[:2]}", 0), "group": peers["group"]} if peers.get("group") else {}
+        spread = peers.get(f"spread_{name[:2]}")
+        if spread is not None and spread > SPREAD_MAX:  # nhóm phân tán rộng: still counted, labelled (owner, 16/12/2026)
+            extra["dispersion"] = spread
         return _result(name, base * med, base=base, peer_median=med, peers=len(ratios), **extra)
     if name == "ev_ebitda_history":
         h = m.get("ev_ebitda") or {}
@@ -195,7 +200,7 @@ def _peer_gap(peers: dict) -> dict | None:
     if "gap_pe" not in peers:
         return None
     text = lambda v: None if v is None else format(Decimal(v).quantize(Decimal("0.0001"), ROUND_HALF_UP).normalize(), "f")
-    return {"group": peers.get("group"), **{k: {f: text(v) if f in ("own", "median", "low", "high", "roe", "roe_median") else v for f, v in peers[f"gap_{k}"].items()}
+    return {"group": peers.get("group"), **{k: {f: text(v) if f in ("own", "median", "low", "high", "roe", "roe_median", "spread") else v for f, v in peers[f"gap_{k}"].items()}
                                             for k in ("pe", "pb")}}
 
 

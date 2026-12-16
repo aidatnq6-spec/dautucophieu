@@ -53,6 +53,10 @@ describe("DCF ngược (CGBA bài 4.1.2, 16/12/2026)", () => {
     expect(dcfLine({ ...dcf, nam_lo: ["2024"] })).toBe("DCF ngược: giá hôm nay ngầm định FCFF tăng đều 4,76%/năm mãi mãi (FCFF bình quân "
       + "2023–2025: 100 tỷ, năm lỗ 2024 tính thuế suất 0%; EV theo giá: 2.000 tỷ).");
   });
+  it("names the years added up from four quarters (16/12/2026)", () => {
+    expect(dcfLine({ ...dcf, nam_cong_quy: ["2023"], nam_lo: ["2024"] })).toBe("DCF ngược: giá hôm nay ngầm định FCFF tăng đều 4,76%/năm mãi mãi "
+      + "(FCFF bình quân 2023–2025: 100 tỷ, năm lỗ 2024 tính thuế suất 0%, năm 2023 cộng 4 quý vì báo cáo năm thiếu dòng; EV theo giá: 2.000 tỷ).");
+  });
   it("lays the sensitivity out with WACC down the side and growth across", () => {
     expect(dcfGrid(dcf)).toEqual({ growths: ["4,0%", "5,0%", "6,0%"], rows: [
       { wacc: "9,0%", cells: ["1,04", "1,35", "1,85"] }, { wacc: "10,0%", cells: ["0,85", "1,06", "1,36"] },

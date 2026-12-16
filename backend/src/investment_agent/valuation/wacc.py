@@ -136,11 +136,25 @@ def value_spread(w: dict, ratios: dict | None) -> dict:
 DCF_YEARS, STEP = 3, Decimal("0.01")
 DCF_NOTE = ("DCF ngược (CGBA bài 4.1.2): FCFF bình quân 3 năm, EV = vốn hóa VNDirect + nợ ròng + cổ đông không kiểm soát quý mới nhất; "
             "tăng trưởng ngầm định là mức FCFF phải tăng đều mãi mãi để giá hôm nay đúng bằng giá trị DCF với WACC. Bảng độ nhạy: giá trị "
-            "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%. Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
+            "vốn chủ theo DCF chia vốn hóa hiện tại (trên 1 là giá thấp hơn DCF). Năm lỗ trước thuế (nam_lo) tính FCFF với thuế suất 0%. Năm VNDirect thiếu dòng trong báo cáo năm mà đủ 4 quý (nam_cong_quy) lấy tổng 4 quý (chưa kiểm toán). Kết quả rất nhạy với WACC và tăng trưởng; chỉ để tham khảo.")
 
 
 FCFF_LINES = (("cfo", "lưu chuyển tiền HĐKD"), ("capex", "tiền chi mua sắm TSCĐ"), ("interest", "chi phí lãi vay"),
               ("tax", "thuế TNDN"), ("pbt", "LNTT"))
+
+
+def _annual_gap(year: dict) -> bool:
+    return any(_d(year.get(key)) is None for key, _ in FCFF_LINES)
+
+
+def _quarter_sum(quarters: dict, year: str) -> dict | None:
+    """The FCFF lines of a year added up from its four published quarters, only when every quarter holds every line (owner, 16/12/2026:
+    a year VNDirect left without its annual lines); None otherwise. Addition of published figures, nothing estimated."""
+    rows = [quarters.get(f"{year}-Q{i}") or {} for i in (1, 2, 3, 4)]
+    values = {key: [_d(r.get(key)) for r in rows] for key, _ in FCFF_LINES}
+    if any(None in v for v in values.values()):
+        return None
+    return {key: str(sum(v)) for key, v in values.items()}
 
 
 def _fcff_gap(year: dict) -> str:
@@ -154,17 +168,20 @@ def _fcff_gap(year: dict) -> str:
 
 def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dict:
     from investment_agent.valuation.statement_table import _derived
-    out = {"nam": [], "nam_lo": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
+    out = {"nam": [], "nam_lo": [], "nam_cong_quy": [], "fcff_binh_quan": None, "ev_thi_truong": None, "no_rong": None, "tang_truong_ngam_dinh": None, "do_nhay": [],
            "tang_truong_goc": _plain(_d(growth)) if _d(growth) is not None else None, "reason": None, "luu_y": DCF_NOTE}
     keys = sorted(k for k in (years or {}) if k.isdigit())[-DCF_YEARS:]
-    flows = [_derived(years[k]).get("fcff") for k in keys]
+    summed = {k: _quarter_sum(quarters or {}, k) for k in keys if _annual_gap(years[k])}  # owner, 16/12/2026
+    summed = {k: v for k, v in summed.items() if v is not None}
+    flows = [_derived(summed.get(k) or years[k]).get("fcff") for k in keys]
     if len(keys) < DCF_YEARS:
         return {**out, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất: mới có báo cáo của {len(keys)} năm"}
     if None in flows:
         gaps = "; ".join(f"năm {k} {_fcff_gap(years[k])}" for k, f in zip(keys, flows) if f is None)
         return {**out, "nam": keys, "reason": f"Cần FCFF của {DCF_YEARS} năm gần nhất: {gaps}"}
     fcff = sum(flows) / DCF_YEARS
-    out.update(nam=keys, nam_lo=[k for k in keys if (_d(years[k].get("pbt")) or Decimal(1)) <= 0], fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
+    out.update(nam=keys, nam_cong_quy=sorted(summed),
+               nam_lo=[k for k in keys if (_d((summed.get(k) or years[k]).get("pbt")) or Decimal(1)) <= 0], fcff_binh_quan=format(fcff.quantize(Decimal(1), ROUND_HALF_UP), "f"))
     if fcff <= 0:
         return {**out, "reason": "FCFF bình quân 3 năm không dương: DCF không áp dụng"}
     w, cap, g0 = _d(wacc), _d(market_cap), _d(growth)

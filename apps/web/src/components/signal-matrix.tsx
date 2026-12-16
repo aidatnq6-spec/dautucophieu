@@ -9,7 +9,9 @@ type Criterion = { label: string; values: Record<string, string> };
 type Group = { id: string; label: string; columns: { key: string; short: string }[]; counted?: false };  // counted false: shown only
 
 export const GROUPS: Group[] = [
-  { id: "value", label: "Định giá", columns: [{ key: "verdict", short: "So với giá hợp lý" }] },
+  // Bội số lệch ngành (owner, 16/12/2026): P/E, P/B beyond the HOSE group's Tukey fences, counted with the verdict
+  { id: "value", label: "Định giá", columns: [{ key: "verdict", short: "So với giá hợp lý" }, { key: "pe_sector", short: "P/E so với ngành" },
+    { key: "pb_sector", short: "P/B so với ngành" }] },
   { id: "fundamental", label: "Cơ bản", columns: [{ key: "quality", short: "Chất lượng" }, { key: "chain", short: "Chuỗi giá trị" }] },
   { id: "flow", label: "Dòng tiền & xu hướng", columns: [{ key: "foreign20", short: "Ngoại 20 phiên" }, { key: "macd_w", short: "MACD tuần" }, { key: "macd_d", short: "MACD ngày" }, { key: "rsi_d", short: "RSI ngày" }] },
   // CGBA buổi 4 (owner, 15/12/2026): Ma trận BCG and Cấu trúc vốn of Định giá, Vốn ngắn hạn tài trợ dài hạn of Chất lượng báo cáo; to see, not counted
@@ -19,7 +21,7 @@ export const GROUPS: Group[] = [
 const COUNTED = GROUPS.filter((g) => g.counted !== false);
 
 const SIGN: Record<string, Record<string, number>> = {
-  capital: { over_risk: -1, over_dividend: -1 }, short_funds: { yes: -1 }, roic_wacc: { destroy: -1 }, verdict: { cheap: 1, expensive: -1 }, quality: { strong: 1, weak: -1 }, chain: { tailwind: 1, headwind: -1 }, foreign20: { buy: 1, sell: -1 }, macd_w: { up: 1, down: -1 }, macd_d: { up: 1, down: -1 },
+  capital: { over_risk: -1, over_dividend: -1 }, short_funds: { yes: -1 }, roic_wacc: { destroy: -1 }, pe_sector: { high: -1 }, pb_sector: { high: -1 }, verdict: { cheap: 1, expensive: -1 }, quality: { strong: 1, weak: -1 }, chain: { tailwind: 1, headwind: -1 }, foreign20: { buy: 1, sell: -1 }, macd_w: { up: 1, down: -1 }, macd_d: { up: 1, down: -1 },
 };
 
 /** +1 good, -1 bad, 0 neither, null no data. RSI is shown but has no direction: overbought can mean strength as well as risk. */

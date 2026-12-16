@@ -22,3 +22,11 @@ Chủ sở hữu yêu cầu thêm nhóm cột này vào Ma trận tín hiệu.
 - Nhóm Chiến lược & vốn có thêm cột "ROIC so với WACC".
 - Cột chỉ để xem, không tính vào nhóm.
 - Ô tô đỏ khi ROIC dưới WACC.
+
+**Bổ sung 16/12/2026: P/E so với ngành, P/B so với ngành** (chủ sở hữu duyệt)
+- Hai cột đặt trong nhóm **Định giá**, cạnh "So với giá hợp lý", và được tính vào trạng thái của nhóm.
+- Màu:
+  - **cao bất thường**: đỏ (−1);
+  - **thấp bất thường** và **trong khoảng ngành**: trung tính, vì thấp bất thường có thể là bẫy giá trị (lợi nhuận đột biến, mô hình kinh doanh khác).
+- Nhóm Định giá lấy bên có nhiều tín hiệu hơn, nên một mã "Rẻ" mà P/E cao bất thường sẽ thành trung tính ở nhóm này.
+- Cách tính mức ở mục 4 của [2026-12-16-dinh-gia-cong-ty-design.md](2026-12-16-dinh-gia-cong-ty-design.md).

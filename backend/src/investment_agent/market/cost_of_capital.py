@@ -21,6 +21,10 @@ def damodaran_erp(data_dir: Path) -> str | None:
     return format((Decimal(stored["erp"]) * 100).normalize(), "f") if stored and stored.get("erp") else None
 
 
+FINANCIAL_DCF = ("DCF ngược theo FCFF không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: vay và giữ tiền của khách là hoạt động "
+                 "kinh doanh")
+
+
 def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -> dict:
     """WACC, ROIC − WACC and DCF ngược (on `growth`, the long-term growth, for its grid) for a ticker whose Rf, beta and Ke are known."""
     data_dir = Path(data_dir)
@@ -28,6 +32,8 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
     w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke)
     cap = ((BetaStore(data_dir).read().get("market_caps") or {}).get(symbol) or {}).get("value")
     dcf = reverse_dcf(years=record.get("years") or {}, quarters=record.get("quarters") or {}, wacc=w["wacc"], market_cap=cap, growth=growth)
+    if not record and (data_dir / "statements-financial" / f"{symbol}.json").is_file():  # a bank, securities firm or insurer (16/12/2026)
+        dcf = {**dcf, "reason": FINANCIAL_DCF}
     try:
         ratios = (GeneralRatioStore(data_dir).read(symbol) or {}).get("quarters")
     except ValueError:

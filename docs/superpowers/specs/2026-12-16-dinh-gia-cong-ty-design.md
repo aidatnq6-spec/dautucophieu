@@ -194,3 +194,20 @@ Chủ sở hữu duyệt ngày 16/12/2026.
   - số mã mang nhãn: P/E 20, P/B 9;
   - còn xếp mức theo P/E: cao 3, thấp 2, trong khoảng 28;
   - còn xếp mức theo P/B: cao 2, cao vì ROE 3, thấp 1, trong khoảng 38.
+
+**Kết luận rẻ/đắt sau khi chuyển rào sang thang log** (đếm ngày 16/12/2026)
+- Đếm theo Cài đặt định giá của chủ sở hữu, trên 56 mã. Chỉ đếm, không in tên mã.
+
+| Kết luận | Rào tuyến tính | Rào log |
+| :-- | --: | --: |
+| Rẻ | 14 | 16 |
+| Hợp lý | 32 | 30 |
+| Đắt | 10 | 10 |
+
+- 2 mã đổi từ Hợp lý sang Rẻ, vì trung vị P/E, P/B cùng ngành dịch lên khi giữ lại thêm mã ở đuôi phải. Không mã nào chuyển sang Đắt.
+
+**Rà nhóm phân tán** (16/12/2026; chủ sở hữu giữ ngưỡng 3)
+- Năm nhóm phân tán theo P/E (7, 8, 14, 29 và 52 mã) đều đã ở ICB cấp 4, nên không thu hẹp được. Q3/Q1 của các nhóm này từ 3,54 đến 4,75.
+- Nhóm phân tán theo P/B duy nhất ở ICB cấp 3 (16 mã), Q3/Q1 3,47.
+- Ngưỡng 3,5 chỉ bỏ nhãn của nhóm P/B này; nhãn P/E vẫn ở 17 mã.
+- Ngưỡng 4 trả nhóm 52 mã về xếp mức cao/thấp, tức đúng trường hợp so sánh kém tin cậy mà nhãn này nhằm tránh.

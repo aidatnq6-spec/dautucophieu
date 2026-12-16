@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median, quantiles
 
+from .beta import BetaStore
 from .financial_ratios import DISPLAY, INVESTMENT_SERVICES, kind_of
 
 # The ratios the owner chose, in this order (three-year growths added 14/12/2026)
@@ -185,7 +186,7 @@ def _against(root: Path, symbol: str, kind, folder: str, codes, peers: list[str]
                     "so_doanh_nghiep": len(others), "thu_hang": f"{rank}/{len(others) + 1} (cao xuống thấp)"})
     note = NOTE.replace("ICB cấp 2", "ICB cấp 4 (Dịch vụ đầu tư)") if kind == "securities" else NOTE.replace("ICB cấp 2", f"ICB cấp {level}")
     extra = {"dinh_vi": positioning(out), "thi_phan": market_share(root, folder, symbol, peers),
-             "cau_truc_von": capital_structure(symbol, quarter, mine, rows)} if kind is None else {}
+             "cau_truc_von": capital_structure(symbol, quarter, mine, rows), "beta_nganh": _beta_view(root, symbol, quarter, mine, rows)} if kind is None else {}
     return {**extra, "ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
             "so_doanh_nghiep_nganh": len(peers), "chua_co_quy_nay": no_quarter, "chua_co_chi_so": no_file, "chi_so": out, "luu_y": note}
 
@@ -492,3 +493,51 @@ def market_share(root: Path, folder: str, symbol: str, peers: list[str]) -> dict
               for key, n in (("mot_nam_truoc", 1), ("hai_nam_truoc", 2))}
     return {**base, **point, "thieu_quy_moi": newer, **before, **_focus_note(records, symbol, point["quy"], point["vung"]),
             "bcg": _bcg(records, symbol, peers, point["quy"])}
+
+
+# Beta theo ngành (owner, 16/12/2026; CGBA bài 3.2.2a, the lesson's steps 2–3): each peer's beta unlevered on its own debt-to-equity,
+# β ÷ (1 + (1 − T) × D/E) with T = 20%, averaged by market cap, then relevered on the ticker's D/E. An alternative to the ticker's own
+# beta when that one is not to be trusted (thin trading, a low R²). Betas and market caps are VNDirect's latest (beta-sync); D/E the
+# peers' at the ticker's quarter. Peers with negative equity, no market cap or no D/E are left out.
+BETA_TAX = Decimal("0.2")
+BETA_NOTE = ("Beta theo ngành (CGBA bài 3.2): beta của từng mã cùng ngành bỏ đòn bẩy theo vay ÷ vốn chủ của mã đó (T = 20%), bình quân theo "
+             "vốn hóa, rồi tái đòn bẩy theo vay ÷ vốn chủ của mã đang xem. Dùng thay beta riêng khi beta riêng không đáng tin (ít giao dịch). "
+             "Beta và vốn hóa theo VNDirect.")
+
+
+def _beta_view(root: Path, symbol: str, quarter: str, mine: dict, rows: dict[str, dict]) -> dict:
+    stored = BetaStore(root).read()
+    return sector_beta(symbol, quarter, mine, rows, stored.get("values") or {}, stored.get("market_caps") or {})
+
+
+def sector_unlevered_beta(peers: list[tuple]) -> Decimal | None:
+    """(beta, debt-to-equity, market cap) of each peer → the cap-weighted unlevered beta."""
+    total = weighted = Decimal(0)
+    for beta, de, cap in peers:
+        b, d, c = _num(beta), _num(de), _num(cap)
+        weighted += b / (1 + (1 - BETA_TAX) * d) * c
+        total += c
+    return weighted / total if total > 0 else None
+
+
+def sector_beta(symbol: str, quarter: str, mine: dict, rows: dict[str, dict], betas: dict, caps: dict) -> dict:
+    """The sector's unlevered beta and the ticker's beta relevered on its own D/E, or the reason either is missing."""
+    four = Decimal("0.0001")
+    own = (betas.get(symbol) or {}).get("beta")
+    out = {"quy": quarter, "beta_khong_no_nganh": None, "so_doanh_nghiep": 0, "de": None, "beta_theo_nganh": None,
+           "beta_rieng": _plain(_num(own)) if _num(own) is not None else None, "ngay_beta": (betas.get(symbol) or {}).get("date"),
+           "ly_do": None, "luu_y": BETA_NOTE}
+    peers = []
+    for s, row in rows.items():
+        b, d, c = _num((betas.get(s) or {}).get("beta")), _num(row.get(DEBT_EQUITY)), _num((caps.get(s) or {}).get("value"))
+        if b is not None and d is not None and d >= 0 and c is not None and c > 0:
+            peers.append((b, d, c))
+    out["so_doanh_nghiep"] = len(peers)
+    if len(peers) < MIN_PEERS:
+        return {**out, "ly_do": f"Dưới {MIN_PEERS} doanh nghiệp cùng ngành có beta, vốn hóa và vay ÷ vốn chủ"}
+    unlevered = sector_unlevered_beta(peers)
+    out["beta_khong_no_nganh"] = _plain(unlevered.quantize(four))
+    de = _num(mine.get(DEBT_EQUITY))
+    if de is None or de < 0:
+        return {**out, "ly_do": f"{symbol} chưa có vay ÷ vốn chủ quý {_dmy(quarter)} (hoặc vốn chủ âm) để tái đòn bẩy"}
+    return {**out, "de": _plain(de), "beta_theo_nganh": _plain((unlevered * (1 + (1 - BETA_TAX) * de)).quantize(four))}

@@ -81,7 +81,7 @@ $fh = & $python -W ignore -m investment_agent.jobs.step fund-holdings-sync --dat
 # Vang theo gia Phu Quy: every kind's buying and selling price per chi from Phu Quy's home page (one public page).
 $gp = & $python -W ignore -m investment_agent.jobs.step gold-price-sync --data-dir $data 2>$null
 "$(Get-Date -Format o) gold-price-sync exit=$LASTEXITCODE $gp" | Add-Content -LiteralPath $log -Encoding UTF8
-# CAPM hint: beta of every watched ticker (VNDirect public API), one call.
+# CAPM hint and Beta theo ngành: beta of every watched ticker and of HOSE's general companies with their market caps (VNDirect public API), a hundred codes a call.
 $bs = & $python -W ignore -m investment_agent.jobs.step beta-sync --data-dir $data 2>$null
 "$(Get-Date -Format o) beta-sync exit=$LASTEXITCODE $bs" | Add-Content -LiteralPath $log -Encoding UTF8
 # CAPM default ERP: Damodaran (NYU Stern) for Vietnam, read at most weekly.

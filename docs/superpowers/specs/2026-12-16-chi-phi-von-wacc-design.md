@@ -74,3 +74,22 @@ Bổ sung ngày 16/12/2026. Ngưỡng do chủ sở hữu chọn, đúng quy t�
 | Chưa so được | 15 |
 
   15 mã chưa so được gồm 14 ngân hàng, chứng khoán, bảo hiểm và 1 mã có lãi vay 4 quý không dương.
+
+## Beta theo ngành
+
+Bổ sung ngày 16/12/2026. Làm theo bước 2–3 của bài 3.2.2a.
+
+- **Cách tính**:
+  1. Bỏ đòn bẩy beta của từng mã cùng nhóm ngành (nhóm của So sánh ngành): β ÷ (1 + 0,8 × D/E), với D/E là vay ÷ vốn chủ (VNDirect) ở cùng quý.
+  2. Lấy bình quân theo vốn hóa của các mã đó.
+  3. Tái đòn bẩy bằng D/E của mã đang xem.
+  - Ví dụ của bài: HSG và HPG cho β không đòn bẩy ngành 0,8648. Tái đòn bẩy với D/E = 1 được 1,5566.
+- **Dữ liệu**: lượt `beta-sync` nay lấy beta và vốn hóa mới nhất của VNDirect cho các mã đang theo dõi và mọi mã thường trên HOSE, mỗi lần gọi tối đa 100 mã. Tất cả lưu trong `data/beta.json`.
+- **Loại khỏi bình quân**: mã vốn chủ âm, mã không có vốn hóa, mã không có D/E.
+- **Khi thiếu số**:
+  - dưới 3 mã đủ số: không tính, ghi lý do;
+  - mã đang xem không có D/E: vẫn hiện β không đòn bẩy của ngành, kèm lý do không tái đòn bẩy được.
+- **Phạm vi**: chỉ cho doanh nghiệp thường. Hiện dưới dòng Cấu trúc vốn trong bảng chỉ số theo quý. Chỉ để tham khảo, không thay beta trong gợi ý CAPM.
+- **Đếm ngày 16/12/2026**: chạy trong bộ nhớ, không ghi `data/`. VNDirect trả 408 beta.
+  - Cả 42 mã thường đang theo dõi đều tính được; số mã cùng ngành ít nhất là 3, trung vị 13.
+  - 8 mã có beta theo ngành lệch beta riêng quá 0,5.

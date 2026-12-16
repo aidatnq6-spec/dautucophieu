@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ChartColumn } from "lucide-react";
 import { ApiError, api } from "../lib/api";
+import { formatDecimal } from "../lib/format";
 import { type Forecast, ForecastForm } from "./quarter-forecast";
 import { Spark, StatementChart, seriesName, toggleRow } from "./statement-chart";
 
@@ -24,7 +25,7 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
   history?: Record<string, (string | null)[]>; positioning?: Positioning | null; share?: MarketShare | null;
-  capital?: Capital | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+  capital?: Capital | null; beta?: SectorBeta | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 /** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
 export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; canh_bao?: string | null; bien_gop?: string; vong_quay?: string;
   bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
@@ -74,6 +75,21 @@ export function capitalLine(c: Capital | null | undefined): string | null {
   if (!c.nhom || !c.ty_le_no || !c.trung_vi_nganh) return `Cấu trúc vốn: chưa xếp được (${c.ly_do ?? "thiếu số"}).`;
   return `Cấu trúc vốn ${quarterName(c.quy)}: tỷ lệ nợ ${sharePct(c.ty_le_no)} (trung vị ngành ${sharePct(c.trung_vi_nganh)}, `
     + `${c.so_doanh_nghiep} mã) — ${c.nhom}.`;
+}
+
+/** Beta theo ngành (CGBA bài 3.2, 16/12/2026): the peers' cap-weighted unlevered beta, relevered on the ticker's debt-to-equity. */
+export type SectorBeta = { quy: string; beta_khong_no_nganh: string | null; so_doanh_nghiep: number; de: string | null; beta_theo_nganh: string | null;
+  beta_rieng: string | null; ngay_beta: string | null; ly_do: string | null; luu_y: string };
+
+/** One line for Beta theo ngành, or null without one. */
+export function sectorBetaLine(b: SectorBeta | null | undefined): string | null {
+  if (!b) return null;
+  const two = (v: string | null) => formatDecimal(v, 2);
+  if (!b.beta_theo_nganh) return `Beta theo ngành: chưa tính được (${b.ly_do ?? "thiếu số"})`
+    + (b.beta_khong_no_nganh ? `; β không đòn bẩy ngành ${two(b.beta_khong_no_nganh)} (${b.so_doanh_nghiep} mã).` : ".");
+  const own = b.beta_rieng ? `; beta riêng của mã ${two(b.beta_rieng)}${b.ngay_beta ? ` (VNDirect, ${b.ngay_beta.split("-").reverse().join("/")})` : ""}` : "";
+  return `Beta theo ngành: ${two(b.beta_theo_nganh)} (β không đòn bẩy ngành ${two(b.beta_khong_no_nganh)} bình quân theo vốn hóa của `
+    + `${b.so_doanh_nghiep} mã, tái đòn bẩy với vay ÷ vốn chủ ${two(b.de)})${own}.`;
 }
 
 /** The cash-flow sentence under the BCG cell, or null without one. */
@@ -360,6 +376,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {ratios.sector?.capital?.cau && <>{" "}<span className={ratios.sector.capital.canh_bao ? "pill warn" : undefined}
                 data-testid="capital-advice">{ratios.sector.capital.cau}</span></>}
               {" "}<span className="caption">{ratios.sector?.capital?.luu_y}</span></p>}
+          {view === "quarters" && ratios?.kind === "general" && sectorBetaLine(ratios.sector?.beta) &&
+            <p data-testid="sector-beta">{sectorBetaLine(ratios.sector?.beta)}{" "}<span className="caption">{ratios.sector?.beta?.luu_y}</span></p>}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

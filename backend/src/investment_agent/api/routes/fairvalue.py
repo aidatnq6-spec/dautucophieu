@@ -189,7 +189,8 @@ def _sector_medians(data_dir: Path, symbol: str, rows: list[str], codes: tuple[s
             "history": sector_history(data_dir, symbol, list(quarters), codes),
             "positioning": out.get("dinh_vi"),  # Định vị chiến lược (CGBA buổi 2, 15/12/2026), general companies only
             "share": out.get("thi_phan"),
-            "capital": out.get("cau_truc_von")}  # Cấu trúc vốn tối ưu (CGBA buổi 4, 15/12/2026), general companies only  # Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026), general companies only
+            "capital": out.get("cau_truc_von"),
+            "beta": out.get("beta_nganh")}  # Beta theo ngành (CGBA bài 3.2, 16/12/2026), general companies only  # Cấu trúc vốn tối ưu (CGBA buổi 4, 15/12/2026), general companies only  # Thị phần trong ngành (CGBA buổi 3, PIMS, 15/12/2026), general companies only
 
 
 def _report_flags(data_dir: Path, symbol: str) -> dict:

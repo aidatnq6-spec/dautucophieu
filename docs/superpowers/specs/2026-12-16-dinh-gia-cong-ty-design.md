@@ -95,3 +95,14 @@ Hiện trên trang mã, dưới dòng ROIC so với WACC. **Không** tính vào 
 | Chưa có WACC | 1 |
 
 Với 22 mã tính được: tăng trưởng ngầm định trung vị 1,9%; 6 mã âm; 6 mã trên 5%.
+
+**Thiếu FCFF: lý do ghi theo từng năm** (bổ sung 16/12/2026)
+- Thiếu năm: lý do nêu đang có báo cáo của mấy năm.
+- Năm không có FCFF: lý do nêu năm đó và một trong ba nguyên nhân:
+  - báo cáo năm thiếu dòng nào (lưu chuyển tiền HĐKD, tiền chi mua sắm TSCĐ, chi phí lãi vay, thuế TNDN, LNTT);
+  - năm đó lỗ trước thuế, nên không có thuế suất;
+  - thuế TNDN ÷ LNTT nằm ngoài khoảng 0–100%.
+- Không tự cộng 4 quý để thay cho báo cáo năm bị thiếu, và không tự đặt thuế suất cho năm lỗ.
+- Hai doanh nghiệp thường thuộc trường hợp này (đếm ngày 16/12/2026):
+  - một mã lỗ trước thuế năm 2024;
+  - một mã có báo cáo năm 2023 trên VNDirect chỉ gồm 12 dòng phụ, dù 4 quý của năm 2023 vẫn đủ số.

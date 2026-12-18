@@ -272,3 +272,10 @@ def test_the_record_carries_cash_on_hand_from_the_notes_owner_12_12_2026():
     notes = {"years": {"2025": {"cash_on_hand": str(465 * B), "cash_total": str(496 * B), "cash_bank": str(31 * B)}}}
     annual = build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
     assert (annual["cash_on_hand"], annual["cash_notes_total"]) == (str(465 * B), str(496 * B)) and "cash_bank" not in annual
+
+
+def test_the_record_carries_preferred_shares_for_the_preferred_equity_sign_owner_18_12_2026():
+    s = statements()
+    s["years"]["2025"].update({"preferred_equity": str(300 * B), "redeemable_preferred": "0"})
+    annual = build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]
+    assert (annual["preferred_equity"], annual["redeemable_preferred"]) == (str(300 * B), "0")

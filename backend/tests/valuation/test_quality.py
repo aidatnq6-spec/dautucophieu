@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 21 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles;
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 22 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026);
     # profitable every year: no loss streak
 
 
@@ -1820,3 +1820,19 @@ def test_a_quarter_earning_more_than_the_whole_year_before_owner_16_12_2026():
     assert q4("quarter_spike", quarters=calm)["flag"] is False
     loss = stored_quarters({}, npat_parent={**{f"2025-Q{i}": -10 for i in range(1, 5)}, "2026-Q3": 150})
     assert q4("quarter_spike", quarters=loss)["flag"] is None and q4("quarter_spike", quarters=loss)["detail"] == "Năm 2025 không lãi: không so được"
+
+
+def test_preferred_shares_inside_equity_are_a_sign_to_read_their_terms_owner_18_12_2026():
+    """CGBA buổi 5 (SBT – BHS): preferred shares sold at twice the market price with a fixed dividend and a buyback are a debt in all but name."""
+    def with_(**more):
+        out = {y: dict(r) for y, r in STRONG["annual"].items()}
+        out["2025"].update({k: str(v * BN) for k, v in more.items()})
+        return {**STRONG, "annual": out}
+    s = sign(report_quality(with_(preferred_equity=300, redeemable_preferred=50), "x"), "preferred_equity")
+    assert s["label"] == "Cổ phiếu ưu đãi trong vốn chủ" and s["flag"] is True
+    assert s["detail"] == "Năm 2025: cổ phiếu ưu đãi trong vốn chủ 300 tỷ; cổ phiếu ưu đãi ghi là nợ phải trả 50 tỷ"
+    assert "mua lại" in s["rule"] and "cổ tức cố định" in s["rule"]
+    assert sign(report_quality(with_(preferred_equity=0), "x"), "preferred_equity")["flag"] is False
+    assert sign(report_quality(STRONG, "x"), "preferred_equity")["flag"] is None
+    from investment_agent.valuation.quality import STEPS
+    assert any("preferred_equity" in step[3] for step in STEPS)

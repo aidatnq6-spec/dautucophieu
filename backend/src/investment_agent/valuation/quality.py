@@ -976,6 +976,27 @@ def _legal_sign(legal: dict) -> dict:
             "detail": f"{where}: " + (" ".join(f"“{m}”" for m in matches) if matches else "không nêu tranh chấp, kiện tụng")}
 
 
+def _supply_sign(supply: dict) -> dict:
+    """Nợ tài trợ chuỗi cung ứng ngoài dòng vay (owner, 18/12/2026; CGBA buổi 5 mục 5.5, TNT's 4.000 tỷ of deferred LCs): the lines of the
+    newest stored statement that name a deferred LC, UPAS or factoring payable beside an amount (market/indirect_notes.supply_finance),
+    quoted as read and never added to the debt: OCR may misread the figures."""
+    label = "Nợ tài trợ chuỗi cung ứng ngoài dòng vay"
+    doc = supply.get("document")
+    if not doc:
+        return {"id": "supply_chain_debt", "label": label, "flag": None, "detail": "Chưa có BCTC trong kho văn bản"}
+    day = doc.get("ngay") or ""
+    where = f"{doc.get('tieu_de')}{f' ({day[8:10]}/{day[5:7]}/{day[:4]})' if len(day) == 10 else ''}"
+    matches = supply.get("matches") or []
+    if not matches:
+        return {"id": "supply_chain_debt", "label": label, "flag": False,
+                "detail": f"{where}: không nêu thư tín dụng trả chậm, UPAS hay bao thanh toán kèm số tiền"}
+    return {"id": "supply_chain_debt", "label": label, "flag": True,
+            "rule": "BCTC mới nhất ghi thư tín dụng (L/C) trả chậm, UPAS hay phải trả bao thanh toán kèm số tiền: ngân hàng đã trả thay và tính "
+                    "lãi, nên đó là nợ chịu lãi dù nằm ở phải trả người bán hay phải trả khác chứ không ở dòng vay; WACC và nợ ròng chưa cộng "
+                    "khoản này vì số đọc bằng OCR có thể sai, đọc bản gốc",
+            "detail": f"{where}, trang {_pages(doc.get('pages') or [])}: " + " ".join(f"“{m}”" for m in matches)}
+
+
 Q4_GAP = Decimal("0.10")  # owner, 13/12/2026: the fourth quarter's share of revenue 10 points above its own median of the 5 years before
 Q4_PAST, Q4_MIN_PAST = 5, 3
 
@@ -1995,7 +2016,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
-          ("legal_matters", "contingent_outpace_loans", "big_bath", "cookie_jar")),
+          ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "quarter_spike", "divest_gain_no_cash", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
@@ -2169,6 +2190,7 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     matched = {int(nam) for nam, r, _ in checks if r == "match"}
     extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
              + ([_legal_sign(legal)] if legal is not None else [])
+             + ([_supply_sign(legal["supply"])] if legal is not None and "supply" in legal else [])  # Nợ tài trợ chuỗi cung ứng (18/12/2026)
              + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks)] if audit is not None else []))
     if sector in FINANCIAL:
         # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company

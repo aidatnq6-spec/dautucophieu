@@ -1836,3 +1836,20 @@ def test_preferred_shares_inside_equity_are_a_sign_to_read_their_terms_owner_18_
     assert sign(report_quality(STRONG, "x"), "preferred_equity")["flag"] is None
     from investment_agent.valuation.quality import STEPS
     assert any("preferred_equity" in step[3] for step in STEPS)
+
+
+def test_supply_chain_financing_outside_borrowing_is_a_sign_with_the_lines_quoted_owner_18_12_2026():
+    """CGBA buổi 5 mục 5.5 (TNT, 4.000 tỷ LC trả chậm): interest-bearing debt booked in payables, not in borrowing; quoted, not added to D."""
+    supply = {"document": LEGAL_DOC, "matches": ["Thư tín dụng trả chậm (*) 680,434,377,359 531.842.704.872"]}
+    def get(legal):
+        return next((s for s in report_quality(STRONG, None, legal=legal)["signs"] if s["id"] == "supply_chain_debt"), None)
+    s = get({"document": None, "matches": [], "supply": supply})
+    assert s["label"] == "Nợ tài trợ chuỗi cung ứng ngoài dòng vay" and s["flag"] is True
+    assert s["detail"] == "BCTC bán niên 2026 (14/08/2026), trang 31–32: “Thư tín dụng trả chậm (*) 680,434,377,359 531.842.704.872”"
+    assert "nợ chịu lãi" in s["rule"] and "OCR" in s["rule"]
+    calm = get({"document": None, "matches": [], "supply": {"document": {**LEGAL_DOC, "pages": []}, "matches": []}})
+    assert calm["flag"] is False and calm["detail"].endswith("không nêu thư tín dụng trả chậm, UPAS hay bao thanh toán kèm số tiền")
+    assert get({"document": None, "matches": [], "supply": {"document": None, "matches": []}})["flag"] is None
+    assert get({"document": None, "matches": []}) is None  # a caller that does not read it: no sign
+    from investment_agent.valuation.quality import STEPS
+    assert any("supply_chain_debt" in step[3] for step in STEPS)

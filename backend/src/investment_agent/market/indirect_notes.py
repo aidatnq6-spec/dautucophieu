@@ -6,6 +6,9 @@ read, OCR mistakes included; nothing is extracted, summarised or sent anywhere.
 
 Tranh chấp, kiện tụng (owner, 11/12/2026; docs/superpowers/specs/2026-12-11-tranh-chap-tiem-tang-design.md): legal_matters quotes the
 sentences of the newest statement's commitments note that name a dispute or a lawsuit, for a sign in Chất lượng báo cáo.
+
+Nợ tài trợ chuỗi cung ứng (owner, 18/12/2026; CGBA buổi 5 mục 5.5): supply_finance quotes the lines of the newest statement that name a
+deferred letter of credit, UPAS or a factoring payable beside an amount: interest-bearing debt booked in payables rather than borrowing.
 """
 
 import re
@@ -122,6 +125,28 @@ def legal_matters(records: list[dict]) -> dict:
     return {"document": None, "matches": []}
 
 
+_SUPPLY = re.compile(r"thu tin dung tra cham|\bl\s*/?\s*c tra cham|\bupas\b|bao thanh toan", re.I)
+SUPPLY_MATCHES = 3
+
+
+def supply_finance(records: list[dict]) -> dict:
+    """The newest stored financial statement and up to SUPPLY_MATCHES of its lines that name supply-chain financing beside an amount
+    (a policy sentence without one, or OCR noise that only contains the letters, is not one), as read; the pages they stand on.
+    {"document": None, "matches": []} when no statement is stored."""
+    newest = next((r for r in records if r.get("loai") == "bctc"), None)
+    if newest is None:
+        return {"document": None, "matches": []}
+    matches, pages = [], []
+    for number, page in enumerate(newest.get("trang") or [], 1):
+        for line in page.splitlines():
+            if _SUPPLY.search(" ".join(plain(line).split())) and _AMOUNT.search(line):
+                matches.append(" ".join(line.split())[:LEGAL_CHARS])
+                if number not in pages:
+                    pages.append(number)
+    return {"document": {"id": newest.get("id"), "tieu_de": newest.get("tieu_de"), "ngay": newest.get("ngay"), "pages": pages},
+            "matches": matches[:SUPPLY_MATCHES]}
+
+
 _LEGAL_CACHE: dict[tuple[str, str], tuple[tuple[int, int], dict]] = {}
 
 
@@ -133,10 +158,11 @@ def stored_legal_matters(filings_dir: Path, symbol: str) -> dict:
         stat = folder.stat()
         key = (stat.st_mtime_ns, sum(1 for _ in folder.iterdir()))
     except OSError:
-        return {"document": None, "matches": []}
+        return {"document": None, "matches": [], "supply": {"document": None, "matches": []}}
     cached = _LEGAL_CACHE.get((str(filings_dir), symbol))
     if cached and cached[0] == key:
         return cached[1]
-    out = legal_matters(FilingStore(Path(filings_dir)).records(symbol))
+    records = FilingStore(Path(filings_dir)).records(symbol)
+    out = {**legal_matters(records), "supply": supply_finance(records)}  # Nợ tài trợ chuỗi cung ứng rides along (18/12/2026)
     _LEGAL_CACHE[(str(filings_dir), symbol)] = (key, out)
     return out

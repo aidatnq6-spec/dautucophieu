@@ -77,7 +77,7 @@ def test_the_board_reads_a_tickers_statements_again_only_when_its_folder_changed
     from investment_agent.market.filings import FilingStore
     from investment_agent.market.indirect_notes import stored_legal_matters
     store = FilingStore(tmp_path)
-    assert stored_legal_matters(tmp_path, "AAA") == {"document": None, "matches": []}  # nothing read yet for the ticker
+    assert stored_legal_matters(tmp_path, "AAA") == {"document": None, "matches": [], "supply": {"document": None, "matches": []}}  # nothing read yet
     store.save({"ma": "AAA", "id": "a" * 16, "loai": "bctc", "tieu_de": "BCTC năm", "ngay": "2026-03-30", "trang": [LEGAL]})
     first = stored_legal_matters(tmp_path, "AAA")
     assert first["document"]["tieu_de"] == "BCTC năm" and len(first["matches"]) == 3
@@ -92,3 +92,29 @@ def test_a_long_run_without_full_stops_is_quoted_around_the_dispute_not_from_its
     text = f"30. CÁC CAM KẾT VÀ NỢ TIỀM TÀNG\n{table} một số khoản phải thu đã được Tập đoàn khởi kiện ra tòa án nhưng chưa thi hành án"
     [quote] = legal_matters([{"ma": "AAA", "id": "e" * 16, "loai": "bctc", "tieu_de": "T", "ngay": "2026-01-01", "trang": [text]}])["matches"]
     assert quote.startswith("…") and "khởi kiện ra tòa án nhưng chưa thi hành án" in quote and "Ngoại tệ" not in quote
+
+
+SUPPLY = """19. PHẢI TRẢ KHÁC
+VND Số cuối kỳ Số đầu kỳ
+Ngắn hạn 777.239.963.753 614.921.072.839
+Thư tín dụng trả chậm (*) 680,434,377,359 531.842.704.872
+Thù lao Hội đồng Quản trị 71.520.000.000 59.600.000.000
+Phải trả bao thanh toán (”) 339.805.199.470. 1.098.227.362.241"""
+SUPPLY_POLICY = """Bao thanh toán
+Theo các điều khoản thị trường và yêu cầu về thanh khoản, Tập đoàn ký kết các thỏa thuận bao thanh toán với ngân hàng.
+.AUPASZSESESOSU mi R 585280. 85"""
+
+
+def test_supply_chain_financing_is_read_where_its_words_stand_beside_an_amount_owner_18_12_2026():
+    """Nợ tài trợ chuỗi cung ứng (CGBA buổi 5 mục 5.5): deferred letters of credit, UPAS and factoring payables booked outside borrowing,
+    in the newest stored statement, only on a line that carries an amount: a policy sentence and OCR noise ("AUPASZ") are not one."""
+    from investment_agent.market.indirect_notes import supply_finance
+    docs = [{"ma": "AAA", "id": "a" * 16, "loai": "bctc", "tieu_de": "BCTC bán niên 2026", "ngay": "2026-08-14", "trang": [P1, SUPPLY_POLICY, SUPPLY]},
+            {"ma": "AAA", "id": "b" * 16, "loai": "bctc", "tieu_de": "BCTC năm 2025", "ngay": "2026-03-30", "trang": [SUPPLY]}]
+    out = supply_finance(docs)
+    assert out["document"] == {"id": "a" * 16, "tieu_de": "BCTC bán niên 2026", "ngay": "2026-08-14", "pages": [3]}
+    assert out["matches"] == ["Thư tín dụng trả chậm (*) 680,434,377,359 531.842.704.872",
+                              "Phải trả bao thanh toán (”) 339.805.199.470. 1.098.227.362.241"]
+    calm = supply_finance([{**docs[0], "trang": [P1, SUPPLY_POLICY]}])
+    assert calm["document"]["tieu_de"] == "BCTC bán niên 2026" and calm["matches"] == [] and calm["document"]["pages"] == []
+    assert supply_finance([]) == {"document": None, "matches": []}

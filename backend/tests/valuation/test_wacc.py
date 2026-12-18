@@ -229,3 +229,20 @@ def test_the_base_rate_is_rf_plus_the_country_default_spread_and_the_company_spr
     assert low["kd_thuc_te"] == "0.04" and low["spread_ngam_dinh"] == "-0.0301"  # below the base rate, as HPG's 4% in the lesson
     none = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
     assert none["lai_suat_nen"] is None and none["spread_ngam_dinh"] is None
+
+
+def test_kd_takes_the_larger_of_interest_expense_and_interest_paid_owner_18_12_2026():
+    # Interest capitalised into construction is paid but not expensed: 4 × 20 = 80 expensed, 4 × 30 = 120 paid on average debt 800
+    quarters = five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20))
+    for k in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"):
+        quarters[k]["interest_paid"] = str(-30 * B)  # cash out, negative in the cash flow
+    out = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
+    assert out["kd_chi_phi"] == "0.1" and out["kd_tien_tra"] == "0.15" and out["kd_thuc_te"] == "0.15" and out["kd_theo_tien_tra"] is True
+    assert out["kd"] == "0.15" and out["lai_vay_da_tra_4_quy"] == str(120 * B)
+    for k in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"):
+        quarters[k]["interest_paid"] = str(-10 * B)  # interest accrued but not yet paid: the expense stands
+    low = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
+    assert low["kd_thuc_te"] == "0.1" and low["kd_tien_tra"] == "0.05" and low["kd_theo_tien_tra"] is False
+    del quarters["2026-Q1"]["interest_paid"]  # a quarter without the line: the expense alone, as before
+    gap = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
+    assert gap["kd_thuc_te"] == "0.1" and gap["kd_tien_tra"] is None and gap["kd_theo_tien_tra"] is False

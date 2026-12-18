@@ -30,8 +30,9 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
     data_dir = Path(data_dir)
     record = StatementStore(data_dir / "statements").read(symbol) or {}
     cap = ((BetaStore(data_dir).read().get("market_caps") or {}).get(symbol) or {}).get("value")
-    spread = (ErpStore(data_dir).read() or {}).get("default_spread")  # Damodaran's default spread for Vietnam (CGBA buổi 5, 18/12/2026)
-    w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke, market_cap=cap, country_spread=spread)  # E at market value (CGBA buổi 5)
+    deposit = MacroStore(data_dir).read("deposit_12m")  # lãi suất nền: tiền gửi VND 12 tháng (CGBA buổi 5 mục 5.1, 18/12/2026)
+    w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke, market_cap=cap,  # E at market value (CGBA buổi 5)
+             base_rate=deposit[-1]["value"] if deposit else None, base_date=deposit[-1]["date"] if deposit else None)
     dcf = reverse_dcf(years=record.get("years") or {}, quarters=record.get("quarters") or {}, wacc=w["wacc"], market_cap=cap, growth=growth)
     if dcf.get("reason") == "Chưa có WACC" and w.get("reason"):  # say why, as ROIC so với WACC does
         dcf = {**dcf, "reason": f"Chưa có WACC: {w['reason']}"}

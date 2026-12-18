@@ -49,7 +49,7 @@ export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string 
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
   beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean;
   von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null;
-  bu_quoc_gia?: string | null; lai_suat_nen?: string | null; spread_ngam_dinh?: string | null;
+  lai_suat_nen?: string | null; ngay_lai_suat_nen?: string | null; spread_ngam_dinh?: string | null;
   kd_chi_phi?: string | null; kd_tien_tra?: string | null; kd_theo_tien_tra?: boolean };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
@@ -79,10 +79,11 @@ export function kdPaidNote(w: Wacc | null | undefined): string | null {
   return `Kd lấy theo tiền lãi đã trả ${formatRatio(w.kd_tien_tra, 2)}, cao hơn chi phí lãi vay ${formatRatio(w.kd_chi_phi, 2)}: phần chênh thường là lãi vay vốn hóa vào tài sản.`;
 }
 
-/** Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026): the base rate and how far the actual cost sits from it, else null. */
+/** Lãi suất nền (CGBA buổi 5, 18/12/2026): the 12-month VND deposit rate and how far the actual cost of debt sits from it, else null. */
 export function kdBaseNote(w: Wacc | null | undefined): string | null {
-  if (!w?.lai_suat_nen || !w.bu_quoc_gia) return null;
-  const head = `Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran ${formatRatio(w.bu_quoc_gia, 2)}) ${formatRatio(w.lai_suat_nen, 2)}`;
+  if (!w?.lai_suat_nen) return null;
+  const on = w.ngay_lai_suat_nen ? `, ${w.ngay_lai_suat_nen.split("-").reverse().join("/")}` : "";
+  const head = `Lãi suất nền (tiền gửi VND 12 tháng${on}) ${formatRatio(w.lai_suat_nen, 2)}`;
   if (!w.spread_ngam_dinh || !w.kd_thuc_te) return `${head}.`;
   const gap = Number(w.spread_ngam_dinh);
   const points = formatDecimal(String(Math.abs(gap) * 100), 2);

@@ -43,18 +43,18 @@ describe("WACC theo giá thị trường (CGBA buổi 5, 18/12/2026)", () => {
 
 
 describe("Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026)", () => {
-  const based: Wacc = { ...base, bu_quoc_gia: "0.0256", lai_suat_nen: "0.0701", spread_ngam_dinh: "0.0299" };
+  const based: Wacc = { ...base, lai_suat_nen: "0.0564", ngay_lai_suat_nen: "2026-12-18", spread_ngam_dinh: "0.0436" };
   it("gives the base rate and the company's spread above it", () => {
-    expect(kdBaseNote(based)).toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%; Kd thực tế 10,00% cao hơn nền 2,99 điểm "
+    expect(kdBaseNote(based)).toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%; Kd thực tế 10,00% cao hơn nền 4,36 điểm "
       + "(spread của doanh nghiệp).");
   });
   it("says when the company borrows below the base rate", () => {
-    expect(kdBaseNote({ ...based, kd_thuc_te: "0.04", spread_ngam_dinh: "-0.0301" }))
-      .toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%; Kd thực tế 4,00% thấp hơn nền 3,01 điểm "
+    expect(kdBaseNote({ ...based, kd_thuc_te: "0.04", spread_ngam_dinh: "-0.0164" }))
+      .toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%; Kd thực tế 4,00% thấp hơn nền 1,64 điểm "
         + "(như Hòa Phát trong bài: vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).");
   });
   it("gives the base rate alone without an actual cost, and nothing without the spread", () => {
-    expect(kdBaseNote({ ...based, kd_thuc_te: null, spread_ngam_dinh: null })).toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%.");
+    expect(kdBaseNote({ ...based, kd_thuc_te: null, spread_ngam_dinh: null })).toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%.");
     expect(kdBaseNote(base)).toBeNull();
   });
 });

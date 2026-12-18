@@ -60,18 +60,18 @@ def _debt(row: dict) -> Decimal:
     return sum((_d(row.get(k)) or Decimal(0) for k in DEBT_LINES), Decimal(0))
 
 
-def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, country_spread=None) -> dict:
+def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, base_rate=None, base_date=None) -> dict:
     """WACC with each of its parts; ratios as decimal strings (0.0861 for 8,61%), money in đồng."""
     out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
            "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE,
-           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "bu_quoc_gia": None, "lai_suat_nen": None, "spread_ngam_dinh": None,
+           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "lai_suat_nen": None, "ngay_lai_suat_nen": None, "spread_ngam_dinh": None,
            "lai_vay_da_tra_4_quy": None, "kd_chi_phi": None, "kd_tien_tra": None, "kd_theo_tien_tra": False}
-    # Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, owner 18/12/2026): the base rate is Rf plus Damodaran's default spread for the
-    # country; the actual Kd less it is the company's spread, negative when it borrows below the base (HPG's 4% in the lesson). Shown only:
-    # the floor of Kd stays Rf.
-    floor0, bump = _d(rf), _d(country_spread)
-    base = floor0 / 100 + bump if floor0 is not None and bump is not None else None
-    out.update(bu_quoc_gia=_plain(bump), lai_suat_nen=_plain(base))
+    # Lãi suất nền (CGBA buổi 5 mục 5.1, owner 18/12/2026): lãi suất vay = tiền gửi bình quân 12 tháng + spread, so the base is the
+    # stored 12-month VND deposit rate (percent, with its date); the actual Kd less it is the company's spread, negative when it borrows
+    # below the base (HPG's 4% in the lesson). Shown only: the floor of Kd stays Rf.
+    rate = _d(base_rate)
+    base = rate / 100 if rate is not None else None
+    out.update(lai_suat_nen=_plain(base), ngay_lai_suat_nen=base_date if base is not None else None)
     keys = sorted(quarters or {})
     if not keys:
         return {**out, "reason": "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"}

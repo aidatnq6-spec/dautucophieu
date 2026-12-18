@@ -138,3 +138,9 @@ Bổ sung ngày 16/12/2026.
 - Kd thực tế = lớn hơn giữa chi phí lãi vay 4 quý và tiền lãi vay đã trả 4 quý (dòng tiền, số từng quý: tổng 4 quý khớp số năm ở 38/41 mã), chia nợ vay bình quân. Tiền trả cao hơn chi phí thường là lãi vay vốn hóa vào tài sản; tiền trả thấp hơn là lãi ghi nhận chưa trả, khi đó chi phí lãi vay vẫn đứng. Thiếu dòng tiền của một quý thì chỉ dùng chi phí lãi vay như trước.
 - Trả về `kd_chi_phi`, `kd_tien_tra`, `kd_theo_tien_tra`, `lai_vay_da_tra_4_quy`; trang ghi khi Kd lấy theo tiền lãi đã trả. Sàn Rf giữ nguyên.
 - Đếm 18/12/2026 (41 doanh nghiệp có vay): theo chi phí lãi vay 14 mã dưới Rf, 33 dưới lãi suất nền 7,01%, trung vị 5,62%; theo cách mới 9 dưới Rf, 28 dưới nền, trung vị 6,18%. Lãi vốn hóa chỉ giải thích một phần: Kd phổ biến vẫn dưới lãi suất nền.
+
+## Bổ sung 18/12/2026: lãi suất nền là tiền gửi VND 12 tháng (chủ sở hữu duyệt, thay Rf + default spread)
+
+- Lãi suất nền = lãi suất tiền gửi VND 12 tháng mới nhất trong kho vĩ mô (`deposit_12m`, Topi, nhóm NHTM khác; 5,64% ngày 18/12/2026), đúng công thức của bài mục 5.1: lãi suất vay = tiền gửi bình quân 12 tháng + spread. Trang ghi ngày của số.
+- Kho chưa có lãi suất cho vay bằng đồng; Rf + default spread Damodaran (7,01%) cao hơn mặt bằng vay bằng đồng nên 28/41 mã vay dưới mức đó. `erp-sync` vẫn lưu `default_spread` và `crp` nhưng không còn dùng cho lãi suất nền.
+- Đếm 18/12/2026 (41 doanh nghiệp có vay, Kd theo số lớn hơn giữa chi phí lãi vay và tiền lãi đã trả): 15 mã có Kd thực tế dưới 5,64%, 9 dưới Rf.

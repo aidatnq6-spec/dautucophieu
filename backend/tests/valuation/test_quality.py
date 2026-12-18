@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 22 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 23 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026);
     # profitable every year: no loss streak
 
@@ -1853,3 +1853,45 @@ def test_supply_chain_financing_outside_borrowing_is_a_sign_with_the_lines_quote
     assert get({"document": None, "matches": []}) is None  # a caller that does not read it: no sign
     from investment_agent.valuation.quality import STEPS
     assert any("supply_chain_debt" in step[3] for step in STEPS)
+
+
+def one_off(invest_gain, associates, interest, dividends, pbt, earlier=None, notes=True):
+    """STRONG's years with the cash flow's gain from investing activities (VNDirect, negative: taken out of profit), the associates' share,
+    and the notes' deposit, loan interest and dividends (Vietcap); earlier: {year: (invest_gain, interest, pbt)}."""
+    rec = {"annual": {k: dict(v) for k, v in STRONG["annual"].items()}, "share_issues": STRONG["share_issues"]}
+    rec["annual"]["2025"].update(invest_gain=str(-invest_gain * BN), associates=str(associates * BN), pbt=str(pbt * BN))
+    if notes:
+        rec["annual"]["2025"].update(fin_interest=str(interest * BN), fin_dividends=str(dividends * BN), fin_bond_interest="0")
+    for y, (gain, interest_y, pbt_y) in (earlier or {}).items():
+        rec["annual"][y].update(invest_gain=str(-gain * BN), associates="0", pbt=str(pbt_y * BN), fin_interest=str(interest_y * BN),
+                                fin_dividends="0", fin_bond_interest="0")
+    return next(s for s in report_quality(rec, "Xây dựng và Vật liệu")["signs"] if s["id"] == "one_off_investment_gain")
+
+
+def test_a_large_gain_on_selling_investments_is_a_one_off_sign_from_thirty_percent_owner_19_12_2026():
+    # VCG 2025: 3.743,6 tỷ of gain from investing activities, an associates' loss of 4,1 tỷ, 521,4 tỷ of interest and 3,5 tỷ of dividends:
+    # 3.222,8 tỷ left, mostly the 3.220,2 tỷ on selling Vinaconex ITC, against 4.876,3 tỷ before tax
+    s = one_off(3743.6, -4.1, 521.4, 3.5, 4876.3)
+    assert (s["flag"], s["label"]) == (True, "Lãi bán khoản đầu tư một lần lớn")
+    assert s["detail"] == ("Năm 2025: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ 3.744 tỷ, trừ lãi công ty liên kết −4,1 tỷ và lãi tiền gửi, "
+                           "cho vay, cổ tức 525 tỷ (thuyết minh) còn 3.223 tỷ, bằng 66,1% lợi nhuận trước thuế 4.876 tỷ")
+    assert s["rule"] == ("lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ, trừ lãi công ty liên kết và lãi tiền gửi, cho vay, cổ tức (thuyết minh), "
+                         "từ 30% lợi nhuận trước thuế của năm: phần còn lại chủ yếu là lãi bán khoản đầu tư, thoái vốn công ty con, thanh lý tài sản, "
+                         "thường là khoản một lần nên EPS và P/E của năm đó không bền; lặp lại nhiều năm thì có thể là cách kinh doanh của mã; đọc "
+                         "thuyết minh doanh thu tài chính và các sự kiện trong năm")
+    assert one_off(35, 0, 6, 0, 100)["flag"] is False   # 29 of 100
+    assert one_off(36, 0, 6, 0, 100)["flag"] is True    # 30 of 100
+
+
+def test_earlier_years_over_the_line_are_named_so_a_habit_shows_owner_19_12_2026():
+    s = one_off(150, 0, 10, 0, 100, earlier={"2023": (80, 0, 100), "2024": (20, 0, 100)})
+    assert s["flag"] is True and s["detail"].endswith("; các năm trước cũng từ 30%: 2023 (80,0%)")
+
+
+def test_without_the_notes_a_loss_or_the_cash_flow_line_the_one_off_sign_is_not_read_owner_19_12_2026():
+    no_notes = one_off(150, 0, 10, 0, 100, notes=False)
+    assert no_notes["flag"] is None and no_notes["detail"] == "Thiếu thuyết minh lãi tiền gửi, cho vay, cổ tức năm 2025 (Vietcap)"
+    loss = one_off(150, 0, 10, 0, -20)
+    assert loss["flag"] is None and "lỗ trước thuế" in loss["detail"]
+    none = next(s for s in report_quality(STRONG, "Xây dựng và Vật liệu")["signs"] if s["id"] == "one_off_investment_gain")
+    assert none["flag"] is None and "Thiếu lãi, lỗ từ hoạt động đầu tư" in none["detail"]

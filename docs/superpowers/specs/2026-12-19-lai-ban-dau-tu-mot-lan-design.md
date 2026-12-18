@@ -1,0 +1,32 @@
+# Lãi bán khoản đầu tư một lần lớn (Chất lượng báo cáo)
+
+Ngày: 19/12/2026. Chủ sở hữu chọn làm dấu hiệu mới cùng việc sửa "Thu nhập tài chính chưa thu được tiền", ngưỡng 30% (AskUserQuestion, cùng ngày).
+
+## Vì sao
+
+Doanh thu tài chính năm 2025 của VCG là 3.766,3 tỷ, trong đó 3.227,8 tỷ là "Lãi chuyển nhượng các khoản đầu tư tài chính" (thuyết minh 32.2, BCTC hợp nhất 2025 đã kiểm toán, tr.63). Gần như toàn bộ đến từ việc bán toàn bộ 107.100.000 cổ phần Vinaconex ITC ngày 01/08/2025: giá chuyển nhượng 5.312,4 tỷ, lãi 3.220,2 tỷ (thuyết minh 4, tr.32), bằng khoảng 66% lợi nhuận trước thuế 4.876,3 tỷ. EPS 2025 vì thế không lặp lại được, nhưng không dấu hiệu nào nói điều đó:
+
+- "Lợi nhuận phụ thuộc thu nhập tài chính" bật, nhưng gộp lãi tiền gửi (lặp lại) với lãi bán vốn (một lần).
+- "Lãi đầu tư không về tiền" xét 4 quý gần nhất, còn khoản lãi nằm ở Q3/2025, ngoài cửa sổ; tiền cũng đã về.
+- Vietcap xếp khoản này vào "doanh thu tài chính khác" chứ không vào "lãi thanh lý đầu tư" (cả quý lẫn năm), nên không dùng được dòng tách sẵn của Vietcap.
+
+## Nguồn
+
+- VNDirect, lưu chuyển tiền tệ gián tiếp: `invest_gain` "Lãi, lỗ từ hoạt động đầu tư" (số âm là lãi được trừ khỏi lợi nhuận); kết quả kinh doanh: `associates` "Lợi nhuận hoặc lỗ trong công ty liên kết", `pbt`. Hai dòng đầu nay vào bản ghi năm (`market/fundamentals_vndirect.py`, `ANNUAL`).
+- Vietcap, thuyết minh doanh thu tài chính năm: `fin_interest` (lãi tiền gửi, cho vay), `fin_dividends` (cổ tức, lợi nhuận được chia), `fin_bond_interest` (lãi trái phiếu, kỳ phiếu), vào bản ghi năm cùng chỗ với `ppe_cost_add`, `cash_on_hand`.
+
+## Quy tắc
+
+- id `one_off_investment_gain`, nhãn "Lãi bán khoản đầu tư một lần lớn", bước 3 "Dồn tích", đứng sau `divest_gain_no_cash`; nằm trong các dấu hiệu năm, ngay sau "Lợi nhuận phụ thuộc thu nhập tài chính".
+- Phần lãi một lần = −`invest_gain` − `associates` − (`fin_interest` + `fin_dividends` + `fin_bond_interest`). Phần còn lại chủ yếu là lãi bán khoản đầu tư, thoái vốn công ty con và thanh lý tài sản.
+- **Bật** khi phần đó từ **30%** lợi nhuận trước thuế của năm gần nhất.
+- Lỗ trước thuế: không đánh giá được. Thiếu `invest_gain` hay `pbt`: "có sau lần cập nhật báo cáo tới". Thiếu thuyết minh Vietcap của năm: không đánh giá được, ghi rõ.
+- Chi tiết ghi từng thành phần và tỷ lệ; 4 năm liền trước năm nào cũng từ 30% thì ghi tên năm và tỷ lệ, để thấy một mã bán công ty con hằng năm như cách kinh doanh (VIC).
+
+## Số mã bật
+
+Trên 205 cặp mã–năm phi tài chính đang theo dõi (2021–2025, số ngày 19/12/2026): 31 cặp ở ngưỡng 20%, **24 cặp ở 30%**, 15 cặp ở 50%. Ở 30%: BSR 2024 (53%), CTD 2021–2022, DPR 2022, DXG 2022–2023, GMD 2023, GVR 2023, KDC 2023 và 2025, NKG 2025, NLG 2025, NVL 2022 và 2025, VCG 2021, 2022, 2025 (66%), VHM 2024–2025, VIC 2021–2025.
+
+## Ngoài phạm vi
+
+Không đọc tên thương vụ trong thuyết minh (nguồn số không có). Không sửa EPS hay P/E của trang Định giá: dấu hiệu chỉ nói năm nào không bền.

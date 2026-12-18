@@ -279,3 +279,13 @@ def test_the_record_carries_preferred_shares_for_the_preferred_equity_sign_owner
     s["years"]["2025"].update({"preferred_equity": str(300 * B), "redeemable_preferred": "0"})
     annual = build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]
     assert (annual["preferred_equity"], annual["redeemable_preferred"]) == (str(300 * B), "0")
+
+
+def test_the_record_carries_the_investing_gain_and_the_notes_interest_for_the_one_off_sign_owner_19_12_2026():
+    s = statements()
+    s["years"]["2025"].update({"invest_gain": str(-3744 * B), "associates": str(-4 * B)})
+    notes = {"years": {"2025": {"fin_interest": str(521 * B), "fin_dividends": str(3 * B), "fin_bond_interest": "0", "fin_other": str(3241 * B)}}}
+    annual = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
+    assert (annual["invest_gain"], annual["associates"]) == (str(-3744 * B), str(-4 * B))
+    assert (annual["fin_interest"], annual["fin_dividends"], annual["fin_bond_interest"]) == (str(521 * B), str(3 * B), "0")
+    assert "fin_other" not in annual

@@ -246,3 +246,15 @@ def test_kd_takes_the_larger_of_interest_expense_and_interest_paid_owner_18_12_2
     del quarters["2026-Q1"]["interest_paid"]  # a quarter without the line: the expense alone, as before
     gap = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
     assert gap["kd_thuc_te"] == "0.1" and gap["kd_tien_tra"] is None and gap["kd_theo_tien_tra"] is False
+
+
+def test_wacc_gives_the_short_term_share_of_debt_owner_18_12_2026():
+    # 14 of 41 companies borrow below the 12-month deposit rate, their debt a median 98% short-term against 46% for the rest: the share
+    # is shown beside the base rate. Short 400 of 1.000 → 0,4; all short → 1; no debt → none.
+    out = wacc(quarters=five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20)),
+               rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
+    assert out["ty_le_vay_ngan_han"] == "0.4"
+    short = wacc(quarters=five({"st": 1000, "equity": 1000}, {"st": 1000, "equity": 1000}, (10, 10, 10, 10)), rf="4.45", beta="1", ke="0.12")
+    assert short["ty_le_vay_ngan_han"] == "1"
+    none = wacc(quarters=five({"equity": 1000}, {"equity": 1000}, (0, 0, 0, 0)), rf="4.45", beta="1", ke="0.12")
+    assert none["ty_le_vay_ngan_han"] is None

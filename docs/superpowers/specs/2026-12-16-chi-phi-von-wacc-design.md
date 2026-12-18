@@ -144,3 +144,9 @@ Bổ sung ngày 16/12/2026.
 - Lãi suất nền = lãi suất tiền gửi VND 12 tháng mới nhất trong kho vĩ mô (`deposit_12m`, Topi, nhóm NHTM khác; 5,64% ngày 18/12/2026), đúng công thức của bài mục 5.1: lãi suất vay = tiền gửi bình quân 12 tháng + spread. Trang ghi ngày của số.
 - Kho chưa có lãi suất cho vay bằng đồng; Rf + default spread Damodaran (7,01%) cao hơn mặt bằng vay bằng đồng nên 28/41 mã vay dưới mức đó. `erp-sync` vẫn lưu `default_spread` và `crp` nhưng không còn dùng cho lãi suất nền.
 - Đếm 18/12/2026 (41 doanh nghiệp có vay, Kd theo số lớn hơn giữa chi phí lãi vay và tiền lãi đã trả): 15 mã có Kd thực tế dưới 5,64%, 9 dưới Rf.
+
+### Bổ sung 18/12/2026: tỷ trọng vay ngắn hạn cạnh lãi suất nền
+
+- Chủ sở hữu chọn ghi tỷ trọng vay ngắn hạn (`ty_le_vay_ngan_han` = vay ngắn hạn ÷ nợ chịu lãi quý mới nhất) cạnh câu lãi suất nền: "…thấp hơn nền 1,64 điểm, nợ vay 98% ngắn hạn (…)". Chỉ hiển thị, không đổi Kd hay WACC; không có nợ vay thì không ghi.
+- Căn cứ (đếm 18/12/2026, sau khi lấy Kd theo tiền lãi đã trả): 14/41 mã có Kd thực tế dưới tiền gửi 12 tháng. Lãi vay thuyết minh Vietcap khớp chi phí lãi VNDirect ở 13/14 mã (mã còn lại lệch 8%), nên không phải lỗi số. Trung vị tỷ trọng vay ngắn hạn 98% so với 46% ở 27 mã còn lại; nợ bình quân 5 quý chỉ giải thích 2 mã; 8 mã có lãi lỗ tỷ giá quá nửa chi phí lãi vay (có thể vay ngoại tệ, chưa xác nhận); 1 mã nợ vay 1,7% tổng nợ và vốn chủ.
+- Danh sách nguyên nhân trong câu "thấp hơn nền" thêm "vay ngắn hạn" lên đầu.

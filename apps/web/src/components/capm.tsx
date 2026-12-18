@@ -49,7 +49,7 @@ export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string 
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
   beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean;
   von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null;
-  lai_suat_nen?: string | null; ngay_lai_suat_nen?: string | null; spread_ngam_dinh?: string | null;
+  lai_suat_nen?: string | null; ngay_lai_suat_nen?: string | null; spread_ngam_dinh?: string | null; ty_le_vay_ngan_han?: string | null;
   kd_chi_phi?: string | null; kd_tien_tra?: string | null; kd_theo_tien_tra?: boolean };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
@@ -87,9 +87,10 @@ export function kdBaseNote(w: Wacc | null | undefined): string | null {
   if (!w.spread_ngam_dinh || !w.kd_thuc_te) return `${head}.`;
   const gap = Number(w.spread_ngam_dinh);
   const points = formatDecimal(String(Math.abs(gap) * 100), 2);
+  const short = w.ty_le_vay_ngan_han ? `, nợ vay ${formatRatio(w.ty_le_vay_ngan_han, 0)} ngắn hạn` : "";
   return gap < 0
-    ? `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn nền ${points} điểm (như Hòa Phát trong bài: vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).`
-    : `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} cao hơn nền ${points} điểm (spread của doanh nghiệp).`;
+    ? `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn nền ${points} điểm${short} (như Hòa Phát trong bài: vay ngắn hạn, vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).`
+    : `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} cao hơn nền ${points} điểm${short} (spread của doanh nghiệp).`;
 }
 
 const day = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");

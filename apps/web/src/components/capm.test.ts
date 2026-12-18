@@ -51,7 +51,14 @@ describe("Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026)
   it("says when the company borrows below the base rate", () => {
     expect(kdBaseNote({ ...based, kd_thuc_te: "0.04", spread_ngam_dinh: "-0.0164" }))
       .toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%; Kd thực tế 4,00% thấp hơn nền 1,64 điểm "
-        + "(như Hòa Phát trong bài: vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).");
+        + "(như Hòa Phát trong bài: vay ngắn hạn, vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).");
+  });
+  it("adds the short-term share of debt beside the spread (18/12/2026)", () => {
+    expect(kdBaseNote({ ...based, kd_thuc_te: "0.04", spread_ngam_dinh: "-0.0164", ty_le_vay_ngan_han: "0.9812" }))
+      .toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%; Kd thực tế 4,00% thấp hơn nền 1,64 điểm, nợ vay 98% ngắn hạn "
+        + "(như Hòa Phát trong bài: vay ngắn hạn, vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).");
+    expect(kdBaseNote({ ...based, ty_le_vay_ngan_han: "0.4" })).toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%; Kd thực tế 10,00% "
+      + "cao hơn nền 4,36 điểm, nợ vay 40% ngắn hạn (spread của doanh nghiệp).");
   });
   it("gives the base rate alone without an actual cost, and nothing without the spread", () => {
     expect(kdBaseNote({ ...based, kd_thuc_te: null, spread_ngam_dinh: null })).toBe("Lãi suất nền (tiền gửi VND 12 tháng, 18/12/2026) 5,64%.");

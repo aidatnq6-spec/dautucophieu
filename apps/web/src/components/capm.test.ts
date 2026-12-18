@@ -27,6 +27,21 @@ describe("Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026)", () => {
 });
 
 
+describe("WACC theo giá thị trường (CGBA buổi 5, 18/12/2026)", () => {
+  const market: Wacc = { ...base, von_hoa: "3000000000000", ty_le_no: "0.25", ty_le_von_chu: "0.75", wacc: "0.1266", ty_le_no_so_sach: "0.5",
+    wacc_so_sach: "0.1111" };
+  it("names equity at market value and adds the book-value WACC beside it", () => {
+    expect(waccLine(market)).toBe("Chi phí vốn bình quân (WACC) quý 30/09/2026: 12,66% = nợ vay 25,0% × Kd 10,00% × (1 − 20%) "
+      + "+ vốn chủ theo giá thị trường 75,0% × Ke 14,21% · β không đòn bẩy 0,67 · theo vốn chủ sổ sách: 11,11%");
+  });
+  it("keeps the book-value WACC when the market cap is missing", () => {
+    expect(waccLine({ ...market, wacc: null, von_hoa: null, ty_le_no: null, ty_le_von_chu: null,
+      reason: "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường" }))
+      .toBe("Chi phí vốn bình quân (WACC): chưa tính được (Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường); theo vốn chủ sổ sách: 11,11%.");
+  });
+});
+
+
 describe("ROIC so với WACC (CGBA bài 3.2, 16/12/2026)", () => {
   const spread: Spread = { quy: "2026-Q3", roic: "0.0634", wacc: "0.0861", chenh_lech: "-0.0227", huy_gia_tri: true,
     cau: "ROIC thấp hơn WACC: mỗi đồng vốn đầu tư thêm làm giảm giá trị doanh nghiệp.", ly_do: null, luu_y: "…" };

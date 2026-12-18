@@ -1130,7 +1130,7 @@ def test_published_valuation_carries_the_cost_of_capital_on_damodarans_premium_o
     write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "2026-11-25T13:04:50+00:00", "date": "2026-11-23", "market_cap": "191",
                                                         "pe": "11.26", "pb": "1.02", "shares": "1245", "profit_quarter": "2026-Q3"})
     MacroStore(data.root).upsert("vn10y", [(date(2026, 11, 20), "4")], entry="auto")
-    write(data.root / "beta.json", {"values": {"BBB": {"beta": "1", "date": "2026-11-20"}}})
+    write(data.root / "beta.json", {"values": {"BBB": {"beta": "1", "date": "2026-11-20"}}, "market_caps": {"BBB": {"value": "1000000000000", "date": "2026-11-20"}}})
     write(data.root / "erp.json", {"erp": "0.08", "published": "2026-02-16"})
     write(data.root / "statements" / "BBB.json", {"symbol": "BBB", "quarters": {"2025-Q3": {"equity": "900"}, "2026-Q3": {"equity": "1000"}}})
     write(data.root / "financial-ratios-general" / "BBB.json", {"quarters": {"2026-09-30": {"ROIC_TR_AVG4Q": "0.15"}}})

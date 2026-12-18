@@ -47,17 +47,21 @@ export function spreadLine(s: Spread | null | undefined): string | null {
 /** Chi phí vốn bình quân (CGBA bài 3.2, 16/12/2026): book weights of the latest quarter, Kd floored at Rf, T = 20%; ratios as decimal strings. */
 export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string | null; lai_vay_4_quy: string | null; kd_thuc_te: string | null;
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
-  beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean };
+  beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean;
+  von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
 
 /** WACC as one sentence with its weights and costs, the reason when it is missing, or null without a view. */
 export function waccLine(w: Wacc | null | undefined): string | null {
   if (!w) return null;
-  if (!w.wacc) return `Chi phí vốn bình quân (WACC): chưa tính được (${w.reason ?? "thiếu số"}).`;
-  const debt = w.kd ? `nợ vay ${formatRatio(w.ty_le_no, 1)} × Kd ${formatRatio(w.kd, 2)} × (1 − ${formatRatio(w.thue, 0)}) + vốn chủ ${formatRatio(w.ty_le_von_chu, 1)} × ` : "";
+  // E at market value since 18/12/2026 (CGBA buổi 5): the book-value WACC rides beside it
+  const book = w.wacc_so_sach ? `theo vốn chủ sổ sách: ${formatRatio(w.wacc_so_sach, 2)}` : null;
+  if (!w.wacc) return `Chi phí vốn bình quân (WACC): chưa tính được (${w.reason ?? "thiếu số"})${book ? `; ${book}` : ""}.`;
+  const equity = w.von_hoa ? "vốn chủ theo giá thị trường" : "vốn chủ";
+  const debt = w.kd ? `nợ vay ${formatRatio(w.ty_le_no, 1)} × Kd ${formatRatio(w.kd, 2)} × (1 − ${formatRatio(w.thue, 0)}) + ${equity} ${formatRatio(w.ty_le_von_chu, 1)} × ` : "";
   return `Chi phí vốn bình quân (WACC)${w.quy ? ` quý ${quarterEnd(w.quy)}` : ""}: ${formatRatio(w.wacc, 2)} = ${debt}Ke ${w.kd ? formatRatio(w.ke, 2) : "(không có nợ vay)"}`
-    + (w.beta_khong_no ? ` · β không đòn bẩy ${formatDecimal(w.beta_khong_no, 2)}` : "");
+    + (w.beta_khong_no ? ` · β không đòn bẩy ${formatDecimal(w.beta_khong_no, 2)}` : "") + (book && w.von_hoa ? ` · ${book}` : "");
 }
 
 /** The note when the bond yield stood in for a lower actual cost of debt, else null. */

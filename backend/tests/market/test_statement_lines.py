@@ -72,3 +72,11 @@ def test_convertible_bonds_and_conversion_options_are_kept_owner_25_11_2026():
     names = {(m, c): n for (m, c), n in LINES.items()}
     assert names[(1, 13343)] == "convertible_bonds" and names[(1, 14149)] == "conversion_option"
     assert LINES_VERSION >= 14
+
+
+def test_preferred_shares_as_debt_and_in_equity_are_kept_owner_18_12_2026():
+    """Nợ chịu lãi (CGBA buổi 5, 18/12/2026): 13346 preferred shares the company must buy back, a liability outside borrowing (SBT 2020:
+    13330 + 13340 + 13343 + 13350 = 2.397 of 13300's 2.403 tỷ), and 14145 preferred shares inside equity."""
+    names = {(m, c): n for (m, c), n in LINES.items()}
+    assert names[(1, 13346)] == "redeemable_preferred" and names[(1, 14145)] == "preferred_equity"
+    assert LINES_VERSION >= 21

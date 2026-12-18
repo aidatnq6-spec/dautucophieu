@@ -34,7 +34,7 @@ PRICE_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:
 FIRST_START, REFRESH_DAYS, MAX_AGE_DAYS, PACE_SECONDS = "2010-01-01", 730, 7, 1.0
 # Raised when LINES gains lines: a non-financial ticker kept with an older version is due and takes its whole history once, so the new
 # lines reach back as far as the old ones. 2: customer advances and inventory.
-LINES_VERSION = 20  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
+LINES_VERSION = 21  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
 # 6: inventory at cost and its provision (Khối Tồn kho, 22/11/2026); 7: no new line, the whole history read once for the update days of
 # years before the 2-year refresh (Dự phòng chốt khi kiểm toán, review 23/11/2026)
 # 8: fixed assets, investment property and construction in progress (Tài sản cố định, 25/11/2026); 9: prepaid expenses (Chi phí trả trước);
@@ -45,6 +45,7 @@ LINES_VERSION = 20  # 3: current assets, receivables, current and long-term liab
 # 18: gains from investing activities, cash from selling stakes and long-term assets (Lãi đầu tư không về tiền, 13/12/2026)
 # 19: interest paid in cash and accrued expenses (Lãi vay ghi nhận mà không trả, 14/12/2026)
 # 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
+# 21: preferred shares as a liability and inside equity (Nợ chịu lãi, CGBA buổi 5, 18/12/2026)
 FIN_LINES_VERSION = 5  # 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
@@ -93,6 +94,9 @@ LINES = {
     (2, 22051): "tax_current", (2, 22052): "tax_deferred", (3, 31180): "tax_paid", (1, 12620): "deferred_tax_assets", (1, 13350): "deferred_tax_liabilities",
     # Trên mỗi cổ phiếu (25/11/2026; names checked the same day): convertible bonds and the conversion option in equity, a later dilution
     (1, 13343): "convertible_bonds", (1, 14149): "conversion_option",
+    # Nợ chịu lãi (CGBA buổi 5, 18/12/2026; names checked in v4/financial_models the same day): preferred shares the company must buy back,
+    # a liability beside long-term borrowing (not inside 13340), and preferred shares inside equity
+    (1, 13346): "redeemable_preferred", (1, 14145): "preferred_equity",
     # Giao dịch với bên liên quan (29/11/2026; names checked in v4/financial_models the same day): cash lent to others and buying their debt
     # instruments (negative), and collected back, against what the notes say was lent to related parties
     (3, 32300): "lend_out", (3, 32400): "lend_back",

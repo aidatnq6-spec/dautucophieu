@@ -179,3 +179,23 @@ def test_dcf_carries_the_reason_wacc_is_missing():
         (root / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "quarters": quarters, "years": _years([10, 20, 30])}), encoding="utf-8")
         dcf = cost_of_capital(root, "AAA", rf="4.45", beta="1", ke="0.12")["dcf"]
         assert dcf["reason"] == "Chưa có WACC: Chi phí lãi vay 4 quý không dương mà vẫn có vay"
+
+
+def test_debt_counts_convertible_bonds_and_preferred_shares_to_buy_back_owner_18_12_2026():
+    # CGBA buổi 5 mục 5: every interest-bearing debt; VNDirect keeps 13343 and 13346 outside long-term borrowing (13340)
+    latest = {**q(st=400, lt=400, equity=1000, interest=20), "convertible_bonds": str(150 * B), "redeemable_preferred": str(50 * B)}
+    quarters = five({"st": 400, "lt": 400, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20))
+    quarters["2026-Q3"] = latest
+    out = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421")
+    assert out["no_vay"] == str(1000 * B) and out["ty_le_no"] == "0.5"  # 400 + 400 + 150 + 50
+    assert out["kd_thuc_te"] == "0.1"  # 80 on (1.000 + 600) / 2
+
+
+def test_reverse_dcf_net_debt_counts_convertible_bonds_and_preferred_shares_to_buy_back_owner_18_12_2026():
+    from investment_agent.valuation.wacc import reverse_dcf
+    years = _years([100, 100, 100])
+    base = {"st_debt": str(100 * B), "lt_debt": str(100 * B), "cash": str(50 * B), "st_investments": "0"}
+    plain = reverse_dcf(years=years, quarters={"2026-Q3": base}, wacc="0.1", market_cap=str(1000 * B), growth="0.03")
+    more = reverse_dcf(years=years, quarters={"2026-Q3": {**base, "convertible_bonds": str(30 * B), "redeemable_preferred": str(20 * B)}},
+                       wacc="0.1", market_cap=str(1000 * B), growth="0.03")
+    assert plain["no_rong"] == str(150 * B) and more["no_rong"] == str(200 * B)

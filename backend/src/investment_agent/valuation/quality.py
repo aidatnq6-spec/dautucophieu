@@ -296,7 +296,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _dilution_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
+              _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
 
@@ -497,6 +497,19 @@ def _dilution_sign(cur: dict, y: int) -> dict:
             "rule": "có trái phiếu chuyển đổi hoặc quyền chọn chuyển đổi trái phiếu: khi chuyển đổi, số cổ phiếu tăng và EPS giảm với cùng lợi nhuận; đọc "
                     "thuyết minh trái phiếu và EPS suy giảm, có thể ghi số cổ phiếu dự kiến ở Thuyết minh nhập tay",
             "detail": f"Năm {y}: trái phiếu chuyển đổi {_bn(bonds)}; quyền chọn chuyển đổi trái phiếu {_bn(option)}"}
+
+
+def _preferred_sign(cur: dict, y: int) -> dict:
+    """Cổ phiếu ưu đãi trong vốn chủ (CGBA buổi 5, owner 18/12/2026; SBT – BHS): preferred shares with a fixed dividend and a buyback are a
+    debt in all but name, so the notes tell whether those inside equity carry either."""
+    label = "Cổ phiếu ưu đãi trong vốn chủ"
+    if "preferred_equity" not in cur:
+        return {"id": "preferred_equity", "label": label, "flag": None, "detail": f"Thiếu dòng cổ phiếu ưu đãi năm {y} (có sau lần cập nhật báo cáo tới)"}
+    held, owed = cur["preferred_equity"], cur.get("redeemable_preferred", Decimal(0))
+    return {"id": "preferred_equity", "label": label, "flag": held > 0,
+            "rule": "có cổ phiếu ưu đãi trong vốn chủ: nếu kèm cổ tức cố định bất kể lãi lỗ và cam kết mua lại sau một thời hạn thì bản chất là "
+                    "nợ vay (cổ tức là lãi, mua lại là trả gốc) chứ không phải vốn cổ phần; đọc thuyết minh vốn chủ sở hữu về điều khoản",
+            "detail": f"Năm {y}: cổ phiếu ưu đãi trong vốn chủ {_bn(held)}; cổ phiếu ưu đãi ghi là nợ phải trả {_bn(owed)}"}
 
 
 def _tax_rate(row: dict) -> Decimal | None:
@@ -1978,7 +1991,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "issue_cash_outflow",
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow",
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",

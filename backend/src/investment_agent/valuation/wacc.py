@@ -12,7 +12,7 @@ input gives a reason instead of a number; a hint shown next to the owner's requi
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 TAX = Decimal("0.2")
-NOTE = ("WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke (CGBA bài 3.2). D là vay ngắn và dài hạn, E là vốn chủ, theo sổ sách quý mới nhất; "
+NOTE = ("WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke (CGBA bài 3.2). D là nợ chịu lãi: vay ngắn và dài hạn, trái phiếu chuyển đổi, cổ phiếu ưu đãi phải mua lại (CGBA buổi 5); E là vốn chủ, theo sổ sách quý mới nhất; "
         "Kd là lãi vay 4 quý ÷ nợ vay bình quân (quý mới nhất và cùng kỳ năm trước), không thấp hơn Rf; T = 20% như ví dụ của bài. "
         "Chỉ để tham khảo, không đổi lợi suất yêu cầu.")
 
@@ -49,8 +49,13 @@ def unlevered_beta(beta: Decimal, debt: Decimal, equity: Decimal, tax: Decimal =
     return beta / (1 + (1 - tax) * debt / equity)
 
 
+# Nợ chịu lãi (CGBA buổi 5, owner 18/12/2026): beside borrowing, convertible bonds and preferred shares the company must buy back, which
+# VNDirect keeps outside long-term borrowing; a line a record does not carry yet counts as none.
+DEBT_LINES = ("st_debt", "lt_debt", "convertible_bonds", "redeemable_preferred")
+
+
 def _debt(row: dict) -> Decimal:
-    return (_d(row.get("st_debt")) or Decimal(0)) + (_d(row.get("lt_debt")) or Decimal(0))
+    return sum((_d(row.get(k)) or Decimal(0) for k in DEBT_LINES), Decimal(0))
 
 
 def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
@@ -199,7 +204,7 @@ def reverse_dcf(*, years: dict, quarters: dict, wacc, market_cap, growth) -> dic
     parts = [_d((latest or {}).get(k)) for k in ("st_debt", "lt_debt", "cash", "st_investments")]
     if None in parts:
         return {**out, "reason": "Thiếu vay hoặc tiền quý mới nhất để tính nợ ròng"}
-    net = parts[0] + parts[1] - parts[2] - parts[3]
+    net = _debt(latest) - parts[2] - parts[3]
     minority = _d((latest or {}).get("minority_equity")) or Decimal(0)
     ev = cap + net + minority
     out.update(no_rong=format(net.normalize(), "f"), ev_thi_truong=format(ev.normalize(), "f"),

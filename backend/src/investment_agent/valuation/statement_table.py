@@ -107,6 +107,7 @@ DEBT = [
     ("accrued_st", "Chi phí phải trả ngắn hạn", "money", 1), ("accrued_lt", "Chi phí phải trả dài hạn", "money", 1),
     ("cash_to_st_debt", "(Tiền + đầu tư tài chính ngắn hạn) ÷ vay ngắn hạn", "x", 1), ("net_borrowing", "Vay thuần trong kỳ (dòng tiền)", "money", 1),
     ("fx_unrealised", "Lãi, lỗ tỷ giá chưa thực hiện (dòng tiền)", "money", 1),
+    ("redeemable_preferred", "Cổ phiếu ưu đãi ghi là nợ phải trả", "money", 1), ("preferred_equity", "Cổ phiếu ưu đãi trong vốn chủ", "money", 1),
 ]
 PREPAID = [
     ("g", "Chi phí trả trước"), ("prepaid_st", "Chi phí trả trước ngắn hạn", "money", 1), ("prepaid_lt", "Chi phí trả trước dài hạn", "money", 1),
@@ -290,7 +291,9 @@ def _block(f: dict, close: Decimal | None, flows: dict[str, Decimal | None], par
     """Scale and valuation at a period's end: its close × its shares, its balance sheet, and the profit and cash of `flows`."""
     d = _derived(f)
     cap = cap_at(f, close)
-    debt =_sum(d.get("st_debt"), d.get("lt_debt"))
+    debt = _sum(d.get("st_debt"), d.get("lt_debt"))
+    if debt is not None:  # Nợ chịu lãi (CGBA buổi 5, 18/12/2026): convertible bonds and preferred shares to buy back, none when not carried
+        debt += sum((_d(f.get(k)) or Decimal(0) for k in ("convertible_bonds", "redeemable_preferred")), Decimal(0))
     cash_like = _sum(d.get("cash"), d.get("st_investments"))
     net = None if debt is None or cash_like is None else debt - cash_like
     ev = None if cap is None or net is None else cap + net + _minority(f)

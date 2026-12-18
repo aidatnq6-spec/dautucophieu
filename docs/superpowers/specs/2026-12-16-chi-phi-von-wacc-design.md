@@ -111,3 +111,10 @@ Bổ sung ngày 16/12/2026.
 - Vay cả năm mà lãi vay 4 quý vẫn không dương thì vẫn báo thiếu như trước.
 - DCF ngược và ROIC so với WACC nêu kèm lý do thiếu WACC ("Chưa có WACC: …").
 - Đếm ngày 16/12/2026: 1 mã (vay ngắn hạn lần đầu ở quý 3/2026) nay có WACC.
+
+## Bổ sung 18/12/2026: nợ chịu lãi (CGBA buổi 5 mục 5; chủ sở hữu duyệt)
+
+- D của WACC, nợ ròng của DCF ngược và dòng Nợ vay của Bảng số tài chính (doanh nghiệp thường) gồm mọi nợ chịu lãi: vay ngắn hạn, vay dài hạn, trái phiếu chuyển đổi (13343) và cổ phiếu ưu đãi phải mua lại ghi là nợ phải trả (13346). VNDirect để hai dòng sau ngoài "Vay và nợ dài hạn" (13340): SBT năm 2020, 13330 + 13340 + 13343 + 13350 = 2.397 trong 2.403 tỷ nợ dài hạn.
+- Báo cáo chưa có dòng mới (trước `LINES_VERSION` 21) tính hai dòng đó bằng 0.
+- Bảng số tài chính, khối Nợ vay, thêm "Cổ phiếu ưu đãi ghi là nợ phải trả" và "Cổ phiếu ưu đãi trong vốn chủ" (14145).
+- Chất lượng báo cáo thêm dấu hiệu **Cổ phiếu ưu đãi trong vốn chủ** (`preferred_equity`, bước Khoanh vùng, cạnh "Có thể bị pha loãng"): bật khi năm gần nhất có cổ phiếu ưu đãi trong vốn chủ; nhắc đọc thuyết minh vốn chủ xem có cổ tức cố định và cam kết mua lại không (như SBT – BHS trong bài), vì khi đó bản chất là nợ vay. Đếm 18/12/2026: 1/41 doanh nghiệp thường có cổ phiếu ưu đãi trong vốn chủ, 1/41 có trái phiếu chuyển đổi, 0/41 có cổ phiếu ưu đãi ghi là nợ.

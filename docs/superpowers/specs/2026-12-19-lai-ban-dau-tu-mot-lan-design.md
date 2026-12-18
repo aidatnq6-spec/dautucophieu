@@ -30,3 +30,15 @@ Trên 205 cặp mã–năm phi tài chính đang theo dõi (2021–2025, số ng
 ## Ngoài phạm vi
 
 Không đọc tên thương vụ trong thuyết minh (nguồn số không có). Không sửa EPS hay P/E của trang Định giá: dấu hiệu chỉ nói năm nào không bền.
+
+## Sửa "Thu nhập tài chính chưa thu được tiền" (cách C, cùng ngày)
+
+Dấu hiệu `paper_income` so tiền thu lãi, cổ tức và lợi nhuận được chia với doanh thu tài chính. Lãi bán khoản đầu tư nằm trong doanh thu tài chính nhưng tiền của nó về ở dòng "thu hồi góp vốn", nên dấu hiệu bật sai khi năm có thương vụ lớn (VCG 2025: 347,1 tỷ tiền lãi nhận trên 3.766,3 tỷ doanh thu tài chính, 9,2%).
+
+- Trước khi so, trừ khỏi doanh thu tài chính phần lãi một lần của dấu hiệu trên, chặn ở mức doanh thu tài chính (lãi đầu tư trên lưu chuyển tiền tệ còn gồm lãi thanh lý tài sản ghi ở thu nhập khác). Phần còn lại dùng cho cả hai điều kiện: tỷ lệ tiền nhận dưới 50% và mức trọng yếu từ 10% lợi nhuận trước thuế.
+- Phần còn lại không dương: không bật, ghi "toàn bộ là lãi bán khoản đầu tư".
+- Không tính được phần lãi một lần (thiếu dòng hay thuyết minh): giữ cách so cũ.
+- Chi tiết ghi "không kể … lãi bán khoản đầu tư còn …" khi có trừ. VCG 2025: còn 544 tỷ, tiền nhận 63,9%, không bật.
+- Cách B (cộng toàn bộ tiền thu hồi góp vốn vào tiền đã nhận) bị loại vì tính cả tiền gốc nhận lại.
+
+Số đo ngày 19/12/2026: dấu hiệu bật ở 55 trên 205 cặp mã–năm; cách C tắt 16 cặp (DXG 2021–2022, GMD 2023, GVR 2023–2024, KDC 2022 và 2025, NKG 2025, NLG 2021 và 2025, VCG 2022 và 2025, VHM 2021–2023, VIC 2022).

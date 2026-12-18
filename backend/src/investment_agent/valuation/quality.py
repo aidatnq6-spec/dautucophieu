@@ -25,6 +25,10 @@ FIN_PROFIT_SHARE = Decimal("0.30")  # financial income less financial expenses a
 ONE_OFF_SHARE = Decimal("0.30")
 ONE_OFF_NOTES = ("fin_interest", "fin_dividends", "fin_bond_interest")
 PAPER_RECEIVED, PAPER_MATERIAL = Decimal("0.50"), Decimal("0.10")  # cash received against financial income; income against profit before tax
+PAPER_RULE = (f"tiền thu lãi cho vay, cổ tức và lợi nhuận được chia dưới {PAPER_RECEIVED * 100:.0f}% doanh thu tài chính, khi "
+              f"doanh thu tài chính từ {PAPER_MATERIAL * 100:.0f}% lợi nhuận trước thuế (hoặc doanh nghiệp lỗ); lãi bán khoản "
+              "đầu tư (như dấu hiệu Lãi bán khoản đầu tư một lần lớn tính) được trừ khỏi doanh thu tài chính trước khi so, vì tiền của nó về ở dòng "
+              "thu hồi góp vốn; doanh thu tài chính còn gồm lãi tỷ giá, thu tiền ở dòng khác: đọc thuyết minh")
 OTHER_RECEIVABLES_SHARE, OTHER_RECEIVABLES_FLOOR = Decimal("0.10"), Decimal("0.01")  # of total assets; doubling counts above the floor
 # Construction in progress (owner, 25/11/2026): growing CIP_YEARS years running to CIP_SHARE of net tangible assets; moved into fixed assets
 # when it falls by CIP_DROP from a year it was CIP_MATERIAL of them and the cost of tangible assets rose by at least CIP_COST_SHARE of the fall
@@ -263,22 +267,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     # interest it does not collect); financial income also holds exchange gains and gains on selling investments, cashed on other lines
     label = "Thu nhập tài chính chưa thu được tiền"
     if all(k in cur for k in ("fin_income", "interest_received", "pbt")):
-        income, received, pbt = cur["fin_income"], cur["interest_received"], cur["pbt"]
-        if income <= 0:
-            signs.append({"id": "paper_income", "label": label, "flag": None, "detail": f"Năm {y}: không có doanh thu tài chính"})
-        else:
-            part = received / income
-            material = pbt <= 0 or income >= PAPER_MATERIAL * pbt
-            then = ""
-            if all(k in prev for k in ("fin_income", "interest_received")) and prev["fin_income"] > 0:
-                then = (f"; năm {y - 1}: {_bn(prev['fin_income'])} và {_bn(prev['interest_received'])} "
-                        f"({_pct(prev['interest_received'] / prev['fin_income'])})")
-            signs.append({"id": "paper_income", "label": label, "flag": material and part < PAPER_RECEIVED,
-                          "rule": f"tiền thu lãi cho vay, cổ tức và lợi nhuận được chia dưới {_num(PAPER_RECEIVED * 100, 0)}% doanh thu tài chính, khi doanh "
-                                  f"thu tài chính từ {_num(PAPER_MATERIAL * 100, 0)}% lợi nhuận trước thuế (hoặc doanh nghiệp lỗ); doanh thu tài chính còn "
-                                  "gồm lãi tỷ giá và lãi bán khoản đầu tư, thu tiền ở dòng khác: đọc thuyết minh",
-                          "detail": f"Năm {y}: doanh thu tài chính {_bn(income)}, tiền thu lãi, cổ tức và lợi nhuận được chia {_bn(received)} "
-                                    f"({_pct(part)}); lợi nhuận trước thuế {_bn(pbt)}{then}"})
+        signs.append(_paper_sign(cur, prev, y, label))
     else:
         signs.append({"id": "paper_income", "label": label, "flag": None,
                       "detail": f"Thiếu doanh thu tài chính, tiền thu lãi và cổ tức hoặc lợi nhuận trước thuế năm {y} (có sau lần cập nhật báo cáo tới)"})
@@ -354,6 +343,30 @@ def _dechow_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
 
 def _on_hand(row: dict) -> Decimal | None:
     return row["cash_on_hand"] / row["cash_notes_total"] if "cash_on_hand" in row and row.get("cash_notes_total", Decimal(0)) > 0 else None
+
+
+def _paper_sign(cur: dict, prev: dict, y: int, label: str) -> dict:
+    """Thu nhập tài chính chưa thu được tiền. Cách C (owner, 19/12/2026): a gain on selling investments is cashed as capital returned,
+    not as interest, so it leaves the income before the cash is compared (VCG 2025: 3.223 of 3.766 tỷ was the sale of Vinaconex ITC)."""
+    income, received, pbt = cur["fin_income"], cur["interest_received"], cur["pbt"]
+    if income <= 0:
+        return {"id": "paper_income", "label": label, "flag": None, "detail": f"Năm {y}: không có doanh thu tài chính"}
+    gain = _one_off_gain(cur)
+    sale = min(gain, income) if gain is not None and gain > 0 else Decimal(0)
+    rest = income - sale
+    if rest <= 0:
+        return {"id": "paper_income", "label": label, "flag": False, "rule": PAPER_RULE,
+                "detail": f"Năm {y}: doanh thu tài chính {_bn(income)}, toàn bộ là lãi bán khoản đầu tư ({_bn(gain)}); không còn lãi, cổ tức "
+                          "phải thu tiền"}
+    part = received / rest
+    material = pbt <= 0 or rest >= PAPER_MATERIAL * pbt
+    then = ""
+    if all(k in prev for k in ("fin_income", "interest_received")) and prev["fin_income"] > 0:
+        then = f"; năm {y - 1}: {_bn(prev['fin_income'])} và {_bn(prev['interest_received'])} ({_pct(prev['interest_received'] / prev['fin_income'])})"
+    kept = f", không kể {_bn(sale)} lãi bán khoản đầu tư còn {_bn(rest)};" if sale > 0 else ","
+    return {"id": "paper_income", "label": label, "flag": material and part < PAPER_RECEIVED, "rule": PAPER_RULE,
+            "detail": f"Năm {y}: doanh thu tài chính {_bn(income)}{kept} tiền thu lãi, cổ tức và lợi nhuận được chia {_bn(received)} "
+                      f"({_pct(part)}); lợi nhuận trước thuế {_bn(pbt)}{then}"}
 
 
 def _one_off_gain(row: dict) -> Decimal | None:

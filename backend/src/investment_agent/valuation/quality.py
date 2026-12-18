@@ -19,6 +19,11 @@ MIN_EVALUATED = 7
 RECEIVABLES_GAP = Decimal("0.20")  # receivables growth above revenue growth, in share points
 ACCRUAL_SHARE = Decimal("0.10")  # three years of (profit − operating cash flow) against latest total assets
 FIN_PROFIT_SHARE = Decimal("0.30")  # financial income less financial expenses against profit before tax, latest year
+# Lãi bán khoản đầu tư một lần lớn (owner, 19/12/2026, after VCG 2025: 3.220,2 tỷ on selling Vinaconex ITC, 66% of profit before tax): the
+# cash flow's gain from investing activities less the associates' share and the notes' interest and dividends, from this share of the year's
+# profit before tax
+ONE_OFF_SHARE = Decimal("0.30")
+ONE_OFF_NOTES = ("fin_interest", "fin_dividends", "fin_bond_interest")
 PAPER_RECEIVED, PAPER_MATERIAL = Decimal("0.50"), Decimal("0.10")  # cash received against financial income; income against profit before tax
 OTHER_RECEIVABLES_SHARE, OTHER_RECEIVABLES_FLOOR = Decimal("0.10"), Decimal("0.01")  # of total assets; doubling counts above the floor
 # Construction in progress (owner, 25/11/2026): growing CIP_YEARS years running to CIP_SHARE of net tangible assets; moved into fixed assets
@@ -226,6 +231,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     else:
         signs.append({"id": "financial_profit", "label": label, "flag": None,
                       "detail": f"Thiếu doanh thu tài chính, chi phí tài chính hoặc lợi nhuận trước thuế năm {y} (có sau lần cập nhật báo cáo tới)"})
+    signs.append(_one_off_sign(a, y))
     # Phải thu khác: money out with no sale behind it (advances to others, deposits, lending in all but name); large or doubling, it asks
     # who owes it and why, in the notes (related parties above all)
     label = "Phải thu khác lớn"
@@ -348,6 +354,50 @@ def _dechow_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
 
 def _on_hand(row: dict) -> Decimal | None:
     return row["cash_on_hand"] / row["cash_notes_total"] if "cash_on_hand" in row and row.get("cash_notes_total", Decimal(0)) > 0 else None
+
+
+def _one_off_gain(row: dict) -> Decimal | None:
+    """The year's gain from investing activities on the indirect cash flow (VNDirect, negative there: taken out of profit), less the
+    associates' share and the notes' deposit and loan interest, dividends and bond interest (Vietcap): mostly gains on selling investments,
+    subsidiaries and assets. None when a line is missing."""
+    if "invest_gain" not in row or any(k not in row for k in ONE_OFF_NOTES):
+        return None
+    return -row["invest_gain"] - row.get("associates", Decimal(0)) - sum(row[k] for k in ONE_OFF_NOTES)
+
+
+def _one_off_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Lãi bán khoản đầu tư một lần lớn (owner, 19/12/2026): a year whose profit before tax rests on selling investments, so its EPS and
+    P/E do not last; earlier years over the line are named, as a company selling subsidiaries every year (VIC) does it as a business."""
+    id_, label = "one_off_investment_gain", "Lãi bán khoản đầu tư một lần lớn"
+    cur = a.get(y, {})
+    if "invest_gain" not in cur or "pbt" not in cur:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Thiếu lãi, lỗ từ hoạt động đầu tư hoặc lợi nhuận trước thuế năm {y} (có sau lần cập nhật báo cáo tới)"}
+    gain = _one_off_gain(cur)
+    if gain is None:
+        return {"id": id_, "label": label, "flag": None, "detail": f"Thiếu thuyết minh lãi tiền gửi, cho vay, cổ tức năm {y} (Vietcap)"}
+    pbt = cur["pbt"]
+    if pbt <= 0:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Năm {y}: lỗ trước thuế {_bn(pbt)}, phần còn lại của lãi đầu tư {_bn(gain)}; tỷ trọng không có nghĩa khi lỗ"}
+    share = gain / pbt
+    earlier = []
+    for yr in range(y - 4, y):
+        row, g = a.get(yr, {}), _one_off_gain(a.get(yr, {}))
+        if g is not None and row.get("pbt", Decimal(0)) > 0 and g >= ONE_OFF_SHARE * row["pbt"]:
+            earlier.append(f"{yr} ({_pct(g / row['pbt'])})")
+    interest = sum(cur[k] for k in ONE_OFF_NOTES)
+    detail = (f"Năm {y}: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ {_bn(-cur['invest_gain'])}, trừ lãi công ty liên kết "
+              f"{_bn(cur.get('associates', Decimal(0)))} và lãi tiền gửi, cho vay, cổ tức {_bn(interest)} (thuyết minh) còn {_bn(gain)}, bằng "
+              f"{_pct(share)} lợi nhuận trước thuế {_bn(pbt)}")
+    if earlier:
+        detail += f"; các năm trước cũng từ {_num(ONE_OFF_SHARE * 100, 0)}%: " + ", ".join(earlier)
+    return {"id": id_, "label": label, "flag": share >= ONE_OFF_SHARE,
+            "rule": f"lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ, trừ lãi công ty liên kết và lãi tiền gửi, cho vay, cổ tức (thuyết minh), "
+                    f"từ {_num(ONE_OFF_SHARE * 100, 0)}% lợi nhuận trước thuế của năm: phần còn lại chủ yếu là lãi bán khoản đầu tư, thoái vốn "
+                    "công ty con, thanh lý tài sản, thường là khoản một lần nên EPS và P/E của năm đó không bền; lặp lại nhiều năm thì có thể là "
+                    "cách kinh doanh của mã; đọc thuyết minh doanh thu tài chính và các sự kiện trong năm",
+            "detail": detail}
 
 
 def _cash_on_hand_sign(cur: dict, prev: dict, y: int) -> dict:
@@ -2019,7 +2069,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
-           "q4_rescue", "quarter_spike", "divest_gain_no_cash", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
+           "q4_rescue", "quarter_spike", "divest_gain_no_cash", "one_off_investment_gain", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "interest_capitalised", "cash_on_hand", "year_end_dressing",

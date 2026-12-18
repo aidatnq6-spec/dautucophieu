@@ -25,3 +25,26 @@ Server chỉ có các công cụ dữ liệu thị trường công khai (như b�
 - Tình trạng hệ thống có dòng **Kết nối từ xa**: "Quá hạn" nghĩa là server trên máy không trả lời (xem `logs\mcp-remote.log`, tác vụ `InvestmentAgent-McpRemote`).
 - Lộ địa chỉ: chạy lại `--new-secret`, khởi động lại tác vụ, lấy địa chỉ mới (bước 6) và sửa connector trên claude.ai.
 - Tắt kết nối từ xa: `tailscale funnel --bg off` (hoặc `tailscale funnel reset`), xóa `MCP_REMOTE_SECRET` khỏi `.env.local`.
+
+## Codex trên máy này
+
+Codex (CLI, ứng dụng, tiện ích VS Code) gọi bản stdio như Claude Code, không qua Internet. Thêm vào `%USERPROFILE%\.codex\config.toml` rồi mở lại Codex:
+
+```toml
+[mcp_servers.dautucophieu-cong-khai]
+command = 'D:\GitHub\dautucophieu\.venv\Scripts\python.exe'
+args = ["-m", "investment_agent.mcp_server"]
+startup_timeout_sec = 60
+```
+
+## ChatGPT trên web, điện thoại và Codex trên máy chủ OpenAI
+
+Dùng cùng server từ xa (cổng 8770, Funnel đã mở ở trên) nhưng một đường dẫn bí mật riêng, để lộ bên nào thì chỉ đổi bên đó.
+
+1. `.venv\Scripts\python.exe -m investment_agent.mcp_remote --new-secret --openai` (ghi `MCP_REMOTE_SECRET_OPENAI` vào `.env.local`, không in ra).
+2. Khởi động lại tác vụ `InvestmentAgent-McpRemote` (hoặc chạy `scripts\windows\restart-mcp-remote.ps1`).
+3. Nạp `.env.local` rồi `.venv\Scripts\python.exe -m investment_agent.mcp_remote --url --openai` để lấy địa chỉ. Địa chỉ là bí mật.
+4. ChatGPT: Settings → Apps & Connectors → Advanced settings → bật **Developer mode**, rồi **Create** connector: tên "Dữ liệu công khai HOSE", URL ở bước 3, Authentication: **No authentication**. Tên menu có thể khác theo phiên bản ChatGPT; gói tài khoản phải có Developer mode.
+5. Dán khối hướng dẫn trong [docs/claude-project-instructions.md](../claude-project-instructions.md) vào phần Instructions của một Project ChatGPT; tắt tìm kiếm web trong Project đó.
+
+Lộ địa chỉ OpenAI: chạy lại bước 1–3 và sửa connector trong ChatGPT; connector Claude không đổi. Bỏ hẳn: xóa `MCP_REMOTE_SECRET_OPENAI` khỏi `.env.local` rồi khởi động lại tác vụ.

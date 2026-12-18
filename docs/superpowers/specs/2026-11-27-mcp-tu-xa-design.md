@@ -28,3 +28,12 @@ Bảo vệ: **đường dẫn bí mật + giới hạn tần suất** (chọn) t
 
 - Không thêm công cụ, không chạm kho cá nhân, không liệt kê mã theo dõi.
 - Không OAuth; không mở cổng trên mạng LAN.
+
+## Bổ sung 18/12/2026: ChatGPT và Codex (chủ sở hữu duyệt)
+
+- Codex chạy trên máy này gọi bản stdio, khai trong `%USERPROFILE%\.codex\config.toml`; không đổi code.
+- ChatGPT (web, điện thoại) và Codex chạy trên máy chủ OpenAI dùng cùng server từ xa, cùng cổng 8770, qua một đường dẫn bí mật riêng `MCP_REMOTE_SECRET_OPENAI`: lộ một đường dẫn thì chỉ đổi bên đó. Bí mật này phải mạnh như bí mật Claude và khác nó.
+- Mỗi bên có giới hạn 120 lượt gọi mỗi phút riêng.
+- `https://chatgpt.com` và `https://chat.openai.com` chỉ được nhận làm nguồn gọi khi đã có `MCP_REMOTE_SECRET_OPENAI`; không có thì server chạy như trước.
+- `--new-secret --openai` và `--url --openai` làm như bản Claude cho bí mật OpenAI.
+- Không thêm công cụ; vẫn chỉ dữ liệu thị trường công khai, nên vẫn đúng quy tắc không gửi dữ liệu cá nhân cho AI.

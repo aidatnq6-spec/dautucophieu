@@ -98,3 +98,44 @@ def test_the_remote_log_is_utf8_and_keeps_warnings_not_each_call(tmp_path):
                 h.close()
     script = (Path(__file__).resolve().parents[2] / "scripts" / "windows" / "run-mcp-remote.ps1").read_text(encoding="utf-8-sig")
     assert "2>> $log" not in script  # PowerShell 5.1 wrote stderr there as UTF-16 error records
+
+
+OPENAI = "o" * 40
+
+
+def test_openai_gets_its_own_secret_path_to_the_same_public_tools(tmp_path):
+    with client(tmp_path, openai_secret=OPENAI) as c:
+        ok = c.post(f"/{OPENAI}/mcp", headers={**HEADERS, "origin": "https://chatgpt.com"}, content=json.dumps(INIT))
+        assert ok.status_code == 200 and "dautucophieu" in ok.text.lower()
+        assert c.post(f"/{SECRET}/mcp", headers=HEADERS, content=json.dumps(INIT)).status_code == 200  # Claude's path unchanged
+        assert c.get(f"/{OPENAI}/healthz", headers={"host": HOST}).text == "ok"
+
+
+def test_without_an_openai_secret_neither_its_path_nor_chatgpt_answers(tmp_path):
+    with client(tmp_path) as c:
+        assert c.post(f"/{OPENAI}/mcp", headers=HEADERS, content=json.dumps(INIT)).status_code == 404
+        refused = c.post(f"/{SECRET}/mcp", headers={**HEADERS, "origin": "https://chatgpt.com"}, content=json.dumps(INIT))
+        assert refused.status_code in (400, 403)
+
+
+def test_each_client_has_its_own_rate_limit(tmp_path):
+    with client(tmp_path, openai_secret=OPENAI, limit_per_minute=2, clock=Clock()) as c:
+        assert [c.get(f"/{OPENAI}/healthz", headers={"host": HOST}).status_code for _ in range(3)] == [200, 200, 429]
+        assert c.get(f"/{SECRET}/healthz", headers={"host": HOST}).status_code == 200
+
+
+@pytest.mark.parametrize("openai", ["short", SECRET])
+def test_a_weak_or_shared_openai_secret_never_serves(tmp_path, openai):
+    with pytest.raises(ValueError):
+        remote_app(tmp_path, secret=SECRET, host=HOST, openai_secret=openai)
+
+
+def test_the_openai_secret_has_its_own_line_in_env_local(tmp_path, capsys):
+    from investment_agent.mcp_remote import write_new_secret
+    env = tmp_path / ".env.local"
+    env.write_text("MCP_REMOTE_SECRET=claude\n", encoding="utf-8")
+    write_new_secret(env, "MCP_REMOTE_SECRET_OPENAI")
+    lines = env.read_text(encoding="utf-8").splitlines()
+    assert "MCP_REMOTE_SECRET=claude" in lines
+    new = next(l for l in lines if l.startswith("MCP_REMOTE_SECRET_OPENAI="))[len("MCP_REMOTE_SECRET_OPENAI="):]
+    assert len(new) >= 32 and new not in capsys.readouterr().out

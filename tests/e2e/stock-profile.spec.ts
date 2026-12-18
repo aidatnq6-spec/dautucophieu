@@ -106,7 +106,7 @@ test("So sánh cùng ngành sets a sector's tickers side by side: best and worst
   await expect(table.getByRole("columnheader", { name: /CAR cuối năm 2025/ })).toBeVisible();
   await expect(cell("ACB", "CAR cuối năm")).toHaveText("12,45%");
   await expect(cell("VCB", "CAR cuối năm")).toHaveText("—");
-  await expect(cell("ACB", "Giá so với giá hợp lý")).toHaveText(/^[+-]?\d+,\d%$/);  // the column that was empty without prices
+  await expect(cell("ACB", "Giá so với giá hợp lý")).toHaveText(/^[+-]?\d+,\d%$/);  // the column that was empty without prices; ACB's statements have no years in the fixture, so this also guards a bank with quarters only
   await expect(cell("VCB", "Giá so với giá hợp lý")).toHaveText("—");  // no price stored: blank, not zero
   await expect(cell("ACB", "P/B theo giá")).toHaveText("0,20x");  // the latest close, unlike the 0,30x at the quarter's end
   await expect(table.getByRole("columnheader", { name: /P\/E so với trung vị 5 năm \(hiện tại\)/ })).toBeVisible();

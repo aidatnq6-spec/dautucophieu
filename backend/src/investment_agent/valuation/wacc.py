@@ -60,11 +60,17 @@ def _debt(row: dict) -> Decimal:
     return sum((_d(row.get(k)) or Decimal(0) for k in DEBT_LINES), Decimal(0))
 
 
-def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None) -> dict:
+def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, country_spread=None) -> dict:
     """WACC with each of its parts; ratios as decimal strings (0.0861 for 8,61%), money in đồng."""
     out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
            "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE,
-           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None}
+           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "bu_quoc_gia": None, "lai_suat_nen": None, "spread_ngam_dinh": None}
+    # Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, owner 18/12/2026): the base rate is Rf plus Damodaran's default spread for the
+    # country; the actual Kd less it is the company's spread, negative when it borrows below the base (HPG's 4% in the lesson). Shown only:
+    # the floor of Kd stays Rf.
+    floor0, bump = _d(rf), _d(country_spread)
+    base = floor0 / 100 + bump if floor0 is not None and bump is not None else None
+    out.update(bu_quoc_gia=_plain(bump), lai_suat_nen=_plain(base))
     keys = sorted(quarters or {})
     if not keys:
         return {**out, "reason": "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"}
@@ -107,7 +113,7 @@ def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None) -> dict:
         actual = interest / average
         kd = max(actual, floor) if floor is not None else actual
         out.update(lai_vay_4_quy=format(interest.normalize(), "f"), kd_thuc_te=_plain(actual), kd=_plain(kd),
-                   kd_la_rf=floor is not None and floor > actual)
+                   kd_la_rf=floor is not None and floor > actual, spread_ngam_dinh=_plain(actual - base) if base is not None else None)
     b, k_e = _d(beta), _d(ke)
     if b is not None:
         out["beta_khong_no"] = _plain(unlevered_beta(b, debt, equity))

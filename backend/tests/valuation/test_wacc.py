@@ -216,3 +216,16 @@ def test_without_a_market_cap_wacc_says_so_and_keeps_the_book_one_owner_18_12_20
                rf="4.45", beta="1.2", ke="0.1421", market_cap=None)
     assert out["wacc"] is None and out["reason"] == "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường"
     assert out["wacc_so_sach"] == "0.1111"
+
+
+def test_the_base_rate_is_rf_plus_the_country_default_spread_and_the_company_spread_is_the_rest_owner_18_12_2026():
+    # CGBA buổi 5 mục 6: Kd = Rf + bù rủi ro quốc gia + spread; Rf 4,45% + Damodaran's default spread 2,56% = 7,01%; Kd thực tế 10% → spread 2,99%
+    quarters = five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20))
+    out = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B), country_spread="0.0256")
+    assert out["bu_quoc_gia"] == "0.0256" and out["lai_suat_nen"] == "0.0701" and out["spread_ngam_dinh"] == "0.0299"
+    assert out["kd"] == "0.1" and out["wacc"] == "0.1111"  # the floor stays Rf (owner, 18/12/2026): nothing else moves
+    low = wacc(quarters=five({"st": 1000, "equity": 1000}, {"st": 1000, "equity": 1000}, (10, 10, 10, 10)), rf="4.45", beta="1", ke="0.12",
+               market_cap=str(1000 * B), country_spread="0.0256")
+    assert low["kd_thuc_te"] == "0.04" and low["spread_ngam_dinh"] == "-0.0301"  # below the base rate, as HPG's 4% in the lesson
+    none = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
+    assert none["lai_suat_nen"] is None and none["spread_ngam_dinh"] is None

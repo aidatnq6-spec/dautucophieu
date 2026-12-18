@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dcfGrid, dcfLine, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
+import { dcfGrid, dcfLine, kdBaseNote, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -38,6 +38,24 @@ describe("WACC theo giá thị trường (CGBA buổi 5, 18/12/2026)", () => {
     expect(waccLine({ ...market, wacc: null, von_hoa: null, ty_le_no: null, ty_le_von_chu: null,
       reason: "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường" }))
       .toBe("Chi phí vốn bình quân (WACC): chưa tính được (Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường); theo vốn chủ sổ sách: 11,11%.");
+  });
+});
+
+
+describe("Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026)", () => {
+  const based: Wacc = { ...base, bu_quoc_gia: "0.0256", lai_suat_nen: "0.0701", spread_ngam_dinh: "0.0299" };
+  it("gives the base rate and the company's spread above it", () => {
+    expect(kdBaseNote(based)).toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%; Kd thực tế 10,00% cao hơn nền 2,99 điểm "
+      + "(spread của doanh nghiệp).");
+  });
+  it("says when the company borrows below the base rate", () => {
+    expect(kdBaseNote({ ...based, kd_thuc_te: "0.04", spread_ngam_dinh: "-0.0301" }))
+      .toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%; Kd thực tế 4,00% thấp hơn nền 3,01 điểm "
+        + "(như Hòa Phát trong bài: vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).");
+  });
+  it("gives the base rate alone without an actual cost, and nothing without the spread", () => {
+    expect(kdBaseNote({ ...based, kd_thuc_te: null, spread_ngam_dinh: null })).toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%.");
+    expect(kdBaseNote(base)).toBeNull();
   });
 });
 

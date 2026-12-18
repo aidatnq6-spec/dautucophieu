@@ -40,7 +40,7 @@ BOOK = _xlsx([["Country and Equity Risk Premiums"], [],
 
 
 def test_vietnam_row_is_read_by_header_names_not_cell_positions():
-    assert parse_country_erp(BOOK, "Vietnam") == {"erp": "0.0813", "erp_cds": "0.0632", "rating": "Ba2"}
+    assert parse_country_erp(BOOK, "Vietnam") == {"erp": "0.0813", "erp_cds": "0.0632", "rating": "Ba2", "default_spread": "0.0256", "crp": "0.0390"}
     assert parse_country_erp(BOOK, "Atlantis") is None
 
 
@@ -70,3 +70,11 @@ def test_cli_erp_sync_prints_the_outcome(tmp_path, capsys):
     assert erp_sync_cli(tmp_path, get=lambda url: (BOOK, "Mon, 16 Feb 2026 22:20:18 GMT")) == 0
     assert json.loads(capsys.readouterr().out) == {"status": "ok", "erp": "0.0813", "published": "2026-02-16"}
     assert erp_sync_cli(tmp_path / "x", get=lambda url: (_xlsx([]), None)) == 1
+
+
+def test_a_stored_premium_without_the_default_spread_is_read_again_before_the_week_is_out_owner_18_12_2026(tmp_path):
+    """Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5): a file saved before the spread was kept is refreshed at the next run."""
+    store = ErpStore(tmp_path)
+    store.save({"erp": "0.0813", "fetched_at": "2026-12-12T13:02:44+00:00"})
+    out = erp_sync(store, get=lambda url: (BOOK, None), now=datetime(2026, 12, 18, tzinfo=timezone.utc))
+    assert out["status"] == "ok" and store.read()["default_spread"] == "0.0256" and store.read()["crp"] == "0.0390"

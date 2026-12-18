@@ -120,6 +120,8 @@ if __name__ == "__main__":
         "years": {}, "quarters_conflicts": [], "years_conflicts": [], "year_end_close": {},
         "quarter_end_close": {"2026-Q3": {"date": "2026-09-30", "close": "60"}}})
     # So sánh cùng ngành: ACB, a second bank, with Q2 and Q3/2026 where VCB has only Q3 ratios (P/B 0,30x at Q3, 0,20x at Q2).
+    # Its statements keep "years": {} on purpose: a bank with quarters only must keep its fundamentals' annual figures, so its fair value
+    # stays (stock-profile.spec.ts, "Giá so với giá hợp lý" of ACB; fix of 18/12/2026). Do not add years here.
     StatementStore(os.path.join(data, "statements-financial")).save({
         "symbol": "ACB", "kind": "bank", "fetched_at": "2026-11-07T00:00:00+00:00", "source": "vndirect:finfo",
         "quarters": {p: {"npat_parent": str(2 * 10**9), "equity": str(50 * 10**9), "charter_capital": str(5 * 10**9),

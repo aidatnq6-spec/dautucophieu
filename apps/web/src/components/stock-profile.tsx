@@ -32,9 +32,10 @@ import { ReportReaction } from "./report-reaction";
 import { ProfitBridge } from "./profit-bridge";
 import { ThesisModel } from "./thesis-model";
 import { PropertyProjects } from "./property-projects";
+import { sharesNote, type SharesBasis } from "../lib/shares";
 
 type Facts = { price: string | null; price_date: string | null; change_pct: string | null; high_52w: string | null; low_52w: string | null;
-  shares: number | null; market_cap: string | null; avg_volume: number | null; avg_volume_sessions: number };
+  shares: number | null; shares_basis?: SharesBasis | null; market_cap: string | null; avg_volume: number | null; avg_volume_sessions: number };
 type Claim = { effect: "benefit" | "harm"; reason: string; quote: string; page: number; source: string; url: string };
 type Sector = { sector: string; benefit: number; harm: number; mixed: boolean; claims: Claim[] };
 export type Profile = { symbol: string; sector: string | null; watched: boolean; held: boolean; facts: Facts; valuation: Row | null;
@@ -72,8 +73,8 @@ export function StockProfile({ symbol }: { symbol: string }) {
             {f.change_pct.startsWith("-") || !/[1-9]/.test(f.change_pct) ? "" : "+"}{formatRatio(f.change_pct, 2)}</span> : "—"}</Fact>
           <Fact label="Cao / thấp 52 tuần" note="giá đóng cửa đã điều chỉnh">
             {f.high_52w && f.low_52w ? `${formatVnd(f.high_52w, { unit: false })} / ${formatVnd(f.low_52w, { unit: false })}` : "—"}</Fact>
-          <Fact label="Vốn hoá" note="giá × số cổ phiếu ước tính">{f.market_cap ? billions(f.market_cap) : "—"}</Fact>
-          <Fact label="Số cổ phiếu" note="ước tính từ lợi nhuận / EPS">{f.shares ? count(f.shares) : "—"}</Fact>
+          <Fact label="Vốn hoá" note={f.shares_basis === "eps" || !f.shares_basis ? "giá × số cổ phiếu ước tính" : "giá × số cổ phiếu lưu hành"}>{f.market_cap ? billions(f.market_cap) : "—"}</Fact>
+          <Fact label="Số cổ phiếu" note={sharesNote(f.shares_basis)}>{f.shares ? count(f.shares) : "—"}</Fact>
           <Fact label={`KLGD TB ${f.avg_volume_sessions || 20} phiên`}>{f.avg_volume !== null ? count(f.avg_volume) : "—"}</Fact>
         </div>
       </section>

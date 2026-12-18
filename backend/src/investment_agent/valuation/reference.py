@@ -2,8 +2,9 @@
 "rẻ hay đắt" question. Not a recommendation and not wired to buy zones or the universe.
 
 Historical P/E and P/B use the adjusted year-end close × today's share count over that year's profit or equity,
-so bonus issues and splits do not distort them. Shares = latest annual parent profit / basic EPS, times share
-issues after that year. A method without enough data returns no value and a reason; fewer than two values
+so bonus issues and splits do not distort them. Shares = the listed count HOSE and VNDirect agree on (owner, 18/12/2026:
+profit ÷ EPS was off by more than 2% for 36 of 56 tickers, MBB's missing a paid issue); without it, latest annual parent profit /
+basic EPS, times share issues after that year. A method without enough data returns no value and a reason; fewer than two values
 means no verdict.
 """
 
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from investment_agent.market.fundamentals import cross_checked_shares
 from investment_agent.market.sector_compare import SPREAD_MAX
 
 from .quality import report_quality
@@ -70,13 +72,16 @@ def metrics(record: dict, *, today: date, year_end_prices: dict[int, Decimal]) -
     if not annual:
         return None
     latest_year = annual[-1]
-    if _d(years[latest_year].get("eps")):
-        shares = _d(years[latest_year]["npat"]) / _d(years[latest_year]["eps"])
+    agreed = _d(cross_checked_shares(record))
+    if agreed:  # Số cổ phiếu lưu hành đã đối chiếu (owner, 18/12/2026): HOSE and VNDirect agreeing, already current, so no issue is added
+        shares, basis = agreed, "doi_chieu"
+    elif not _d(years[latest_year].get("eps")):  # no EPS reported (securities firms): the company overview's listed shares
+        shares, basis = listed, "niem_yet"
+    else:  # no cross-checked count: latest annual parent profit ÷ basic EPS, times the issues after that year
+        shares, basis = _d(years[latest_year]["npat"]) / _d(years[latest_year]["eps"]), "eps"
         for issue in record.get("issues", []):
             if f"{latest_year}-12-31" < issue["date"] <= today.isoformat():
                 shares *= 1 + Decimal(issue["ratio"])
-    else:  # no EPS reported (securities firms): the company overview's listed shares, already current
-        shares = listed
     shares = shares.quantize(Decimal(1), ROUND_HALF_UP)
     quarters = record["quarters"]
     with_profit = [q for q in sorted(quarters) if _d(quarters[q].get("npat")) is not None]
@@ -101,7 +106,7 @@ def metrics(record: dict, *, today: date, year_end_prices: dict[int, Decimal]) -
     recent = range(today.year - 3, today.year)
     dividend_avg3 = sum((Decimal(d["cash"]) for d in divs if int(d["date"][:4]) in recent), Decimal(0)) / len(recent)
     paying = {int(d["date"][:4]) for d in divs if today.year - 5 <= int(d["date"][:4]) <= today.year - 1}
-    return {"shares": shares, "eps_ttm": npat_ttm / shares if npat_ttm is not None else None,
+    return {"shares": shares, "shares_basis": basis, "eps_ttm": npat_ttm / shares if npat_ttm is not None else None,
             "bvps": equity_now / shares if equity_now is not None else None,
             "roe": npat_ttm / ((equity_now + equity_prev) / 2) if None not in (npat_ttm, equity_now, equity_prev) else None,
             "pe_history": pe_history, "pb_history": pb_history,
@@ -179,7 +184,8 @@ def value_ticker(symbol: str, sector: str | None, m: dict | None, price: Decimal
     names = SECTOR_METHODS.get(sector, DEFAULT_METHODS)
     row = {"symbol": symbol, "sector": sector, "price": str(_vnd(price)) if price is not None else None, "fair": None, "low": None,
            "high": None, "gap": None, "verdict": "insufficient", "reason": None, "methods": [],
-           "latest_year": m["latest_year"] if m else None, "latest_quarter": m["latest_quarter"] if m else None}
+           "latest_year": m["latest_year"] if m else None, "latest_quarter": m["latest_quarter"] if m else None,
+           "shares_basis": m.get("shares_basis") if m else None}
     if m is None:
         return {**row, "reason": "Chưa có báo cáo tài chính"}
     row["methods"] = methods_for(names, m, peers, s)

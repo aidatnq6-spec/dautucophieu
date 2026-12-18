@@ -6,10 +6,11 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { MultipleCharts } from "./multiple-chart";
 import type { OwnHistory, OwnOne } from "./financial-tables";
 import { FScoreCell, QualityList, type Quality } from "./report-quality";
+import { sharesCaption, type SharesBasis } from "../lib/shares";
 
 export type Method = { method: string; label: string; value: string | null; reason: string | null; inputs: Record<string, string | number> };
 export type Row = { symbol: string; sector: string; price: string | null; fair: string | null; low: string | null; high: string | null; gap: string | null;
-  verdict: "cheap" | "fair" | "expensive" | "insufficient"; reason: string | null; methods: Method[]; latest_year: string | null;
+  verdict: "cheap" | "fair" | "expensive" | "insufficient"; reason: string | null; methods: Method[]; latest_year: string | null; shares_basis?: SharesBasis | null;
   latest_quarter: string | null; held: boolean; quality?: Quality; new_quarter?: string | null; own_history?: OwnHistory; peer_gap?: PeerGap | null };
 /** Bội số lệch ngành (16/12/2026): VNDirect's P/E, P/B against the HOSE group's Tukey fences. */
 export type GapOne = { own: string | null; median: string | null; low: string | null; high: string | null; level: string | null; reason: string | null;
@@ -96,7 +97,7 @@ export function MethodList({ row }: { row: Row }) {
       </ul>
       {peerGapLines(row.peer_gap).map((l) => (
         <p key={l.text} data-testid="peer-gap">{l.flag ? <span className="pill warn">{l.text}</span> : <span className="caption">{l.text}</span>}</p>))}
-      <p className="caption">Số cổ phiếu ước tính từ lợi nhuận / EPS năm {row.latest_year ?? "—"} và các đợt phát hành sau đó; có thể lệch vài phần trăm.</p>
+      <p className="caption">{sharesCaption(row.shares_basis, row.latest_year)}</p>
     </section>
   );
 }

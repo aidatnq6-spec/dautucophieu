@@ -57,7 +57,10 @@ Giới hạn: 60 lượt gọi mỗi phút, và mỗi lần lấy một báo cá
 
 ### Số liệu dẫn xuất (mỗi mã)
 
-- **Số cổ phiếu hiện tại** = LNST công ty mẹ năm gần nhất / EPS cơ bản năm gần nhất. *Tôi chọn* cách này vì gói miễn phí không có số cổ phiếu lưu hành trực tiếp.
+- **Số cổ phiếu hiện tại** (chủ sở hữu đổi 18/12/2026) = số cổ phiếu lưu hành đã lưu khi HOSE và VNDirect cùng ghi số đó ở lượt đồng bộ gần nhất (`shares_check`, cùng ngưỡng khớp của bước đồng bộ); số này đã cập nhật nên không cộng thêm đợt phát hành nào.
+  - Căn cứ đổi: LNST ÷ EPS lệch số lưu hành quá 2% ở 36/56 mã (MBB thiếu đợt phát hành có thu tiền 10% ngày 11/08/2026: 9,26 tỷ thay vì 10,07 tỷ), làm P/E, P/B ở biểu đồ dải lệch với bảng Định giá; số lưu hành khớp vốn hóa VNDirect ÷ giá ở 53/55 mã, LNST ÷ EPS chỉ 20/55. Kết luận đổi ở 3/56 mã, giá hợp lý đổi quá 2% ở 17 mã (các phương án lịch sử của chính mã không phụ thuộc số cổ phiếu).
+  - Hai nguồn ghi khác nhau (18/12/2026: 2 mã, VNDirect đã ghi cổ phiếu mới mà HOSE chưa) hoặc chưa từng đối chiếu: giữ cách cũ dưới đây. Doanh nghiệp không công bố EPS dùng số lưu hành đã lưu. Trang hồ sơ mã và Chi tiết Định giá ghi số cổ phiếu lấy theo cách nào (`shares_basis`: `doi_chieu`, `niem_yet`, `eps`).
+- **Cách cũ, khi chưa có số đối chiếu** = LNST công ty mẹ năm gần nhất / EPS cơ bản năm gần nhất (chọn 26/10/2026 vì gói miễn phí khi ấy không có số cổ phiếu lưu hành).
   - Sau đó **nhân thêm tỷ lệ của các đợt cổ phiếu thưởng, cổ tức bằng cổ phiếu và phát hành** có ngày sau kỳ báo cáo năm đó (lấy từ sự kiện công ty). Nếu bỏ bước này, một đợt thưởng 10% giữa năm sẽ làm giá hợp lý cao lên khoảng 10%.
   - EPS ở Việt Nam đôi khi đã trừ quỹ khen thưởng, phúc lợi, nên số cổ phiếu ước tính có thể lệch vài phần trăm. Trang ghi chú điều này.
 - **EPS 4 quý gần nhất (TTM)** = tổng LNST công ty mẹ 4 quý gần nhất / số cổ phiếu hiện tại.

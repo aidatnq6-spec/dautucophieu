@@ -50,6 +50,7 @@ def _facts(data_dir: Path, market, symbol: str, today) -> dict:
     return {"price": format(point.price, "f") if point else None, "price_date": point.session_date.isoformat() if point else None,
             "change_pct": change, "high_52w": format(max(year).normalize(), "f") if year else None,
             "low_52w": format(min(year).normalize(), "f") if year else None, "shares": shares,
+            "shares_basis": m["shares_basis"] if m else None,
             "market_cap": format((point.price * shares).quantize(Decimal(1)), "f") if point and shares else None,
             "avg_volume": round(sum(b.volume for b in bars) / len(bars)) if bars else None, "avg_volume_sessions": len(bars)}
 

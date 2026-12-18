@@ -37,6 +37,30 @@ def test_share_issues_after_the_annual_report_raise_the_share_count():
     assert m["shares"] == Decimal(1100000)  # only the 2026 issue is after FY2025
 
 
+def test_the_cross_checked_listed_shares_stand_in_for_profit_over_eps_owner_18_12_2026():
+    # MBB 18/12/2026: LNST 2025 ÷ EPS 2025 = 8,05 tỷ × 1,15 (thưởng 11/08/2026) = 9,26 tỷ missed the 10% paid issue of the same day; HOSE
+    # and VNDirect both list 10,07 tỷ. The listed count, once both sources agree, is today's count: no issue is added on top of it.
+    r = record([{"date": "2026-09-21", "ratio": "0.1"}])
+    r["shares_outstanding"] = "1250000"
+    r["shares_check"] = {"held": "1250000", "hose": "1250000", "vndirect": "1250000", "decision": "unchanged"}
+    m = metrics(r, today=TODAY, year_end_prices=PRICES)
+    assert m["shares"] == Decimal(1250000) and m["eps_ttm"] == Decimal(1760) and m["bvps"] == Decimal(12800)
+    assert m["pe_history"][2025] == Decimal("16.25")  # 26.000 × 1,25 triệu ÷ 2 tỷ
+    assert m["shares_basis"] == "doi_chieu" and value_ticker("AAA", None, m, Decimal(1), {"pe": [], "pb": []}, Settings())["shares_basis"] == "doi_chieu"
+
+
+def test_a_listed_count_the_two_sources_disagree_on_is_not_used_owner_18_12_2026():
+    # 18/12/2026: two tickers kept HOSE's count while VNDirect already listed the new shares (+18%, +100%; market cap ÷ price agreed
+    # with VNDirect). Without agreement, profit ÷ EPS and the issues after the year stay, and so does a record never checked.
+    r = record([{"date": "2026-09-21", "ratio": "0.1"}])
+    r["shares_outstanding"] = "1000000"
+    r["shares_check"] = {"held": "1000000", "hose": "1000000", "vndirect": "2000000", "decision": "unchanged"}
+    assert metrics(r, today=TODAY, year_end_prices=PRICES)["shares"] == Decimal(1100000)
+    del r["shares_check"]
+    m = metrics(r, today=TODAY, year_end_prices=PRICES)
+    assert m["shares"] == Decimal(1100000) and m["shares_basis"] == "eps"
+
+
 def test_each_method_on_the_hand_computed_case():
     m = metrics(record(), today=TODAY, year_end_prices=PRICES)
     peers = {"pe": [Decimal(10), Decimal(12), Decimal(14)], "pb": [Decimal(1), Decimal(2), Decimal(3)]}
@@ -90,7 +114,7 @@ def test_listed_shares_stand_in_when_eps_is_not_reported():
         del y["eps"]
     r["shares_outstanding"] = "1000000"
     m = metrics(r, today=TODAY, year_end_prices=PRICES)
-    assert m is not None and m["shares"] == Decimal(1000000) and m["eps_ttm"] == Decimal(2200)
+    assert m is not None and m["shares"] == Decimal(1000000) and m["eps_ttm"] == Decimal(2200) and m["shares_basis"] == "niem_yet"
 
 
 def test_dividends_use_the_average_of_the_last_three_full_years():

@@ -127,6 +127,13 @@ def _agree(a: str | None, b: str | None) -> bool:
     return a is not None and b is not None and abs(Decimal(a) / Decimal(b) - 1) <= SHARES_AGREE
 
 
+def cross_checked_shares(record: dict | None) -> str | None:
+    """The stored shares outstanding when HOSE and VNDirect agreed on them at the last sync (owner, 18/12/2026: the reference valuation's
+    share count); None when the two sources disagree or the record was never checked."""
+    check = (record or {}).get("shares_check") or {}
+    return (record or {}).get("shares_outstanding") if _agree(check.get("hose"), check.get("vndirect")) else None
+
+
 def decide_shares(held: str | None, hose: str | None, vndirect: str | None) -> tuple[str | None, dict]:
     """The shares outstanding to keep. No single source is right every time (11/2026: VNDirect's count lagged SHB's issue, HOSE's
     lagged TCB's bonus shares), so a held count changes only when HOSE and VNDirect agree on the new one; HOSE alone sets a ticker's

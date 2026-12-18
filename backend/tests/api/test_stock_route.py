@@ -58,7 +58,7 @@ def test_stock_profile_gathers_facts_valuation_events_and_sector_insights(tmp_pa
     f = body["facts"]
     assert (f["price"], f["price_date"], f["change_pct"]) == ("12000", "2027-01-14", "0.0909")
     assert (f["high_52w"], f["low_52w"]) == ("15000", "9000")  # the close of 2025-12-01 is more than 52 weeks back
-    assert f["shares"] == 1000000 and f["market_cap"] == "12000000000"
+    assert f["shares"] == 1000000 and f["market_cap"] == "12000000000" and f["shares_basis"] == "eps"
     assert (f["avg_volume"], f["avg_volume_sessions"]) == (15500, 20)  # the last 20 of 25 sessions: 6,000 … 25,000
     assert body["valuation"]["symbol"] == "FPT" and body["valuation"]["methods"]
     assert all(isinstance(m["value"], (str, type(None))) for m in body["valuation"]["methods"])

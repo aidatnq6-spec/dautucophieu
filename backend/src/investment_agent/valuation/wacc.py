@@ -65,7 +65,8 @@ def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, base_rate=None
     out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
            "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE,
            "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "lai_suat_nen": None, "ngay_lai_suat_nen": None, "spread_ngam_dinh": None,
-           "lai_vay_da_tra_4_quy": None, "kd_chi_phi": None, "kd_tien_tra": None, "kd_theo_tien_tra": False}
+           "lai_vay_da_tra_4_quy": None, "kd_chi_phi": None, "kd_tien_tra": None, "kd_theo_tien_tra": False,
+           "ty_le_vay_ngan_han": None}
     # Lãi suất nền (CGBA buổi 5 mục 5.1, owner 18/12/2026): lãi suất vay = tiền gửi bình quân 12 tháng + spread, so the base is the
     # stored 12-month VND deposit rate (percent, with its date); the actual Kd less it is the company's spread, negative when it borrows
     # below the base (HPG's 4% in the lesson). Shown only: the floor of Kd stays Rf.
@@ -94,6 +95,10 @@ def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, base_rate=None
     out.update(no_vay=format(debt.normalize(), "f"), von_chu=format(equity.normalize(), "f"), ty_le_no_so_sach=_plain(book),
                von_hoa=format(cap.normalize(), "f") if weight is not None else None,
                ty_le_no=_plain(weight) if weight is not None else None, ty_le_von_chu=_plain(1 - weight) if weight is not None else None)
+    # Tỷ trọng vay ngắn hạn (owner, 18/12/2026): short-term loans are priced below the 12-month deposit rate more often than not (14 of 41
+    # companies borrow below it, their debt a median 98% short-term against 46% for the rest), so the share is shown beside the base rate.
+    if debt > 0:
+        out["ty_le_vay_ngan_han"] = _plain((_d(row.get("st_debt")) or Decimal(0)) / debt)
     kd = None
     if average > 0:
         interest = Decimal(0)

@@ -70,7 +70,7 @@ def _plain(d) -> str | None:
 def sector_valuation(histories: dict[str, dict]) -> dict:
     """histories: symbol -> own_history output. Each ratio over the tickers with both a current figure and a 5-year median."""
     found = {s: h for s, h in histories.items() if not h.get("thieu")}
-    days = [h["ngay_cuoi"] for h in found.values() if h.get("ngay_cuoi")]  # tickers are refreshed in turns: say both ends
+    days = [d for h in found.values() if (d := (h.get("hien_tai") or {}).get("ngay") or h.get("ngay_cuoi"))]  # today's points (18/12/2026): say both ends
     out = {"so_ma_co_dinh_gia": len(found), "ngay_cuoi_moi_nhat": max(days, default=None), "ngay_cuoi_cu_nhat": min(days, default=None)}
     for ratio in ("pe", "pb"):
         pairs = []

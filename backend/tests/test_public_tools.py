@@ -546,10 +546,34 @@ def test_a_tickers_own_pe_and_pb_history_by_month_end_with_medians_robust_to_tin
     assert pe["so_thang"] == 2 and pe["trung_vi"] == "16" and pe["bo_qua_lo"] == 1 and pe["bo_qua_thieu"] == 1  # 10 and 0.2 × 1000 × 11 ÷ 100 = 22
     assert (pe["thap_nhat"], pe["cao_nhat"]) == ("10", "22")
     assert pb["so_thang"] == 3 and pb["trung_vi"] == "2.2" and pb["bo_qua_thieu"] == 1
-    assert out["hien_tai"] == {"ngay": "2026-08-31", "pe": None, "pb": "3.3"} and pb["thang_thap_hon_hien_tai"] == "2/3"
+    assert out["hien_tai"] == {"ngay": "2026-08-31", "pe": None, "pb": "3.3", "gia": "0.3", "nguon_gia": "chuỗi tháng"} and pb["thang_thap_hon_hien_tai"] == "2/3"
     assert "thưởng" in out["cong_thuc"]
     assert out["ngay_cuoi"] == "2026-08-31" and "45 ngày" in out["cong_thuc"] and "tự tính" in out["nguon"]
     assert data.dinh_gia_lich_su("ZZZ")["thieu"] is True
+
+
+def test_today_s_point_is_the_latest_session_close_when_it_is_newer_than_the_monthly_chain_owner_18_12_2026(data):
+    # MBB 18/12/2026: the chain stopped at 14/12 (18.300 đ) while the session closed at 17.750 đ; Định giá now prices today on the latest session
+    from datetime import datetime
+    from investment_agent.market.series import SeriesStore
+    q = {k: {"npat_parent": "25", "equity_parent": "1000", "shares": "10"} for k in ("2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3")}
+    write(data.root / "index-history" / "CCC.json", {"symbol": "CCC", "fetched_at": "x", "source": "vndirect:finfo", "quarters": q,
+                                                     "closes": [["2026-11-30", "0.2"], ["2026-12-14", "0.3"]]})
+    write(data.root / "fundamentals" / "CCC.json", {"symbol": "CCC", "share_issues": [{"date": "2026-12-16", "kind": "bonus", "ratio": "0.1"}]})
+    SeriesStore(data.root / "trend-sources").upsert("CCC-1d", [(datetime(2026, 12, 17), "0.26"), (datetime(2026, 12, 18), "0.25")])
+    out = data.dinh_gia_lich_su("CCC")
+    # 0,25 × 1000 × 10 × 1,1 (thưởng 16/12, sau quý 3) = 2.750: P/E 27,5 trên lợi nhuận 4 quý 100, P/B 2,75 trên vốn chủ 1000
+    assert out["hien_tai"] == {"ngay": "2026-12-18", "pe": "27.5", "pb": "2.75", "gia": "0.25", "nguon_gia": "phiên mới nhất"}
+    assert out["ngay_cuoi"] == "2026-12-14" and out["cua_so"]["3_nam"]["pe"]["thang_thap_hon_hien_tai"] == "1/2"  # 20 below, 30 not
+    assert "phiên mới nhất" in out["luu_y"]
+    SeriesStore(data.root / "trend-sources").upsert("DDD-1d", [(datetime(2026, 12, 10), "0.9")])  # older than the chain: the chain's close stays
+    write(data.root / "index-history" / "DDD.json", {"symbol": "DDD", "fetched_at": "x", "source": "vndirect:finfo", "quarters": q,
+                                                     "closes": [["2026-11-30", "0.2"], ["2026-12-14", "0.3"]]})
+    assert data.dinh_gia_lich_su("DDD")["hien_tai"] == {"ngay": "2026-12-14", "pe": "30", "pb": "3", "gia": "0.3", "nguon_gia": "chuỗi tháng"}
+    from investment_agent.market.valuation_history import cached_history_summary
+    assert cached_history_summary(data.root, "DDD")["date"] == "2026-12-14"
+    SeriesStore(data.root / "trend-sources").upsert("DDD-1d", [(datetime(2026, 12, 18), "0.25")])  # a new session: the board's cache is renewed
+    assert cached_history_summary(data.root, "DDD")["date"] == "2026-12-18"
 
 
 def test_every_time_the_tools_give_is_in_vietnam_time():

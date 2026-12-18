@@ -147,8 +147,12 @@ Chủ sở hữu chọn ngày 11/12/2026: bảng "Cổ phiếu theo dõi" có ha
   [2026-11-26-dinh-gia-lich-su-trang-ma-design.md](2026-11-26-dinh-gia-lich-su-trang-ma-design.md)). Hiện tại và trung vị cùng một cách tính;
   không đặt P/E VNDirect cạnh trung vị tự tính. Không đủ 5 năm thì hiện trung vị 3 năm và ghi rõ; lỗ 4 quý thì ghi "lỗ 4 quý"; không có
   chuỗi thì "—".
-- **Ngày:** dòng chú thích dưới bảng ghi tháng cuối của chuỗi (có thể cũ hơn giá trên bảng vài phiên), và nói đây khác phương án "P/E lịch sử"
-  trong Chi tiết (theo giá cuối năm).
+- **Ngày:** dòng chú thích dưới bảng ghi ngày của điểm hiện tại, và nói đây khác phương án "P/E lịch sử" trong Chi tiết (theo giá cuối năm).
+- **Điểm hiện tại theo giá phiên mới nhất** (chủ sở hữu duyệt 18/12/2026): chuỗi tháng `index-history` chỉ đọc lại hằng tuần nên điểm cuối có thể
+  cũ vài phiên (MBB 18/12/2026: 14/12, 18.300 đ, trong khi phiên mới nhất 17.750 đ, nên P/E 5,66 ở bảng so với 5,49 ở biểu đồ dải). Điểm hiện tại
+  nay tính trên giá đóng cửa phiên mới nhất (`trend-sources`, giá phiên cuối không bị điều chỉnh) khi phiên đó mới hơn chuỗi, cùng số cổ phiếu, quý
+  và đợt thưởng theo quy tắc của chuỗi cho ngày đó; trung vị, tứ phân vị và số tháng thấp hơn vẫn theo chuỗi tháng. `dinh_gia_lich_su` ghi thêm
+  giá và nguồn giá của điểm hiện tại (`gia`, `nguon_gia`).
 - **Không đổi kết luận** Rẻ/Hợp lý/Đắt: hai cột chỉ để tham khảo.
 - **Cột Ngành** chuyển thành dòng nhỏ dưới mã (đã có bộ lọc ngành), để bảng không cuộn ngang ở 1440px.
 - Bảng đọc chuỗi của mọi mã mỗi lần tải (0,6 giây với 56 mã): kết quả lưu tạm trong tiến trình, đọc lại khi tệp `index-history` hay

@@ -212,7 +212,7 @@ export function FairValueView() {
         </tbody>
       </table>
       <p className="caption">P/E, P/B của mã tự tính theo cuối tháng từ báo cáo và giá chưa điều chỉnh của VNDirect (vốn hóa ÷ lợi nhuận công ty mẹ 4 quý,
-        ÷ vốn chủ công ty mẹ), hiện tại là tháng cuối của chuỗi{historyDay ? ` (${vnDate(historyDay)})` : ""}, so với trung vị 5 năm của chính mã; khác phương án &quot;P/E lịch sử&quot; trong Chi tiết (theo giá
+        ÷ vốn chủ công ty mẹ), hiện tại theo giá phiên mới nhất{historyDay ? ` (${vnDate(historyDay)})` : ""}, so với trung vị 5 năm theo cuối tháng của chính mã; khác phương án &quot;P/E lịch sử&quot; trong Chi tiết (theo giá
         cuối năm) và không đổi kết luận Rẻ/Hợp lý/Đắt.</p>
     </section>
   );

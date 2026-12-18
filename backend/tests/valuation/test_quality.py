@@ -1803,3 +1803,20 @@ def test_short_term_funding_calm_borrowing_free_or_unreadable():
     assert q4("short_funds_long", quarters=short)["detail"] == "Thiếu tài sản ngắn hạn Q4/2025"
     bank = next(s for s in report_quality(STRONG, "Ngân hàng", quarters=funding_quarters())["signs"] if s["id"] == "short_funds_long")
     assert bank["flag"] is None and bank["detail"].startswith("Không đánh giá: ngân hàng, chứng khoán, bảo hiểm")
+
+
+def test_a_quarter_earning_more_than_the_whole_year_before_owner_16_12_2026():
+    """Lợi nhuận quý đột biến: the latest quarter's parent profit above all of the previous year's; where the profit came from."""
+    st = stored_quarters({}, npat_parent={"2025-Q1": 100, "2025-Q2": 100, "2025-Q3": 100, "2025-Q4": 100, "2026-Q1": 120, "2026-Q2": 130,
+                                          "2026-Q3": 900},
+                         fin_income={"2026-Q3": 700}, other_profit={"2026-Q3": 20}, pbt={"2026-Q3": 1000})
+    sign = q4("quarter_spike", quarters=st)
+    assert sign["flag"] is True and sign["label"] == "Lợi nhuận quý đột biến"
+    assert sign["detail"] == ("Quý 3/2026 lãi 900 tỷ, bằng 2,25 lần cả năm 2025 (lãi 400 tỷ). Quý đó: thu nhập tài chính 700 tỷ, "
+                              "lợi nhuận khác 20 tỷ, LNTT 1.000 tỷ")
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["quarter_spike"] == 3
+    calm = stored_quarters({}, npat_parent={**{f"2025-Q{i}": 100 for i in range(1, 5)}, "2026-Q3": 150})
+    assert q4("quarter_spike", quarters=calm)["flag"] is False
+    loss = stored_quarters({}, npat_parent={**{f"2025-Q{i}": -10 for i in range(1, 5)}, "2026-Q3": 150})
+    assert q4("quarter_spike", quarters=loss)["flag"] is None and q4("quarter_spike", quarters=loss)["detail"] == "Năm 2025 không lãi: không so được"

@@ -76,3 +76,11 @@ So quý gần nhất có đủ số liệu với cùng quý năm trước (quý 
 - Bảo hiểm (6): ROAA dương; ROAA tăng; tỷ lệ kết hợp giảm; biên lợi nhuận ròng tăng; vốn chủ / tổng tài sản tăng; không phát hành cổ phiếu huy động vốn trong 12 tháng.
 
 Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí của ứng dụng. Theo yêu cầu của chủ sở hữu (31/10/2026), xếp mức bằng cách quy đổi mốc Piotroski theo số tiêu chí: cần ít nhất 7/9 số tiêu chí đánh giá được; mạnh khi trượt nhiều nhất 1 tiêu chí (6/7, 5/6); yếu khi đạt không quá 2/9 số tiêu chí (1/7, 1/6). Thiếu số thì tiêu chí "không đánh giá được". Cột trên bảng Định giá đổi tên thành "Chất lượng".
+
+**Bổ sung 16/12/2026: Lợi nhuận quý đột biến** (`quarter_spike`, bước 3 Dồn tích; chủ sở hữu duyệt)
+- Bật khi LNST công ty mẹ của quý mới nhất lớn hơn cả năm trước cộng lại (tổng 4 quý đã lưu của năm đó).
+- Chi tiết ghi số lần so với năm trước, cùng thu nhập tài chính, lợi nhuận khác và LNTT của quý đó, để đối chiếu xem lãi đến từ hoạt động chính hay khoản một lần.
+- Năm trước không lãi, hoặc chưa đủ 4 quý, thì không xét và ghi lý do.
+- Như các dấu hiệu theo quý khác, chỉ áp dụng cho doanh nghiệp thường.
+- Đếm ngày 16/12/2026: bật ở 2/42 doanh nghiệp thường (quý mới nhất bằng 1,72 và 1,97 lần cả năm trước).
+- Dấu hiệu "hai quý trùng số" không làm: cặp quý ngân hàng tưởng trùng (1.346,7 tỷ) thực ra khác 9 triệu và khác 20/23 dòng; không mã nào có quý trùng thật.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dcfGrid, dcfLine, kdBaseNote, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
+import { dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -56,6 +56,16 @@ describe("Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026)
   it("gives the base rate alone without an actual cost, and nothing without the spread", () => {
     expect(kdBaseNote({ ...based, kd_thuc_te: null, spread_ngam_dinh: null })).toBe("Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran 2,56%) 7,01%.");
     expect(kdBaseNote(base)).toBeNull();
+  });
+});
+
+
+describe("Kd theo tiền lãi đã trả (18/12/2026)", () => {
+  it("says when interest paid in cash stood in for a lower interest expense", () => {
+    expect(kdPaidNote({ ...base, kd_chi_phi: "0.1", kd_tien_tra: "0.15", kd_thuc_te: "0.15", kd_theo_tien_tra: true }))
+      .toBe("Kd lấy theo tiền lãi đã trả 15,00%, cao hơn chi phí lãi vay 10,00%: phần chênh thường là lãi vay vốn hóa vào tài sản.");
+    expect(kdPaidNote({ ...base, kd_chi_phi: "0.1", kd_tien_tra: "0.05", kd_theo_tien_tra: false })).toBeNull();
+    expect(kdPaidNote(base)).toBeNull();
   });
 });
 

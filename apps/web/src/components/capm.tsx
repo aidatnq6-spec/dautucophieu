@@ -49,7 +49,8 @@ export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string 
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
   beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean;
   von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null;
-  bu_quoc_gia?: string | null; lai_suat_nen?: string | null; spread_ngam_dinh?: string | null };
+  bu_quoc_gia?: string | null; lai_suat_nen?: string | null; spread_ngam_dinh?: string | null;
+  kd_chi_phi?: string | null; kd_tien_tra?: string | null; kd_theo_tien_tra?: boolean };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
 
@@ -70,6 +71,12 @@ export function waccFloorNote(w: Wacc | null | undefined): string | null {
   if (w?.vay_moi && w.kd) return `Vay mới trong năm, chưa có lãi vay đủ 4 quý nên Kd lấy Rf ${formatRatio(w.kd, 2)}.`;
   if (!w?.kd_la_rf || !w.kd_thuc_te || !w.kd) return null;
   return `Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn Rf (thường do vốn hóa lãi vay hoặc vay rất ít) nên lấy Rf ${formatRatio(w.kd, 2)}.`;
+}
+
+/** Kd theo tiền lãi đã trả (18/12/2026): the note when interest paid in cash, above the expense, set the actual cost of debt, else null. */
+export function kdPaidNote(w: Wacc | null | undefined): string | null {
+  if (!w?.kd_theo_tien_tra || !w.kd_tien_tra || !w.kd_chi_phi) return null;
+  return `Kd lấy theo tiền lãi đã trả ${formatRatio(w.kd_tien_tra, 2)}, cao hơn chi phí lãi vay ${formatRatio(w.kd_chi_phi, 2)}: phần chênh thường là lãi vay vốn hóa vào tài sản.`;
 }
 
 /** Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026): the base rate and how far the actual cost sits from it, else null. */
@@ -139,7 +146,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   if (!view) return null;
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
-    {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
+    {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
       {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}

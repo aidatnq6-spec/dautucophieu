@@ -15,7 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 TAX = Decimal("0.2")
 NOTE = ("WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke (CGBA bài 3.2). D là nợ chịu lãi: vay ngắn và dài hạn, trái phiếu chuyển đổi, cổ phiếu ưu đãi phải mua lại (CGBA buổi 5); E là vốn chủ, theo sổ sách quý mới nhất; "
         "E theo giá thị trường (vốn hóa VNDirect, CGBA buổi 5), D theo sổ sách vì nợ chưa có giá giao dịch; WACC theo vốn chủ sổ sách ghi bên cạnh để so. "
-        "Kd là lãi vay 4 quý ÷ nợ vay bình quân (quý mới nhất và cùng kỳ năm trước), không thấp hơn Rf; T = 20% như ví dụ của bài. "
+        "Kd là lãi vay 4 quý (lớn hơn giữa chi phí lãi vay và tiền lãi đã trả) ÷ nợ vay bình quân (quý mới nhất và cùng kỳ năm trước), không thấp hơn Rf; T = 20% như ví dụ của bài. "
         "Chỉ để tham khảo, không đổi lợi suất yêu cầu.")
 
 
@@ -64,7 +64,8 @@ def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, country_spread
     """WACC with each of its parts; ratios as decimal strings (0.0861 for 8,61%), money in đồng."""
     out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
            "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE,
-           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "bu_quoc_gia": None, "lai_suat_nen": None, "spread_ngam_dinh": None}
+           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None, "bu_quoc_gia": None, "lai_suat_nen": None, "spread_ngam_dinh": None,
+           "lai_vay_da_tra_4_quy": None, "kd_chi_phi": None, "kd_tien_tra": None, "kd_theo_tien_tra": False}
     # Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, owner 18/12/2026): the base rate is Rf plus Damodaran's default spread for the
     # country; the actual Kd less it is the company's spread, negative when it borrows below the base (HPG's 4% in the lesson). Shown only:
     # the floor of Kd stays Rf.
@@ -110,7 +111,16 @@ def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None, country_spread
         elif interest <= 0:
             return {**out, "reason": "Chi phí lãi vay 4 quý không dương mà vẫn có vay"}
     if average > 0 and not out["vay_moi"]:
-        actual = interest / average
+        # Kd thực tế (owner, 18/12/2026): the larger of interest expensed and interest paid in cash over the four quarters. Interest
+        # capitalised into construction is paid but not expensed; interest accrued and not yet paid is expensed only. A quarter without
+        # the cash line leaves the expense alone.
+        paid_parts = [_d((quarters.get(_shift(latest, back)) or {}).get("interest_paid")) for back in (3, 2, 1, 0)]
+        paid = sum((abs(p) for p in paid_parts), Decimal(0)) if None not in paid_parts else None
+        expensed = interest / average
+        by_cash = paid / average if paid is not None else None
+        actual = max(expensed, by_cash) if by_cash is not None else expensed
+        out.update(lai_vay_da_tra_4_quy=format(paid.normalize(), "f") if paid is not None else None, kd_chi_phi=_plain(expensed),
+                   kd_tien_tra=_plain(by_cash), kd_theo_tien_tra=by_cash is not None and by_cash > expensed)
         kd = max(actual, floor) if floor is not None else actual
         out.update(lai_vay_4_quy=format(interest.normalize(), "f"), kd_thuc_te=_plain(actual), kd=_plain(kd),
                    kd_la_rf=floor is not None and floor > actual, spread_ngam_dinh=_plain(actual - base) if base is not None else None)

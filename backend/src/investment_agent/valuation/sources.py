@@ -48,7 +48,7 @@ def _statements(data_dir: Path, symbol: str) -> dict | None:
     if general and general.get("quarters"):
         return general
     bank = StatementStore(Path(data_dir) / "statements-financial").read(symbol)
-    return bank if bank and bank.get("kind") == "bank" and bank.get("quarters") else None
+    return bank if bank and bank.get("kind") == "bank" and bank.get("quarters") and bank.get("years") else None  # years: the valuation is annual
 
 
 def _parent(f: dict) -> dict[str, str]:

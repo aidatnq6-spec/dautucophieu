@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from statistics import median, quantiles
 
+from investment_agent.market.series import SeriesStore
 from investment_agent.valuation.weekly import _latest_quarter_out
 
 from .index_history import _figures, _load, _month_end
@@ -82,6 +83,19 @@ def own_history(data_dir: Path, symbol: str) -> dict:
         rows.append((day, cap / profit if profit > 0 else None, cap / equity if equity > 0 else None, "lo" if profit <= 0 else ""))
     last_day = closes[-1][0]
     current_pe, current_pb = rows[-1][1], rows[-1][2]
+    now_day, now_close, now_source = last_day, closes[-1][1], "chuỗi tháng"
+    # Giá phiên mới nhất (owner, 18/12/2026): the chain is refreshed weekly, the session close daily, so today's point is priced on the
+    # latest session when it is newer, on the shares and quarter the same rule gives that day; the medians keep the monthly chain.
+    session = SeriesStore(Path(data_dir) / "trend-sources").read(f"{symbol}-1d")
+    if session and session[-1][0].date() > last_day:
+        day, close = session[-1][0].date(), Decimal(str(session[-1][1]))
+        key = _latest_quarter_out(_month_end(day))
+        figures = _figures(quarters, key)
+        if figures is not None:
+            profit, equity, shares = figures
+            cap = close * 1000 * shares * _bonus_factor(bonuses, _quarter_end(key), day)
+            current_pe, current_pb = (cap / profit if profit > 0 else None), (cap / equity if equity > 0 else None)
+            now_day, now_close, now_source = day, close, "phiên mới nhất"
     windows = {}
     for name, years in WINDOWS.items():
         start = date(last_day.year - years, last_day.month, min(last_day.day, 28))
@@ -99,10 +113,11 @@ def own_history(data_dir: Path, symbol: str) -> dict:
                          "phiếu nhân thêm (1 + tỷ lệ), vì giá đã giảm theo; phát hành thêm có thu tiền không được tính thêm. Tháng thiếu quý bị bỏ "
                          "(bo_qua_thieu); P/E khi lỗ 4 quý bị bỏ (bo_qua_lo).",
             "cua_so": windows,
-            "hien_tai": {"ngay": last_day.isoformat(), "pe": _plain(current_pe) if current_pe is not None else None,
-                         "pb": _plain(current_pb) if current_pb is not None else None},
-            "luu_y": "Số tự tính, không phải số VNDirect công bố; điểm hiện tại là giá đóng cửa cuối cùng trong chuỗi này (ngay_cuoi), có thể "
-                     "cũ hơn dinh_gia_ma. Dùng trung vị và tứ phân vị, không dùng trung bình."}
+            "hien_tai": {"ngay": now_day.isoformat(), "pe": _plain(current_pe) if current_pe is not None else None,
+                         "pb": _plain(current_pb) if current_pb is not None else None, "gia": format(now_close.normalize(), "f"),
+                         "nguon_gia": now_source},
+            "luu_y": "Số tự tính, không phải số VNDirect công bố; điểm hiện tại tính trên giá phiên mới nhất (nguon_gia) khi giá đó mới hơn "
+                     "chuỗi tháng (ngay_cuoi), nếu không thì giá cuối chuỗi; trung vị và tứ phân vị theo chuỗi tháng, không dùng trung bình."}
 
 
 def history_summary(data_dir: Path, symbol: str) -> dict | None:
@@ -120,14 +135,14 @@ def history_summary(data_dir: Path, symbol: str) -> dict | None:
         return {"now": out["hien_tai"][kind], "median_3y": three.get("trung_vi"), "median_5y": five.get("trung_vi"),
                 "lower_3y": three.get("thang_thap_hon_hien_tai")}
     pe, pb = one("pe"), one("pb")
-    return {"date": out["ngay_cuoi"], "pe": pe, "pb": pb} if pe or pb else None
+    return {"date": out["hien_tai"]["ngay"], "pe": pe, "pb": pb} if pe or pb else None
 
 
 _SUMMARY_CACHE: dict[tuple[str, str], tuple[tuple, dict | None]] = {}
 
 
 def cached_history_summary(data_dir: Path, symbol: str) -> dict | None:
-    """history_summary, worked out again only when the ticker's history or share-issue file changed: the Định giá board asks for every
+    """history_summary, worked out again only when the ticker's history, share-issue or daily-price file changed: the Định giá board asks for every
     watched ticker on each load (owner, 11/12/2026)."""
     def stamp(path: Path):
         try:
@@ -135,7 +150,8 @@ def cached_history_summary(data_dir: Path, symbol: str) -> dict | None:
             return (s.st_mtime_ns, s.st_size)
         except OSError:
             return None
-    key = (stamp(Path(data_dir) / "index-history" / f"{symbol}.json"), stamp(Path(data_dir) / "fundamentals" / f"{symbol}.json"))
+    key = (stamp(Path(data_dir) / "index-history" / f"{symbol}.json"), stamp(Path(data_dir) / "fundamentals" / f"{symbol}.json"),
+           stamp(SeriesStore(Path(data_dir) / "trend-sources")._path(f"{symbol}-1d")))  # the latest session prices today's point (18/12/2026)
     cached = _SUMMARY_CACHE.get((str(data_dir), symbol))
     if cached and cached[0] == key:
         return cached[1]

@@ -2,7 +2,7 @@
 
 Khối bên dưới được dán vào **Project instructions** của Project "Đầu tư cổ phiếu – dữ liệu trên máy" trong tab Chat của Claude Desktop. Trong Claude Desktop trên máy này, công cụ đến từ MCP server `dautucophieu-cong-khai` ([spec](superpowers/specs/2026-11-26-mcp-du-lieu-cong-khai-design.md)); trên claude.ai web và ứng dụng điện thoại, cùng bộ công cụ đến từ custom connector "Dữ liệu công khai HOSE" ([spec từ xa](superpowers/specs/2026-11-27-mcp-tu-xa-design.md), máy phải bật). Project dùng chung cho cả ba nơi.
 
-Khi thêm, đổi tên hay bỏ một công cụ trong [mcp_server.py](../backend/src/investment_agent/mcp_server.py), sửa mục **CHỌN CÔNG CỤ** dưới đây rồi dán lại vào Project. Test `test_chat_project_instructions_name_every_server_tool_and_nothing_else` sẽ đỏ nếu danh sách lệch với server.
+Khi thêm, đổi tên hay bỏ một công cụ trong [mcp_server.py](../backend/src/investment_agent/mcp_server.py), sửa mục **CHỌN CÔNG CỤ** dưới đây rồi dán lại vào Project. Test `test_chat_project_instructions_name_every_server_tool_and_nothing_else` sẽ đỏ nếu danh sách lệch với server. Khối này cũng là phần chính của `AGENTS.md` cho Codex: sửa xong thì dựng lại theo [codex-instructions.md](codex-instructions.md).
 
 Cài đặt Project: tắt **Web search** trong nút **+** dưới ô chat; cho phép `dautucophieu-cong-khai` hoặc connector "Dữ liệu công khai HOSE" (**Always allow**).
 

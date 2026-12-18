@@ -37,6 +37,8 @@ args = ["-m", "investment_agent.mcp_server"]
 startup_timeout_sec = 60
 ```
 
+Hướng dẫn cho Codex (`AGENTS.md` của thư mục làm việc riêng): [docs/codex-instructions.md](../codex-instructions.md).
+
 ## ChatGPT trên web, điện thoại và Codex trên máy chủ OpenAI
 
 Dùng cùng server từ xa (cổng 8770, Funnel đã mở ở trên) nhưng một đường dẫn bí mật riêng, để lộ bên nào thì chỉ đổi bên đó.

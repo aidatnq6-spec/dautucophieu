@@ -28,7 +28,7 @@ def test_unlevered_beta_matches_the_lessons_hsg_and_hpg():
 def test_wacc_weights_book_debt_and_equity_with_the_actual_cost_of_debt():
     # debt 400 + 600 = 1.000, equity 1.000 → 50/50; interest 4 × 20 = 80 on average debt (1.000 + 600) / 2 = 800 → Kd 10%
     out = wacc(quarters=five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20)),
-               rf="4.45", beta="1.2", ke="0.1421")
+               rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
     assert out["quy"] == "2026-Q3" and out["reason"] is None
     assert out["kd_thuc_te"] == "0.1" and out["kd"] == "0.1" and out["kd_la_rf"] is False
     assert out["ty_le_no"] == "0.5" and out["thue"] == "0.2" and out["ke"] == "0.1421"
@@ -38,13 +38,13 @@ def test_wacc_weights_book_debt_and_equity_with_the_actual_cost_of_debt():
 
 
 def test_an_actual_cost_of_debt_below_the_bond_yield_takes_the_bond_yield():
-    out = wacc(quarters=five({"st": 1000, "equity": 1000}, {"st": 1000, "equity": 1000}, (5, 5, 5, 5)), rf="4.45", beta="1", ke="0.1258")
+    out = wacc(quarters=five({"st": 1000, "equity": 1000}, {"st": 1000, "equity": 1000}, (5, 5, 5, 5)), rf="4.45", beta="1", ke="0.1258", market_cap=str(1000 * B))
     assert out["kd_thuc_te"] == "0.02" and out["kd"] == "0.0445" and out["kd_la_rf"] is True
     assert out["wacc"] == "0.0807"  # 0,5 × 4,45% × 0,8 + 0,5 × 12,58% = 1,78% + 6,29%
 
 
 def test_no_borrowing_in_either_quarter_makes_wacc_the_cost_of_equity():
-    out = wacc(quarters=five({"equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="0.8", ke="0.1095")
+    out = wacc(quarters=five({"equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="0.8", ke="0.1095", market_cap=str(1000 * B))
     assert out["wacc"] == "0.1095" and out["kd"] is None and out["ty_le_no"] == "0" and out["beta_khong_no"] == "0.8"
 
 
@@ -53,7 +53,7 @@ def test_missing_figures_give_a_reason_and_no_number():
     assert wacc(quarters=None, rf="4.45", beta="1", ke="0.12")["reason"] == "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"
     no_ke = wacc(quarters=full, rf=None, beta=None, ke=None)  # no Rf: the actual cost of debt stands, without a floor
     assert no_ke["wacc"] is None and no_ke["reason"] == "Chưa có Ke (thiếu Rf, beta hoặc ERP)" and no_ke["kd"] == "0.05"
-    assert no_ke["beta_khong_no"] is None and no_ke["ty_le_no"] == "0.2857" and no_ke["ty_le_von_chu"] == "0.7143"  # 400 ÷ 1.400
+    assert no_ke["beta_khong_no"] is None and no_ke["ty_le_no_so_sach"] == "0.2857" and no_ke["ty_le_no"] is None  # 400 ÷ 1.400
     negative = five({"st": 400, "equity": -5}, {"st": 400, "equity": 900})
     assert wacc(quarters=negative, rf="4.45", beta="1", ke="0.12")["reason"] == "Vốn chủ quý 30/09/2026 âm: không tính được tỷ trọng"
     gap = {k: v for k, v in full.items() if k != "2025-Q3"}
@@ -159,10 +159,10 @@ def test_reverse_dcf_adds_up_four_quarters_for_a_year_whose_annual_lines_are_mis
 
 def test_a_first_loan_in_the_latest_quarter_takes_the_bond_yield_as_kd_owner_16_12_2026():
     """No borrowing the same quarter a year ago and no interest yet: Kd = Rf (the max(actual, Rf) rule), named as a new loan."""
-    out = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="1", ke="0.1258")
+    out = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf="4.45", beta="1", ke="0.1258", market_cap=str(1000 * B))
     assert out["vay_moi"] is True and out["kd_la_rf"] is True and out["kd"] == "0.0445" and out["kd_thuc_te"] is None
     assert out["reason"] is None and out["wacc"] == "0.1078"  # 0,2 × 4,45% × 0,8 + 0,8 × 12,58% = 0,712% + 10,064%
-    no_rf = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf=None, beta="1", ke="0.1258")
+    no_rf = wacc(quarters=five({"st": 250, "equity": 1000}, {"equity": 900}, (0, 0, 0, 0)), rf=None, beta="1", ke="0.1258", market_cap=str(1000 * B))
     assert no_rf["reason"] == "Vay mới trong năm, chưa có lãi vay và chưa có Rf để lấy làm Kd"
     held = five({"st": 400, "equity": 1000}, {"st": 400, "equity": 900}, (0, 0, 0, 0))  # borrowing a year ago too: still a gap
     assert wacc(quarters=held, rf="4.45", beta="1", ke="0.12")["reason"] == "Chi phí lãi vay 4 quý không dương mà vẫn có vay"
@@ -186,7 +186,7 @@ def test_debt_counts_convertible_bonds_and_preferred_shares_to_buy_back_owner_18
     latest = {**q(st=400, lt=400, equity=1000, interest=20), "convertible_bonds": str(150 * B), "redeemable_preferred": str(50 * B)}
     quarters = five({"st": 400, "lt": 400, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20))
     quarters["2026-Q3"] = latest
-    out = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421")
+    out = wacc(quarters=quarters, rf="4.45", beta="1.2", ke="0.1421", market_cap=str(1000 * B))
     assert out["no_vay"] == str(1000 * B) and out["ty_le_no"] == "0.5"  # 400 + 400 + 150 + 50
     assert out["kd_thuc_te"] == "0.1"  # 80 on (1.000 + 600) / 2
 
@@ -199,3 +199,20 @@ def test_reverse_dcf_net_debt_counts_convertible_bonds_and_preferred_shares_to_b
     more = reverse_dcf(years=years, quarters={"2026-Q3": {**base, "convertible_bonds": str(30 * B), "redeemable_preferred": str(20 * B)}},
                        wacc="0.1", market_cap=str(1000 * B), growth="0.03")
     assert plain["no_rong"] == str(150 * B) and more["no_rong"] == str(200 * B)
+
+
+def test_wacc_weighs_equity_at_its_market_value_and_shows_the_book_one_owner_18_12_2026():
+    # CGBA buổi 5 mục 4.2: E = shares × today's price (VNDirect market cap), D at book. Debt 1.000, book equity 1.000, market cap 3.000:
+    # market weights 25/75 → 0,25 × 10% × 0,8 + 0,75 × 14,21% = 12,66%; book weights 50/50 → 11,11%
+    out = wacc(quarters=five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20)),
+               rf="4.45", beta="1.2", ke="0.1421", market_cap=str(3000 * B))
+    assert out["von_hoa"] == str(3000 * B) and out["ty_le_no"] == "0.25" and out["ty_le_von_chu"] == "0.75" and out["wacc"] == "0.1266"
+    assert out["ty_le_no_so_sach"] == "0.5" and out["wacc_so_sach"] == "0.1111"
+    assert "giá thị trường" in out["luu_y"]
+
+
+def test_without_a_market_cap_wacc_says_so_and_keeps_the_book_one_owner_18_12_2026():
+    out = wacc(quarters=five({"st": 400, "lt": 600, "equity": 1000}, {"st": 300, "lt": 300, "equity": 900}, (20, 20, 20, 20)),
+               rf="4.45", beta="1.2", ke="0.1421", market_cap=None)
+    assert out["wacc"] is None and out["reason"] == "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường"
+    assert out["wacc_so_sach"] == "0.1111"

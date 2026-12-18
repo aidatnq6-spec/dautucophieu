@@ -2,8 +2,9 @@
 
     WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke,   β không đòn bẩy = β ÷ (1 + (1 − T) × D/E)
 
-D is short- plus long-term borrowing and E the equity, both at book value in the latest quarter of the statements (as the lesson does:
-HPG Q2/2020, 22.014 + 20.652 against 52.581 tỷ). Kd is four quarters of interest over the average borrowing of the latest quarter and
+D is the interest-bearing debt at book value in the latest quarter of the statements; E is the market value of equity (VNDirect's market
+cap), as CGBA buổi 5 mục 4.2 requires (owner, 18/12/2026): book weights, which bài 3.2 used (HPG Q2/2020, 22.014 + 20.652 against
+52.581 tỷ), are kept beside it as wacc_so_sach. Kd is four quarters of interest over the average borrowing of the latest quarter and
 the one a year before, floored at Rf (the 10-year bond yield, the lesson's floor for a cost of debt): an actual cost below Rf mostly
 means capitalised interest or very little debt. T is the 20% corporate tax of the lesson's examples. Ke is the CAPM hint. A missing
 input gives a reason instead of a number; a hint shown next to the owner's required return, never applied to it.
@@ -13,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 TAX = Decimal("0.2")
 NOTE = ("WACC = D/(D+E) × Kd × (1 − T) + E/(D+E) × Ke (CGBA bài 3.2). D là nợ chịu lãi: vay ngắn và dài hạn, trái phiếu chuyển đổi, cổ phiếu ưu đãi phải mua lại (CGBA buổi 5); E là vốn chủ, theo sổ sách quý mới nhất; "
+        "E theo giá thị trường (vốn hóa VNDirect, CGBA buổi 5), D theo sổ sách vì nợ chưa có giá giao dịch; WACC theo vốn chủ sổ sách ghi bên cạnh để so. "
         "Kd là lãi vay 4 quý ÷ nợ vay bình quân (quý mới nhất và cùng kỳ năm trước), không thấp hơn Rf; T = 20% như ví dụ của bài. "
         "Chỉ để tham khảo, không đổi lợi suất yêu cầu.")
 
@@ -58,10 +60,11 @@ def _debt(row: dict) -> Decimal:
     return sum((_d(row.get(k)) or Decimal(0) for k in DEBT_LINES), Decimal(0))
 
 
-def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
+def wacc(*, quarters: dict | None, rf, beta, ke, market_cap=None) -> dict:
     """WACC with each of its parts; ratios as decimal strings (0.0861 for 8,61%), money in đồng."""
     out = {"quy": None, "no_vay": None, "von_chu": None, "lai_vay_4_quy": None, "kd_thuc_te": None, "kd": None, "kd_la_rf": False, "vay_moi": False,
-           "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE}
+           "thue": _plain(TAX), "ty_le_no": None, "ty_le_von_chu": None, "ke": ke, "beta_khong_no": None, "wacc": None, "reason": None, "luu_y": NOTE,
+           "von_hoa": None, "ty_le_no_so_sach": None, "wacc_so_sach": None}
     keys = sorted(quarters or {})
     if not keys:
         return {**out, "reason": "Chưa có báo cáo theo quý (chỉ doanh nghiệp thường)"}
@@ -78,9 +81,12 @@ def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
         return {**out, "reason": f"Thiếu quý {_end(_shift(latest, 4))} để tính nợ vay bình quân"}
     debt = _debt(row)
     average = (debt + _debt(before)) / 2
-    weight = debt / (debt + equity)
-    out.update(no_vay=format(debt.normalize(), "f"), von_chu=format(equity.normalize(), "f"), ty_le_no=_plain(weight),
-               ty_le_von_chu=_plain(1 - weight))
+    book = debt / (debt + equity)
+    cap = _d(market_cap)
+    weight = debt / (debt + cap) if cap is not None and cap > 0 else None
+    out.update(no_vay=format(debt.normalize(), "f"), von_chu=format(equity.normalize(), "f"), ty_le_no_so_sach=_plain(book),
+               von_hoa=format(cap.normalize(), "f") if weight is not None else None,
+               ty_le_no=_plain(weight) if weight is not None else None, ty_le_von_chu=_plain(1 - weight) if weight is not None else None)
     kd = None
     if average > 0:
         interest = Decimal(0)
@@ -107,8 +113,12 @@ def wacc(*, quarters: dict | None, rf, beta, ke) -> dict:
         out["beta_khong_no"] = _plain(unlevered_beta(b, debt, equity))
     if k_e is None:
         return {**out, "reason": "Chưa có Ke (thiếu Rf, beta hoặc ERP)"}
-    cost = weight * (kd or Decimal(0)) * (1 - TAX) + (1 - weight) * k_e
-    return {**out, "wacc": _plain(cost)}
+    def cost(w: Decimal) -> Decimal:
+        return w * (kd or Decimal(0)) * (1 - TAX) + (1 - w) * k_e
+    out["wacc_so_sach"] = _plain(cost(book))
+    if weight is None:
+        return {**out, "reason": "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường"}
+    return {**out, "wacc": _plain(cost(weight))}
 
 
 # ROIC dưới WACC (owner, 16/12/2026; CGBA bài 3.2, threshold the lesson's own): a company earning less on its invested capital than the

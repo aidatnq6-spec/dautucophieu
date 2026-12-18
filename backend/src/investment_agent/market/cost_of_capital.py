@@ -29,8 +29,8 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
     """WACC, ROIC − WACC and DCF ngược (on `growth`, the long-term growth, for its grid) for a ticker whose Rf, beta and Ke are known."""
     data_dir = Path(data_dir)
     record = StatementStore(data_dir / "statements").read(symbol) or {}
-    w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke)
     cap = ((BetaStore(data_dir).read().get("market_caps") or {}).get(symbol) or {}).get("value")
+    w = wacc(quarters=record.get("quarters"), rf=rf, beta=beta, ke=ke, market_cap=cap)  # E at market value (CGBA buổi 5, 18/12/2026)
     dcf = reverse_dcf(years=record.get("years") or {}, quarters=record.get("quarters") or {}, wacc=w["wacc"], market_cap=cap, growth=growth)
     if dcf.get("reason") == "Chưa có WACC" and w.get("reason"):  # say why, as ROIC so với WACC does
         dcf = {**dcf, "reason": f"Chưa có WACC: {w['reason']}"}

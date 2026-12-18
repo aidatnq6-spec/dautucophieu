@@ -713,7 +713,8 @@ def test_a_tickers_capm_view_carries_its_wacc_from_the_quarterly_statements_owne
     from investment_agent.market.statements import StatementStore
     (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
     MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 30), "4.49")], entry="auto")
-    BetaStore(tmp_path).save({"values": {"FPT": {"beta": "1", "date": "2026-10-30"}}})
+    # market cap equal to book equity: the 50/50 weights stand (E at market value since 18/12/2026)
+    BetaStore(tmp_path).save({"values": {"FPT": {"beta": "1", "date": "2026-10-30"}}, "market_caps": {"FPT": {"value": str(1000 * 10 ** 9), "date": "2026-10-30"}}})
     bn = lambda n: str(n * 10 ** 9)
     quarters = {"2025-Q3": {"st_debt": bn(1000), "equity": bn(900)}, "2025-Q4": {"interest": bn(25)}, "2026-Q1": {"interest": bn(25)},
                 "2026-Q2": {"interest": bn(25)}, "2026-Q3": {"st_debt": bn(1000), "equity": bn(1000), "interest": bn(25)}}

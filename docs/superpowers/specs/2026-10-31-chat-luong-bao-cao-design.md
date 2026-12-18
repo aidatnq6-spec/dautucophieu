@@ -84,3 +84,9 @@ Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí c�
 - Như các dấu hiệu theo quý khác, chỉ áp dụng cho doanh nghiệp thường.
 - Đếm ngày 16/12/2026: bật ở 2/42 doanh nghiệp thường (quý mới nhất bằng 1,72 và 1,97 lần cả năm trước).
 - Dấu hiệu "hai quý trùng số" không làm: cặp quý ngân hàng tưởng trùng (1.346,7 tỷ) thực ra khác 9 triệu và khác 20/23 dòng; không mã nào có quý trùng thật.
+
+**Bổ sung 18/12/2026: Nợ tài trợ chuỗi cung ứng ngoài dòng vay** (`supply_chain_debt`, bước 2 Khoanh vùng; CGBA buổi 5 mục 5.5; chủ sở hữu duyệt)
+- Đọc BCTC mới nhất trong kho văn bản (`market/indirect_notes.supply_finance`, cùng lượt đọc với tranh chấp): bật khi một dòng nêu thư tín dụng (L/C) trả chậm, UPAS hay bao thanh toán và có số tiền trên cùng dòng. Câu chính sách không kèm số và chữ OCR nhiễu chỉ chứa mấy chữ cái đó (như "AUPASZ") không tính.
+- Trích nguyên văn tối đa 3 dòng kèm văn bản và trang; không cộng vào D của WACC hay nợ ròng, vì số đọc bằng OCR có thể sai.
+- Chưa có BCTC trong kho thì không đánh giá được; nơi không đọc văn bản (bản tin quý) thì không có dấu hiệu này.
+- Đếm 18/12/2026: bật ở 3/42 doanh nghiệp thường (phải trả bao thanh toán nhà cung cấp, thư tín dụng trả chậm, hàng trăm tỷ đồng nằm ở phải trả khác).

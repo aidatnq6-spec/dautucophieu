@@ -90,3 +90,13 @@ def test_a_securities_firm_or_insurer_keeps_its_fundamentals_record(tmp_path):
     FundamentalsStore(tmp_path / "fundamentals").save({**FUND, "symbol": "SSI"})
     StatementStore(tmp_path / "statements-financial").save({**BANK, "symbol": "SSI", "kind": "securities"})
     assert valuation_record(tmp_path, "SSI", today=date(2026, 12, 18))["source"] == "vnstock"
+
+
+def test_a_bank_whose_statements_have_no_years_keeps_its_fundamentals_record(tmp_path):
+    # The reference valuation works on annual figures: a bank stored with quarters only (a new listing) would lose its fair value
+    from investment_agent.valuation.sources import merged_fundamentals
+    FundamentalsStore(tmp_path / "fundamentals").save({**FUND, "symbol": "ACB"})
+    StatementStore(tmp_path / "statements-financial").save({**BANK, "symbol": "ACB", "years": {}})
+    assert valuation_record(tmp_path, "ACB", today=date(2026, 12, 18))["source"] == "vnstock"
+    rec, source = merged_fundamentals(tmp_path, "ACB")
+    assert source == "vnstock" and rec["years"] == FUND["years"]

@@ -40,6 +40,17 @@ def publication_dates(statements: dict):
     return pub
 
 
+def _statements(data_dir: Path, symbol: str) -> dict | None:
+    """The ticker's VNDirect statements with quarters: Bảng số tài chính of a company, or a bank's financial statements (owner,
+    18/12/2026: parent profit and parent equity, as Định giá's own P/E and P/B take them); securities firms and insurers keep their
+    fundamentals record."""
+    general = StatementStore(Path(data_dir) / "statements").read(symbol)
+    if general and general.get("quarters"):
+        return general
+    bank = StatementStore(Path(data_dir) / "statements-financial").read(symbol)
+    return bank if bank and bank.get("kind") == "bank" and bank.get("quarters") else None
+
+
 def _parent(f: dict) -> dict[str, str]:
     out = {}
     if f.get("npat_parent") is not None:
@@ -54,8 +65,8 @@ def valuation_record(data_dir: Path, symbol: str, *, today: date) -> dict:
     fundamentals = FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol)
     m = metrics(fundamentals, today=today, year_end_prices={}) if fundamentals and fundamentals.get("years") else None
     shares = int(m["shares"]) if m else None
-    statements = StatementStore(Path(data_dir) / "statements").read(symbol)
-    if statements and statements.get("quarters"):
+    statements = _statements(data_dir, symbol)
+    if statements:
         pick = lambda periods: {p: v for p, v in ((p, _parent(f)) for p, f in sorted(periods.items())) if v}  # noqa: E731
         return {"source": "vndirect", "shares": shares, "published": publication_dates(statements),
                 "record": {"quarters": pick(statements.get("quarters", {})), "years": pick(statements.get("years", {}))}}
@@ -67,8 +78,8 @@ def merged_fundamentals(data_dir: Path, symbol: str) -> tuple[dict | None, str |
     the ticker has VNDirect statements; Vnstock's EPS of the same year stays (the reference valuation's share count comes from it),
     and dividends, share issues, listed shares and the report-quality lines are kept. Vnstock's record unchanged otherwise."""
     fundamentals = FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol)
-    statements = StatementStore(Path(data_dir) / "statements").read(symbol)
-    if not statements or not statements.get("quarters"):
+    statements = _statements(data_dir, symbol)
+    if not statements:
         return fundamentals, ("vnstock" if fundamentals else None)
     old_years = (fundamentals or {}).get("years", {})
     years = {}

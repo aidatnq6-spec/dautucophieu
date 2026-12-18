@@ -64,3 +64,29 @@ def test_without_vndirect_the_fundamentals_record_is_vnstock_s_unchanged(tmp_pat
     from investment_agent.valuation.sources import merged_fundamentals
     FundamentalsStore(tmp_path / "fundamentals").save(FUND)
     assert merged_fundamentals(tmp_path, "HPG") == (FundamentalsStore(tmp_path / "fundamentals").read("HPG"), "vnstock")
+
+
+BANK = {"symbol": "MBB", "fetched_at": "2026-12-18T00:00:00+00:00", "source": "vndirect:finfo", "kind": "bank",
+        "quarters": {"2026-Q2": {"npat_parent": "300", "npat": "310", "equity": "2000", "minority_equity": "80"},
+                     "2026-Q3": {"npat_parent": "320", "equity": "2100"}},  # no minority line: nothing to take off
+        "years": {"2025": {"npat_parent": "1200", "equity": "1900", "minority_equity": "70"}},
+        "quarters_created": {"2026-Q2": "2026-07-20", "2026-Q3": "2026-10-25"}, "years_created": {"2025": "2026-01-25"}}
+
+
+def test_a_bank_takes_parent_profit_and_parent_equity_from_its_financial_statements_owner_18_12_2026(tmp_path):
+    # MBB 18/12/2026: the bands' P/B 1,00 stood on equity with its 7,1 nghìn tỷ of minorities (164,1), Định giá's 1,17 on parent equity (157,0)
+    from investment_agent.valuation.sources import merged_fundamentals
+    FundamentalsStore(tmp_path / "fundamentals").save({**FUND, "symbol": "MBB", "shares_outstanding": "7"})
+    StatementStore(tmp_path / "statements-financial").save(BANK)
+    out = valuation_record(tmp_path, "MBB", today=date(2026, 12, 18))
+    assert out["source"] == "vndirect" and out["published"]("2026-Q3") == date(2026, 10, 25)
+    assert out["record"]["quarters"] == {"2026-Q2": {"npat": "300", "equity": "1920"}, "2026-Q3": {"npat": "320", "equity": "2100"}}
+    rec, source = merged_fundamentals(tmp_path, "MBB")
+    assert source == "vndirect" and rec["years"] == {"2025": {"npat": "1200", "equity": "1830", "eps": "1000"}}
+    assert rec["shares_outstanding"] == "7"
+
+
+def test_a_securities_firm_or_insurer_keeps_its_fundamentals_record(tmp_path):
+    FundamentalsStore(tmp_path / "fundamentals").save({**FUND, "symbol": "SSI"})
+    StatementStore(tmp_path / "statements-financial").save({**BANK, "symbol": "SSI", "kind": "securities"})
+    assert valuation_record(tmp_path, "SSI", today=date(2026, 12, 18))["source"] == "vnstock"

@@ -55,3 +55,8 @@ Phân vị, z, độ lệch và giao diện (bước 2); giá giả định (bư
   Vnstock (FPT: giá hợp lý 55.334 → 34.477 vì P/E 2010–2016 chỉ 4–9x; DCM: lợi nhuận bình quân 11 năm). Năm đổi năm tài chính (SBT 2023: hai báo
   cáo "năm") bị để trống vì nguồn ghi hai số.
 
+- **Ngân hàng theo số công ty mẹ** (chủ sở hữu duyệt 18/12/2026): ngân hàng không có Bảng số tài chính (`data/statements`) nên chuỗi tuần, biểu
+  đồ dải và Giá hợp lý trước đây dùng vốn chủ gồm cả cổ đông thiểu số (MBB: P/B 1,00 ở biểu đồ, 1,17 ở bảng Định giá vốn trừ thiểu số). Nay ngân
+  hàng lấy lợi nhuận công ty mẹ và vốn chủ trừ cổ đông thiểu số từ báo cáo VNDirect đã lưu (`data/statements-financial`, `kind` = `bank`), cùng
+  ngày công bố như doanh nghiệp thường. Công ty chứng khoán và bảo hiểm giữ kho cũ. Đo 18/12/2026: không mã nào đổi kết luận; giá hợp lý của 3
+  ngân hàng đổi −0,1%, +1,8%, +2,2%.

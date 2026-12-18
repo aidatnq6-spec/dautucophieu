@@ -48,7 +48,8 @@ export function spreadLine(s: Spread | null | undefined): string | null {
 export type Wacc = { quy: string | null; no_vay: string | null; von_chu: string | null; lai_vay_4_quy: string | null; kd_thuc_te: string | null;
   kd: string | null; kd_la_rf: boolean; thue: string; ty_le_no: string | null; ty_le_von_chu: string | null; ke: string | null;
   beta_khong_no: string | null; wacc: string | null; reason: string | null; luu_y: string; vay_moi?: boolean;
-  von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null };
+  von_hoa?: string | null; ty_le_no_so_sach?: string | null; wacc_so_sach?: string | null;
+  bu_quoc_gia?: string | null; lai_suat_nen?: string | null; spread_ngam_dinh?: string | null };
 
 const quarterEnd = (q: string) => { const [y, n] = q.split("-Q"); return `${["31/03", "30/06", "30/09", "31/12"][Number(n) - 1]}/${y}`; };
 
@@ -69,6 +70,18 @@ export function waccFloorNote(w: Wacc | null | undefined): string | null {
   if (w?.vay_moi && w.kd) return `Vay mới trong năm, chưa có lãi vay đủ 4 quý nên Kd lấy Rf ${formatRatio(w.kd, 2)}.`;
   if (!w?.kd_la_rf || !w.kd_thuc_te || !w.kd) return null;
   return `Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn Rf (thường do vốn hóa lãi vay hoặc vay rất ít) nên lấy Rf ${formatRatio(w.kd, 2)}.`;
+}
+
+/** Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, 18/12/2026): the base rate and how far the actual cost sits from it, else null. */
+export function kdBaseNote(w: Wacc | null | undefined): string | null {
+  if (!w?.lai_suat_nen || !w.bu_quoc_gia) return null;
+  const head = `Lãi suất nền (Rf + bù rủi ro quốc gia Damodaran ${formatRatio(w.bu_quoc_gia, 2)}) ${formatRatio(w.lai_suat_nen, 2)}`;
+  if (!w.spread_ngam_dinh || !w.kd_thuc_te) return `${head}.`;
+  const gap = Number(w.spread_ngam_dinh);
+  const points = formatDecimal(String(Math.abs(gap) * 100), 2);
+  return gap < 0
+    ? `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} thấp hơn nền ${points} điểm (như Hòa Phát trong bài: vốn hóa lãi vay, vay ngoại tệ lãi thấp, hoán đổi lãi suất, hay vay rất ít; đọc thuyết minh vay).`
+    : `${head}; Kd thực tế ${formatRatio(w.kd_thuc_te, 2)} cao hơn nền ${points} điểm (spread của doanh nghiệp).`;
 }
 
 const day = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
@@ -126,7 +139,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   if (!view) return null;
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
-    {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}
+    {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
       {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}

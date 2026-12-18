@@ -126,3 +126,9 @@ Bổ sung ngày 16/12/2026.
 - Chưa có vốn hóa thì không có WACC, lý do "Chưa có vốn hóa VNDirect để tính tỷ trọng theo giá thị trường"; WACC sổ sách vẫn hiện.
 - β không đòn bẩy giữ D/E sổ sách như bài 3.2 (khớp HSG, HPG của bài).
 - Đếm 18/12/2026 (Ke giả định 15%): WACC đổi từ −2,6 đến +3,2 điểm % trên 41 doanh nghiệp thường, 14 mã lệch quá 1 điểm.
+
+## Bổ sung 18/12/2026: Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5 mục 6; chủ sở hữu duyệt)
+
+- `erp-sync` lưu thêm hai cột của Việt Nam trong bảng Damodaran: default spread theo xếp hạng (`default_spread`, 2,56% với Ba2) và phần bù rủi ro quốc gia của cổ phiếu (`crp`, 3,90%). Tệp `data/erp.json` chưa có `default_spread` thì lượt sau đọc lại ngay, không chờ một tuần.
+- Lãi suất nền = Rf + default spread (bài: 2,15% + 3,02% = 5,17% tháng 7/2021, mức bài gọi là phần bù quốc gia, gần với default spread); spread ngầm định = Kd thực tế − lãi suất nền, âm khi doanh nghiệp vay rẻ hơn nền (như Hòa Phát ~4% trong bài).
+- Chỉ để hiển thị: sàn của Kd trong WACC vẫn là Rf. Đếm 18/12/2026 (Rf 4,45%): 13/41 doanh nghiệp có Kd thực tế dưới Rf, 33/41 dưới Rf + default spread (7,01%), 38/41 dưới Rf + CRP (8,34%); nâng sàn sẽ đẩy Kd của hầu hết các mã.

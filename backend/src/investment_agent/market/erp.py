@@ -84,13 +84,17 @@ def parse_country_erp(book: bytes, country: str = COUNTRY) -> dict | None:
                 return None
             cds = col.get("Total Equity Risk Premium2")
             rating = col.get("Moody's rating")
-            return {"erp": erp, "erp_cds": _pct(r.get(cds)) if cds else None, "rating": r.get(rating) if rating else None}
+            # Kd = Rf + bù rủi ro quốc gia + spread (CGBA buổi 5, owner 18/12/2026): the rating-based default spread of the country's bonds,
+            # and the country risk premium of its equity, kept beside the total premium
+            spread, crp = col.get("Rating-based Default Spread"), col.get("Country Risk Premium")
+            return {"erp": erp, "erp_cds": _pct(r.get(cds)) if cds else None, "rating": r.get(rating) if rating else None,
+                    "default_spread": _pct(r.get(spread)) if spread else None, "crp": _pct(r.get(crp)) if crp else None}
     return None
 
 
 def erp_sync(store: ErpStore, *, get: Callable[[str], tuple[bytes, str | None]], now: datetime, force: bool = False) -> dict:
     saved = store.read()
-    if saved and not force and now - datetime.fromisoformat(saved["fetched_at"]) < MAX_AGE:
+    if saved and not force and "default_spread" in saved and now - datetime.fromisoformat(saved["fetched_at"]) < MAX_AGE:  # older files lack it
         return {"status": "fresh", "erp": saved["erp"], "published": saved.get("published")}
     try:
         book, modified = get(URL)

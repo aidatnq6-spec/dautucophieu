@@ -941,8 +941,17 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
 
     results, gaps = {}, {}
 
+    def read_today(ind) -> bool:
+        """A once_a_day source already read today: its figure is monthly, so a later run does not ask the host again (19/12/2026: NHNN
+        refused this machine for a while after many calls). A failed read stores nothing, so the next run still asks."""
+        return any(o.get("entry") == "auto" and o.get("recorded_at") and datetime.fromisoformat(o["recorded_at"]).astimezone(VN).date() == today
+                   for o in store.read(ind["id"]))
+
     def run(ind):
         src, first_error = ind["source"], None
+        if src.get("once_a_day") and read_today(ind):
+            results[ind["id"]] = "ok"
+            return
         known = {o["date"] for o in store.read(ind["id"])}
         while src:
             try:

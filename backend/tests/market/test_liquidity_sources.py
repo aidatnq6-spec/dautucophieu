@@ -203,3 +203,30 @@ def test_macro_sync_asks_an_unreachable_nso_again_after_the_pause(tmp_path, caps
     assert MacroStore(tmp_path).read("vn_trade_balance")[-1]["value"] == "2.5"
     assert any("nso.gov.vn" in u for u in slow_calls) and 30 in waits  # after the pause; the NSO CPI's news fallback comes with it
     assert not any("fred.stlouisfed.org" in u for u in slow_calls)  # a source that answered (here 404) is not asked again
+
+
+def test_nhnn_monthly_pages_are_read_once_a_day_and_again_after_a_failure(tmp_path):
+    """Owner 19/12/2026: NHNN refused this machine after too many calls, and these figures change once a month."""
+    from datetime import datetime, timedelta
+
+    import httpx
+
+    from investment_agent.market.leading import SBV_CHARTS, VN, MacroStore, fetch_auto, load_indicators
+    monthly = [i for i in load_indicators() if i["source"].get("once_a_day")]
+    assert {i["id"] for i in monthly} == {"m2_vn", "vn_credit_ytd", "vn_cash_m2"}
+    credit = [i for i in monthly if i["id"] == "vn_credit_ytd"]
+    store, today, asked, broken = MacroStore(tmp_path), datetime.now(VN).date(), [], [True]
+
+    def get(url):
+        asked.append(url)
+        if broken[0]:
+            raise httpx.HTTPStatusError("403", request=httpx.Request("GET", url), response=httpx.Response(403))
+        return CHART
+    store.upsert("vn_credit_ytd", [(date(2025, 10, 31), "15")], entry="manual")  # typed today: not a read of the page
+    assert fetch_auto(credit, store, get=get, today=today)["vn_credit_ytd"].startswith("error:")
+    broken[0] = False
+    assert fetch_auto(credit, store, get=get, today=today) == {"vn_credit_ytd": "ok"}
+    assert fetch_auto(credit, store, get=get, today=today) == {"vn_credit_ytd": "ok"}
+    assert asked == [SBV_CHARTS["credit"]] * 2  # refused, read, then not asked again that day
+    fetch_auto(credit, store, get=get, today=today + timedelta(days=1))
+    assert len(asked) == 3

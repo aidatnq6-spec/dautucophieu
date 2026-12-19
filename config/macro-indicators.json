@@ -195,6 +195,7 @@
    "period": "month",
    "source": {
     "kind": "sbv_m2",
+    "once_a_day": true,
     "fallback": {
      "kind": "stockbiz",
      "page": "money-supply-m2",
@@ -215,6 +216,7 @@
    "period": "month",
    "source": {
     "kind": "sbv_chart",
+    "once_a_day": true,
     "page": "credit",
     "series": "tongCong",
     "manual_fallback": true
@@ -231,6 +233,7 @@
    "period": "month",
    "source": {
     "kind": "sbv_chart",
+    "once_a_day": true,
     "page": "cash",
     "series": "tyTrongTienMat",
     "manual_fallback": true

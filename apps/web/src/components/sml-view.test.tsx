@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SmlChart, filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
+import { SmlChart, findStatus, parseTickers, filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
 
 const row = (symbol: string, beta: string | null, loi_suat: string | null, ky_vong: string | null, alpha: string | null, ly_do: string | null = null): SmlRow =>
   ({ symbol, beta, loai: beta === null ? null : Number(beta) < 1 ? "phong_thu" : Number(beta) > 1 ? "tan_cong" : "bang_thi_truong", loi_suat, ky_vong, alpha,
@@ -54,4 +54,25 @@ it("names both axes: beta across, the 250-session return up the side", () => {
   const html = renderToStaticMarkup(<SmlChart b={board} rows={board.rows} />);
   expect(html).toContain("Lợi suất 250 phiên (giá đã điều chỉnh)");
   expect(html).toContain("Beta 250 phiên");
+});
+
+describe("Ưu tiên nhãn mã đang tìm (19/12/2026)", () => {
+  it("reads the tickers typed, any case and separator, once each", () => {
+    expect(parseTickers(" hdb, TPB vpb;hdb ")).toEqual(["HDB", "TPB", "VPB"]);
+    expect(parseTickers("")).toEqual([]);
+  });
+  it("always labels a ticker searched for, even over a dot or another label", () => {
+    const pts = [{ id: "AAA", x: 100, y: 100, priority: 1 }, { id: "BBB", x: 104, y: 103, priority: 0.01 }];
+    expect([...placeLabels(pts, [], new Set(["BBB"]))].sort()).toEqual(["BBB"]);  // AAA's label would sit on BBB's: AAA gives way
+    expect([...placeLabels(pts, [{ x: 115, y: 103 }], new Set(["BBB"]))]).toEqual(["BBB"]);
+  });
+  it("says which searched tickers are on the chart and which are not", () => {
+    expect(findStatus(["AAA", "CCC", "ZZZ"], board.rows)).toBe("Đang làm nổi bật: AAA. Không có trên hình: CCC (Giá của mã dừng ở 2026-10-26, VN-Index đến 2026-12-18), ZZZ (không có trong danh sách theo dõi).");
+    expect(findStatus([], board.rows)).toBeNull();
+  });
+  it("draws a searched ticker's label in bold and dims the other dots", () => {
+    const html = renderToStaticMarkup(<SmlChart b={board} rows={board.rows} pinned={new Set(["BBB"])} />);
+    expect(html).toMatch(/font-weight:700[^>]*>BBB</);
+    expect(html).toContain('fill-opacity="0.25"');
+  });
 });

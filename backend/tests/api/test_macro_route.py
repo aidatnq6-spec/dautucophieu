@@ -21,7 +21,7 @@ def test_macro_lists_every_indicator(tmp_path):
     MacroStore(tmp_path).upsert("us10y", [(date(2026, 10, 21), "4.91"), (date(2026, 10, 23), "4.96")], entry="auto")
     body = call(client(tmp_path, clock), clock, "GET", "/internal/macro").json()
     rows = {r["id"]: r for r in body["rows"]}
-    assert len(rows) == 37 and {"us10y_real", "vn_real_deposit"} <= set(rows) and "us_core_cpi_yoy" in rows and rows["us10y"]["assessment"] == "Xấu" and rows["vn_pmi"]["value"] is None
+    assert len(rows) == 39 and {"us10y_real", "vn_real_deposit"} <= set(rows) and "us_core_cpi_yoy" in rows and rows["us10y"]["assessment"] == "Xấu" and rows["vn_pmi"]["value"] is None
 
 
 def test_owner_enters_a_manual_value_with_its_source(tmp_path):
@@ -343,6 +343,24 @@ def test_transmission_shows_the_short_long_spread_and_the_label_from_the_owner_s
     body = call(c, clock, "GET", "/internal/macro/transmission").json()
     assert body["lai_suat_ngan_dai"]["moi_nhat"]["chenh_mot_thang"] == "-3.95" and body["lai_suat_ngan_dai"]["canh_bao"]
     assert body["truyen_dan"]["nhan"] == "thắt chặt" and body["truyen_dan"]["lien_ngan_hang"]["mot_thang"]["thay_doi"] == "2"
+
+
+def test_transmission_sets_credit_against_m2_and_m2_against_the_owner_s_targets(tmp_path):
+    """Tín dụng, tiền mặt và thước đo Fisher (MAI buổi 3, owner 19/12/2026) on Vĩ mô."""
+    clock = Clock()
+    c = client(tmp_path, clock)
+    store = MacroStore(tmp_path)
+    store.upsert("m2_vn", [(date(2025, 12, 31), "20000000"), (date(2026, 9, 30), "21600000")], entry="auto")
+    store.upsert("vn_credit_ytd", [(date(2026, 9, 30), "11.5")], entry="auto")
+    store.upsert("vn_cash_m2", [(date(2026, 9, 30), "9.4")], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/transmission").json()
+    assert body["tin_dung_tien_mat"]["tin_dung"]["so_sanh"]["chenh"] == "3.5" and body["tin_dung_tien_mat"]["tien_mat"]["ty_le"] == "9.4"
+    assert body["fisher"]["ly_do"].startswith("Chưa nhập chỉ tiêu GDP năm 2026")
+    row = {"id": "a1", "indicator": "gdp_target", "year": 2026, "value": "10", "source_name": "Nguồn thử", "published": "2026-01-10"}
+    rows = [row, {**row, "id": "a2", "indicator": "cpi_target", "value": "4.5"}]
+    assert call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": rows, "expected_version": 0}).status_code == 200
+    body = call(c, clock, "GET", "/internal/macro/transmission").json()
+    assert body["fisher"]["muc_tham_chieu"] == "14.5" and body["fisher"]["nhan"] is None
 
 
 def test_the_cpi_basket_is_served_with_its_source(tmp_path):

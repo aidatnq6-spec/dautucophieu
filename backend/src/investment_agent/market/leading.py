@@ -70,6 +70,10 @@ SBV_CENTRAL = "https://sbv.gov.vn/vi/t%E1%BB%B7-gi%C3%A1"
 # so the history builds up from each run (stockbiz stays the fallback)
 SBV_M2 = ("https://sbv.gov.vn/vi/t%E1%BB%95ng-ph%C6%B0%C6%A1ng-ti%E1%BB%87n-thanh-to%C3%A1n-v%C3%A0-ti%E1%BB%81n-g%E1%BB%ADi-c%E1%BB%A7a-"
           "kh%C3%A1ch-h%C3%A0ng-t%E1%BA%A1i-tctd")
+# NHNN's credit and cash pages (robots.txt allows all, checked 19/12/2026): each draws a chart of the last twelve months from arrays written in
+# the page ("const labels", "const tongCong"), so the months missed by a run are still there the next time.
+SBV_CHARTS = {"credit": "https://sbv.gov.vn/vi/du-no-tin-dung-doi-voi-nen-kt-dttktt",
+              "cash": "https://sbv.gov.vn/vi/tien-mat-luu-thong-tren-tong-phuong-tien-thanh-toan"}
 # CafeF's PMI topic page (robots.txt allows all, checked 15/11/2026): each month's article on S&P Global's Vietnam PMI opens with the
 # figure ("PMI ngành sản xuất Việt Nam đạt 52,3 điểm trong tháng 10/2026"); only months not stored yet are opened, three per run.
 CAFEF_PMI = "https://cafef.vn/pmi.html"
@@ -544,6 +548,25 @@ def parse_sbv_m2(page: str) -> list[tuple[date, str]]:
     return [(date(y, mo, calendar.monthrange(y, mo)[1]), str(value))]
 
 
+def parse_sbv_chart(page: str, *, series: str) -> list[tuple[date, str]]:
+    """One line of an NHNN chart page in %, each figure dated to its month's end; a month without a figure is left out."""
+    labels = re.search(r"const\s+labels\s*=\s*\[([^\]]*)\]", page)
+    values = re.search(rf"const\s+{re.escape(series)}\s*=\s*\[([^\]]*)\]", page)
+    if not labels or not values:
+        raise MacroError("sbv_chart_unreadable")
+    months, figures = re.findall(r'"(\d{1,2})/(\d{4})"', labels.group(1)), [v.strip() for v in values.group(1).split(",")]
+    if not months or len(months) != len(figures):
+        raise MacroError("sbv_chart_unreadable")
+    out = []
+    for (mo, y), raw in zip(months, figures):
+        if raw in ("", "null"):
+            continue
+        if not 1 <= int(mo) <= 12 or not re.fullmatch(r"-?\d+(\.\d+)?", raw) or not -50 <= Decimal(raw) <= 100:
+            raise MacroError("sbv_chart_out_of_range")
+        out.append((date(int(y), int(mo), calendar.monthrange(int(y), int(mo))[1]), raw))
+    return out
+
+
 # Tỷ giá trung tâm đầu năm: NHNN's page shows only the latest day, so the first week of a year is read once from the daily central-rate
 # article of Thị trường Tài chính Tiền tệ (the banking association's paper; robots.txt allows all but /search), found through its daily
 # sitemaps (checked 16/11/2026). One point on or before 7 January is all Thanh khoản và tỷ giá needs for the change since January.
@@ -781,7 +804,7 @@ class MacroStore:
 
 MAX_PARALLEL_SOURCES = 6
 # Source kinds that read the same host share a group, so that host is asked one request at a time.
-SOURCE_GROUPS = {"sbv_interbank": "sbv", "sbv_central": "sbv", "sbv_m2": "sbv", "nso_report": "nso", "nso_cpi": "nso",
+SOURCE_GROUPS = {"sbv_interbank": "sbv", "sbv_central": "sbv", "sbv_m2": "sbv", "sbv_chart": "sbv", "nso_report": "nso", "nso_cpi": "nso",
                  "gold_api": "gold_vcb", "sjc_gap": "gold_vcb", "vcb": "gold_vcb"}
 LAST = {"real_rate"}  # reads series fetched earlier in the same run
 
@@ -889,6 +912,8 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
             points = parse_ecb_dxy(page(ECB_90D))
         elif src["kind"] == "sbv_m2":
             points = parse_sbv_m2(page(SBV_M2))
+        elif src["kind"] == "sbv_chart":
+            points = parse_sbv_chart(page(SBV_CHARTS[src["page"]]), series=src["series"])
         elif src["kind"] == "sbv_central":
             points = parse_sbv_central(page(SBV_CENTRAL))
         elif src["kind"] == "nso_report":

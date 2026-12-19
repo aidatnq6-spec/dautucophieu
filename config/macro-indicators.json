@@ -207,6 +207,38 @@
    "note": "Tổng phương tiện thanh toán, đọc từ trang thống kê của Ngân hàng Nhà nước (chỉ hiện tháng mới nhất, nên lịch sử tích dần qua mỗi lượt chạy); không đọc được thì thử stockbiz, rồi nhập tay kèm link nguồn. Ngân hàng Nhà nước công bố chậm khoảng 2–3 tháng (số tháng 8 có vào tháng 11). Từ kỳ tháng 10/2025 số liệu đổi phương pháp (phân tổ lại khu vực, loại giấy tờ có giá do TCTD khác mua)."
   },
   {
+   "id": "vn_credit_ytd",
+   "label": "Tăng trưởng tín dụng so với cuối năm trước (%)",
+   "unit": "%",
+   "rule": "none",
+   "max_age_days": 100,
+   "period": "month",
+   "source": {
+    "kind": "sbv_chart",
+    "page": "credit",
+    "series": "tongCong",
+    "manual_fallback": true
+   },
+   "url": "https://sbv.gov.vn/vi/du-no-tin-dung-doi-voi-nen-kt-dttktt",
+   "note": "Dư nợ tín dụng đối với nền kinh tế, mức tăng lũy kế so với cuối năm trước (tháng 12 là cả năm) do Ngân hàng Nhà nước tính; trang hiện 12 tháng gần nhất, công bố chậm khoảng 2–3 tháng. Báo cáo của Cục Thống kê dùng ngày chốt sớm hơn nên có thể lệch. Từ kỳ tháng 9/2026 NHNN gộp lại nhóm \"Các hoạt động khác\", nên chỉ đọc số tổng."
+  },
+  {
+   "id": "vn_cash_m2",
+   "label": "Tiền mặt lưu thông trên M2 (%)",
+   "unit": "%",
+   "rule": "none",
+   "max_age_days": 100,
+   "period": "month",
+   "source": {
+    "kind": "sbv_chart",
+    "page": "cash",
+    "series": "tyTrongTienMat",
+    "manual_fallback": true
+   },
+   "url": "https://sbv.gov.vn/vi/tien-mat-luu-thong-tren-tong-phuong-tien-thanh-toan",
+   "note": "Tỷ trọng tiền mặt lưu thông trên tổng phương tiện thanh toán của Ngân hàng Nhà nước, 12 tháng gần nhất; thường tăng quanh Tết."
+  },
+  {
    "id": "vn_trade_balance",
    "label": "Cán cân thương mại hàng hóa trong tháng (tỷ USD)",
    "unit": "tỷ USD",

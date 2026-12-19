@@ -749,7 +749,7 @@ class PublicData:
     def nhom_chi_bao_vi_mo(self) -> dict:
         """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): stored public series only, never the owner's forecasts."""
         from investment_agent.domain.indicator_groups import indicator_groups
-        names = ("vn_pmi", "vn_retail_yoy", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
+        names = ("vn_pmi", "vn_retail_yoy", "vn_credit_ytd", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
         gdp = (self._json("macro", "vn-gdp.json") or {}).get("years") or []
         return {**indicator_groups({n: self._points(n) for n in names}, gdp),
                 "nguon": "Cục Thống kê, NHNN, S&P Global (qua CafeF), World Bank, Stockbiz (TPCP 10 năm); mỗi chỉ báo kèm ngày của số"}
@@ -757,12 +757,16 @@ class PublicData:
     def truyen_dan_tien_te(self) -> dict:
         """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5, owner 19/12/2026): public series and OMO sessions only."""
         from investment_agent.domain.monetary_transmission import rate_spread, transmission
+        from investment_agent.domain.money_demand import credit_and_cash
+        m2 = self._points("m2_vn")
         on, m1 = self._points("vn_interbank_on"), self._points("vn_interbank_1m")
         spread = rate_spread(self._points("vn10y"), on, m1)
         return {"lai_suat_ngan_dai": {**spread, "ngay": spread["ngay"][-60:]},
-                "truyen_dan": transmission(m2=self._points("m2_vn"), on=on, m1=m1, omo=(self._json("omo.json") or {}).get("sessions", []),
+                "truyen_dan": transmission(m2=m2, on=on, m1=m1, omo=(self._json("omo.json") or {}).get("sessions", []),
                                            today=datetime.now(VN_TZ).date()),
-                "nguon": "NHNN (liên ngân hàng, M2, OMO), Stockbiz (TPCP 10 năm); số giữ nguyên như trong kho"}
+                # MAI buổi 3 (19/12/2026); the Fisher reference stays on the page: it is built on the owner's targets
+                "tin_dung_tien_mat": credit_and_cash(self._points("vn_credit_ytd"), m2, self._points("vn_cash_m2")),
+                "nguon": "NHNN (liên ngân hàng, M2, OMO, tín dụng, tiền mặt), Stockbiz (TPCP 10 năm); số giữ nguyên như trong kho"}
 
     def dieu_chinh_hay_dao_chieu(self) -> dict:
         from investment_agent.domain.market_phase import market_phase

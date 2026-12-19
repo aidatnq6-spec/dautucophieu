@@ -44,7 +44,7 @@ def golden_rule(gdp_years: list[dict], cpi_monthly: list[tuple[date, str]]) -> d
             "ly_do": None if rows else "Chưa có năm nào đủ cả GDP và 12 tháng CPI trong kho", "luu_y": NOTE}
 
 
-def _latest_target(targets: list[dict], kind: str, year: int | None = None) -> dict | None:
+def latest_target(targets: list[dict], kind: str, year: int | None = None) -> dict | None:
     rows = [t for t in targets if t.get("indicator") == kind and (year is None or t.get("year") == year)]
     return max(rows, key=lambda t: (t["year"], t.get("published") or "")) if rows else None
 
@@ -52,11 +52,11 @@ def _latest_target(targets: list[dict], kind: str, year: int | None = None) -> d
 def target_row(targets: list[dict], cpi_avg_ytd: list[tuple[date, str]]) -> dict | None:
     """Dòng chỉ tiêu (owner 19/12/2026): the latest year with a GDP target the owner typed, against that year's inflation target and
     Cục Thống kê's year-to-date average CPI. Targets, not results: never counted among the years. None without a GDP target."""
-    gdp = _latest_target(targets, "gdp_target")
+    gdp = latest_target(targets, "gdp_target")
     if gdp is None:
         return None
     year, g = gdp["year"], Decimal(gdp["value"])
-    cpi = _latest_target(targets, "cpi_target", year)
+    cpi = latest_target(targets, "cpi_target", year)
     avg = max((p for p in cpi_avg_ytd if p[0].year == year), default=None)
     missing = ([] if cpi else [f"Chưa nhập chỉ tiêu lạm phát năm {year}"]) + ([] if avg else [f"{'chưa' if cpi is None else 'Chưa'} có CPI bình quân năm {year} của Cục Thống kê"])
     gap_target = g - Decimal(cpi["value"]) if cpi else None

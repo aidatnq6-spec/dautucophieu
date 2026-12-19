@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsText, m2Text, moveText, omoText, spreadLine, type M2, type Move, type Omo, type SpreadDay } from "./monetary-transmission";
+import { cashText, countsText, creditText, fisherText, m2Text, moveText, omoText, spreadLine, type Cash, type Credit, type Fisher, type M2, type Move, type Omo, type SpreadDay } from "./monetary-transmission";
 
 describe("Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, 19/12/2026)", () => {
   const day: SpreadDay = { ngay: "2026-12-17", tpcp_10y: "4.46", qua_dem: "2.16", mot_thang: "7.46", chenh_qua_dem: "2.3", chenh_mot_thang: "-3",
@@ -23,6 +23,26 @@ describe("Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1
       ly_do_cung_ky: null, tang_so_cuoi_nam: "-0.5" })).toBe("Tháng 11/2026: 21.210.560 tỷ đồng, giảm 0,50% so với cuối năm 2025 (19.444.000 tỷ), "
       + "tăng 12,00% so với 18.938.000 tỷ cùng tháng năm trước (tháng trước 10,00%, ↑ tăng).");
     expect(m2Text({ ly_do: "Chưa có M2 trong kho" })).toBe("Chưa có M2 trong kho");
+  });
+  it("sets credit against M2 and says when they cannot be compared (MAI buổi 3)", () => {
+    const credit: Credit = { thang: "2026-10-31", tang_so_cuoi_nam: "12", cung_thang_nam_truoc: "15.2", canh_bao: null, ly_do_so_sanh: null,
+      so_sanh: { thang: "2026-09-30", tin_dung: "11", m2: "8", chenh: "3" } };
+    expect(creditText(credit)).toBe("Tháng 10/2026: tăng 12,00% so với cuối năm trước (cùng tháng năm trước: tăng 15,20%). "
+      + "Đến tháng 09/2026: tín dụng tăng 11,00%, M2 tăng 8,00%, chênh +3,00 điểm.");
+    expect(creditText({ ...credit, cung_thang_nam_truoc: null, so_sanh: null, ly_do_so_sanh: "Chưa có tháng nào" }))
+      .toBe("Tháng 10/2026: tăng 12,00% so với cuối năm trước. Chưa có tháng nào.");
+  });
+  it("gives cash in M2 against the month before and the year before", () => {
+    const cash: Cash = { thang: "2026-09-30", ty_le: "9.4", thang_truoc: "2026-08-31", truoc: "9.9", thay_doi: "-0.5", huong: "giam", cung_ky: "10.5" };
+    expect(cashText(cash)).toBe("Tháng 09/2026: 9,40% M2, ↓ giảm so với 9,90% tháng 08/2026; cùng tháng năm trước 10,50%.");
+    expect(cashText({ ...cash, truoc: null, thang_truoc: null, huong: null, cung_ky: null })).toBe("Tháng 09/2026: 9,40% M2.");
+  });
+  it("sets M2 beside the Fisher reference, labelled only on a year-on-year figure", () => {
+    const f: Fisher = { nam: 2026, gdp_chi_tieu: "10", cpi_chi_tieu: "4.5", nguon_gdp: "A", nguon_cpi: "B", muc_tham_chieu: "14.5", thang: "2026-09-30",
+      so_thang: 9, tang_so_cuoi_nam: "8", tang_so_cung_ky: null, chenh: null, nhan: null, ly_do_nhan: "M2 9 tháng", nguong: "3", luu_y: "" };
+    expect(fisherText(f)).toBe("M2 9 tháng đầu năm 2026 tăng 8,00% so với cuối năm trước.");
+    expect(fisherText({ ...f, thang: "2026-10-31", so_thang: 10, tang_so_cung_ky: "17.5", chenh: "3" }))
+      .toBe("M2 tháng 10/2026 tăng 17,50% so cùng kỳ, chênh +3,00 điểm so với mức tham chiếu.");
   });
   it("compares OMO injections over five sessions and says why net is missing", () => {
     const omo: Omo = { tu_ngay: "2026-12-14", den_ngay: "2026-12-18", bom_5_phien: "26626.96", bom_5_phien_truoc: "46591.63", huong: "giam",

@@ -1,0 +1,30 @@
+# Tín dụng, tiền mặt và thước đo Fisher (MAI buổi 3), 19/12/2026
+
+Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Chưa làm: hành lang lãi suất điều hành, tài khóa và phối hợp chính sách, bốn cú sốc cung – cầu.
+
+## Ngưỡng chủ sở hữu chọn
+
+- M2 so cùng kỳ lệch từ 3 điểm % trở lên so với mức tham chiếu: "vượt xa" hoặc "thấp hơn xa"; còn lại "gần mức tham chiếu".
+- Chưa có số so cùng kỳ: hiện mức tăng từ đầu năm cạnh mức cả năm, không gắn nhãn, không chia đều theo tháng.
+- Tín dụng tăng nhanh hơn M2 từ 3 điểm % trở lên (cùng so với cuối năm trước): cảnh báo.
+
+## Nguồn
+
+- Trang "Dư nợ tín dụng đối với nền kinh tế" và "Tiền mặt lưu thông trên tổng phương tiện thanh toán" của NHNN (robots.txt cho phép). Số lấy từ mảng của biểu đồ 12 tháng viết trong trang (`labels`, `tongCong`, `tyTrongTienMat`): `parse_sbv_chart` trong `market/leading.py`. Số tháng và số giá trị lệch nhau thì báo lỗi, không ghép.
+- Hai chỉ báo mới `vn_credit_ytd`, `vn_cash_m2` trong `config/macro-indicators.json`, theo tháng, nhập tay được khi nguồn lỗi, không xếp tốt hay xấu.
+- NHNN gộp lại nhóm "Các hoạt động khác" từ kỳ tháng 9/2026 nên chỉ đọc số tổng, không đọc theo ngành. Báo cáo của Cục Thống kê dùng ngày chốt sớm hơn (cuối tháng 9/2026: 10,89% so với 11,69% của NHNN), không trộn hai nguồn.
+
+## Cách tính
+
+- Module thuần `domain/money_demand.py`. `credit_and_cash(credit, m2, cash)`: mỗi tháng một dòng (13 tháng gần nhất), chênh lệch tại tháng mới nhất có cả hai số. M2 so cuối năm trước dùng `m2_growth`, nên các tháng năm 2025 để trống vì cuối năm 2024 theo phương pháp cũ.
+- `fisher(m2, targets)`: %ΔM2 tham chiếu = chỉ tiêu GDP + chỉ tiêu lạm phát của đúng năm của số M2, mỗi loại lấy chỉ tiêu công bố muộn nhất; thiếu một chỉ tiêu thì ghi lý do. Công thức giả định vòng quay tiền không đổi.
+- Chỉ báo dẫn dắt: dòng tín dụng thay cho dòng ghi thiếu; kỳ trước và hướng là so với cùng tháng năm trước, vì số lũy kế tự tăng trong năm (có từ số tháng 10/2026).
+
+## Hiển thị
+
+- Trang Vĩ mô, cuối khối "Lãi suất ngắn–dài và truyền dẫn tiền tệ" (`/internal/macro/transmission` → `tin_dung_tien_mat`, `fisher`).
+- MCP `truyen_dan_tien_te` có `tin_dung_tien_mat`. Thước đo Fisher chỉ có trên trang, vì chỉ tiêu là số chủ sở hữu nhập.
+
+## Số thật 19/12/2026
+
+Tháng 9/2026: tín dụng +11,69%, M2 +8,36%, chênh 3,33 điểm (có cảnh báo, từ tháng 5/2026 chênh đều trên 3 điểm); tiền mặt 9,50% M2, từ 10,68% tháng 10/2025. Mức tham chiếu Fisher 2026 là 14,5%, chưa gắn nhãn đến khi có M2 tháng 10/2026.

@@ -46,3 +46,7 @@ FCFE = lưu chuyển tiền kinh doanh − capex + vay ròng mới, chiết kh�
 
 Cảnh báo beta âm ở khung nào ("kiểm tra dữ liệu"). Mã có nhãn beta kém tin cậy hiện thêm Ke + 1 điểm % (DLOM) để tham khảo; Ke chính
 giữ nguyên.
+
+- `beta_profile` thêm `beta_am` (tên các khung có beta âm: 100/250/500 phiên VN-Index, 250 phiên VN30) và `canh_bao` ("Beta âm ở khung …: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng"); thẻ CAPM hiện nhãn cảnh báo (`beta-am`).
+- `with_dlom(flow, ke)`: phần thanh khoản thêm `dlom` = 0,01 và `ke_dlom` = Ke + 1 điểm % chỉ khi beta kém tin cậy và có Ke; câu kém tin cậy trên thẻ CAPM nối thêm mức tham khảo. Ke, WACC và DCF không đổi.
+- MCP: `dinh_gia_ma` → chi phí vốn → beta_khung.canh_bao và thanh_khoan.ke_dlom.

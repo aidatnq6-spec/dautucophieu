@@ -584,11 +584,11 @@ class PublicData:
                               "nguon_erp": f"Damodaran (Việt Nam), bảng ngày {published}" if erp else None}
         # Beta theo nhiều khung and its liquidity check (CGBA buổi 6, owner 19/12/2026), as on the ticker page: public closes and volumes only
         from investment_agent.market.series import SeriesStore
-        from investment_agent.valuation.beta_profile import beta_profile, liquidity
+        from investment_agent.valuation.beta_profile import beta_profile, liquidity, with_dlom
         closes = SeriesStore(self.root / "trend-sources")
         out["chi_phi_von"]["beta_khung"] = beta_profile(closes.read(f"{symbol}-1d"), closes.read("VNINDEX-1d"), closes.read("VN30-1d"))
         bars = sorted((bar for bar, _ in PriceStore(self.root).latest(symbol).values()), key=lambda b: b.session_date)
-        out["chi_phi_von"]["thanh_khoan"] = liquidity([b.volume for b in bars])
+        out["chi_phi_von"]["thanh_khoan"] = with_dlom(liquidity([b.volume for b in bars]), (out["chi_phi_von"].get("wacc") or {}).get("ke"))
         # Đường SML (CGBA buổi 6, owner 19/12/2026) for the ticker asked about only: never the watchlist, never the ledger
         from investment_agent.market.leading import MacroStore
         from investment_agent.valuation.sml import sml_board

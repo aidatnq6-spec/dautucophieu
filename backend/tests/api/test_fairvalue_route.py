@@ -759,6 +759,8 @@ def test_capm_ticker_flags_a_beta_on_thin_trading(tmp_path):
     PriceStore(tmp_path).write_revision("FPT", "r1", [bar(i) for i in range(20)])
     body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["thanh_khoan"]
     assert body["kem_tin_cay"] is True and body["khop_binh_quan"] == 80000 and body["so_phien"] == 20
+    assert body["dlom"] == "0.01" and "ke_dlom" in body  # Ke + 1 điểm % (owner 19/12/2026); no Ke here, so none
+    assert call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["beta_khung"]["beta_am"] == []
 
 
 def test_sml_board_places_each_watched_ticker_against_the_capm_line(tmp_path):

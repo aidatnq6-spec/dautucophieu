@@ -72,3 +72,24 @@ def test_thin_trading_marks_the_beta_unreliable():
     assert liquidity([50_000] * 5 + [300_000] * 20)["khop_binh_quan"] == 300000  # the last 20 sessions only
     none = liquidity([])
     assert none["kem_tin_cay"] is None and none["ly_do"] == "Chưa có khối lượng khớp của mã"
+
+
+def test_a_negative_beta_is_flagged_for_a_data_check_owner_19_12_2026():
+    """CGBA buổi 6 phần 2: a negative beta on any window says to check the data (adjusted prices, missing sessions)."""
+    m = _wave(300)
+    out = beta_profile(_series([-0.5 * x for x in m]), _series(m), _series(m))
+    assert out["beta_am"] == ["100 phiên VN-Index", "250 phiên VN-Index", "250 phiên VN30"]
+    assert out["canh_bao"] == ("Beta âm ở khung 100 phiên VN-Index, 250 phiên VN-Index, 250 phiên VN30: kiểm tra dữ liệu "
+                               "(giá đã điều chỉnh, phiên thiếu) trước khi dùng")
+    plain = beta_profile(_series(m), _series(m), _series(m))
+    assert plain["beta_am"] == [] and plain["canh_bao"] is None
+
+
+def test_an_unreliable_beta_shows_ke_plus_one_point_for_illiquidity_owner_19_12_2026():
+    """DLOM 1 điểm % (owner 19/12/2026): reference only beside Ke, which stays as it is; only for a beta marked unreliable."""
+    from investment_agent.valuation.beta_profile import with_dlom
+    thin = with_dlom({"kem_tin_cay": True}, "0.1258")
+    assert thin["dlom"] == "0.01" and thin["ke_dlom"] == "0.1358"
+    assert with_dlom({"kem_tin_cay": False}, "0.1258")["ke_dlom"] is None
+    assert with_dlom({"kem_tin_cay": True}, None)["ke_dlom"] is None
+    assert with_dlom({"kem_tin_cay": None}, "0.12")["ke_dlom"] is None

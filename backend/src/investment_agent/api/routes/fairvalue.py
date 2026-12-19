@@ -10,7 +10,7 @@ from pydantic import Field
 
 from investment_agent.domain.models import ContractModel
 from investment_agent.market.beta import BetaStore
-from investment_agent.valuation.beta_profile import beta_profile, liquidity
+from investment_agent.valuation.beta_profile import beta_profile, liquidity, with_dlom
 from investment_agent.valuation.sml import sml_board
 from investment_agent.market.company_people import PeopleStore, company_people
 from investment_agent.market.erp import ErpStore
@@ -592,8 +592,9 @@ def capm_ticker(symbol: str, request: Request):
     bars = sorted((bar for bar, _ in PriceStore(data_dir).latest(sym).values()), key=lambda b: b.session_date)
     flow = liquidity([b.volume for b in bars])  # Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026)
     try:
-        return {**_capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
-                             {"value": stored["beta"], "date": stored["date"]} if stored else None, sym), "beta_khung": windows, "thanh_khoan": flow}
+        view = _capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
+                          {"value": stored["beta"], "date": stored["date"]} if stored else None, sym)
+        return {**view, "beta_khung": windows, "thanh_khoan": with_dlom(flow, view.get("ke"))}  # DLOM: reference only (19/12/2026)
     except RepositoryUnavailable:
         return unavailable()
 

@@ -78,17 +78,24 @@ export function syntheticKdLine(k: SyntheticKd | null | undefined): string | nul
   return `${head}; Kd thực tế ${formatRatio(k.kd_thuc_te, 2)}, ${gap < 0 ? "thấp" : "cao"} hơn ${formatDecimal(String(Math.abs(gap) * 100), 2)} điểm.`;
 }
 /** Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026): average matched volume over 20 sessions against the floor. */
-export type Liquidity = { khop_binh_quan: number | null; so_phien: number; nguong: number; kem_tin_cay: boolean | null; ly_do: string | null };
+export type Liquidity = { khop_binh_quan: number | null; so_phien: number; nguong: number; kem_tin_cay: boolean | null; ly_do: string | null;
+  dlom?: string; ke_dlom?: string | null };
 
 /** The warning when thin trading makes the beta unreliable, else null (Ke keeps the ticker's beta, owner 19/12/2026). */
 export function liquidityNote(l: Liquidity | null | undefined): string | null {
   if (!l?.kem_tin_cay || l.khop_binh_quan === null) return null;
   return `Beta kém tin cậy: khớp bình quân ${l.so_phien} phiên ${formatDecimal(String(l.khop_binh_quan), 0)} cp, dưới ${formatDecimal(String(l.nguong), 0)} cp/phiên `
-    + "nên giá ít phản ánh biến động thị trường; Ke vẫn dùng beta của mã.";
+    + "nên giá ít phản ánh biến động thị trường; Ke vẫn dùng beta của mã."
+    + (l.ke_dlom && l.dlom ? ` Tham khảo: Ke cộng chiết khấu thiếu thanh khoản (DLOM) ${formatDecimal(String(Number(l.dlom) * 100), 0)} điểm % là ${formatRatio(l.ke_dlom, 2)}.` : "");
 }
 /** Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): Cov/Var of daily returns per window; ratios as decimal strings. */
 export type BetaWindow = { phien: number; beta: string | null; r2: string | null; rieng: string | null; so_phien: number; ly_do: string | null };
-export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string };
+export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string; beta_am?: string[]; canh_bao?: string | null };
+
+/** Beta âm (CGBA buổi 6 phần 2, 19/12/2026): the windows with a negative beta and the call to check the data, else null. */
+export function betaNegativeNote(p: BetaProfile | null | undefined): string | null {
+  return p?.canh_bao ? `${p.canh_bao}.` : null;
+}
 
 const betaCell = (w: BetaWindow) => (w.beta ? formatDecimal(w.beta, 2) : `chưa tính được (${w.ly_do ?? "thiếu số"})`);
 
@@ -282,6 +289,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
     {liquidityNote(view.thanh_khoan) && <p data-testid="beta-thanh-khoan"><span className="pill warn">{liquidityNote(view.thanh_khoan)}</span></p>}
+    {betaNegativeNote(view.beta_khung) && <p data-testid="beta-am"><span className="pill warn">{betaNegativeNote(view.beta_khung)}</span></p>}
     {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaKindNote(view.beta_khung) && <>{betaKindNote(view.beta_khung)} </>}{betaR2Line(view.beta_khung)}
       {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}

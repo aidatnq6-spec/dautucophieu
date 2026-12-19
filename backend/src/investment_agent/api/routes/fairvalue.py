@@ -567,8 +567,15 @@ def sml(request: Request):
     data_dir = Path(request.app.state.data_dir)
     points = MacroStore(data_dir).read("vn10y")
     closes = SeriesStore(data_dir / "trend-sources")
-    return sml_board({s: closes.read(f"{s}-1d") for s in load_watchlist(data_dir).symbols}, closes.read("VNINDEX-1d"),
-                     rf={"value": points[-1]["value"], "date": points[-1]["date"]} if points else None)
+    try:
+        held = held_tickers(request)  # Lọc mã đang nắm (19/12/2026): the app's own page only, never the public MCP
+    except RepositoryUnavailable:
+        return unavailable()
+    board = sml_board({s: closes.read(f"{s}-1d") for s in load_watchlist(data_dir).symbols}, closes.read("VNINDEX-1d"),
+                      rf={"value": points[-1]["value"], "date": points[-1]["date"]} if points else None)
+    for row in board["rows"]:
+        row["held"] = row["symbol"] in held
+    return board
 
 
 @router.get("/fairvalue/capm/{symbol}")

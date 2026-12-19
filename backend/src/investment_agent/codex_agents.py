@@ -33,6 +33,10 @@ def main(argv: list[str] | None = None) -> int:
     folder = parser.parse_args(argv).folder
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "AGENTS.md").write_text(agents_text() + "\n", encoding="utf-8")
+    import sys
+
+    from investment_agent.cli import _utf8_output
+    _utf8_output(sys.stdout)  # a cp1252 console (Git Bash) failed on the note below after the file was written (19/12/2026)
     print(f"Đã ghi {folder / 'AGENTS.md'}. Mở Codex trong thư mục này; khi thêm công cụ, chạy lại lệnh.")
     return 0
 

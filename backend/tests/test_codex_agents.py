@@ -30,3 +30,14 @@ def test_main_writes_agents_md_into_the_folder_given(tmp_path, capsys):
     assert main([str(tmp_path / "codex-hose")]) == 0
     written = (tmp_path / "codex-hose" / "AGENTS.md").read_text(encoding="utf-8")
     assert written == agents_text() + "\n"
+
+
+def test_main_prints_its_vietnamese_note_on_a_cp1252_console_owner_19_12_2026(tmp_path, monkeypatch):
+    # Run by hand in Git Bash, stdout is cp1252: the note after writing AGENTS.md failed with UnicodeEncodeError and exit 1
+    import io
+    import sys
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    assert main([str(tmp_path / "codex-hose")]) == 0
+    sys.stdout.flush()
+    assert raw.getvalue().decode("utf-8").startswith("Đã ghi ")

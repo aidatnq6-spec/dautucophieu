@@ -702,9 +702,9 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         before = set(results)
         _macro_extras(data_dir, results, get=get, get_bytes=get_bytes, sleep=sleep)
         # the series read beside the indicators (commodities, US indices, chain series) keep their status too, for danh_sach_vi_mo
-        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "fiscal", "central_baseline")})
+        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "fiscal", "policy_rates", "central_baseline")})
     slow =[i for i in indicators if results.get(i["id"]) in MACRO_ASK_AGAIN]
-    if slow or {results.get("omo"), results.get("fiscal")} & set(MACRO_ASK_AGAIN):
+    if slow or {results.get(k) for k in ("omo", "fiscal", "policy_rates")} & set(MACRO_ASK_AGAIN):
         sleep(MACRO_SLOW_PAUSE)
     if slow:
         results.update(fetch_auto(slow, MacroStore(data_dir), get=slow_get, sleep=sleep))
@@ -715,6 +715,10 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         from investment_agent.market.fiscal import FiscalStore, fiscal_sync
         from investment_agent.market.leading import VN
         results["fiscal"] = fiscal_sync(FiscalStore(data_dir), get=slow_get, today=datetime.now(VN).date())
+    if results.get("policy_rates") in MACRO_ASK_AGAIN:
+        from investment_agent.market.leading import VN
+        from investment_agent.market.policy_rates import PolicyRateStore, policy_rates_sync
+        results["policy_rates"] = policy_rates_sync(PolicyRateStore(data_dir), get=slow_get, today=datetime.now(VN).date())
     failed = {k: v for k, v in results.items() if v not in ("ok", "manual")}  # a hand-entered indicator has nothing to fetch
     late, stale = _macro_late(data_dir, failed, indicators)
     # every source of this run, for Nhắc lỗi nguồn (source-alerts counts runs in a row)
@@ -746,6 +750,10 @@ def _macro_late(data_dir: Path, failed: dict, indicators: list[dict]) -> tuple[l
             from investment_agent.market.fiscal import MAX_AGE_DAYS as FISCAL_MAX_AGE, FiscalStore
             months = FiscalStore(data_dir).months()
             fresh = bool(months) and (today - date.fromisoformat(max(months))).days <= FISCAL_MAX_AGE
+        elif key == "policy_rates":
+            from investment_agent.market.policy_rates import MAX_AGE_DAYS as RATES_MAX_AGE, PolicyRateStore
+            read_on = PolicyRateStore(data_dir).read_on("rates")
+            fresh = read_on is not None and (today - read_on).days <= RATES_MAX_AGE
         else:
             fresh = False
         (late if fresh else stale).append(key)
@@ -781,6 +789,9 @@ def _macro_extras(data_dir: Path, results: dict, *, get, get_bytes, sleep) -> No
     from investment_agent.market.omo import OmoStore, omo_sync
     # Nghiệp vụ thị trường mở: the page shows only the latest session, so each run keeps it (Thanh khoản hệ thống)
     results["omo"] = omo_sync(OmoStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep))
+    from investment_agent.market.policy_rates import PolicyRateStore, policy_rates_sync
+    # Hành lang lãi suất điều hành (MAI buổi 3): the policy rates once a day, the reserve requirement once a week
+    results["policy_rates"] = policy_rates_sync(PolicyRateStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep), today=_datetime.now(_VN).date())
     from investment_agent.market.fiscal import FiscalStore, fiscal_sync
     # Tài khóa (MAI buổi 3): the budget since January from Cục Thống kê's monthly report, once a day
     results["fiscal"] = fiscal_sync(FiscalStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep), today=_datetime.now(_VN).date())

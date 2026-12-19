@@ -1,6 +1,6 @@
 # Tín dụng, tiền mặt và thước đo Fisher (MAI buổi 3), 19/12/2026
 
-Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Sau đó chọn tiếp bước 4 (tài khóa, cuối tài liệu). Chưa làm: hành lang lãi suất điều hành, bốn cú sốc cung – cầu.
+Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Sau đó chọn tiếp tài khóa và hành lang lãi suất điều hành (cuối tài liệu). Chưa làm: bốn cú sốc cung – cầu.
 
 ## Ngưỡng chủ sở hữu chọn
 
@@ -39,3 +39,13 @@ Tháng 9/2026: tín dụng +11,69%, M2 +8,36%, chênh 3,33 điểm (có cảnh b
 - Module thuần `domain/fiscal_stance.py`: `fiscal_view` (nhãn, thu trừ chi, tiến độ giải ngân so cùng kỳ, 12 tháng), `policy_mix` (ghép nhãn tiền tệ của `transmission` với nhãn tài khóa, mô tả từng ô; ô thuận lợi nhất theo bài là nới lỏng và mở rộng).
 - Trang Vĩ mô: khối "Tài khóa và phối hợp chính sách" (`/internal/macro/fiscal`). MCP: công cụ `tai_khoa`. Nợ công chưa có vì chưa kiểm tra nguồn.
 - Số thật 11 tháng 2026: thu 2.673,0 nghìn tỷ (105,7% dự toán, +11,1%), chi 2.337,9 nghìn tỷ (74,0%, +14,0%), đầu tư 913,7 nghìn tỷ (77,4% kế hoạch, +20,1%; cùng kỳ 74,8%). Nhãn mở rộng; tiền tệ đang thắt chặt.
+
+## Hành lang lãi suất điều hành
+
+- Chủ sở hữu chọn: trần là lãi suất tái cấp vốn (OMO hiện bên cạnh); "căng thẳng" khi lãi suất qua đêm vượt trần từ 10 trong 20 phiên gần nhất, ít hơn là "chưa căng thẳng", dưới 20 phiên thì không gắn nhãn. Bằng trần không tính là vượt.
+- Nguồn: hai trang NHNN "Lãi suất" và "Dự trữ bắt buộc", bộ đọc trong `market/policy_rates.py`, lưu `data/policy-rates.json`, mỗi quyết định một bản ghi. Lãi suất đọc mỗi ngày một lần, dự trữ bắt buộc mỗi 7 ngày, để không gọi NHNN quá dày. Khóa `policy_rates` trong `macro-sync`.
+- NHNN ghi ngày áp dụng 19/03/2023 cho quyết định ngày 16/06/2023. Giữ nguyên như công bố, hiện rõ chỗ lệch, và chỉ tính mức đó từ ngày quyết định.
+- Module thuần `domain/rate_corridor.py`: mỗi phiên so với mức trần đang áp dụng ngày đó; sàn là lãi suất phiên bán tín phiếu gần nhất trong kho OMO, không có thì ghi lý do, không lấy lãi suất tái chiết khấu thay.
+- Bài học coi trần là cứng, nhưng số thật vượt thường xuyên, nên khối chỉ mô tả mức căng, không phải tín hiệu.
+- Trang Vĩ mô: khối "Hành lang lãi suất điều hành" (`/internal/macro/corridor`). MCP: công cụ `hanh_lang_lai_suat`.
+- Số thật đến 17/12/2026: tái cấp vốn 4,5%, tái chiết khấu 3%; qua đêm vượt trần 14/20 phiên gần nhất (29/57 phiên đã lưu) nhưng ngày 17/12 còn 2,16%; 1 tháng vượt 53/55 phiên. Chưa có sàn vì từ 13/11/2026 không có phiên bán tín phiếu.

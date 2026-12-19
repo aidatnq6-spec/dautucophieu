@@ -11,6 +11,7 @@ import { MacroLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
 import { FiscalPolicy } from "../../../components/fiscal-policy";
+import { RateCorridor } from "../../../components/rate-corridor";
 import { MonetaryTransmission } from "../../../components/monetary-transmission";
 import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
@@ -33,6 +34,7 @@ export default function MacroPage() {
       <Sensitivity />
       <RateCycle />
       <MonetaryTransmission />
+      <RateCorridor />
       <FiscalPolicy />
       <MarketPhase />
       <FedPath />

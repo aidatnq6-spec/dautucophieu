@@ -99,3 +99,12 @@ def test_the_budget_is_given_beside_the_monetary_label_owner_19_12_2026(data):
     FiscalStore(data.root).upsert({"2026-11-30": {"chi": "2300.4", "chi_du_toan": "72", "chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
     out = data.tai_khoa()
     assert out["tai_khoa"]["nhan"] == "mở rộng" and out["phoi_hop"]["ly_do"] == "Chưa có nhãn tiền tệ" and "Cục Thống kê" in out["nguon"]
+
+
+def test_the_rate_corridor_is_given_from_the_state_bank_s_figures(data):
+    """Hành lang lãi suất điều hành (MAI buổi 3, owner 19/12/2026) for Claude."""
+    from investment_agent.market.policy_rates import PolicyRateStore
+    assert data.hanh_lang_lai_suat()["thieu"] is True
+    PolicyRateStore(data.root).add("rates", {"refinancing": {"value": "4.5", "decision": "1", "decided": "2023-06-16", "applied": "2023-03-19"}})
+    out = data.hanh_lang_lai_suat()
+    assert out["tran"]["ngay_lech"] is True and out["nhan"] is None and "NHNN" in out["nguon"]

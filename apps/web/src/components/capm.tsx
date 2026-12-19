@@ -13,9 +13,15 @@ type Capm = { version: number; rf: { value: string; date: string } | null; beta:
 export type OcsLevel = { ty_le_no: string; beta: string; ke: string; he_so: string | null; hang: string | null; kd: string | null; thue: string; wacc: string };
 export type Ocs = { quy: string | null; ebit_4_quy: string | null; no_vay: string | null; von_hoa: string | null; ngay_bang: string | null;
   moc_kd: { cach: "kd_thuc_te" | "spread_quoc_gia"; phan_bu: string; hang_thuc_te: string | null } | null; phang: boolean | null;
+  bien?: boolean | null; giai_thich_bien?: string | null;
   beta_khong_no?: string; ty_le_no_hien_tai?: string; wacc_hien_tai?: string; hang_hien_tai?: string | null; ty_le_no_toi_uu?: string;
   wacc_toi_thieu?: string; chenh_wacc?: string; nhanh?: "trai" | "phai" | "gan_toi_uu"; duong: OcsLevel[];
   do_nhay: { gia: string; ty_le_no_hien_tai: string; ty_le_no_toi_uu: string; wacc_toi_thieu: string; nhanh: string }[]; ly_do: string | null; luu_y: string };
+
+/** The optimum at the 90% edge (owner, 19/12/2026): the model's limit, not room to borrow; null otherwise. */
+export function ocsEdgeNote(o: Ocs | null | undefined): string | null {
+  return o?.bien && o.giai_thich_bien ? `${o.giai_thich_bien}.` : null;
+}
 
 const SIDE = { trai: "nhánh trái: mô hình cho rằng còn dư địa vay", phai: "nhánh phải: mô hình cho rằng nợ đang nhiều hơn mức tối ưu", gan_toi_uu: "gần mức tối ưu" };
 
@@ -302,6 +308,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {syntheticKdLine(view.kd_tong_hop) && <p data-testid="kd-tong-hop">{syntheticKdLine(view.kd_tong_hop)} <span className="caption">{view.kd_tong_hop?.luu_y}</span></p>}
     {ocsLine(view.cau_truc_toi_uu) && <div data-testid="cau-truc-toi-uu"><p>{ocsLine(view.cau_truc_toi_uu)} {ocsSensitivity(view.cau_truc_toi_uu)}</p>
+      {ocsEdgeNote(view.cau_truc_toi_uu) && <p data-testid="cau-truc-bien"><span className="pill warn">{ocsEdgeNote(view.cau_truc_toi_uu)}</span></p>}
       {view.cau_truc_toi_uu && <OcsChart o={view.cau_truc_toi_uu} />}<p className="caption">{view.cau_truc_toi_uu?.luu_y}
         {view.cau_truc_toi_uu?.moc_kd?.cach === "spread_quoc_gia" ? " Mã chưa có Kd thực tế nên Kd lấy Rf + spread quốc gia Damodaran + spread của hạng." : ""}
         {view.cau_truc_toi_uu?.ngay_bang ? ` Bảng xếp hạng Damodaran ${view.cau_truc_toi_uu.ngay_bang}.` : ""} Các chấm rỗng ở mép trên là mức nợ có WACC vượt khung.</p></div>}

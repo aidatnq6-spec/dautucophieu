@@ -30,6 +30,8 @@ dưới 0,1 điểm: cờ `phang`, không kết luận. Với đầu vào của 
 của bài không theo từ chính đầu vào bài nêu (20,99% × 4,35% × 0,8 + 79,01% × 10,89% = 9,33%). Giá tăng làm mức tối ưu đứng yên hay giảm
 (EBIT giữ nguyên, nợ ở cùng tỷ lệ lớn hơn), ngược với nhận xét của bài.
 
+Sửa 19/12/2026 (chủ sở hữu chọn): khi mức tối ưu là 90% (mức cuối mô hình thử), `bien` = true và `giai_thich_bien` nói đường WACC còn đi xuống tới biên: EBIT 4 quý giữ nguyên nên hạng ở 90% vẫn cao, Kd mô hình thấp xa Ke, Kd neo theo Kd thực tế (kèm phần bù); mô hình không tính chi phí kiệt quệ tài chính ngoài spread của hạng, nên 90% là giới hạn của mô hình, không phải dư địa vay thật. Thẻ CAPM hiện nhãn (`cau-truc-bien`); MCP có cả hai trường. Ví dụ: FPT 19/12/2026, nợ 15,7%, tối ưu 90%, hạng ở 90% Baa2/BBB, Kd 5,24%.
+
 ## Bước 3. DCF ngược theo FCFE
 
 FCFE = lưu chuyển tiền kinh doanh − capex + vay ròng mới, chiết khấu bằng Ke, cạnh DCF ngược theo FCFF.

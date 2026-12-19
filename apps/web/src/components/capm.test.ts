@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betaNearZeroNote, betaNegativeNote, fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { ocsEdgeNote, betaNearZeroNote, betaNegativeNote, fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -245,5 +245,14 @@ describe("Beta âm và DLOM (CGBA buổi 6 phần 2, 19/12/2026)", () => {
       ghi_chu: "Beta ở khung 100 phiên VN-Index âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường trong khung này" };
     expect(betaNearZeroNote(p)).toBe("Beta ở khung 100 phiên VN-Index âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường trong khung này.");
     expect(betaNearZeroNote({ ...p, ghi_chu: null })).toBeNull();
+  });
+});
+
+describe("Tối ưu ở biên 90% (19/12/2026)", () => {
+  it("says the 90% edge is the model's limit, not room to borrow", () => {
+    const text = "Đường WACC còn đi xuống tới mức nợ 90%, biên của mô hình: … không phải dư địa vay thật";
+    expect(ocsEdgeNote({ bien: true, giai_thich_bien: text } as Ocs)).toBe(text + ".");
+    expect(ocsEdgeNote({ bien: false, giai_thich_bien: null } as Ocs)).toBeNull();
+    expect(ocsEdgeNote(undefined)).toBeNull();
   });
 });

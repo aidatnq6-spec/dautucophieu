@@ -56,3 +56,21 @@ def test_kd_is_anchored_on_the_actual_cost_of_debt_owner_19_12_2026():
                               table=TABLE)
     assert plain["moc_kd"] == {"cach": "spread_quoc_gia", "phan_bu": "0.0147", "hang_thuc_te": None}
     assert plain["phang"] is True  # HPG 2021: today's WACC within 0,1 point of the lowest
+
+
+def test_an_optimum_at_the_90_percent_edge_says_it_is_the_model_not_room_to_borrow_owner_19_12_2026():
+    """A curve still falling at 90% (FPT 19/12/2026): EBIT held at every level keeps the rating high, so modelled Kd stays far below Ke;
+    the model has no cost of distress beyond the rating spread, so the edge is the model's limit, not real room to borrow."""
+    o = optimal_structure(quarters=_quarters(12000, 800), debt=bn(12000), market_cap=bn(78000), beta="0.84", rf="4.45", erp="8.13",
+                          country_spread="0.0256", table=TABLE, kd_actual="0.0453")
+    assert o["ty_le_no_toi_uu"] == "0.90" and o["bien"] is True and float(o["moc_kd"]["phan_bu"]) < 0
+    lvl = {r["ty_le_no"]: r for r in o["duong"]}
+    pct = lambda x: f"{float(x) * 100:.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
+    assert o["giai_thich_bien"] == (
+        f"Đường WACC còn đi xuống tới mức nợ 90%, biên của mô hình: EBIT 4 quý giữ nguyên ở mọi mức nợ nên ở 90% hạng vẫn là "
+        f"{lvl['0.90']['hang']}, Kd mô hình {pct(lvl['0.90']['kd'])}% vẫn thấp xa Ke {pct(lvl['0.90']['ke'])}%; Kd neo theo Kd thực tế "
+        f"nên phần bù trên Rf ngoài spread của hạng là {pct(o['moc_kd']['phan_bu'])} điểm. Mô hình không tính chi phí kiệt quệ tài chính "
+        f"ngoài spread của hạng, nên mức 90% là giới hạn của mô hình, không phải dư địa vay thật")
+    hpg = optimal_structure(quarters=_quarters(17549, 2191), debt=bn(54141), market_cap=bn(204836), beta="1.181", rf="2.16", erp="7.4",
+                            country_spread="0.0147", table=TABLE)
+    assert hpg["bien"] is False and hpg["giai_thich_bien"] is None

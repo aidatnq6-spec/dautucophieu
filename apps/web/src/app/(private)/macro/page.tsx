@@ -10,6 +10,7 @@ import { MacroCalendar, RateSpread } from "../../../components/macro-extras";
 import { MacroLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
+import { MonetaryTransmission } from "../../../components/monetary-transmission";
 import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
 import { VnGdp } from "../../../components/vn-gdp";
@@ -29,6 +30,7 @@ export default function MacroPage() {
       <AsiaMarkets />
       <Sensitivity />
       <RateCycle />
+      <MonetaryTransmission />
       <MarketPhase />
       <FedPath />
       <VnGdp />

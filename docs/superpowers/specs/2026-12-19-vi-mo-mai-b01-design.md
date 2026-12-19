@@ -38,3 +38,9 @@ Bảng theo năm: tăng trưởng GDP thực (World Bank) so với CPI bình qu�
 ## Bước 4 và 5. Lãi suất ngắn–dài, truyền dẫn tiền tệ
 
 Chênh lệch TPCP 10 năm với liên ngân hàng qua đêm và 1 tháng theo ngày, cảnh báo khi âm; M2 so cùng kỳ, lãi suất liên ngân hàng, OMO ròng với hướng đi; nhãn nới lỏng hay thắt chặt chỉ theo ngưỡng chủ sở hữu đặt.
+
+- Ngưỡng (chủ sở hữu chọn 19/12/2026): lãi suất liên ngân hàng 1 tháng so với 20 phiên trước, giảm từ 0,5 điểm % trở lên là "nới lỏng", tăng từ 0,5 điểm trở lên là "thắt chặt", còn lại "trung tính"; dưới 21 phiên thì không gắn nhãn. M2 và OMO chỉ hiện hướng, không quyết định nhãn.
+- Module thuần `domain/monetary_transmission.py`: `rate_spread(vn10y, on, m1)` lấy các ngày có đủ ba số, `dao_nguoc_*` khi chênh âm, `dao_nguoc_tu` là ngày bắt đầu chuỗi đảo ngược đang diễn ra, `canh_bao` khi đang đảo ngược. `transmission(m2, on, m1, omo, today)`: M2 so cùng tháng năm trước (hai số gốc đi kèm), liên ngân hàng so với 20 phiên trước, OMO bơm (mua kỳ hạn) 5 phiên so với 5 phiên trước.
+- OMO ròng = bơm trừ khoản đáo hạn trong 5 phiên; chỉ tính khi các phiên trong kho lùi đủ 91 ngày (kỳ hạn dài nhất) trước phiên đầu của cửa sổ, không thì ghi ngày đủ. Kho OMO chỉ có mua kỳ hạn, không có tín phiếu hút về, nên luôn ghi kèm.
+- Trang Vĩ mô: khối "Lãi suất ngắn–dài và truyền dẫn tiền tệ" sau Mốc chu kỳ lãi suất (`/internal/macro/transmission`). MCP: công cụ mới `truyen_dan_tien_te` (60 ngày chênh lệch gần nhất).
+- Số thật 19/12/2026: 54 ngày có đủ ba số, 52 ngày lãi 1 tháng cao hơn TPCP 10 năm, đảo ngược liên tục từ 26/11/2026 (17/12: 7,46% so với 4,46%); 1 tháng tăng 1,7 điểm so với 18/11 nên nhãn "thắt chặt". OMO ròng đủ từ 12/02/2027. M2 tháng 9/2026 so cùng kỳ dựa vào điểm tháng 9/2025 lưu ngày 21/11/2026 mà Stockbiz không còn hiện; chờ chủ sở hữu soát.

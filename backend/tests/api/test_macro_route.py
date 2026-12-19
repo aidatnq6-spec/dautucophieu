@@ -321,3 +321,19 @@ def test_indicator_groups_sort_the_vietnam_series_by_the_lesson_owner_19_12_2026
     late = {r["ma"]: r for r in body["nhom"][2]["chi_bao"]}
     assert body["nhom"][2]["ma"] == "tre" and late["vn_cpi_yoy"]["gia_tri"] == "3.14" and late["vn_cpi_yoy"]["huong"] == "giam"
     assert late["gdp"]["ly_do"] == "Chưa có số trong kho"
+
+
+def test_transmission_shows_the_short_long_spread_and_the_label_from_the_owner_s_threshold(tmp_path):
+    """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5, owner 19/12/2026) on Vĩ mô."""
+    from datetime import timedelta
+    clock = Clock()  # 2027-01-15
+    c = client(tmp_path, clock)
+    body = call(c, clock, "GET", "/internal/macro/transmission").json()
+    assert body["lai_suat_ngan_dai"]["ly_do"].startswith("Chưa có ngày nào") and body["truyen_dan"]["nhan"] is None
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(25)]
+    MacroStore(tmp_path).upsert("vn10y", [(d, "4.45") for d in days], entry="auto")
+    MacroStore(tmp_path).upsert("vn_interbank_on", [(d, "2.16") for d in days], entry="auto")
+    MacroStore(tmp_path).upsert("vn_interbank_1m", [(d, str(6 + i * 0.1)[:4]) for i, d in enumerate(days)], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/transmission").json()
+    assert body["lai_suat_ngan_dai"]["moi_nhat"]["chenh_mot_thang"] == "-3.95" and body["lai_suat_ngan_dai"]["canh_bao"]
+    assert body["truyen_dan"]["nhan"] == "thắt chặt" and body["truyen_dan"]["lien_ngan_hang"]["mot_thang"]["thay_doi"] == "2"

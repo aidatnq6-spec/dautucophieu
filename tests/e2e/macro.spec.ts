@@ -265,6 +265,15 @@ test("GDP shows the World Bank's years and ranks a forecast the owner types with
   await expect(box.getByTestId("lam-phat-chi-tieu")).toContainText("Chưa có CPI bình quân từ đầu năm của Cục Thống kê trong kho");  // MAI buổi 1
 });
 
+test("the short-long spread and the monetary transmission say what they have and what is missing", async ({ page }) => {
+  // MAI buổi 1, bước 4 và 5 (19/12/2026): synthetic fixture only; the label needs 21 one-month interbank sessions
+  await openMacro(page);
+  const box = page.getByRole("region", { name: "Lãi suất ngắn–dài và truyền dẫn tiền tệ" });
+  await expect(box.getByRole("heading", { name: "Truyền dẫn tiền tệ" })).toBeVisible();
+  await expect(box.getByTestId("truyen-dan-nhan")).toBeVisible();
+  await expect(box).toContainText("Mô tả hướng đi, không khuyến nghị");
+});
+
 test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {
   await openMacro(page);
   const box = page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" }).getByTestId("market-phase");

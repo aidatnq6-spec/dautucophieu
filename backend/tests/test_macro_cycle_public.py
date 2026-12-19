@@ -76,3 +76,14 @@ def test_the_indicator_groups_sort_the_stored_series_by_the_lesson_owner_19_12_2
     assert groups["dan_dat"]["vn_pmi"]["gia_tri"] == "52.1" and groups["dan_dat"]["vn_pmi"]["huong"] == "giam"
     assert groups["tre"]["gdp"]["gia_tri"] == "8.02" and groups["tre"]["gdp"]["ngay"] == "2025"
     assert groups["dan_dat"]["tin_dung"]["gia_tri"] is None and "9.2" not in json.dumps(out)  # never the owner's forecasts
+
+
+def test_the_transmission_gives_the_spread_and_the_directions_owner_19_12_2026(data):
+    """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5) for Claude: public series and OMO sessions only."""
+    MacroStore(data.root).upsert("vn10y", [(date(2026, 12, 17), "4.45")], entry="auto")
+    MacroStore(data.root).upsert("vn_interbank_on", [(date(2026, 12, 17), "2.16")], entry="auto")
+    MacroStore(data.root).upsert("vn_interbank_1m", [(date(2026, 12, 17), "7.46")], entry="auto")
+    out = data.truyen_dan_tien_te()
+    assert out["lai_suat_ngan_dai"]["moi_nhat"]["chenh_mot_thang"] == "-3.01" and out["lai_suat_ngan_dai"]["moi_nhat"]["chenh_qua_dem"] == "2.29"
+    assert out["truyen_dan"]["nhan"] is None and out["truyen_dan"]["ly_do_nhan"] == "Cần 21 phiên lãi suất liên ngân hàng 1 tháng, kho có 1"
+    assert out["truyen_dan"]["omo"]["ly_do"] == "Chưa có phiên OMO nào trong kho" and "NHNN" in out["nguon"]

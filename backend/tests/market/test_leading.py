@@ -118,7 +118,7 @@ def test_cli_macro_sync_records_the_status_of_every_series_it_reads(tmp_path):
     import json
     ran = json.loads((tmp_path / "macro" / "_last_run.json").read_text(encoding="utf-8"))["results"]
     statuses = MacroStore(tmp_path).statuses()
-    series = {k for k in ran if k not in ("omo", "central_baseline")}
+    series = {k for k in ran if k not in ("omo", "fiscal", "central_baseline")}
     assert {"us_sp500", "factor_oil", "crack_321_us", "wb_vn_iip"} <= series
     assert {k: statuses.get(k, {}).get("status") for k in series} == {k: ran[k] for k in series}
 

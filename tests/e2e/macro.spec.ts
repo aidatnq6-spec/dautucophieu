@@ -277,6 +277,15 @@ test("the short-long spread and the monetary transmission say what they have and
   await expect(box.getByTestId("fisher")).toContainText(/Chưa (có M2|nhập chỉ tiêu)/);
 });
 
+test("the budget block says what is missing and draws the policy mix", async ({ page }) => {
+  await openMacro(page);  // MAI buổi 3 (19/12/2026): the synthetic fixture has no budget figures
+  const box = page.getByRole("region", { name: "Tài khóa và phối hợp chính sách" });
+  await expect(box.getByTestId("tai-khoa")).toHaveText("Chưa có số thu chi ngân sách trong kho.");
+  const table = box.getByRole("table", { name: "Bảng phối hợp tiền tệ và tài khóa" });
+  await expect(table.getByRole("row", { name: /^nới lỏng/ })).toContainText("thuận lợi nhất theo bài");
+  await expect(table.getByText("Hiện tại")).toHaveCount(0);
+});
+
 test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {
   await openMacro(page);
   const box = page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" }).getByTestId("market-phase");

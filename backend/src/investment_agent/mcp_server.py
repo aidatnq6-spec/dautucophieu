@@ -229,6 +229,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.truyen_dan_tien_te())
 
     @tool
+    def tai_khoa() -> dict:
+        """Tài khóa Việt Nam và phối hợp với tiền tệ (bài MAI buổi 3): thu, chi ngân sách và vốn đầu tư từ ngân sách lũy kế từ đầu năm theo
+        báo cáo hằng tháng của Cục Thống kê (số tiền, % dự toán hay kế hoạch năm, % so cùng kỳ), 12 tháng gần nhất; giai_ngan là tiến độ so
+        với cùng kỳ năm trước; nhan mở rộng/trung tính/thắt chặt theo ngưỡng chủ sở hữu đặt (tổng chi và đầu tư cùng tăng từ 10%: mở rộng,
+        cùng giảm: thắt chặt); phoi_hop ghép với nhãn tiền tệ. Số thiếu thì không có khóa đó. Chỉ mô tả, không khuyến nghị."""
+        return vn_times(data.tai_khoa())
+
+    @tool
     def dieu_chinh_hay_dao_chieu() -> dict:
         """VN-Index từ đầu năm, cách đỉnh 1 năm, giảm sâu nhất từ đỉnh và vùng giảm theo quy ước, cạnh chiều lãi suất 6 tháng. Chỉ mô tả."""
         return vn_times(data.dieu_chinh_hay_dao_chieu())

@@ -433,6 +433,21 @@ def transmission_view(request: Request):
             "fisher": fisher(m2, read_forecasts(data_dir)["forecasts"])}
 
 
+@router.get("/fiscal")
+def fiscal_route(request: Request):
+    """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): the budget since January beside the monetary label."""
+    from investment_agent.domain.fiscal_stance import fiscal_view, policy_mix
+    from investment_agent.domain.monetary_transmission import transmission
+    from investment_agent.market.fiscal import FiscalStore
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    view = fiscal_view(FiscalStore(data_dir).months())
+    money = transmission(m2=[], on=[], m1=_points(data_dir, "vn_interbank_1m"), omo=[], today=now(request).astimezone(VN).date())
+    return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view.get("nhan"))}
+
+
 @router.get("/cpi-basket")
 def cpi_basket_view(request: Request):
     """Đóng góp vào CPI theo nhóm hàng (MAI buổi 2.2, owner 19/12/2026): the published weights; the page does the sums, nothing is kept."""

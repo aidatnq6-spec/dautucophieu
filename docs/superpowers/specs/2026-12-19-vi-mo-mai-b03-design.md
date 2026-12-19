@@ -1,6 +1,6 @@
 # Tín dụng, tiền mặt và thước đo Fisher (MAI buổi 3), 19/12/2026
 
-Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Chưa làm: hành lang lãi suất điều hành, tài khóa và phối hợp chính sách, bốn cú sốc cung – cầu.
+Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Sau đó chọn tiếp bước 4 (tài khóa, cuối tài liệu). Chưa làm: hành lang lãi suất điều hành, bốn cú sốc cung – cầu.
 
 ## Ngưỡng chủ sở hữu chọn
 
@@ -30,3 +30,12 @@ Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Chưa l
 ## Số thật 19/12/2026
 
 Tháng 9/2026: tín dụng +11,69%, M2 +8,36%, chênh 3,33 điểm (có cảnh báo, từ tháng 5/2026 chênh đều trên 3 điểm); tiền mặt 9,50% M2, từ 10,68% tháng 10/2025. Mức tham chiếu Fisher 2026 là 14,5%, chưa gắn nhãn đến khi có M2 tháng 10/2026.
+
+## Tài khóa và phối hợp chính sách
+
+- Ngưỡng chủ sở hữu chọn: mở rộng khi tổng chi ngân sách và vốn đầu tư từ ngân sách (lũy kế từ đầu năm) cùng tăng từ 10% so cùng kỳ; thắt chặt khi cả hai cùng giảm; còn lại trung tính. Thiếu một số thì không gắn nhãn cho tháng đó, nhãn hiện tại là của tháng gần nhất đủ cả hai.
+- Nguồn: "Báo cáo tình hình kinh tế – xã hội" hằng tháng của Cục Thống kê (`NSO_REPORT`), bộ đọc `parse_fiscal` trong `market/fiscal.py`, mỗi tháng một bản ghi trong `data/fiscal.json`: thu, chi, vốn đầu tư (nghìn tỷ đồng, % dự toán hay kế hoạch, % so cùng kỳ) và % kế hoạch của cùng kỳ năm trước. Không lấy khoản thành phần thay cho tổng. Báo cáo quý không có số đầu tư lũy kế, để thiếu.
+- Để riêng một tệp, không thêm vào danh sách chỉ báo, để bảng tín hiệu và tin nhắn số mới không dài thêm. `macro-sync` đọc mỗi ngày một lần (khóa `fiscal`), quá 75 ngày không có số mới là cũ.
+- Module thuần `domain/fiscal_stance.py`: `fiscal_view` (nhãn, thu trừ chi, tiến độ giải ngân so cùng kỳ, 12 tháng), `policy_mix` (ghép nhãn tiền tệ của `transmission` với nhãn tài khóa, mô tả từng ô; ô thuận lợi nhất theo bài là nới lỏng và mở rộng).
+- Trang Vĩ mô: khối "Tài khóa và phối hợp chính sách" (`/internal/macro/fiscal`). MCP: công cụ `tai_khoa`. Nợ công chưa có vì chưa kiểm tra nguồn.
+- Số thật 11 tháng 2026: thu 2.673,0 nghìn tỷ (105,7% dự toán, +11,1%), chi 2.337,9 nghìn tỷ (74,0%, +14,0%), đầu tư 913,7 nghìn tỷ (77,4% kế hoạch, +20,1%; cùng kỳ 74,8%). Nhãn mở rộng; tiền tệ đang thắt chặt.

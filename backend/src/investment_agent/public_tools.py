@@ -768,6 +768,18 @@ class PublicData:
                 "tin_dung_tien_mat": credit_and_cash(self._points("vn_credit_ytd"), m2, self._points("vn_cash_m2")),
                 "nguon": "NHNN (liên ngân hàng, M2, OMO, tín dụng, tiền mặt), Stockbiz (TPCP 10 năm); số giữ nguyên như trong kho"}
 
+    def tai_khoa(self) -> dict:
+        """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): Cục Thống kê's budget figures beside the monetary label."""
+        from investment_agent.domain.fiscal_stance import fiscal_view, policy_mix
+        from investment_agent.domain.monetary_transmission import transmission
+        view = fiscal_view((self._json("fiscal.json") or {}).get("months") or {})
+        if "ly_do" in view:
+            return _missing(f"{view['ly_do']}.")
+        money = transmission(m2=[], on=[], m1=self._points("vn_interbank_1m"), omo=[], today=datetime.now(VN_TZ).date())
+        return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view["nhan"]), "don_vi": "nghìn tỷ đồng; các tỷ lệ là %",
+                "tep_cap_nhat_luc": self._written_at("fiscal.json"),
+                "nguon": "Cục Thống kê (Báo cáo tình hình kinh tế – xã hội hằng tháng); nhãn tiền tệ từ lãi suất liên ngân hàng của NHNN"}
+
     def dieu_chinh_hay_dao_chieu(self) -> dict:
         from investment_agent.domain.market_phase import market_phase
         from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle

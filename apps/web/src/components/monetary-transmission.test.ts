@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { countsText, m2Text, moveText, omoText, spreadLine, type Move, type Omo, type SpreadDay } from "./monetary-transmission";
+
+describe("Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, 19/12/2026)", () => {
+  const day: SpreadDay = { ngay: "2026-12-17", tpcp_10y: "4.46", qua_dem: "2.16", mot_thang: "7.46", chenh_qua_dem: "2.3", chenh_mot_thang: "-3",
+    dao_nguoc_qua_dem: false, dao_nguoc_mot_thang: true };
+  it("puts the 10-year yield beside both short rates with signed gaps", () => {
+    expect(spreadLine(day)).toBe("17/12/2026: TPCP 10 năm 4,46%; qua đêm 2,16% (chênh +2,30 điểm); 1 tháng 7,46% (chênh −3,00 điểm).");
+    expect(countsText({ so_ngay: 54, so_ngay_dao_nguoc_mot_thang: 52, so_ngay_dao_nguoc_qua_dem: 27 }))
+      .toBe("Trong 54 ngày có đủ ba số: 52 ngày lãi 1 tháng cao hơn TPCP 10 năm, 27 ngày lãi qua đêm cao hơn.");
+  });
+  it("says each move against twenty sessions before, or why it cannot", () => {
+    const move: Move = { ngay: "2026-12-17", gia_tri: "7.46", ngay_so_sanh: "2026-11-18", so_sanh: "5.76", thay_doi: "1.7", huong: "tang" };
+    expect(moveText(move)).toBe("7,46% (17/12/2026), ↑ tăng 1,70 điểm so với 5,76% ngày 18/11/2026");
+    expect(moveText({ ...move, so_sanh: null, ngay_so_sanh: null, thay_doi: null, huong: null })).toBe("7,46% (17/12/2026), chưa đủ 20 phiên để so");
+    expect(moveText({ ...move, gia_tri: null, ngay: null })).toBe("Chưa có số trong kho");
+  });
+  it("gives M2 against the same month a year before with both figures", () => {
+    expect(m2Text({ thang: "2026-09-30", gia_tri: "21069378", cung_ky: "19981000", tang_so_cung_ky: "5.45", truoc: null, huong: null }))
+      .toBe("Tháng 09/2026: 21.069.378 tỷ đồng, tăng 5,45% so với 19.981.000 tỷ cùng tháng năm trước");
+    expect(m2Text({ ly_do: "Chưa có M2 cùng tháng năm trước trong kho" })).toBe("Chưa có M2 cùng tháng năm trước trong kho");
+  });
+  it("compares OMO injections over five sessions and says why net is missing", () => {
+    const omo: Omo = { tu_ngay: "2026-12-14", den_ngay: "2026-12-18", bom_5_phien: "26626.96", bom_5_phien_truoc: "46591.63", huong: "giam",
+      rong: null, dao_han: null, ly_do_rong: "Chưa tính được bơm ròng" };
+    expect(omoText(omo)).toBe("Bơm 26.627 tỷ đồng trong 5 phiên 14/12–18/12/2026, ↓ giảm so với 46.592 tỷ 5 phiên trước. Chưa tính được bơm ròng.");
+    expect(omoText({ ...omo, rong: "-150", dao_han: "200" })).toBe("Bơm 26.627 tỷ đồng trong 5 phiên 14/12–18/12/2026, ↓ giảm so với 46.592 tỷ 5 phiên trước. "
+      + "Đáo hạn 200 tỷ, ròng −150 tỷ. Chưa tính được bơm ròng.");
+  });
+});

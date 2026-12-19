@@ -411,6 +411,22 @@ def indicator_groups_view(request: Request):
     return indicator_groups(series, gdp)
 
 
+@router.get("/transmission")
+def transmission_view(request: Request):
+    """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5, owner 19/12/2026)."""
+    from investment_agent.domain.monetary_transmission import rate_spread, transmission
+    from investment_agent.market.omo import OmoStore
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    on, m1 = _points(data_dir, "vn_interbank_on"), _points(data_dir, "vn_interbank_1m")
+    return {"lai_suat_ngan_dai": rate_spread(_points(data_dir, "vn10y"), on, m1),
+            "truyen_dan": transmission(m2=_points(data_dir, "m2_vn"), on=on, m1=m1, omo=OmoStore(data_dir).sessions(),
+                                       today=now(request).astimezone(VN).date())}
+
+
 @router.get("/gdp")
 def gdp(request: Request):
     """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""

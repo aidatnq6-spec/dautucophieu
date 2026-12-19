@@ -64,9 +64,9 @@ export function placeLabels(pts: { id: string; x: number; y: number; priority: n
   return shown;
 }
 
-const W = 1000, H = 460, L = 56, R = 70, T = 16, B = 44;
+const W = 1000, H = 460, L = 76, R = 70, T = 16, B = 44;
 
-function Chart({ b, rows }: { b: Sml; rows: SmlRow[] }) {
+export function SmlChart({ b, rows }: { b: Sml; rows: SmlRow[] }) {
   const [hover, setHover] = useState<string | null>(null);
   const all = b.rows.filter((r) => r.beta !== null && r.loi_suat !== null);
   const pts = rows.filter((r) => r.beta !== null && r.loi_suat !== null).map((r) => ({ r, bx: Number(r.beta), by: Number(r.loi_suat) }));
@@ -88,6 +88,7 @@ function Chart({ b, rows }: { b: Sml; rows: SmlRow[] }) {
         {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--muted)" : "var(--line)"} />
           <text x={L - 8} y={y(v) + 4} textAnchor="end" className="gp-tick">{`${Math.round(v * 100)}%`}</text></g>)}
         {Array.from({ length: xMax * 2 + 1 }, (_, i) => i / 2).map((v) => <text key={v} x={x(v)} y={H - 26} textAnchor="middle" className="gp-tick">{String(v).replace(".", ",")}</text>)}
+        <text transform={`translate(14,${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle" className="gp-tick" data-testid="sml-y-title">Lợi suất 250 phiên (giá đã điều chỉnh)</text>
         <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="gp-tick">Beta 250 phiên (β &lt; 1 phòng thủ · β &gt; 1 tấn công)</text>
         <line x1={x(1)} x2={x(1)} y1={T} y2={H - B} stroke="var(--muted)" strokeDasharray="3 4" />
         <line x1={x(0)} x2={x(xMax)} y1={y(rf)} y2={y(lineEnd)} stroke="var(--brand)" strokeWidth={2.5} />
@@ -134,7 +135,7 @@ export function SmlView() {
         <p className="caption" role="status" data-testid="sml-count">Đang hiện {rows.length}/{board.rows.length} mã
           {filtered && <> · <button type="button" className="link-btn" onClick={() => setFilter({ held: false, kind: "all" })}>Bỏ lọc</button></>}</p>
       </div>}
-      {!board.ly_do && board.rf && board.rm && <Chart b={board} rows={rows} />}
+      {!board.ly_do && board.rf && board.rm && <SmlChart b={board} rows={rows} />}
       <p className="caption">Đường xanh dương: lợi suất kỳ vọng theo CAPM; vòng tròn rỗng là VN-Index (β = 1). Chấm xanh lá nằm trên đường, chấm đỏ nằm dưới;
         chấm có viền là mã đang nắm. Rê chuột hoặc chạm vào chấm để xem số; nhãn chồng nhau được ẩn, ưu tiên mã xa đường nhất. {board.luu_y}</p>
       {rows.length > 0 && <details className="mc-table"><summary>Xem bảng theo mã</summary>

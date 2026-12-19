@@ -83,12 +83,28 @@ def _curve(*, debt: Decimal, cap: Decimal, ebit: Decimal, beta: Decimal, rf: Dec
             "duong": [{k: v for k, v in r.items() if k != "_wacc"} for r in levels]}
 
 
+def _pct(x) -> str:
+    return f"{Decimal(x) * 100:.2f}".replace(".", ",").replace("-", "−")
+
+
+def _edge_note(curve: dict, anchor: dict) -> str | None:
+    """Why the lowest WACC sits at 90%, the last level tried (owner, 19/12/2026): the model's limit, not room to borrow."""
+    if curve["ty_le_no_toi_uu"] != _q(LEVELS[-1], "0.01"):
+        return None
+    top = curve["duong"][-1]
+    premium = (f"; Kd neo theo Kd thực tế nên phần bù trên Rf ngoài spread của hạng là {_pct(anchor['phan_bu'])} điểm"
+               if anchor and anchor.get("cach") == "kd_thuc_te" else "")
+    return (f"Đường WACC còn đi xuống tới mức nợ 90%, biên của mô hình: EBIT 4 quý giữ nguyên ở mọi mức nợ nên ở 90% hạng vẫn là "
+            f"{top['hang']}, Kd mô hình {_pct(top['kd'])}% vẫn thấp xa Ke {_pct(top['ke'])}%{premium}. Mô hình không tính chi phí kiệt quệ "
+            "tài chính ngoài spread của hạng, nên mức 90% là giới hạn của mô hình, không phải dư địa vay thật")
+
+
 def optimal_structure(*, quarters: dict | None, debt, market_cap, beta, rf, erp, country_spread, table: dict | None, kd_actual=None) -> dict:
     """rf and erp in percent, country_spread a ratio; the curve at today's price, and the current and optimal ratios at price ±20%.
     Kd is anchored on the actual cost of debt when there is one (owner, cách C): the premium over Rf beyond today's rating spread
     (Kd thực tế − Rf − spread of the rating its actual coverage earns) stands in for the country spread at every level."""
     out = {"quy": None, "ebit_4_quy": None, "no_vay": None, "von_hoa": None, "ngay_bang": (table or {}).get("ngay_so_lieu"), "do_nhay": [],
-           "moc_kd": None, "phang": None,
+           "moc_kd": None, "phang": None, "bien": None, "giai_thich_bien": None,
            "duong": [], "ly_do": None, "luu_y": NOTE}
     keys = sorted(quarters or {})[-4:]
     parts = [((quarters or {})[k].get("pbt"), (quarters or {})[k].get("interest")) for k in keys]
@@ -119,6 +135,7 @@ def optimal_structure(*, quarters: dict | None, debt, market_cap, beta, rf, erp,
     args = dict(debt=d, ebit=ebit, beta=b, rf=r / 100, erp=e / 100, cs=cs, rows=rows)
     base = _curve(cap=cap, **args)
     out.update(no_vay=format(d.normalize(), "f"), von_hoa=format(cap.normalize(), "f"), phang=Decimal(base["chenh_wacc"]) < FLAT, **base)
+    out.update(bien=base["ty_le_no_toi_uu"] == _q(LEVELS[-1], "0.01"), giai_thich_bien=_edge_note(base, out["moc_kd"]))
     for shift in PRICE_SHIFTS:
         c = base if shift == 0 else _curve(cap=cap * (1 + shift), **args)
         out["do_nhay"].append({"gia": _q(shift, "0.01"), "ty_le_no_hien_tai": c["ty_le_no_hien_tai"], "ty_le_no_toi_uu": c["ty_le_no_toi_uu"],

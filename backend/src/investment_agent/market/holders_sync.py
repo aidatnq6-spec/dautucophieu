@@ -10,6 +10,7 @@ from typing import Callable
 
 from .company_people import PeopleStore, company_people
 from .insider_deals import InsiderStore, insider_deals
+from .leading import with_retries
 
 
 def _tally(before: dict | None, view: dict, counts: dict) -> None:
@@ -23,6 +24,7 @@ def _tally(before: dict | None, view: dict, counts: dict) -> None:
 
 def sync_holders(data_dir: Path, symbols: list[str], *, people_fetch: Callable[[str], dict], get: Callable[[str], str], now: datetime,
                  sleep: Callable[[float], None] = time.sleep, pace: float = 0.5) -> dict:
+    people_fetch, get = with_retries(people_fetch, sleep), with_retries(get, sleep)
     people_store, insider_store = PeopleStore(data_dir), InsiderStore(data_dir)
     people = {"refreshed": 0, "kept": 0, "failed": 0}
     insider = {"refreshed": 0, "kept": 0, "failed": 0}

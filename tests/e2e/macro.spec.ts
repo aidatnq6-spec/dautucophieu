@@ -269,7 +269,7 @@ test("the short-long spread and the monetary transmission say what they have and
   // MAI buổi 1, bước 4 và 5 (19/12/2026): synthetic fixture only; the label needs 21 one-month interbank sessions
   await openMacro(page);
   const box = page.getByRole("region", { name: "Lãi suất ngắn–dài và truyền dẫn tiền tệ" });
-  await expect(box.getByRole("heading", { name: "Truyền dẫn tiền tệ" })).toBeVisible();
+  await expect(box.getByRole("heading", { name: "Truyền dẫn tiền tệ", exact: true })).toBeVisible();
   await expect(box.getByTestId("truyen-dan-nhan")).toBeVisible();
   await expect(box).toContainText("Mô tả hướng đi, không khuyến nghị");
 });

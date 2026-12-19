@@ -67,3 +67,20 @@ def test_the_optimal_capital_structure_rides_along_owner_19_12_2026(tmp_path):
     assert o["ly_do"] is None and o["no_vay"] == bn(1000) and o["von_hoa"] == bn(3000) and o["ty_le_no_hien_tai"] == "0.2500"
     assert len(o["duong"]) == 10 and o["ty_le_no_toi_uu"] is not None
     assert cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.1258")["cau_truc_toi_uu"]["ly_do"] == "Chưa có ERP"
+
+
+def test_the_fcfe_reverse_dcf_rides_beside_the_fcff_one_owner_19_12_2026(tmp_path):
+    """DCF ngược theo FCFE (CGBA buổi 6 phần 2): on Ke and the same long-term growth; banks are left out."""
+    from investment_agent.market.beta import BetaStore
+    bn = lambda n: str(n * 10 ** 9)  # noqa: E731
+    years = {str(y): {"cfo": bn(110), "capex": bn(-20), "borrow_in": bn(50), "borrow_out": bn(-40)} for y in (2023, 2024, 2025)}
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "years": years, "quarters": {"2026-Q3": {}}}),
+                                                      encoding="utf-8")
+    BetaStore(tmp_path).save({"values": {}, "market_caps": {"AAA": {"value": bn(1500), "date": "2026-12-18"}}})
+    f = cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.12", growth="0.05")["dcf_fcfe"]
+    assert f["reason"] is None and f["fcfe_binh_quan"] == bn(100) and f["tang_truong_ngam_dinh"] == "0.05"
+    (tmp_path / "statements-financial").mkdir()
+    (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"symbol": "VCB", "quarters": {}}), encoding="utf-8")
+    assert cost_of_capital(tmp_path, "VCB", rf="4", beta="1", ke="0.12")["dcf_fcfe"]["reason"] == \
+        "DCF ngược theo FCFE không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: vay và giữ tiền của khách là hoạt động kinh doanh"

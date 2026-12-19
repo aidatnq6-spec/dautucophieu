@@ -25,6 +25,10 @@ FINANCIAL_DCF = ("DCF ngược theo FCFF không áp dụng cho ngân hàng, ch�
                  "kinh doanh")
 
 
+FINANCIAL_FCFE = ("DCF ngược theo FCFE không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: vay và giữ tiền của khách là hoạt động "
+                  "kinh doanh")
+
+
 FINANCIAL_OCS = ("Không áp dụng cho ngân hàng, bảo hiểm, chứng khoán: cấu trúc vốn của họ theo quy định an toàn vốn (như CAR), "
                  "không theo chi phí vốn")
 FINANCIAL_KD = "Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: chi phí nợ của họ không xếp hạng theo khả năng trả lãi"
@@ -57,10 +61,14 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None, e
     erp_row = ErpStore(data_dir).read() or {}
     ocs = optimal_structure(quarters=record.get("quarters"), debt=w.get("no_vay"), market_cap=cap, beta=beta, rf=rf, erp=erp,
                             country_spread=erp_row.get("default_spread"), table=RatingStore(data_dir).read(), kd_actual=w.get("kd_thuc_te"))
+    # DCF ngược theo FCFE (CGBA buổi 6 phần 2, owner 19/12/2026): CFO − capex + vay ròng, discounted at Ke, beside the FCFF one
+    from investment_agent.valuation.fcfe import reverse_dcf_fcfe
+    fcfe = reverse_dcf_fcfe(years=record.get("years") or {}, quarters=record.get("quarters") or {}, ke=ke, market_cap=cap, growth=growth)
     if not record and (data_dir / "statements-financial" / f"{symbol}.json").is_file():
         kd = {**kd, "ly_do": FINANCIAL_KD}
         ocs = {**ocs, "ly_do": FINANCIAL_OCS}
-    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf, "kd_tong_hop": kd, "cau_truc_toi_uu": ocs}
+        fcfe = {**fcfe, "reason": FINANCIAL_FCFE}
+    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf, "dcf_fcfe": fcfe, "kd_tong_hop": kd, "cau_truc_toi_uu": ocs}
 
 
 def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None, growth: str = "0.05") -> dict:

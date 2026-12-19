@@ -222,6 +222,7 @@ Chủ sở hữu duyệt ngày 16/12/2026.
   - MCP trả thêm `loi_nhuan_4_quy_so_binh_quan_3_nam`.
 - Cờ P/B xét riêng, không phụ thuộc lợi nhuận. Điều kiện "P/B trong khoảng" đã nêu khi hỏi được bỏ, vì lợi nhuận tụt chỉ làm méo P/E.
 - Đếm ngày 16/12/2026: P/E cao bất thường từ 3 xuống 1 mã (mã còn lại có lợi nhuận 4 quý bằng 95% bình quân, nên P/E cao là thật); 2 ngân hàng thành `high_drop`.
-- Hai điểm dữ liệu cần đối chiếu, chưa làm:
-  - một ngân hàng có lợi nhuận quý 2 và quý 3/2026 giống hệt nhau (1.346,7 tỷ);
-  - một mã có lợi nhuận quý mới nhất gấp đôi cả năm 2025.
+- Hai điểm dữ liệu đã đối chiếu với báo cáo tài chính hợp nhất gốc (20/12/2026): số trong kho đúng, không sửa gì.
+  - STB, lợi nhuận sau thuế quý 2/2026 là 1.346.691 triệu đồng, quý 3/2026 là 1.346.682 triệu đồng: gần bằng nhau nhưng không trùng. Trước thuế khác nhau (2.029.891 và 1.757.323), thuế cũng khác (683.200 và 410.641).
+  - VIC, lợi nhuận sau thuế của công ty mẹ quý 3/2026 là 22.354.112 triệu đồng, gấp 1,97 lần cả năm 2025 (11.349.934). Lợi nhuận gộp quý 3/2026 là 49.447.377, cùng kỳ lỗ gộp 5.506.283.
+  - BSR cũng vậy: quý 3/2026 là 8.968,0 tỷ, gấp 1,72 lần cả năm 2025 (5.213,6 tỷ), khớp báo cáo gốc.

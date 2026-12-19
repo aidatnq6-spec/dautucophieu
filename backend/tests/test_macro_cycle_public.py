@@ -90,3 +90,12 @@ def test_the_transmission_gives_the_spread_and_the_directions_owner_19_12_2026(d
     MacroStore(data.root).upsert("vn_credit_ytd", [(date(2026, 9, 30), "11")], entry="auto")
     out = data.truyen_dan_tien_te()
     assert out["tin_dung_tien_mat"]["tin_dung"]["tang_so_cuoi_nam"] == "11" and "fisher" not in json.dumps(out)  # the owner's targets stay
+
+
+def test_the_budget_is_given_beside_the_monetary_label_owner_19_12_2026(data):
+    """Tài khóa và phối hợp chính sách (MAI buổi 3) for Claude: Cục Thống kê's figures only."""
+    from investment_agent.market.fiscal import FiscalStore
+    assert data.tai_khoa()["thieu"] is True
+    FiscalStore(data.root).upsert({"2026-11-30": {"chi": "2300.4", "chi_du_toan": "72", "chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
+    out = data.tai_khoa()
+    assert out["tai_khoa"]["nhan"] == "mở rộng" and out["phoi_hop"]["ly_do"] == "Chưa có nhãn tiền tệ" and "Cục Thống kê" in out["nguon"]

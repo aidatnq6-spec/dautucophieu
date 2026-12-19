@@ -363,6 +363,21 @@ def test_transmission_sets_credit_against_m2_and_m2_against_the_owner_s_targets(
     assert body["fisher"]["muc_tham_chieu"] == "14.5" and body["fisher"]["nhan"] is None
 
 
+def test_the_budget_is_set_beside_the_monetary_label(tmp_path):
+    """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026) on Vĩ mô."""
+    from datetime import timedelta
+
+    from investment_agent.market.fiscal import FiscalStore
+    clock = Clock()  # 2027-01-15
+    c = client(tmp_path, clock)
+    body = call(c, clock, "GET", "/internal/macro/fiscal").json()
+    assert body["tai_khoa"]["ly_do"].startswith("Chưa có số thu chi") and body["phoi_hop"]["ly_do"] == "Chưa có nhãn tiền tệ và nhãn tài khóa"
+    FiscalStore(tmp_path).upsert({"2026-11-30": {"thu": "2600", "chi": "2300.4", "chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
+    MacroStore(tmp_path).upsert("vn_interbank_1m", [(date(2026, 12, 1) + timedelta(days=i), str(6 + i * 0.1)[:4]) for i in range(25)], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/fiscal").json()
+    assert (body["tai_khoa"]["can_doi"], body["phoi_hop"]["tien_te"], body["phoi_hop"]["tai_khoa"]) == ("299.6", "thắt chặt", "mở rộng")
+
+
 def test_the_cpi_basket_is_served_with_its_source(tmp_path):
     clock = Clock()
     body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/cpi-basket").json()

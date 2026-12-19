@@ -672,6 +672,7 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
     with no session in 7 days, or any other failed source. A failure whose series still stands for today is "late": reported, exit 0.
     indicators / extras=False: one indicator alone, without the other sources (tests)."""
     import time
+    from datetime import datetime, timezone
     from investment_agent.market.leading import MacroStore, fetch_auto, load_indicators
 
     def fetcher(timeout):
@@ -701,19 +702,22 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         before = set(results)
         _macro_extras(data_dir, results, get=get, get_bytes=get_bytes, sleep=sleep)
         # the series read beside the indicators (commodities, US indices, chain series) keep their status too, for danh_sach_vi_mo
-        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "central_baseline")})
+        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "fiscal", "central_baseline")})
     slow =[i for i in indicators if results.get(i["id"]) in MACRO_ASK_AGAIN]
-    if slow or results.get("omo") in MACRO_ASK_AGAIN:
+    if slow or {results.get("omo"), results.get("fiscal")} & set(MACRO_ASK_AGAIN):
         sleep(MACRO_SLOW_PAUSE)
     if slow:
         results.update(fetch_auto(slow, MacroStore(data_dir), get=slow_get, sleep=sleep))
     if results.get("omo") in MACRO_ASK_AGAIN:
         from investment_agent.market.omo import OmoStore, omo_sync
         results["omo"] = omo_sync(OmoStore(data_dir), get=slow_get)
+    if results.get("fiscal") in MACRO_ASK_AGAIN:
+        from investment_agent.market.fiscal import FiscalStore, fiscal_sync
+        from investment_agent.market.leading import VN
+        results["fiscal"] = fiscal_sync(FiscalStore(data_dir), get=slow_get, today=datetime.now(VN).date())
     failed = {k: v for k, v in results.items() if v not in ("ok", "manual")}  # a hand-entered indicator has nothing to fetch
     late, stale = _macro_late(data_dir, failed, indicators)
     # every source of this run, for Nhắc lỗi nguồn (source-alerts counts runs in a row)
-    from datetime import datetime, timezone
     last = Path(data_dir) / "macro" / "_last_run.json"
     last.parent.mkdir(parents=True, exist_ok=True)
     last.write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "results": results}), encoding="utf-8")
@@ -738,6 +742,10 @@ def _macro_late(data_dir: Path, failed: dict, indicators: list[dict]) -> tuple[l
         elif key == "omo":
             sessions = OmoStore(data_dir).sessions()
             fresh = bool(sessions) and (today - date.fromisoformat(sessions[-1]["date"])).days <= OMO_MAX_AGE_DAYS
+        elif key == "fiscal":
+            from investment_agent.market.fiscal import MAX_AGE_DAYS as FISCAL_MAX_AGE, FiscalStore
+            months = FiscalStore(data_dir).months()
+            fresh = bool(months) and (today - date.fromisoformat(max(months))).days <= FISCAL_MAX_AGE
         else:
             fresh = False
         (late if fresh else stale).append(key)
@@ -773,6 +781,9 @@ def _macro_extras(data_dir: Path, results: dict, *, get, get_bytes, sleep) -> No
     from investment_agent.market.omo import OmoStore, omo_sync
     # Nghiệp vụ thị trường mở: the page shows only the latest session, so each run keeps it (Thanh khoản hệ thống)
     results["omo"] = omo_sync(OmoStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep))
+    from investment_agent.market.fiscal import FiscalStore, fiscal_sync
+    # Tài khóa (MAI buổi 3): the budget since January from Cục Thống kê's monthly report, once a day
+    results["fiscal"] = fiscal_sync(FiscalStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep), today=_datetime.now(_VN).date())
 
 
 def financial_ratios_sync(data_dir: Path, get=None, today=None) -> int:

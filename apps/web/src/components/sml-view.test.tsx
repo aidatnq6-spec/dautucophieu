@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SmlChart, filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
 
 const row = (symbol: string, beta: string | null, loi_suat: string | null, ky_vong: string | null, alpha: string | null, ly_do: string | null = null): SmlRow =>
   ({ symbol, beta, loai: beta === null ? null : Number(beta) < 1 ? "phong_thu" : Number(beta) > 1 ? "tan_cong" : "bang_thi_truong", loi_suat, ky_vong, alpha,
@@ -47,4 +48,10 @@ describe("SML dễ nhìn và lọc (19/12/2026)", () => {
 it("keeps a label off another ticker's dot and off the VN-Index mark", () => {
   expect([...placeLabels([{ id: "AAA", x: 100, y: 100, priority: 1 }, { id: "BBB", x: 120, y: 100, priority: 0.1 }])]).toEqual(["BBB"]);
   expect([...placeLabels([{ id: "AAA", x: 100, y: 100, priority: 1 }], [{ x: 115, y: 100 }])]).toEqual([]);
+});
+
+it("names both axes: beta across, the 250-session return up the side", () => {
+  const html = renderToStaticMarkup(<SmlChart b={board} rows={board.rows} />);
+  expect(html).toContain("Lợi suất 250 phiên (giá đã điều chỉnh)");
+  expect(html).toContain("Beta 250 phiên");
 });

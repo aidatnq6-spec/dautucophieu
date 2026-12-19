@@ -209,7 +209,7 @@ def test_server_code_never_imports_personal_data(module):
     # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
     # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines; Beta theo nhiều khung (19/12/2026), arithmetic on public closes
     pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
-            "investment_agent.valuation.beta_profile")
+            "investment_agent.valuation.beta_profile", "investment_agent.valuation.sml")
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)
@@ -1212,3 +1212,24 @@ def test_published_valuation_carries_beta_over_several_windows_and_the_liquidity
     assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 119)"
     assert cost["beta_khung"]["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30" and "R²" in cost["beta_khung"]["luu_y"]
     assert cost["thanh_khoan"]["ly_do"] == "Chưa có khối lượng khớp của mã" and cost["thanh_khoan"]["nguong"] == 100000
+
+
+def test_published_valuation_places_the_ticker_against_the_security_market_line_owner_19_12_2026(data):
+    """Đường SML (CGBA buổi 6) for Claude, for the ticker asked about only: its 250-session return against Rf + β × (Rm − Rf)."""
+    from datetime import timedelta
+    from investment_agent.market.leading import MacroStore
+    from investment_agent.market.series import SeriesStore
+    write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "2026-11-25T13:04:50+00:00", "date": "2026-11-23", "market_cap": "191",
+                                                        "pe": "11.26", "pb": "1.02", "shares": "1245", "profit_quarter": "2026-Q3"})
+    cost = data.dinh_gia_ma("BBB")["chi_phi_von"]
+    assert cost["sml"]["ly_do"] == "Chưa có lợi suất trái phiếu Chính phủ 10 năm" and cost["sml"]["ma"] is None
+    MacroStore(data.root).upsert("vn10y", [(date(2026, 11, 20), "4")], entry="auto")
+    days = [datetime(2025, 9, 1) + timedelta(days=i) for i in range(300)]
+    index = [1000 * (1 + 0.01 * ((i % 3) - 1)) + i for i in range(300)]
+    store = SeriesStore(data.root / "trend-sources")
+    store.upsert("VNINDEX-1d", [(d, str(v)) for d, v in zip(days, index)])
+    store.upsert("BBB-1d", [(d, str(v / 10)) for d, v in zip(days, index)])
+    sml = data.dinh_gia_ma("BBB")["chi_phi_von"]["sml"]
+    assert sml["ly_do"] is None and sml["rf"] == {"value": "0.0400", "date": "2026-11-20"} and sml["phien"] == 250
+    assert sml["ma"]["beta"] == "1.0000" and sml["ma"]["loai"] == "bang_thi_truong" and sml["ma"]["alpha"] == "0.0000"
+    assert "rows" not in sml and "held" not in sml["ma"]  # one ticker, never the watchlist or the ledger

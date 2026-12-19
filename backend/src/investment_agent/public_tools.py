@@ -589,6 +589,13 @@ class PublicData:
         out["chi_phi_von"]["beta_khung"] = beta_profile(closes.read(f"{symbol}-1d"), closes.read("VNINDEX-1d"), closes.read("VN30-1d"))
         bars = sorted((bar for bar, _ in PriceStore(self.root).latest(symbol).values()), key=lambda b: b.session_date)
         out["chi_phi_von"]["thanh_khoan"] = liquidity([b.volume for b in bars])
+        # Đường SML (CGBA buổi 6, owner 19/12/2026) for the ticker asked about only: never the watchlist, never the ledger
+        from investment_agent.market.leading import MacroStore
+        from investment_agent.valuation.sml import sml_board
+        points = MacroStore(self.root).read("vn10y")
+        board = sml_board({symbol: closes.read(f"{symbol}-1d")}, closes.read("VNINDEX-1d"),
+                          rf={"value": points[-1]["value"], "date": points[-1]["date"]} if points else None)
+        out["chi_phi_von"]["sml"] = {**{k: v for k, v in board.items() if k != "rows"}, "ma": board["rows"][0] if board["rows"] else None}
         # Định giá công ty (CGBA bài 4.1, owner 16/12/2026): peers' P/E, P/B across HOSE with outliers out, and the own EV/EBITDA history
         from investment_agent.market.sector_compare import reference_multiples
         out["boi_so_tham_chieu"] = reference_multiples(self.root, symbol)

@@ -385,6 +385,22 @@ def _gdp(request: Request, forecasts: dict) -> dict:
             **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None)}
 
 
+@router.get("/indicator-groups")
+def indicator_groups_view(request: Request):
+    """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): the stored Vietnam series in the lesson's three groups."""
+    import json as _json
+    from investment_agent.domain.indicator_groups import indicator_groups
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    names = ("vn_pmi", "vn_retail_yoy", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
+    series = {n: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(n)] for n in names}
+    path = Path(request.app.state.data_dir) / "macro" / "vn-gdp.json"
+    gdp = (_json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("years") or []
+    return indicator_groups(series, gdp)
+
+
 @router.get("/gdp")
 def gdp(request: Request):
     """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""

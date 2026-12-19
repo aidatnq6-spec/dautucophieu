@@ -15,6 +15,7 @@ argument-hint: "[chủ đề như \"lãi suất\", \"tỷ giá\", \"hàng hóa\"
    - Chỉ dùng mã có trong danh sách; mã không có thì ghi là thiếu.
 3. Gọi `chi_bao_vi_mo` cho từng mã, so_diem 6.
 4. Chủ đề lãi suất, Fed, GDP, chu kỳ hoặc không có chủ đề: gọi thêm `lo_trinh_fed`, `gdp_viet_nam` (so_nam 10) và `dieu_chinh_hay_dao_chieu`.
+5. Không có chủ đề, hoặc hỏi nền kinh tế đang ở đâu trong chu kỳ: gọi thêm `nhom_chi_bao_vi_mo` (dẫn dắt, trùng, trễ theo bài MAI buổi 1).
 
 ## Trình bày
 
@@ -22,7 +23,8 @@ argument-hint: "[chủ đề như \"lãi suất\", \"tỷ giá\", \"hàng hóa\"
 2. Chỉ báo có trạng thái lỗi, hoặc ngày mới nhất đã cũ, thì ghi rõ "chưa cập nhật" kèm ngày. Trạng thái manual là chỉ báo nhập tay, chỉ xét theo ngày. Trạng thái da_ngung là chuỗi không còn nguồn đọc: không đưa vào bảng như số hiện hành, dùng mã ở thay_bang và ghi nguyên văn ghi_chu nếu người dùng hỏi tới mã đó.
 3. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn.
 4. Lộ trình Fed: bảng năm, trung vị kỳ mới, kỳ trước, quy đổi số lần 0,25 so với biên độ hiện hành (chỉ là quy đổi). GDP: năm mới nhất và thứ hạng từ 1996. VN-Index: từ đầu năm, cách đỉnh, giảm sâu nhất và vùng theo quy ước, cạnh chiều lãi suất; không kết luận điều chỉnh hay đảo chiều.
-5. Một đoạn ngắn nêu những gì số cho thấy; không dự báo, không suy ra tác động lên mã cụ thể nào.
+5. Có `nhom_chi_bao_vi_mo` thì thêm bảng ba nhóm (dẫn dắt, trùng, trễ): chỉ báo, giá trị, ngày, hướng so với kỳ trước; chỉ báo thiếu ghi ly_do nguyên văn.
+6. Một đoạn ngắn nêu những gì số cho thấy; không dự báo, không suy ra tác động lên mã cụ thể nào.
 
 ## Quy tắc
 

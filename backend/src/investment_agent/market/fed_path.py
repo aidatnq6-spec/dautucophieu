@@ -81,9 +81,12 @@ def _round(day: str, longer_run: str, url: Callable[[str], str], get, sleep, del
             "years": [{"year": y, **{k: columns[k].get(y) for k in YEARLY}} for y in years]}
 
 
-def refresh_fed_path(data_dir: Path, *, get: Callable[[str], str] = default_get, today: date,
+def refresh_fed_path(data_dir: Path, *, get: Callable[[str], str] | None = None, today: date,
                      sleep: Callable[[float], None] = None) -> dict:
     import time
+
+    from investment_agent.market.fred import with_fred
+    get = get or with_fred(default_get)
     sleep = sleep or time.sleep
     path = Path(data_dir).joinpath(*FILE)
     saved = _read(path)

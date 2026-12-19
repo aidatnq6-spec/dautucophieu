@@ -89,12 +89,18 @@ export function liquidityNote(l: Liquidity | null | undefined): string | null {
     + (l.ke_dlom && l.dlom ? ` Tham khảo: Ke cộng chiết khấu thiếu thanh khoản (DLOM) ${formatDecimal(String(Number(l.dlom) * 100), 0)} điểm % là ${formatRatio(l.ke_dlom, 2)}.` : "");
 }
 /** Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): Cov/Var of daily returns per window; ratios as decimal strings. */
-export type BetaWindow = { phien: number; beta: string | null; r2: string | null; rieng: string | null; so_phien: number; ly_do: string | null };
-export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string; beta_am?: string[]; canh_bao?: string | null };
+export type BetaWindow = { phien: number; beta: string | null; r2: string | null; rieng: string | null; so_phien: number; ly_do: string | null; t?: string | null };
+export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string; beta_am?: string[]; canh_bao?: string | null;
+  gan_0?: string[]; ghi_chu?: string | null };
 
 /** Beta âm (CGBA buổi 6 phần 2, 19/12/2026): the windows with a negative beta and the call to check the data, else null. */
 export function betaNegativeNote(p: BetaProfile | null | undefined): string | null {
   return p?.canh_bao ? `${p.canh_bao}.` : null;
+}
+
+/** A negative beta inside the noise (|t| < 2, owner 19/12/2026): read as near zero, a plain note rather than a warning. */
+export function betaNearZeroNote(p: BetaProfile | null | undefined): string | null {
+  return p?.ghi_chu ? `${p.ghi_chu}.` : null;
 }
 
 const betaCell = (w: BetaWindow) => (w.beta ? formatDecimal(w.beta, 2) : `chưa tính được (${w.ly_do ?? "thiếu số"})`);
@@ -290,7 +296,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
     {liquidityNote(view.thanh_khoan) && <p data-testid="beta-thanh-khoan"><span className="pill warn">{liquidityNote(view.thanh_khoan)}</span></p>}
     {betaNegativeNote(view.beta_khung) && <p data-testid="beta-am"><span className="pill warn">{betaNegativeNote(view.beta_khung)}</span></p>}
-    {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaKindNote(view.beta_khung) && <>{betaKindNote(view.beta_khung)} </>}{betaR2Line(view.beta_khung)}
+    {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaKindNote(view.beta_khung) && <>{betaKindNote(view.beta_khung)} </>}{betaNearZeroNote(view.beta_khung) && <>{betaNearZeroNote(view.beta_khung)} </>}{betaR2Line(view.beta_khung)}
       {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}

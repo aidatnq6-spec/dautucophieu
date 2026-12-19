@@ -93,3 +93,19 @@ def test_an_unreliable_beta_shows_ke_plus_one_point_for_illiquidity_owner_19_12_
     assert with_dlom({"kem_tin_cay": False}, "0.1258")["ke_dlom"] is None
     assert with_dlom({"kem_tin_cay": True}, None)["ke_dlom"] is None
     assert with_dlom({"kem_tin_cay": None}, "0.12")["ke_dlom"] is None
+
+
+def test_a_negative_beta_within_noise_is_read_as_near_zero_not_a_data_error_owner_19_12_2026():
+    """Only a beta below zero by two standard errors or more (t ≤ −2) calls for a data check; a small negative one inside the noise
+    says the ticker barely followed the market in that window (owner, 19/12/2026)."""
+    m = _wave(300)
+    noise = [0.02 if i % 2 else -0.02 for i in range(300)]
+    out = beta_profile(_series([-0.05 * x + e for x, e in zip(m, noise)]), _series(m), _series(m))
+    rows = {k["phien"]: k for k in out["khung"]}
+    assert rows[250]["beta"] == "-0.0219" and -2 < float(rows[250]["t"]) < 0
+    assert out["beta_am"] == [] and out["canh_bao"] is None
+    assert out["gan_0"] == ["250 phiên VN-Index", "250 phiên VN30"]
+    assert out["ghi_chu"] == ("Beta ở khung 250 phiên VN-Index, 250 phiên VN30 âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): "
+                              "mã gần như không đi theo thị trường trong khung này")
+    clean = beta_profile(_series(m), _series(m), _series(m))
+    assert clean["gan_0"] == [] and clean["ghi_chu"] is None

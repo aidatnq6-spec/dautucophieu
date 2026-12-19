@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betaNegativeNote, fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { betaNearZeroNote, betaNegativeNote, fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -238,5 +238,12 @@ describe("Beta âm và DLOM (CGBA buổi 6 phần 2, 19/12/2026)", () => {
     expect(betaNegativeNote(p)).toBe("Beta âm ở khung 100 phiên VN-Index: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng.");
     expect(betaNegativeNote({ ...p, beta_am: [], canh_bao: null })).toBeNull();
     expect(betaNegativeNote(undefined)).toBeNull();
+  });
+  it("reads a negative beta inside the noise as near zero", () => {
+    const p: BetaProfile = { khung: [], vn30: { phien: 250, beta: null, r2: null, rieng: null, so_phien: 0, ly_do: "x" }, den_ngay: null, luu_y: "",
+      beta_am: [], canh_bao: null, gan_0: ["100 phiên VN-Index"],
+      ghi_chu: "Beta ở khung 100 phiên VN-Index âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường trong khung này" };
+    expect(betaNearZeroNote(p)).toBe("Beta ở khung 100 phiên VN-Index âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường trong khung này.");
+    expect(betaNearZeroNote({ ...p, ghi_chu: null })).toBeNull();
   });
 });

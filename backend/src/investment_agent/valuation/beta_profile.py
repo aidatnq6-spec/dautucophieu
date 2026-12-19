@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 WINDOWS = (100, 250, 500)
 VN30_WINDOW = 250
 LIQUIDITY_SESSIONS = 20
+T_SIGNIFICANT = Decimal(-2)  # beta âm có ý nghĩa thống kê: t ≤ −2 (owner 19/12/2026)
 LIQUIDITY_FLOOR = 100_000  # cp/phiên: below it the beta is marked unreliable (CGBA buổi 6, owner 19/12/2026); Ke keeps the ticker's beta
 NOTE = ("β = hiệp phương sai lợi suất ngày của mã với chỉ số ÷ phương sai lợi suất chỉ số. BETA của VNDirect tương ứng khung 250 phiên "
         "so với VN-Index. R² là phần biến động do thị trường (rủi ro hệ thống); 1 − R² là phần riêng của công ty, đa dạng hóa giảm được.")
@@ -37,7 +38,7 @@ def _q(x: float) -> str:
 
 
 def window_beta(pairs: list[tuple[str, float, float]], n: int, name: str) -> dict:
-    row = {"phien": n, "beta": None, "r2": None, "rieng": None, "so_phien": min(len(pairs), n), "ly_do": None}
+    row = {"phien": n, "beta": None, "r2": None, "rieng": None, "t": None, "so_phien": min(len(pairs), n), "ly_do": None}
     if len(pairs) < n:
         row["ly_do"] = f"Chưa đủ {n} phiên chung với {name} (có {len(pairs)})"
         return row
@@ -51,7 +52,11 @@ def window_beta(pairs: list[tuple[str, float, float]], n: int, name: str) -> dic
         row["ly_do"] = f"{name} không biến động trong khung này"
         return row
     r2 = min(1.0, sxy * sxy / (sxx * syy)) if syy else 0.0
-    row.update(beta=_q(sxy / sxx), r2=_q(r2), rieng=_q(1 - r2))
+    beta = sxy / sxx
+    # t = β ÷ sai số chuẩn của β (hồi quy một biến); residuals of an exact line give no noise: t stays None
+    resid = max(0.0, syy - beta * sxy)
+    t = beta / ((resid / (n - 2)) / sxx) ** 0.5 if resid > 0 and n > 2 else None
+    row.update(beta=_q(beta), r2=_q(r2), rieng=_q(1 - r2), t=_q(t) if t is not None else None)
     return row
 
 
@@ -69,11 +74,17 @@ def beta_profile(stock: Series, vnindex: Series, vn30: Series) -> dict:
         vn = {"phien": VN30_WINDOW, "beta": None, "r2": None, "rieng": None, "so_phien": 0, "ly_do": "Chưa có chuỗi giá VN30"}
     else:
         vn = window_beta(paired_returns(stock, vn30), VN30_WINDOW, "VN30")
-    # Beta âm (CGBA buổi 6 phần 2, owner 19/12/2026): rare for a listed stock, so the data is checked first
-    negative = [f"{row['phien']} phiên {name}" for row, name in [(k, "VN-Index") for k in khung] + [(vn, "VN30")]
-                if row["beta"] is not None and Decimal(row["beta"]) < 0]
+    # Beta âm (CGBA buổi 6 phần 2, owner 19/12/2026): rare for a listed stock, so the data is checked first, but only when the beta is
+    # below zero by two standard errors or more (t ≤ −2); a small negative one inside the noise reads as near zero (owner, 19/12/2026)
+    rows = [(k, "VN-Index") for k in khung] + [(vn, "VN30")]
+    below = [(row, name) for row, name in rows if row["beta"] is not None and Decimal(row["beta"]) < 0]
+    negative = [f"{row['phien']} phiên {name}" for row, name in below if row["t"] is None or Decimal(row["t"]) <= T_SIGNIFICANT]
+    near = [f"{row['phien']} phiên {name}" for row, name in below if row["t"] is not None and Decimal(row["t"]) > T_SIGNIFICANT]
     warning = f"Beta âm ở khung {', '.join(negative)}: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng" if negative else None
-    return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "beta_am": negative, "canh_bao": warning, "luu_y": NOTE}
+    note = (f"Beta ở khung {', '.join(near)} âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường "
+            "trong khung này") if near else None
+    return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "beta_am": negative, "canh_bao": warning,
+            "gan_0": near, "ghi_chu": note, "luu_y": NOTE}
 
 
 def liquidity(volumes: list[int]) -> dict:

@@ -48,5 +48,6 @@ Cảnh báo beta âm ở khung nào ("kiểm tra dữ liệu"). Mã có nhãn be
 giữ nguyên.
 
 - `beta_profile` thêm `beta_am` (tên các khung có beta âm: 100/250/500 phiên VN-Index, 250 phiên VN30) và `canh_bao` ("Beta âm ở khung …: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng"); thẻ CAPM hiện nhãn cảnh báo (`beta-am`).
+- Sửa 19/12/2026 (chủ sở hữu chọn): chỉ cảnh báo khi beta âm có ý nghĩa thống kê. Mỗi khung có `t` = β ÷ sai số chuẩn của β; `beta_am`/`canh_bao` chỉ gồm khung β < 0 và t ≤ −2 (hoặc khớp đúng một đường, không có nhiễu). Khung β < 0 mà |t| < 2 vào `gan_0`/`ghi_chu` ("âm nhưng không khác 0 có ý nghĩa thống kê (|t| < 2): mã gần như không đi theo thị trường trong khung này"), hiện là ghi chú thường cạnh beta theo khung. Lý do: mã duy nhất bị cảnh báo hôm đó có β 100 phiên −0,0045, R² 0,0000, dữ liệu giá sạch.
 - `with_dlom(flow, ke)`: phần thanh khoản thêm `dlom` = 0,01 và `ke_dlom` = Ke + 1 điểm % chỉ khi beta kém tin cậy và có Ke; câu kém tin cậy trên thẻ CAPM nối thêm mức tham khảo. Ke, WACC và DCF không đổi.
 - MCP: `dinh_gia_ma` → chi phí vốn → beta_khung.canh_bao và thanh_khoan.ke_dlom.

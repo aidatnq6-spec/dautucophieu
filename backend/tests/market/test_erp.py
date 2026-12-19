@@ -67,9 +67,14 @@ def test_a_book_without_vietnam_keeps_the_old_value(tmp_path):
 
 def test_cli_erp_sync_prints_the_outcome(tmp_path, capsys):
     from investment_agent.cli import erp_sync_cli
-    assert erp_sync_cli(tmp_path, get=lambda url: (BOOK, "Mon, 16 Feb 2026 22:20:18 GMT")) == 0
-    assert json.loads(capsys.readouterr().out) == {"status": "ok", "erp": "0.0813", "published": "2026-02-16"}
+    from test_synthetic_rating import PAGE
+    pages = lambda url: (BOOK, "Mon, 16 Feb 2026 22:20:18 GMT") if url.endswith(".xlsx") else (PAGE.encode(), None)  # noqa: E731
+    assert erp_sync_cli(tmp_path, get=pages) == 0
+    assert json.loads(capsys.readouterr().out) == {"status": "ok", "erp": "0.0813", "published": "2026-02-16",
+                                                   "synthetic_rating": {"status": "ok", "ngay_so_lieu": "January 2026", "rows": 4}}
     assert erp_sync_cli(tmp_path / "x", get=lambda url: (_xlsx([]), None)) == 1
+    # Xếp hạng tổng hợp (19/12/2026): a page without the rating table fails the step too, the premium still stored
+    assert erp_sync_cli(tmp_path / "y", get=lambda url: (BOOK, None) if url.endswith(".xlsx") else (b"<html></html>", None)) == 1
 
 
 def test_a_stored_premium_without_the_default_spread_is_read_again_before_the_week_is_out_owner_18_12_2026(tmp_path):

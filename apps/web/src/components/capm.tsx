@@ -7,7 +7,7 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; published: string | null };
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
-  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null;
+  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null; dcf_fcfe?: Fcfe | null;
   beta_khung?: BetaProfile; thanh_khoan?: Liquidity; kd_tong_hop?: SyntheticKd; cau_truc_toi_uu?: Ocs };
 /** Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2, 19/12/2026): Damodaran's WACC curve over debt ratios 0–90%; ratios as decimal strings. */
 export type OcsLevel = { ty_le_no: string; beta: string; ke: string; he_so: string | null; hang: string | null; kd: string | null; thue: string; wacc: string };
@@ -143,6 +143,30 @@ export function dcfGrid(d: Dcf | null | undefined): { growths: string[]; rows: {
   return { growths: growths.map((g) => formatRatio(g, 1)), rows: waccs.map((w) => ({ wacc: formatRatio(w, 1),
     cells: growths.map((g) => { const c = d.do_nhay.find((x) => x.wacc === w && x.tang_truong === g); return c?.lan_von_hoa ? formatDecimal(c.lan_von_hoa, 2) : "—"; }) })) };
 }
+/** DCF ngược theo FCFE (CGBA buổi 6 phần 2, 19/12/2026): CFO − capex + vay ròng, three-year average, discounted at Ke. */
+export type Fcfe = { nam: string[]; nam_cong_quy: string[]; theo_nam: { nam: string; cfo: string; capex: string; vay_rong: string; fcfe: string }[];
+  fcfe_binh_quan: string | null; ke: string | null; von_chu_thi_truong: string | null; tang_truong_ngam_dinh: string | null; tang_truong_goc: string | null;
+  do_nhay: { ke: string; tang_truong: string; lan_von_hoa: string | null }[]; reason: string | null; luu_y: string };
+
+/** The implied-growth sentence at Ke (or the reason), then each year's FCFE and its parts; null without a view. */
+export function fcfeLine(f: Fcfe | null | undefined): string | null {
+  if (!f) return null;
+  const years = f.theo_nam.length ? " FCFE từng năm: " + f.theo_nam.map((y) => `${y.nam} ${billions(y.fcfe)} (CFO ${billions(y.cfo)}, `
+    + `capex ${billions(y.capex)}, vay ròng ${billions(y.vay_rong)})`).join("; ") + "." : "";
+  if (f.reason || !f.tang_truong_ngam_dinh) return `DCF ngược theo FCFE: chưa tính được (${f.reason ?? "thiếu số"}).${years}`;
+  return `DCF ngược theo FCFE: giá hôm nay ngầm định FCFE tăng đều ${formatRatio(f.tang_truong_ngam_dinh, 2)}/năm mãi mãi với Ke ${formatRatio(f.ke, 2)} `
+    + `(FCFE bình quân ${f.nam[0]}–${f.nam[f.nam.length - 1]}: ${billions(f.fcfe_binh_quan!)}`
+    + `${f.nam_cong_quy.length ? `, năm ${f.nam_cong_quy.join(", ")} cộng 4 quý vì báo cáo năm thiếu dòng` : ""}; vốn chủ theo giá: ${billions(f.von_chu_thi_truong!)}).${years}`;
+}
+
+/** The FCFE grid: Ke down the side, growth across, equity value in times today's market cap. */
+export function fcfeGrid(f: Fcfe | null | undefined): { growths: string[]; rows: { ke: string; cells: string[] }[] } | null {
+  if (!f || f.do_nhay.length === 0) return null;
+  const growths = [...new Set(f.do_nhay.map((c) => c.tang_truong))];
+  const kes = [...new Set(f.do_nhay.map((c) => c.ke))];
+  return { growths: growths.map((g) => formatRatio(g, 1)), rows: kes.map((k) => ({ ke: formatRatio(k, 1),
+    cells: growths.map((g) => { const c = f.do_nhay.find((x) => x.ke === k && x.tang_truong === g); return c?.lan_von_hoa ? formatDecimal(c.lan_von_hoa, 2) : "—"; }) })) };
+}
 /** ROIC dưới WACC (CGBA bài 3.2, 16/12/2026): VNDirect's four-quarter ROIC against the WACC of the same quarter. */
 export type Spread = { quy: string | null; roic: string | null; wacc: string | null; chenh_lech: string | null; huy_gia_tri: boolean | null;
   cau: string | null; ly_do: string | null; luu_y: string };
@@ -275,5 +299,11 @@ export function CapmTicker({ symbol }: { symbol: string }) {
         <thead><tr><th scope="col">WACC \ tăng trưởng</th>{dcfGrid(view.dcf)!.growths.map((g) => <th key={g} scope="col">{g}</th>)}</tr></thead>
         <tbody>{dcfGrid(view.dcf)!.rows.map((r) => <tr key={r.wacc}><th scope="row">{r.wacc}</th>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table></div>}
-      <p className="caption">{view.dcf?.luu_y}</p></div>}</div>;
+      <p className="caption">{view.dcf?.luu_y}</p></div>}
+    {fcfeLine(view.dcf_fcfe) && <div data-testid="dcf-fcfe"><p>{fcfeLine(view.dcf_fcfe)}</p>
+      {fcfeGrid(view.dcf_fcfe) && <div className="tablewrap"><table className="fv-table" aria-label="Độ nhạy DCF theo FCFE"><caption>Giá trị vốn chủ theo FCFE ÷ vốn hóa hiện tại (lần)</caption>
+        <thead><tr><th scope="col">Ke \ tăng trưởng</th>{fcfeGrid(view.dcf_fcfe)!.growths.map((g) => <th key={g} scope="col">{g}</th>)}</tr></thead>
+        <tbody>{fcfeGrid(view.dcf_fcfe)!.rows.map((r) => <tr key={r.ke}><th scope="row">{r.ke}</th>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+      </table></div>}
+      <p className="caption">{view.dcf_fcfe?.luu_y}</p></div>}</div>;
 }

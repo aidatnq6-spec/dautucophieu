@@ -34,6 +34,14 @@ của bài không theo từ chính đầu vào bài nêu (20,99% × 4,35% × 0,8
 
 FCFE = lưu chuyển tiền kinh doanh − capex + vay ròng mới, chiết khấu bằng Ke, cạnh DCF ngược theo FCFF.
 
+- Module `valuation/fcfe.py`, hàm `reverse_dcf_fcfe`. FCFE từng năm = CFO + capex + tiền vay nhận được + tiền trả nợ gốc (capex và trả nợ VNDirect ghi âm); CFO theo chuẩn mực Việt Nam đã trừ lãi vay đã trả.
+- Bình quân 3 năm gần nhất; năm thiếu dòng trong báo cáo năm mà đủ 4 quý thì cộng 4 quý (`nam_cong_quy`), như DCF ngược theo FCFF. Năm thiếu dòng ghi tên dòng thiếu, không lấp.
+- Vốn chủ thị trường = vốn hóa VNDirect + cổ đông không kiểm soát quý mới nhất (dòng tiền hợp nhất). g = (E × Ke − FCFE) ÷ (E + FCFE).
+- Độ nhạy Ke ± 1 điểm × tăng trưởng ± 1 điểm quanh tăng trưởng dài hạn của Cài đặt: (giá trị theo FCFE − cổ đông không kiểm soát) ÷ vốn hóa.
+- FCFE bình quân không dương thì ghi lý do; ngân hàng, chứng khoán, bảo hiểm ghi không áp dụng.
+- Hiện dưới DCF ngược theo FCFF trên thẻ CAPM (`dcf-fcfe`, kèm FCFE từng năm) và trong MCP (`dinh_gia_ma` → chi phí vốn → dcf_fcfe).
+- Số thật 19/12/2026: 31/42 mã tính được, 11 mã FCFE bình quân âm (HPG: capex lớn, FCFE bình quân −3.972 tỷ).
+
 ## Bước 4. Beta âm và DLOM
 
 Cảnh báo beta âm ở khung nào ("kiểm tra dữ liệu"). Mã có nhãn beta kém tin cậy hiện thêm Ke + 1 điểm % (DLOM) để tham khảo; Ke chính

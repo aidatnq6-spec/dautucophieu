@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -201,5 +201,27 @@ describe("Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2, 19/12/2026)", () 
   });
   it("lists the optimum at today's price and ±20%", () => {
     expect(ocsSensitivity(o)).toBe("Khi giá −20%: nợ hiện tại 44,0%, tối ưu 60%; giá hôm nay: 38,7%, tối ưu 70%; giá +20%: 34,0%, tối ưu 70%.");
+  });
+});
+
+describe("DCF ngược theo FCFE (CGBA buổi 6 phần 2, 19/12/2026)", () => {
+  const B = (n: number) => `${n}000000000`;
+  const f: Fcfe = { nam: ["2023", "2024", "2025"], nam_cong_quy: [], fcfe_binh_quan: B(100), ke: "0.12", von_chu_thi_truong: B(1500),
+    tang_truong_ngam_dinh: "0.05", tang_truong_goc: "0.05", reason: null, luu_y: "Chỉ để tham khảo.",
+    theo_nam: [{ nam: "2023", cfo: B(100), capex: "-" + B(20), vay_rong: B(10), fcfe: B(90) }],
+    do_nhay: [{ ke: "0.11", tang_truong: "0.04", lan_von_hoa: "1.2" }, { ke: "0.11", tang_truong: "0.05", lan_von_hoa: "1.3" },
+      { ke: "0.12", tang_truong: "0.04", lan_von_hoa: "0.9" }, { ke: "0.12", tang_truong: "0.05", lan_von_hoa: "1" }] };
+  it("says the growth the price implies at Ke, with each year's FCFE", () => {
+    expect(fcfeLine(f)).toBe("DCF ngược theo FCFE: giá hôm nay ngầm định FCFE tăng đều 5,00%/năm mãi mãi với Ke 12,00% "
+      + "(FCFE bình quân 2023–2025: 100 tỷ; vốn chủ theo giá: 1.500 tỷ). FCFE từng năm: 2023 90 tỷ (CFO 100 tỷ, capex −20 tỷ, vay ròng 10 tỷ).");
+    expect(fcfeGrid(f)).toEqual({ growths: ["4,0%", "5,0%"], rows: [{ ke: "11,0%", cells: ["1,20", "1,30"] }, { ke: "12,0%", cells: ["0,90", "1,00"] }] });
+  });
+  it("gives the reason when it does not apply", () => {
+    expect(fcfeLine({ ...f, reason: "FCFE bình quân 3 năm không dương: DCF theo FCFE không áp dụng", tang_truong_ngam_dinh: null }))
+      .toBe("DCF ngược theo FCFE: chưa tính được (FCFE bình quân 3 năm không dương: DCF theo FCFE không áp dụng). "
+        + "FCFE từng năm: 2023 90 tỷ (CFO 100 tỷ, capex −20 tỷ, vay ròng 10 tỷ).");
+    expect(fcfeLine({ ...f, reason: "Chưa có Ke", theo_nam: [] })).toBe("DCF ngược theo FCFE: chưa tính được (Chưa có Ke).");
+    expect(fcfeLine(undefined)).toBeNull();
+    expect(fcfeGrid({ ...f, do_nhay: [] })).toBeNull();
   });
 });

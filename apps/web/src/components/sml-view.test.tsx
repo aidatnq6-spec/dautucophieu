@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SmlChart, findStatus, parseTickers, filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
+import { SmlChart, sectorOptions, findStatus, parseTickers, filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
 
 const row = (symbol: string, beta: string | null, loi_suat: string | null, ky_vong: string | null, alpha: string | null, ly_do: string | null = null): SmlRow =>
   ({ symbol, beta, loai: beta === null ? null : Number(beta) < 1 ? "phong_thu" : Number(beta) > 1 ? "tan_cong" : "bang_thi_truong", loi_suat, ky_vong, alpha,
@@ -29,11 +29,11 @@ describe("Đường SML (CGBA buổi 6, 19/12/2026)", () => {
 
 describe("SML dễ nhìn và lọc (19/12/2026)", () => {
   it("filters by held tickers and by kind", () => {
-    expect(filterSml(board.rows, { held: false, kind: "all" }).map((r) => r.symbol)).toEqual(["AAA", "BBB", "CCC"]);
-    expect(filterSml(board.rows, { held: true, kind: "all" }).map((r) => r.symbol)).toEqual(["BBB"]);
-    expect(filterSml(board.rows, { held: false, kind: "tan_cong" }).map((r) => r.symbol)).toEqual(["AAA"]);
-    expect(filterSml(board.rows, { held: false, kind: "phong_thu" }).map((r) => r.symbol)).toEqual(["BBB", "CCC"]);
-    expect(filterSml(board.rows, { held: true, kind: "tan_cong" })).toEqual([]);
+    expect(filterSml(board.rows, { held: false, kind: "all", sector: "all" }).map((r) => r.symbol)).toEqual(["AAA", "BBB", "CCC"]);
+    expect(filterSml(board.rows, { held: true, kind: "all", sector: "all" }).map((r) => r.symbol)).toEqual(["BBB"]);
+    expect(filterSml(board.rows, { held: false, kind: "tan_cong", sector: "all" }).map((r) => r.symbol)).toEqual(["AAA"]);
+    expect(filterSml(board.rows, { held: false, kind: "phong_thu", sector: "all" }).map((r) => r.symbol)).toEqual(["BBB", "CCC"]);
+    expect(filterSml(board.rows, { held: true, kind: "tan_cong", sector: "all" })).toEqual([]);
   });
   it("rounds the axis to whole steps around the data", () => {
     expect(niceTicks(-0.76, 0.7)).toEqual({ lo: -0.8, hi: 0.8, ticks: [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8] });
@@ -74,5 +74,18 @@ describe("Ưu tiên nhãn mã đang tìm (19/12/2026)", () => {
     const html = renderToStaticMarkup(<SmlChart b={board} rows={board.rows} pinned={new Set(["BBB"])} />);
     expect(html).toMatch(/font-weight:700[^>]*>BBB</);
     expect(html).toContain('fill-opacity="0.25"');
+  });
+});
+
+describe("Lọc theo ngành (19/12/2026)", () => {
+  const rows = [{ ...board.rows[0], nganh: "Ngân hàng" }, { ...board.rows[1], nganh: "Ngân hàng" }, { ...board.rows[2], nganh: "Bất động sản" },
+    { ...board.rows[2], symbol: "DDD", nganh: null }];
+  it("lists each sector with its count, largest first, and the tickers without one last", () => {
+    expect(sectorOptions(rows)).toEqual([{ name: "Ngân hàng", count: 2 }, { name: "Bất động sản", count: 1 }, { name: "(chưa có ngành)", count: 1 }]);
+  });
+  it("keeps one sector, together with the other filters", () => {
+    expect(filterSml(rows, { held: false, kind: "all", sector: "Ngân hàng" }).map((r) => r.symbol)).toEqual(["AAA", "BBB"]);
+    expect(filterSml(rows, { held: false, kind: "tan_cong", sector: "Ngân hàng" }).map((r) => r.symbol)).toEqual(["AAA"]);
+    expect(filterSml(rows, { held: false, kind: "all", sector: "(chưa có ngành)" }).map((r) => r.symbol)).toEqual(["DDD"]);
   });
 });

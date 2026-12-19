@@ -573,8 +573,11 @@ def sml(request: Request):
         return unavailable()
     board = sml_board({s: closes.read(f"{s}-1d") for s in load_watchlist(data_dir).symbols}, closes.read("VNINDEX-1d"),
                       rf={"value": points[-1]["value"], "date": points[-1]["date"]} if points else None)
+    from investment_agent.market.sectors import load_sectors
+    sectors, _ = load_sectors(data_dir)  # Lọc theo ngành (19/12/2026): VNDirect's ICB level 2, public
     for row in board["rows"]:
         row["held"] = row["symbol"] in held
+        row["nganh"] = sectors.get(row["symbol"])
     return board
 
 

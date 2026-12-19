@@ -781,3 +781,9 @@ def test_sml_board_places_each_watched_ticker_against_the_capm_line(tmp_path):
     assert set(rows) == {"FPT", "VCB"} and rows["FPT"]["beta"] == "1.0000" and rows["FPT"]["alpha"] == "0.0000"
     assert rows["VCB"]["ly_do"] == "Chưa có chuỗi giá ngày của mã"
     assert rows["FPT"]["held"] is False and rows["VCB"]["held"] is False  # Lọc mã đang nắm (19/12/2026): the ledger is empty here
+    assert rows["FPT"]["nganh"] is None  # no sector file yet
+    import json as _json
+    (tmp_path / "industries.json").write_text(_json.dumps({"as_of": "2026-12-19", "source": "VNDirect", "level": 2,
+                                                           "sectors": {"FPT": "Công nghệ Thông tin", "VCB": "Ngân hàng"}}), encoding="utf-8")
+    rows = {r["symbol"]: r for r in call(c, clock, "GET", "/internal/fairvalue/sml").json()["rows"]}
+    assert rows["FPT"]["nganh"] == "Công nghệ Thông tin" and rows["VCB"]["nganh"] == "Ngân hàng"  # Lọc theo ngành (19/12/2026)

@@ -6,7 +6,7 @@ import { formatDecimal, formatRatio } from "../lib/format";
 /** Đường SML (CGBA buổi 6, 19/12/2026): each watched ticker's 250-session return against Rf + β × (Rm − Rf); ratios as decimal strings. */
 export type Kind = "phong_thu" | "tan_cong" | "bang_thi_truong";
 export type SmlRow = { symbol: string; beta: string | null; loai: Kind | null; loi_suat: string | null; ky_vong: string | null; alpha: string | null;
-  tren_duong: boolean | null; ly_do: string | null; held?: boolean };
+  tren_duong: boolean | null; ly_do: string | null; held?: boolean; nganh?: string | null };
 export type Sml = { phien: number; rf: { value: string; date: string | null } | null; rm: string | null; tu_ngay: string | null; den_ngay: string | null;
   rows: SmlRow[]; ly_do: string | null; luu_y: string };
 
@@ -35,9 +35,19 @@ export function smlRows(b: Sml): SmlRow[] {
 }
 
 /** Lọc (19/12/2026): held tickers only, and one kind (β < 1 phòng thủ, β > 1 tấn công). */
-export type SmlFilter = { held: boolean; kind: "all" | "phong_thu" | "tan_cong" };
+export type SmlFilter = { held: boolean; kind: "all" | "phong_thu" | "tan_cong"; sector: string };
+const NO_SECTOR = "(chưa có ngành)";
+const sectorOf = (r: SmlRow) => r.nganh ?? NO_SECTOR;
 export function filterSml(rows: SmlRow[], f: SmlFilter): SmlRow[] {
-  return rows.filter((r) => (!f.held || r.held) && (f.kind === "all" || r.loai === f.kind));
+  return rows.filter((r) => (!f.held || r.held) && (f.kind === "all" || r.loai === f.kind) && (f.sector === "all" || sectorOf(r) === f.sector));
+}
+
+/** Lọc theo ngành (19/12/2026): each ICB level-2 sector with its count, largest first; tickers without one last. */
+export function sectorOptions(rows: SmlRow[]): { name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(sectorOf(r), (counts.get(sectorOf(r)) ?? 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count }))
+    .sort((a, b) => (a.name === NO_SECTOR ? 1 : b.name === NO_SECTOR ? -1 : b.count - a.count || a.name.localeCompare(b.name, "vi")));
 }
 
 const STEPS = [0.01, 0.05, 0.1, 0.2, 0.5, 1, 2];
@@ -134,7 +144,7 @@ export function SmlChart({ b, rows, pinned = new Set() }: { b: Sml; rows: SmlRow
 export function SmlView() {
   const [board, setBoard] = useState<Sml | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<SmlFilter>({ held: false, kind: "all" });
+  const [filter, setFilter] = useState<SmlFilter>({ held: false, kind: "all", sector: "all" });
   const [find, setFind] = useState("");
   useEffect(() => { api<Sml>("fairvalue/sml").then(setBoard, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   if (error) return <p className="errors" role="alert">{error}</p>;
@@ -143,7 +153,7 @@ export function SmlView() {
   const pinned = new Set(found);
   const kept = filterSml(board.rows, filter);
   const rows = [...kept, ...board.rows.filter((r) => pinned.has(r.symbol) && !kept.includes(r))];  // a searched ticker shows whatever the filter
-  const filtered = filter.held || filter.kind !== "all" || found.length > 0;
+  const filtered = filter.held || filter.kind !== "all" || filter.sector !== "all" || found.length > 0;
   const status = findStatus(found, board.rows);
   return (
     <section className="surface" aria-label="Đường SML">
@@ -152,13 +162,16 @@ export function SmlView() {
       {board.rows.length > 0 && <div className="fv-search">
         <label className="choice">Tìm mã <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="VD: HDB, TPB, VPB"
           aria-label="Tìm mã trên đường SML" size={18} /></label>
+        <label className="choice">Ngành <select value={filter.sector} onChange={(e) => setFilter({ ...filter, sector: e.target.value })} aria-label="Lọc theo ngành">
+          <option value="all">Tất cả ngành</option>
+          {sectorOptions(board.rows).map((o) => <option key={o.name} value={o.name}>{o.name} ({o.count})</option>)}</select></label>
         <label className="choice"><input type="checkbox" checked={filter.held} onChange={(e) => setFilter({ ...filter, held: e.target.checked })} />Chỉ mã đang nắm</label>
         <div className="actions" role="radiogroup" aria-label="Loại">
           {([["all", "Tất cả"], ["phong_thu", "Phòng thủ (β < 1)"], ["tan_cong", "Tấn công (β > 1)"]] as const).map(([id, label]) => (
             <label key={id} className="choice"><input type="radio" name="sml-kind" checked={filter.kind === id} onChange={() => setFilter({ ...filter, kind: id })} />{label}</label>))}
         </div>
         <p className="caption" role="status" data-testid="sml-count">Đang hiện {rows.length}/{board.rows.length} mã
-          {filtered && <> · <button type="button" className="link-btn" onClick={() => { setFilter({ held: false, kind: "all" }); setFind(""); }}>Bỏ lọc</button></>}</p>
+          {filtered && <> · <button type="button" className="link-btn" onClick={() => { setFilter({ held: false, kind: "all", sector: "all" }); setFind(""); }}>Bỏ lọc</button></>}</p>
         {status && <p className="caption" data-testid="sml-find">{status}</p>}
       </div>}
       {!board.ly_do && board.rf && board.rm && <SmlChart b={board} rows={rows} pinned={pinned} />}

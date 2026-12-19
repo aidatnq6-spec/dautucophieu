@@ -289,3 +289,14 @@ def test_the_phase_reads_vn_index_and_the_rate_cycle(tmp_path):
 def test_the_phase_without_vn_index_says_so(tmp_path):
     clock = Clock()
     assert call(client(tmp_path, clock), clock, "GET", "/internal/macro/phase").json() == {"status": "missing"}
+
+
+def test_indicator_groups_sort_the_vietnam_series_by_the_lesson_owner_19_12_2026(tmp_path):
+    """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1) on Vĩ mô."""
+    clock = Clock()
+    c = client(tmp_path, clock)
+    MacroStore(tmp_path).upsert("vn_cpi_yoy", [(date(2026, 10, 31), "5.09"), (date(2026, 11, 30), "3.14")], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/indicator-groups").json()
+    late = {r["ma"]: r for r in body["nhom"][2]["chi_bao"]}
+    assert body["nhom"][2]["ma"] == "tre" and late["vn_cpi_yoy"]["gia_tri"] == "3.14" and late["vn_cpi_yoy"]["huong"] == "giam"
+    assert late["gdp"]["ly_do"] == "Chưa có số trong kho"

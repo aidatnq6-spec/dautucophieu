@@ -1,0 +1,54 @@
+"""Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): the stored Vietnam series sorted by the lesson's three groups."""
+
+from datetime import date
+
+from investment_agent.domain.indicator_groups import indicator_groups
+
+
+def _m(*pairs):
+    return [(date.fromisoformat(d), v) for d, v in pairs]
+
+
+SERIES = {
+    "vn_pmi": _m(("2026-10-31", "53.4"), ("2026-11-30", "52.1")),
+    "vn_retail_yoy": _m(("2026-10-31", "15.9"), ("2026-11-30", "16.7")),
+    "vn10y": _m(("2026-12-16", "4.40"), ("2026-12-17", "4.45"), ("2026-12-18", "4.45")),
+    "vn_interbank_1m": _m(("2026-12-16", "7.00"), ("2026-12-17", "7.46")),
+    "wb_vn_iip": _m(("2026-06-30", "100"), ("2026-07-31", "101.5")),
+    "port_container_yoy": _m(("2026-10-31", "8.2")),
+    "vn_cpi_yoy": _m(("2026-10-31", "5.09"), ("2026-11-30", "3.14")),
+}
+GDP = [{"year": 2024, "value": "7.03955197123018"}, {"year": 2025, "value": "8.01882998978245"}]
+
+
+def _rows(out, group):
+    return {r["ma"]: r for r in next(g for g in out["nhom"] if g["ma"] == group)["chi_bao"]}
+
+
+def test_each_group_holds_the_lesson_indicators_with_latest_previous_and_direction():
+    out = indicator_groups(SERIES, GDP)
+    assert [g["ma"] for g in out["nhom"]] == ["dan_dat", "trung", "tre"]
+    lead = _rows(out, "dan_dat")
+    pmi = lead["vn_pmi"]
+    assert (pmi["gia_tri"], pmi["ngay"], pmi["truoc"], pmi["huong"], pmi["ly_do"]) == ("52.1", "2026-11-30", "53.4", "giam", None)
+    assert pmi["ten"] and pmi["don_vi"] == "điểm"
+    assert lead["vn_retail_yoy"]["huong"] == "tang"
+    # chênh lệch TPCP 10 năm − liên ngân hàng 1 tháng on the latest day both hold: 4,45 − 7,46; the day before 4,40 − 7,00
+    spread = lead["chenh_lech_ngan_dai"]
+    assert spread["gia_tri"] == "-3.01" and spread["ngay"] == "2026-12-17" and spread["truoc"] == "-2.6" and spread["huong"] == "giam"
+    assert lead["tin_dung"]["gia_tri"] is None and lead["tin_dung"]["ly_do"].startswith("Chưa có nguồn")
+    same = _rows(out, "trung")
+    assert same["wb_vn_iip"]["huong"] == "tang" and same["port_container_yoy"]["truoc"] is None and same["port_container_yoy"]["huong"] is None
+    late = _rows(out, "tre")
+    assert late["gdp"]["gia_tri"] == "8.02" and late["gdp"]["ngay"] == "2025" and late["gdp"]["truoc"] == "7.04" and late["gdp"]["huong"] == "tang"
+    assert late["vn_cpi_yoy"]["gia_tri"] == "3.14" and late["vn_cpi_yoy"]["huong"] == "giam"
+    assert late["that_nghiep"]["gia_tri"] is None and late["that_nghiep"]["ly_do"]
+
+
+def test_a_series_not_stored_yet_says_so():
+    out = indicator_groups({}, [])
+    lead = _rows(out, "dan_dat")
+    assert lead["vn_pmi"]["gia_tri"] is None and lead["vn_pmi"]["ly_do"] == "Chưa có số trong kho"
+    assert lead["chenh_lech_ngan_dai"]["ly_do"] == "Chưa có ngày nào có cả lợi suất TPCP 10 năm và lãi suất liên ngân hàng 1 tháng"
+    assert _rows(out, "tre")["gdp"]["ly_do"] == "Chưa có số trong kho"
+    assert all(g["y_nghia"] for g in out["nhom"]) and out["luu_y"]

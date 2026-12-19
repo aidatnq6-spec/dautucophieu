@@ -58,3 +58,13 @@ def test_each_says_what_is_missing(tmp_path):
     assert empty.lo_trinh_fed()["thieu"] is True
     assert empty.gdp_viet_nam()["thieu"] is True
     assert empty.dieu_chinh_hay_dao_chieu()["thieu"] is True
+
+
+def test_the_indicator_groups_sort_the_stored_series_by_the_lesson_owner_19_12_2026(data):
+    """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1) for Claude: the stored Vietnam series in the lesson's three groups."""
+    MacroStore(data.root).upsert("vn_pmi", [(date(2026, 10, 31), "53.4"), (date(2026, 11, 30), "52.1")], entry="auto")
+    out = data.nhom_chi_bao_vi_mo()
+    groups = {g["ma"]: {r["ma"]: r for r in g["chi_bao"]} for g in out["nhom"]}
+    assert groups["dan_dat"]["vn_pmi"]["gia_tri"] == "52.1" and groups["dan_dat"]["vn_pmi"]["huong"] == "giam"
+    assert groups["tre"]["gdp"]["gia_tri"] == "8.02" and groups["tre"]["gdp"]["ngay"] == "2025"
+    assert groups["dan_dat"]["tin_dung"]["gia_tri"] is None and "9.2" not in json.dumps(out)  # never the owner's forecasts

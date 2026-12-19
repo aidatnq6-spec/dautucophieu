@@ -735,6 +735,14 @@ class PublicData:
                 "nguon": SOURCE, "nguon_cap_nhat": view["lastupdated"], "doc_ngay": view["updated_on"], "loi": view["errors"],
                 "ghi_chu": "GDP thực, % so với năm trước; chỉ số thực tế, API World Bank không có dự báo."}
 
+    def nhom_chi_bao_vi_mo(self) -> dict:
+        """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): stored public series only, never the owner's forecasts."""
+        from investment_agent.domain.indicator_groups import indicator_groups
+        names = ("vn_pmi", "vn_retail_yoy", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
+        gdp = (self._json("macro", "vn-gdp.json") or {}).get("years") or []
+        return {**indicator_groups({n: self._points(n) for n in names}, gdp),
+                "nguon": "Cục Thống kê, NHNN, S&P Global (qua CafeF), World Bank, Stockbiz (TPCP 10 năm); mỗi chỉ báo kèm ngày của số"}
+
     def dieu_chinh_hay_dao_chieu(self) -> dict:
         from investment_agent.domain.market_phase import market_phase
         from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle

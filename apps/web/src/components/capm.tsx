@@ -8,7 +8,16 @@ type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; p
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
   required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null;
-  beta_khung?: BetaProfile };
+  beta_khung?: BetaProfile; thanh_khoan?: Liquidity };
+/** Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026): average matched volume over 20 sessions against the floor. */
+export type Liquidity = { khop_binh_quan: number | null; so_phien: number; nguong: number; kem_tin_cay: boolean | null; ly_do: string | null };
+
+/** The warning when thin trading makes the beta unreliable, else null (Ke keeps the ticker's beta, owner 19/12/2026). */
+export function liquidityNote(l: Liquidity | null | undefined): string | null {
+  if (!l?.kem_tin_cay || l.khop_binh_quan === null) return null;
+  return `Beta kém tin cậy: khớp bình quân ${l.so_phien} phiên ${formatDecimal(String(l.khop_binh_quan), 0)} cp, dưới ${formatDecimal(String(l.nguong), 0)} cp/phiên `
+    + "nên giá ít phản ánh biến động thị trường; Ke vẫn dùng beta của mã.";
+}
 /** Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): Cov/Var of daily returns per window; ratios as decimal strings. */
 export type BetaWindow = { phien: number; beta: string | null; r2: string | null; rieng: string | null; so_phien: number; ly_do: string | null };
 export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string };
@@ -171,6 +180,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   if (!view) return null;
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
+    {liquidityNote(view.thanh_khoan) && <p data-testid="beta-thanh-khoan"><span className="pill warn">{liquidityNote(view.thanh_khoan)}</span></p>}
     {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaR2Line(view.beta_khung)}
       {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}

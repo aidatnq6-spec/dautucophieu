@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betaR2Line, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -140,5 +140,17 @@ describe("Beta theo nhiều khung (CGBA buổi 6, 19/12/2026)", () => {
     expect(betaR2Line(short)).toBe("R² 250 phiên: chưa tính được (Chưa đủ 250 phiên chung với VN-Index (có 180)).");
     expect(betaWindowsLine(null)).toBeNull();
     expect(betaR2Line(undefined)).toBeNull();
+  });
+});
+
+describe("Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026)", () => {
+  it("marks the beta unreliable below the floor and says Ke keeps it", () => {
+    expect(liquidityNote({ khop_binh_quan: 85000, so_phien: 20, nguong: 100000, kem_tin_cay: true, ly_do: null }))
+      .toBe("Beta kém tin cậy: khớp bình quân 20 phiên 85.000 cp, dưới 100.000 cp/phiên nên giá ít phản ánh biến động thị trường; Ke vẫn dùng beta của mã.");
+  });
+  it("stays silent above the floor or without volume", () => {
+    expect(liquidityNote({ khop_binh_quan: 250000, so_phien: 20, nguong: 100000, kem_tin_cay: false, ly_do: null })).toBeNull();
+    expect(liquidityNote({ khop_binh_quan: null, so_phien: 0, nguong: 100000, kem_tin_cay: null, ly_do: "Chưa có khối lượng khớp của mã" })).toBeNull();
+    expect(liquidityNote(undefined)).toBeNull();
   });
 });

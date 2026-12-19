@@ -62,3 +62,13 @@ def test_no_series_gives_reasons():
     assert out["den_ngay"] is None
     flat = beta_profile(_series([0.01] * 120), _series([0.0] * 120), [])
     assert next(k for k in flat["khung"] if k["phien"] == 100)["ly_do"] == "VN-Index không biến động trong khung này"
+
+
+def test_thin_trading_marks_the_beta_unreliable():
+    from investment_agent.valuation.beta_profile import liquidity
+    thin = liquidity([90_000] * 20)
+    assert thin == {"khop_binh_quan": 90000, "so_phien": 20, "nguong": 100000, "kem_tin_cay": True, "ly_do": None}
+    assert liquidity([100_000] * 25)["kem_tin_cay"] is False and liquidity([100_000] * 25)["so_phien"] == 20
+    assert liquidity([50_000] * 5 + [300_000] * 20)["khop_binh_quan"] == 300000  # the last 20 sessions only
+    none = liquidity([])
+    assert none["kem_tin_cay"] is None and none["ly_do"] == "Chưa có khối lượng khớp của mã"

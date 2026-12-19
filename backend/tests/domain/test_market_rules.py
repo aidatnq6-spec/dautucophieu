@@ -62,8 +62,18 @@ def test_2026_calendar_matches_hose_notice():
               date(2026, 5, 1), date(2026, 8, 31), date(2026, 9, 2), date(2026, 1, 10), date(2026, 8, 22)]  # incl. make-up Saturdays
     assert not any(cal.is_session(d) for d in closed)
     assert all(cal.is_session(d) for d in (date(2026, 1, 5), date(2026, 2, 23), date(2026, 5, 4), date(2026, 9, 3)))
-    holidays_on_weekdays = [d for d in cal.holidays if d.weekday() < 5]
+    holidays_on_weekdays = [d for d in cal.holidays if d.weekday() < 5 and d.year == 2026]  # read joined with 2027
     assert len(holidays_on_weekdays) == 14
     # Ngày Văn hóa Việt Nam (Nghị quyết 28/2026/QH16), added by HOSE on 11/11/2026: no source had a session that day
     assert not cal.is_session(date(2026, 11, 24)) and cal.is_session(date(2026, 11, 23)) and cal.is_session(date(2026, 11, 25))
-    assert cal.version == "hose-2026.3"
+    assert cal.version.split(" + ")[0] == "hose-2026.3"
+
+def test_2027_calendar_matches_hose_notice():
+    cal = load_calendar(CONFIG_DIR / "trading-calendar-hose-2027.json")  # Thông báo 2356/TB-SGDHCM, 11/12/2026
+    closed = [date(2027, 1, 1), *(date(2027, 2, d) for d in range(4, 11)), date(2027, 4, 16), date(2027, 4, 30), date(2027, 5, 3),
+              date(2027, 7, 27), date(2027, 9, 2), date(2027, 9, 3), date(2027, 11, 24)]
+    assert not any(cal.is_session(d) for d in closed)
+    assert all(cal.is_session(d) for d in (date(2027, 1, 4), date(2027, 2, 3), date(2027, 2, 11), date(2027, 4, 29), date(2027, 5, 4),
+                                          date(2027, 9, 1), date(2027, 9, 6)))
+    assert len([d for d in cal.holidays if d.year == 2027]) == 13 and all(d.weekday() < 5 for d in cal.holidays)
+    assert cal.is_session(date(2026, 12, 31)) and cal.last == date(2027, 12, 31)  # joined to 2026, so a look-back crosses new year

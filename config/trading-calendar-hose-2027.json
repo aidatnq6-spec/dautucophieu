@@ -1,0 +1,19 @@
+{
+  "version": "hose-2027.1",
+  "source": "HOSE Thông báo 2356/TB-SGDHCM ngày 11/12/2026 về việc công bố lịch nghỉ giao dịch trong năm 2027",
+  "source_urls": [
+    "https://www.hsx.vn/tin-tuc/tin-hose/chi-tiet/2520608"
+  ],
+  "verification": "Đọc ngày 2026-12-19 từ nội dung thông báo gốc trên trang tin HOSE (api.hsx.vn, tin 2520608), đối chiếu tệp PDF đính kèm. Ngày nghỉ rơi vào Thứ Bảy, Chủ nhật không liệt kê. HOSE có thể bổ sung ngày nghỉ trong năm (như 24/11/2026): bộ dò lịch báo qua Telegram khi có thông báo mới.",
+  "first": "2027-01-01",
+  "last": "2027-12-31",
+  "holidays": [
+    "2027-01-01",
+    "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10",
+    "2027-04-16",
+    "2027-04-30", "2027-05-03",
+    "2027-07-27",
+    "2027-09-02", "2027-09-03",
+    "2027-11-24"
+  ]
+}

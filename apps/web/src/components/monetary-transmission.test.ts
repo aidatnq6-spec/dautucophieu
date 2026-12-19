@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsText, m2Text, moveText, omoText, spreadLine, type Move, type Omo, type SpreadDay } from "./monetary-transmission";
+import { countsText, m2Text, moveText, omoText, spreadLine, type M2, type Move, type Omo, type SpreadDay } from "./monetary-transmission";
 
 describe("Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, 19/12/2026)", () => {
   const day: SpreadDay = { ngay: "2026-12-17", tpcp_10y: "4.46", qua_dem: "2.16", mot_thang: "7.46", chenh_qua_dem: "2.3", chenh_mot_thang: "-3",
@@ -15,10 +15,14 @@ describe("Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1
     expect(moveText({ ...move, so_sanh: null, ngay_so_sanh: null, thay_doi: null, huong: null })).toBe("7,46% (17/12/2026), chưa đủ 20 phiên để so");
     expect(moveText({ ...move, gia_tri: null, ngay: null })).toBe("Chưa có số trong kho");
   });
-  it("gives M2 against the same month a year before with both figures", () => {
-    expect(m2Text({ thang: "2026-09-30", gia_tri: "21069378", cung_ky: "19981000", tang_so_cung_ky: "5.45", truoc: null, huong: null }))
-      .toBe("Tháng 09/2026: 21.069.378 tỷ đồng, tăng 5,45% so với 19.981.000 tỷ cùng tháng năm trước");
-    expect(m2Text({ ly_do: "Chưa có M2 cùng tháng năm trước trong kho" })).toBe("Chưa có M2 cùng tháng năm trước trong kho");
+  it("gives M2 against the last year end, and against the year before only on the same method", () => {
+    const september: M2 = { thang: "2026-09-30", gia_tri: "21069378", cung_ky: null, tang_so_cung_ky: null, truoc: null, huong: null,
+      ly_do_cung_ky: "Chưa so được", cuoi_nam: "2025-12-31", gia_tri_cuoi_nam: "19444000", tang_so_cuoi_nam: "8.36" };
+    expect(m2Text(september)).toBe("Tháng 09/2026: 21.069.378 tỷ đồng, tăng 8,36% so với cuối năm 2025 (19.444.000 tỷ). Chưa so được.");
+    expect(m2Text({ ...september, thang: "2026-11-30", gia_tri: "21210560", cung_ky: "18938000", tang_so_cung_ky: "12", truoc: "10", huong: "tang",
+      ly_do_cung_ky: null, tang_so_cuoi_nam: "-0.5" })).toBe("Tháng 11/2026: 21.210.560 tỷ đồng, giảm 0,50% so với cuối năm 2025 (19.444.000 tỷ), "
+      + "tăng 12,00% so với 18.938.000 tỷ cùng tháng năm trước (tháng trước 10,00%, ↑ tăng).");
+    expect(m2Text({ ly_do: "Chưa có M2 trong kho" })).toBe("Chưa có M2 trong kho");
   });
   it("compares OMO injections over five sessions and says why net is missing", () => {
     const omo: Omo = { tu_ngay: "2026-12-14", den_ngay: "2026-12-18", bom_5_phien: "26626.96", bom_5_phien_truoc: "46591.63", huong: "giam",

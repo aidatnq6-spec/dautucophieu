@@ -11,7 +11,8 @@ type Spread = { ngay: SpreadDay[]; moi_nhat: SpreadDay | null; so_ngay: number; 
 type Direction = "tang" | "giam" | "ngang";
 export type Move = { ngay: string | null; gia_tri: string | null; ngay_so_sanh: string | null; so_sanh: string | null; thay_doi: string | null;
   huong: Direction | null };
-type M2 = { thang: string; gia_tri: string; cung_ky: string; tang_so_cung_ky: string; truoc: string | null; huong: Direction | null } | { ly_do: string };
+export type M2 = { thang: string; gia_tri: string; cung_ky: string | null; tang_so_cung_ky: string | null; ly_do_cung_ky: string | null; truoc: string | null;
+  huong: Direction | null; cuoi_nam: string | null; gia_tri_cuoi_nam: string | null; tang_so_cuoi_nam: string | null } | { ly_do: string };
 export type Omo = { tu_ngay: string; den_ngay: string; bom_5_phien: string; bom_5_phien_truoc: string | null; huong: Direction | null;
   rong: string | null; dao_han: string | null; ly_do_rong: string | null } | { ly_do: string };
 type Data = { lai_suat_ngan_dai: Spread; truyen_dan: { m2: M2; lien_ngan_hang: { qua_dem: Move; mot_thang: Move }; omo: Omo;
@@ -42,9 +43,16 @@ export function moveText(m: Move): string {
 
 export function m2Text(m: M2): string {
   if ("ly_do" in m) return m.ly_do;
-  const grow = m.tang_so_cung_ky.startsWith("-") ? `giảm ${formatDecimal(m.tang_so_cung_ky.slice(1), 2)}%` : `tăng ${formatDecimal(m.tang_so_cung_ky, 2)}%`;
-  const trend = m.truoc !== null && m.huong ? `; tháng trước ${formatDecimal(m.truoc, 2)}%, ${ARROW[m.huong]}` : "";
-  return `Tháng ${m.thang.slice(5, 7)}/${m.thang.slice(0, 4)}: ${formatDecimal(m.gia_tri, 0)} tỷ đồng, ${grow} so với ${formatDecimal(m.cung_ky, 0)} tỷ cùng tháng năm trước${trend}`;
+  const grow = (v: string) => (v.startsWith("-") ? `giảm ${pct(v.slice(1))}` : `tăng ${pct(v)}`);
+  const parts = [`Tháng ${m.thang.slice(5, 7)}/${m.thang.slice(0, 4)}: ${formatDecimal(m.gia_tri, 0)} tỷ đồng`];
+  if (m.tang_so_cuoi_nam !== null && m.cuoi_nam !== null) {
+    parts.push(`${grow(m.tang_so_cuoi_nam)} so với cuối năm ${m.cuoi_nam.slice(0, 4)} (${formatDecimal(m.gia_tri_cuoi_nam, 0)} tỷ)`);
+  }
+  if (m.tang_so_cung_ky !== null) {
+    const trend = m.truoc !== null && m.huong ? ` (tháng trước ${pct(m.truoc)}, ${ARROW[m.huong]})` : "";
+    parts.push(`${grow(m.tang_so_cung_ky)} so với ${formatDecimal(m.cung_ky, 0)} tỷ cùng tháng năm trước${trend}`);
+  }
+  return `${parts.join(", ")}.${m.ly_do_cung_ky ? ` ${m.ly_do_cung_ky}.` : ""}`;
 }
 
 export function omoText(o: Omo): string {

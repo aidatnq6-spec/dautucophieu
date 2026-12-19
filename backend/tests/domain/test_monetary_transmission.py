@@ -42,9 +42,7 @@ def _session(day, volume, term=7):
 
 
 def test_the_label_follows_the_one_month_rate_over_twenty_sessions():
-    m2 = [(date(2025, 9, 30), "18000000"), (date(2025, 10, 31), "18100000"), (date(2026, 9, 30), "21069378")]
-    out = transmission(m2=m2, on=_rates(3.0, -0.01), m1=_rates(7.0, 0.03), omo=[], today=D[24])
-    assert out["m2"] == {"thang": "2026-09-30", "gia_tri": "21069378", "cung_ky": "18000000", "tang_so_cung_ky": "17.05", "truoc": None, "huong": None}
+    out = transmission(m2=[], on=_rates(3.0, -0.01), m1=_rates(7.0, 0.03), omo=[], today=D[24])
     one = out["lien_ngan_hang"]["mot_thang"]
     assert one == {"ngay": D[24].isoformat(), "gia_tri": "7.72", "ngay_so_sanh": D[4].isoformat(), "so_sanh": "7.12", "thay_doi": "0.6", "huong": "tang"}
     assert out["lien_ngan_hang"]["qua_dem"]["huong"] == "giam"
@@ -57,7 +55,31 @@ def test_too_few_sessions_give_no_label():
     out = transmission(m2=[], on=[], m1=_rates(7.0, 0.1, n=10), omo=[], today=D[9])
     assert out["nhan"] is None and out["lien_ngan_hang"]["mot_thang"]["so_sanh"] is None
     assert out["ly_do_nhan"] == "Cần 21 phiên lãi suất liên ngân hàng 1 tháng, kho có 10"
-    assert out["m2"]["ly_do"] == "Chưa có M2 cùng tháng năm trước trong kho"
+    assert out["m2"] == {"ly_do": "Chưa có M2 trong kho"}
+
+
+def _m2(*points):
+    return transmission(m2=[(date.fromisoformat(d), v) for d, v in points], on=[], m1=[], omo=[], today=date(2026, 12, 19))["m2"]
+
+
+def test_m2_is_never_compared_across_the_state_bank_s_change_of_method_in_october_2025():
+    # September 2025 (19.981.000) is on the old method: 5,45% would mix the two (owner 19/12/2026)
+    out = _m2(("2025-09-30", "19981000"), ("2025-10-31", "18728000"), ("2025-12-31", "19444000"), ("2026-09-30", "21069378"))
+    assert out["cung_ky"] is None and out["tang_so_cung_ky"] is None and out["huong"] is None
+    assert "phương pháp" in out["ly_do_cung_ky"] and "10/2026" in out["ly_do_cung_ky"]
+    assert (out["cuoi_nam"], out["gia_tri_cuoi_nam"], out["tang_so_cuoi_nam"]) == ("2025-12-31", "19444000", "8.36")  # NHNN's own 8,36%
+
+
+def test_m2_gives_the_year_on_year_change_once_both_months_are_on_the_new_method():
+    points = (("2025-10-31", "18728000"), ("2025-11-30", "18938000"), ("2025-12-31", "19444000"), ("2026-10-31", "20600800"), ("2026-11-30", "21210560"))
+    october, november = _m2(*points[:4]), _m2(*points)
+    assert (october["cung_ky"], october["tang_so_cung_ky"], october["truoc"], october["ly_do_cung_ky"]) == ("18728000", "10", None, None)
+    assert (november["tang_so_cung_ky"], november["truoc"], november["huong"]) == ("12", "10", "tang")
+
+
+def test_m2_says_which_month_is_missing():
+    out = _m2(("2026-11-30", "21000000"))
+    assert out["ly_do_cung_ky"] == "Chưa có M2 tháng 11/2025 trong kho" and out["cuoi_nam"] is None and out["tang_so_cuoi_nam"] is None
 
 
 def test_omo_injection_compares_the_last_five_sessions_with_the_five_before_and_net_waits_for_history():

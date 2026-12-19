@@ -1,0 +1,64 @@
+from datetime import datetime, timedelta
+
+from investment_agent.valuation.beta_profile import beta_profile
+
+
+def _series(returns, start=100.0):
+    day, price, out = datetime(2024, 1, 1), start, [(datetime(2024, 1, 1), start)]
+    for r in returns:
+        day += timedelta(days=1)
+        price *= 1 + r
+        out.append((day, price))
+    return out
+
+
+def _wave(n):
+    return [0.01 if i % 3 == 0 else -0.004 if i % 3 == 1 else 0.002 * ((i % 7) - 3) for i in range(n)]
+
+
+def test_beta_and_r2_over_each_window_against_the_index():
+    m = _wave(520)
+    noise = [0.003 if i % 2 else -0.003 for i in range(520)]
+    stock = _series([1.5 * x + e for x, e in zip(m, noise)])
+    out = beta_profile(stock, _series(m), _series(m))
+    rows = {k["phien"]: k for k in out["khung"]}
+    assert set(rows) == {100, 250, 500}
+    for row in rows.values():
+        assert row["ly_do"] is None and abs(float(row["beta"]) - 1.5) < 0.1
+        assert 0 < float(row["r2"]) < 1 and abs(float(row["r2"]) + float(row["rieng"]) - 1) < 1e-9
+    assert out["vn30"]["phien"] == 250 and abs(float(out["vn30"]["beta"]) - 1.5) < 0.1
+    assert out["den_ngay"] == stock[-1][0].date().isoformat()
+
+
+def test_exact_multiple_gives_r2_of_one():
+    m = _wave(300)
+    out = beta_profile(_series([2 * x for x in m]), _series(m), [])
+    row = next(k for k in out["khung"] if k["phien"] == 250)
+    assert row["beta"] == "2.0000" and row["r2"] == "1.0000" and row["rieng"] == "0.0000"
+    assert out["vn30"]["beta"] is None and out["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30"
+
+
+def test_a_short_history_gives_a_reason_instead_of_a_number():
+    m = _wave(180)
+    out = beta_profile(_series(m), _series(m), _series(m))
+    rows = {k["phien"]: k for k in out["khung"]}
+    assert rows[100]["beta"] == "1.0000"
+    assert rows[250]["beta"] is None and rows[250]["r2"] is None
+    assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 180)"
+    assert rows[500]["ly_do"] == "Chưa đủ 500 phiên chung với VN-Index (có 180)"
+
+
+def test_only_sessions_both_series_have_are_paired():
+    m = _wave(120)
+    index = _series(m)
+    stock = [p for i, p in enumerate(index) if i != 50]  # one session missing: the return spans it on both sides, never filled
+    out = beta_profile(stock, index, [])
+    assert next(k for k in out["khung"] if k["phien"] == 100)["so_phien"] == 100
+
+
+def test_no_series_gives_reasons():
+    out = beta_profile([], [], [])
+    assert all(k["beta"] is None and k["ly_do"] == "Chưa có chuỗi giá ngày của mã" for k in out["khung"])
+    assert out["den_ngay"] is None
+    flat = beta_profile(_series([0.01] * 120), _series([0.0] * 120), [])
+    assert next(k for k in flat["khung"] if k["phien"] == 100)["ly_do"] == "VN-Index không biến động trong khung này"

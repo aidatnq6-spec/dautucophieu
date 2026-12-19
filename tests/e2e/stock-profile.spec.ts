@@ -181,6 +181,8 @@ test("the CAPM hint starts from Damodaran's premium for Vietnam, takes the owner
   await expect(box).toContainText("Chi phí vốn chủ theo CAPM: 12,29%");  // 4,49% + 1 × 7,8%
   await page.goto("/research/FPT");
   await expect(page.getByRole("group", { name: "CAPM FPT" })).toContainText("Chi phí vốn chủ theo CAPM: 10,18%");  // 4,49% + 0,73 × 7,8%
+  await expect(page.getByTestId("beta-khung")).toContainText("Beta theo khung");  // Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): each window or its reason
+  await expect(page.getByTestId("beta-khung")).toContainText("R² 250 phiên");
   await page.goto("/settings");
   await box.getByRole("button", { name: "Dùng số Damodaran" }).click();
   await expect(box).toContainText("Chi phí vốn chủ theo CAPM: 12,62%");

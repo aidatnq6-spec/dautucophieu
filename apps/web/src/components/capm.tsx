@@ -7,7 +7,30 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; published: string | null };
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
-  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null };
+  required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null;
+  beta_khung?: BetaProfile };
+/** Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): Cov/Var of daily returns per window; ratios as decimal strings. */
+export type BetaWindow = { phien: number; beta: string | null; r2: string | null; rieng: string | null; so_phien: number; ly_do: string | null };
+export type BetaProfile = { khung: BetaWindow[]; vn30: BetaWindow; den_ngay: string | null; luu_y: string };
+
+const betaCell = (w: BetaWindow) => (w.beta ? formatDecimal(w.beta, 2) : `chưa tính được (${w.ly_do ?? "thiếu số"})`);
+
+/** The beta of each window and against VN30, or null without a view. */
+export function betaWindowsLine(p: BetaProfile | null | undefined): string | null {
+  if (!p) return null;
+  const on = p.den_ngay ? ` (đến ${p.den_ngay.split("-").reverse().join("/")})` : "";
+  const vn30 = p.vn30.beta ? `so với VN30 (${p.vn30.phien} phiên) ${betaCell(p.vn30)}` : `so với VN30 ${betaCell(p.vn30)}`;
+  return `Beta theo khung${on}: ${[...p.khung.map((w) => `${w.phien} phiên ${betaCell(w)}`), vn30].join(" · ")}.`;
+}
+
+/** R² of the 250-session window: the market's share of the daily moves and the company's own, or null without a view. */
+export function betaR2Line(p: BetaProfile | null | undefined): string | null {
+  const w = p?.khung.find((k) => k.phien === 250);
+  if (!w) return null;
+  if (!w.r2 || !w.rieng) return `R² 250 phiên: chưa tính được (${w.ly_do ?? "thiếu số"}).`;
+  return `R² 250 phiên ${formatRatio(w.r2, 1)}: thị trường giải thích ${formatRatio(w.r2, 1)} biến động ngày của mã; `
+    + `${formatRatio(w.rieng, 1)} là rủi ro riêng của công ty (đa dạng hóa giảm được).`;
+}
 /** DCF ngược (CGBA bài 4.1.2, 16/12/2026): the growth today's price implies, and DCF equity over market cap at WACC ± 1 and growth ± 1 point. */
 export type Dcf = { nam: string[]; fcff_binh_quan: string | null; ev_thi_truong: string | null; no_rong: string | null; tang_truong_ngam_dinh: string | null;
   tang_truong_goc: string | null; do_nhay: { wacc: string; tang_truong: string; lan_von_hoa: string | null }[]; reason: string | null; luu_y: string;
@@ -148,6 +171,8 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   if (!view) return null;
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
+    {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaR2Line(view.beta_khung)}
+      {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}

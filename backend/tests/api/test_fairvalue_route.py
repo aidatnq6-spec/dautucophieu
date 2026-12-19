@@ -745,3 +745,17 @@ def test_capm_ticker_carries_beta_over_several_windows_from_the_stored_closes(tm
     assert rows[100]["beta"] == "1.0000" and rows[100]["r2"] == "1.0000"
     assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 119)"
     assert body["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30" and body["den_ngay"] == "2026-04-30"
+
+
+def test_capm_ticker_flags_a_beta_on_thin_trading(tmp_path):
+    from datetime import timedelta
+    from investment_agent.market.prices import PriceBar, PriceStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c, clock = _app(tmp_path)
+    assert call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["thanh_khoan"]["ly_do"] == "Chưa có khối lượng khớp của mã"
+    bar = lambda i: PriceBar(entity_id="FPT", session_date=date(2026, 12, 1) + timedelta(days=i), open="1", high="1", low="1", close="1",  # noqa: E731
+                             volume=80_000, currency="VND", source_id="t", observed_at=datetime(2026, 12, 19, tzinfo=timezone.utc),
+                             provenance_mode="latest_restated", price_basis="adjusted")
+    PriceStore(tmp_path).write_revision("FPT", "r1", [bar(i) for i in range(20)])
+    body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["thanh_khoan"]
+    assert body["kem_tin_cay"] is True and body["khop_binh_quan"] == 80000 and body["so_phien"] == 20

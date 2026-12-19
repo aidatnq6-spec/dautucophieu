@@ -12,6 +12,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 WINDOWS = (100, 250, 500)
 VN30_WINDOW = 250
+LIQUIDITY_SESSIONS = 20
+LIQUIDITY_FLOOR = 100_000  # cp/phiên: below it the beta is marked unreliable (CGBA buổi 6, owner 19/12/2026); Ke keeps the ticker's beta
 NOTE = ("β = hiệp phương sai lợi suất ngày của mã với chỉ số ÷ phương sai lợi suất chỉ số. BETA của VNDirect tương ứng khung 250 phiên "
         "so với VN-Index. R² là phần biến động do thị trường (rủi ro hệ thống); 1 − R² là phần riêng của công ty, đa dạng hóa giảm được.")
 
@@ -68,3 +70,12 @@ def beta_profile(stock: Series, vnindex: Series, vn30: Series) -> dict:
     else:
         vn = _window(_returns(stock, vn30), VN30_WINDOW, "VN30")
     return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "luu_y": NOTE}
+
+
+def liquidity(volumes: list[int]) -> dict:
+    """Average matched volume over the last 20 sessions (oldest first in), flagged below the floor; no volume gives a reason."""
+    last = volumes[-LIQUIDITY_SESSIONS:]
+    if not last:
+        return {"khop_binh_quan": None, "so_phien": 0, "nguong": LIQUIDITY_FLOOR, "kem_tin_cay": None, "ly_do": "Chưa có khối lượng khớp của mã"}
+    avg = round(sum(last) / len(last))
+    return {"khop_binh_quan": avg, "so_phien": len(last), "nguong": LIQUIDITY_FLOOR, "kem_tin_cay": avg < LIQUIDITY_FLOOR, "ly_do": None}

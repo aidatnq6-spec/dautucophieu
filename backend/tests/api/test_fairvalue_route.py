@@ -759,3 +759,22 @@ def test_capm_ticker_flags_a_beta_on_thin_trading(tmp_path):
     PriceStore(tmp_path).write_revision("FPT", "r1", [bar(i) for i in range(20)])
     body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["thanh_khoan"]
     assert body["kem_tin_cay"] is True and body["khop_binh_quan"] == 80000 and body["so_phien"] == 20
+
+
+def test_sml_board_places_each_watched_ticker_against_the_capm_line(tmp_path):
+    from datetime import timedelta
+    from investment_agent.market.leading import MacroStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\nVCB\n", encoding="utf-8")
+    c, clock = _app(tmp_path)
+    assert call(c, clock, "GET", "/internal/fairvalue/sml").json()["ly_do"] == "Chưa có lợi suất trái phiếu Chính phủ 10 năm"
+    MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 30), "4.00")], entry="auto")
+    days = [datetime(2025, 9, 1) + timedelta(days=i) for i in range(300)]
+    index = [1000 * (1 + 0.01 * ((i % 3) - 1)) + i for i in range(300)]
+    store = SeriesStore(tmp_path / "trend-sources")
+    store.upsert("VNINDEX-1d", [(d, str(v)) for d, v in zip(days, index)])
+    store.upsert("FPT-1d", [(d, str(v / 10)) for d, v in zip(days, index)])
+    body = call(c, clock, "GET", "/internal/fairvalue/sml").json()
+    assert body["ly_do"] is None and body["rf"] == {"value": "0.0400", "date": "2026-10-30"}
+    rows = {r["symbol"]: r for r in body["rows"]}
+    assert set(rows) == {"FPT", "VCB"} and rows["FPT"]["beta"] == "1.0000" and rows["FPT"]["alpha"] == "0.0000"
+    assert rows["VCB"]["ly_do"] == "Chưa có chuỗi giá ngày của mã"

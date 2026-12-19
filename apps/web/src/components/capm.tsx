@@ -32,6 +32,15 @@ export function betaWindowsLine(p: BetaProfile | null | undefined): string | nul
   return `Beta theo khung${on}: ${[...p.khung.map((w) => `${w.phien} phiên ${betaCell(w)}`), vn30].join(" · ")}.`;
 }
 
+/** Phòng thủ hay tấn công (CGBA buổi 6, owner 19/12/2026: β < 1 phòng thủ, β > 1 tấn công) on the 250-session beta, else null. */
+export function betaKindNote(p: BetaProfile | null | undefined): string | null {
+  const w = p?.khung.find((k) => k.phien === 250);
+  if (!w?.beta) return null;
+  const b = Number(w.beta), shown = formatDecimal(w.beta, 2);
+  return b < 1 ? `β 250 phiên ${shown} < 1: cổ phiếu phòng thủ, thường biến động ít hơn thị trường.`
+    : b > 1 ? `β 250 phiên ${shown} > 1: cổ phiếu tấn công, thường biến động mạnh hơn thị trường.` : `β 250 phiên ${shown}: biến động như thị trường.`;
+}
+
 /** R² of the 250-session window: the market's share of the daily moves and the company's own, or null without a view. */
 export function betaR2Line(p: BetaProfile | null | undefined): string | null {
   const w = p?.khung.find((k) => k.phien === 250);
@@ -181,7 +190,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
   const line = waccLine(view.wacc);
   return <div aria-label={`CAPM ${symbol}`} role="group"><Formula c={view} market={false} />
     {liquidityNote(view.thanh_khoan) && <p data-testid="beta-thanh-khoan"><span className="pill warn">{liquidityNote(view.thanh_khoan)}</span></p>}
-    {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaR2Line(view.beta_khung)}
+    {betaWindowsLine(view.beta_khung) && <p data-testid="beta-khung">{betaWindowsLine(view.beta_khung)} {betaKindNote(view.beta_khung) && <>{betaKindNote(view.beta_khung)} </>}{betaR2Line(view.beta_khung)}
       {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -152,5 +152,16 @@ describe("Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026)", 
     expect(liquidityNote({ khop_binh_quan: 250000, so_phien: 20, nguong: 100000, kem_tin_cay: false, ly_do: null })).toBeNull();
     expect(liquidityNote({ khop_binh_quan: null, so_phien: 0, nguong: 100000, kem_tin_cay: null, ly_do: "Chưa có khối lượng khớp của mã" })).toBeNull();
     expect(liquidityNote(undefined)).toBeNull();
+  });
+});
+
+describe("Phòng thủ hay tấn công (CGBA buổi 6, 19/12/2026)", () => {
+  const w = (beta: string | null): BetaProfile => ({ khung: [{ phien: 250, beta, r2: null, rieng: null, so_phien: 250, ly_do: beta ? null : "thiếu" }],
+    vn30: { phien: 250, beta: null, r2: null, rieng: null, so_phien: 0, ly_do: "x" }, den_ngay: null, luu_y: "" });
+  it("labels the 250-session beta against 1", () => {
+    expect(betaKindNote(w("0.8329"))).toBe("β 250 phiên 0,83 < 1: cổ phiếu phòng thủ, thường biến động ít hơn thị trường.");
+    expect(betaKindNote(w("1.2100"))).toBe("β 250 phiên 1,21 > 1: cổ phiếu tấn công, thường biến động mạnh hơn thị trường.");
+    expect(betaKindNote(w("1.0000"))).toBe("β 250 phiên 1,00: biến động như thị trường.");
+    expect(betaKindNote(w(null))).toBeNull();
   });
 });

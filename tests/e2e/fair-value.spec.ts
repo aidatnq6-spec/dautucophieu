@@ -229,3 +229,10 @@ test("the ticker table can keep only tickers under their own five-year P/E or P/
   await expect(history).toHaveValue("all");
   await expect(status).toContainText("Đang hiện 3/3 mã");
 });
+
+test("the security market line says why it cannot be drawn on a short index history (CGBA buổi 6, 19/12/2026)", async ({ page }) => {
+  await openPage(page);
+  // The fixture holds about three months of VN-Index closes, short of the 250 sessions the line needs: a reason, no chart.
+  await expect(page.getByRole("region", { name: "Đường SML" })).toBeVisible();
+  await expect(page.getByTestId("sml-summary")).toHaveText("Chưa vẽ được: Chưa đủ 250 phiên VN-Index.");
+});

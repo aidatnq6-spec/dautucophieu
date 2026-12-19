@@ -11,6 +11,7 @@ from pydantic import Field
 from investment_agent.domain.models import ContractModel
 from investment_agent.market.beta import BetaStore
 from investment_agent.valuation.beta_profile import beta_profile, liquidity
+from investment_agent.valuation.sml import sml_board
 from investment_agent.market.company_people import PeopleStore, company_people
 from investment_agent.market.erp import ErpStore
 from investment_agent.market.financial_ratios import DISPLAY, FinancialRatioStore, kind_of
@@ -555,6 +556,19 @@ def capm_market(request: Request):
         return _capm_view(request, Path(request.app.state.data_dir), read_version(repo, owner, *CAPM_RECORD, None), {"value": "1", "date": None})
     except RepositoryUnavailable:
         return unavailable()
+
+
+@router.get("/fairvalue/sml")
+def sml(request: Request):
+    """Đường SML (CGBA buổi 6, 19/12/2026): every watched ticker's 250-session return against Rf + β × (Rm − Rf); public prices only."""
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    points = MacroStore(data_dir).read("vn10y")
+    closes = SeriesStore(data_dir / "trend-sources")
+    return sml_board({s: closes.read(f"{s}-1d") for s in load_watchlist(data_dir).symbols}, closes.read("VNINDEX-1d"),
+                     rf={"value": points[-1]["value"], "date": points[-1]["date"]} if points else None)
 
 
 @router.get("/fairvalue/capm/{symbol}")

@@ -778,3 +778,4 @@ def test_sml_board_places_each_watched_ticker_against_the_capm_line(tmp_path):
     rows = {r["symbol"]: r for r in body["rows"]}
     assert set(rows) == {"FPT", "VCB"} and rows["FPT"]["beta"] == "1.0000" and rows["FPT"]["alpha"] == "0.0000"
     assert rows["VCB"]["ly_do"] == "Chưa có chuỗi giá ngày của mã"
+    assert rows["FPT"]["held"] is False and rows["VCB"]["held"] is False  # Lọc mã đang nắm (19/12/2026): the ledger is empty here

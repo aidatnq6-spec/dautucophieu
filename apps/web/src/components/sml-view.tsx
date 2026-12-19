@@ -6,7 +6,7 @@ import { formatDecimal, formatRatio } from "../lib/format";
 /** Đường SML (CGBA buổi 6, 19/12/2026): each watched ticker's 250-session return against Rf + β × (Rm − Rf); ratios as decimal strings. */
 export type Kind = "phong_thu" | "tan_cong" | "bang_thi_truong";
 export type SmlRow = { symbol: string; beta: string | null; loai: Kind | null; loi_suat: string | null; ky_vong: string | null; alpha: string | null;
-  tren_duong: boolean | null; ly_do: string | null };
+  tren_duong: boolean | null; ly_do: string | null; held?: boolean };
 export type Sml = { phien: number; rf: { value: string; date: string | null } | null; rm: string | null; tu_ngay: string | null; den_ngay: string | null;
   rows: SmlRow[]; ly_do: string | null; luu_y: string };
 
@@ -34,34 +34,78 @@ export function smlRows(b: Sml): SmlRow[] {
     : y.alpha === null ? -1 : Number(y.alpha) - Number(x.alpha)));
 }
 
-const W = 640, H = 340, L = 52, R = 16, T = 16, B = 40;
+/** Lọc (19/12/2026): held tickers only, and one kind (β < 1 phòng thủ, β > 1 tấn công). */
+export type SmlFilter = { held: boolean; kind: "all" | "phong_thu" | "tan_cong" };
+export function filterSml(rows: SmlRow[], f: SmlFilter): SmlRow[] {
+  return rows.filter((r) => (!f.held || r.held) && (f.kind === "all" || r.loai === f.kind));
+}
 
-function Chart({ b }: { b: Sml }) {
-  const pts = b.rows.filter((r) => r.beta !== null && r.loi_suat !== null).map((r) => ({ r, x: Number(r.beta), y: Number(r.loi_suat) }));
+const STEPS = [0.01, 0.05, 0.1, 0.2, 0.5, 1, 2];
+/** Axis bounds on whole steps around [min, max], at most 8 intervals. */
+export function niceTicks(min: number, max: number): { lo: number; hi: number; ticks: number[] } {
+  const step = STEPS.find((st) => Math.ceil(max / st - 1e-9) - Math.floor(min / st + 1e-9) <= 8) ?? STEPS[STEPS.length - 1];
+  const a = Math.floor(min / step + 1e-9), b = Math.ceil(max / step - 1e-9);
+  const ticks = Array.from({ length: b - a + 1 }, (_, i) => Math.round((a + i) * step * 1e6) / 1e6 || 0);
+  return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
+}
+
+/** Labels right of each point, highest priority first; a label that would overlap one already placed is left to the hover box. */
+export function placeLabels(pts: { id: string; x: number; y: number; priority: number }[], marks: { x: number; y: number }[] = []): Set<string> {
+  const boxes: [number, number, number, number][] = [];
+  const dots = [...pts, ...marks].map((d): [number, number, number, number] => [d.x - 6, d.y - 6, d.x + 6, d.y + 6]);
+  const hit = (a: number[], o: number[]) => a[0] < o[2] && o[0] < a[2] && a[1] < o[3] && o[1] < a[3];
+  const shown = new Set<string>();
+  for (const p of [...pts].sort((a, b) => b.priority - a.priority)) {
+    const box: [number, number, number, number] = [p.x + 7, p.y - 7, p.x + 11 + p.id.length * 7, p.y + 7];
+    if (boxes.some((o) => hit(box, o)) || dots.some((o) => hit(box, o))) continue;
+    boxes.push(box);
+    shown.add(p.id);
+  }
+  return shown;
+}
+
+const W = 1000, H = 460, L = 56, R = 70, T = 16, B = 44;
+
+function Chart({ b, rows }: { b: Sml; rows: SmlRow[] }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const all = b.rows.filter((r) => r.beta !== null && r.loi_suat !== null);
+  const pts = rows.filter((r) => r.beta !== null && r.loi_suat !== null).map((r) => ({ r, bx: Number(r.beta), by: Number(r.loi_suat) }));
   const rf = Number(b.rf!.value), rm = Number(b.rm);
-  const xMax = Math.max(2, ...pts.map((p) => p.x)) * 1.05;
+  // Axes span every ticker, so a filter never moves the line or the scale.
+  const xMax = Math.ceil(Math.max(2, ...all.map((r) => Number(r.beta))) * 2) / 2;
   const lineEnd = rf + xMax * (rm - rf);
-  const ys = [rf, lineEnd, rm, ...pts.map((p) => p.y)];
-  const pad = (Math.max(...ys) - Math.min(...ys)) * 0.08 || 0.05;
-  const yMin = Math.min(...ys) - pad, yMax = Math.max(...ys) + pad;
+  const ys = [rf, lineEnd, rm, ...all.map((r) => Number(r.loi_suat))];
+  const { lo, hi, ticks } = niceTicks(Math.min(...ys), Math.max(...ys));
   const x = (v: number) => L + (v / xMax) * (W - L - R);
-  const y = (v: number) => T + ((yMax - v) / (yMax - yMin)) * (H - T - B);
-  const step = (yMax - yMin) / 5;
-  const ticks = Array.from({ length: 6 }, (_, i) => yMin + i * step);
+  const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+  const labels = placeLabels(pts.map(({ r, bx, by }) => ({ id: r.symbol, x: x(bx), y: y(by), priority: Math.abs(Number(r.alpha)) })), [{ x: x(1), y: y(rm) }]);
+  const on = pts.find((p) => p.r.symbol === hover);
+  const tip = on && { left: x(on.bx) > W - 260, top: Math.min(Math.max(y(on.by) - 40, T), H - B - 84) };
   return (
     <div className="gp-plot">
-      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" className="gp-chart" style={{ maxWidth: W, height: "auto" }}
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" className="gp-chart" style={{ height: "auto" }} onPointerLeave={() => setHover(null)}
         aria-label={`Đường SML từ Rf ${formatRatio(b.rf!.value, 2)} qua VN-Index (β 1, ${signed(b.rm!)}), ${pts.length} mã`}>
-        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          <text x={L - 6} y={y(v) + 4} textAnchor="end" className="gp-tick">{`${Math.round(v * 100)}%`}</text></g>)}
-        {[0, 0.5, 1, 1.5, 2, 2.5, 3].filter((v) => v <= xMax).map((v) => <text key={v} x={x(v)} y={H - 22} textAnchor="middle" className="gp-tick">{String(v).replace(".", ",")}</text>)}
-        <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="gp-tick">Beta 250 phiên</text>
-        <line x1={x(1)} x2={x(1)} y1={T} y2={H - B} stroke="var(--line)" strokeDasharray="2 4" />
-        <line x1={x(0)} x2={x(xMax)} y1={y(rf)} y2={y(lineEnd)} stroke="var(--brand)" strokeWidth={2} />
-        <circle cx={x(1)} cy={y(rm)} r={5} fill="none" stroke="var(--brand)" strokeWidth={2} />
-        {pts.map(({ r, x: bx, y: by }) => <g key={r.symbol}><circle cx={x(bx)} cy={y(by)} r={4} fill={r.tren_duong ? "var(--good)" : "var(--bad)"}>
-          <title>{`${r.symbol}: β ${formatDecimal(r.beta, 2)}, lợi suất ${signed(r.loi_suat!)}, kỳ vọng ${signed(r.ky_vong!)}, alpha ${signed(r.alpha!)}`}</title></circle>
-          <text x={x(bx) + 6} y={y(by) + 4} className="gp-tick">{r.symbol}</text></g>)}
+        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--muted)" : "var(--line)"} />
+          <text x={L - 8} y={y(v) + 4} textAnchor="end" className="gp-tick">{`${Math.round(v * 100)}%`}</text></g>)}
+        {Array.from({ length: xMax * 2 + 1 }, (_, i) => i / 2).map((v) => <text key={v} x={x(v)} y={H - 26} textAnchor="middle" className="gp-tick">{String(v).replace(".", ",")}</text>)}
+        <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="gp-tick">Beta 250 phiên (β &lt; 1 phòng thủ · β &gt; 1 tấn công)</text>
+        <line x1={x(1)} x2={x(1)} y1={T} y2={H - B} stroke="var(--muted)" strokeDasharray="3 4" />
+        <line x1={x(0)} x2={x(xMax)} y1={y(rf)} y2={y(lineEnd)} stroke="var(--brand)" strokeWidth={2.5} />
+        <text x={x(xMax) + 4} y={y(lineEnd) + 4} className="gp-end" fill="var(--brand)">SML</text>
+        <circle cx={x(1)} cy={y(rm)} r={6} fill="none" stroke="var(--brand)" strokeWidth={2} />
+        {pts.map(({ r, bx, by }) => <g key={r.symbol} onPointerEnter={() => setHover(r.symbol)} onClick={() => setHover(r.symbol)} style={{ cursor: "pointer" }}>
+          <circle cx={x(bx)} cy={y(by)} r={hover === r.symbol ? 7 : 5} fill={r.tren_duong ? "var(--good)" : "var(--bad)"} fillOpacity={hover && hover !== r.symbol ? 0.35 : 0.85}
+            stroke={r.held ? "var(--ink)" : "none"} strokeWidth={1.5}>
+            <title>{r.symbol}</title></circle>
+          <circle cx={x(bx)} cy={y(by)} r={10} fill="transparent" />
+          {(labels.has(r.symbol) || hover === r.symbol) && <text x={x(bx) + 8} y={y(by) + 4} className="gp-tick"
+            style={hover === r.symbol ? { fontWeight: 700, fill: "var(--ink)" } : undefined}>{r.symbol}</text>}</g>)}
+        {on && tip && <g data-testid="sml-tip" transform={`translate(${tip.left ? x(on.bx) - 252 : x(on.bx) + 14},${tip.top})`} pointerEvents="none">
+          <rect width={238} height={84} rx={6} fill="var(--paper)" stroke="var(--line)" />
+          <text x={10} y={20} className="gp-end" fill="var(--ink)">{on.r.symbol} · {kindText(on.r.loai)}{on.r.held ? " · đang nắm" : ""}</text>
+          <text x={10} y={38} className="gp-tick">β {formatDecimal(on.r.beta, 2)} · lợi suất {signed(on.r.loi_suat!)}</text>
+          <text x={10} y={56} className="gp-tick">Kỳ vọng CAPM {signed(on.r.ky_vong!)}</text>
+          <text x={10} y={74} className="gp-tick" fill={on.r.tren_duong ? "var(--good)" : "var(--bad)"}>Alpha {signed(on.r.alpha!)}</text></g>}
       </svg>
     </div>
   );
@@ -71,20 +115,33 @@ function Chart({ b }: { b: Sml }) {
 export function SmlView() {
   const [board, setBoard] = useState<Sml | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<SmlFilter>({ held: false, kind: "all" });
   useEffect(() => { api<Sml>("fairvalue/sml").then(setBoard, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   if (error) return <p className="errors" role="alert">{error}</p>;
   if (!board) return null;
+  const rows = filterSml(board.rows, filter);
+  const filtered = filter.held || filter.kind !== "all";
   return (
     <section className="surface" aria-label="Đường SML">
       <h2>Đường thị trường chứng khoán (SML)</h2>
       <p data-testid="sml-summary">{smlSummary(board)}</p>
-      {!board.ly_do && board.rf && board.rm && <Chart b={board} />}
-      <p className="caption">Đường xanh dương: lợi suất kỳ vọng theo CAPM; vòng tròn rỗng là VN-Index (β = 1). Chấm xanh lá nằm trên đường, chấm đỏ nằm dưới. Rê chuột lên chấm để xem số. {board.luu_y}</p>
-      {board.rows.length > 0 && <details className="mc-table"><summary>Xem bảng theo mã</summary>
+      {board.rows.length > 0 && <div className="fv-search">
+        <label className="choice"><input type="checkbox" checked={filter.held} onChange={(e) => setFilter({ ...filter, held: e.target.checked })} />Chỉ mã đang nắm</label>
+        <div className="actions" role="radiogroup" aria-label="Loại">
+          {([["all", "Tất cả"], ["phong_thu", "Phòng thủ (β < 1)"], ["tan_cong", "Tấn công (β > 1)"]] as const).map(([id, label]) => (
+            <label key={id} className="choice"><input type="radio" name="sml-kind" checked={filter.kind === id} onChange={() => setFilter({ ...filter, kind: id })} />{label}</label>))}
+        </div>
+        <p className="caption" role="status" data-testid="sml-count">Đang hiện {rows.length}/{board.rows.length} mã
+          {filtered && <> · <button type="button" className="link-btn" onClick={() => setFilter({ held: false, kind: "all" })}>Bỏ lọc</button></>}</p>
+      </div>}
+      {!board.ly_do && board.rf && board.rm && <Chart b={board} rows={rows} />}
+      <p className="caption">Đường xanh dương: lợi suất kỳ vọng theo CAPM; vòng tròn rỗng là VN-Index (β = 1). Chấm xanh lá nằm trên đường, chấm đỏ nằm dưới;
+        chấm có viền là mã đang nắm. Rê chuột hoặc chạm vào chấm để xem số; nhãn chồng nhau được ẩn, ưu tiên mã xa đường nhất. {board.luu_y}</p>
+      {rows.length > 0 && <details className="mc-table"><summary>Xem bảng theo mã</summary>
         <div className="tablewrap"><table className="fv-table" aria-label="SML theo mã">
           <thead><tr><th scope="col">Mã</th><th scope="col" className="num">β 250 phiên</th><th scope="col">Loại</th><th scope="col" className="num">Lợi suất</th>
             <th scope="col" className="num">Kỳ vọng CAPM</th><th scope="col" className="num">Alpha</th></tr></thead>
-          <tbody>{smlRows(board).map((r) => <tr key={r.symbol}><th scope="row">{r.symbol}</th>
+          <tbody>{smlRows({ ...board, rows }).map((r) => <tr key={r.symbol}><th scope="row">{r.symbol}{r.held ? " · đang nắm" : ""}</th>
             <td className="num">{formatDecimal(r.beta, 2)}</td><td>{kindText(r.loai)}</td>
             {r.alpha === null ? <td colSpan={3} className="muted">{r.ly_do ?? "Thiếu số"}</td> : <>
               <td className="num">{signed(r.loi_suat!)}</td><td className="num">{signed(r.ky_vong!)}</td><td className="num">{signed(r.alpha)}</td></>}</tr>)}</tbody>

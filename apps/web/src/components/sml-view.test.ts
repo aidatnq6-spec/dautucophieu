@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { kindText, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
+import { filterSml, kindText, niceTicks, placeLabels, smlRows, smlSummary, type Sml, type SmlRow } from "./sml-view";
 
 const row = (symbol: string, beta: string | null, loi_suat: string | null, ky_vong: string | null, alpha: string | null, ly_do: string | null = null): SmlRow =>
   ({ symbol, beta, loai: beta === null ? null : Number(beta) < 1 ? "phong_thu" : Number(beta) > 1 ? "tan_cong" : "bang_thi_truong", loi_suat, ky_vong, alpha,
-    tren_duong: alpha === null ? null : Number(alpha) > 0, ly_do });
+    tren_duong: alpha === null ? null : Number(alpha) > 0, ly_do, held: symbol === "BBB" });
 const board: Sml = { phien: 250, rf: { value: "0.0445", date: "2026-12-18" }, rm: "-0.0016", tu_ngay: "2025-12-15", den_ngay: "2026-12-18", ly_do: null, luu_y: "…",
   rows: [row("AAA", "1.2000", "0.3000", "-0.0108", "0.3108"), row("BBB", "0.8000", "-0.1000", "0.0353", "-0.1353"),
     row("CCC", "0.9000", null, null, null, "Giá của mã dừng ở 2026-10-26, VN-Index đến 2026-12-18")] };
@@ -24,4 +24,27 @@ describe("Đường SML (CGBA buổi 6, 19/12/2026)", () => {
     expect(kindText("bang_thi_truong")).toBe("Như thị trường");
     expect(kindText(null)).toBe("—");
   });
+});
+
+describe("SML dễ nhìn và lọc (19/12/2026)", () => {
+  it("filters by held tickers and by kind", () => {
+    expect(filterSml(board.rows, { held: false, kind: "all" }).map((r) => r.symbol)).toEqual(["AAA", "BBB", "CCC"]);
+    expect(filterSml(board.rows, { held: true, kind: "all" }).map((r) => r.symbol)).toEqual(["BBB"]);
+    expect(filterSml(board.rows, { held: false, kind: "tan_cong" }).map((r) => r.symbol)).toEqual(["AAA"]);
+    expect(filterSml(board.rows, { held: false, kind: "phong_thu" }).map((r) => r.symbol)).toEqual(["BBB", "CCC"]);
+    expect(filterSml(board.rows, { held: true, kind: "tan_cong" })).toEqual([]);
+  });
+  it("rounds the axis to whole steps around the data", () => {
+    expect(niceTicks(-0.76, 0.7)).toEqual({ lo: -0.8, hi: 0.8, ticks: [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8] });
+    expect(niceTicks(-0.03, 0.12)).toEqual({ lo: -0.05, hi: 0.15, ticks: [-0.05, 0, 0.05, 0.1, 0.15] });
+  });
+  it("labels the points furthest from the line first and drops a label that would overlap", () => {
+    const pts = [{ id: "AAA", x: 100, y: 100, priority: 0.1 }, { id: "BBB", x: 104, y: 103, priority: 0.5 }, { id: "CCC", x: 300, y: 100, priority: 0.01 }];
+    expect([...placeLabels(pts)].sort()).toEqual(["BBB", "CCC"]);
+  });
+});
+
+it("keeps a label off another ticker's dot and off the VN-Index mark", () => {
+  expect([...placeLabels([{ id: "AAA", x: 100, y: 100, priority: 1 }, { id: "BBB", x: 120, y: 100, priority: 0.1 }])]).toEqual(["BBB"]);
+  expect([...placeLabels([{ id: "AAA", x: 100, y: 100, priority: 1 }], [{ x: 115, y: 100 }])]).toEqual([]);
 });

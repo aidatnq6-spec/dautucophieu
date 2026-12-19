@@ -46,3 +46,24 @@ def test_the_synthetic_kd_rides_beside_the_actual_one_owner_19_12_2026(tmp_path)
     (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"symbol": "VCB", "quarters": {}}), encoding="utf-8")
     assert cost_of_capital(tmp_path, "VCB", rf="4", beta="1", ke="0.12")["kd_tong_hop"]["ly_do"] == \
         "Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: chi phí nợ của họ không xếp hạng theo khả năng trả lãi"
+
+
+def test_the_optimal_capital_structure_rides_along_owner_19_12_2026(tmp_path):
+    """Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2): on the latest quarter's debt, VNDirect's market cap and beta, the ERP passed in."""
+    from investment_agent.market.beta import BetaStore
+    from investment_agent.market.erp import ErpStore
+    from investment_agent.market.synthetic_rating import RatingStore
+    bn = lambda n: str(n * 10 ** 9)  # noqa: E731
+    quarters = {q: {"pbt": bn(300), "interest": bn(50)} for q in ("2025-Q4", "2026-Q1", "2026-Q2")}
+    quarters["2025-Q3"] = {"st_debt": bn(1000), "equity": bn(900)}
+    quarters["2026-Q3"] = {"st_debt": bn(1000), "equity": bn(1000), "pbt": bn(300), "interest": bn(50)}
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "quarters": quarters}), encoding="utf-8")
+    ErpStore(tmp_path).save({"erp": "0.0813", "default_spread": "0.0256", "fetched_at": "2026-12-18T00:00:00+00:00"})
+    RatingStore(tmp_path).save({"ngay_so_lieu": "January 2026", "fetched_at": "2026-12-18T00:00:00+00:00", "bang": [
+        {"tu": "-100000", "den": "2.999999", "hang": "B2/B", "spread": "0.0321"}, {"tu": "3", "den": "100000", "hang": "A2/A", "spread": "0.0078"}]})
+    BetaStore(tmp_path).save({"values": {}, "market_caps": {"AAA": {"value": bn(3000), "date": "2026-12-18"}}})
+    o = cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.1258", erp="8.13")["cau_truc_toi_uu"]
+    assert o["ly_do"] is None and o["no_vay"] == bn(1000) and o["von_hoa"] == bn(3000) and o["ty_le_no_hien_tai"] == "0.2500"
+    assert len(o["duong"]) == 10 and o["ty_le_no_toi_uu"] is not None
+    assert cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.1258")["cau_truc_toi_uu"]["ly_do"] == "Chưa có ERP"

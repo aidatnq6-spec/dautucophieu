@@ -21,6 +21,15 @@ của hạng, đặt cạnh Kd thực tế, không thay Kd trong WACC. Không á
 D/(D+E) từ 0% đến 90% mỗi nấc 10%: tái đòn bẩy beta không nợ, lãi vay giả định ra hạng và Kd tổng hợp (bước 1), WACC; điểm thấp nhất
 và nhánh trái/phải của mức hiện tại; độ nhạy khi giá ±20%. Doanh nghiệp thường.
 
+`valuation/optimal_structure.py`, khóa `cau_truc_toi_uu` của `cost_of_capital` (thẻ CAPM trang mã, MCP). Giữ V = nợ vay + vốn hóa,
+beta không nợ theo nợ/vốn hóa (Hamada), lá chắn thuế giới hạn ở EBIT khi lãi vay vượt EBIT, lặp hạng đến khi ổn định (luân phiên thì
+lấy Kd cao hơn). Kd ở mỗi mức (chủ sở hữu chọn cách C): Rf + (Kd thực tế − Rf − spread hạng hiện tại) + spread của hạng ở mức đó, không
+thấp hơn Rf; mã không vay thì Rf + spread quốc gia + spread hạng. Đo 19/12/2026: cộng spread quốc gia 2,56% làm 38/42 mã tối ưu ở 0%
+(Rf Việt Nam đã chứa rủi ro quốc gia), bỏ hẳn thì dồn về 70–90%; cách C rải 0–90%. Khoảng 1/3 mã có WACC hiện tại chênh mức thấp nhất
+dưới 0,1 điểm: cờ `phang`, không kết luận. Với đầu vào của bài, Ke HPG ra 10,90% (bài 10,89%) nhưng WACC hiện tại 9,32%: con số 9,72%
+của bài không theo từ chính đầu vào bài nêu (20,99% × 4,35% × 0,8 + 79,01% × 10,89% = 9,33%). Giá tăng làm mức tối ưu đứng yên hay giảm
+(EBIT giữ nguyên, nợ ở cùng tỷ lệ lớn hơn), ngược với nhận xét của bài.
+
 ## Bước 3. DCF ngược theo FCFE
 
 FCFE = lưu chuyển tiền kinh doanh − capex + vay ròng mới, chiết khấu bằng Ke, cạnh DCF ngược theo FCFF.

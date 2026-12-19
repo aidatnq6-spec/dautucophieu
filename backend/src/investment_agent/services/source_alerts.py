@@ -100,6 +100,7 @@ def macro_labels() -> dict[str, tuple[str, str]]:
     for k, name in COMMODITY_LABELS.items():
         out[k] = ({"com_urea": "World Bank", "port_container_yoy": "Hiệp hội Cảng biển (VPA)"}.get(k, "FRED"), name)
     out["omo"] = ("NHNN (sbv.gov.vn)", "Nghiệp vụ thị trường mở")
+    out["policy_rates"] = ("NHNN (sbv.gov.vn)", "Lãi suất điều hành, dự trữ bắt buộc")
     out["fiscal"] = ("Cục Thống kê (nso.gov.vn)", "Thu chi ngân sách")
     out["central_baseline"] = ("Thị trường Tài chính Tiền tệ", "Tỷ giá trung tâm đầu năm")
     out["factor_oil"], out["factor_usd"] = ("FRED", "Chuỗi dầu dài hạn"), ("FRED", "Chuỗi USD dài hạn")

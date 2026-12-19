@@ -277,6 +277,11 @@ test("the short-long spread and the monetary transmission say what they have and
   await expect(box.getByTestId("fisher")).toContainText(/Chưa (có M2|nhập chỉ tiêu)/);
 });
 
+test("the rate corridor says when the refinancing rate is not stored", async ({ page }) => {
+  await openMacro(page);  // MAI buổi 3 (19/12/2026): the synthetic fixture has no policy rates
+  await expect(page.getByRole("region", { name: "Hành lang lãi suất điều hành" }).getByTestId("hanh-lang")).toHaveText("Chưa có lãi suất tái cấp vốn trong kho.");
+});
+
 test("the budget block says what is missing and draws the policy mix", async ({ page }) => {
   await openMacro(page);  // MAI buổi 3 (19/12/2026): the synthetic fixture has no budget figures
   const box = page.getByRole("region", { name: "Tài khóa và phối hợp chính sách" });

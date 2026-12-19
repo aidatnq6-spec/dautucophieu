@@ -433,6 +433,21 @@ def transmission_view(request: Request):
             "fisher": fisher(m2, read_forecasts(data_dir)["forecasts"])}
 
 
+@router.get("/corridor")
+def corridor_route(request: Request):
+    """Hành lang lãi suất điều hành (MAI buổi 3, owner 19/12/2026): interbank rates against NHNN's refinancing rate."""
+    from investment_agent.domain.rate_corridor import corridor
+    from investment_agent.market.omo import OmoStore
+    from investment_agent.market.policy_rates import PolicyRateStore
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    rates = PolicyRateStore(data_dir).read()
+    return corridor(**{k: rates.get(k, []) for k in ("refinancing", "discount", "reserve")}, omo=OmoStore(data_dir).sessions(),
+                    **{k: _points(data_dir, f"vn_interbank_{k2}") for k, k2 in (("on", "on"), ("w1", "1w"), ("m1", "1m"))})
+
+
 @router.get("/fiscal")
 def fiscal_route(request: Request):
     """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): the budget since January beside the monetary label."""

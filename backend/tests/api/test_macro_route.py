@@ -363,6 +363,21 @@ def test_transmission_sets_credit_against_m2_and_m2_against_the_owner_s_targets(
     assert body["fisher"]["muc_tham_chieu"] == "14.5" and body["fisher"]["nhan"] is None
 
 
+def test_the_corridor_sets_overnight_money_against_the_refinancing_rate(tmp_path):
+    """Hành lang lãi suất điều hành (MAI buổi 3, owner 19/12/2026) on Vĩ mô."""
+    from datetime import timedelta
+
+    from investment_agent.market.policy_rates import PolicyRateStore
+    clock = Clock()
+    c = client(tmp_path, clock)
+    assert call(c, clock, "GET", "/internal/macro/corridor").json() == {"ly_do": "Chưa có lãi suất tái cấp vốn trong kho"}
+    rate = {"value": "4.5", "decision": "1/QĐ-NHNN", "decided": "2023-06-16", "applied": "2023-06-19"}
+    PolicyRateStore(tmp_path).add("rates", {"refinancing": rate, "discount": {**rate, "value": "3"}})
+    MacroStore(tmp_path).upsert("vn_interbank_on", [(date(2026, 12, 1) + timedelta(days=i), "5") for i in range(20)], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/corridor").json()
+    assert (body["nhan"], body["so_phien_vuot"], body["tai_chiet_khau"]["value"]) == ("căng thẳng", 20, "3")
+
+
 def test_the_budget_is_set_beside_the_monetary_label(tmp_path):
     """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026) on Vĩ mô."""
     from datetime import timedelta

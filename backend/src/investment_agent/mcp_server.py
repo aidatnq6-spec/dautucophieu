@@ -229,6 +229,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.truyen_dan_tien_te())
 
     @tool
+    def hanh_lang_lai_suat() -> dict:
+        """Hành lang lãi suất điều hành của Ngân hàng Nhà nước (bài MAI buổi 3): tran là lãi suất tái cấp vốn kèm quyết định (ngay_lech: ngày áp
+        dụng NHNN ghi sớm hơn ngày quyết định), tai_chiet_khau, omo (lãi suất mua kỳ hạn gần nhất), san (phiên bán tín phiếu gần nhất, thiếu thì
+        có ly_do_san), 20 phiên qua đêm gần nhất so với trần, nhan căng thẳng khi vượt trần từ 10/20 phiên theo ngưỡng chủ sở hữu đặt, số phiên
+        vượt trần của từng kỳ hạn và tỷ lệ dự trữ bắt buộc tiền đồng. Chỉ mô tả, không khuyến nghị."""
+        return vn_times(data.hanh_lang_lai_suat())
+
+    @tool
     def tai_khoa() -> dict:
         """Tài khóa Việt Nam và phối hợp với tiền tệ (bài MAI buổi 3): thu, chi ngân sách và vốn đầu tư từ ngân sách lũy kế từ đầu năm theo
         báo cáo hằng tháng của Cục Thống kê (số tiền, % dự toán hay kế hoạch năm, % so cùng kỳ), 12 tháng gần nhất; giai_ngan là tiến độ so

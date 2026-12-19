@@ -768,6 +768,16 @@ class PublicData:
                 "tin_dung_tien_mat": credit_and_cash(self._points("vn_credit_ytd"), m2, self._points("vn_cash_m2")),
                 "nguon": "NHNN (liên ngân hàng, M2, OMO, tín dụng, tiền mặt), Stockbiz (TPCP 10 năm); số giữ nguyên như trong kho"}
 
+    def hanh_lang_lai_suat(self) -> dict:
+        """Hành lang lãi suất điều hành (MAI buổi 3, owner 19/12/2026): interbank rates against NHNN's refinancing rate."""
+        from investment_agent.domain.rate_corridor import corridor
+        rates = self._json("policy-rates.json") or {}
+        out = corridor(**{k: rates.get(k, []) for k in ("refinancing", "discount", "reserve")}, omo=(self._json("omo.json") or {}).get("sessions", []),
+                       on=self._points("vn_interbank_on"), w1=self._points("vn_interbank_1w"), m1=self._points("vn_interbank_1m"))
+        if "ly_do" in out:
+            return _missing(f"{out['ly_do']}.")
+        return {**out, "nguon": "NHNN (lãi suất điều hành, dự trữ bắt buộc, liên ngân hàng, OMO); số giữ nguyên như công bố"}
+
     def tai_khoa(self) -> dict:
         """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): Cục Thống kê's budget figures beside the monetary label."""
         from investment_agent.domain.fiscal_stance import fiscal_view, policy_mix

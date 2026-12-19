@@ -8,7 +8,59 @@ type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; p
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
   required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null;
-  beta_khung?: BetaProfile; thanh_khoan?: Liquidity; kd_tong_hop?: SyntheticKd };
+  beta_khung?: BetaProfile; thanh_khoan?: Liquidity; kd_tong_hop?: SyntheticKd; cau_truc_toi_uu?: Ocs };
+/** Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2, 19/12/2026): Damodaran's WACC curve over debt ratios 0–90%; ratios as decimal strings. */
+export type OcsLevel = { ty_le_no: string; beta: string; ke: string; he_so: string | null; hang: string | null; kd: string | null; thue: string; wacc: string };
+export type Ocs = { quy: string | null; ebit_4_quy: string | null; no_vay: string | null; von_hoa: string | null; ngay_bang: string | null;
+  moc_kd: { cach: "kd_thuc_te" | "spread_quoc_gia"; phan_bu: string; hang_thuc_te: string | null } | null; phang: boolean | null;
+  beta_khong_no?: string; ty_le_no_hien_tai?: string; wacc_hien_tai?: string; hang_hien_tai?: string | null; ty_le_no_toi_uu?: string;
+  wacc_toi_thieu?: string; chenh_wacc?: string; nhanh?: "trai" | "phai" | "gan_toi_uu"; duong: OcsLevel[];
+  do_nhay: { gia: string; ty_le_no_hien_tai: string; ty_le_no_toi_uu: string; wacc_toi_thieu: string; nhanh: string }[]; ly_do: string | null; luu_y: string };
+
+const SIDE = { trai: "nhánh trái: mô hình cho rằng còn dư địa vay", phai: "nhánh phải: mô hình cho rằng nợ đang nhiều hơn mức tối ưu", gan_toi_uu: "gần mức tối ưu" };
+
+/** Today's debt ratio against the lowest WACC, the reason when there is no curve, or null without a view. */
+export function ocsLine(o: Ocs | null | undefined): string | null {
+  if (!o) return null;
+  if (o.ly_do || !o.nhanh) return `Cấu trúc vốn tối ưu: chưa tính được (${o.ly_do ?? "thiếu số"}).`;
+  const gap = `WACC cao hơn mức thấp nhất ${formatDecimal(String(Number(o.chenh_wacc) * 100), 2)} điểm`;
+  const side = o.nhanh === "gan_toi_uu" ? `${SIDE.gan_toi_uu} (${gap})` : `${SIDE[o.nhanh]} (${gap})`;
+  return `Cấu trúc vốn tối ưu: nợ vay ${formatRatio(o.ty_le_no_hien_tai, 1)} giá trị (nợ + vốn hóa), WACC mô hình ${formatRatio(o.wacc_hien_tai, 2)}; `
+    + `thấp nhất ${formatRatio(o.wacc_toi_thieu, 2)} ở mức nợ ${formatRatio(o.ty_le_no_toi_uu, 0)} → ${side}.`
+    + (o.phang ? " Đường gần phẳng: chênh lệch nhỏ, không đủ kết luận." : "");
+}
+
+/** Today's and the optimal debt ratio at price −20%, today and +20%, or null without them. */
+export function ocsSensitivity(o: Ocs | null | undefined): string | null {
+  if (!o?.do_nhay.length) return null;
+  const name = (g: string) => (g === "0.00" ? "giá hôm nay" : `giá ${g.startsWith("-") ? "−" : "+"}${formatRatio(g.replace("-", ""), 0)}`);
+  return `Khi ${o.do_nhay.map((x, i) => `${name(x.gia)}: ${i === 0 ? "nợ hiện tại " : ""}${formatRatio(x.ty_le_no_hien_tai, 1)}, tối ưu ${formatRatio(x.ty_le_no_toi_uu, 0)}`).join("; ")}.`;
+}
+
+/** The WACC curve: debt ratio across, WACC up, today's ratio and the optimum marked; levels far above the bottom are clipped. */
+export function OcsChart({ o }: { o: Ocs }) {
+  if (!o.duong.length || !o.wacc_toi_thieu) return null;
+  const W = 640, H = 220, L = 52, R = 16, T = 14, B = 36;
+  const low = Number(o.wacc_toi_thieu);
+  const top = Math.max(low + 0.02, ...o.duong.map((r) => Number(r.wacc)).filter((v) => v <= low + 0.04));
+  const x = (w: number) => L + (w / 0.9) * (W - L - R);
+  const y = (v: number) => T + ((top - Math.min(v, top)) / (top - (low - 0.002))) * (H - T - B);
+  const path = o.duong.map((r, i) => `${i ? "L" : "M"}${x(Number(r.ty_le_no))},${y(Number(r.wacc))}`).join(" ");
+  const now = Number(o.ty_le_no_hien_tai);
+  return <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" className="gp-chart" style={{ maxWidth: W, height: "auto" }} data-testid="ocs-chart"
+    aria-label={`Đường WACC theo tỷ lệ nợ: thấp nhất ${formatRatio(o.wacc_toi_thieu, 2)} ở ${formatRatio(o.ty_le_no_toi_uu, 0)}, hiện tại ${formatRatio(o.ty_le_no_hien_tai, 1)}`}>
+    {[low, (low + top) / 2, top].map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" />
+      <text x={L - 6} y={y(v) + 4} textAnchor="end" className="gp-tick">{formatRatio(String(v), 1)}</text></g>)}
+    {o.duong.map((r) => <text key={r.ty_le_no} x={x(Number(r.ty_le_no))} y={H - 18} textAnchor="middle" className="gp-tick">{formatRatio(r.ty_le_no, 0)}</text>)}
+    <text x={(L + W - R) / 2} y={H - 3} textAnchor="middle" className="gp-tick">Nợ vay ÷ (nợ vay + vốn hóa)</text>
+    <path d={path} fill="none" stroke="var(--brand)" strokeWidth={2} />
+    {o.duong.map((r) => <circle key={r.ty_le_no} cx={x(Number(r.ty_le_no))} cy={y(Number(r.wacc))} r={Number(r.wacc) > top ? 4 : 3}
+      fill={r.ty_le_no === o.ty_le_no_toi_uu ? "var(--good)" : Number(r.wacc) > top ? "none" : "var(--brand)"} stroke="var(--brand)">
+      <title>{`Nợ ${formatRatio(r.ty_le_no, 0)}: WACC ${formatRatio(r.wacc, 2)}, Ke ${formatRatio(r.ke, 2)}${r.kd ? `, Kd ${formatRatio(r.kd, 2)} (${r.hang})` : ""}`}</title></circle>)}
+    {now <= 0.9 && <><line x1={x(now)} x2={x(now)} y1={T} y2={H - B} stroke="var(--ink)" strokeDasharray="3 4" />
+      <text x={x(now) + 4} y={T + 10} className="gp-tick">hiện tại</text></>}
+  </svg>;
+}
 /** Kd tổng hợp (CGBA buổi 6 phần 2, 19/12/2026): Rf + country default spread + the coverage rating's spread (Damodaran); ratios as decimal strings. */
 export type SyntheticKd = { quy: string | null; ebit_4_quy: string | null; lai_vay_4_quy: string | null; he_so: string | null; hang: string | null;
   spread_doanh_nghiep: string | null; spread_quoc_gia: string | null; rf: string | null; kd: string | null; kd_thuc_te: string | null;
@@ -211,6 +263,10 @@ export function CapmTicker({ symbol }: { symbol: string }) {
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
     {syntheticKdLine(view.kd_tong_hop) && <p data-testid="kd-tong-hop">{syntheticKdLine(view.kd_tong_hop)} <span className="caption">{view.kd_tong_hop?.luu_y}</span></p>}
+    {ocsLine(view.cau_truc_toi_uu) && <div data-testid="cau-truc-toi-uu"><p>{ocsLine(view.cau_truc_toi_uu)} {ocsSensitivity(view.cau_truc_toi_uu)}</p>
+      {view.cau_truc_toi_uu && <OcsChart o={view.cau_truc_toi_uu} />}<p className="caption">{view.cau_truc_toi_uu?.luu_y}
+        {view.cau_truc_toi_uu?.moc_kd?.cach === "spread_quoc_gia" ? " Mã chưa có Kd thực tế nên Kd lấy Rf + spread quốc gia Damodaran + spread của hạng." : ""}
+        {view.cau_truc_toi_uu?.ngay_bang ? ` Bảng xếp hạng Damodaran ${view.cau_truc_toi_uu.ngay_bang}.` : ""} Các chấm rỗng ở mép trên là mức nợ có WACC vượt khung.</p></div>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
       {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}
       {" "}<span className="caption">{view.roic_wacc?.luu_y}</span></p>}

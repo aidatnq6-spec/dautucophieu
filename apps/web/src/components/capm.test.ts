@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -180,5 +180,26 @@ describe("Kd tổng hợp (CGBA buổi 6 phần 2, 19/12/2026)", () => {
     expect(syntheticKdLine({ ...k, kd: null, ly_do: "Không có chi phí lãi vay 4 quý gần nhất: không xếp hạng theo khả năng trả lãi" }))
       .toBe("Kd tổng hợp: chưa tính được (Không có chi phí lãi vay 4 quý gần nhất: không xếp hạng theo khả năng trả lãi).");
     expect(syntheticKdLine(undefined)).toBeNull();
+  });
+});
+
+describe("Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2, 19/12/2026)", () => {
+  const lvl = (w: string, wacc: string, hang: string | null = "Aaa/AAA") => ({ ty_le_no: w, beta: "1", ke: "0.12", he_so: null, hang, kd: null, thue: "0.2", wacc });
+  const o: Ocs = { quy: "2026-Q3", ebit_4_quy: "1", no_vay: "1", von_hoa: "1", ngay_bang: "January 2026", moc_kd: { cach: "kd_thuc_te", phan_bu: "0.0064", hang_thuc_te: "A2/A" },
+    phang: false, beta_khong_no: "0.7", ty_le_no_hien_tai: "0.3874", wacc_hien_tai: "0.0846", hang_hien_tai: "A2/A", ty_le_no_toi_uu: "0.70",
+    wacc_toi_thieu: "0.0800", chenh_wacc: "0.0046", nhanh: "trai", duong: [lvl("0.00", "0.0900"), lvl("0.70", "0.0800")],
+    do_nhay: [{ gia: "-0.20", ty_le_no_hien_tai: "0.44", ty_le_no_toi_uu: "0.60", wacc_toi_thieu: "0.08", nhanh: "trai" },
+      { gia: "0.00", ty_le_no_hien_tai: "0.3874", ty_le_no_toi_uu: "0.70", wacc_toi_thieu: "0.08", nhanh: "trai" },
+      { gia: "0.20", ty_le_no_hien_tai: "0.34", ty_le_no_toi_uu: "0.70", wacc_toi_thieu: "0.08", nhanh: "trai" }], ly_do: null, luu_y: "…" };
+  it("says where today's debt ratio sits against the lowest WACC", () => {
+    expect(ocsLine(o)).toBe("Cấu trúc vốn tối ưu: nợ vay 38,7% giá trị (nợ + vốn hóa), WACC mô hình 8,46%; thấp nhất 8,00% ở mức nợ 70% "
+      + "→ nhánh trái: mô hình cho rằng còn dư địa vay (WACC cao hơn mức thấp nhất 0,46 điểm).");
+    expect(ocsLine({ ...o, nhanh: "phai" })).toContain("→ nhánh phải: mô hình cho rằng nợ đang nhiều hơn mức tối ưu");
+    expect(ocsLine({ ...o, nhanh: "gan_toi_uu", chenh_wacc: "0.0002", phang: true })).toContain("→ gần mức tối ưu (WACC cao hơn mức thấp nhất 0,02 điểm). Đường gần phẳng: chênh lệch nhỏ, không đủ kết luận.");
+    expect(ocsLine({ ...o, ly_do: "Chưa có ERP", duong: [] })).toBe("Cấu trúc vốn tối ưu: chưa tính được (Chưa có ERP).");
+    expect(ocsLine(undefined)).toBeNull();
+  });
+  it("lists the optimum at today's price and ±20%", () => {
+    expect(ocsSensitivity(o)).toBe("Khi giá −20%: nợ hiện tại 44,0%, tối ưu 60%; giá hôm nay: 38,7%, tối ưu 70%; giá +20%: 34,0%, tối ưu 70%.");
   });
 });

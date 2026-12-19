@@ -542,7 +542,7 @@ def _capm_view(request: Request, data_dir: Path, record, beta: dict | None, symb
     # Chi phí vốn bình quân (CGBA bài 3.2, owner 16/12/2026): a ticker's WACC on its quarterly statements, next to its Ke
     # and ROIC against it (the lesson's rule: below WACC destroys value)
     extra = cost_of_capital(data_dir, symbol, rf=rf["value"] if rf else None, beta=beta["value"] if beta else None, ke=hint["ke"],
-                            growth=str(settings.long_term_growth)) if symbol else {}  # DCF ngược on the owner's long-term growth (16/12/2026)
+                            growth=str(settings.long_term_growth), erp=erp) if symbol else {}  # DCF ngược on the owner's long-term growth (16/12/2026)
     return {"version": record.version if record else 0, "rf": rf, "beta": beta, "erp": erp, "erp_source": source, "owner_erp": owner_erp,
             "damodaran": damodaran, "required_return": str(settings.required_return), **hint, **extra}
 

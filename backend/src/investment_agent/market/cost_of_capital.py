@@ -25,10 +25,12 @@ FINANCIAL_DCF = ("DCF ngược theo FCFF không áp dụng cho ngân hàng, ch�
                  "kinh doanh")
 
 
+FINANCIAL_OCS = ("Không áp dụng cho ngân hàng, bảo hiểm, chứng khoán: cấu trúc vốn của họ theo quy định an toàn vốn (như CAR), "
+                 "không theo chi phí vốn")
 FINANCIAL_KD = "Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: chi phí nợ của họ không xếp hạng theo khả năng trả lãi"
 
 
-def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -> dict:
+def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None, erp=None) -> dict:
     """WACC, ROIC − WACC and DCF ngược (on `growth`, the long-term growth, for its grid) for a ticker whose Rf, beta and Ke are known."""
     data_dir = Path(data_dir)
     record = StatementStore(data_dir / "statements").read(symbol) or {}
@@ -50,9 +52,15 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
     from investment_agent.valuation.synthetic_kd import synthetic_kd
     kd = synthetic_kd(record.get("quarters"), rf=rf, country_spread=(ErpStore(data_dir).read() or {}).get("default_spread"),
                       table=RatingStore(data_dir).read(), kd_actual=w.get("kd_thuc_te"))
+    # Cấu trúc vốn tối ưu (CGBA buổi 6 phần 2, owner 19/12/2026): the WACC curve over debt ratios 0–90% on the same Rf, beta and ERP
+    from investment_agent.valuation.optimal_structure import optimal_structure
+    erp_row = ErpStore(data_dir).read() or {}
+    ocs = optimal_structure(quarters=record.get("quarters"), debt=w.get("no_vay"), market_cap=cap, beta=beta, rf=rf, erp=erp,
+                            country_spread=erp_row.get("default_spread"), table=RatingStore(data_dir).read(), kd_actual=w.get("kd_thuc_te"))
     if not record and (data_dir / "statements-financial" / f"{symbol}.json").is_file():
         kd = {**kd, "ly_do": FINANCIAL_KD}
-    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf, "kd_tong_hop": kd}
+        ocs = {**ocs, "ly_do": FINANCIAL_OCS}
+    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf, "kd_tong_hop": kd, "cau_truc_toi_uu": ocs}
 
 
 def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None, growth: str = "0.05") -> dict:
@@ -64,4 +72,4 @@ def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None, growth: str = "
     beta = stored.get("beta")
     return {"rf": {"gia_tri": rf, "ngay": points[-1]["date"]} if points else None,
             "beta": {"gia_tri": beta, "ngay": stored.get("date")} if beta else None, "erp": erp,
-            **cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"], growth=growth)}
+            **cost_of_capital(data_dir, symbol, rf=rf, beta=beta, ke=capm(rf=rf, beta=beta, erp=erp)["ke"], growth=growth, erp=erp)}

@@ -321,3 +321,11 @@ def test_holders_and_insider_notices_are_read_in_the_evening_after_the_esop_news
     news = next(i for i, l in enumerate(ls) if "esop-news-sync --data-dir $data" in l)
     holders = next(i for i, l in enumerate(ls) if "jobs.step --timeout 600 holders-sync --data-dir $data" in l)
     assert holders > news and any("holders-sync exit=$LASTEXITCODE" in l for l in ls[holders:holders + 3])
+
+
+def test_statements_are_stored_before_the_fundamentals_built_from_them():
+    """fundamentals-sync reads what statements-sync stores: run first, it failed for a newly watched ticker (19/12/2026) and saw a new
+    quarter a night late. Báo cáo quý mới comes after both."""
+    ls = SCRIPT.read_text(encoding="utf-8").splitlines()
+    at = {step: next(i for i, l in enumerate(ls) if f"jobs.step {step} " in l) for step in ("statements-sync", "fundamentals-sync", "quarter-alerts")}
+    assert at["statements-sync"] < at["fundamentals-sync"] < at["quarter-alerts"]

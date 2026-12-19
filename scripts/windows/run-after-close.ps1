@@ -112,16 +112,17 @@ $journal = & $python -W ignore -m investment_agent.jobs.step journal-review --da
 # in one Telegram note (after prices, NAVs and gold are synced; only when scheduled delivery is on). Each keeps its own rule.
 $wa = & $python -W ignore -m investment_agent.jobs.step wealth-alerts --data-dir $data 2>$null
 "$(Get-Date -Format o) wealth-alerts exit=$LASTEXITCODE $wa" | Add-Content -LiteralPath $log -Encoding UTF8
-# Statements for the Định giá page: from the 20:00 slot, refresh the 8 stalest tickers (about 3 minutes, paced for Vnstock's limit).
+# From the 20:00 slot: statements, what is built from them, and the sources read once a day.
 if ((Get-Date).Hour -ge 20) {
+    # Bang so tai chinh: full statements of the 8 stalest watched non-financial tickers (VNDirect public API, two calls each).
+    $ss = & $python -W ignore -m investment_agent.jobs.step statements-sync --data-dir $data --limit 8 2>$null
+    "$(Get-Date -Format o) statements-sync exit=$LASTEXITCODE $ss" | Add-Content -LiteralPath $log -Encoding UTF8
+    # Dinh gia: the 8 stalest tickers' fundamentals, built from the statements stored just above (so after them, 20/12/2026).
     $fund = & $python -W ignore -m investment_agent.jobs.step fundamentals-sync --data-dir $data --limit 8 2>$null
     "$(Get-Date -Format o) fundamentals-sync exit=$LASTEXITCODE $fund" | Add-Content -LiteralPath $log -Encoding UTF8
     # Bao cao quy moi: Telegram note for tickers whose new quarter the sync just found (only when scheduled delivery is on).
     $qa = & $python -W ignore -m investment_agent.jobs.step quarter-alerts --data-dir $data 2>$null
     "$(Get-Date -Format o) quarter-alerts exit=$LASTEXITCODE $qa" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Bang so tai chinh: full statements of the 8 stalest watched non-financial tickers (VNDirect public API, two calls each).
-    $ss = & $python -W ignore -m investment_agent.jobs.step statements-sync --data-dir $data --limit 8 2>$null
-    "$(Get-Date -Format o) statements-sync exit=$LASTEXITCODE $ss" | Add-Content -LiteralPath $log -Encoding UTF8
     # Nhac dau hieu phai thu moi: one Telegram note when a held ticker shows a receivable sign it did not show before.
     $ra = & $python -W ignore -m investment_agent.jobs.step receivable-alerts --data-dir $data 2>$null
     "$(Get-Date -Format o) receivable-alerts exit=$LASTEXITCODE $ra" | Add-Content -LiteralPath $log -Encoding UTF8

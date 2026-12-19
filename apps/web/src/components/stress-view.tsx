@@ -52,6 +52,27 @@ export function applyScenario(inputs: { rows: Row[]; threshold: string; toleranc
   return { rows, excluded, total, pct, counted, uncounted, overTolerance: limit && pct !== null ? pct < -Number(limit) - 1e-9 : null };
 }
 
+/** Beta danh mục (CGBA buổi 6, owner 19/12/2026): each priced holding's VNDirect beta weighted by its value, and the value shares with
+ * β < 1 (phòng thủ) and β > 1 (tấn công); holdings without a price or a beta are named, not filled. Null when none can be counted.
+ * Shown on this page only (personal data, never sent to AI). */
+export function portfolioBeta(rows: Row[]): { beta: number; defensive: number; aggressive: number; missing: string[] } | null {
+  const counted = rows.filter((r) => r.value !== null && r.beta !== null);
+  const total = counted.reduce((a, r) => a + Number(r.value), 0);
+  if (total <= 0) return null;
+  const share = (f: (b: number) => boolean) => counted.filter((r) => f(Number(r.beta))).reduce((a, r) => a + Number(r.value), 0) / total;
+  return { beta: counted.reduce((a, r) => a + Number(r.value) * Number(r.beta), 0) / total, defensive: share((b) => b < 1), aggressive: share((b) => b > 1),
+    missing: rows.filter((r) => !counted.includes(r)).map((r) => r.symbol) };
+}
+
+/** The portfolio beta as one sentence with what a 10% VN-Index fall means for the counted part, or null. */
+export function portfolioBetaLine(b: ReturnType<typeof portfolioBeta>): string | null {
+  if (!b) return null;
+  const n = (x: number, d: number) => x.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return `Beta danh mục ${n(b.beta, 2)} (bình quân theo giá trị, beta VNDirect): phòng thủ (β < 1) ${n(b.defensive * 100, 0)}% giá trị, `
+    + `tấn công (β > 1) ${n(b.aggressive * 100, 0)}%. VN-Index giảm 10% thì phần đã tính ước giảm ${n(b.beta * 10, 1)}%.`
+    + (b.missing.length ? ` Chưa tính: ${b.missing.join(", ")} (thiếu beta hoặc giá).` : "");
+}
+
 /** A percentage as typed (Vietnamese comma, a unicode or en-dash minus) as a ratio; null when empty or not a number. */
 export function parsePct(raw: string): number | null {
   const text = raw.trim().replace(/[−–]/g, "-").replace(",", ".");
@@ -88,6 +109,7 @@ export function StressView({ ledgerVersion }: { ledgerVersion?: number }) {
       {message && <p className="errors" role="alert">{message}</p>}
       {!data && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {data && (data.rows.length === 0 ? <p className="muted">Chưa có cổ phiếu trong sổ.</p> : <>
+        {portfolioBetaLine(portfolioBeta(data.rows)) && <p data-testid="portfolio-beta">{portfolioBetaLine(portfolioBeta(data.rows))}</p>}
         <div className="sc-saved" role="group" aria-label="Kịch bản có sẵn">
           {data.presets.map((p) => <button key={p.id} type="button" className="btn" onClick={() => pick(p)}>{p.label}</button>)}
         </div>

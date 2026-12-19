@@ -115,6 +115,9 @@ def main() -> int:
     ids.add_argument("--limit", type=int, default=30)
     fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 20 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
+    flr = commands.add_parser("filings-reread", help="Văn bản công bố: download again the stored filings with pages read as noise (tables scanned sideways) and read those pages only, turned upright; run by hand, each file once")
+    flr.add_argument("--data-dir", type=Path, required=True)
+    flr.add_argument("--limit", type=int, default=200)
     ens = commands.add_parser("esop-news-sync", help="Gợi ý đợt ESOP: VNDirect disclosure news of watched tickers of the three latest years whose title names an ESOP issue, into data/esop-news (titles only)")
     ens.add_argument("--data-dir", type=Path, required=True)
     hol = commands.add_parser("holders-sync", help="Đọc cổ đông và giao dịch nội bộ: every watched ticker's major holders and officers (after 30 days) and HOSE trade notices (after a day) from VNDirect, into data/company and data/insider; counts only")
@@ -281,6 +284,8 @@ def main() -> int:
         return esop_news_sync(args.data_dir)
     if args.command == "holders-sync":
         return holders_sync(args.data_dir)
+    if args.command == "filings-reread":
+        return filings_reread(args.data_dir, limit=args.limit)
     if args.command == "filings-check":
         return filings_check(args.url)
     if args.command == "industries":
@@ -1026,6 +1031,29 @@ def filings_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None
     failed = bool(out["errors"] or out.get("page_errors"))
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0
+
+
+def filings_reread(data_dir: Path, *, limit: int = 200, get_bytes=None, read_pages=None, now=None, sleep=None) -> int:
+    """Đọc lại trang nằm ngang (20/12/2026): prints counts; exit 1 when a file failed or the machine has no Tesseract with Vietnamese."""
+    from datetime import datetime, timezone
+
+    from investment_agent.market.filings import MAX_PAGES, reread_garbled
+    if read_pages is None:
+        from investment_agent.insights.ocr import default_reader, with_ocr
+        ocr = default_reader()
+        if ocr is None:
+            print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
+            return 1
+
+        def read_pages(data, pages, wanted):
+            texts, read, notes = with_ocr(data, pages, read=ocr, max_pages=MAX_PAGES, max_seconds=900, only=wanted)
+            if read != wanted:
+                raise RuntimeError(notes[0] if notes else "pages left unread")  # out of time: the file is tried again next time
+            return texts
+    out = reread_garbled(data_dir, get_bytes=get_bytes or _filings_get_bytes, read_pages=read_pages, now=now or datetime.now(timezone.utc),
+                         sleep=sleep, max_files=limit)
+    print(json.dumps({"status": "partial" if out["errors"] else "ok", **out}, ensure_ascii=False))
+    return 1 if out["errors"] else 0
 
 
 def esop_news_sync(data_dir: Path, *, get_text=None, now=None, sleep=None) -> int:

@@ -115,3 +115,17 @@ def test_filings_check_resolves_links_where_a_redirected_page_landed(capsys):
         return page
     assert filings_check("https://www.example.vn/co-dong", get_text=get_text) == 0
     assert "https://www.example.vn/vi/co-dong/2026/20261030-bctc-hop-nhat.pdf" in capsys.readouterr().out
+
+
+def test_filings_reread_reads_the_garbled_pages_of_stored_files_and_prints_counts(tmp_path, capsys, monkeypatch):
+    from investment_agent.cli import filings_reread
+    from investment_agent.market.filings import FilingStore
+    bad = "gle s x sN li rS PS LH Lie Nghi SH bai sB AI wm sa LH SN z Com am ks " * 4
+    FilingStore(tmp_path / "filings").save({"ma": "VIC", "id": "a" * 16, "nguon": "https://x.vn/a.pdf", "trang": [bad]})
+    code = filings_reread(tmp_path, get_bytes=lambda url: b"pdf", read_pages=lambda data, pages, wanted: ["Lợi nhuận"], sleep=lambda s: None)
+    out = json.loads(capsys.readouterr().out)
+    assert code == 0 and out["status"] == "ok" and out["fixed"] == 1
+    seen = []
+    monkeypatch.setattr("investment_agent.cli.filings_reread", lambda data_dir, **kw: seen.append((data_dir, kw)) or 0)
+    monkeypatch.setattr("sys.argv", ["cli", "filings-reread", "--data-dir", str(tmp_path), "--limit", "5"])
+    assert main() == 0 and seen == [(tmp_path, {"limit": 5})]

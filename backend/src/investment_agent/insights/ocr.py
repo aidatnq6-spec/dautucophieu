@@ -1,6 +1,7 @@
 """Text of scanned PDF pages, read on this machine: each page without a usable text layer is drawn as a greyscale image at
 300 dpi (pypdfium2) and piped to Tesseract with its Vietnamese model ("vie"). Nothing is sent anywhere and nothing is written
-to disk. OCR misreads digits now and then, so whatever is read this way stays a proposal the owner checks against the file."""
+to disk. OCR misreads digits now and then, so whatever is read this way stays a proposal the owner checks against the file.
+A table scanned sideways comes out as noise, so a page that does is turned and read again (20/12/2026)."""
 
 import os
 import re
@@ -26,6 +27,53 @@ Reader = Callable[[bytes], str]
 def needs_ocr(text: str) -> bool:
     """A Vietnamese report page has accented letters on every line; a scan has none, or a broken font layer without them."""
     return len(_VIETNAMESE.findall(unicodedata.normalize("NFC", text))) < 20
+
+
+# Words nearly every Vietnamese page of a filing has. On the 13.260 pages stored by 20/12/2026 they are 14% or more of an upright page's
+# words and 5% or less of a sideways one's; pages of English sit between and are kept as first read.
+_COMMON = frozenset("cua va cac cho trong ngay nam cong ty theo khoan tai la co duoc den tien so von bao cao chinh thue loi nhuan hop tong "
+                    "dau tu".split())
+MIN_WORDS, GARBLED, READS = 40, 0.10, 0.12
+
+
+def _readable(text: str) -> tuple[float, int]:
+    """The share of a page's words that are common Vietnamese ones, and how many words it has."""
+    bare = "".join(c for c in unicodedata.normalize("NFD", text.lower().replace("đ", "d")) if not unicodedata.combining(c))
+    words = re.findall(r"[a-z]+", bare)
+    return (sum(w in _COMMON for w in words) / len(words) if words else 0.0), len(words)
+
+
+def is_garbled(text: str) -> bool:
+    """Whether a page has words but hardly a common Vietnamese one: usually a table scanned sideways."""
+    share, words = _readable(text)
+    return words >= MIN_WORDS and share < GARBLED
+
+
+def _turned(image: bytes, quarters: int) -> bytes:
+    """A P5 image turned clockwise by that many quarters."""
+    head, raw = image.split(b"\n", 1)
+    w, h = (int(x) for x in head.split()[1:3])
+    for _ in range(quarters):
+        raw = b"".join(raw[(h - 1) * w + x::-w] for x in range(w))
+        w, h = h, w
+    return b"P5 %d %d 255\n" % (w, h) + raw
+
+
+def _read_upright(read: Reader, image: bytes) -> str:
+    """The page as read; when that is noise, the first turn (clockwise, as the scans seen so far need, then the other way, then
+    upside down) that reads at least twice as well. No turn better: the first reading."""
+    first = read(image)
+    if not is_garbled(first):
+        return first
+    enough = max(READS, 2 * _readable(first)[0])
+    for quarters in (1, 3, 2):
+        try:
+            text = read(_turned(image, quarters))
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if _readable(text)[0] >= enough:
+            return text
+    return first
 
 
 @lru_cache(maxsize=1)
@@ -66,9 +114,10 @@ def _pgm(page) -> bytes:
 
 
 def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: int = MAX_OCR_PAGES,
-             max_seconds: float = MAX_OCR_SECONDS) -> tuple[list[str], frozenset[int], list[str]]:
-    """The pages with each image page's text replaced by OCR; the 0-based pages read that way; notes for the owner."""
-    wanted = [i for i, text in enumerate(pages) if needs_ocr(text)]
+             max_seconds: float = MAX_OCR_SECONDS, only: frozenset[int] | None = None) -> tuple[list[str], frozenset[int], list[str]]:
+    """The pages with each image page's text replaced by OCR; the 0-based pages read that way; notes for the owner.
+    only: read these 0-based pages, whatever their text is."""
+    wanted = [i for i, text in enumerate(pages) if needs_ocr(text)] if only is None else sorted(i for i in only if i < len(pages))
     if not wanted:
         return pages, frozenset(), []
     if read is None:
@@ -91,7 +140,7 @@ def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: i
             for i in wanted:
                 if time.monotonic() > deadline:
                     break
-                running[pool.submit(read, _pgm(document[i]))] = i
+                running[pool.submit(_read_upright, read, _pgm(document[i]))] = i
             pending = set(running)
             while pending and (left := deadline - time.monotonic()) > 0:
                 done, pending = wait(pending, timeout=left, return_when=FIRST_COMPLETED)

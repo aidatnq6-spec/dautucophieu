@@ -107,3 +107,10 @@ Thử với một báo cáo hợp nhất quý III đọc từ CafeF: từ khóa 
 - Kèm (quyết định của người làm, không đổi hành vi đã duyệt): tên tệp CafeF dạng `YYYYMMDD_-_<MÃ>_-_…` (một số báo cáo quý I) cũng cho ngày văn bản, như dạng `<MÃ>_YYYYMMDD`; khi đó không cần dựa vào `Year`.
 
 Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không biết trước thuyết minh vay ở trang mấy và mỗi văn bản một khác, nên vẫn phải đoán; `bo_qua` đi tiếp chắc chắn. Tăng giới hạn 12 đoạn — câu trả lời của công cụ dài ra cho mọi câu hỏi, kể cả câu không cần.
+
+## Bổ sung 20/12/2026: trang quét nằm ngang
+
+- Các bảng in khổ ngang (kết quả kinh doanh của VIC, nhiều thuyết minh) được quét xoay 90°, nên OCR ra chữ rác. Đếm ngày 20/12/2026: khoảng 1.074/13.260 trang đã lưu, ở 116/341 văn bản. Cả 40 trang thử ở 8 văn bản đều cần xoay 90° theo chiều kim đồng hồ.
+- Trang có từ 40 từ mà dưới 10% là từ tiếng Việt thường gặp thì đọc lại sau khi xoay: theo chiều kim đồng hồ, ngược chiều, rồi lộn ngược. Chỉ nhận bản xoay đạt ít nhất 12% và gấp đôi bản đầu; không bản nào đạt thì giữ bản đầu (trang tiếng Anh, chữ ký).
+- Áp dụng cho mọi nơi dùng OCR (`insights/ocr.py`): văn bản công bố, ý kiến kiểm toán, giao dịch nội bộ, số liệu ngân hàng.
+- `python -m investment_agent.cli filings-reread --data-dir data`: tải lại các văn bản đã lưu có trang hỏng, chỉ đọc lại những trang đó, giữ nguyên phần còn lại của bản ghi và đánh dấu `doc_lai`. Chạy tay, mỗi văn bản một lần.

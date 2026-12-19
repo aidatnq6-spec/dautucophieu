@@ -42,3 +42,30 @@ def golden_rule(gdp_years: list[dict], cpi_monthly: list[tuple[date, str]]) -> d
     eroded = [r["nam"] for r in rows if r["bao_mon"]]
     return {"nam": rows, "so_nam": len(rows), "so_nam_bao_mon": len(eroded), "nam_bao_mon": eroded, "nam_chua_du": partial,
             "ly_do": None if rows else "Chưa có năm nào đủ cả GDP và 12 tháng CPI trong kho", "luu_y": NOTE}
+
+
+def _latest_target(targets: list[dict], kind: str, year: int | None = None) -> dict | None:
+    rows = [t for t in targets if t.get("indicator") == kind and (year is None or t.get("year") == year)]
+    return max(rows, key=lambda t: (t["year"], t.get("published") or "")) if rows else None
+
+
+def target_row(targets: list[dict], cpi_avg_ytd: list[tuple[date, str]]) -> dict | None:
+    """Dòng chỉ tiêu (owner 19/12/2026): the latest year with a GDP target the owner typed, against that year's inflation target and
+    Cục Thống kê's year-to-date average CPI. Targets, not results: never counted among the years. None without a GDP target."""
+    gdp = _latest_target(targets, "gdp_target")
+    if gdp is None:
+        return None
+    year, g = gdp["year"], Decimal(gdp["value"])
+    cpi = _latest_target(targets, "cpi_target", year)
+    avg = max((p for p in cpi_avg_ytd if p[0].year == year), default=None)
+    missing = ([] if cpi else [f"Chưa nhập chỉ tiêu lạm phát năm {year}"]) + ([] if avg else [f"{'chưa' if cpi is None else 'Chưa'} có CPI bình quân năm {year} của Cục Thống kê"])
+    gap_target = g - Decimal(cpi["value"]) if cpi else None
+    gap_actual = g - Decimal(avg[1]) if avg else None
+    return {"nam": year, "gdp_chi_tieu": gdp["value"], "cpi_chi_tieu": cpi["value"] if cpi else None,
+            "chenh_chi_tieu": _q(gap_target) if gap_target is not None else None,
+            "bao_mon_chi_tieu": gap_target <= 0 if gap_target is not None else None,
+            "cpi_binh_quan": avg[1] if avg else None, "so_thang": avg[0].month if avg else None,
+            "chenh_thuc_te": _q(gap_actual) if gap_actual is not None else None,
+            "bao_mon_thuc_te": gap_actual <= 0 if gap_actual is not None else None,
+            "nguon_gdp": gdp["source_name"], "nguon_cpi": cpi["source_name"] if cpi else None,
+            "ly_do": "; ".join(missing) if missing else None}

@@ -380,15 +380,16 @@ def _gdp(request: Request, forecasts: dict) -> dict:
     data_dir = Path(request.app.state.data_dir)
     path = data_dir.joinpath(*FILE)
     saved = _json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    from investment_agent.domain.golden_rule import golden_rule
+    from investment_agent.domain.golden_rule import golden_rule, target_row
     from investment_agent.domain.inflation_target import inflation_vs_target
+    avg = _points(data_dir, "vn_cpi_avg_ytd")
     cpi = MacroStore(data_dir).read("vn_cpi_yoy")
     wb_cpi = [(date.fromisoformat(o["date"]), o["value"]) for o in MacroStore(data_dir).read("wb_vn_cpi_yoy")]
     return {"version": forecasts["version"],
             **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None),
-            "nguyen_tac_vang": golden_rule(saved.get("years") or [], wb_cpi),  # MAI buổi 1 (19/12/2026)
-            "lam_phat_chi_tieu": inflation_vs_target(_points(data_dir, "vn_cpi_avg_ytd"), _points(data_dir, "vn_core_cpi_avg_ytd"),
-                                                     forecasts["forecasts"])}
+            # MAI buổi 1 (19/12/2026); chi_tieu: the owner's GDP and inflation targets, on this page only
+            "nguyen_tac_vang": {**golden_rule(saved.get("years") or [], wb_cpi), "chi_tieu": target_row(forecasts["forecasts"], avg)},
+            "lam_phat_chi_tieu": inflation_vs_target(avg, _points(data_dir, "vn_core_cpi_avg_ytd"), forecasts["forecasts"])}
 
 
 def _points(data_dir: Path, indicator: str) -> list[tuple[date, str]]:

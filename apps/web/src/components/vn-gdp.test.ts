@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goldenSummary, placeText, targetText, type GoldenRule, type InflationRow } from "./vn-gdp";
+import { goldenSummary, placeText, targetRowText, targetText, type GoldenRule, type InflationRow, type TargetRow } from "./vn-gdp";
 
 describe("placeText", () => {
   it("says the last year at least as high, and the rank since 1996", () => {
@@ -35,5 +35,17 @@ describe("CPI bình quân so với chỉ tiêu (MAI buổi 1, 19/12/2026)", () =
     expect(targetText({ ...row, chi_tieu: null, chenh: null, vuot: null, ly_do: "Chưa nhập chỉ tiêu lạm phát năm 2026 (kèm nguồn)" }))
       .toBe("Bình quân 11 tháng 4,44% (lạm phát cơ bản 4,19%). Chưa nhập chỉ tiêu lạm phát năm 2026 (kèm nguồn).");
     expect(targetText({ ...row, cpi_binh_quan: "4.5", chenh: "0" })).toBe("Bình quân 11 tháng 4,50% (lạm phát cơ bản 4,19%), bằng chỉ tiêu 4,50%.");
+  });
+});
+
+describe("Dòng chỉ tiêu của nguyên tắc vàng (19/12/2026)", () => {
+  const row: TargetRow = { nam: 2026, gdp_chi_tieu: "10", cpi_chi_tieu: "4.5", chenh_chi_tieu: "5.5", bao_mon_chi_tieu: false, cpi_binh_quan: "4.44",
+    so_thang: 11, chenh_thuc_te: "5.56", bao_mon_thuc_te: false, nguon_gdp: "Nghị quyết 244/2025/QH15", nguon_cpi: "Nghị quyết 244/2025/QH15", ly_do: null };
+  it("sets the GDP target against the inflation target and the official average", () => {
+    expect(targetRowText(row)).toBe("Năm 2026 theo chỉ tiêu: GDP 10,00% so với chỉ tiêu CPI 4,50% (chênh +5,50 điểm), so với CPI bình quân 11 tháng "
+      + "4,44% của Cục Thống kê (chênh +5,56 điểm). Là chỉ tiêu, chưa phải số thực tế; không tính vào các năm trên.");
+    expect(targetRowText({ ...row, cpi_chi_tieu: null, chenh_chi_tieu: null, bao_mon_chi_tieu: null, cpi_binh_quan: null, so_thang: null,
+      chenh_thuc_te: null, bao_mon_thuc_te: null, ly_do: "Chưa nhập chỉ tiêu lạm phát năm 2026" }))
+      .toBe("Năm 2026 theo chỉ tiêu: GDP 10,00%. Chưa nhập chỉ tiêu lạm phát năm 2026. Là chỉ tiêu, chưa phải số thực tế; không tính vào các năm trên.");
   });
 });

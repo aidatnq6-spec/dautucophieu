@@ -293,6 +293,12 @@ def test_gdp_compares_the_year_to_date_average_cpi_with_the_target_the_owner_sav
     row = call(c, clock, "GET", "/internal/macro/gdp").json()["lam_phat_chi_tieu"]["nam"][0]
     assert (row["nam"], row["so_thang"], row["cpi_binh_quan"], row["lam_phat_co_ban"], row["chi_tieu"], row["chenh"], row["vuot"]) == \
         (2026, 11, "4.44", "4.19", "4.5", "-0.06", False)
+    body = call(c, clock, "GET", "/internal/macro/gdp").json()
+    assert body["nguyen_tac_vang"]["chi_tieu"] is None  # no GDP target yet
+    gdp = {**target, "id": "qh26g", "indicator": "gdp_target", "value": "10"}
+    assert call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [target, gdp], "expected_version": 1}).status_code == 200
+    rule = call(c, clock, "GET", "/internal/macro/gdp").json()["nguyen_tac_vang"]
+    assert (rule["chi_tieu"]["chenh_chi_tieu"], rule["chi_tieu"]["chenh_thuc_te"], rule["chi_tieu"]["so_thang"]) == ("5.5", "5.56", 11)
 
 
 def test_the_phase_reads_vn_index_and_the_rate_cycle(tmp_path):

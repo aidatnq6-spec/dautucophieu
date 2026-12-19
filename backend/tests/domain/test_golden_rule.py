@@ -27,3 +27,19 @@ def test_each_full_year_compares_gdp_with_the_average_cpi_and_flags_eroded_incom
 def test_no_data_gives_a_reason():
     out = golden_rule([], [])
     assert out["nam"] == [] and out["ly_do"] == "Chưa có năm nào đủ cả GDP và 12 tháng CPI trong kho"
+
+
+def test_the_targets_row_sets_the_gdp_target_against_the_inflation_target_and_the_official_average():
+    # Dòng chỉ tiêu (owner 19/12/2026): not counted among the years; the latest target of each kind wins
+    from investment_agent.domain.golden_rule import target_row
+    t = lambda kind, value, published="2025-11-13": {"id": kind + published, "indicator": kind, "year": 2026, "value": value,  # noqa: E731
+                                                       "source_name": "Nghị quyết 244/2025/QH15", "source_url": None, "published": published}
+    row = target_row([t("gdp_target", "10"), t("cpi_target", "4.5"), t("cpi_target", "4", "2025-01-01")], [(date(2026, 11, 30), "4.44")])
+    assert row == {"nam": 2026, "gdp_chi_tieu": "10", "cpi_chi_tieu": "4.5", "chenh_chi_tieu": "5.5", "bao_mon_chi_tieu": False,
+                   "cpi_binh_quan": "4.44", "so_thang": 11, "chenh_thuc_te": "5.56", "bao_mon_thuc_te": False,
+                   "nguon_gdp": "Nghị quyết 244/2025/QH15", "nguon_cpi": "Nghị quyết 244/2025/QH15", "ly_do": None}
+    only = target_row([t("gdp_target", "3")], [])
+    assert only["cpi_chi_tieu"] is None and only["chenh_chi_tieu"] is None and only["cpi_binh_quan"] is None
+    assert only["ly_do"] == "Chưa nhập chỉ tiêu lạm phát năm 2026; chưa có CPI bình quân năm 2026 của Cục Thống kê"
+    assert target_row([t("cpi_target", "4.5")], []) is None  # no GDP target, no row
+    assert target_row([t("gdp_target", "4"), t("cpi_target", "4.5")], [])["bao_mon_chi_tieu"] is True

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type Dcf, type Spread, type Wacc } from "./capm";
+import { betaR2Line, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -118,5 +118,27 @@ describe("DCF ngược (CGBA bài 4.1.2, 16/12/2026)", () => {
     expect(dcfLine({ ...dcf, reason: "FCFF bình quân 3 năm không dương: DCF không áp dụng", tang_truong_ngam_dinh: null }))
       .toBe("DCF ngược: chưa tính được (FCFF bình quân 3 năm không dương: DCF không áp dụng).");
     expect(dcfGrid({ ...dcf, do_nhay: [] })).toBeNull();
+  });
+});
+
+describe("Beta theo nhiều khung (CGBA buổi 6, 19/12/2026)", () => {
+  const row = (phien: number, beta: string | null, r2: string | null, ly_do: string | null = null): BetaWindow =>
+    ({ phien, beta, r2, rieng: r2 === null ? null : String(1 - Number(r2)), so_phien: phien, ly_do });
+  const profile: BetaProfile = { khung: [row(100, "1.1934", "0.30"), row(250, "1.1100", "0.2200"), row(500, "1.2100", "0.25")],
+    vn30: row(250, "1.1900", "0.4"), den_ngay: "2026-12-18", luu_y: "β = …" };
+  it("lists the beta of each window and against VN30 with the last session", () => {
+    expect(betaWindowsLine(profile)).toBe("Beta theo khung (đến 18/12/2026): 100 phiên 1,19 · 250 phiên 1,11 · 500 phiên 1,21 · so với VN30 (250 phiên) 1,19.");
+  });
+  it("splits the 250-session moves into market and company shares", () => {
+    expect(betaR2Line(profile)).toBe("R² 250 phiên 22,0%: thị trường giải thích 22,0% biến động ngày của mã; 78,0% là rủi ro riêng của công ty (đa dạng hóa giảm được).");
+  });
+  it("gives the reason of a window it cannot compute", () => {
+    const short = { ...profile, khung: [row(100, "1", "1"), row(250, null, null, "Chưa đủ 250 phiên chung với VN-Index (có 180)"),
+      row(500, null, null, "Chưa đủ 500 phiên chung với VN-Index (có 180)")], vn30: row(250, null, null, "Chưa có chuỗi giá VN30") };
+    expect(betaWindowsLine(short)).toBe("Beta theo khung (đến 18/12/2026): 100 phiên 1,00 · 250 phiên chưa tính được (Chưa đủ 250 phiên chung với VN-Index (có 180)) "
+      + "· 500 phiên chưa tính được (Chưa đủ 500 phiên chung với VN-Index (có 180)) · so với VN30 chưa tính được (Chưa có chuỗi giá VN30).");
+    expect(betaR2Line(short)).toBe("R² 250 phiên: chưa tính được (Chưa đủ 250 phiên chung với VN-Index (có 180)).");
+    expect(betaWindowsLine(null)).toBeNull();
+    expect(betaR2Line(undefined)).toBeNull();
   });
 });

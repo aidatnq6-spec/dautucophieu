@@ -10,6 +10,7 @@ from pydantic import Field
 
 from investment_agent.domain.models import ContractModel
 from investment_agent.market.beta import BetaStore
+from investment_agent.valuation.beta_profile import beta_profile
 from investment_agent.market.company_people import PeopleStore, company_people
 from investment_agent.market.erp import ErpStore
 from investment_agent.market.financial_ratios import DISPLAY, FinancialRatioStore, kind_of
@@ -564,9 +565,11 @@ def capm_ticker(symbol: str, request: Request):
     if sym is None:
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
     stored = BetaStore(data_dir).read()["values"].get(sym)
+    closes = SeriesStore(data_dir / "trend-sources")  # Beta theo nhiều khung (CGBA buổi 6, 19/12/2026)
+    windows = beta_profile(closes.read(f"{sym}-1d"), closes.read("VNINDEX-1d"), closes.read("VN30-1d"))
     try:
-        return _capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
-                          {"value": stored["beta"], "date": stored["date"]} if stored else None, sym)
+        return {**_capm_view(request, data_dir, read_version(repo, owner, *CAPM_RECORD, None),
+                             {"value": stored["beta"], "date": stored["date"]} if stored else None, sym), "beta_khung": windows}
     except RepositoryUnavailable:
         return unavailable()
 

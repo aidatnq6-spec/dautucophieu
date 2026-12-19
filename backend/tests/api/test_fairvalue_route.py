@@ -729,3 +729,19 @@ def test_a_tickers_capm_view_carries_its_wacc_from_the_quarterly_statements_owne
     assert body["dcf"]["reason"] == "Cần FCFF của 3 năm gần nhất: mới có báo cáo của 0 năm"  # DCF ngược rides along (16/12/2026)
     # Ke 4,49% + 1 × 7,8% = 12,29%; Kd 100 ÷ 1.000 = 10%; 0,5 × 10% × 0,8 + 0,5 × 12,29% = 10,145%
     assert w["kd"] == "0.1" and w["ty_le_no"] == "0.5" and w["ke"] == "0.1229" and w["wacc"] == "0.1015" and w["quy"] == "2026-Q3"
+
+
+def test_capm_ticker_carries_beta_over_several_windows_from_the_stored_closes(tmp_path):
+    from datetime import timedelta
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    days = [datetime(2026, 1, 1) + timedelta(days=i) for i in range(120)]
+    index = [1000 * (1 + 0.01 * ((i % 3) - 1)) + i for i in range(120)]
+    store = SeriesStore(tmp_path / "trend-sources")
+    store.upsert("VNINDEX-1d", [(d, str(v)) for d, v in zip(days, index)])
+    store.upsert("FPT-1d", [(d, str(v / 10)) for d, v in zip(days, index)])
+    c, clock = _app(tmp_path)
+    body = call(c, clock, "GET", "/internal/fairvalue/capm/FPT").json()["beta_khung"]
+    rows = {k["phien"]: k for k in body["khung"]}
+    assert rows[100]["beta"] == "1.0000" and rows[100]["r2"] == "1.0000"
+    assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 119)"
+    assert body["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30" and body["den_ngay"] == "2026-04-30"

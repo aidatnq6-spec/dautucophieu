@@ -261,7 +261,8 @@ test("GDP shows the World Bank's years and ranks a forecast the owner types with
   await expect(item).toContainText("Tăng trưởng GDP 2026: 9,20%");
   await expect(item).toContainText("cao nhất kể từ 1996 (9,34%); đứng thứ 2 trong 5 năm từ 1996");
   await item.getByRole("button", { name: "Xóa dự báo Tăng trưởng GDP 2026" }).click();
-  await expect(box).toContainText("Chưa nhập dự báo nào.");
+  await expect(box).toContainText("Chưa nhập dự báo hay chỉ tiêu nào.");
+  await expect(box.getByTestId("lam-phat-chi-tieu")).toContainText("Chưa có CPI bình quân từ đầu năm của Cục Thống kê trong kho");  // MAI buổi 1
 });
 
 test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {

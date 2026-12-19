@@ -36,10 +36,10 @@ def test_pmi_aggregator_requires_value_and_named_publication_month():
 
 def test_indicators_config_lists_auto_and_manual_rows():
     ind = load_indicators()
-    assert len(ind) == 35 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
+    assert len(ind) == 37 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
         "dxy", "xau_usd", "sjc_gap_pct", "vn_ron95_price", "vn_diesel_price", "wti", "brent", "us_cpi_yoy", "us_core_cpi_yoy", "usd_vnd_vcb", "usd_vnd_central", "fed_effr", "sofr", "vn_interbank_1w", "vn_interbank_1m",
         "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
-        "foreign_net", "vnindex_value", "m2_vn", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
+        "foreign_net", "vnindex_value", "m2_vn", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
 
 
 def test_fred_csv_skips_missing_values_and_cpi_becomes_year_on_year():
@@ -576,7 +576,7 @@ def test_vietnam_cpi_comes_from_the_statistics_office_with_the_news_as_fallback(
 
 def test_monthly_indicators_are_marked_so_hand_entry_asks_for_the_month():
     monthly = {i["id"] for i in load_indicators() if i.get("period") == "month"}
-    assert monthly == {"m2_vn", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy"}
+    assert monthly == {"m2_vn", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd"}
 
 
 
@@ -793,3 +793,35 @@ def test_the_hose_calendar_is_read_once_per_file_not_once_per_day(monkeypatch):
     for d in range(1, 29):
         sessions.is_session(date(2026, 2, d))
     assert len(calls) == 1
+
+
+def test_the_year_to_date_average_cpi_and_core_inflation_are_read_from_the_same_post():
+    # MAI buổi 1 (owner 19/12/2026): Cục Thống kê's own "Bình quân N tháng năm YYYY, CPI tăng X%; lạm phát cơ bản tăng Y%" sentence
+    from investment_agent.market.leading import parse_nso_cpi
+    posts = [
+        _nso_post("2026-12-03T09:00:43", "Chỉ số giá tiêu dùng, chỉ số giá vàng và chỉ số giá đô la Mỹ tháng Mười Một và mười một tháng năm 2026",
+                  "Chỉ số giá tiêu dùng (CPI) tháng Mười Một giảm 1,41% so với tháng trước; tăng 3,14% so với cùng kỳ năm trước. Bình quân mười một "
+                  "tháng năm 2026, CPI tăng 4,44%; lạm phát cơ bản tăng 4,19%. Bình quân mười một tháng năm 2026, chỉ số giá vàng tăng 32,25%"),
+        _nso_post("2026-08-03T09:01:03", "Chỉ số giá tiêu dùng, chỉ số giá vàng và chỉ số giá đô la Mỹ tháng Bảy và 7 tháng năm 2026",
+                  "CPI tháng Bảy tăng 4,45% so với cùng kỳ năm trước. Tính chung bảy tháng năm 2026, CPI tăng 4,39% so với cùng kỳ năm trước; "
+                  "lạm phát cơ bản tăng 4,19%."),
+        _nso_post("2026-07-03T09:00:39", "Chỉ số giá tiêu dùng, chỉ số giá vàng và chỉ số giá đô la Mỹ tháng Sáu, quý II và 6 tháng đầu năm 2026",
+                  "CPI tháng Sáu tăng 4,69% so với cùng kỳ năm trước. CPI bình quân quý II/2026 tăng 5,25% so với quý II/2025. Bình quân sáu tháng "
+                  "đầu năm 2026, CPI tăng 4,38% so với cùng kỳ năm trước; lạm phát cơ bản tăng 4,12%."),
+        _nso_post("2027-01-04T09:00:00", "Chỉ số giá tiêu dùng (CPI), chỉ số giá vàng và chỉ số giá đô la Mỹ tháng Mười hai và năm 2026",
+                  "CPI tháng Mười hai giảm 0,30% so với cùng kỳ năm trước. Bình quân năm 2026, CPI giảm 0,50% so với năm trước."),
+        # the count of months must match the title's month, or the sentence is about something else
+        _nso_post("2026-10-03T08:00:00", "Chỉ số giá tiêu dùng tháng Chín năm 2026", "Bình quân tám tháng năm 2026, CPI tăng 9,99% so với cùng kỳ năm trước."),
+    ]
+    text = json.dumps(posts)
+    assert parse_nso_cpi(text, field="avg_ytd") == [(date(2026, 6, 30), "4.38"), (date(2026, 7, 31), "4.39"), (date(2026, 11, 30), "4.44"),
+                                                     (date(2026, 12, 31), "-0.5")]
+    assert parse_nso_cpi(text, field="core_avg_ytd") == [(date(2026, 6, 30), "4.12"), (date(2026, 7, 31), "4.19"), (date(2026, 11, 30), "4.19")]
+    assert parse_nso_cpi(text)[-1] == (date(2026, 12, 31), "-0.3")  # the month's own figure is unchanged
+
+
+def test_the_average_cpi_series_come_from_the_statistics_office_with_hand_entry_as_fallback():
+    ind = {i["id"]: i for i in load_indicators()}
+    assert ind["vn_cpi_avg_ytd"]["source"] == {"kind": "nso_cpi", "field": "avg_ytd", "manual_fallback": True}
+    assert ind["vn_core_cpi_avg_ytd"]["source"] == {"kind": "nso_cpi", "field": "core_avg_ytd", "manual_fallback": True}
+    assert ind["vn_cpi_avg_ytd"]["period"] == ind["vn_core_cpi_avg_ytd"]["period"] == "month"

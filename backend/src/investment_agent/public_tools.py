@@ -735,7 +735,16 @@ class PublicData:
         return {"nam_moi_nhat": view["latest"], "cao_nhat_tu_1996": view["highest"], "cac_nam": saved["years"][-_count(so_nam, 10, 100):],
                 "nguon": SOURCE, "nguon_cap_nhat": view["lastupdated"], "doc_ngay": view["updated_on"], "loi": view["errors"],
                 "ghi_chu": "GDP thực, % so với năm trước; chỉ số thực tế, API World Bank không có dự báo.",
-                "nguyen_tac_vang": golden_rule(saved["years"], self._points("wb_vn_cpi_yoy"))}  # MAI buổi 1 (19/12/2026)
+                "nguyen_tac_vang": golden_rule(saved["years"], self._points("wb_vn_cpi_yoy")),  # MAI buổi 1 (19/12/2026)
+                "lam_phat_binh_quan": self._inflation_avg()}
+
+    def _inflation_avg(self) -> dict:
+        """Cục Thống kê's year-to-date average CPI and core inflation by year (MAI buổi 1); the owner's inflation targets stay on the machine."""
+        from investment_agent.domain.inflation_target import inflation_vs_target
+        out = inflation_vs_target(self._points("vn_cpi_avg_ytd"), self._points("vn_core_cpi_avg_ytd"), [])
+        keep = ("nam", "so_thang", "ngay", "cpi_binh_quan", "lam_phat_co_ban")
+        return {"nam": [{k: r[k] for k in keep} for r in out["nam"]], "ly_do": out["ly_do"],
+                "luu_y": "Số Cục Thống kê công bố trong bài Chỉ số giá tiêu dùng hằng tháng (tháng 12 là bình quân cả năm), không tự tính từ các tháng."}
 
     def nhom_chi_bao_vi_mo(self) -> dict:
         """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): stored public series only, never the owner's forecasts."""

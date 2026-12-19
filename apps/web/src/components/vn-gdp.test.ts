@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goldenSummary, placeText, type GoldenRule } from "./vn-gdp";
+import { goldenSummary, placeText, targetText, type GoldenRule, type InflationRow } from "./vn-gdp";
 
 describe("placeText", () => {
   it("says the last year at least as high, and the rank since 1996", () => {
@@ -22,5 +22,18 @@ describe("Nguyên tắc vàng GDP > CPI (MAI buổi 1, 19/12/2026)", () => {
       .toBe("Chưa so được: Chưa có năm nào.");
     expect(goldenSummary({ ...rule, so_nam_bao_mon: 0, nam_bao_mon: [], nam_chua_du: null }))
       .toBe("Trong 2 năm có đủ số (2020–2025): không năm nào CPI cao hơn hoặc bằng GDP.");
+  });
+});
+
+describe("CPI bình quân so với chỉ tiêu (MAI buổi 1, 19/12/2026)", () => {
+  const row: InflationRow = { nam: 2026, so_thang: 11, ngay: "2026-11-30", cpi_binh_quan: "4.44", lam_phat_co_ban: "4.19", chi_tieu: "4.5",
+    nguon_chi_tieu: "Nghị quyết Quốc hội", link_chi_tieu: null, ngay_chi_tieu: "2025-11-13", chenh: "-0.06", vuot: false, ly_do: null };
+  it("says whether the year-to-date average is within the target", () => {
+    expect(targetText(row)).toBe("Bình quân 11 tháng 4,44% (lạm phát cơ bản 4,19%), thấp hơn chỉ tiêu 4,50% là 0,06 điểm.");
+    expect(targetText({ ...row, so_thang: 12, cpi_binh_quan: "4.6", chenh: "0.1", vuot: true, lam_phat_co_ban: null }))
+      .toBe("Bình quân cả năm 4,60%, vượt chỉ tiêu 4,50% là 0,10 điểm.");
+    expect(targetText({ ...row, chi_tieu: null, chenh: null, vuot: null, ly_do: "Chưa nhập chỉ tiêu lạm phát năm 2026 (kèm nguồn)" }))
+      .toBe("Bình quân 11 tháng 4,44% (lạm phát cơ bản 4,19%). Chưa nhập chỉ tiêu lạm phát năm 2026 (kèm nguồn).");
+    expect(targetText({ ...row, cpi_binh_quan: "4.5", chenh: "0" })).toBe("Bình quân 11 tháng 4,50% (lạm phát cơ bản 4,19%), bằng chỉ tiêu 4,50%.");
   });
 });

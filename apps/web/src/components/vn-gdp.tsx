@@ -4,12 +4,13 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 
 type Year = { year: number; value: string };
-type Indicator = "gdp" | "cpi";
+type Indicator = "gdp" | "cpi" | "cpi_target";
 type Forecast = { id: string; indicator: Indicator; year: number; value: string; source_name: string; source_url: string | null; published: string;
   rank?: number; of?: number; highest_since?: Year | null; first?: number | null };
 type Data = { version: number; latest: (Year & { rank: number; of: number; since: number }) | null; highest: Year | null; recent: Year[];
   forecasts: Forecast[]; lastupdated: string | null; updated_on: string | null; errors: string[]; source: string;
-  indicators: Record<Indicator, string>; cpi_latest: { date: string; value: string } | null; nguyen_tac_vang?: GoldenRule };
+  indicators: Record<Indicator, string>; cpi_latest: { date: string; value: string } | null; nguyen_tac_vang?: GoldenRule;
+  lam_phat_chi_tieu?: { nam: InflationRow[]; ly_do: string | null; luu_y: string } };
 /** Nguyên tắc vàng (MAI buổi 1, 19/12/2026): real GDP growth against the year's average CPI (World Bank), year by year. */
 export type GoldenRule = { nam: { nam: number; gdp: string; cpi: string; chenh: string; bao_mon: boolean }[]; so_nam: number; so_nam_bao_mon: number;
   nam_bao_mon: number[]; nam_chua_du: { nam: number; so_thang: number; cpi: string } | null; ly_do: string | null; luu_y: string };
@@ -22,6 +23,20 @@ export function goldenSummary(r: GoldenRule): string {
     : `${span}không năm nào CPI cao hơn hoặc bằng GDP.`;
   const p = r.nam_chua_du;
   return p ? `${head} Năm ${p.nam} mới có ${p.so_thang} tháng CPI (bình quân ${formatDecimal(p.cpi, 2)}%), chưa xếp loại.` : head;
+}
+
+/** CPI bình quân so với chỉ tiêu (MAI buổi 1, 19/12/2026): Cục Thống kê's year-to-date average against the target the owner typed. */
+export type InflationRow = { nam: number; so_thang: number; ngay: string; cpi_binh_quan: string; lam_phat_co_ban: string | null;
+  chi_tieu: string | null; nguon_chi_tieu: string | null; link_chi_tieu: string | null; ngay_chi_tieu: string | null; chenh: string | null;
+  vuot: boolean | null; ly_do: string | null };
+
+/** "Bình quân 11 tháng 4,44% (lạm phát cơ bản 4,19%), thấp hơn chỉ tiêu 4,50% là 0,06 điểm." */
+export function targetText(r: InflationRow): string {
+  const head = `Bình quân ${r.so_thang === 12 ? "cả năm" : `${r.so_thang} tháng`} ${pct(r.cpi_binh_quan)}${r.lam_phat_co_ban ? ` (lạm phát cơ bản ${pct(r.lam_phat_co_ban)})` : ""}`;
+  if (r.chi_tieu === null || r.chenh === null) return `${head}. ${r.ly_do ?? "Chưa có chỉ tiêu"}.`;
+  if (/^-?0(\.0*)?$/.test(r.chenh)) return `${head}, bằng chỉ tiêu ${pct(r.chi_tieu)}.`;
+  const gap = formatDecimal(r.chenh.replace(/^-/, ""), 2);
+  return `${head}, ${r.vuot ? "vượt" : "thấp hơn"} chỉ tiêu ${pct(r.chi_tieu)} là ${gap} điểm.`;
 }
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -83,10 +98,18 @@ export function VnGdp() {
               <td className="num">{pct(y.cpi)}</td><td className="num">{formatDecimal(y.chenh, 2)} điểm</td>
               <td>{y.bao_mon ? <span className="pill warn">bị bào mòn</span> : "tăng"}</td></tr>)}</tbody></table></div>}
           <p className="caption">{d.nguyen_tac_vang.luu_y}</p></div>}
-        <h3>Dự báo đã nhập</h3>
-        {d.forecasts.length === 0 ? <p className="muted">Chưa nhập dự báo nào.</p> : <ul className="bm-list" aria-label="Dự báo GDP và CPI đã nhập">
+        {d.lam_phat_chi_tieu && <div data-testid="lam-phat-chi-tieu"><h3>Lạm phát bình quân so với chỉ tiêu</h3>
+          {d.lam_phat_chi_tieu.nam.length === 0 ? <p className="muted">{d.lam_phat_chi_tieu.ly_do}</p>
+            : <ul className="bm-list" aria-label="CPI bình quân từ đầu năm so với chỉ tiêu">{d.lam_phat_chi_tieu.nam.slice(0, 5).map((r) => <li key={r.nam}>
+              <strong>{r.nam}</strong>{r.vuot && <> <span className="pill warn">vượt chỉ tiêu</span></>}: {targetText(r)}
+              {r.chi_tieu !== null && r.nguon_chi_tieu && <span className="caption"> Chỉ tiêu theo{" "}
+                {r.link_chi_tieu ? <a href={r.link_chi_tieu} target="_blank" rel="noreferrer">{r.nguon_chi_tieu}</a> : r.nguon_chi_tieu}
+                {r.ngay_chi_tieu ? `, công bố ${dmy(r.ngay_chi_tieu)}` : ""}.</span>}</li>)}</ul>}
+          <p className="caption">{d.lam_phat_chi_tieu.luu_y} Nhập chỉ tiêu ở ô bên dưới, chọn “{d.indicators.cpi_target}”.</p></div>}
+        <h3>Dự báo và chỉ tiêu đã nhập</h3>
+        {d.forecasts.length === 0 ? <p className="muted">Chưa nhập dự báo hay chỉ tiêu nào.</p> : <ul className="bm-list" aria-label="Dự báo GDP và CPI đã nhập">
           {d.forecasts.map((f) => <li key={f.id}>
-            <strong>{d.indicators[f.indicator]} {f.year}: {pct(f.value)}</strong> (dự báo){" "}
+            <strong>{d.indicators[f.indicator]} {f.year}: {pct(f.value)}</strong> ({f.indicator === "cpi_target" ? "chỉ tiêu" : "dự báo"}){" "}
             <span className="caption">{f.source_url ? <a href={f.source_url} target="_blank" rel="noreferrer">{f.source_name}</a> : f.source_name}, công bố {dmy(f.published)}</span>
             {f.indicator === "gdp" && <div className="caption">{placeText(f)}</div>}
             {f.indicator === "cpi" && d.cpi_latest && <div className="caption">Lạm phát thực tế mới nhất {pct(d.cpi_latest.value)} (tháng {d.cpi_latest.date.slice(5, 7)}/{d.cpi_latest.date.slice(0, 4)}).</div>}

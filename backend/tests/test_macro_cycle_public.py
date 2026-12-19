@@ -48,6 +48,11 @@ def test_gdp_gives_the_world_bank_s_years_only_never_the_owner_s_forecasts(data)
     MacroStore(data.root).upsert("wb_vn_cpi_yoy", [(date(2022, m, 28), "3.16") for m in range(1, 13)], entry="auto")
     rule = data.gdp_viet_nam()["nguyen_tac_vang"]  # Nguyên tắc vàng (MAI buổi 1, 19/12/2026)
     assert rule["nam"] == [{"nam": 2022, "gdp": "8.54", "cpi": "3.16", "chenh": "5.38", "bao_mon": False}] and rule["so_nam_bao_mon"] == 0
+    MacroStore(data.root).upsert("vn_cpi_avg_ytd", [(date(2026, 11, 30), "4.44")], entry="auto")
+    MacroStore(data.root).upsert("vn_core_cpi_avg_ytd", [(date(2026, 11, 30), "4.19")], entry="auto")
+    avg = data.gdp_viet_nam()["lam_phat_binh_quan"]  # CPI bình quân từ đầu năm (MAI buổi 1); the owner's targets never leave the machine
+    assert avg["nam"] == [{"nam": 2026, "so_thang": 11, "ngay": "2026-11-30", "cpi_binh_quan": "4.44", "lam_phat_co_ban": "4.19"}]
+    assert "Cục Thống kê" in avg["luu_y"] and "chi_tieu" not in json.dumps(avg)
 
 
 def test_the_phase_gives_vn_index_s_fall_beside_the_rate_direction(data):

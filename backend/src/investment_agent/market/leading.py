@@ -465,10 +465,33 @@ _NSO_MONTH = re.compile(r"(?i)tháng\s+(mười một|mười hai|giêng|một|h
 _NSO_YOY = re.compile(r"(?i)(tăng|giảm)\s*(\d{1,2})(?:,(\d{1,2}))?\s*%\s*so với cùng kỳ năm trước")
 
 
-def parse_nso_cpi(text: str) -> list[tuple[date, str]]:
+_NSO_AVG = re.compile(r"(?i)(?:bình quân|tính chung)\s+(?:(mười một|mười hai|\S+)\s+tháng\s+(?:đầu\s+)?)?năm\s+(\d{4}),\s*CPI\s+(tăng|giảm)\s*"
+                      r"(\d{1,2})(?:,(\d{1,2}))?\s*%[^.;]*(?:;\s*lạm phát cơ bản\s+(tăng|giảm)\s*(\d{1,2})(?:,(\d{1,2}))?\s*%)?")
+
+
+def _signed(sign: str, whole: str, frac: str | None) -> Decimal:
+    return Decimal(f"{whole}.{frac or 0}") * (-1 if sign.lower() == "giảm" else 1)
+
+
+def _nso_average(body: str, *, month: int, year: int, core: bool) -> Decimal | None:
+    """The year-to-date average ("Bình quân mười một tháng năm 2026, CPI tăng 4,44%; lạm phát cơ bản tăng 4,19%"; "Tính chung bảy tháng …";
+    "Bình quân năm 2026" in December). The count of months must be the title's month and the year the title's year."""
+    for m in _NSO_AVG.finditer(body):
+        word = (m.group(1) or "").lower()
+        count = 12 if not word else int(word) if word.isdigit() else _VN_MONTHS.get(word)
+        if count != month or int(m.group(2)) != year:
+            continue
+        if core:
+            return _signed(m.group(6), m.group(7), m.group(8)) if m.group(6) else None
+        return _signed(m.group(3), m.group(4), m.group(5))
+    return None
+
+
+def parse_nso_cpi(text: str, *, field: str = "yoy") -> list[tuple[date, str]]:
     """Vietnam's CPI, year on year, from Cục Thống kê's monthly post "Chỉ số giá tiêu dùng … tháng Mười … năm 2026": the first
     "% so với cùng kỳ năm trước" before any average ("bình quân", "tính chung"). Other posts (the monthly overview, the price press
-    release) are skipped: only a title that starts with "Chỉ số giá tiêu dùng". Dated to the month's end."""
+    release) are skipped: only a title that starts with "Chỉ số giá tiêu dùng". Dated to the month's end. field "avg_ytd" reads the
+    year-to-date average CPI and "core_avg_ytd" the core inflation of the same sentence (MAI buổi 1), never computed here."""
     found: dict[date, str] = {}
     for post in json.loads(text):
         title = html_lib.unescape(re.sub(r"<[^>]+>", " ", (post.get("title") or {}).get("rendered") or "")).strip()
@@ -480,6 +503,11 @@ def parse_nso_cpi(text: str) -> list[tuple[date, str]]:
         word = month_m.group(1).lower()
         month, year = int(word) if word.isdigit() else _VN_MONTHS[word], int(year_m.group(1))
         body = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", (post.get("content") or {}).get("rendered") or "")))
+        if field != "yoy":
+            avg = _nso_average(body, month=month, year=year, core=field == "core_avg_ytd") if 1 <= month <= 12 else None
+            if avg is not None and Decimal(-10) <= avg <= Decimal(30):
+                found[date(year, month, calendar.monthrange(year, month)[1])] = _plain(avg)
+            continue
         cut = min([i for i in (body.lower().find("bình quân"), body.lower().find("tính chung")) if i >= 0] or [len(body)])
         yoy = _NSO_YOY.search(body[:cut])
         if not yoy or not 1 <= month <= 12:
@@ -866,7 +894,7 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
         elif src["kind"] == "nso_report":
             points = parse_nso_report(page(NSO_REPORT), field=src["field"])
         elif src["kind"] == "nso_cpi":
-            points = parse_nso_cpi(page(NSO_CPI))
+            points = parse_nso_cpi(page(NSO_CPI), field=src.get("field", "yoy"))
         elif src["kind"] in ("news_pmi", "news_cpi"):
             from investment_agent.brief.news import FEEDS, parse_rss
             items, failed = [], 0

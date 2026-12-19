@@ -21,7 +21,7 @@ def test_macro_lists_every_indicator(tmp_path):
     MacroStore(tmp_path).upsert("us10y", [(date(2026, 10, 21), "4.91"), (date(2026, 10, 23), "4.96")], entry="auto")
     body = call(client(tmp_path, clock), clock, "GET", "/internal/macro").json()
     rows = {r["id"]: r for r in body["rows"]}
-    assert len(rows) == 35 and {"us10y_real", "vn_real_deposit"} <= set(rows) and "us_core_cpi_yoy" in rows and rows["us10y"]["assessment"] == "Xấu" and rows["vn_pmi"]["value"] is None
+    assert len(rows) == 37 and {"us10y_real", "vn_real_deposit"} <= set(rows) and "us_core_cpi_yoy" in rows and rows["us10y"]["assessment"] == "Xấu" and rows["vn_pmi"]["value"] is None
 
 
 def test_owner_enters_a_manual_value_with_its_source(tmp_path):
@@ -276,6 +276,23 @@ def test_gdp_shows_the_years_and_the_forecasts_the_owner_saves(tmp_path):
     assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
     bad = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [{**entry, "source_name": ""}], "expected_version": 1})
     assert bad.status_code == 422
+
+
+def test_gdp_compares_the_year_to_date_average_cpi_with_the_target_the_owner_saves(tmp_path):
+    # CPI bình quân so với chỉ tiêu (MAI buổi 1, owner 19/12/2026)
+    clock = Clock()
+    c = client(tmp_path, clock)
+    body = call(c, clock, "GET", "/internal/macro/gdp").json()
+    assert body["lam_phat_chi_tieu"]["ly_do"] == "Chưa có CPI bình quân từ đầu năm của Cục Thống kê trong kho"
+    assert body["indicators"]["cpi_target"] == "Chỉ tiêu lạm phát"
+    MacroStore(tmp_path).upsert("vn_cpi_avg_ytd", [(date(2026, 11, 30), "4.44")], entry="auto")
+    MacroStore(tmp_path).upsert("vn_core_cpi_avg_ytd", [(date(2026, 11, 30), "4.19")], entry="auto")
+    target = {"id": "qh26", "indicator": "cpi_target", "year": 2026, "value": "4,5", "source_name": "Nghị quyết Quốc hội", "source_url": None,
+              "published": "2025-11-13"}
+    assert call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [target], "expected_version": 0}).status_code == 200
+    row = call(c, clock, "GET", "/internal/macro/gdp").json()["lam_phat_chi_tieu"]["nam"][0]
+    assert (row["nam"], row["so_thang"], row["cpi_binh_quan"], row["lam_phat_co_ban"], row["chi_tieu"], row["chenh"], row["vuot"]) == \
+        (2026, 11, "4.44", "4.19", "4.5", "-0.06", False)
 
 
 def test_the_phase_reads_vn_index_and_the_rate_cycle(tmp_path):

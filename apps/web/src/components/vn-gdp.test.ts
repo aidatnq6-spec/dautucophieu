@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goldenSummary, placeText, targetRowText, targetText, type GoldenRule, type InflationRow, type TargetRow } from "./vn-gdp";
+import { goldenSummary, placeText, targetRowText, targetSources, targetText, type GoldenRule, type InflationRow, type TargetRow } from "./vn-gdp";
 
 describe("placeText", () => {
   it("says the last year at least as high, and the rank since 1996", () => {
@@ -47,5 +47,15 @@ describe("Dòng chỉ tiêu của nguyên tắc vàng (19/12/2026)", () => {
     expect(targetRowText({ ...row, cpi_chi_tieu: null, chenh_chi_tieu: null, bao_mon_chi_tieu: null, cpi_binh_quan: null, so_thang: null,
       chenh_thuc_te: null, bao_mon_thuc_te: null, ly_do: "Chưa nhập chỉ tiêu lạm phát năm 2026" }))
       .toBe("Năm 2026 theo chỉ tiêu: GDP 10,00%. Chưa nhập chỉ tiêu lạm phát năm 2026. Là chỉ tiêu, chưa phải số thực tế; không tính vào các năm trên.");
+  });
+});
+
+describe("Nguồn của dòng chỉ tiêu (19/12/2026)", () => {
+  it("names a shared resolution once, and both sources when they differ", () => {
+    expect(targetSources("Nghị quyết 244/2025/QH15 của Quốc hội (GDP tăng từ 10% trở lên)", "Nghị quyết 244/2025/QH15 của Quốc hội (CPI bình quân khoảng 4,5%)"))
+      .toBe("Nghị quyết 244/2025/QH15 của Quốc hội");
+    expect(targetSources("Nghị quyết A", null)).toBe("Nghị quyết A");
+    expect(targetSources("Nghị quyết A", "Nghị quyết A")).toBe("Nghị quyết A");
+    expect(targetSources("Nghị quyết A (GDP)", "Chính phủ (CPI)")).toBe("GDP: Nghị quyết A (GDP); lạm phát: Chính phủ (CPI)");
   });
 });

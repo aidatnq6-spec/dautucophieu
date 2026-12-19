@@ -14,6 +14,7 @@ import { MonetaryTransmission } from "../../../components/monetary-transmission"
 import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
 import { VnGdp } from "../../../components/vn-gdp";
+import { CpiBasket } from "../../../components/cpi-basket";
 import { UsCalendar } from "../../../components/us-calendar";
 import { hanoiDate } from "../../../lib/format";
 
@@ -34,6 +35,7 @@ export default function MacroPage() {
       <MarketPhase />
       <FedPath />
       <VnGdp />
+      <CpiBasket />
       <RateSpread />
       <MacroLiquidity />
       <UsCalendar today={hanoiDate()} />

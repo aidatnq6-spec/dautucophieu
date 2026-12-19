@@ -343,3 +343,9 @@ def test_transmission_shows_the_short_long_spread_and_the_label_from_the_owner_s
     body = call(c, clock, "GET", "/internal/macro/transmission").json()
     assert body["lai_suat_ngan_dai"]["moi_nhat"]["chenh_mot_thang"] == "-3.95" and body["lai_suat_ngan_dai"]["canh_bao"]
     assert body["truyen_dan"]["nhan"] == "thắt chặt" and body["truyen_dan"]["lien_ngan_hang"]["mot_thang"]["thay_doi"] == "2"
+
+
+def test_the_cpi_basket_is_served_with_its_source(tmp_path):
+    clock = Clock()
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/cpi-basket").json()
+    assert len(body["nhom"]) == 13 and body["nam_goc"] == 2024

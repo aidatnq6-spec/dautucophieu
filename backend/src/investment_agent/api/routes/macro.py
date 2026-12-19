@@ -428,6 +428,14 @@ def transmission_view(request: Request):
                                        today=now(request).astimezone(VN).date())}
 
 
+@router.get("/cpi-basket")
+def cpi_basket_view(request: Request):
+    """Đóng góp vào CPI theo nhóm hàng (MAI buổi 2.2, owner 19/12/2026): the published weights; the page does the sums, nothing is kept."""
+    from investment_agent.domain.cpi_basket import cpi_basket
+    require_owner(request)
+    return cpi_basket()
+
+
 @router.get("/gdp")
 def gdp(request: Request):
     """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""

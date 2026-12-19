@@ -78,3 +78,16 @@ def test_forecasts_are_saved_with_their_source_and_version(tmp_path):
         with pytest.raises(ForecastError):
             save_forecasts(tmp_path, [bad], expected_version=1)
     assert json.loads(tmp_path.joinpath(*FORECASTS).read_text(encoding="utf-8"))["version"] == 1
+
+
+def test_a_gdp_target_is_its_own_kind_and_ranked_like_a_forecast():
+    # Chỉ tiêu GDP (owner 19/12/2026): a target, e.g. the National Assembly's, is not a forecast but stands among the years the same way
+    from investment_agent.market.vn_gdp import INDICATORS
+    assert INDICATORS["gdp_target"] == "Chỉ tiêu GDP"
+    saved = {"years": [{"year": 1996, "value": "9.34"}, {"year": 2025, "value": "8.02"}]}
+    target = {"id": "qh", "indicator": "gdp_target", "year": 2026, "value": "10", "source_name": "Nghị quyết", "source_url": None,
+              "published": "2025-11-13"}
+    forecast = {**target, "id": "wb", "indicator": "gdp", "value": "9.2"}
+    rows = gdp_view(saved, [target, forecast], cpi_latest=None)["forecasts"]
+    assert [r["indicator"] for r in rows] == ["gdp", "gdp_target"]  # GDP rows first, the forecast before the target
+    assert rows[1]["rank"] == 1 and rows[1]["highest_since"] is None

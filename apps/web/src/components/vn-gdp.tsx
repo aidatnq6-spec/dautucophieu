@@ -4,7 +4,7 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 
 type Year = { year: number; value: string };
-type Indicator = "gdp" | "cpi" | "cpi_target";
+type Indicator = "gdp" | "gdp_target" | "cpi" | "cpi_target";
 type Forecast = { id: string; indicator: Indicator; year: number; value: string; source_name: string; source_url: string | null; published: string;
   rank?: number; of?: number; highest_since?: Year | null; first?: number | null };
 type Data = { version: number; latest: (Year & { rank: number; of: number; since: number }) | null; highest: Year | null; recent: Year[];
@@ -13,7 +13,12 @@ type Data = { version: number; latest: (Year & { rank: number; of: number; since
   lam_phat_chi_tieu?: { nam: InflationRow[]; ly_do: string | null; luu_y: string } };
 /** Nguyên tắc vàng (MAI buổi 1, 19/12/2026): real GDP growth against the year's average CPI (World Bank), year by year. */
 export type GoldenRule = { nam: { nam: number; gdp: string; cpi: string; chenh: string; bao_mon: boolean }[]; so_nam: number; so_nam_bao_mon: number;
-  nam_bao_mon: number[]; nam_chua_du: { nam: number; so_thang: number; cpi: string } | null; ly_do: string | null; luu_y: string };
+  nam_bao_mon: number[]; nam_chua_du: { nam: number; so_thang: number; cpi: string } | null; ly_do: string | null; luu_y: string;
+  chi_tieu?: TargetRow | null };
+/** The targets' row (19/12/2026): the GDP target the owner typed against the inflation target and Cục Thống kê's year-to-date average. */
+export type TargetRow = { nam: number; gdp_chi_tieu: string; cpi_chi_tieu: string | null; chenh_chi_tieu: string | null; bao_mon_chi_tieu: boolean | null;
+  cpi_binh_quan: string | null; so_thang: number | null; chenh_thuc_te: string | null; bao_mon_thuc_te: boolean | null; nguon_gdp: string;
+  nguon_cpi: string | null; ly_do: string | null };
 
 /** How many years real income eroded (CPI not below GDP), and the year still short of twelve months. */
 export function goldenSummary(r: GoldenRule): string {
@@ -37,6 +42,19 @@ export function targetText(r: InflationRow): string {
   if (/^-?0(\.0*)?$/.test(r.chenh)) return `${head}, bằng chỉ tiêu ${pct(r.chi_tieu)}.`;
   const gap = formatDecimal(r.chenh.replace(/^-/, ""), 2);
   return `${head}, ${r.vuot ? "vượt" : "thấp hơn"} chỉ tiêu ${pct(r.chi_tieu)} là ${gap} điểm.`;
+}
+
+const signedGap = (v: string) => `${v.startsWith("-") ? "" : "+"}${formatDecimal(v, 2)}`;
+
+/** "Năm 2026 theo chỉ tiêu: GDP 10,00% so với chỉ tiêu CPI 4,50% (chênh +5,50 điểm), so với CPI bình quân 11 tháng 4,44% …" */
+export function targetRowText(r: TargetRow): string {
+  const parts = [];
+  if (r.cpi_chi_tieu !== null && r.chenh_chi_tieu !== null) parts.push(`so với chỉ tiêu CPI ${pct(r.cpi_chi_tieu)} (chênh ${signedGap(r.chenh_chi_tieu)} điểm)`);
+  if (r.cpi_binh_quan !== null && r.chenh_thuc_te !== null) {
+    parts.push(`so với CPI bình quân ${r.so_thang === 12 ? "cả năm" : `${r.so_thang} tháng`} ${pct(r.cpi_binh_quan)} của Cục Thống kê (chênh ${signedGap(r.chenh_thuc_te)} điểm)`);
+  }
+  const head = `Năm ${r.nam} theo chỉ tiêu: GDP ${pct(r.gdp_chi_tieu)}${parts.length ? ` ${parts.join(", ")}` : ""}.`;
+  return `${head}${r.ly_do ? ` ${r.ly_do}.` : ""} Là chỉ tiêu, chưa phải số thực tế; không tính vào các năm trên.`;
 }
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -97,6 +115,10 @@ export function VnGdp() {
             <tbody>{[...d.nguyen_tac_vang.nam].reverse().map((y) => <tr key={y.nam}><th scope="row">{y.nam}</th><td className="num">{pct(y.gdp)}</td>
               <td className="num">{pct(y.cpi)}</td><td className="num">{formatDecimal(y.chenh, 2)} điểm</td>
               <td>{y.bao_mon ? <span className="pill warn">bị bào mòn</span> : "tăng"}</td></tr>)}</tbody></table></div>}
+          {d.nguyen_tac_vang.chi_tieu && <p data-testid="nguyen-tac-vang-chi-tieu">{targetRowText(d.nguyen_tac_vang.chi_tieu)}{" "}
+            {(d.nguyen_tac_vang.chi_tieu.bao_mon_chi_tieu || d.nguyen_tac_vang.chi_tieu.bao_mon_thuc_te) && <span className="pill warn">bị bào mòn</span>}
+            <span className="caption">Nguồn chỉ tiêu: {d.nguyen_tac_vang.chi_tieu.nguon_gdp}
+              {d.nguyen_tac_vang.chi_tieu.nguon_cpi && d.nguyen_tac_vang.chi_tieu.nguon_cpi !== d.nguyen_tac_vang.chi_tieu.nguon_gdp ? `; ${d.nguyen_tac_vang.chi_tieu.nguon_cpi}` : ""}.</span></p>}
           <p className="caption">{d.nguyen_tac_vang.luu_y}</p></div>}
         {d.lam_phat_chi_tieu && <div data-testid="lam-phat-chi-tieu"><h3>Lạm phát bình quân so với chỉ tiêu</h3>
           {d.lam_phat_chi_tieu.nam.length === 0 ? <p className="muted">{d.lam_phat_chi_tieu.ly_do}</p>
@@ -109,11 +131,11 @@ export function VnGdp() {
         <h3>Dự báo và chỉ tiêu đã nhập</h3>
         {d.forecasts.length === 0 ? <p className="muted">Chưa nhập dự báo hay chỉ tiêu nào.</p> : <ul className="bm-list" aria-label="Dự báo GDP và CPI đã nhập">
           {d.forecasts.map((f) => <li key={f.id}>
-            <strong>{d.indicators[f.indicator]} {f.year}: {pct(f.value)}</strong> ({f.indicator === "cpi_target" ? "chỉ tiêu" : "dự báo"}){" "}
+            <strong>{d.indicators[f.indicator]} {f.year}: {pct(f.value)}</strong> ({f.indicator.endsWith("_target") ? "chỉ tiêu" : "dự báo"}){" "}
             <span className="caption">{f.source_url ? <a href={f.source_url} target="_blank" rel="noreferrer">{f.source_name}</a> : f.source_name}, công bố {dmy(f.published)}</span>
-            {f.indicator === "gdp" && <div className="caption">{placeText(f)}</div>}
+            {(f.indicator === "gdp" || f.indicator === "gdp_target") && <div className="caption">{placeText(f)}</div>}
             {f.indicator === "cpi" && d.cpi_latest && <div className="caption">Lạm phát thực tế mới nhất {pct(d.cpi_latest.value)} (tháng {d.cpi_latest.date.slice(5, 7)}/{d.cpi_latest.date.slice(0, 4)}).</div>}
-            <button type="button" className="btn" disabled={busy} onClick={() => drop(f.id)} aria-label={`Xóa dự báo ${d.indicators[f.indicator]} ${f.year}`}>Xóa</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => drop(f.id)} aria-label={`Xóa ${d.indicators[f.indicator]} ${f.year}`}>Xóa</button>
           </li>)}</ul>}
         <form className="formgrid" aria-label="Nhập dự báo GDP hoặc CPI" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <label className="field">Chỉ tiêu<select aria-label="Chỉ tiêu dự báo" value={form.indicator} onChange={(e) => setForm({ ...form, indicator: e.target.value as Indicator })}>

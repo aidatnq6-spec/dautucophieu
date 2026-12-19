@@ -19,7 +19,9 @@ URL = "https://api.worldbank.org/v2/country/VNM/indicator/NY.GDP.MKTP.KD.ZG?form
 SOURCE = "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=VN"
 SINCE = 1996  # the article's "30 years": the years from 1996
 RECENT = 10
-INDICATORS = {"gdp": "Tăng trưởng GDP", "cpi": "Lạm phát CPI bình quân", "cpi_target": "Chỉ tiêu lạm phát"}  # chỉ tiêu: MAI buổi 1
+INDICATORS = {"gdp": "Tăng trưởng GDP", "gdp_target": "Chỉ tiêu GDP", "cpi": "Lạm phát CPI bình quân",
+              "cpi_target": "Chỉ tiêu lạm phát"}  # chỉ tiêu: MAI buổi 1 (19/12/2026)
+GDP_KINDS = ("gdp", "gdp_target")
 MAX_FORECASTS = 60
 USER_AGENT = "investment-agent/0.1 (personal use)"
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -86,9 +88,9 @@ def gdp_view(saved: dict, forecasts: list[dict], *, cpi_latest: tuple[str, str] 
         place = _place(Decimal(last["value"]), before)
         latest = {**last, "rank": place["rank"], "of": len(since), "since": since[0]["year"]}
     out_forecasts = []
-    for f in sorted(forecasts, key=lambda f: (f["indicator"] != "gdp", f["year"], f.get("published") or "")):
+    for f in sorted(forecasts, key=lambda f: (f["indicator"] not in GDP_KINDS, f["year"], f["indicator"] != "gdp", f.get("published") or "")):
         row = dict(f)
-        if f["indicator"] == "gdp":
+        if f["indicator"] in GDP_KINDS:
             row.update(_place(Decimal(f["value"]), [y for y in actual if y["year"] < f["year"]]))
         out_forecasts.append(row)
     return {"latest": latest, "highest": max(since, key=lambda y: Decimal(y["value"])) if since else None, "recent": actual[-RECENT:],
@@ -110,7 +112,7 @@ def read_forecasts(data_dir: Path) -> dict:
 def _clean(raw: dict) -> dict:
     name = str(raw.get("source_name") or "").strip()[:160]
     if not _ID.fullmatch(str(raw.get("id") or "")) or raw.get("indicator") not in INDICATORS or not name:
-        raise ForecastError("invalid_forecast", "Mỗi dòng cần chỉ tiêu (GDP, CPI hoặc chỉ tiêu lạm phát), năm, giá trị và tên nguồn.")
+        raise ForecastError("invalid_forecast", "Mỗi dòng cần loại (dự báo hay chỉ tiêu GDP, CPI), năm, giá trị và tên nguồn.")
     try:
         year = int(raw.get("year"))
         value = Decimal(str(raw.get("value") or "").strip().replace(",", "."))

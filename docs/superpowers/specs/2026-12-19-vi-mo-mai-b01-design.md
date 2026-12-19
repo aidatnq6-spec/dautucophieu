@@ -44,3 +44,9 @@ Chênh lệch TPCP 10 năm với liên ngân hàng qua đêm và 1 tháng theo n
 - OMO ròng = bơm trừ khoản đáo hạn trong 5 phiên; chỉ tính khi các phiên trong kho lùi đủ 91 ngày (kỳ hạn dài nhất) trước phiên đầu của cửa sổ, không thì ghi ngày đủ. Kho OMO chỉ có mua kỳ hạn, không có tín phiếu hút về, nên luôn ghi kèm.
 - Trang Vĩ mô: khối "Lãi suất ngắn–dài và truyền dẫn tiền tệ" sau Mốc chu kỳ lãi suất (`/internal/macro/transmission`). MCP: công cụ mới `truyen_dan_tien_te` (60 ngày chênh lệch gần nhất).
 - Số thật 19/12/2026: 54 ngày có đủ ba số, 52 ngày lãi 1 tháng cao hơn TPCP 10 năm, đảo ngược liên tục từ 26/11/2026 (17/12: 7,46% so với 4,46%); 1 tháng tăng 1,7 điểm so với 18/11 nên nhãn "thắt chặt". OMO ròng đủ từ 12/02/2027. M2 tháng 9/2026 so cùng kỳ dựa vào điểm tháng 9/2025 lưu ngày 21/11/2026 mà Stockbiz không còn hiện; chờ chủ sở hữu soát.
+
+## Chỉ tiêu GDP và dòng chỉ tiêu của nguyên tắc vàng (chủ sở hữu, 19/12/2026)
+
+- Loại mới `gdp_target` ("Chỉ tiêu GDP") trong danh sách dự báo và chỉ tiêu chủ sở hữu nhập (`vn-gdp-forecasts.json`). Chỉ tiêu GDP được xếp hạng so với các năm World Bank như dự báo GDP, nhưng ghi "(chỉ tiêu)".
+- `target_row(targets, cpi_avg_ytd)` trong `domain/golden_rule.py`: năm mới nhất có chỉ tiêu GDP, so với chỉ tiêu lạm phát cùng năm và CPI bình quân từ đầu năm của Cục Thống kê. Mỗi loại lấy chỉ tiêu công bố muộn nhất. Thiếu một vế thì vế đó để trống kèm lý do. Không tính vào số năm thu nhập thực bị bào mòn.
+- Chỉ hiện trên trang Vĩ mô (`/internal/macro/gdp` → `nguyen_tac_vang.chi_tieu`); MCP không có, vì chỉ tiêu là số chủ sở hữu nhập.

@@ -648,6 +648,8 @@ def trend_run(data_dir: Path, calendar_path: Path, now=None, provider=None, get=
             response = httpx.get(url, timeout=30, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
             response.raise_for_status()
             return response.text
+        from investment_agent.market.fred import with_fred
+        get = with_fred(get)
     result = run_trend(data_dir, load_calendar(calendar_path), now=now or datetime.now(timezone.utc), provider=provider or VnstockProvider(),
                        get=get)
     print(json.dumps(result, ensure_ascii=False))
@@ -690,7 +692,9 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         return fetch
     if get_bytes is None and get is None:  # injected text fetchers (tests) get no live workbook download
         get_bytes = bytes_fetcher(60)
-    get, slow_get, sleep = get or fetcher(30), slow_get or fetcher(MACRO_SLOW_TIMEOUT), sleep or time.sleep
+    from investment_agent.market.fred import with_fred
+    get, slow_get = get or with_fred(fetcher(30)), slow_get or with_fred(fetcher(MACRO_SLOW_TIMEOUT))
+    sleep = sleep or time.sleep
     indicators = load_indicators() if indicators is None else indicators
     results = fetch_auto(indicators, MacroStore(data_dir), get=get, sleep=sleep)
     if extras:
@@ -2147,7 +2151,8 @@ def brief_snapshot_cli(data_dir: Path, calendar_path: Path, *, listing=None, boa
             return vd.hose_listing(known_names=known)
         listing = listing or vndirect_listing
         board = board or (lambda symbols: vd.price_board(symbols, today=session))
-        http_get = http_get or fetch
+        from investment_agent.market.fred import with_fred
+        http_get = http_get or with_fred(fetch)
     cache = data_dir / "hose-listing.json"
 
     def cached_listing():

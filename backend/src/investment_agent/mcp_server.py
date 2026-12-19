@@ -203,7 +203,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
 
     @tool
     def gdp_viet_nam(so_nam: int = 10) -> dict:
-        """Tăng trưởng GDP thực của Việt Nam từng năm theo World Bank (số thực tế, không có dự báo), năm mới nhất và thứ hạng từ 1996."""
+        """Tăng trưởng GDP thực của Việt Nam từng năm theo World Bank (số thực tế, không có dự báo), năm mới nhất và thứ hạng từ 1996;
+        nguyen_tac_vang (bài MAI buổi 1): từng năm GDP thực so với CPI bình quân 12 tháng (World Bank), bao_mon khi CPI không thấp hơn GDP
+        (thu nhập thực bị bào mòn), nam_chua_du là năm chưa đủ 12 tháng CPI."""
         return vn_times(data.gdp_viet_nam(so_nam))
 
     @tool

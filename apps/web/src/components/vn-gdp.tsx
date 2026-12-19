@@ -9,7 +9,20 @@ type Forecast = { id: string; indicator: Indicator; year: number; value: string;
   rank?: number; of?: number; highest_since?: Year | null; first?: number | null };
 type Data = { version: number; latest: (Year & { rank: number; of: number; since: number }) | null; highest: Year | null; recent: Year[];
   forecasts: Forecast[]; lastupdated: string | null; updated_on: string | null; errors: string[]; source: string;
-  indicators: Record<Indicator, string>; cpi_latest: { date: string; value: string } | null };
+  indicators: Record<Indicator, string>; cpi_latest: { date: string; value: string } | null; nguyen_tac_vang?: GoldenRule };
+/** Nguyên tắc vàng (MAI buổi 1, 19/12/2026): real GDP growth against the year's average CPI (World Bank), year by year. */
+export type GoldenRule = { nam: { nam: number; gdp: string; cpi: string; chenh: string; bao_mon: boolean }[]; so_nam: number; so_nam_bao_mon: number;
+  nam_bao_mon: number[]; nam_chua_du: { nam: number; so_thang: number; cpi: string } | null; ly_do: string | null; luu_y: string };
+
+/** How many years real income eroded (CPI not below GDP), and the year still short of twelve months. */
+export function goldenSummary(r: GoldenRule): string {
+  if (r.ly_do || r.nam.length === 0) return `Chưa so được: ${r.ly_do ?? "thiếu số"}.`;
+  const span = `Trong ${r.so_nam} năm có đủ số (${r.nam[0].nam}–${r.nam[r.nam.length - 1].nam}): `;
+  const head = r.so_nam_bao_mon ? `${span}${r.so_nam_bao_mon} năm CPI không thấp hơn GDP, thu nhập thực bị bào mòn (${r.nam_bao_mon.join(", ")}).`
+    : `${span}không năm nào CPI cao hơn hoặc bằng GDP.`;
+  const p = r.nam_chua_du;
+  return p ? `${head} Năm ${p.nam} mới có ${p.so_thang} tháng CPI (bình quân ${formatDecimal(p.cpi, 2)}%), chưa xếp loại.` : head;
+}
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const pct = (v: string) => `${formatDecimal(v, 2)}%`;
@@ -61,6 +74,15 @@ export function VnGdp() {
           <thead><tr>{d.recent.map((y) => <th key={y.year}>{y.year}</th>)}</tr></thead>
           <tbody><tr>{d.recent.map((y) => <td key={y.year}>{formatDecimal(y.value, 2)}</td>)}</tr></tbody></table></div>}
         {d.lastupdated && <p className="caption"><a href={d.source} target="_blank" rel="noreferrer">Nguồn: World Bank</a>, cập nhật {dmy(d.lastupdated)}.</p>}
+        {d.nguyen_tac_vang && <div data-testid="nguyen-tac-vang"><h3>Nguyên tắc vàng: GDP thực cao hơn lạm phát</h3>
+          <p>{goldenSummary(d.nguyen_tac_vang)}</p>
+          {d.nguyen_tac_vang.nam.length > 0 && <div className="tablewrap"><table className="fv-table" aria-label="GDP so với CPI theo năm">
+            <thead><tr><th scope="col">Năm</th><th scope="col" className="num">GDP thực</th><th scope="col" className="num">CPI bình quân</th>
+              <th scope="col" className="num">GDP − CPI</th><th scope="col">Thu nhập thực</th></tr></thead>
+            <tbody>{[...d.nguyen_tac_vang.nam].reverse().map((y) => <tr key={y.nam}><th scope="row">{y.nam}</th><td className="num">{pct(y.gdp)}</td>
+              <td className="num">{pct(y.cpi)}</td><td className="num">{formatDecimal(y.chenh, 2)} điểm</td>
+              <td>{y.bao_mon ? <span className="pill warn">bị bào mòn</span> : "tăng"}</td></tr>)}</tbody></table></div>}
+          <p className="caption">{d.nguyen_tac_vang.luu_y}</p></div>}
         <h3>Dự báo đã nhập</h3>
         {d.forecasts.length === 0 ? <p className="muted">Chưa nhập dự báo nào.</p> : <ul className="bm-list" aria-label="Dự báo GDP và CPI đã nhập">
           {d.forecasts.map((f) => <li key={f.id}>

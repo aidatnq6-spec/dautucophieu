@@ -18,7 +18,12 @@ Bài gốc của Cục Thống kê (03/12/2026) ghi "CPI tháng Mười Một gi
 
 ## Bước 2. Nguyên tắc vàng GDP > CPI
 
-Bảng theo năm: tăng trưởng GDP thực (World Bank) so với CPI bình quân năm; năm CPI không thấp hơn GDP gắn nhãn thu nhập thực bị bào mòn. Năm nay: dự báo GDP chủ sở hữu nhập so với CPI bình quân từ đầu năm.
+Bảng theo năm: tăng trưởng GDP thực (World Bank) so với CPI bình quân năm; năm CPI không thấp hơn GDP gắn nhãn thu nhập thực bị bào mòn.
+
+- Module thuần `domain/golden_rule.py`, hàm `golden_rule(gdp_years, cpi_monthly)`. CPI năm là bình quân 12 tháng CPI so cùng kỳ của World Bank (`wb_vn_cpi_yoy`, từ 2010), lệch số bình quân chính thức khoảng 0,1 điểm (2011: 18,64% so với 18,58%; 2015: 0,65% so với 0,63%). Năm thiếu GDP hoặc chưa đủ 12 tháng không xếp loại; năm hiện tại chưa đủ ghi riêng (`nam_chua_du`) kèm số tháng.
+- Trang Vĩ mô: bảng trong khối Tăng trưởng GDP Việt Nam (`/internal/macro/gdp` → `nguyen_tac_vang`). MCP: `gdp_viet_nam` → `nguyen_tac_vang` (chỉ số công khai, không có dự báo chủ sở hữu nhập).
+- So năm nay với chỉ tiêu và dự báo để ở bước 3, khi đã đọc CPI bình quân chính thức của Cục Thống kê.
+- Số thật 19/12/2026: 16 năm 2010–2025, 5 năm thu nhập thực bị bào mòn (2010, 2011, 2012, 2013, 2020); 2026 mới có 7 tháng CPI World Bank.
 
 ## Bước 3. CPI bình quân cùng kỳ so với chỉ tiêu
 

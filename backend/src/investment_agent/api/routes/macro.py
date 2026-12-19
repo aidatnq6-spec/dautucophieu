@@ -380,9 +380,12 @@ def _gdp(request: Request, forecasts: dict) -> dict:
     data_dir = Path(request.app.state.data_dir)
     path = data_dir.joinpath(*FILE)
     saved = _json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    from investment_agent.domain.golden_rule import golden_rule
     cpi = MacroStore(data_dir).read("vn_cpi_yoy")
+    wb_cpi = [(date.fromisoformat(o["date"]), o["value"]) for o in MacroStore(data_dir).read("wb_vn_cpi_yoy")]
     return {"version": forecasts["version"],
-            **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None)}
+            **gdp_view(saved, forecasts["forecasts"], cpi_latest=(cpi[-1]["date"], cpi[-1]["value"]) if cpi else None),
+            "nguyen_tac_vang": golden_rule(saved.get("years") or [], wb_cpi)}  # MAI buổi 1 (19/12/2026)
 
 
 @router.get("/indicator-groups")

@@ -726,6 +726,7 @@ class PublicData:
                 "ghi_chu": "steps là quy đổi (trung vị − điểm giữa biên độ hiện hành) / 0,25, làm tròn; không phải dự báo."}
 
     def gdp_viet_nam(self, so_nam=10) -> dict:
+        from investment_agent.domain.golden_rule import golden_rule
         from investment_agent.market.vn_gdp import FILE, SOURCE, gdp_view
         saved = self._json(*FILE) or {}
         if not saved.get("years"):
@@ -733,7 +734,8 @@ class PublicData:
         view = gdp_view(saved, [], cpi_latest=None)
         return {"nam_moi_nhat": view["latest"], "cao_nhat_tu_1996": view["highest"], "cac_nam": saved["years"][-_count(so_nam, 10, 100):],
                 "nguon": SOURCE, "nguon_cap_nhat": view["lastupdated"], "doc_ngay": view["updated_on"], "loi": view["errors"],
-                "ghi_chu": "GDP thực, % so với năm trước; chỉ số thực tế, API World Bank không có dự báo."}
+                "ghi_chu": "GDP thực, % so với năm trước; chỉ số thực tế, API World Bank không có dự báo.",
+                "nguyen_tac_vang": golden_rule(saved["years"], self._points("wb_vn_cpi_yoy"))}  # MAI buổi 1 (19/12/2026)
 
     def nhom_chi_bao_vi_mo(self) -> dict:
         """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): stored public series only, never the owner's forecasts."""

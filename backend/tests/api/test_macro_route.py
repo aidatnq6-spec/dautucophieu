@@ -265,6 +265,10 @@ def test_gdp_shows_the_years_and_the_forecasts_the_owner_saves(tmp_path):
         {"year": 1996, "value": "9.34"}, {"year": 2022, "value": "8.54"}, {"year": 2025, "value": "8.02"}]}), encoding="utf-8")
     body = call(c, clock, "GET", "/internal/macro/gdp").json()
     assert body["version"] == 0 and body["latest"]["rank"] == 3 and body["forecasts"] == []
+    assert body["nguyen_tac_vang"]["ly_do"] == "Chưa có năm nào đủ cả GDP và 12 tháng CPI trong kho"  # MAI buổi 1 (19/12/2026)
+    MacroStore(tmp_path).upsert("wb_vn_cpi_yoy", [(date(2025, m, 28), "3.3") for m in range(1, 13)], entry="auto")
+    rule = call(c, clock, "GET", "/internal/macro/gdp").json()["nguyen_tac_vang"]
+    assert rule["nam"] == [{"nam": 2025, "gdp": "8.02", "cpi": "3.3", "chenh": "4.72", "bao_mon": False}]
     entry = {"id": "wb27", "indicator": "gdp", "year": 2027, "value": "8,6", "source_name": "World Bank", "source_url": None, "published": "2026-12-10"}
     saved = call(c, clock, "PUT", "/internal/macro/gdp-forecasts", {"forecasts": [entry], "expected_version": 0}).json()
     assert saved["version"] == 1 and saved["forecasts"][0]["value"] == "8.6" and saved["forecasts"][0]["highest_since"]["year"] == 1996

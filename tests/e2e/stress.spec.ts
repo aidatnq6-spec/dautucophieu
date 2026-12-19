@@ -11,6 +11,8 @@ test("a scenario is priced on the holdings with what could not be counted named"
   await box.getByRole("button", { name: "Dầu +30%" }).click();
   await expect(box.getByLabel("Giá dầu (%)")).toHaveValue("30");
   await expect(box.getByTestId("stress-total")).toContainText("Danh mục cổ phiếu:");
+  // Beta danh mục (CGBA buổi 6, 19/12/2026): the synthetic book holds FPT alone, beta 0,73 (fixture), so the whole value is phòng thủ.
+  await expect(box.getByTestId("portfolio-beta")).toContainText("Beta danh mục 0,73 (bình quân theo giá trị, beta VNDirect): phòng thủ (β < 1) 100% giá trị");
   await expect(box.getByRole("table", { name: "Kịch bản theo mã" })).toContainText("FPT");
   await box.getByLabel("VN-Index (%)").fill("abc");
   await expect(box.getByText("Nhập số phần trăm")).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyScenario, parsePct, percentField } from "./stress-view";
+import { applyScenario, parsePct, percentField, portfolioBeta, portfolioBetaLine } from "./stress-view";
 
 const row = (symbol: string, over: Record<string, unknown> = {}) => ({ symbol, shares: 100, price: "60000", value: "6000000", cost: "50000", beta: "1.2",
   oil: null, usd: null, oil_note: "Quan hệ không rõ (|t| < 2)", usd_note: "Chưa đủ dữ liệu để đo", ...over });
@@ -61,4 +61,19 @@ it("holds each holding to its basket's level, and names one whose basket does no
   expect(out.rows[0]).toMatchObject({ crossesThreshold: false, threshold: 0.4 });  // −34,4% is inside the basket's 40%
   expect(out.rows[1]).toMatchObject({ crossesThreshold: false, threshold: null });
   expect(out.rows[1].notes).toContain("Không có ngưỡng (giỏ Dài hạn: không nhắc)");
+});
+
+it("weighs each holding's beta by its value and splits the book into defensive and aggressive (CGBA buổi 6, 19/12/2026)", () => {
+  const rows = [row("FPT", { value: "6000000", beta: "0.8" }), row("SSI", { value: "4000000", beta: "1.3" }), row("HPG", { beta: null }),
+    row("VCB", { price: null, value: null, beta: "0.9" })];
+  const b = portfolioBeta(rows)!;
+  expect(b.beta).toBeCloseTo(1.0);  // 0,6 × 0,8 + 0,4 × 1,3
+  expect(b.defensive).toBeCloseTo(0.6);
+  expect(b.aggressive).toBeCloseTo(0.4);
+  expect(b.missing).toEqual(["HPG", "VCB"]);
+  expect(portfolioBetaLine(b)).toBe("Beta danh mục 1,00 (bình quân theo giá trị, beta VNDirect): phòng thủ (β < 1) 60% giá trị, tấn công (β > 1) 40%. "
+    + "VN-Index giảm 10% thì phần đã tính ước giảm 10,0%. Chưa tính: HPG, VCB (thiếu beta hoặc giá).");
+  expect(portfolioBeta([row("HPG", { beta: null })])).toBeNull();
+  expect(portfolioBetaLine(portfolioBeta([row("FPT", { beta: "1" })]))).toBe("Beta danh mục 1,00 (bình quân theo giá trị, beta VNDirect): phòng thủ (β < 1) 0% giá trị, tấn công (β > 1) 0%. "
+    + "VN-Index giảm 10% thì phần đã tính ước giảm 10,0%.");
 });

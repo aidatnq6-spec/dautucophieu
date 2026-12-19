@@ -40,3 +40,7 @@ cuối của VN-Index thì ghi lý do, không tính. Thẻ CAPM của từng mã
 
 Beta bình quân theo giá trị các mã đang nắm và tỷ trọng phòng thủ/tấn công. Chỉ hiện trong ứng dụng; không đưa vào MCP,
 không gửi AI.
+
+Tính trên trình duyệt (`portfolioBeta` trong `stress-view.tsx`) từ chính các dòng của Kiểm tra sức chịu đựng: beta VNDirect như kịch
+bản, trọng số là giá trị hiện tại; mã thiếu giá hoặc beta được nêu tên, không lấp. Một dòng trên khối đó kèm ý nghĩa: VN-Index giảm
+10% thì phần đã tính ước giảm beta × 10%.

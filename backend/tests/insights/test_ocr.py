@@ -49,3 +49,74 @@ def test_ocr_stops_at_its_page_cap_and_says_so():
     pages, ocr, notes = with_ocr(_blank_pdf(3), ["", "", ""], read=lambda image: "chữ đọc được", max_pages=2)
     assert ocr == frozenset({0, 1}) and pages[2] == ""
     assert any("2/3" in n for n in notes)
+
+
+VIETNAMESE = ("Lợi nhuận sau thuế của công ty mẹ trong kỳ kế toán chín tháng kết thúc ngày ba mươi tháng chín năm nay và các khoản đầu tư "
+              "tài chính theo báo cáo tình hình tài chính hợp nhất của Tập đoàn được trình bày lại cho năm trước " * 2)
+GARBAGE = "gle s x sN tì gì xỉ ox œ bsSs hy li rS PS LH co có dụ Lie Nghi SH bai tổ sB La Ñ AI lại wm mÌ sa LH Ê SN z Ế Com am ks " * 3
+ENGLISH = "The accompanying notes form an integral part of these consolidated financial statements for the year then ended " * 4
+
+
+def _marked_pdf() -> bytes:
+    """A 200 x 300 page with a black square in its bottom left corner, which a quarter turn clockwise brings to the top left."""
+    from pypdf.generic import DecodedStreamObject, NameObject
+    w = PdfWriter()
+    page = w.add_blank_page(width=200, height=300)
+    ink = DecodedStreamObject()
+    ink.set_data(b"0 g 0 0 60 60 re f")
+    page[NameObject("/Contents")] = w._add_object(ink)
+    out = BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+def _corner(image: bytes) -> tuple[str, bool]:
+    """The corner the black square is in, and whether the image is wider than tall."""
+    head, raw = image.split(b"\n", 1)
+    w, h = (int(x) for x in head.split()[1:3])
+    assert len(raw) == w * h
+    spots = {"top left": raw[20 * w + 20], "top right": raw[20 * w + w - 20], "bottom left": raw[(h - 20) * w + 20], "bottom right": raw[(h - 20) * w + w - 20]}
+    return min(spots, key=spots.get), w > h
+
+
+def test_a_page_scanned_sideways_is_turned_clockwise_and_read_again():
+    seen = []
+
+    def read(image):
+        seen.append(_corner(image))
+        return VIETNAMESE if seen[-1] == ("top left", True) else GARBAGE
+    pages, ocr, notes = with_ocr(_marked_pdf(), [""], read=read)
+    assert pages == [VIETNAMESE] and ocr == frozenset({0}) and notes == []
+    assert seen == [("bottom left", False), ("top left", True)]  # upright first, and no turn is tried after one that reads
+
+
+def test_a_page_scanned_the_other_way_or_upside_down_is_turned_until_it_reads():
+    for right_way in (("bottom right", True), ("top right", False)):
+        pages, _, _ = with_ocr(_marked_pdf(), [""], read=lambda image: VIETNAMESE if _corner(image) == right_way else GARBAGE)
+        assert pages == [VIETNAMESE]
+
+
+def test_a_page_no_turn_makes_readable_keeps_its_first_reading():
+    pages, ocr, _ = with_ocr(_marked_pdf(), [""], read=lambda image: ENGLISH if _corner(image)[0] == "bottom left" else GARBAGE)
+    assert pages == [ENGLISH] and ocr == frozenset({0})
+
+
+def test_a_readable_page_or_one_with_few_words_is_read_once():
+    for text in (VIETNAMESE, "Mẫu số B09 1.000 2.000", ""):
+        seen = []
+        with_ocr(_marked_pdf(), [""], read=lambda image: seen.append(1) or text)
+        assert seen == [1]
+
+
+def test_a_turn_that_fails_keeps_the_first_reading():
+    def read(image):
+        if _corner(image)[1]:
+            raise TimeoutError("tesseract")
+        return GARBAGE
+    pages, ocr, _ = with_ocr(_marked_pdf(), [""], read=read)
+    assert pages == [GARBAGE] and ocr == frozenset({0})
+
+
+def test_only_the_pages_asked_for_are_read_whatever_their_text():
+    pages, ocr, _ = with_ocr(_blank_pdf(3), ["", GARBAGE, TEXT], read=lambda image: "đọc lại", only=frozenset({1}))
+    assert pages == ["", "đọc lại", TEXT] and ocr == frozenset({1})

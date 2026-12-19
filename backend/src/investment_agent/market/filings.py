@@ -386,6 +386,42 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 
 
+def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, max_files: int = 200) -> dict:
+    """Đọc lại trang nằm ngang (20/12/2026): stored files whose pages came out as noise are downloaded again and those pages only are read
+    again; read_pages(bytes, pages, 0-based wanted) -> the texts of every page. The rest of the record stays. A file read again is marked
+    (doc_lai) and not tried a second time; one that fails keeps its text and is tried the next time the command runs."""
+    import time
+
+    from ..insights.ocr import is_garbled
+    sleep = sleep or time.sleep
+    store, todo = FilingStore(Path(data_dir) / "filings"), []
+    for folder in sorted(p for p in store.root.glob("*") if p.is_dir() and _SYMBOL.fullmatch(p.name)):
+        for r in store.records(folder.name):
+            wanted = frozenset(i for i, text in enumerate(r.get("trang") or []) if is_garbled(text))
+            if wanted and "doc_lai" not in r:
+                todo.append((r["ma"], r["id"], wanted))
+    files = pages_read = fixed = 0
+    errors = {}
+    for ma, doc, wanted in todo[:max_files]:
+        record = store.read(ma, doc)
+        try:
+            texts = read_pages(get_bytes(record["nguon"]), record["trang"], wanted)
+            if len(texts) != len(record["trang"]):
+                raise ValueError("the file no longer has the pages stored")
+        except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
+            errors[doc] = f"error:{type(exc).__name__}"
+            continue
+        finally:
+            sleep(1)
+        better = [i for i in sorted(wanted) if not is_garbled(texts[i]) and texts[i].strip()]
+        for i in better:
+            record["trang"][i] = unicodedata.normalize("NFC", texts[i])
+        record["doc_lai"] = {"luc": now.isoformat(), "trang": [i + 1 for i in better]}
+        store.save(record)
+        files, pages_read, fixed = files + 1, pages_read + len(wanted), fixed + len(better)
+    return {"files": files, "pages": pages_read, "fixed": fixed, "errors": errors, "pending": max(0, len(todo) - max_files)}
+
+
 def _folded_with_map(text: str) -> tuple[str, list[int]]:
     """The text folded (plain) with every run of whitespace as one space, and the index in the text of each folded character."""
     out, where = [], []

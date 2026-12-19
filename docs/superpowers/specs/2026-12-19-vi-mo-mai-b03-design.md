@@ -14,6 +14,8 @@ Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Chưa l
 - Hai chỉ báo mới `vn_credit_ytd`, `vn_cash_m2` trong `config/macro-indicators.json`, theo tháng, nhập tay được khi nguồn lỗi, không xếp tốt hay xấu.
 - NHNN gộp lại nhóm "Các hoạt động khác" từ kỳ tháng 9/2026 nên chỉ đọc số tổng, không đọc theo ngành. Báo cáo của Cục Thống kê dùng ngày chốt sớm hơn (cuối tháng 9/2026: 10,89% so với 11,69% của NHNN), không trộn hai nguồn.
 
+- M2, tín dụng và tiền mặt có `once_a_day` trong nguồn: hôm nay (giờ Việt Nam) đã đọc được thì các lượt sau trong ngày bỏ qua; đọc lỗi thì lượt sau thử lại. Lý do: tối 19/12/2026 NHNN trả 403 cho mọi trang khoảng 10 phút sau nhiều lần gọi liên tiếp. Lãi suất liên ngân hàng, tỷ giá trung tâm và OMO đổi theo ngày nên vẫn đọc mọi lượt.
+
 ## Cách tính
 
 - Module thuần `domain/money_demand.py`. `credit_and_cash(credit, m2, cash)`: mỗi tháng một dòng (13 tháng gần nhất), chênh lệch tại tháng mới nhất có cả hai số. M2 so cuối năm trước dùng `m2_growth`, nên các tháng năm 2025 để trống vì cuối năm 2024 theo phương pháp cũ.

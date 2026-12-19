@@ -69,7 +69,11 @@ def beta_profile(stock: Series, vnindex: Series, vn30: Series) -> dict:
         vn = {"phien": VN30_WINDOW, "beta": None, "r2": None, "rieng": None, "so_phien": 0, "ly_do": "Chưa có chuỗi giá VN30"}
     else:
         vn = window_beta(paired_returns(stock, vn30), VN30_WINDOW, "VN30")
-    return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "luu_y": NOTE}
+    # Beta âm (CGBA buổi 6 phần 2, owner 19/12/2026): rare for a listed stock, so the data is checked first
+    negative = [f"{row['phien']} phiên {name}" for row, name in [(k, "VN-Index") for k in khung] + [(vn, "VN30")]
+                if row["beta"] is not None and Decimal(row["beta"]) < 0]
+    warning = f"Beta âm ở khung {', '.join(negative)}: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng" if negative else None
+    return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "beta_am": negative, "canh_bao": warning, "luu_y": NOTE}
 
 
 def liquidity(volumes: list[int]) -> dict:
@@ -79,3 +83,13 @@ def liquidity(volumes: list[int]) -> dict:
         return {"khop_binh_quan": None, "so_phien": 0, "nguong": LIQUIDITY_FLOOR, "kem_tin_cay": None, "ly_do": "Chưa có khối lượng khớp của mã"}
     avg = round(sum(last) / len(last))
     return {"khop_binh_quan": avg, "so_phien": len(last), "nguong": LIQUIDITY_FLOOR, "kem_tin_cay": avg < LIQUIDITY_FLOOR, "ly_do": None}
+
+
+DLOM = Decimal("0.01")  # chiết khấu thiếu thanh khoản (CGBA buổi 6 phần 2, owner 19/12/2026): 1 điểm % on Ke, reference only
+
+
+def with_dlom(flow: dict, ke) -> dict:
+    """The liquidity check with Ke + 1 point beside it when the beta is marked unreliable; Ke itself is never changed."""
+    k = Decimal(str(ke)) if ke not in (None, "") else None
+    plus = str((k + DLOM).quantize(Decimal("0.0001"), ROUND_HALF_UP)) if flow.get("kem_tin_cay") is True and k is not None else None
+    return {**flow, "dlom": str(DLOM), "ke_dlom": plus}

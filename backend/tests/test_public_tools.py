@@ -1212,6 +1212,7 @@ def test_published_valuation_carries_beta_over_several_windows_and_the_liquidity
     assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 119)"
     assert cost["beta_khung"]["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30" and "R²" in cost["beta_khung"]["luu_y"]
     assert cost["thanh_khoan"]["ly_do"] == "Chưa có khối lượng khớp của mã" and cost["thanh_khoan"]["nguong"] == 100000
+    assert cost["thanh_khoan"]["dlom"] == "0.01" and cost["thanh_khoan"]["ke_dlom"] is None and cost["beta_khung"]["canh_bao"] is None
 
 
 def test_published_valuation_places_the_ticker_against_the_security_market_line_owner_19_12_2026(data):

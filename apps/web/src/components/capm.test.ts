@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { betaNegativeNote, fcfeLine, fcfeGrid, type Fcfe, ocsLine, ocsSensitivity, type Ocs, syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -223,5 +223,20 @@ describe("DCF ngược theo FCFE (CGBA buổi 6 phần 2, 19/12/2026)", () => {
     expect(fcfeLine({ ...f, reason: "Chưa có Ke", theo_nam: [] })).toBe("DCF ngược theo FCFE: chưa tính được (Chưa có Ke).");
     expect(fcfeLine(undefined)).toBeNull();
     expect(fcfeGrid({ ...f, do_nhay: [] })).toBeNull();
+  });
+});
+
+describe("Beta âm và DLOM (CGBA buổi 6 phần 2, 19/12/2026)", () => {
+  it("adds Ke + 1 point for illiquidity beside an unreliable beta, Ke unchanged", () => {
+    expect(liquidityNote({ khop_binh_quan: 85000, so_phien: 20, nguong: 100000, kem_tin_cay: true, ly_do: null, dlom: "0.01", ke_dlom: "0.1358" }))
+      .toBe("Beta kém tin cậy: khớp bình quân 20 phiên 85.000 cp, dưới 100.000 cp/phiên nên giá ít phản ánh biến động thị trường; Ke vẫn dùng beta của mã. "
+        + "Tham khảo: Ke cộng chiết khấu thiếu thanh khoản (DLOM) 1 điểm % là 13,58%.");
+  });
+  it("warns on a negative beta", () => {
+    const p: BetaProfile = { khung: [], vn30: { phien: 250, beta: null, r2: null, rieng: null, so_phien: 0, ly_do: "x" }, den_ngay: null, luu_y: "",
+      beta_am: ["100 phiên VN-Index"], canh_bao: "Beta âm ở khung 100 phiên VN-Index: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng" };
+    expect(betaNegativeNote(p)).toBe("Beta âm ở khung 100 phiên VN-Index: kiểm tra dữ liệu (giá đã điều chỉnh, phiên thiếu) trước khi dùng.");
+    expect(betaNegativeNote({ ...p, beta_am: [], canh_bao: null })).toBeNull();
+    expect(betaNegativeNote(undefined)).toBeNull();
   });
 });

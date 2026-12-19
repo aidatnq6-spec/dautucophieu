@@ -245,6 +245,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.tai_khoa())
 
     @tool
+    def bon_cu_soc() -> dict:
+        """Bốn cú sốc cung – cầu (bài MAI buổi 3) và GDP, CPI bình quân từng quý của Việt Nam (Cục Thống kê, so cùng kỳ): mỗi quý, mỗi năm xếp theo
+        hướng đổi so với kỳ liền trước: cầu tích cực (GDP tăng, CPI tăng), cầu tiêu cực (cùng giảm), cung tiêu cực (GDP giảm, CPI tăng), cung tích cực
+        (GDP tăng, CPI giảm); đổi dưới 0,5 điểm (ngưỡng chủ sở hữu đặt) là không rõ kèm ly_do. Chỉ nhìn hướng số, không biết nguyên nhân, không
+        dự báo."""
+        return vn_times(data.bon_cu_soc())
+
+    @tool
     def dieu_chinh_hay_dao_chieu() -> dict:
         """VN-Index từ đầu năm, cách đỉnh 1 năm, giảm sâu nhất từ đỉnh và vùng giảm theo quy ước, cạnh chiều lãi suất 6 tháng. Chỉ mô tả."""
         return vn_times(data.dieu_chinh_hay_dao_chieu())

@@ -102,6 +102,7 @@ def macro_labels() -> dict[str, tuple[str, str]]:
     out["omo"] = ("NHNN (sbv.gov.vn)", "Nghiệp vụ thị trường mở")
     out["policy_rates"] = ("NHNN (sbv.gov.vn)", "Lãi suất điều hành, dự trữ bắt buộc")
     out["fiscal"] = ("Cục Thống kê (nso.gov.vn)", "Thu chi ngân sách")
+    out["quarterly"] = ("Cục Thống kê (nso.gov.vn)", "GDP và CPI theo quý")
     out["central_baseline"] = ("Thị trường Tài chính Tiền tệ", "Tỷ giá trung tâm đầu năm")
     out["factor_oil"], out["factor_usd"] = ("FRED", "Chuỗi dầu dài hạn"), ("FRED", "Chuỗi USD dài hạn")
     return out

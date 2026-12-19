@@ -1,6 +1,6 @@
 # Tín dụng, tiền mặt và thước đo Fisher (MAI buổi 3), 19/12/2026
 
-Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Sau đó chọn tiếp tài khóa và hành lang lãi suất điều hành (cuối tài liệu). Chưa làm: bốn cú sốc cung – cầu.
+Chủ sở hữu chọn bước 1 và 2 trong năm bước đề xuất. Sau đó chọn tiếp tài khóa, hành lang lãi suất điều hành và bốn cú sốc cung – cầu (cuối tài liệu), nên cả năm bước đã làm.
 
 ## Ngưỡng chủ sở hữu chọn
 
@@ -49,3 +49,13 @@ Tháng 9/2026: tín dụng +11,69%, M2 +8,36%, chênh 3,33 điểm (có cảnh b
 - Bài học coi trần là cứng, nhưng số thật vượt thường xuyên, nên khối chỉ mô tả mức căng, không phải tín hiệu.
 - Trang Vĩ mô: khối "Hành lang lãi suất điều hành" (`/internal/macro/corridor`). MCP: công cụ `hanh_lang_lai_suat`.
 - Số thật đến 17/12/2026: tái cấp vốn 4,5%, tái chiết khấu 3%; qua đêm vượt trần 14/20 phiên gần nhất (29/57 phiên đã lưu) nhưng ngày 17/12 còn 2,16%; 1 tháng vượt 53/55 phiên. Chưa có sàn vì từ 13/11/2026 không có phiên bán tín phiếu.
+
+## Bốn cú sốc cung – cầu
+
+- Chủ sở hữu chọn: GDP hoặc CPI đổi dưới 0,5 điểm % so với kỳ liền trước thì "không rõ"; hiện cả quý và năm.
+- Xếp loại theo bảng của bài: cầu tích cực (GDP tăng, CPI tăng), cầu tiêu cực (cùng giảm), cung tiêu cực (GDP giảm, CPI tăng), cung tích cực (GDP tăng, CPI giảm). "Tăng", "giảm" là tăng trưởng và lạm phát của kỳ này so với kỳ liền trước, đều tính theo mức so cùng kỳ năm trước.
+- Nguồn quý: báo cáo quý của Cục Thống kê (`parse_quarters` trong `market/quarterly.py`, lưu `data/quarterly.json`, khóa `quarterly` trong `macro-sync`, mỗi ngày đọc một lần, dùng chung lượt tải với tài khóa). Báo cáo quý sau sửa GDP các quý trước thì lấy số sửa (quý I/2026: 7,83% thành 8,15%). Nguồn năm: World Bank như nguyên tắc vàng.
+- Chỉ so với kỳ liền trước; thiếu kỳ đó hay thiếu một số thì không xếp loại, ghi lý do.
+- Giới hạn: chỉ nhìn hướng hai con số, không biết nguyên nhân. Bài nêu Covid-19 là sốc cầu tiêu cực, còn số năm 2020 (GDP −4,49 điểm, CPI +0,44 điểm) ra "không rõ".
+- Trang Vĩ mô: khối "Bốn cú sốc cung – cầu" sau Tăng trưởng GDP (`/internal/macro/shocks`). MCP: công cụ `bon_cu_soc`.
+- Số thật 19/12/2026: quý II/2026 là cầu tích cực (GDP +0,66 điểm, CPI +1,74 điểm); quý III/2026 không rõ (GDP +1,14 điểm, CPI −0,45 điểm).

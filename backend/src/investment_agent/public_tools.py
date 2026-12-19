@@ -790,6 +790,16 @@ class PublicData:
                 "tep_cap_nhat_luc": self._written_at("fiscal.json"),
                 "nguon": "Cục Thống kê (Báo cáo tình hình kinh tế – xã hội hằng tháng); nhãn tiền tệ từ lãi suất liên ngân hàng của NHNN"}
 
+    def bon_cu_soc(self) -> dict:
+        """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026): directions of published GDP and CPI only."""
+        from investment_agent.domain.golden_rule import golden_rule
+        from investment_agent.domain.macro_shock import shocks
+        gdp = (self._json("macro", "vn-gdp.json") or {}).get("years") or []
+        out = shocks(golden_rule(gdp, self._points("wb_vn_cpi_yoy"))["nam"], (self._json("quarterly.json") or {}).get("quarters") or {})
+        if not out["quy"] and not out["nam"]:
+            return _missing("Chưa có GDP và CPI theo quý hay theo năm trong kho.")
+        return {**out, "nguon": "Cục Thống kê (GDP và CPI bình quân từng quý, so cùng kỳ); World Bank (theo năm)"}
+
     def dieu_chinh_hay_dao_chieu(self) -> dict:
         from investment_agent.domain.market_phase import market_phase
         from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle

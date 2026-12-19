@@ -463,6 +463,23 @@ def fiscal_route(request: Request):
     return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view.get("nhan"))}
 
 
+@router.get("/shocks")
+def shocks_route(request: Request):
+    """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026): GDP growth and inflation against the period before, by quarter and by year."""
+    import json as _json
+
+    from investment_agent.domain.golden_rule import golden_rule
+    from investment_agent.domain.macro_shock import shocks
+    from investment_agent.market.quarterly import QuarterStore
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    path = data_dir / "macro" / "vn-gdp.json"
+    gdp = (_json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("years") or []
+    return shocks(golden_rule(gdp, _points(data_dir, "wb_vn_cpi_yoy"))["nam"], QuarterStore(data_dir).quarters())
+
+
 @router.get("/cpi-basket")
 def cpi_basket_view(request: Request):
     """Đóng góp vào CPI theo nhóm hàng (MAI buổi 2.2, owner 19/12/2026): the published weights; the page does the sums, nothing is kept."""

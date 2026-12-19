@@ -393,6 +393,16 @@ def test_the_budget_is_set_beside_the_monetary_label(tmp_path):
     assert (body["tai_khoa"]["can_doi"], body["phoi_hop"]["tien_te"], body["phoi_hop"]["tai_khoa"]) == ("299.6", "thắt chặt", "mở rộng")
 
 
+def test_the_shocks_are_read_from_the_stored_quarters(tmp_path):
+    """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026) on Vĩ mô."""
+    from investment_agent.market.quarterly import QuarterStore
+    clock = Clock()
+    c = client(tmp_path, clock)
+    assert call(c, clock, "GET", "/internal/macro/shocks").json()["ly_do_quy"] == "Chưa có GDP và CPI theo quý trong kho"
+    QuarterStore(tmp_path).upsert({"2026-Q2": {"gdp": "6", "cpi": "5"}, "2026-Q3": {"gdp": "7", "cpi": "4"}})
+    assert call(c, clock, "GET", "/internal/macro/shocks").json()["hien_tai"]["loai"] == "cung tích cực"
+
+
 def test_the_cpi_basket_is_served_with_its_source(tmp_path):
     clock = Clock()
     body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/cpi-basket").json()

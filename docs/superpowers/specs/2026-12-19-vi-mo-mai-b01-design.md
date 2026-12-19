@@ -29,6 +29,12 @@ Bảng theo năm: tăng trưởng GDP thực (World Bank) so với CPI bình qu�
 
 Đọc số "Bình quân N tháng năm …, CPI tăng …%" và lạm phát cơ bản trong bài CPI hằng tháng của Cục Thống kê; chỉ tiêu do chủ sở hữu nhập kèm nguồn.
 
+- Bộ đọc `parse_nso_cpi(text, field=…)` trong `market/leading.py`: `avg_ytd` đọc câu "Bình quân N tháng (đầu) năm YYYY, CPI tăng X%" (cũng nhận "Tính chung N tháng…", tháng 12 là "Bình quân năm YYYY"), `core_avg_ytd` đọc phần "; lạm phát cơ bản tăng Y%" ngay sau trong cùng câu. Số tháng trong câu phải đúng tháng ở tiêu đề bài, không thì bỏ qua. Không tự tính bình quân từ các tháng.
+- Hai chỉ báo mới trong `config/macro-indicators.json`: `vn_cpi_avg_ytd`, `vn_core_cpi_avg_ytd` (nguồn `nso_cpi` kèm `field`, nhập tay khi thiếu, theo tháng). API bài viết của Cục Thống kê chỉ trả 20 bài gần nhất (từ tháng 6/2026), nên các tháng và năm trước đó chỉ có khi nhập tay.
+- Chỉ tiêu: thêm loại `cpi_target` ("Chỉ tiêu lạm phát") vào danh sách dự báo chủ sở hữu nhập (`vn-gdp-forecasts.json`, cùng ô nhập, bắt buộc tên nguồn và ngày công bố). Một năm có nhiều chỉ tiêu thì lấy chỉ tiêu công bố muộn nhất.
+- Module thuần `domain/inflation_target.py`, hàm `inflation_vs_target(avg, core, targets)`: mỗi năm lấy tháng bình quân mới nhất, kèm lạm phát cơ bản cùng tháng, chênh lệch với chỉ tiêu (`chenh`) và `vuot` khi bình quân cao hơn chỉ tiêu; năm chưa có chỉ tiêu thì không so, ghi lý do.
+- Trang Vĩ mô: mục "Lạm phát bình quân so với chỉ tiêu" trong khối Tăng trưởng GDP Việt Nam (`/internal/macro/gdp` → `lam_phat_chi_tieu`). MCP: `gdp_viet_nam` → `lam_phat_binh_quan`, chỉ số Cục Thống kê, không có chỉ tiêu chủ sở hữu nhập.
+
 ## Bước 4 và 5. Lãi suất ngắn–dài, truyền dẫn tiền tệ
 
 Chênh lệch TPCP 10 năm với liên ngân hàng qua đêm và 1 tháng theo ngày, cảnh báo khi âm; M2 so cùng kỳ, lãi suất liên ngân hàng, OMO ròng với hướng đi; nhãn nới lỏng hay thắt chặt chỉ theo ngưỡng chủ sở hữu đặt.

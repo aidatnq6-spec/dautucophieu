@@ -359,6 +359,36 @@
    "note": "Tự động từ bài Chỉ số giá tiêu dùng hằng tháng của Cục Thống kê (khoảng ngày 3–6 hằng tháng); nguồn đó lỗi thì đọc tiêu đề tin CafeF/Vietstock/Vneconomy; nhập tay nếu tháng nào không có."
   },
   {
+   "id": "vn_cpi_avg_ytd",
+   "label": "Lạm phát Việt Nam bình quân từ đầu năm (CPI)",
+   "unit": "%",
+   "rule": "up",
+   "max_age_days": 40,
+   "period": "month",
+   "source": {
+    "kind": "nso_cpi",
+    "field": "avg_ytd",
+    "manual_fallback": true
+   },
+   "url": "https://www.nso.gov.vn/",
+   "note": "Câu \"Bình quân N tháng năm …, CPI tăng …\" trong bài Chỉ số giá tiêu dùng hằng tháng của Cục Thống kê (tháng 12 là bình quân cả năm), dùng để so với chỉ tiêu lạm phát; không tự tính từ các tháng; nhập tay nếu tháng nào thiếu."
+  },
+  {
+   "id": "vn_core_cpi_avg_ytd",
+   "label": "Lạm phát cơ bản bình quân từ đầu năm",
+   "unit": "%",
+   "rule": "up",
+   "max_age_days": 40,
+   "period": "month",
+   "source": {
+    "kind": "nso_cpi",
+    "field": "core_avg_ytd",
+    "manual_fallback": true
+   },
+   "url": "https://www.nso.gov.vn/",
+   "note": "Phần \"lạm phát cơ bản tăng …\" của cùng câu bình quân trong bài Chỉ số giá tiêu dùng của Cục Thống kê; nhập tay nếu tháng nào thiếu."
+  },
+  {
    "id": "fed_effr",
    "label": "Lãi suất USD Fed qua đêm (EFFR)",
    "unit": "%/năm",

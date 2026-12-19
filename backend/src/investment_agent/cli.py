@@ -1377,7 +1377,7 @@ def beta_sync(data_dir: Path, get=None) -> int:
 
 
 def erp_sync_cli(data_dir: Path, get=None) -> int:
-    """Exit 0 when the premium is stored or still fresh, 1 when the book could not be read (the old value stays)."""
+    """Exit 0 when the premium and the rating table are stored or still fresh, 1 when either could not be read (the old value stays)."""
     from datetime import datetime, timezone
 
     from investment_agent.market.erp import ErpStore, erp_sync
@@ -1388,9 +1388,13 @@ def erp_sync_cli(data_dir: Path, get=None) -> int:
             response = httpx.get(url, timeout=60, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
             response.raise_for_status()
             return response.content, response.headers.get("last-modified")
-    out = erp_sync(ErpStore(data_dir), get=get, now=datetime.now(timezone.utc))
-    print(json.dumps(out))
-    return 1 if out["status"] == "error" else 0
+    now = datetime.now(timezone.utc)
+    out = erp_sync(ErpStore(data_dir), get=get, now=now)
+    # Xếp hạng tổng hợp (CGBA buổi 6 phần 2, 19/12/2026): Damodaran's interest-coverage table, the same site and the same weekly pace
+    from investment_agent.market.synthetic_rating import RatingStore, rating_sync
+    rating = rating_sync(RatingStore(data_dir), get=get, now=now)
+    print(json.dumps({**out, "synthetic_rating": rating}, ensure_ascii=False))
+    return 1 if out["status"] == "error" or rating["status"] == "error" else 0
 
 
 def fund_nav_sync_cli(data_dir: Path, *, post=None) -> int:

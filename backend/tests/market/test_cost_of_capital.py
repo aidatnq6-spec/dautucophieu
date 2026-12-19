@@ -24,3 +24,25 @@ def test_the_base_rate_is_the_latest_stored_12_month_deposit_rate_owner_18_12_20
     (tmp_path / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "quarters": quarters}), encoding="utf-8")
     w = cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.12")["wacc"]
     assert w["lai_suat_nen"] == "0.0564" and w["ngay_lai_suat_nen"] == "2026-12-18" and w["spread_ngam_dinh"] == "0.0436"
+
+
+def test_the_synthetic_kd_rides_beside_the_actual_one_owner_19_12_2026(tmp_path):
+    """Kd tổng hợp (CGBA buổi 6 phần 2): coverage rating in Damodaran's table, Damodaran's country spread; banks are left out."""
+    from investment_agent.market.erp import ErpStore
+    from investment_agent.market.synthetic_rating import RatingStore
+    bn = lambda n: str(n * 10 ** 9)  # noqa: E731
+    quarters = {q: {"pbt": bn(300), "interest": bn(50)} for q in ("2025-Q4", "2026-Q1", "2026-Q2")}
+    quarters["2025-Q3"] = {"st_debt": bn(1000), "equity": bn(900)}
+    quarters["2026-Q3"] = {"st_debt": bn(1000), "equity": bn(1000), "pbt": bn(300), "interest": bn(50)}
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "AAA.json").write_text(json.dumps({"symbol": "AAA", "quarters": quarters}), encoding="utf-8")
+    ErpStore(tmp_path).save({"erp": "0.0813", "default_spread": "0.0256", "fetched_at": "2026-12-18T00:00:00+00:00"})
+    RatingStore(tmp_path).save({"ngay_so_lieu": "January 2026", "fetched_at": "2026-12-18T00:00:00+00:00", "bang": [
+        {"tu": "-100000", "den": "6.499999", "hang": "A1/A+", "spread": "0.007"}, {"tu": "6.5", "den": "8.499999", "hang": "Aa2/AA", "spread": "0.0055"}]})
+    k = cost_of_capital(tmp_path, "AAA", rf="4.45", beta="1", ke="0.12")["kd_tong_hop"]
+    # EBIT 4 quý 1 400 tỷ ÷ lãi vay 200 tỷ = 7,00 lần → Aa2/AA; Kd = 4,45% + 2,56% + 0,55%; Kd thực tế 200 ÷ 1 000 = 20%
+    assert k["hang"] == "Aa2/AA" and k["kd"] == "0.0756" and k["kd_thuc_te"] == "0.2" and k["chenh_lech"] == "0.1244"
+    (tmp_path / "statements-financial").mkdir()
+    (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"symbol": "VCB", "quarters": {}}), encoding="utf-8")
+    assert cost_of_capital(tmp_path, "VCB", rf="4", beta="1", ke="0.12")["kd_tong_hop"]["ly_do"] == \
+        "Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: chi phí nợ của họ không xếp hạng theo khả năng trả lãi"

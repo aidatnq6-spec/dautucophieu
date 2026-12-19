@@ -8,7 +8,23 @@ type Damodaran = { erp: string; erp_cds: string | null; rating: string | null; p
 type Capm = { version: number; rf: { value: string; date: string } | null; beta: { value: string; date: string | null } | null; erp: string | null;
   erp_source: "owner" | "damodaran" | null; owner_erp: string | null; damodaran: Damodaran | null;
   required_return: string; ke: string | null; reason: string | null; wacc?: Wacc | null; roic_wacc?: Spread | null; dcf?: Dcf | null;
-  beta_khung?: BetaProfile; thanh_khoan?: Liquidity };
+  beta_khung?: BetaProfile; thanh_khoan?: Liquidity; kd_tong_hop?: SyntheticKd };
+/** Kd tổng hợp (CGBA buổi 6 phần 2, 19/12/2026): Rf + country default spread + the coverage rating's spread (Damodaran); ratios as decimal strings. */
+export type SyntheticKd = { quy: string | null; ebit_4_quy: string | null; lai_vay_4_quy: string | null; he_so: string | null; hang: string | null;
+  spread_doanh_nghiep: string | null; spread_quoc_gia: string | null; rf: string | null; kd: string | null; kd_thuc_te: string | null;
+  chenh_lech: string | null; ngay_bang: string | null; ly_do: string | null; luu_y: string };
+
+/** The synthetic Kd with its parts and the actual Kd against it, the reason when it cannot be rated, or null without a view. */
+export function syntheticKdLine(k: SyntheticKd | null | undefined): string | null {
+  if (!k) return null;
+  if (!k.kd) return `Kd tổng hợp: chưa tính được (${k.ly_do ?? "thiếu số"}).`;
+  const head = `Kd tổng hợp ${formatRatio(k.kd, 2)} = Rf ${formatRatio(k.rf, 2)} + spread quốc gia ${formatRatio(k.spread_quoc_gia, 2)} `
+    + `+ spread hạng ${k.hang} ${formatRatio(k.spread_doanh_nghiep, 2)} (EBIT 4 quý${k.quy ? ` đến ${quarterEnd(k.quy)}` : ""} gấp `
+    + `${formatDecimal(k.he_so, 2)} lần lãi vay; bảng Damodaran ${k.ngay_bang ?? ""})`;
+  if (!k.kd_thuc_te || !k.chenh_lech) return `${head}.`;
+  const gap = Number(k.chenh_lech);
+  return `${head}; Kd thực tế ${formatRatio(k.kd_thuc_te, 2)}, ${gap < 0 ? "thấp" : "cao"} hơn ${formatDecimal(String(Math.abs(gap) * 100), 2)} điểm.`;
+}
 /** Điều kiện thanh khoản của beta (CGBA buổi 6, 19/12/2026): average matched volume over 20 sessions against the floor. */
 export type Liquidity = { khop_binh_quan: number | null; so_phien: number; nguong: number; kem_tin_cay: boolean | null; ly_do: string | null };
 
@@ -194,6 +210,7 @@ export function CapmTicker({ symbol }: { symbol: string }) {
       {" "}<span className="caption">{view.beta_khung?.luu_y}</span></p>}
     {line && <p data-testid="wacc">{line}{waccFloorNote(view.wacc) && <> {waccFloorNote(view.wacc)}</>}{kdPaidNote(view.wacc) && <> {kdPaidNote(view.wacc)}</>}{kdBaseNote(view.wacc) && <> {kdBaseNote(view.wacc)}</>}
       {" "}<span className="caption">{view.wacc?.luu_y}</span></p>}
+    {syntheticKdLine(view.kd_tong_hop) && <p data-testid="kd-tong-hop">{syntheticKdLine(view.kd_tong_hop)} <span className="caption">{view.kd_tong_hop?.luu_y}</span></p>}
     {spreadLine(view.roic_wacc) && <p data-testid="roic-wacc">{spreadLine(view.roic_wacc)}
       {view.roic_wacc?.cau && <>{" "}<span className={view.roic_wacc.huy_gia_tri ? "pill warn" : undefined}>{view.roic_wacc.cau}</span></>}
       {" "}<span className="caption">{view.roic_wacc?.luu_y}</span></p>}

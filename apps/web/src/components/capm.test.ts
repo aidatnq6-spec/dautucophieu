@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
+import { syntheticKdLine, type SyntheticKd, betaKindNote, betaR2Line, liquidityNote, betaWindowsLine, dcfGrid, dcfLine, kdBaseNote, kdPaidNote, spreadLine, waccLine, waccFloorNote, type BetaProfile, type BetaWindow, type Dcf, type Spread, type Wacc } from "./capm";
 
 const base: Wacc = { quy: "2026-Q3", no_vay: "1000000000000", von_chu: "1000000000000", lai_vay_4_quy: "80000000000", kd_thuc_te: "0.1", kd: "0.1",
   kd_la_rf: false, thue: "0.2", ty_le_no: "0.5", ty_le_von_chu: "0.5", ke: "0.1421", beta_khong_no: "0.6667", wacc: "0.1111", reason: null,
@@ -163,5 +163,22 @@ describe("Phòng thủ hay tấn công (CGBA buổi 6, 19/12/2026)", () => {
     expect(betaKindNote(w("1.2100"))).toBe("β 250 phiên 1,21 > 1: cổ phiếu tấn công, thường biến động mạnh hơn thị trường.");
     expect(betaKindNote(w("1.0000"))).toBe("β 250 phiên 1,00: biến động như thị trường.");
     expect(betaKindNote(w(null))).toBeNull();
+  });
+});
+
+describe("Kd tổng hợp (CGBA buổi 6 phần 2, 19/12/2026)", () => {
+  const k: SyntheticKd = { quy: "2026-Q3", ebit_4_quy: "1400000000000", lai_vay_4_quy: "200000000000", he_so: "7.00", hang: "Aa2/AA",
+    spread_doanh_nghiep: "0.0055", spread_quoc_gia: "0.0256", rf: "0.0445", kd: "0.0756", kd_thuc_te: "0.0610", chenh_lech: "-0.0146",
+    ngay_bang: "January 2026", ly_do: null, luu_y: "…" };
+  it("writes the rating, the synthetic Kd and how far the actual one sits from it", () => {
+    expect(syntheticKdLine(k)).toBe("Kd tổng hợp 7,56% = Rf 4,45% + spread quốc gia 2,56% + spread hạng Aa2/AA 0,55% "
+      + "(EBIT 4 quý đến 30/09/2026 gấp 7,00 lần lãi vay; bảng Damodaran January 2026); Kd thực tế 6,10%, thấp hơn 1,46 điểm.");
+    expect(syntheticKdLine({ ...k, kd_thuc_te: "0.09", chenh_lech: "0.0144" })).toContain("Kd thực tế 9,00%, cao hơn 1,44 điểm.");
+    expect(syntheticKdLine({ ...k, kd_thuc_te: null, chenh_lech: null })).toContain("bảng Damodaran January 2026).");
+  });
+  it("gives the reason when it cannot rate, and nothing without a view", () => {
+    expect(syntheticKdLine({ ...k, kd: null, ly_do: "Không có chi phí lãi vay 4 quý gần nhất: không xếp hạng theo khả năng trả lãi" }))
+      .toBe("Kd tổng hợp: chưa tính được (Không có chi phí lãi vay 4 quý gần nhất: không xếp hạng theo khả năng trả lãi).");
+    expect(syntheticKdLine(undefined)).toBeNull();
   });
 });

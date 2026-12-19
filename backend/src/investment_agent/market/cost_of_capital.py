@@ -25,6 +25,9 @@ FINANCIAL_DCF = ("DCF ngược theo FCFF không áp dụng cho ngân hàng, ch�
                  "kinh doanh")
 
 
+FINANCIAL_KD = "Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm: chi phí nợ của họ không xếp hạng theo khả năng trả lãi"
+
+
 def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -> dict:
     """WACC, ROIC − WACC and DCF ngược (on `growth`, the long-term growth, for its grid) for a ticker whose Rf, beta and Ke are known."""
     data_dir = Path(data_dir)
@@ -42,7 +45,14 @@ def cost_of_capital(data_dir: Path, symbol: str, *, rf, beta, ke, growth=None) -
         ratios = (GeneralRatioStore(data_dir).read(symbol) or {}).get("quarters")
     except ValueError:
         ratios = None
-    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf}
+    # Kd tổng hợp (CGBA buổi 6 phần 2, owner 19/12/2026): Rf + Damodaran's country default spread + the coverage rating's spread
+    from investment_agent.market.synthetic_rating import RatingStore
+    from investment_agent.valuation.synthetic_kd import synthetic_kd
+    kd = synthetic_kd(record.get("quarters"), rf=rf, country_spread=(ErpStore(data_dir).read() or {}).get("default_spread"),
+                      table=RatingStore(data_dir).read(), kd_actual=w.get("kd_thuc_te"))
+    if not record and (data_dir / "statements-financial" / f"{symbol}.json").is_file():
+        kd = {**kd, "ly_do": FINANCIAL_KD}
+    return {"wacc": w, "roic_wacc": value_spread(w, ratios), "dcf": dcf, "kd_tong_hop": kd}
 
 
 def ticker_cost(data_dir: Path, symbol: str, *, erp: str | None, growth: str = "0.05") -> dict:

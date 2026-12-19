@@ -360,7 +360,7 @@
   },
   {
    "id": "vn_cpi_avg_ytd",
-   "label": "Lạm phát Việt Nam bình quân từ đầu năm (CPI)",
+   "label": "CPI Việt Nam bình quân từ đầu năm",
    "unit": "%",
    "rule": "up",
    "max_age_days": 40,

@@ -13,6 +13,9 @@ LABEL_BAND = Decimal("0.5")  # owner 19/12/2026: one-month interbank ±0.5 point
 SESSIONS = 20
 OMO_WINDOW = 5
 MAX_TERM = timedelta(days=91)
+# NHNN's note under its M2 table (read 19/12/2026): from the October 2025 report sectors are regrouped and papers bought by other domestic
+# credit institutions are left out, so an earlier month (September 2025: 19.981.000 tỷ, October: 18.728.084) is on another method.
+M2_METHOD = (2025, 10)
 NOTE = ("Mô tả hướng đi, không khuyến nghị. Nhãn chỉ theo ngưỡng bạn đặt: lãi suất liên ngân hàng 1 tháng giảm từ 0,5 điểm % trở lên so với "
         "20 phiên trước là nới lỏng, tăng từ 0,5 điểm trở lên là thắt chặt, còn lại trung tính. M2 và OMO chỉ hiện hướng, không quyết định nhãn.")
 
@@ -73,25 +76,37 @@ def _rate_move(points: list[tuple[date, str]]) -> dict:
             "huong": _direction(change)}
 
 
-def _m2_yoy(at: dict[date, str], d: date) -> tuple[str, str] | None:
-    prior = next((p for p in at if p.year == d.year - 1 and p.month == d.month), None)
-    if prior is None:
-        return None
-    return at[prior], _plain(((Decimal(at[d]) / Decimal(at[prior]) - 1) * 100).quantize(Decimal("0.01")))
+def _change(now: str, then: str) -> str:
+    return _plain(((Decimal(now) / Decimal(then) - 1) * 100).quantize(Decimal("0.01")))
 
 
 def _m2(points: list[tuple[date, str]]) -> dict:
-    at = dict(sorted(points))
-    if not at:
-        return {"ly_do": "Chưa có M2 cùng tháng năm trước trong kho"}
-    d = max(at)
-    now = _m2_yoy(at, d)
-    if now is None:
-        return {"ly_do": "Chưa có M2 cùng tháng năm trước trong kho"}
-    earlier = [p for p in at if p < d]
-    before = _m2_yoy(at, max(earlier)) if earlier else None
-    return {"thang": d.isoformat(), "gia_tri": at[d], "cung_ky": now[0], "tang_so_cung_ky": now[1], "truoc": before[1] if before else None,
-            "huong": _direction(Decimal(now[1]) - Decimal(before[1])) if before else None}
+    """The latest month against the last year end and against the same month a year before, only between months on one method."""
+    by_month = {(d.year, d.month): (d, v) for d, v in sorted(points)}
+    if not by_month:
+        return {"ly_do": "Chưa có M2 trong kho"}
+
+    def like(year: int, month: int) -> tuple[date, str] | None:
+        return by_month.get((year, month)) if (year, month) >= M2_METHOD else None
+
+    def yoy(year: int, month: int) -> str | None:
+        base = like(year - 1, month)
+        return _change(by_month[(year, month)][1], base[1]) if base else None
+    y, m = latest = max(by_month)
+    d, value = by_month[latest]
+    earlier = max((k for k in by_month if k < latest), default=None)
+    base, grow, before = like(y - 1, m), yoy(y, m), yoy(*earlier) if earlier else None
+    end = like(y - 1, 12)
+    reason = None
+    if base is None:
+        reason = (f"Chưa so được với cùng tháng năm trước: NHNN đổi phương pháp thống kê từ kỳ tháng {M2_METHOD[1]}/{M2_METHOD[0]}, số trước đó không "
+                  f"so được; so được từ số tháng {M2_METHOD[1]}/{M2_METHOD[0] + 1}") if (y - 1, m) < M2_METHOD \
+            else f"Chưa có M2 tháng {m:02d}/{y - 1} trong kho"
+    return {"thang": d.isoformat(), "gia_tri": value, "cung_ky": base[1] if base else None, "tang_so_cung_ky": grow, "ly_do_cung_ky": reason,
+            "truoc": before if grow is not None else None,
+            "huong": _direction(Decimal(grow) - Decimal(before)) if grow is not None and before is not None else None,
+            "cuoi_nam": end[0].isoformat() if end else None, "gia_tri_cuoi_nam": end[1] if end else None,
+            "tang_so_cuoi_nam": _change(value, end[1]) if end else None}
 
 
 def _omo(sessions: list[dict]) -> dict:

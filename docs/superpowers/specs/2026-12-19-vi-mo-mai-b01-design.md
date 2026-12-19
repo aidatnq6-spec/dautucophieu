@@ -43,7 +43,10 @@ Chênh lệch TPCP 10 năm với liên ngân hàng qua đêm và 1 tháng theo n
 - Module thuần `domain/monetary_transmission.py`: `rate_spread(vn10y, on, m1)` lấy các ngày có đủ ba số, `dao_nguoc_*` khi chênh âm, `dao_nguoc_tu` là ngày bắt đầu chuỗi đảo ngược đang diễn ra, `canh_bao` khi đang đảo ngược. `transmission(m2, on, m1, omo, today)`: M2 so cùng tháng năm trước (hai số gốc đi kèm), liên ngân hàng so với 20 phiên trước, OMO bơm (mua kỳ hạn) 5 phiên so với 5 phiên trước.
 - OMO ròng = bơm trừ khoản đáo hạn trong 5 phiên; chỉ tính khi các phiên trong kho lùi đủ 91 ngày (kỳ hạn dài nhất) trước phiên đầu của cửa sổ, không thì ghi ngày đủ. Kho OMO chỉ có mua kỳ hạn, không có tín phiếu hút về, nên luôn ghi kèm.
 - Trang Vĩ mô: khối "Lãi suất ngắn–dài và truyền dẫn tiền tệ" sau Mốc chu kỳ lãi suất (`/internal/macro/transmission`). MCP: công cụ mới `truyen_dan_tien_te` (60 ngày chênh lệch gần nhất).
-- Số thật 19/12/2026: 54 ngày có đủ ba số, 52 ngày lãi 1 tháng cao hơn TPCP 10 năm, đảo ngược liên tục từ 26/11/2026 (17/12: 7,46% so với 4,46%); 1 tháng tăng 1,7 điểm so với 18/11 nên nhãn "thắt chặt". OMO ròng đủ từ 12/02/2027. M2 tháng 9/2026 so cùng kỳ dựa vào điểm tháng 9/2025 lưu ngày 21/11/2026 mà Stockbiz không còn hiện; chờ chủ sở hữu soát.
+- Số thật 19/12/2026: 54 ngày có đủ ba số, 52 ngày lãi 1 tháng cao hơn TPCP 10 năm, đảo ngược liên tục từ 26/11/2026 (17/12: 7,46% so với 4,46%); 1 tháng tăng 1,7 điểm so với 18/11 nên nhãn "thắt chặt". OMO ròng đủ từ 12/02/2027.
+- M2 (soát 19/12/2026, chủ sở hữu chọn): trang NHNN ghi từ kỳ tháng 10/2025 số liệu đổi phương pháp (phân tổ lại khu vực, loại giấy tờ có giá do TCTD khác trong nước mua). Tháng 9/2025 theo phương pháp cũ là 19.981.000 tỷ, tháng 10/2025 theo phương pháp mới là 18.728.084 tỷ, nên không ghép được; điểm tháng 9/2025 đã gỡ khỏi kho.
+  - `M2_METHOD` trong `domain/monetary_transmission.py`: chỉ so khi cả hai tháng từ 10/2025 trở đi, kể cả khi số cũ được nhập lại. Không so được thì `ly_do_cung_ky` ghi lý do; so cùng kỳ có từ số tháng 10/2026.
+  - Thêm mức tăng so với cuối năm trước (`tang_so_cuoi_nam`): tháng 9/2026 tăng 8,36%, khớp số NHNN công bố.
 
 ## Chỉ tiêu GDP và dòng chỉ tiêu của nguyên tắc vàng (chủ sở hữu, 19/12/2026)
 

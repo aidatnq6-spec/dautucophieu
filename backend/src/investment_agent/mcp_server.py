@@ -221,7 +221,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     def truyen_dan_tien_te() -> dict:
         """Lãi suất ngắn–dài và truyền dẫn tiền tệ (bài MAI buổi 1): lai_suat_ngan_dai là chênh lệch lợi suất TPCP 10 năm − liên ngân hàng
         qua đêm và 1 tháng theo từng ngày có đủ ba số (60 ngày gần nhất), dao_nguoc khi chênh âm, canh_bao khi đang đảo ngược;
-        truyen_dan: M2 so cùng kỳ, liên ngân hàng qua đêm và 1 tháng so với 20 phiên trước, OMO bơm 5 phiên so với 5 phiên trước
+        truyen_dan: M2 so cuối năm trước và so cùng kỳ (chỉ giữa các tháng cùng phương pháp, từ 10/2025;
+        không so được thì có ly_do_cung_ky), liên ngân hàng qua đêm và 1 tháng so với 20 phiên trước, OMO bơm 5 phiên so với 5 phiên trước
         (bơm ròng chỉ khi kho đủ lịch sử đáo hạn), nhan nới lỏng/thắt chặt/trung tính theo ngưỡng ±0,5 điểm của lãi suất 1 tháng
         do chủ sở hữu đặt. Chỉ mô tả, không khuyến nghị."""
         return vn_times(data.truyen_dan_tien_te())

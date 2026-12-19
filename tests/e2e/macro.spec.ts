@@ -282,3 +282,16 @@ test("the correction-or-reversal box sets VN-Index's fall from its peak beside t
   await expect(box).toContainText("thuộc nhịp giảm (dưới 10%)");
   await expect(page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" })).toContainText("không khuyến nghị mua bán");
 });
+
+test("assumed price changes add up by the basket's weights, and a blank group is not counted", async ({ page }) => {
+  await openMacro(page);
+  const block = page.getByRole("region", { name: "Đóng góp vào CPI theo nhóm hàng" });
+  await expect(block.getByTestId("cpi-dong-gop")).toHaveText("Chưa nhập mức tăng nào.");
+  await block.getByLabel("Mức tăng giả định: Thực phẩm").fill("5");
+  await block.getByLabel("Mức tăng giả định: Giao thông").fill("-10,5");
+  await expect(block.getByRole("row", { name: /^Thực phẩm/ })).toContainText("+1,12");
+  await expect(block.getByRole("row", { name: /^Giao thông/ })).toContainText("−1,05");
+  await expect(block.getByTestId("cpi-dong-gop")).toContainText("+0,07 điểm % vào CPI. Mới nhập 32,30% rổ hàng");
+  await block.getByRole("button", { name: "Xóa giả định" }).click();
+  await expect(block.getByTestId("cpi-dong-gop")).toHaveText("Chưa nhập mức tăng nào.");
+});

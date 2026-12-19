@@ -582,6 +582,13 @@ class PublicData:
         published = (self._json("erp.json") or {}).get("published")
         out["chi_phi_von"] = {**ticker_cost(self.root, symbol, erp=erp),
                               "nguon_erp": f"Damodaran (Việt Nam), bảng ngày {published}" if erp else None}
+        # Beta theo nhiều khung and its liquidity check (CGBA buổi 6, owner 19/12/2026), as on the ticker page: public closes and volumes only
+        from investment_agent.market.series import SeriesStore
+        from investment_agent.valuation.beta_profile import beta_profile, liquidity
+        closes = SeriesStore(self.root / "trend-sources")
+        out["chi_phi_von"]["beta_khung"] = beta_profile(closes.read(f"{symbol}-1d"), closes.read("VNINDEX-1d"), closes.read("VN30-1d"))
+        bars = sorted((bar for bar, _ in PriceStore(self.root).latest(symbol).values()), key=lambda b: b.session_date)
+        out["chi_phi_von"]["thanh_khoan"] = liquidity([b.volume for b in bars])
         # Định giá công ty (CGBA bài 4.1, owner 16/12/2026): peers' P/E, P/B across HOSE with outliers out, and the own EV/EBITDA history
         from investment_agent.market.sector_compare import reference_multiples
         out["boi_so_tham_chieu"] = reference_multiples(self.root, symbol)

@@ -207,8 +207,9 @@ def test_server_code_never_imports_personal_data(module):
     project = [m for m in names if m.startswith("investment_agent")]
     # mcp_remote serves mcp_server over HTTP; mcp_server is itself checked here
     # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
-    # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines
-    pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality")
+    # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines; Beta theo nhiều khung (19/12/2026), arithmetic on public closes
+    pure = ("investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
+            "investment_agent.valuation.beta_profile")
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)
@@ -1192,3 +1193,22 @@ def test_published_valuation_says_why_there_is_no_sector_group(data):
                                                         "shares": "1245", "profit_quarter": "2026-Q3"})
     peer = data.dinh_gia_ma("BBB")["boi_so_tham_chieu"]["cung_nganh"]
     assert peer["pe"] is None and peer["reason"]
+
+
+def test_published_valuation_carries_beta_over_several_windows_and_the_liquidity_check_owner_19_12_2026(data):
+    """Beta theo nhiều khung (CGBA buổi 6) for Claude: 100/250/500 sessions and VN30 with R², from public closes; and the thin-trading flag."""
+    from datetime import timedelta
+    from investment_agent.market.series import SeriesStore
+    write(data.root / "valuation-check" / "BBB.json", {"fetched_at": "2026-11-25T13:04:50+00:00", "date": "2026-11-23", "market_cap": "191",
+                                                        "pe": "11.26", "pb": "1.02", "shares": "1245", "profit_quarter": "2026-Q3"})
+    days = [datetime(2026, 1, 1) + timedelta(days=i) for i in range(120)]
+    index = [1000 * (1 + 0.01 * ((i % 3) - 1)) + i for i in range(120)]
+    store = SeriesStore(data.root / "trend-sources")
+    store.upsert("VNINDEX-1d", [(d, str(v)) for d, v in zip(days, index)])
+    store.upsert("BBB-1d", [(d, str(v / 10)) for d, v in zip(days, index)])
+    cost = data.dinh_gia_ma("BBB")["chi_phi_von"]
+    rows = {k["phien"]: k for k in cost["beta_khung"]["khung"]}
+    assert rows[100]["beta"] == "1.0000" and rows[100]["r2"] == "1.0000" and rows[100]["rieng"] == "0.0000"
+    assert rows[250]["ly_do"] == "Chưa đủ 250 phiên chung với VN-Index (có 119)"
+    assert cost["beta_khung"]["vn30"]["ly_do"] == "Chưa có chuỗi giá VN30" and "R²" in cost["beta_khung"]["luu_y"]
+    assert cost["thanh_khoan"]["ly_do"] == "Chưa có khối lượng khớp của mã" and cost["thanh_khoan"]["nguong"] == 100000

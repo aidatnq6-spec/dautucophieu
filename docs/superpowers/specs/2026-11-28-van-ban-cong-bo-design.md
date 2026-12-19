@@ -114,3 +114,9 @@ Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không bi�
 - Trang có từ 40 từ mà dưới 10% là từ tiếng Việt thường gặp thì đọc lại sau khi xoay: theo chiều kim đồng hồ, ngược chiều, rồi lộn ngược. Chỉ nhận bản xoay đạt ít nhất 12% và gấp đôi bản đầu; không bản nào đạt thì giữ bản đầu (trang tiếng Anh, chữ ký).
 - Áp dụng cho mọi nơi dùng OCR (`insights/ocr.py`): văn bản công bố, ý kiến kiểm toán, giao dịch nội bộ, số liệu ngân hàng.
 - `python -m investment_agent.cli filings-reread --data-dir data`: tải lại các văn bản đã lưu có trang hỏng, chỉ đọc lại những trang đó, giữ nguyên phần còn lại của bản ghi và đánh dấu `doc_lai`. Chạy tay, mỗi văn bản một lần.
+
+## Bổ sung 20/12/2026 (2): thử lại khi rớt mạng
+
+- Tối 18 và 19/12/2026, `filings-sync`, `esop-news-sync`, `holders-sync`, `price-history-sync` báo lỗi cả bước vì một vài địa chỉ hết giờ hoặc rớt kết nối. Bốn bước này nay hỏi lại sau 2 rồi 5 giây khi hết giờ, rớt kết nối, 429 hay 5xx (`with_retries` trong `market/leading.py`, cùng quy tắc với vĩ mô); câu trả lời khác (404…) là cuối cùng.
+- Hai địa chỉ liên tiếp hỏng cả ba lần thì coi là nguồn sập: các địa chỉ sau chỉ hỏi một lần cho tới khi có địa chỉ trả lời, để lượt 20:00 không kéo dài hàng giờ.
+- Tải tệp: mỗi lần chờ im lặng tối đa 60 giây (trước là 180), nên ba lần thử vẫn vừa phần thời gian đã dành cho mỗi tệp.

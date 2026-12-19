@@ -125,6 +125,27 @@ def _get_with_retry(get: Callable[[str], str], url: str, sleep: Callable[[float]
             sleep(delay)
 
 
+DOWN_AFTER = 2
+
+
+def with_retries(get: Callable, sleep: Callable[[float], None]) -> Callable:
+    """get, asking again after a timeout, a dropped connection, a 429 or a 5xx (Thử lại khi rớt mạng, 20/12/2026), for the steps that read
+    an address per ticker. After DOWN_AFTER addresses in a row failed every try the source is taken as down: each later one is asked once
+    until one answers, so an outage does not hold the 20:00 run for hours."""
+    lost = 0
+
+    def read(url):
+        nonlocal lost
+        try:
+            got = get(url) if lost >= DOWN_AFTER else _get_with_retry(get, url, sleep)
+        except Exception as exc:
+            lost = lost + 1 if _transient(exc) else 0  # a 404 is an answer: the source is up
+            raise
+        lost = 0
+        return got
+    return read
+
+
 def load_indicators(path: Path = INDICATORS_PATH) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))["indicators"]
 

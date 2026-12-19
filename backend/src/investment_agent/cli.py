@@ -990,7 +990,7 @@ def _filings_get_bytes(url: str, *, client=None) -> bytes:
     import httpx
 
     from investment_agent.market.filings import MAX_BYTES
-    client = client or httpx.Client(timeout=180, follow_redirects=True, headers=_FILINGS_HEADERS)
+    client = client or httpx.Client(timeout=60, follow_redirects=True, headers=_FILINGS_HEADERS)  # 60 s of silence, three tries: the 180 s a file is given
     data = bytearray()
     with client.stream("GET", url) as response:
         response.raise_for_status()

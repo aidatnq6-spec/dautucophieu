@@ -10,6 +10,8 @@ import json
 import re
 from pathlib import Path
 
+from .leading import with_retries
+
 NEWS_URL = ("https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:{ma}~newsType:issue,os,charter,resolutions,dividend,listed~newsDate:gte:{since}"
             "&size=100&page={page}&sort=newsDate:desc")
 DIR, SOURCE = "esop-news", "vndirect:news"
@@ -75,6 +77,7 @@ def sync_esop_news(data_dir: Path, symbols: list[str], *, get_text, now, sleep=N
     what was stored."""
     import time
     sleep = sleep or time.sleep
+    get_text = with_retries(get_text, sleep)
     since = f"{now.year - YEARS + 1}-01-01"
     done, with_news, errors = 0, 0, {}
     for ma in symbols:

@@ -15,6 +15,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
+from .leading import with_retries
+
 _SYMBOL = re.compile(r"^[A-Z0-9]{3,10}$")
 _ID = re.compile(r"^[0-9a-f]{16}$")
 
@@ -335,6 +337,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     What the budget leaves stays pending."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
+    get_text, get_bytes = with_retries(get_text, sleep), with_retries(get_bytes, sleep)
     start = clock()
     store = FilingStore(Path(data_dir) / "filings")
     state, sources, page_errors, robots = store.state(), _sources(data_dir), {}, {}

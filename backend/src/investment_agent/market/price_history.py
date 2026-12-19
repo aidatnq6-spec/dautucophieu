@@ -16,6 +16,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
+from .leading import with_retries
+
 URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:{symbol}~date:gte:" + "2013-01-01"
        + "&size=9999&fields=code,date,adClose")
 SOURCE = "vndirect:finfo"
@@ -107,6 +109,7 @@ def sync_price_history(data_dir: Path, *, get: Callable[[str], str], now: dateti
         due, todo = len(pending), pending[:max(0, limit)]
     updated = empty = 0
     failed: dict[str, str] = {}
+    get = with_retries(get, sleep)
     for i, symbol in enumerate(todo):
         if i:
             sleep(pace)

@@ -262,8 +262,9 @@ def test_financial_income_mostly_not_received_in_cash_is_a_sign():
     assert s["detail"] == ("Năm 2025: doanh thu tài chính 37,7 tỷ, tiền thu lãi, cổ tức và lợi nhuận được chia 3,5 tỷ (9,2%); lợi nhuận trước thuế 48,8 tỷ; "
                            "năm 2024: 3,3 tỷ và 3,8 tỷ (115,3%)")
     assert s["rule"] == ("tiền thu lãi cho vay, cổ tức và lợi nhuận được chia dưới 50% doanh thu tài chính, khi doanh thu tài chính từ 10% lợi nhuận "
-                         "trước thuế (hoặc doanh nghiệp lỗ); doanh thu tài chính còn gồm lãi tỷ giá và lãi bán khoản đầu tư, thu tiền ở dòng khác: "
-                         "đọc thuyết minh")
+                         "trước thuế (hoặc doanh nghiệp lỗ); lãi bán khoản đầu tư (như dấu hiệu Lãi bán khoản đầu tư một lần lớn tính) được trừ khỏi "
+                         "doanh thu tài chính trước khi so, vì tiền của nó về ở dòng thu hồi góp vốn; doanh thu tài chính còn gồm lãi tỷ giá, thu tiền "
+                         "ở dòng khác: đọc thuyết minh")
     assert paper(29.77, 20.01, 130.44)["flag"] is False      # FPT-like: two thirds received
     assert paper(5, 1, 100)["flag"] is False                 # 5% of profit before tax: not material
     assert paper(5, 1, -20)["flag"] is True                  # a loss-making company booking interest it does not collect
@@ -1895,3 +1896,30 @@ def test_without_the_notes_a_loss_or_the_cash_flow_line_the_one_off_sign_is_not_
     assert loss["flag"] is None and "lỗ trước thuế" in loss["detail"]
     none = next(s for s in report_quality(STRONG, "Xây dựng và Vật liệu")["signs"] if s["id"] == "one_off_investment_gain")
     assert none["flag"] is None and "Thiếu lãi, lỗ từ hoạt động đầu tư" in none["detail"]
+
+
+
+def paper_after_sale(income, received, pbt, invest_gain, interest):
+    """paper() with the year's investing gain (VNDirect cash flow) and the notes' interest (Vietcap): the gain on selling investments is
+    taken out of financial income before it is set against the interest and dividends received (owner, 19/12/2026, way C)."""
+    rec = {"annual": {k: dict(v) for k, v in STRONG["annual"].items()}, "share_issues": STRONG["share_issues"]}
+    rec["annual"]["2025"].update(fin_income=str(income * BN), interest_received=str(received * BN), pbt=str(pbt * BN),
+                                 invest_gain=str(-invest_gain * BN), associates="0", fin_interest=str(interest * BN), fin_dividends="0",
+                                 fin_bond_interest="0")
+    return next(s for s in report_quality(rec, "Xây dựng và Vật liệu")["signs"] if s["id"] == "paper_income")
+
+
+def test_the_gain_on_selling_investments_leaves_financial_income_before_the_cash_is_compared_owner_19_12_2026():
+    # VCG 2025: 3.766 tỷ of financial income, 3.223 tỷ of it the sale of Vinaconex ITC, cashed as capital returned (4.851 tỷ), not as interest
+    s = paper_after_sale(3766, 347, 4876, 3748, 525)
+    assert s["flag"] is False
+    assert s["detail"] == ("Năm 2025: doanh thu tài chính 3.766 tỷ, không kể 3.223 tỷ lãi bán khoản đầu tư còn 543 tỷ; tiền thu lãi, cổ tức và lợi "
+                           "nhuận được chia 347 tỷ (63,9%); lợi nhuận trước thuế 4.876 tỷ")
+    # What is left still has to come in as cash: 200 of interest booked, 20 received
+    assert paper_after_sale(500, 20, 400, 300, 200)["flag"] is True
+
+
+def test_financial_income_that_is_all_a_sale_gain_leaves_nothing_to_collect_owner_19_12_2026():
+    s = paper_after_sale(100, 0, 150, 120, 0)  # the investing gain also holds an asset sale booked in other income: capped at the income
+    assert s["flag"] is False and s["detail"] == ("Năm 2025: doanh thu tài chính 100 tỷ, toàn bộ là lãi bán khoản đầu tư (120 tỷ); không còn lãi, "
+                                                  "cổ tức phải thu tiền")

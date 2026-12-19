@@ -69,7 +69,7 @@ CHỌN CÔNG CỤ
 - Vĩ mô: danh_sach_vi_mo, rồi chi_bao_vi_mo; trạng thái manual là nhập tay, da_ngung là chuỗi đã ngừng đọc (số cũ, không phải số hiện hành): dùng mã ở thay_bang
 - Lộ trình Fed dự kiến (dot plot: trung vị lãi suất cuối năm kỳ mới so với kỳ trước, biên độ hiện hành, EFFR): lo_trinh_fed; steps chỉ là quy đổi ra số lần 0,25, không phải dự báo
 - Vĩ mô Việt Nam theo khung chỉ báo dẫn dắt, trùng và trễ (bài MAI buổi 1), nền kinh tế đang ở đâu: nhom_chi_bao_vi_mo; đọc nhóm dẫn dắt trước (hướng sắp tới), rồi trùng và trễ; hướng chỉ là so với kỳ trước, không phải tốt hay xấu; chỉ báo ghi thiếu (tín dụng, thất nghiệp, bán lẻ thực) thì nói là chưa có nguồn
-- GDP Việt Nam từng năm theo World Bank (số thực tế, không có dự báo): gdp_viet_nam; dự báo trong báo chí không có ở đây thì nói là không có trong kho
+- GDP Việt Nam từng năm theo World Bank (số thực tế, không có dự báo): gdp_viet_nam (kèm nguyên tắc vàng: GDP thực so với CPI bình quân từng năm, nêu các năm thu nhập thực bị bào mòn); dự báo trong báo chí không có ở đây thì nói là không có trong kho
 - VN-Index giảm bao nhiêu từ đỉnh, cạnh chiều lãi suất 6 tháng: dieu_chinh_hay_dao_chieu; chỉ mô tả, không kết luận là điều chỉnh hay đảo chiều
 - Chỉ số châu Á: chi_so_chau_a
 - Giá vàng hiện tại: gia_vang. Lịch sử giá mua vàng: gia_vang_lich_su

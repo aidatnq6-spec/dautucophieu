@@ -45,6 +45,9 @@ def test_gdp_gives_the_world_bank_s_years_only_never_the_owner_s_forecasts(data)
     assert out["cac_nam"][-1] == {"year": 2025, "value": "8.02"} and "du_bao" not in out and "forecasts" not in out
     assert "9.2" not in json.dumps(out)
     assert len(data.gdp_viet_nam(so_nam=1)["cac_nam"]) == 1
+    MacroStore(data.root).upsert("wb_vn_cpi_yoy", [(date(2022, m, 28), "3.16") for m in range(1, 13)], entry="auto")
+    rule = data.gdp_viet_nam()["nguyen_tac_vang"]  # Nguyên tắc vàng (MAI buổi 1, 19/12/2026)
+    assert rule["nam"] == [{"nam": 2022, "gdp": "8.54", "cpi": "3.16", "chenh": "5.38", "bao_mon": False}] and rule["so_nam_bao_mon"] == 0
 
 
 def test_the_phase_gives_vn_index_s_fall_beside_the_rate_direction(data):

@@ -30,7 +30,7 @@ GROUPS = (
         ("ban_le_thuc", "Doanh thu bán lẻ thực (đã trừ giá)", "%", None),
     )),
     ("tre", "Chỉ báo trễ", "Phản ánh kết quả sau khi hoạt động kinh tế đã diễn ra.", (
-        ("gdp", "Tăng trưởng GDP thực (World Bank, theo năm)", "%", "Số theo năm; GDP quý chưa có nguồn đọc tự động."),
+        ("gdp", "Tăng trưởng GDP thực (World Bank, theo năm)", "%", "Số theo năm; GDP từng quý ở khối Bốn cú sốc cung – cầu."),
         ("vn_cpi_yoy", "Lạm phát CPI so cùng kỳ (Cục Thống kê)", "%", None),
         ("that_nghiep", "Tỷ lệ thất nghiệp", "%", None),
     )),

@@ -300,6 +300,13 @@ test("the correction-or-reversal box sets VN-Index's fall from its peak beside t
   await expect(page.getByRole("region", { name: "Điều chỉnh hay đảo chiều" })).toContainText("không khuyến nghị mua bán");
 });
 
+test("the four shocks show the lesson's table and say when no quarter is stored", async ({ page }) => {
+  await openMacro(page);  // MAI buổi 3 (19/12/2026): the synthetic fixture has no quarterly figures
+  const box = page.getByRole("region", { name: "Bốn cú sốc cung – cầu" });
+  await expect(box.getByTestId("cu-soc-hien-tai")).toHaveText("Chưa có GDP và CPI theo quý trong kho.");
+  await expect(box.getByRole("table", { name: "Bốn cú sốc theo bài học" }).getByRole("row", { name: /^cung tiêu cực/ })).toContainText("Giá dầu tăng vọt");
+});
+
 test("assumed price changes add up by the basket's weights, and a blank group is not counted", async ({ page }) => {
   await openMacro(page);
   const block = page.getByRole("region", { name: "Đóng góp vào CPI theo nhóm hàng" });

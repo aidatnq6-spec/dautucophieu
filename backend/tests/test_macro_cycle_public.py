@@ -92,6 +92,14 @@ def test_the_transmission_gives_the_spread_and_the_directions_owner_19_12_2026(d
     assert out["tin_dung_tien_mat"]["tin_dung"]["tang_so_cuoi_nam"] == "11" and "fisher" not in json.dumps(out)  # the owner's targets stay
 
 
+def test_the_four_shocks_come_from_published_figures_owner_19_12_2026(data):
+    """Bốn cú sốc cung – cầu (MAI buổi 3) for Claude."""
+    from investment_agent.market.quarterly import QuarterStore
+    QuarterStore(data.root).upsert({"2026-Q2": {"gdp": "6", "cpi": "5"}, "2026-Q3": {"gdp": "7", "cpi": "6"}})
+    out = data.bon_cu_soc()
+    assert out["hien_tai"]["loai"] == "cầu tích cực" and "Cục Thống kê" in out["nguon"]
+
+
 def test_the_budget_is_given_beside_the_monetary_label_owner_19_12_2026(data):
     """Tài khóa và phối hợp chính sách (MAI buổi 3) for Claude: Cục Thống kê's figures only."""
     from investment_agent.market.fiscal import FiscalStore

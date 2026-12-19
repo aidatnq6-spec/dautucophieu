@@ -57,6 +57,13 @@ export function targetRowText(r: TargetRow): string {
   return `${head}${r.ly_do ? ` ${r.ly_do}.` : ""} Là chỉ tiêu, chưa phải số thực tế; không tính vào các năm trên.`;
 }
 
+/** The targets' sources, a resolution shared by both named once: the text before " (" is the document, the rest says which figure. */
+export function targetSources(gdp: string, cpi: string | null): string {
+  const doc = (name: string) => name.split(" (")[0].trim();
+  if (!cpi || cpi === gdp) return doc(gdp) === gdp ? gdp : doc(gdp);
+  return doc(gdp) === doc(cpi) ? doc(gdp) : `GDP: ${gdp}; lạm phát: ${cpi}`;
+}
+
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const pct = (v: string) => `${formatDecimal(v, 2)}%`;
 const failure = (e: unknown, fallback: string) => (e instanceof ApiError ? e.failure.message : fallback);
@@ -117,8 +124,7 @@ export function VnGdp() {
               <td>{y.bao_mon ? <span className="pill warn">bị bào mòn</span> : "tăng"}</td></tr>)}</tbody></table></div>}
           {d.nguyen_tac_vang.chi_tieu && <p data-testid="nguyen-tac-vang-chi-tieu">{targetRowText(d.nguyen_tac_vang.chi_tieu)}{" "}
             {(d.nguyen_tac_vang.chi_tieu.bao_mon_chi_tieu || d.nguyen_tac_vang.chi_tieu.bao_mon_thuc_te) && <span className="pill warn">bị bào mòn</span>}
-            <span className="caption">Nguồn chỉ tiêu: {d.nguyen_tac_vang.chi_tieu.nguon_gdp}
-              {d.nguyen_tac_vang.chi_tieu.nguon_cpi && d.nguyen_tac_vang.chi_tieu.nguon_cpi !== d.nguyen_tac_vang.chi_tieu.nguon_gdp ? `; ${d.nguyen_tac_vang.chi_tieu.nguon_cpi}` : ""}.</span></p>}
+            <span className="caption">Nguồn chỉ tiêu: {targetSources(d.nguyen_tac_vang.chi_tieu.nguon_gdp, d.nguyen_tac_vang.chi_tieu.nguon_cpi)}.</span></p>}
           <p className="caption">{d.nguyen_tac_vang.luu_y}</p></div>}
         {d.lam_phat_chi_tieu && <div data-testid="lam-phat-chi-tieu"><h3>Lạm phát bình quân so với chỉ tiêu</h3>
           {d.lam_phat_chi_tieu.nam.length === 0 ? <p className="muted">{d.lam_phat_chi_tieu.ly_do}</p>
@@ -145,7 +151,7 @@ export function VnGdp() {
           <label className="field">Tên nguồn<input aria-label="Tên nguồn dự báo" maxLength={160} value={form.source_name} onChange={(e) => setForm({ ...form, source_name: e.target.value })} /></label>
           <label className="field">Link nguồn<input aria-label="Link nguồn dự báo" maxLength={490} value={form.source_url} onChange={(e) => setForm({ ...form, source_url: e.target.value })} /></label>
           <label className="field">Ngày công bố<input aria-label="Ngày công bố dự báo" type="date" value={form.published} onChange={(e) => setForm({ ...form, published: e.target.value })} /></label>
-          <button type="submit" className="btn" disabled={busy}>Thêm dự báo</button>
+          <button type="submit" className="btn" disabled={busy}>Thêm dự báo hoặc chỉ tiêu</button>
         </form>
       </>}
     </section>

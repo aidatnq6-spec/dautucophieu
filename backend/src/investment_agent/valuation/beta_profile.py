@@ -20,7 +20,7 @@ NOTE = ("β = hiệp phương sai lợi suất ngày của mã với chỉ số 
 Series = list[tuple[datetime, float]]
 
 
-def _returns(stock: Series, index: Series) -> list[tuple[str, float, float]]:
+def paired_returns(stock: Series, index: Series) -> list[tuple[str, float, float]]:
     """(date, stock return, index return) over consecutive sessions both series hold, oldest first."""
     a = {t.date(): v for t, v in stock}
     b = {t.date(): v for t, v in index}
@@ -36,7 +36,7 @@ def _q(x: float) -> str:
     return str(Decimal(repr(x)).quantize(Decimal("0.0001"), ROUND_HALF_UP))
 
 
-def _window(pairs: list[tuple[str, float, float]], n: int, name: str) -> dict:
+def window_beta(pairs: list[tuple[str, float, float]], n: int, name: str) -> dict:
     row = {"phien": n, "beta": None, "r2": None, "rieng": None, "so_phien": min(len(pairs), n), "ly_do": None}
     if len(pairs) < n:
         row["ly_do"] = f"Chưa đủ {n} phiên chung với {name} (có {len(pairs)})"
@@ -57,18 +57,18 @@ def _window(pairs: list[tuple[str, float, float]], n: int, name: str) -> dict:
 
 def beta_profile(stock: Series, vnindex: Series, vn30: Series) -> dict:
     """Beta, R² and 1 − R² per window, each with its reason when missing; den_ngay is the last session paired with VN-Index."""
-    pairs = _returns(stock, vnindex)
+    pairs = paired_returns(stock, vnindex)
     if not stock:
         missing = "Chưa có chuỗi giá ngày của mã"
         khung = [{"phien": n, "beta": None, "r2": None, "rieng": None, "so_phien": 0, "ly_do": missing} for n in WINDOWS]
     elif not vnindex:
         khung = [{"phien": n, "beta": None, "r2": None, "rieng": None, "so_phien": 0, "ly_do": "Chưa có chuỗi giá VN-Index"} for n in WINDOWS]
     else:
-        khung = [_window(pairs, n, "VN-Index") for n in WINDOWS]
+        khung = [window_beta(pairs, n, "VN-Index") for n in WINDOWS]
     if not vn30:
         vn = {"phien": VN30_WINDOW, "beta": None, "r2": None, "rieng": None, "so_phien": 0, "ly_do": "Chưa có chuỗi giá VN30"}
     else:
-        vn = _window(_returns(stock, vn30), VN30_WINDOW, "VN30")
+        vn = window_beta(paired_returns(stock, vn30), VN30_WINDOW, "VN30")
     return {"khung": khung, "vn30": vn, "den_ngay": pairs[-1][0] if pairs else None, "luu_y": NOTE}
 
 

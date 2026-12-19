@@ -31,6 +31,11 @@ Khớp lệnh bình quân 20 phiên dưới 100.000 cp/phiên thì thẻ CAPM gh
 β < 1 phòng thủ, β > 1 tấn công (không có vùng trung tính). Biểu đồ SML: trục ngang β, trục dọc lợi suất 12 tháng của các mã
 theo dõi, đường từ (0, Rf) đến (1, Rm) với Rf là TPCP 10 năm; mã trên đường có alpha dương. Chỉ dữ liệu công khai.
 
+`valuation/sml.py`, `GET /internal/fairvalue/sml`, khối "Đường thị trường chứng khoán (SML)" dưới bảng định giá trang Định giá. β là beta
+250 phiên tự tính (bước 1), lợi suất 250 phiên trên giá đã điều chỉnh, Rm là VN-Index cùng 250 phiên. Mã có giá dừng trước phiên
+cuối của VN-Index thì ghi lý do, không tính. Thẻ CAPM của từng mã ghi nhãn phòng thủ/tấn công theo beta 250 phiên. Lần chạy đầu
+(19/12/2026): 12 mã trên đường, 44 dưới, 3 mã có giá dừng trước 18/12.
+
 ## Bước 4. Beta danh mục
 
 Beta bình quân theo giá trị các mã đang nắm và tỷ trọng phòng thủ/tấn công. Chỉ hiện trong ứng dụng; không đưa vào MCP,

@@ -36,10 +36,10 @@ def test_pmi_aggregator_requires_value_and_named_publication_month():
 
 def test_indicators_config_lists_auto_and_manual_rows():
     ind = load_indicators()
-    assert len(ind) == 37 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
+    assert len(ind) == 39 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
         "dxy", "xau_usd", "sjc_gap_pct", "vn_ron95_price", "vn_diesel_price", "wti", "brent", "us_cpi_yoy", "us_core_cpi_yoy", "usd_vnd_vcb", "usd_vnd_central", "fed_effr", "sofr", "vn_interbank_1w", "vn_interbank_1m",
         "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
-        "foreign_net", "vnindex_value", "m2_vn", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
+        "foreign_net", "vnindex_value", "m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
 
 
 def test_fred_csv_skips_missing_values_and_cpi_becomes_year_on_year():
@@ -576,7 +576,7 @@ def test_vietnam_cpi_comes_from_the_statistics_office_with_the_news_as_fallback(
 
 def test_monthly_indicators_are_marked_so_hand_entry_asks_for_the_month():
     monthly = {i["id"] for i in load_indicators() if i.get("period") == "month"}
-    assert monthly == {"m2_vn", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd"}
+    assert monthly == {"m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd"}
 
 
 

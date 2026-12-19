@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from investment_agent.market.leading import MacroError, evaluate, parse_nso_report, parse_sbv_central, parse_sbv_m2
+from investment_agent.market.leading import MacroError, evaluate, parse_nso_report, parse_sbv_central, parse_sbv_chart, parse_sbv_m2
 from investment_agent.market.omo import OmoStore, parse_omo
 
 # Synthetic pages in the shape of sbv.gov.vn and nso.gov.vn (11/2026); every figure is made up.
@@ -48,6 +48,18 @@ def test_nhnn_money_supply_page_gives_the_months_total_at_the_month_end():
     assert parse_sbv_m2(M2_PAGE) == [(date(2026, 8, 31), "20100200")]
     with pytest.raises(MacroError):
         parse_sbv_m2("<p>Tổng phương tiện thanh toán</p>")
+
+
+# In the shape of NHNN's credit and cash pages (12/2026): the chart's own arrays hold the last twelve months; made-up figures.
+CHART = """<script>const labels = ["11/2025","12/2025","1/2026"]; const xayDung = [1,2,3]; const tongCong = [16.5,null,1.2];</script>
+<script>const labels = processed.map(d => d.label);</script>"""
+
+
+def test_nhnn_chart_pages_give_each_month_and_skip_one_without_a_figure():
+    assert parse_sbv_chart(CHART, series="tongCong") == [(date(2025, 11, 30), "16.5"), (date(2026, 1, 31), "1.2")]
+    for bad in ("<p></p>", CHART.replace('"11/2025",', ""), CHART.replace("16.5", "1650"), CHART.replace("11/2025", "13/2025")):
+        with pytest.raises(MacroError):
+            parse_sbv_chart(bad, series="tongCong")
 
 
 def test_the_central_rate_is_dated_on_the_day_it_applies_to():

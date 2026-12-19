@@ -36,13 +36,21 @@ def test_each_group_holds_the_lesson_indicators_with_latest_previous_and_directi
     # chênh lệch TPCP 10 năm − liên ngân hàng 1 tháng on the latest day both hold: 4,45 − 7,46; the day before 4,40 − 7,00
     spread = lead["chenh_lech_ngan_dai"]
     assert spread["gia_tri"] == "-3.01" and spread["ngay"] == "2026-12-17" and spread["truoc"] == "-2.6" and spread["huong"] == "giam"
-    assert lead["tin_dung"]["gia_tri"] is None and lead["tin_dung"]["ly_do"].startswith("Chưa có nguồn")
     same = _rows(out, "trung")
     assert same["wb_vn_iip"]["huong"] == "tang" and same["port_container_yoy"]["truoc"] is None and same["port_container_yoy"]["huong"] is None
     late = _rows(out, "tre")
     assert late["gdp"]["gia_tri"] == "8.02" and late["gdp"]["ngay"] == "2025" and late["gdp"]["truoc"] == "7.04" and late["gdp"]["huong"] == "tang"
     assert late["vn_cpi_yoy"]["gia_tri"] == "3.14" and late["vn_cpi_yoy"]["huong"] == "giam"
     assert late["that_nghiep"]["gia_tri"] is None and late["that_nghiep"]["ly_do"]
+
+
+def test_credit_growth_is_compared_with_the_same_month_a_year_before_since_it_builds_up_through_the_year():
+    """MAI buổi 3 (owner 19/12/2026): NHNN's figure is since the last year end, so the month before would always read lower."""
+    points = _m(("2025-10-31", "15.2"), ("2026-09-30", "11"), ("2026-10-31", "12"))
+    row = _rows(indicator_groups({"vn_credit_ytd": points}, []), "dan_dat")["vn_credit_ytd"]
+    assert (row["gia_tri"], row["ngay"], row["truoc"], row["huong"]) == ("12", "2026-10-31", "15.2", "giam")
+    early = _rows(indicator_groups({"vn_credit_ytd": points[:2]}, []), "dan_dat")["vn_credit_ytd"]
+    assert (early["gia_tri"], early["truoc"], early["huong"]) == ("11", None, None)
 
 
 def test_a_series_not_stored_yet_says_so():

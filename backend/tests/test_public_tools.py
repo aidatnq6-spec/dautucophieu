@@ -208,7 +208,7 @@ def test_server_code_never_imports_personal_data(module):
     # mcp_remote serves mcp_server over HTTP; mcp_server is itself checked here
     # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
     # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines; Beta theo nhiều khung (19/12/2026), arithmetic on public closes
-    pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.monetary_transmission", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
+    pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
             "investment_agent.valuation.beta_profile", "investment_agent.valuation.sml")
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project

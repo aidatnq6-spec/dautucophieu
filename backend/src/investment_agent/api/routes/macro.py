@@ -405,7 +405,7 @@ def indicator_groups_view(request: Request):
     store = _store(request)
     if store is None:
         return unavailable()
-    names = ("vn_pmi", "vn_retail_yoy", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
+    names = ("vn_pmi", "vn_retail_yoy", "vn_credit_ytd", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
     series = {n: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(n)] for n in names}
     path = Path(request.app.state.data_dir) / "macro" / "vn-gdp.json"
     gdp = (_json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("years") or []
@@ -414,18 +414,23 @@ def indicator_groups_view(request: Request):
 
 @router.get("/transmission")
 def transmission_view(request: Request):
-    """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5, owner 19/12/2026)."""
+    """Lãi suất ngắn–dài và truyền dẫn tiền tệ (MAI buổi 1, bước 4 và 5, owner 19/12/2026); credit, cash and the Fisher reference from the
+    owner's targets (MAI buổi 3), on this page only."""
+    from investment_agent.domain.money_demand import credit_and_cash, fisher
     from investment_agent.domain.monetary_transmission import rate_spread, transmission
     from investment_agent.market.omo import OmoStore
+    from investment_agent.market.vn_gdp import read_forecasts
     require_owner(request)
     store = _store(request)
     if store is None:
         return unavailable()
     data_dir = Path(request.app.state.data_dir)
+    m2 = _points(data_dir, "m2_vn")
     on, m1 = _points(data_dir, "vn_interbank_on"), _points(data_dir, "vn_interbank_1m")
     return {"lai_suat_ngan_dai": rate_spread(_points(data_dir, "vn10y"), on, m1),
-            "truyen_dan": transmission(m2=_points(data_dir, "m2_vn"), on=on, m1=m1, omo=OmoStore(data_dir).sessions(),
-                                       today=now(request).astimezone(VN).date())}
+            "truyen_dan": transmission(m2=m2, on=on, m1=m1, omo=OmoStore(data_dir).sessions(), today=now(request).astimezone(VN).date()),
+            "tin_dung_tien_mat": credit_and_cash(_points(data_dir, "vn_credit_ytd"), m2, _points(data_dir, "vn_cash_m2")),
+            "fisher": fisher(m2, read_forecasts(data_dir)["forecasts"])}
 
 
 @router.get("/cpi-basket")

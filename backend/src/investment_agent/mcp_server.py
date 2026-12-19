@@ -212,7 +212,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def nhom_chi_bao_vi_mo() -> dict:
         """Chỉ báo vĩ mô Việt Nam theo ba nhóm của bài MAI buổi 1: dẫn dắt (PMI, bán lẻ so cùng kỳ, chênh lệch TPCP 10 năm − liên ngân hàng
-        1 tháng, tín dụng), trùng (sản xuất công nghiệp World Bank, container qua cảng, bán lẻ thực) và trễ (GDP theo năm, CPI so cùng kỳ,
+        1 tháng, tín dụng so cuối năm trước với truoc là cùng tháng năm trước), trùng (sản xuất công nghiệp World Bank, container qua cảng, bán lẻ thực) và trễ (GDP theo năm, CPI so cùng kỳ,
         thất nghiệp); mỗi chỉ báo có gia_tri, ngay, truoc (kỳ trước), huong (tang, giam, ngang so với kỳ trước, không phải tốt hay xấu);
         chỉ báo chưa có nguồn thì gia_tri trống kèm ly_do."""
         return vn_times(data.nhom_chi_bao_vi_mo())
@@ -224,7 +224,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         truyen_dan: M2 so cuối năm trước và so cùng kỳ (chỉ giữa các tháng cùng phương pháp, từ 10/2025;
         không so được thì có ly_do_cung_ky), liên ngân hàng qua đêm và 1 tháng so với 20 phiên trước, OMO bơm 5 phiên so với 5 phiên trước
         (bơm ròng chỉ khi kho đủ lịch sử đáo hạn), nhan nới lỏng/thắt chặt/trung tính theo ngưỡng ±0,5 điểm của lãi suất 1 tháng
-        do chủ sở hữu đặt. Chỉ mô tả, không khuyến nghị."""
+        do chủ sở hữu đặt; tin_dung_tien_mat (bài MAI buổi 3): tín dụng và M2 cùng so với cuối năm trước theo tháng, chenh, canh_bao khi
+        tín dụng nhanh hơn M2 từ 3 điểm %, và tỷ lệ tiền mặt trên M2. Chỉ mô tả, không khuyến nghị."""
         return vn_times(data.truyen_dan_tien_te())
 
     @tool

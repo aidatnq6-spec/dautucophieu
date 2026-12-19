@@ -272,6 +272,9 @@ test("the short-long spread and the monetary transmission say what they have and
   await expect(box.getByRole("heading", { name: "Truyền dẫn tiền tệ", exact: true })).toBeVisible();
   await expect(box.getByTestId("truyen-dan-nhan")).toBeVisible();
   await expect(box).toContainText("Mô tả hướng đi, không khuyến nghị");
+  // MAI buổi 3 (19/12/2026): the same fixture has no credit figures and no targets, and the block says so
+  await expect(box.getByTestId("tin-dung-tien-mat")).toContainText("Chưa có tăng trưởng tín dụng trong kho");
+  await expect(box.getByTestId("fisher")).toContainText(/Chưa (có M2|nhập chỉ tiêu)/);
 });
 
 test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {

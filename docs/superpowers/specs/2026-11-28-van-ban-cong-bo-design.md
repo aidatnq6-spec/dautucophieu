@@ -41,7 +41,7 @@ Hôm 28/11/2026 các câu hỏi này với KDH phải tải tay và đọc OCR t
 ## Lượt chạy
 
 - Bước `filings-sync` trong lượt 20:00, sau `insider-docs-sync`, `jobs.step --timeout 1800`.
-- Mỗi đêm: đọc trang nguồn của từng mã theo dõi (một lần gọi mỗi trang, nghỉ 1 giây), lập danh sách tệp mới, rồi tải và OCR tối đa 20 tệp (chủ sở hữu nâng từ 4 ngày 28/11/2026, sau khi lượt chạy thử để 901 văn bản chờ), xoay vòng theo mã (chủ sở hữu, 14/12/2026): mỗi vòng mỗi mã được một tệp theo thứ tự của chính mã đó (báo cáo tài chính trước nghị quyết, mới nhất trước), vòng sau mới tới tệp thứ hai; trong một vòng cũng xếp theo thứ tự ấy. Trước đó cả hàng đợi xếp chung (báo cáo tài chính trước, rồi nghị quyết mới nhất trước), nên một mã có 85 báo cáo chờ chiếm hết lượt nhiều đêm trong khi 921 nghị quyết của 55 mã chờ. Hết 25 phút thì dừng và để phần còn lại cho đêm sau.
+- Mỗi đêm: đọc trang nguồn của từng mã theo dõi (một lần gọi mỗi trang, nghỉ 1 giây), lập danh sách tệp mới, rồi tải và OCR tối đa 60 tệp từ 20/12/2026, thứ tự đọc mới ở "Bổ sung 20/12/2026 (5)" (trước đó 20 tệp, chủ sở hữu nâng từ 4 ngày 28/11/2026, sau khi lượt chạy thử để 901 văn bản chờ), xoay vòng theo mã (chủ sở hữu, 14/12/2026): mỗi vòng mỗi mã được một tệp theo thứ tự của chính mã đó (báo cáo tài chính trước nghị quyết, mới nhất trước), vòng sau mới tới tệp thứ hai; trong một vòng cũng xếp theo thứ tự ấy. Trước đó cả hàng đợi xếp chung (báo cáo tài chính trước, rồi nghị quyết mới nhất trước), nên một mã có 85 báo cáo chờ chiếm hết lượt nhiều đêm trong khi 921 nghị quyết của 55 mã chờ. Hết 25 phút thì dừng và để phần còn lại cho đêm sau.
 - Thời gian tính từ đầu bước (cả lúc đọc trang nguồn); một tệp chỉ bắt đầu khi còn ít nhất 10 phút, OCR mỗi tệp tối đa 8 phút. Mỗi lần bắt đầu một tệp được tính là một lần thử trước khi tải, nên tệp làm bước bị dừng giữa chừng không bị thử mãi.
 - Trang OCR không đọc được ghi vào `trang_chua_doc` và hiện trong danh sách của công cụ; không giấu.
 - robots.txt được kiểm mỗi đêm cho trang công ty và tệp PDF trên trang đó; không có robots.txt (404, 410) thì được đọc, lỗi khác thì không đọc đêm đó.
@@ -85,7 +85,7 @@ Dò trang cổ đông của 56 mã theo dõi chỉ tìm được trang báo cáo
 
 ## Các quyết định của người thiết kế (chủ sở hữu kiểm khi đọc)
 
-- 20 tệp và 25 phút mỗi đêm (ban đầu 4 tệp). Một báo cáo tài chính 40–110 trang chiếm gần hết một suất 10 phút; một nghị quyết 2–3 trang chỉ khoảng một phút, nên đêm có nghị quyết đọc được nhiều tệp hơn.
+- 60 tệp và 25 phút mỗi đêm (ban đầu 4, rồi 20 tệp tới 20/12/2026). Một báo cáo tài chính 40–110 trang chiếm gần hết một suất 10 phút; một nghị quyết 2–3 trang chỉ khoảng một phút, nên đêm có nghị quyết đọc được nhiều tệp hơn.
 - Chỉ lưu chữ, không giữ PDF (một báo cáo 8–11 MB, chữ khoảng 100–200 KB).
 - Đoạn trích 600 ký tự, tối đa 12 đoạn mỗi lần hỏi, để câu trả lời của công cụ vừa phải.
 - Danh sách nguồn 56 mã do Claude tìm và kiểm robots.txt, chủ sở hữu duyệt trước khi bật bước chạy tối.
@@ -132,3 +132,13 @@ Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không bi�
 - Chủ sở hữu yêu cầu 20/12/2026. Văn bản công bố không có trang web riêng, nên cảnh báo nằm ở MCP (`van_ban_cong_bo`, `thuyet_minh_gian_tiep`) và khối "Thuyết minh gián tiếp" trên Hồ sơ mã.
 - `reading(record)` trong `market/filings.py` tính lúc xem, không ghi vào kho: `ban_quet` (tất cả, một phần, không, không rõ), `trang_chua_doc` (OCR không ra chữ), `trang_kho_doc` (gần như không có từ thông dụng: chữ nhiễu, hoặc chỉ có tên và số).
 - Tìm theo từ khóa: mỗi đoạn ghi `ban_quet`, đoạn ở trang khó đọc có `trang_kho_doc`; `chua_tim_het` liệt kê văn bản còn trang chưa đọc được hoặc khó đọc, kể cả khi không có đoạn nào khớp.
+
+## Bổ sung 20/12/2026 (5): thứ tự đọc và 1.024 văn bản chờ
+
+Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 mã; các đêm 15–17/12 bước này đọc đủ 20 tệp chỉ trong 8–12 phút.
+
+- **Bỏ tệp quá cũ:** tệp trên trang công ty không có ngày, mà nhãn và tên tệp chỉ ghi năm trước 2026 thì không đọc. Có ghi năm 2026 (ví dụ "nhiệm kỳ 2021-2026") hoặc không ghi năm thì giữ. Tệp đã lưu không bị xóa.
+- **Thứ tự nhóm:** báo cáo tài chính, báo cáo quản trị, nghị quyết và quyết định, thủ tục họp (tài liệu họp, thư mời, phiếu biểu quyết, ngày đăng ký cuối cùng), cuối cùng là tệp không có ngày lẫn năm. Nhóm tính từ tiêu đề; tiêu đề có chữ "nghị quyết" luôn là nghị quyết. Trong mỗi nhóm vẫn xoay vòng theo mã, mới nhất trước.
+- **60 tệp mỗi đêm**, vẫn 25 phút; một tệp vẫn chỉ bắt đầu khi còn ít nhất 10 phút.
+- **Tin VNDirect:** chỉ hỏi bốn loại tin cần dùng và lật trang tới hết. Trước đây lấy 100 tin mới nhất của mọi loại, nên 21 mã bị thiếu tin cũ. Một trang sau lỗi thì giữ các trang trước và ghi `page_errors`.
+- `pending_groups` trong kết quả đếm phần còn chờ theo nhóm. `filings-sync --limit <số tệp> --minutes <phút>` để chạy bù bằng tay ban ngày; không chạy cùng lúc với lượt 20:00 vì hai bên cùng ghi `_state.json`.

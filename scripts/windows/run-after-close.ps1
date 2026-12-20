@@ -167,7 +167,7 @@ if ((Get-Date).Hour -ge 20) {
     $hol = & $python -W ignore -m investment_agent.jobs.step --timeout 600 holders-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) holders-sync exit=$LASTEXITCODE $hol" | Add-Content -LiteralPath $log -Encoding UTF8
     # Van ban cong bo: watched tickers' statements (company shareholder pages, data/report-sources.json) and resolutions (those
-    # pages and VNDirect), read on this machine (OCR) into data/filings; at most 20 files and 25 minutes a night.
+    # pages and VNDirect), read on this machine (OCR) into data/filings; at most 60 files and 25 minutes a night.
     $fil = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) filings-sync exit=$LASTEXITCODE $fil" | Add-Content -LiteralPath $log -Encoding UTF8
     # Y kien kiem toan: the auditor's report pages of watched tickers' audited annual statements of the three latest years (CafeF,

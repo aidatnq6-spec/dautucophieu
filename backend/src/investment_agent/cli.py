@@ -113,8 +113,10 @@ def main() -> int:
     ids = commands.add_parser("insider-docs-sync", help="volumes of watched tickers' HOSE insider reports that VNDirect lacks, read on this machine from the attached PDFs and kept only when before ± traded = after (30 a run) into data/insider-docs")
     ids.add_argument("--data-dir", type=Path, required=True)
     ids.add_argument("--limit", type=int, default=30)
-    fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 20 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
+    fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 60 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
+    fls.add_argument("--limit", type=int, default=60)
+    fls.add_argument("--minutes", type=int, default=25)
     flr = commands.add_parser("filings-reread", help="Văn bản công bố: download again the stored filings with pages read as noise (tables scanned sideways) and read those pages only, turned upright; run by hand, each file once")
     flr.add_argument("--data-dir", type=Path, required=True)
     flr.add_argument("--limit", type=int, default=200)
@@ -277,7 +279,7 @@ def main() -> int:
     if args.command == "insider-docs-sync":
         return insider_docs_sync(args.data_dir, limit=args.limit)
     if args.command == "filings-sync":
-        return filings_sync(args.data_dir)
+        return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes)
     if args.command == "audit-opinions-sync":
         return audit_opinions_sync(args.data_dir)
     if args.command == "esop-news-sync":
@@ -1001,7 +1003,8 @@ def _filings_get_bytes(url: str, *, client=None) -> bytes:
     return bytes(data)
 
 
-def filings_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, now=None, sleep=None) -> int:
+def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, get_text=None, get_bytes=None, read_pdf=None, now=None,
+                 sleep=None) -> int:
     """Văn bản công bố (28/11/2026): exit 0 when every file tried was read or skipped for good, 1 when a file or a source page failed
     or the machine has no Tesseract with Vietnamese (nothing is read then)."""
     from datetime import datetime, timezone
@@ -1027,7 +1030,8 @@ def filings_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None
             return pages, len(read_by_ocr), [i + 1 for i, text in enumerate(pages) if needs_ocr(text)]  # said, never hidden
     out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
                        get_bytes=get_bytes or _filings_get_bytes,
-                       read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep)
+                       read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep, max_files=limit,
+                       budget_seconds=minutes * 60)
     failed = bool(out["errors"] or out.get("page_errors"))
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0

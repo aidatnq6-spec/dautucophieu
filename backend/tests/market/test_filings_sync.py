@@ -86,9 +86,9 @@ def test_new_statements_are_read_first_up_to_four_a_night(data):
     assert web.fetched == [resolutions[1][0], resolutions[0][0]]
 
 
-def test_each_ticker_takes_a_turn_before_any_takes_a_second_owner_14_12_2026(data):
-    """Owner, 14/12/2026: one ticker's 85 waiting statements held every night while 921 resolutions waited; each round now gives every
-    ticker one file (its own order: statements first, then the newest resolution), the round itself in that order."""
+def test_each_ticker_takes_a_turn_within_a_group_owner_14_and_20_12_2026(data):
+    """Owner, 14/12/2026: each round gives every ticker one file, so no ticker's backlog holds the night. Since 20/12/2026 the rounds
+    run inside a group: every statement comes before any resolution."""
     statements = [(f"{SITE}/2026/{m:02d}/2026{m:02d}29-bctc-hop-nhat.pdf", f"BCTC Hợp nhất (29/{m:02d}/2026)") for m in (4, 7, 10)]
     fpt = [f"https://cdn.example/2026-0{m}-05/fpt-nq.pdf" for m in (5, 9)]
     news = "https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:"
@@ -96,8 +96,68 @@ def test_each_ticker_takes_a_turn_before_any_takes_a_second_owner_14_12_2026(dat
                f"{news}FPT": vnd_news(*[(f"FPT: Nghị quyết HĐQT ({u[23:33]})", u[23:33], "resolutions", u) for u in fpt])},
               {**{u: b"chu" for u, _ in statements}, **{u: b"nq" for u in fpt}})
     out = run(data, web, symbols=("KDH", "FPT"), max_files=4)
-    assert web.fetched == [statements[2][0], fpt[1], statements[1][0], fpt[0]]
+    assert web.fetched == [statements[2][0], statements[1][0], statements[0][0], fpt[1]]
     assert out["pending"] == 1
+
+
+def test_the_groups_are_read_in_the_owners_order_with_turns_inside_each(data):
+    """Owner, 20/12/2026: statements, governance reports, decisions (newest first), meeting paperwork, then files with no date or year."""
+    news = "https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:"
+    u = lambda n: f"https://cdn.example/{n}.pdf"
+    kdh = [("KDH: Tài liệu họp ĐHĐCĐ thường niên năm 2026", "2026-11-20", "meeting", u("k-hop")),
+           ("KDH: Nghị quyết HĐQT về ngày đăng ký cuối cùng để tổ chức ĐHĐCĐ", "2026-11-10", "meeting", u("k-nq2")),
+           ("KDH: Nghị quyết HĐQT số 9", "2026-11-12", "resolutions", u("k-nq1")),
+           ("KDH: Báo cáo tình hình Quản trị công ty 6 tháng đầu năm 2026", "2026-07-30", "management_reports", u("k-qt"))]
+    fpt = [("FPT: Thông báo ngày ĐKCC nhận cổ phiếu", "2026-11-25", "other_rights", u("f-dkcc")),
+           ("FPT: Nghị quyết HĐQT số 3", "2026-05-05", "resolutions", u("f-nq"))]
+    statement, unknown = f"{SITE}/2026/04/20260429-b.pdf", f"{SITE}/nq-hdqt.pdf"
+    web = Web({f"{SITE}/bctc": statements_page((statement, "BCTC Hợp nhất (29/04/2026)")),
+               f"{SITE}/cbtt": statements_page((unknown, "Nghị quyết HĐQT")), f"{news}KDH": vnd_news(*kdh), f"{news}FPT": vnd_news(*fpt)},
+              {x: b"x" for x in [statement, unknown] + [n[3] for n in kdh + fpt]})
+    out = run(data, web, symbols=("KDH", "FPT"))
+    assert web.fetched == [statement, u("k-qt"), u("k-nq1"), u("f-nq"), u("k-nq2"), u("f-dkcc"), u("k-hop"), unknown]
+    assert out["pending"] == 0 and out["pending_groups"] == {}
+
+
+def test_what_waits_is_counted_by_group(data):
+    rows = [("KDH: Nghị quyết HĐQT số 1", "2026-11-01", "resolutions", "https://cdn.example/1.pdf"),
+            ("KDH: Nghị quyết HĐQT số 2", "2026-11-02", "resolutions", "https://cdn.example/2.pdf"),
+            ("KDH: Thư mời họp ĐHĐCĐ", "2026-11-03", "meeting", "https://cdn.example/3.pdf")]
+    web = Web({f"{SITE}/bctc": "", f"{SITE}/cbtt": "", "https://api-finfo": vnd_news(*rows)}, {r[3]: b"x" for r in rows})
+    out = run(data, web, max_files=1)
+    assert out["pending"] == 2 and out["pending_groups"] == {"nghi_quyet": 1, "thu_tuc_hop": 1}
+
+
+def test_vndirect_news_is_asked_by_kind_and_read_to_the_last_page(data):
+    """20/12/2026: the newest 100 news of every kind left 21 tickers' older decisions out."""
+    asked = []
+    full = [(f"FPT: Nghị quyết HĐQT số {i}", "2026-11-01", "resolutions", f"https://cdn.example/{i}.pdf") for i in range(100)]
+    last = ("FPT: Nghị quyết HĐQT cũ nhất", "2026-04-02", "resolutions", "https://cdn.example/cu.pdf")
+
+    class Paged(Web):
+        def get_text(self, url):
+            if "api-finfo" in url:
+                asked.append(url)
+                return vnd_news(*(full if "&page=1&" in url else [last]))
+            return super().get_text(url)
+    web = Paged({}, {r[3]: b"x" for r in full + [last]})
+    out = run(data, web, symbols=("FPT",), max_files=1)
+    assert out["pending"] == 100 and len(asked) == 2
+    assert all("~newsType:management_reports,meeting,other_rights,resolutions~" in a for a in asked)
+
+
+def test_a_later_news_page_failing_keeps_the_first_and_is_reported(data):
+    full = [(f"FPT: Nghị quyết HĐQT số {i}", "2026-11-01", "resolutions", f"https://cdn.example/{i}.pdf") for i in range(100)]
+
+    class Paged(Web):
+        def get_text(self, url):
+            if "api-finfo" in url:
+                if "&page=1&" in url:
+                    return vnd_news(*full)
+                raise OSError("down")
+            return super().get_text(url)
+    out = run(data, Paged({}, {r[3]: b"x" for r in full}), symbols=("FPT",), max_files=1)
+    assert out["pending"] == 99 and out["page_errors"]["FPT vndirect"] == "error:OSError"
 
 
 def test_a_file_seen_on_both_sources_is_read_once(data):
@@ -151,13 +211,13 @@ def test_the_time_budget_leaves_the_rest_pending_not_failed(data):
     assert len(out["read"]) == 2 and out["pending"] == 1 and out["errors"] == {}  # 0 s and 600 s start a file; 1200 s has 100 s left
 
 
-def test_up_to_twenty_files_a_night_within_the_time_budget(data):
-    """Owner, 28/11/2026: four a night left 901 filings waiting; short resolutions take about a minute, so the 25 minutes decide."""
-    urls = [f"{SITE}/2026/08/202608{d:02d}-nq.pdf" for d in range(1, 26)]
-    web = Web({f"{SITE}/bctc": "", f"{SITE}/cbtt": statements_page(*[(u, f"NQ HĐQT ({i + 1:02d}/08/2026)") for i, u in enumerate(urls)]),
+def test_up_to_sixty_files_a_night_within_the_time_budget(data):
+    """Owner, 20/12/2026 (20 since 28/11): twenty short resolutions took 8-12 of the 25 minutes while 1,024 filings waited."""
+    urls = [f"{SITE}/2026/08/20260801-nq-{d}.pdf" for d in range(65)]
+    web = Web({f"{SITE}/bctc": "", f"{SITE}/cbtt": statements_page(*[(u, "NQ HĐQT (01/08/2026)") for u in urls]),
                "https://api-finfo": vnd_news()}, {u: b"x" for u in urls})
     out = run(data, web)
-    assert len(out["read"]) == 20 and out["pending"] == 5
+    assert len(out["read"]) == 60 and out["pending"] == 5
 
 
 def test_distinct_numbered_files_and_same_day_resolutions_are_all_kept(data):
@@ -217,7 +277,16 @@ def test_files_before_april_are_left_out(data):
                                                (undated, "BCTC Hợp nhất năm 2025")),
                f"{SITE}/cbtt": "", "https://api-finfo": vnd_news()}, {old: b"a", new: b"b", undated: b"c"})
     run(data, web)
-    assert web.fetched == [new, undated]
+    assert web.fetched == [new]  # no day, and the name only gives a year before the window (owner, 20/12/2026)
+
+
+def test_a_company_file_without_a_day_stays_when_its_name_gives_this_year_or_no_year(data):
+    both, this, none, name = f"{SITE}/a.pdf", f"{SITE}/b.pdf", f"{SITE}/c.pdf", f"{SITE}/nq-hdqt-2019.pdf"
+    web = Web({f"{SITE}/bctc": "", f"{SITE}/cbtt": statements_page((both, "NQ ĐHĐCĐ nhiệm kỳ 2021-2026"), (this, "NQ HĐQT năm 2026"),
+                                                                  (none, "NQ HĐQT"), (name, "NQ HĐQT")),
+               "https://api-finfo": vnd_news()}, {u: b"x" for u in (both, this, none, name)})
+    run(data, web)
+    assert set(web.fetched) == {both, this, none} and web.fetched[-1] == none
 
 
 def test_only_the_given_symbols_are_read(data):

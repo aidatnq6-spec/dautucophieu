@@ -13,6 +13,7 @@ argument-hint: "(không cần)"
 3. `chi_so_chau_a`, `gia_vang`, `omo` với so_phien 5.
 4. `tu_doanh` và `khoi_ngoai`, mỗi công cụ so_phien 60; `cung_chieu` với so_phien 20.
 5. `khoi_ngoai` thêm một lần với so_phien 20, cho phần khối ngoại xả tập trung.
+6. Chỉ khi người dùng hỏi ngành nào đi cùng thị trường, ngành tấn công hay phòng thủ: `tuong_quan_nganh`.
 
 ## Trình bày
 
@@ -24,8 +25,9 @@ argument-hint: "(không cần)"
 6. **Tự doanh và khối ngoại 60 phiên**: với mỗi bên, tổng mua, bán, ròng toàn sàn (tỷ đồng), 5 mã mua ròng và 5 mã bán ròng mạnh nhất; ghi phiên đầu, phiên cuối, số phiên thiếu và số phiên chậm.
 7. **Khối ngoại xả tập trung 20 phiên**: các mã bán ròng mạnh có cờ xả tập trung (tỷ trọng từ 10% trong tổng bán ròng của khoảng), mỗi mã kèm tỷ trọng (phần trăm) và giá trị bán ròng (tỷ đồng); ghi tổng bán ròng của mọi mã bị bán ròng (tỷ đồng) và khoảng phiên. Không mã nào từ 10% thì nói là không có. Tỷ trọng không nói lên lý do khối ngoại bán.
 8. **Cùng chiều 20 phiên**: các mã khối ngoại và tự doanh cùng mua ròng, cùng bán ròng (tỷ đồng mỗi bên); ghi khoảng phiên, số phiên bỏ và số phiên chậm.
-9. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
-10. **Nguồn** và thời điểm lấy.
+9. Có `tuong_quan_nganh`: bảng ngành, số mã, tương quan và beta 250 phiên, nhãn (không có thì ghi ly_do_nhan), mức đổi trong phiên VN-Index giảm từ 1% cạnh VN-Index; nêu ngày cuối và ngưỡng 0,8 và 0,6 của chủ sở hữu.
+10. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
+11. **Nguồn** và thời điểm lấy.
 
 ## Quy tắc
 

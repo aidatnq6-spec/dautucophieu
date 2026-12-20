@@ -837,12 +837,41 @@ class PublicData:
                 "nguon": "Cục Thống kê (Báo cáo tình hình kinh tế – xã hội hằng tháng); nhãn tiền tệ từ lãi suất liên ngân hàng của NHNN; "
                          "nợ công của Bộ Tài chính và World Bank, nguồn từng số ghi trong no_cong"}
 
-    def bon_cu_soc(self) -> dict:
-        """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026): directions of published GDP and CPI only."""
+    def _shocks(self) -> dict:
         from investment_agent.domain.golden_rule import golden_rule
         from investment_agent.domain.macro_shock import shocks
         gdp = (self._json("macro", "vn-gdp.json") or {}).get("years") or []
-        out = shocks(golden_rule(gdp, self._points("wb_vn_cpi_yoy"))["nam"], (self._json("quarterly.json") or {}).get("quarters") or {})
+        return shocks(golden_rule(gdp, self._points("wb_vn_cpi_yoy"))["nam"], (self._json("quarterly.json") or {}).get("quarters") or {})
+
+    def tuong_quan_nganh(self) -> dict:
+        """Tương quan ngành với VN-Index (MAI buổi 5, owner 20/12/2026): HOSE's sectors by name, as the Thị trường page shows them."""
+        from investment_agent.market.sector_closes import read_sector_closes
+        from investment_agent.market.series import SeriesStore
+        from investment_agent.valuation.sector_correlation import WINDOWS, sector_board
+        index = dict([(t.date().isoformat(), v) for t, v in SeriesStore(self.root / "trend-sources").read("VNINDEX-1d")][-(max(WINDOWS) + 60):])
+        rows, sectors = read_sector_closes(self.root)
+        out = sector_board({s: {d: float(v) for d, v in c if d in index} for s, c in rows.items()}, sectors, index)
+        if "nganh" not in out:
+            return _missing(out["ly_do"] + ".")
+        return {**out, "luu_y": out["luu_y"].replace("ngưỡng bạn đặt", "ngưỡng chủ sở hữu đặt"),
+                "nguon": "Giá đóng cửa đã điều chỉnh và VN-Index của VNDirect; ngành ICB cấp 2 theo danh sách HOSE"}
+
+    def dong_ho_dau_tu(self) -> dict:
+        """Đồng hồ đầu tư (MAI buổi 5, owner 20/12/2026): the lesson's phases beside what HOSE's sectors did in those years."""
+        from investment_agent.domain.investment_clock import clock, year_returns
+        from investment_agent.market.sector_closes import read_sector_closes
+        periods = self._shocks()
+        if not periods["quy"] and not periods["nam"]:
+            return _missing("Chưa có GDP và CPI theo quý hay theo năm trong kho.")
+        closes, sectors = read_sector_closes(self.root)
+        out = clock(periods, {s: year_returns(c) for s, c in closes.items()}, sectors)
+        if not out["nganh"]:
+            out["ly_do_nganh"] = "Chưa có giá của các mã HOSE trong kho"
+        return {**out, "nguon": "Cục Thống kê (GDP và CPI từng quý), World Bank (theo năm); giá đã điều chỉnh của VNDirect; tài sản và ngành theo pha là của bài MAI buổi 5"}
+
+    def bon_cu_soc(self) -> dict:
+        """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026): directions of published GDP and CPI only."""
+        out = self._shocks()
         if not out["quy"] and not out["nam"]:
             return _missing("Chưa có GDP và CPI theo quý hay theo năm trong kho.")
         return {**out, "nguon": "Cục Thống kê (GDP và CPI bình quân từng quý, so cùng kỳ); World Bank (theo năm)"}

@@ -156,3 +156,45 @@ def test_the_exchange_rate_tool_gives_the_label_the_balance_and_the_reserves(tmp
     macro.upsert("us_cpi_yoy", [(date(2026, 9, 1), "3.74")], entry="auto")
     out = PublicData(tmp_path).ap_luc_ty_gia()
     assert out["lam_phat"]["moi_nhat"]["chenh"] == "1.34" and "World Bank" in out["nguon"]
+
+
+def _hose_bank_prices(root, days):
+    """Six made-up banks that move with VN-Index, as the stored listing and price files."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    names = [f"BK{i}" for i in range(6)]
+    (root / "hose-listing.json").write_text(json.dumps({"listing": {"icb_names": {"8300": "Ngân hàng"}, "icb_codes": {s: "8300" for s in names}}}), encoding="utf-8")
+    for s in names:
+        PriceHistoryStore(root).save(s, {"symbol": s, "closes": [[d.isoformat(), v] for d, v in days]})
+    return names
+
+
+def test_the_sector_correlation_names_sectors_and_never_tickers_owner_20_12_2026(tmp_path):
+    """Tương quan ngành (MAI buổi 5) for Claude: HOSE's sectors against VN-Index, the owner's labels."""
+    from datetime import datetime, timedelta
+    from investment_agent.market.series import SeriesStore
+    assert PublicData(tmp_path).tuong_quan_nganh()["thieu"] is True
+    start, days, price = date(2025, 1, 1), [], 100.0
+    for i in range(300):
+        price *= 1.02 if i % 3 else 0.97
+        days.append((start + timedelta(days=i), f"{price:.4f}"))
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(d.year, d.month, d.day), v) for d, v in days])
+    assert "HOSE" in PublicData(tmp_path).tuong_quan_nganh()["ly_do"]
+    names = _hose_bank_prices(tmp_path, days)
+    out = PublicData(tmp_path).tuong_quan_nganh()
+    assert [(r["nganh"], r["so_ma"], r["nhan"]) for r in out["nganh"]] == [("Ngân hàng", 6, "tấn công")]
+    assert out["nganh"][0]["khung"][1]["ly_do"] and "VNDirect" in out["nguon"]
+    assert "chủ sở hữu đặt" in out["luu_y"] and "bạn" not in out["luu_y"] and not any(s in json.dumps(out) for s in names)
+
+
+def test_the_investment_clock_gives_the_phase_and_the_count_of_years_owner_20_12_2026(data):
+    """Đồng hồ đầu tư (MAI buổi 5) for Claude: the lesson's claim beside what the sectors did, no ticker and no allocation."""
+    from investment_agent.market.quarterly import QuarterStore
+    assert PublicData(data.root / "empty").dong_ho_dau_tu()["thieu"] is True
+    QuarterStore(data.root).upsert({"2026-Q2": {"gdp": "6", "cpi": "5"}, "2026-Q3": {"gdp": "7", "cpi": "4"}})
+    out = data.dong_ho_dau_tu()
+    assert out["hien_tai"]["pha"] == "phục hồi" and out["nganh"] == [] and "giá" in out["ly_do_nganh"]
+    assert out["cac_pha"]["phục hồi"]["tai_san"] == "Cổ phiếu" and "World Bank" in out["nguon"]
+    names = _hose_bank_prices(data.root, [(date(y, 12, 30), str(v)) for y, v in ((2023, 10), (2024, 11), (2025, 12))])
+    out = data.dong_ho_dau_tu()
+    assert [r["nganh"] for r in out["nganh"]] == ["Ngân hàng"] and "ly_do_nganh" not in out
+    assert set(out["nganh"][0]["pha"]["phục hồi"]) == {"bai_neu", "hon", "so_nam", "nam"} and not any(s in json.dumps(out) for s in names)

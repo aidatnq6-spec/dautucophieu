@@ -25,6 +25,11 @@ test("market page shows the index, breadth and sectors, and says macro data is m
   await expect(page.getByText(/không phải khuyến nghị/)).toBeVisible();
 });
 
+test("the sector correlation says what is missing", async ({ page }) => {
+  await openMarket(page);  // MAI buổi 5 (20/12/2026): the synthetic fixture has no long price history
+  await expect(page.getByRole("region", { name: "Tương quan ngành với VN-Index" })).toContainText(/Chưa có (giá của các mã HOSE|chuỗi giá VN-Index) trong kho\./);
+});
+
 test("no horizontal page scroll on the market page at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await openMarket(page);

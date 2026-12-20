@@ -462,3 +462,21 @@ def test_the_exchange_rate_pressure_is_read_from_the_stores(tmp_path):
     MacroStore(tmp_path).upsert("us_cpi_yoy", [(date(2026, 11, 1), "3.68")], entry="auto")
     after = call(c, clock, "GET", "/internal/macro/fx-pressure").json()
     assert after["lam_phat"]["moi_nhat"]["chenh"] == "-0.54" and after["ap_luc"] == body["ap_luc"]  # background: the label does not move
+
+
+def test_the_investment_clock_reads_the_shocks_and_the_sectors_years(tmp_path):
+    """Đồng hồ đầu tư (MAI buổi 5, 20/12/2026) on Vĩ mô."""
+    import json
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.market.quarterly import QuarterStore
+    clock = Clock()
+    c = client(tmp_path, clock)
+    empty = call(c, clock, "GET", "/internal/macro/clock").json()
+    assert empty["hien_tai"] is None and empty["nganh"] == [] and len(empty["cac_pha"]) == 4
+    QuarterStore(tmp_path).upsert({"2026-Q2": {"gdp": "6", "cpi": "5"}, "2026-Q3": {"gdp": "7", "cpi": "4"}})
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"symbols": ["AAA"], "icb_codes": {"AAA": "8300"}, "icb_names": {"8300": "Ngân hàng"}}}),
+                                                encoding="utf-8")
+    PriceHistoryStore(tmp_path).save("AAA", {"closes": [["2024-12-31", "10"], ["2025-12-31", "12"]]})
+    body = call(c, clock, "GET", "/internal/macro/clock").json()
+    assert body["hien_tai"]["pha"] == "phục hồi" and [r["nganh"] for r in body["nganh"]] == ["Ngân hàng"]

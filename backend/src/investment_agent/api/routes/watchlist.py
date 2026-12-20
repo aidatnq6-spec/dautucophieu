@@ -71,6 +71,24 @@ def market_overview(request: Request):
             "macro": {"available": False, "reason": "source_not_entitled"}}
 
 
+@router.get("/market/sector-correlation")
+def sector_correlation(request: Request):
+    """Tương quan ngành với VN-Index (MAI buổi 5, owner 20/12/2026): every HOSE ticker by sector, public closes only."""
+    from pathlib import Path
+
+    from investment_agent.market.sector_closes import read_sector_closes
+    from investment_agent.market.series import SeriesStore
+    from investment_agent.valuation.sector_correlation import WINDOWS, sector_board
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    # a little more than the longest window: the newest sessions may lack half of a sector's tickers, refreshed in turns
+    index = dict([(t.date().isoformat(), v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")][-(max(WINDOWS) + 60):])
+    rows, sectors = read_sector_closes(data_dir)
+    return sector_board({s: {d: float(v) for d, v in c if d in index} for s, c in rows.items()}, sectors, index)
+
+
 _QUADRANT_INPUTS: dict[str, tuple[tuple, dict]] = {}  # symbol -> (the day and its files' versions, its P/B months and quarters)
 
 

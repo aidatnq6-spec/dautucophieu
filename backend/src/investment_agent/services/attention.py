@@ -20,6 +20,7 @@ from investment_agent.services.deposit_book import book_quotes
 from investment_agent.services.equity_budget import budget_view
 from investment_agent.services.fixed_asset_notes import KIND as CIP_KIND, TAX_KIND, due_lines as cip_lines, incentive_lines
 from investment_agent.services.giveback import attention_lines as giveback_lines
+from investment_agent.services.goal_timeline import KIND as GOAL_KIND, short_line
 from investment_agent.services.insurance_alerts import due_items as payment_items
 from investment_agent.services.loan_alerts import promo_lines, read_property_book
 from investment_agent.domain.rental_book import due_items as rental_items
@@ -31,7 +32,7 @@ from investment_agent.services.theses import read_theses
 NEW_QUARTER_DAYS = 7
 EARLY_EXIT_DAYS = 30  # an early exit stays in Việc cần xem for a month after the thesis closed
 _ORDER = {"high": 0, "low": 1}
-NOT_IN_BRIEF = {CIP_KIND, TAX_KIND}  # the owner chose no Telegram for these (Thuyết minh TSCĐ, 25/11/2026)
+NOT_IN_BRIEF = {CIP_KIND, TAX_KIND, GOAL_KIND}  # no Telegram: Thuyết minh TSCĐ (owner, 25/11/2026); big goals were asked for on this list only (20/12/2026)
 
 
 def weekly_todo(items: list[dict]) -> list[str]:
@@ -76,6 +77,8 @@ def attention_items(repo, owner, data_dir: Path, *, now: datetime) -> list[dict]
               for line in due_lines(repo, owner, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())]
     gold = gold_rebalance_line(budget_view(repo, owner, quotes=book_quotes(data_dir))[0].get("pyramid"))  # the layers Tháp tài sản shows
     items += [{"level": "low", "kind": "gold_rebalance", "symbol": None, "text": gold, "href": "/profile?tab=tai-san"}] if gold else []
+    short = short_line(repo, owner, property_book, vn_today)
+    items += [{"level": "low", "kind": GOAL_KIND, "symbol": None, "text": short, "href": "/profile?tab=dong-tien"}] if short else []
     items += [{"level": "high", "kind": "thesis_review", "symbol": s, "text": line, "href": "/earnings#ra-soat"} for s, line in review_lines(repo, owner, data_dir)]
     items += [{"level": "low", "kind": CIP_KIND, "symbol": s, "text": line, "href": f"/research/{s}"}
               for s, line in cip_lines(repo, owner, data_dir, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())]

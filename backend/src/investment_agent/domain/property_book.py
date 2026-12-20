@@ -142,6 +142,42 @@ def loan_payment(loan: Loan) -> Decimal | None:
     return payment.quantize(Decimal(1), ROUND_HALF_UP)
 
 
+def _promo_months(loan: Loan, today: date) -> int:
+    """Months of promotion left; a part month counts as one, as on the page (loan-calc.ts loanFromBook)."""
+    if loan.promo_ends is None or loan.promo_ends <= today:
+        return 0
+    return min((loan.promo_ends.year - today.year) * 12 + loan.promo_ends.month - today.month + (loan.promo_ends.day > today.day), loan.months_left)
+
+
+def payments_by_month(loans, today: date) -> list[Decimal]:
+    """What the loans ask for in each coming month, added up, by the page's schedule (loan-calc.ts). A loan without its balance, rate or months left
+    is not in it: the caller names it. Without a rate after the promotion, the current one stands."""
+    out: list[Decimal] = []
+    for loan in loans:
+        if loan_payment(loan) is None:
+            continue
+        balance, n, promo = loan.balance, loan.months_left, _promo_months(loan, today)
+        after = loan.after_rate if promo and loan.after_rate is not None else loan.rate
+        instalment, level, level_rate = balance / n, Decimal(0), None
+        for i in range(n):
+            rate = loan.rate if i < promo else after
+            monthly, left = rate / 100 / 12, n - i
+            interest = balance * monthly
+            if loan.method == "declining":
+                principal = instalment
+            else:
+                if rate != level_rate:
+                    level = balance / left if monthly == 0 else balance * monthly / (1 - (1 + monthly) ** -left)
+                    level_rate = rate
+                principal = level - interest
+            principal = balance if left == 1 else principal
+            if i == len(out):
+                out.append(Decimal(0))
+            out[i] += principal + interest
+            balance -= principal
+    return out
+
+
 def rent_now(book: PropertyBook) -> tuple[Decimal, list[str]]:
     """Monthly rent entered, and the properties let out with none entered: those are named, never taken as 0."""
     return (sum((p.rent_monthly for p in book.properties if p.rent_monthly is not None), Decimal(0)),

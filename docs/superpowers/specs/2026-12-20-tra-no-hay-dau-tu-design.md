@@ -22,3 +22,13 @@ Từ bài "Vợ chồng trẻ trước ngã ba tài chính: trả nợ, sinh con
 - Tiền dư mỗi tháng: nhập tay, để trống thì dùng bình quân thu trừ chi 3 tháng gần nhất đã xong. Thu chi có thể đã gồm khoản trả nợ, nên chỉ trừ thêm lịch trả của sổ khoản vay khi chủ sở hữu đánh dấu.
 - Mỗi mục tiêu: để dành được bao nhiêu tới lúc đó, đủ hay thiếu; thiếu chỉ vì mục tiêu trước thì nói rõ. Sau một lần thiếu, coi phần thiếu đến từ nguồn khác và đếm lại từ 0.
 - Số tiền dư cần mỗi tháng để đủ mọi mục tiêu đúng hạn. Chưa tính lãi trên tiền để dành và chưa tính giá tăng.
+
+## 4. Nhắc mục tiêu lớn bị thiếu tiền (Việc cần xem)
+
+Chủ sở hữu yêu cầu 20/12/2026.
+
+- Một dòng duy nhất, mức thấp, khi **kế hoạch đã lưu** có mục tiêu thiếu từ 1 đồng vào ngày cần: tên mục tiêu thiếu đầu tiên, tháng, số thiếu, bao nhiêu mục tiêu sau đó cũng thiếu, tiền dư cần mỗi tháng cạnh số đang tính. Bấm vào mở tab Dòng tiền & mục tiêu.
+- Dòng tự mất khi kế hoạch đủ tiền hoặc mục tiêu đã qua ngày. Không có tiền dư nhập tay lẫn Thu chi hằng tháng thì không có dòng nào, vì không đoán số.
+- Khoản vay thiếu số không trừ được thì nêu tên.
+- Chỉ hiện trên trang, không vào bản tin tuần Telegram.
+- Phép tính có ở trình duyệt (`goal-timeline-calc.ts`) và ở máy chủ (`domain/goal_timeline.py`, `property_book.payments_by_month`). Hai bên cùng kiểm theo `goal-timeline-cases.json`.

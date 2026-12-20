@@ -148,8 +148,16 @@ def default_reader() -> Reader | None:
 
 
 def _pgm(page) -> bytes:
-    bitmap = page.render(scale=DPI / 72, grayscale=True)
-    w, h, stride, raw = bitmap.width, bitmap.height, bitmap.stride, bytes(bitmap.buffer)
+    """The page drawn as a P5 image. Page and bitmap are closed here, on the drawing thread: left to the garbage collector they are closed
+    at any moment and from any thread, and PDFium then ends the whole process (catch-up runs of 20/12/2026)."""
+    try:
+        bitmap = page.render(scale=DPI / 72, grayscale=True)
+        try:
+            w, h, stride, raw = bitmap.width, bitmap.height, bitmap.stride, bytes(bitmap.buffer)
+        finally:
+            bitmap.close()
+    finally:
+        page.close()
     rows = raw if stride == w else b"".join(raw[y * stride:y * stride + w] for y in range(h))
     return b"P5 %d %d 255\n" % (w, h) + rows
 

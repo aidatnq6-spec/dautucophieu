@@ -185,3 +185,19 @@ def test_how_sure_tesseract_is_counts_words_of_three_letters_and_needs_ten_of_th
     ten = row(90, "Nguyễn") * 5 + row(70, "Phòng,") * 5
     assert confidence(head + ten + row(1, "12.345") + row(2, "Lê") + row(-1, "") + "4\t1\n") == 80.0
     assert confidence(head + row(95, "Nguyễn") * 9) == 0.0 and confidence("") == 0.0
+
+
+def test_every_page_drawn_is_closed_on_the_drawing_thread(monkeypatch):
+    """20/12/2026: pages left for the garbage collector were closed at any moment, from any thread, and PDFium, which takes one thread
+    only, ended the whole process in the middle of the catch-up."""
+    import threading
+
+    import pypdfium2 as pdfium
+    closed = []
+    for kind in (pdfium.PdfPage, pdfium.PdfBitmap):
+        def close(self, *args, _close=kind.close, _name=kind.__name__, **kw):
+            closed.append((_name, threading.current_thread() is threading.main_thread()))
+            return _close(self, *args, **kw)
+        monkeypatch.setattr(kind, "close", close)
+    with_ocr(_blank_pdf(3), ["", "", ""], read=lambda image: "chữ")
+    assert sorted(closed) == [("PdfBitmap", True)] * 3 + [("PdfPage", True)] * 3

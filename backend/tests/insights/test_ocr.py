@@ -141,3 +141,47 @@ def test_a_table_heavy_page_with_both_languages_counts_the_words_of_both():
 
 def test_one_english_word_again_and_again_does_not_make_noise_readable():
     assert is_garbled(GARBAGE + " of" * 40)
+
+
+class _Reader:
+    """Every orientation reads as a page without common words; only how sure Tesseract is tells the right one."""
+
+    def __init__(self, sure):
+        self._sure, self.read = sure, []
+
+    def __call__(self, image):
+        self.read.append(_corner(image))
+        return f"{GARBAGE} {_corner(image)[0]}"
+
+    def sure(self, image):
+        return self._sure.get(_corner(image)[0], 12.0)
+
+
+def test_a_sideways_table_of_names_is_turned_the_way_tesseract_is_sure_of():
+    """20/12/2026: tables of related persons hold names and addresses, hardly a common word, so no turn was ever accepted."""
+    sure = {}
+    pages, ocr, _ = with_ocr(_marked_pdf(), [""], read=_Reader({"top left": 58.0}), sure=sure)
+    assert pages == [f"{GARBAGE} top left"] and ocr == frozenset({0}) and sure == {0: 58.0}
+
+
+def test_an_upright_list_of_names_is_not_turned_and_is_said_to_be_sure():
+    reader, sure = _Reader({"bottom left": 88.0}), {}
+    pages, _, _ = with_ocr(_marked_pdf(), [""], read=reader, sure=sure)
+    assert pages == [f"{GARBAGE} bottom left"] and reader.read == [("bottom left", False)] and sure == {0: 88.0}
+
+
+def test_noise_every_way_keeps_the_first_reading_and_is_not_sure():
+    sure = {}
+    pages, _, _ = with_ocr(_marked_pdf(), [""], read=_Reader({"bottom left": 30.0, "top left": 49.0}), sure=sure)
+    assert pages == [f"{GARBAGE} bottom left"] and sure == {0: 30.0}
+
+
+def test_how_sure_tesseract_is_counts_words_of_three_letters_and_needs_ten_of_them():
+    from investment_agent.insights.ocr import confidence
+    head = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+
+    def row(conf, text):
+        return f"5\t1\t1\t1\t1\t1\t0\t0\t9\t9\t{conf}\t{text}\n"
+    ten = row(90, "Nguyễn") * 5 + row(70, "Phòng,") * 5
+    assert confidence(head + ten + row(1, "12.345") + row(2, "Lê") + row(-1, "") + "4\t1\n") == 80.0
+    assert confidence(head + row(95, "Nguyễn") * 9) == 0.0 and confidence("") == 0.0

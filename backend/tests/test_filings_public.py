@@ -117,3 +117,13 @@ def test_a_page_listed_unread_that_has_words_was_read(tmp_path):
     assert [(v["ban_quet"], v["trang_chua_doc"]) for v in tool.van_ban_cong_bo("KDH")["van_ban"]] == [("tất cả", [3, 4]), ("một phần", [])]
     found = tool.van_ban_cong_bo("KDH", tu_khoa="shareholders")
     assert found["doan"] and [u["trang_chua_doc"] for u in found["chua_tim_het"]] == [[3, 4]]
+
+
+def test_a_sure_page_of_names_carries_no_warning(tmp_path):
+    """20/12/2026: lists of related persons read well have hardly a common word either."""
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/qt.pdf", "2026-07-15", "nghi_quyet", [NOISE + "Nguyễn", NOISE + "Nguyễn"], "BCQT", unread=[])
+    store.save({**store.records("KDH")[0], "trang_ro": [1]})
+    tool = PublicData(tmp_path)
+    assert tool.van_ban_cong_bo("KDH")["van_ban"][0]["trang_kho_doc"] == [2]
+    assert [h.get("trang_kho_doc", False) for h in tool.van_ban_cong_bo("KDH", tu_khoa="nguyễn")["doan"]] == [False, True]

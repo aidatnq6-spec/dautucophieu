@@ -369,7 +369,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                  max_files: int = 60, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
     """Read up to max_files new filings of the given tickers within the time budget (counted from the start, source pages included):
     group after group (GROUPS), each ticker in turn inside a group; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
-    (page texts, pages read by OCR[, page numbers OCR could not read]). A file over 30 MB or 120 pages is skipped for good; each start
+    (page texts, pages read by OCR[, page numbers OCR could not read[, how sure OCR is by 0-based page, as with_ocr says]]). A file over 30 MB or 120 pages is skipped for good; each start
     counts as an attempt before the download, so a file whose step is killed is not retried for ever; three attempts and it is left.
     What the budget leaves stays pending, counted by group in pending_groups."""
     import time
@@ -418,7 +418,8 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
             continue
         store.save({"ma": c["ma"], "id": c["id"], "loai": c["loai"], "tieu_de": c["nhan"], "ngay": c["ngay"], "nguon": c["url"],
                     "trang_nguon": c["trang_nguon"], "lay_luc": now.isoformat(), "so_trang": len(pages), "ocr": ocr_pages,
-                    "trang_chua_doc": unread, "trang": [unicodedata.normalize("NFC", p) for p in pages]})
+                    "trang_chua_doc": unread, **_clear(result[3] if len(result) > 3 else {}),
+                    "trang": [unicodedata.normalize("NFC", p) for p in pages]})
         state.pop(c["id"], None)
         store.save_state(state)
         read.append(c["id"])
@@ -427,21 +428,35 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 
 
-REREAD_WAY = 2  # 1 (no mark): Vietnamese pages only; 2 (20/12/2026): English ones as well
+def _clear(sure: dict[int, float], before: list[int] | None = None) -> dict:
+    """trang_ro: the pages, 1-based, with hardly a common word that OCR is nevertheless sure of (lists of names and addresses)."""
+    from ..insights.ocr import SURE
+    pages = sorted({*(before or []), *(i + 1 for i, value in sure.items() if value >= SURE)})
+    return {"trang_ro": pages} if pages else {}
+
+
+def hard_pages(record: dict) -> list[int]:
+    """The pages, 1-based, with hardly a common word that OCR is not sure of: noise, or names and figures it may have misread."""
+    from ..insights.ocr import is_garbled
+    clear = set(record.get("trang_ro") or [])
+    return [i for i, page in enumerate(record.get("trang") or [], 1) if i not in clear and is_garbled(page)]
+
+
+REREAD_WAY = 3  # 1 (no mark): Vietnamese pages only; 2 (20/12/2026): English ones as well; 3 (20/12/2026): how sure OCR is, for names
 
 
 def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, max_files: int = 200) -> dict:
     """Đọc lại trang nằm ngang (20/12/2026): stored files whose pages came out as noise are downloaded again and those pages only are read
-    again; read_pages(bytes, pages, 0-based wanted) -> the texts of every page. The rest of the record stays. A file read again is marked
+    again; read_pages(bytes, pages, 0-based wanted) -> the texts of every page, or those and how sure OCR is (as with_ocr says). The rest of the record stays. A file read again is marked
     (doc_lai, with the way it was read) and not tried a second time that way; one that fails keeps its text and is tried the next time the command runs."""
     import time
 
-    from ..insights.ocr import is_garbled
+    from ..insights.ocr import UPRIGHT, is_garbled
     sleep = sleep or time.sleep
     store, todo = FilingStore(Path(data_dir) / "filings"), []
     for folder in sorted(p for p in store.root.glob("*") if p.is_dir() and _SYMBOL.fullmatch(p.name)):
         for r in store.records(folder.name):
-            wanted = frozenset(i for i, text in enumerate(r.get("trang") or []) if is_garbled(text))
+            wanted = frozenset(i - 1 for i in hard_pages(r))
             if wanted and r.get("doc_lai", {}).get("cach", 1 if "doc_lai" in r else 0) < REREAD_WAY:
                 todo.append((r["ma"], r["id"], wanted))
     files = pages_read = fixed = 0
@@ -449,7 +464,8 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
     for ma, doc, wanted in todo[:max_files]:
         record = store.read(ma, doc)
         try:
-            texts = read_pages(get_bytes(record["nguon"]), record["trang"], wanted)
+            result = read_pages(get_bytes(record["nguon"]), record["trang"], wanted)
+            texts, sure = result if isinstance(result, tuple) else (result, {})
             if len(texts) != len(record["trang"]):
                 raise ValueError("the file no longer has the pages stored")
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
@@ -457,9 +473,11 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
             continue
         finally:
             sleep(1)
-        better = [i for i in sorted(wanted) if not is_garbled(texts[i]) and texts[i].strip()]
+        better = [i for i in sorted(wanted) if texts[i].strip() and (not is_garbled(texts[i]) or sure.get(i, 0) >= UPRIGHT)
+                  and unicodedata.normalize("NFC", texts[i]) != record["trang"][i]]
         for i in better:
             record["trang"][i] = unicodedata.normalize("NFC", texts[i])
+        record.update(_clear(sure, record.get("trang_ro")))
         turned = {*record.get("doc_lai", {}).get("trang", []), *(i + 1 for i in better)}
         record["doc_lai"] = {"luc": now.isoformat(), "trang": sorted(turned), "cach": REREAD_WAY}
         store.save(record)
@@ -484,10 +502,9 @@ def scanned(record: dict) -> str:
 
 def reading(record: dict) -> dict:
     """Cảnh báo chữ số OCR và trang hỏng (20/12/2026), worked out when asked: how the filing was read, the pages OCR gave no text for, and the
-    pages with hardly a common word (noise, or only names and figures). 1-based."""
-    from ..insights.ocr import is_garbled
+    pages it may have misread (hard_pages). 1-based."""
     return {"ban_quet": scanned(record), "trang_chua_doc": _unread(record),
-            "trang_kho_doc": [i for i, page in enumerate(record.get("trang") or [], 1) if is_garbled(page)]}
+            "trang_kho_doc": hard_pages(record)}
 
 
 def _folded_with_map(text: str) -> tuple[str, list[int]]:
@@ -507,12 +524,12 @@ def _folded_with_map(text: str) -> tuple[str, list[int]]:
 def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int = 12, skip: int = 0) -> tuple[list[dict], bool]:
     """Passages around each match of the keyword (accents, case, line breaks and doubled spaces ignored), in the records' order, at
     most `limit` after the first `skip`; True when more matched than were returned. The passage is the page's own text, never the folded one."""
-    from ..insights.ocr import is_garbled
     needle = re.sub(r"\s+", " ", plain(unicodedata.normalize("NFC", keyword))).strip()[: width // 2]
     if not needle:
         return [], False
     found, passed = [], 0
     for rec in records:
+        hard = set(hard_pages(rec))
         for number, page in enumerate(rec.get("trang") or [], start=1):
             page = unicodedata.normalize("NFC", page)
             folded, where = _folded_with_map(page)
@@ -531,6 +548,6 @@ def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int 
                     continue
                 text = re.sub(r"\s+", " ", page[start:start + width]).strip()
                 found.append({"tieu_de": rec.get("tieu_de"), "ngay": rec.get("ngay"), "loai": rec.get("loai"), "trang": number,
-                              "nguon": rec.get("nguon"), "doan": text, "ban_quet": scanned(rec), **({"trang_kho_doc": True} if is_garbled(page) else {})})
+                              "nguon": rec.get("nguon"), "doan": text, "ban_quet": scanned(rec), **({"trang_kho_doc": True} if number in hard else {})})
                 shown_to = start + width
     return found, False

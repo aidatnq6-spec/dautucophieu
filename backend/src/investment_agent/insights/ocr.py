@@ -1,7 +1,8 @@
 """Text of scanned PDF pages, read on this machine: each page without a usable text layer is drawn as a greyscale image at
 300 dpi (pypdfium2) and piped to Tesseract with its Vietnamese model ("vie"). Nothing is sent anywhere and nothing is written
 to disk. OCR misreads digits now and then, so whatever is read this way stays a proposal the owner checks against the file.
-A table scanned sideways comes out as noise, so a page that does is turned and read again (20/12/2026)."""
+A table scanned sideways comes out as noise, so a page that does is turned and read again (20/12/2026); a table of names has hardly a
+common word even upright, so there how sure Tesseract is of its words tells the right way up."""
 
 import os
 import re
@@ -39,6 +40,9 @@ _ENGLISH = frozenset("the of and for from with company shares group corporation 
                      "shareholders total year period tax".split())
 ENGLISH_KINDS = 3
 MIN_WORDS, GARBLED, READS = 40, 0.10, 0.12
+# Tesseract's mean confidence in words of three letters or more, on 95 pages of 40 filings read all four ways (20/12/2026): 40 at most the
+# wrong way up, 55 to 73 for tables of names scanned sideways once turned, 80 to 95 for a clean upright page.
+UPRIGHT, SURE, MIN_LONG_WORDS = 50.0, 70.0, 10
 
 
 def _readable(text: str) -> tuple[float, int]:
@@ -66,21 +70,47 @@ def _turned(image: bytes, quarters: int) -> bytes:
     return b"P5 %d %d 255\n" % (w, h) + raw
 
 
-def _read_upright(read: Reader, image: bytes) -> str:
-    """The page as read; when that is noise, the first turn (clockwise, as the scans seen so far need, then the other way, then
-    upside down) that reads at least twice as well. No turn better: the first reading."""
+def confidence(tsv: str) -> float:
+    """Tesseract's mean confidence (0-100) in the words of three letters or more of its TSV output; 0 with fewer than ten of them."""
+    found = []
+    for line in tsv.splitlines()[1:]:
+        cells = line.split("\t")
+        if len(cells) > 11 and len(re.findall(r"[^\W\d_]", unicodedata.normalize("NFC", cells[11]))) >= 3:
+            value = float(cells[10])
+            if value >= 0:
+                found.append(value)
+    return sum(found) / len(found) if len(found) >= MIN_LONG_WORDS else 0.0
+
+
+def _read_upright(read: Reader, image: bytes) -> tuple[str, float | None]:
+    """The page as read; when that has hardly a common word and the reader is not sure of it either (read.sure, when it has one), the
+    first turn (clockwise, as the scans seen so far need, then the other way, then upside down) that reads at least twice as well, or
+    that the reader is sure of. No turn better: the first reading. With it, how sure the reader is when the words alone do not say."""
     first = read(image)
     if not is_garbled(first):
-        return first
+        return first, None
+    sure = getattr(read, "sure", None)
+
+    def how_sure(turned: bytes) -> float | None:
+        try:
+            return sure(turned) if sure else None
+        except (OSError, subprocess.SubprocessError):
+            return None
+    at_first = how_sure(image)
+    if at_first is not None and at_first >= UPRIGHT:
+        return first, at_first
     enough = max(READS, 2 * _readable(first)[0])
     for quarters in (1, 3, 2):
         try:
-            text = read(_turned(image, quarters))
+            turned = _turned(image, quarters)
+            text = read(turned)
         except (OSError, subprocess.SubprocessError):
             continue
         if _readable(text)[0] >= enough:
-            return text
-    return first
+            return text, None
+        if (value := how_sure(turned)) is not None and value >= UPRIGHT:
+            return text, value
+    return first, at_first
 
 
 @lru_cache(maxsize=1)
@@ -100,11 +130,15 @@ def find_tesseract() -> str | None:
 
 
 def tesseract_reader(exe: str) -> Reader:
-    def read(image: bytes) -> str:
+    def run(image: bytes, *output: str) -> str:
         # --psm 6: one uniform block, which keeps a table row's label and its amounts on one line.
-        done = subprocess.run([exe, "stdin", "stdout", "-l", "vie", "--psm", "6"], input=image, capture_output=True, timeout=120,
+        done = subprocess.run([exe, "stdin", "stdout", "-l", "vie", "--psm", "6", *output], input=image, capture_output=True, timeout=120,
                               creationflags=_NO_WINDOW)
         return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else ""
+
+    def read(image: bytes) -> str:
+        return run(image)
+    read.sure = lambda image: confidence(run(image, "tsv"))
     return read
 
 
@@ -121,9 +155,11 @@ def _pgm(page) -> bytes:
 
 
 def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: int = MAX_OCR_PAGES,
-             max_seconds: float = MAX_OCR_SECONDS, only: frozenset[int] | None = None) -> tuple[list[str], frozenset[int], list[str]]:
+             max_seconds: float = MAX_OCR_SECONDS, only: frozenset[int] | None = None,
+             sure: dict[int, float] | None = None) -> tuple[list[str], frozenset[int], list[str]]:
     """The pages with each image page's text replaced by OCR; the 0-based pages read that way; notes for the owner.
-    only: read these 0-based pages, whatever their text is."""
+    only: read these 0-based pages, whatever their text is. sure, when given, is filled with how sure the reader is (0-100) of each page
+    whose words alone do not say whether it was read well."""
     wanted = [i for i, text in enumerate(pages) if needs_ocr(text)] if only is None else sorted(i for i in only if i < len(pages))
     if not wanted:
         return pages, frozenset(), []
@@ -152,10 +188,12 @@ def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: i
             while pending and (left := deadline - time.monotonic()) > 0:
                 done, pending = wait(pending, timeout=left, return_when=FIRST_COMPLETED)
                 for future in done:
-                    text = future.result() if future.exception() is None else ""
+                    text, value = future.result() if future.exception() is None else ("", None)
                     if text.strip():
                         out[running[future]] = text
                         read_ok.add(running[future])
+                        if sure is not None and value is not None:
+                            sure[running[future]] = value
             for future in pending:
                 future.cancel()
     finally:

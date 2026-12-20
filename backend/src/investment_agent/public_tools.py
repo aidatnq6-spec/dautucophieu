@@ -266,7 +266,7 @@ class PublicData:
 
     FILINGS_NOTE = ("ban_quet khác 'không' là chữ đọc từ bản quét bằng OCR trên máy: số, ngày và dấu có thể sai. Con số lấy từ đó phải nói rõ là số "
                     "đọc từ bản quét và cần đối chiếu với PDF gốc (nguon) ở trang ghi kèm. trang_chua_doc là các trang OCR không đọc ra chữ; "
-                    "trang_kho_doc là các trang gần như không có từ thông dụng (chữ nhiễu, hoặc chỉ có tên và số): không dùng số của trang đó. "
+                    "trang_kho_doc là các trang gần như không có từ thông dụng mà OCR cũng không chắc (chữ nhiễu, hoặc bảng tên quét mờ): không dùng số của trang đó. "
                     "Không tìm thấy không có nghĩa là văn bản không nói tới khi còn các trang này.")
 
     def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None, bo_qua=0) -> dict:

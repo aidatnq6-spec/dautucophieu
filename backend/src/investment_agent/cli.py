@@ -1024,10 +1024,11 @@ def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, get_text
             if len(pages) > MAX_PAGES:
                 return pages, 0, []  # over the limit: skipped without spending OCR on it
             # 480 s of OCR plus a 180 s download fit the 600 s a file must have left in the step's budget
-            pages, read_by_ocr, notes = with_ocr(data, pages, read=ocr, max_pages=MAX_PAGES, max_seconds=480)
+            sure = {}
+            pages, read_by_ocr, notes = with_ocr(data, pages, read=ocr, max_pages=MAX_PAGES, max_seconds=480, sure=sure)
             if notes and not any(p.strip() for p in pages):
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
-            return pages, len(read_by_ocr), [i + 1 for i, text in enumerate(pages) if needs_ocr(text)]  # said, never hidden
+            return pages, len(read_by_ocr), [i + 1 for i, text in enumerate(pages) if needs_ocr(text)], sure  # said, never hidden
     out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
                        get_bytes=get_bytes or _filings_get_bytes,
                        read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep, max_files=limit,
@@ -1050,10 +1051,11 @@ def filings_reread(data_dir: Path, *, limit: int = 200, get_bytes=None, read_pag
             return 1
 
         def read_pages(data, pages, wanted):
-            texts, read, notes = with_ocr(data, pages, read=ocr, max_pages=MAX_PAGES, max_seconds=900, only=wanted)
+            sure = {}
+            texts, read, notes = with_ocr(data, pages, read=ocr, max_pages=MAX_PAGES, max_seconds=900, only=wanted, sure=sure)
             if read != wanted:
                 raise RuntimeError(notes[0] if notes else "pages left unread")  # out of time: the file is tried again next time
-            return texts
+            return texts, sure
     out = reread_garbled(data_dir, get_bytes=get_bytes or _filings_get_bytes, read_pages=read_pages, now=now or datetime.now(timezone.utc),
                          sleep=sleep, max_files=limit)
     print(json.dumps({"status": "partial" if out["errors"] else "ok", **out}, ensure_ascii=False))

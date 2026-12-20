@@ -143,3 +143,10 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - **Tin VNDirect:** chỉ hỏi bốn loại tin cần dùng và lật trang tới hết. Trước đây lấy 100 tin mới nhất của mọi loại, nên 21 mã bị thiếu tin cũ. Một trang sau lỗi thì giữ các trang trước và ghi `page_errors`.
 - `pending_groups` trong kết quả đếm phần còn chờ theo nhóm. `filings-sync --limit <số tệp> --minutes <phút>` để chạy bù bằng tay ban ngày; không chạy cùng lúc với lượt 20:00 vì hai bên cùng ghi `_state.json`.
 - Sửa nhãn (20/12/2026, sau lượt chạy bù): lượt đọc ghi vào `trang_chua_doc` mọi trang ít chữ có dấu, nên trang tiếng Anh và trang bìa đọc tốt cũng bị báo là chưa đọc được. Trong 522 văn bản có 325 trang như vậy, chỉ 7 trang thật sự trống. Nay lúc xem chỉ báo trang không có từ nào; kho không đổi.
+
+## Bổ sung 20/12/2026 (6): bảng tên quét nằm ngang
+
+- Danh sách người có liên quan hầu như chỉ có tên và địa chỉ, nên dù xoay đúng chiều vẫn không đủ từ thông dụng: bảng nằm ngang không được xoay, còn danh sách đứng thẳng đọc tốt vẫn bị ghi khó đọc.
+- Với trang ít từ thông dụng, nay xét thêm độ tin cậy trung bình Tesseract báo cho các từ từ ba chữ cái trở lên (cần ít nhất mười từ). Đo 95 trang của 40 văn bản ở cả bốn chiều: chiều sai cao nhất 40; bảng nằm ngang xoay đúng 55–73; trang đứng rõ 80–95.
+- Từ 50 trở lên là đúng chiều, lấy chữ của chiều đó. Từ 70 trở lên là đọc rõ: ghi vào `trang_ro` và không báo `trang_kho_doc` nữa. Giữa 50 và 70 vẫn báo khó đọc vì còn nhiều lỗi chữ.
+- `doc_lai.cach` là 3; `filings-reread` đọc lại một lần các trang khó đọc của tệp đã lưu.

@@ -30,7 +30,7 @@ def test_only_the_garbled_pages_are_read_again_and_the_rest_of_the_record_stays(
     assert asked == [(b"pdf", [1])] and out == {"files": 1, "pages": 1, "fixed": 1, "errors": {}, "pending": 0}
     record = store.read("VIC", "a" * 16)
     assert record["trang"] == [GOOD, GOOD, "ngắn"] and record["lay_luc"] == "cũ" and record["nguon"] == "https://x.vn/" + "a" * 16 + ".pdf"
-    assert record["doc_lai"] == {"luc": NOW.isoformat(), "trang": [2], "cach": 2}
+    assert record["doc_lai"] == {"luc": NOW.isoformat(), "trang": [2], "cach": 3}
 
 
 def test_a_reading_no_better_leaves_the_page_and_the_file_is_done(tmp_path):
@@ -69,6 +69,25 @@ def test_at_most_max_files_are_read_and_the_rest_is_counted(tmp_path):
 def test_a_file_read_again_before_english_was_known_is_read_once_more(tmp_path):
     store = saved(tmp_path, [GOOD, BAD], doc_lai={"luc": "2026-12-20T00:00:00+00:00", "trang": [1]})
     assert run(tmp_path, lambda data, pages, wanted: [GOOD, GOOD])["fixed"] == 1
-    assert store.read("VIC", "a" * 16)["doc_lai"] == {"luc": NOW.isoformat(), "trang": [1, 2], "cach": 2}  # the pages turned before stay listed
-    saved(tmp_path, [GOOD, BAD], doc_lai={"luc": "x", "trang": [], "cach": 2})
+    assert store.read("VIC", "a" * 16)["doc_lai"] == {"luc": NOW.isoformat(), "trang": [1, 2], "cach": 3}  # the pages turned before stay listed
+    saved(tmp_path, [GOOD, BAD], doc_lai={"luc": "x", "trang": [], "cach": 3})
     assert run(tmp_path, None)["files"] == 0
+
+
+def test_a_page_turned_by_confidence_is_replaced_and_a_sure_one_is_no_longer_hard_to_read(tmp_path):
+    """20/12/2026: tables of names. 50 and over: the right way up, so the text is kept; 70 and over: read well, no warning."""
+    from investment_agent.market.filings import reading
+    names, rough = BAD + " Nguyễn", BAD + " Nguyen"
+    store = saved(tmp_path, [BAD, BAD, BAD, GOOD])
+    out = run(tmp_path, lambda data, pages, wanted: ([names, rough, "khác " + BAD, GOOD], {0: 88.0, 1: 58.0, 2: 30.0}))
+    record = store.read("VIC", "a" * 16)
+    assert out["fixed"] == 2 and record["trang"] == [names, rough, BAD, GOOD]
+    assert record["trang_ro"] == [1] and record["doc_lai"]["trang"] == [1, 2]
+    assert reading(record)["trang_kho_doc"] == [2, 3]
+    assert run(tmp_path, None)["files"] == 0
+
+
+def test_a_file_whose_hard_pages_are_all_sure_is_not_downloaded(tmp_path):
+    store = saved(tmp_path, [BAD])
+    store.save({**store.read("VIC", "a" * 16), "trang_ro": [1]})
+    assert run(tmp_path, None, get_bytes=None)["files"] == 0

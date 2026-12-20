@@ -41,3 +41,25 @@ class GoalPlan(ContractModel):
         if any(n > 1 for n in Counter(g.id for g in self.goals).values()):
             raise ValueError("goal ids must be unique")
         return self
+
+
+def timeline(today: date, *, start: Decimal, monthly: Decimal, goals: tuple[BigGoal, ...], loan_payments: list[Decimal]) -> dict:
+    """The page's own sums (goal-timeline-calc.ts; both are tested over goal-timeline-cases.json): the goals in the order of their days against the
+    money put by, counted again from nothing after a shortfall. needed: the monthly amount that meets every goal on its day, None when one due this
+    month is not covered."""
+    def paid(months: int) -> Decimal:
+        return sum(loan_payments[:months], Decimal(0))
+    rows, balance, at, total, needed = [], start, 0, Decimal(0), Decimal(0)
+    for g in sorted((g for g in goals if g.due >= today), key=lambda g: g.due):
+        months = (g.due.year - today.year) * 12 + g.due.month - today.month
+        need = max(g.amount - g.funded, Decimal(0))
+        have = balance + monthly * (months - at) - (paid(months) - paid(at))
+        short = max(need - have, Decimal(0))
+        rows.append({"id": g.id, "name": g.name, "due": g.due, "months": months, "need": need, "have": have, "short": short})
+        at, balance, total = months, Decimal(0) if short > 0 else have - need, total + need
+        missing = total + paid(months) - start
+        if months == 0:
+            needed = None if missing > 0 else needed
+        elif needed is not None:
+            needed = max(needed, missing / months)
+    return {"rows": rows, "needed": needed}

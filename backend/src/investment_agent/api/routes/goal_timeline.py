@@ -1,7 +1,6 @@
 """Trục thời gian các mục tiêu lớn on Hồ sơ & rủi ro (owner, 20/12/2026): the stored plan and what it is set against; the page does the sums."""
 
-from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
@@ -11,7 +10,8 @@ from investment_agent.domain.goal_timeline import GoalPlan
 from investment_agent.domain.profile import ConfirmedProfile
 from investment_agent.domain.property_book import PropertyBook
 from investment_agent.repositories.personal import RepositoryUnavailable
-from investment_agent.services.cashflow import RECORD as CASHFLOW, closed_months
+from investment_agent.services.cashflow import RECORD as CASHFLOW
+from investment_agent.services.goal_timeline import RECORD, average_savings
 from investment_agent.services.property_book import RECORD as PROPERTY_BOOK
 from investment_agent.services.records import read_version
 
@@ -19,22 +19,12 @@ from ..auth import require_owner
 from .common import WRITE_ERRORS, now, unavailable, write_error
 
 router = APIRouter(prefix="/internal")
-RECORD = ("settings", "goal_timeline")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 class PlanRequest(GoalPlan):
     expected_version: int = Field(strict=True, ge=0)
     request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
-
-
-def average_savings(stored: dict | None, today: date) -> dict | None:
-    """Income less spending, averaged over the last closed months; None without any. Below zero is shown as it is."""
-    keys = closed_months(stored or {}, today)
-    if not keys:
-        return None
-    total = sum((Decimal(stored["months"][k]["income"]) - Decimal(stored["months"][k]["spending"]) for k in keys), Decimal(0))
-    return {"amount": format((total / len(keys)).quantize(Decimal(1), ROUND_HALF_UP), "f"), "months": keys}
 
 
 def _profile_goals(repo, owner) -> list[dict]:

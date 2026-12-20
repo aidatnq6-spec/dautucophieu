@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bookLoanInput, timeline } from "./goal-timeline-calc";
+import { bookLoanInput, paymentsByMonth, timeline } from "./goal-timeline-calc";
+import shared from "./goal-timeline-cases.json";
 
 const M = 1e6;
 const goal = (id: string, due: string, amount: number, funded = 0) => ({ id, name: id, due, amount, funded });
@@ -36,5 +37,11 @@ describe("Trục thời gian các mục tiêu lớn", () => {
     expect(bookLoanInput(loan, "2026-12-20")).toMatchObject({ principal: 120 * M, months: 12, promoMonths: 0, afterRate: 12, method: "declining" });
     expect(bookLoanInput({ ...loan, rate: null }, "2026-12-20")).toBeNull();
     expect(bookLoanInput({ ...loan, rate: "8.5", promo_ends: "2027-03-20", after_rate: "11" }, "2026-12-20")).toMatchObject({ promoMonths: 3, promoRate: 8.5, afterRate: 11 });
+  });
+  it.each(shared.cases)("gives the figures the server reminds with: $name", (c) => {
+    const r = timeline({ today: shared.today, start: Number(c.start), monthly: Number(c.monthly), goals: c.goals.map((g) => ({ ...g, amount: Number(g.amount), funded: Number(g.funded) })),
+      loanPayments: paymentsByMonth(c.loans.map((l) => bookLoanInput(l, shared.today)!)) });
+    expect(r.rows.map((x) => [x.id, x.months, Math.round(x.need), Math.round(x.have), Math.round(x.short)])).toEqual(c.rows);
+    expect(r.needed === null ? null : Math.round(r.needed)).toBe(c.needed);
   });
 });

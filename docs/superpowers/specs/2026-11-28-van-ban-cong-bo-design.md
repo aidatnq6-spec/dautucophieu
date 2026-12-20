@@ -142,3 +142,4 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - **60 tệp mỗi đêm**, vẫn 25 phút; một tệp vẫn chỉ bắt đầu khi còn ít nhất 10 phút.
 - **Tin VNDirect:** chỉ hỏi bốn loại tin cần dùng và lật trang tới hết. Trước đây lấy 100 tin mới nhất của mọi loại, nên 21 mã bị thiếu tin cũ. Một trang sau lỗi thì giữ các trang trước và ghi `page_errors`.
 - `pending_groups` trong kết quả đếm phần còn chờ theo nhóm. `filings-sync --limit <số tệp> --minutes <phút>` để chạy bù bằng tay ban ngày; không chạy cùng lúc với lượt 20:00 vì hai bên cùng ghi `_state.json`.
+- Sửa nhãn (20/12/2026, sau lượt chạy bù): lượt đọc ghi vào `trang_chua_doc` mọi trang ít chữ có dấu, nên trang tiếng Anh và trang bìa đọc tốt cũng bị báo là chưa đọc được. Trong 522 văn bản có 325 trang như vậy, chỉ 7 trang thật sự trống. Nay lúc xem chỉ báo trang không có từ nào; kho không đổi.

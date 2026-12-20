@@ -52,7 +52,8 @@ def _why_missing(m: dict | None) -> str | None:
     if m is None:
         return None
     return {"no_series": "ứng dụng chưa có chuỗi số cho chỉ báo này", "no_data": "chưa có số trong kho",
-            "stale": f"số mới nhất quá {m.get('max_age_days')} ngày", "one_point": "mới có một điểm số, chưa có chiều"}.get(m["reason"], m["reason"])
+            "stale": f"số mới nhất quá {m.get('max_age_days')} ngày", "one_point": "mới có một điểm số, chưa có chiều",
+            "no_prior_year": "chưa có số cùng kỳ năm trước"}.get(m["reason"], m["reason"])
 
 
 def _num(v) -> Decimal | None:

@@ -1,6 +1,6 @@
 # Tương quan ngành và Đồng hồ đầu tư (MAI buổi 5), 20/12/2026
 
-Chủ sở hữu duyệt làm bước 1 rồi bước 2, với các nhãn và ngưỡng dưới đây. Bước 3 (đầu vào – sản xuất – đầu ra theo ngành) chưa làm: rà Chuỗi giá trị trước. Không gợi ý tỷ trọng theo pha. Cả hai phần dùng số đã có trong kho, không thêm nguồn và không ghi tệp mới.
+Chủ sở hữu duyệt làm bước 1 rồi bước 2, với các nhãn và ngưỡng dưới đây. Bước 3 (đầu vào – sản xuất – đầu ra theo ngành): rà Chuỗi giá trị, bổ sung theo ba ví dụ của bài ở [2026-12-21-chuoi-gia-tri-mai-b05-design.md](2026-12-21-chuoi-gia-tri-mai-b05-design.md). Không gợi ý tỷ trọng theo pha. Cả hai phần dùng số đã có trong kho, không thêm nguồn và không ghi tệp mới.
 
 ## 1. Tương quan ngành với VN-Index (trang Thị trường)
 

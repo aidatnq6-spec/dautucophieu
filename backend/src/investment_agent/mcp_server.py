@@ -271,6 +271,23 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.bon_cu_soc())
 
     @tool
+    def dong_ho_dau_tu() -> dict:
+        """Đồng hồ đầu tư bốn pha (bài MAI buổi 5) của Việt Nam: phục hồi (GDP tăng, CPI giảm), tăng nóng (cùng tăng), đình lạm (GDP giảm, CPI tăng), suy
+        thoái (cùng giảm), theo hướng đổi so với kỳ liền trước như bon_cu_soc. hien_tai: pha của quý mới nhất; đổi dưới 0,5 điểm (ngưỡng chủ sở hữu đặt)
+        thì pha là null, chỉ có nghieng và ly_do. cac_pha: tài sản và ngành theo bài học. nganh: kết quả thật từng ngành HOSE trong các năm của mỗi pha:
+        hon/so_nam là số năm hơn trung vị thị trường, chenh là điểm %, ro=false là năm chỉ nghiêng về pha đó, bai_neu là ngành bài có nêu. Mỗi pha chỉ vài
+        năm và thiếu mã đã hủy niêm yết. Đối chiếu quá khứ, không dự báo, không gợi ý tỷ trọng."""
+        return vn_times(data.dong_ho_dau_tu())
+
+    @tool
+    def tuong_quan_nganh() -> dict:
+        """Tương quan và beta của từng ngành ICB cấp 2 trên HOSE với VN-Index, khung 250 và 500 phiên (bài MAI buổi 5). nhan theo tương quan 250 phiên và
+        ngưỡng chủ sở hữu đặt: từ 0,8 tấn công, tối đa 0,6 phòng thủ, còn lại trung gian; ngành dưới 5 mã không gắn nhãn, có ly_do_nhan. phien_giam: mức
+        đổi bình quân (%) của ngành và của VN-Index trong các phiên VN-Index giảm từ 1%. den_ngay là phiên cuối có đủ số của ngành. Mô tả quá khứ,
+        không khuyến nghị."""
+        return vn_times(data.tuong_quan_nganh())
+
+    @tool
     def dieu_chinh_hay_dao_chieu() -> dict:
         """VN-Index từ đầu năm, cách đỉnh 1 năm, giảm sâu nhất từ đỉnh và vùng giảm theo quy ước, cạnh chiều lãi suất 6 tháng. Chỉ mô tả."""
         return vn_times(data.dieu_chinh_hay_dao_chieu())

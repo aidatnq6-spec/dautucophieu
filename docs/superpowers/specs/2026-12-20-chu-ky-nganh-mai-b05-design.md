@@ -17,6 +17,11 @@ Chủ sở hữu duyệt làm bước 1 rồi bước 2, với các nhãn và ng
 - Tên ngành ICB gần nhất với ngành bài nêu, ví dụ thép là "Tài nguyên Cơ bản", dược là "Y tế"; trang giữ nguyên chữ của bài.
 - `GET /internal/macro/clock`, `domain/investment_clock.py`.
 
+## 3. MCP dữ liệu công khai (chủ sở hữu duyệt 20/12/2026)
+
+- `tuong_quan_nganh` và `dong_ho_dau_tu` trả đúng số của hai trang, cùng hàm tính, kèm `nguon`. Chỉ nêu tên ngành và số mã, không nêu mã nào.
+- Thiếu GDP, CPI hoặc giá thì trả `thieu` kèm lý do; riêng đồng hồ vẫn cho pha khi chỉ thiếu giá, với `ly_do_nganh`.
+
 ## Giới hạn
 
 Mỗi pha chỉ có 2–4 năm, đa số chỉ nghiêng; thiếu các mã đã hủy niêm yết; pha của một năm chỉ biết sau khi năm kết thúc. Vì vậy chỉ là đối chiếu quá khứ, không dự báo.

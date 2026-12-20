@@ -383,3 +383,104 @@ def test_rights_and_treasury_share_reports_are_not_read(tmp_path):
         return {"news_id": nid, "result": None, "reason": "x", "reader": READER}
     sync_insider_docs(tmp_path, ["KDH"], read=read)
     assert asked == ["404"]  # rights to buy shares and the company buying back its own shares are not insider share trades
+
+
+# What the 20/12/2026 run left unread though the reports' own figures add up (Đọc lại văn bản nội bộ, 21/12/2026).
+SMALL_BEFORE = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm nắm giữ trước khi thực hiện
+giao dịch/ a/nber, ovpnership percenlage oƒ shares held before the iransacfion: {before} cổ phiếu, tỷ lệ 0,00%/ {before} shares
+7. Số lượng cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm đã giao dịch (mua /bán/ cho/được
+cho/tặng)/wvumber oƒ shares being iraded (purchase/sell).
+- Loại giao dịch đã thực hiện (mua/ bán/ cho/ được cho)/type gogƒ iransachom execufed: mua/ purcharse
+- Số lượng cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm đã giao dịch/ nuyber oƒ
+shares traded: 257.000 cổ phiếu/ 257,000 shares
+9, Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm nắm giữ sau khi thực hiện
+giao dịch của người thực hiện giao dịch/number, owrnership percenlage of shares held by the person executing the iransacfion:
+{after} cổ phiếu, tỷ lệ 0,03%/ 257, j07 shares, accounting for 0.037
+"""
+
+
+def test_a_holding_under_a_thousand_shares_is_a_count_only_with_its_unit():
+    assert parse_report(SMALL_BEFORE.format(before="107", after="257.107"), "Báo cáo kết quả giao dịch cổ phiếu ESOP") == {
+        "kind": "ESOP", "shares": 257000, "before": 107, "after": 257107, "rong": False}
+    # An item number or a bare figure without "cổ phiếu" after it is still no count
+    assert parse_report(SMALL_BEFORE.format(before="107", after="257.107").replace("107 cổ phiếu, tỷ lệ 0,00%", "107, tỷ lệ 0,00%"),
+                        "Báo cáo kết quả") == {"reason": "thiếu số trước, đã giao dịch hoặc sau"}
+
+
+def test_a_zero_inside_a_misread_word_is_not_a_count():
+    text = insider(kind="Bán", before="627.914", traded="438.171", after="189.743").replace(
+        "Ownership perceniage oƒ shares afer the transaction:", "o0wnership perceniage oƒ shares afer the transaction:")
+    assert parse_report(text, "Báo cáo kết quả")["after"] == 189743
+
+
+ORGANISATION_SLASH = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch/Number, ownership percentage of shares
+held before the transaction: 36.452.857 cp (9,47%)
+6. Số lượng cổ phiếu đăng ký bán/Number of shares registered to sell: 3.000.000 cổ phiếu
+7. Số lượng cổ phiếu đã bán/Number of shares traded: 3.000.000 cổ phiếu
+8. Giá trị đã giao dịch (tính theo mệnh giá)/The value of executed transaction: 30.000.000.000 đồng
+9, Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao dịch/Number, ownership percentage of shares
+held by the person executing the transaction: 33.452.857 cp ® 69%) ¬
+"""
+
+NO_TRADED_WORD = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch/ xwuznber, owonership
+percenlage oƒ shares held before the transaction: 0 cổ phiếu (0%)/ 0 shares (0%)
+7. Số lượng cổ phiếu đã giao dịch/ vumber oƒ shares being traded:
+- Loại giao dịch đã thực hiện/ 7ype oƒ transaction executed: Mua/lpurchase
+- Số lượng cổ phiếu/ wvumber oƒ shares traded: 710.000 cổ phiếu (0,0142%)/ 770,000
+shares (0.01425%)
+8. Giá trị đã giao dịch (tính theo mệnh giá)/ tne valze oƒ executed iransaction: 7.100.000.000 VND
+9, Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao dịch của người thực hiện giao dịch/
+number, ownership percentage oƒ shares aƒfler the transaction: 710.000 cổ phiếu (0,0142%)/ 710,000 shares (0.0142%)
+"""
+
+
+def test_the_traded_line_in_other_words_of_the_form():
+    assert parse_report(ORGANISATION_SLASH, "Báo cáo kết quả") == {
+        "kind": "Bán", "shares": 3000000, "before": 36452857, "after": 33452857, "rong": False}
+    assert parse_report(NO_TRADED_WORD, "Báo cáo kết quả") == {
+        "kind": "Mua", "shares": 710000, "before": 0, "after": 710000, "rong": False}
+    # The group label "đã mua/bán" is still a group's, not an organisation's stated kind
+    assert parse_report(GROUP.format(traded="3.381.090", after="22.889.361"), "Báo cáo")["rong"] is True
+
+
+def test_noise_ocr_leaves_at_the_margin_does_not_break_a_label():
+    text = insider(kind="Chuyển nhượng", before="451.293.232", traded="65.650.000", after="385.643.232").replace(
+        "trước khi thực hiện giao dịch/", "trước khi thực hiện ic(\ngiao dịch/")
+    assert parse_report(text, "Báo cáo kết quả") == {
+        "kind": "Chuyển nhượng", "shares": 65650000, "before": 451293232, "after": 385643232, "rong": False}
+
+
+CONTRIBUTION = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch: {before} cổ phiếu, chiếm
+tỷ lệ 11.59% vốn điều lệ
+6. Số lượng cổ phiếu đăng ký giao dịch:
+- Loại giao dịch đăng ký: {kind} quyền sở hữu cổ phiếu do ông A góp thêm vốn bằng cổ phiếu vào công ty B
+7. Số lượng cổ phiếu đã giao dịch:
+- Loại giao dịch đã thực hiện: {kind} quyền sở hữu cổ phiếu do ông A
+góp thêm vốn bằng cổ phiếu vào công ty B
+- Số lượng cổ phiếu đã {kind_lower} quyền sở hữu: 60.017.806 cổ phiếu, chiếm tỷ lệ 1,55% vốn điều lệ.
+8. Giá trị đã giao dịch (tính theo mệnh giá): 600.178.060.000 VND
+9, Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện {after_label} của người thực hiện
+giao dịch: {after} cổ phiếu, chiếm tỷ lệ 10,04% vốn điều lệ.
+"""
+
+
+def test_shares_put_into_another_company_as_capital_are_a_transfer():
+    given = CONTRIBUTION.format(before="449.939.195", kind="Chuyển", kind_lower="chuyển", after_label="chuyển quyền sở hữu",
+                                after="389.921.389")
+    assert parse_report(given, "Báo cáo kết quả") == {
+        "kind": "Chuyển nhượng", "shares": 60017806, "before": 449939195, "after": 389921389, "rong": False}
+    taken = CONTRIBUTION.format(before="105.688.597", kind="Nhận chuyển", kind_lower="nhận chuyển", after_label="giao dịch",
+                                after="165.706.403")
+    assert parse_report(taken, "Báo cáo kết quả") == {
+        "kind": "Nhận chuyển nhượng", "shares": 60017806, "before": 105688597, "after": 165706403, "rong": False}
+
+
+def test_the_stated_kind_after_a_label_broken_across_lines_and_giu_without_its_i():
+    text = insider(kind="X", before="451.293.232", traded="65.650.000", after="385.643.232").replace(
+        "- Loại giao dịch đã thực hiện/73/5e oƒ 1ranSaction executed: X/Purchase",
+        "- Loại giao dịch đã thực hiện (mua/ bán/ cho/ được cho/ tặng/ được tặng/ thừa kế/ chuyển nhượng/\n"
+        "nhận chuyển nhượng/ hoán đổi)/type of transaclion executed (to purchase/seli/present/be\n"
+        "presented/donate/be donated/inher it/transfer/be transferred/swap): chuyển nhượng").replace(
+        "nắm giữ trước khi", "nắm gữ trước khi")
+    assert parse_report(text, "Báo cáo kết quả") == {
+        "kind": "Chuyển nhượng", "shares": 65650000, "before": 451293232, "after": 385643232, "rong": False}

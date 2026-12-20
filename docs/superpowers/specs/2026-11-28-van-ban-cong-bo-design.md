@@ -126,3 +126,9 @@ Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không bi�
 - Tối 18 và 19/12/2026, `filings-sync`, `esop-news-sync`, `holders-sync`, `price-history-sync` báo lỗi cả bước vì một vài địa chỉ hết giờ hoặc rớt kết nối. Bốn bước này nay hỏi lại sau 2 rồi 5 giây khi hết giờ, rớt kết nối, 429 hay 5xx (`with_retries` trong `market/leading.py`, cùng quy tắc với vĩ mô); câu trả lời khác (404…) là cuối cùng.
 - Hai địa chỉ liên tiếp hỏng cả ba lần thì coi là nguồn sập: các địa chỉ sau chỉ hỏi một lần cho tới khi có địa chỉ trả lời, để lượt 20:00 không kéo dài hàng giờ.
 - Tải tệp: mỗi lần chờ im lặng tối đa 60 giây (trước là 180), nên ba lần thử vẫn vừa phần thời gian đã dành cho mỗi tệp.
+
+## Bổ sung 20/12/2026 (4): cảnh báo chữ số OCR và trang hỏng
+
+- Chủ sở hữu yêu cầu 20/12/2026. Văn bản công bố không có trang web riêng, nên cảnh báo nằm ở MCP (`van_ban_cong_bo`, `thuyet_minh_gian_tiep`) và khối "Thuyết minh gián tiếp" trên Hồ sơ mã.
+- `reading(record)` trong `market/filings.py` tính lúc xem, không ghi vào kho: `ban_quet` (tất cả, một phần, không, không rõ), `trang_chua_doc` (OCR không ra chữ), `trang_kho_doc` (gần như không có từ thông dụng: chữ nhiễu, hoặc chỉ có tên và số).
+- Tìm theo từ khóa: mỗi đoạn ghi `ban_quet`, đoạn ở trang khó đọc có `trang_kho_doc`; `chua_tim_het` liệt kê văn bản còn trang chưa đọc được hoặc khó đọc, kể cả khi không có đoạn nào khớp.

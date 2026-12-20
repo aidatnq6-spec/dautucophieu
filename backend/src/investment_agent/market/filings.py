@@ -429,6 +429,22 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
     return {"files": files, "pages": pages_read, "fixed": fixed, "errors": errors, "pending": max(0, len(todo) - max_files)}
 
 
+def scanned(record: dict) -> str:
+    """Whether the filing's text came from a scan read by OCR: all of it, part of it, none, or a record that does not say."""
+    ocr = record.get("ocr")
+    if ocr is None:
+        return "không rõ"
+    return "không" if ocr == 0 else "tất cả" if ocr + len(record.get("trang_chua_doc") or []) >= len(record.get("trang") or []) else "một phần"
+
+
+def reading(record: dict) -> dict:
+    """Cảnh báo chữ số OCR và trang hỏng (20/12/2026), worked out when asked: how the filing was read, the pages OCR gave no text for, and the
+    pages with hardly a common word (noise, or only names and figures). 1-based."""
+    from ..insights.ocr import is_garbled
+    return {"ban_quet": scanned(record), "trang_chua_doc": list(record.get("trang_chua_doc") or []),
+            "trang_kho_doc": [i for i, page in enumerate(record.get("trang") or [], 1) if is_garbled(page)]}
+
+
 def _folded_with_map(text: str) -> tuple[str, list[int]]:
     """The text folded (plain) with every run of whitespace as one space, and the index in the text of each folded character."""
     out, where = [], []
@@ -446,6 +462,7 @@ def _folded_with_map(text: str) -> tuple[str, list[int]]:
 def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int = 12, skip: int = 0) -> tuple[list[dict], bool]:
     """Passages around each match of the keyword (accents, case, line breaks and doubled spaces ignored), in the records' order, at
     most `limit` after the first `skip`; True when more matched than were returned. The passage is the page's own text, never the folded one."""
+    from ..insights.ocr import is_garbled
     needle = re.sub(r"\s+", " ", plain(unicodedata.normalize("NFC", keyword))).strip()[: width // 2]
     if not needle:
         return [], False
@@ -469,6 +486,6 @@ def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int 
                     continue
                 text = re.sub(r"\s+", " ", page[start:start + width]).strip()
                 found.append({"tieu_de": rec.get("tieu_de"), "ngay": rec.get("ngay"), "loai": rec.get("loai"), "trang": number,
-                              "nguon": rec.get("nguon"), "doan": text})
+                              "nguon": rec.get("nguon"), "doan": text, "ban_quet": scanned(rec), **({"trang_kho_doc": True} if is_garbled(page) else {})})
                 shown_to = start + width
     return found, False

@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal as _Decimal
 from pathlib import Path
 
-from investment_agent.market.filings import FilingStore, snippets
+from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
@@ -264,9 +264,10 @@ class PublicData:
         today = today or datetime.now(VN_TZ).date()
         return chains_for_sector(self.root, symbol, today=today, config_path=config_path or VALUE_CHAINS_PATH)
 
-    FILINGS_NOTE = ("Chữ đọc từ bản PDF, phần lớn là bản scan đọc bằng OCR trên máy: số, ngày và dấu có thể sai. Con số quan trọng thì "
-                    "kiểm lại ở trang ghi kèm trong văn bản nguồn. trang_chua_doc là các trang OCR chưa đọc được: không có chữ của "
-                    "các trang đó, nên không tìm thấy không có nghĩa là văn bản không nói tới.")
+    FILINGS_NOTE = ("ban_quet khác 'không' là chữ đọc từ bản quét bằng OCR trên máy: số, ngày và dấu có thể sai. Con số lấy từ đó phải nói rõ là số "
+                    "đọc từ bản quét và cần đối chiếu với PDF gốc (nguon) ở trang ghi kèm. trang_chua_doc là các trang OCR không đọc ra chữ; "
+                    "trang_kho_doc là các trang gần như không có từ thông dụng (chữ nhiễu, hoặc chỉ có tên và số): không dùng số của trang đó. "
+                    "Không tìm thấy không có nghĩa là văn bản không nói tới khi còn các trang này.")
 
     def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None, bo_qua=0) -> dict:
         """Văn bản công bố cho Claude (owner, 28/11/2026): the stored filings of a ticker, or passages matching a keyword. The same
@@ -294,9 +295,11 @@ class PublicData:
         records = [r for r in records if (not loai or r.get("loai") == loai) and (not since or (r.get("ngay") or "") >= since)]
         if tu_khoa and str(tu_khoa).strip():
             found, more = snippets(records, str(tu_khoa), skip=skip)
+            unseen = [{**{k: r.get(k) for k in ("tieu_de", "ngay", "nguon")}, "trang_chua_doc": q["trang_chua_doc"], "trang_kho_doc": q["trang_kho_doc"]}
+                      for r in records if (q := reading(r))["trang_chua_doc"] or q["trang_kho_doc"]]
             return {"ma": symbol, "tu_khoa": str(tu_khoa).strip(), "doan": found, "con_nua": more,
-                    **({"bo_qua_tiep": skip + len(found)} if more else {}), "luu_y": self.FILINGS_NOTE}
-        listed = [{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr", "trang_chua_doc", "nguon", "lay_luc")}
+                    **({"bo_qua_tiep": skip + len(found)} if more else {}), **({"chua_tim_het": unseen} if unseen else {}), "luu_y": self.FILINGS_NOTE}
+        listed = [{**{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr")}, **reading(r), **{k: r.get(k) for k in ("nguon", "lay_luc")}}
                   for r in records[:40]]
         return {"ma": symbol, "van_ban": listed, **({"con_nua": True} if len(records) > 40 else {}), "luu_y": self.FILINGS_NOTE}
 
@@ -323,7 +326,7 @@ class PublicData:
         reports = [{"tieu_de": d["tieu_de"], "ngay": d["ngay"], "nguon": d["source"],
                     "muc": [{"chu_de": self.INDIRECT_TOPICS[s["topic"]], "tieu_de_muc": s["heading"], "trang": s["pages"], "noi_dung": s["text"],
                              "bi_cat": s["truncated"]} for s in d["sections"] if s["topic"] in wanted],
-                    "khong_thay": [self.INDIRECT_TOPICS[t] for t in d["missing"] if t in wanted]} for d in view]
+                    "khong_thay": [self.INDIRECT_TOPICS[t] for t in d["missing"] if t in wanted], **d["reading"]} for d in view]
         legal = legal_matters(records)
         disputes = ({"tieu_de": legal["document"]["tieu_de"], "ngay": legal["document"]["ngay"], "trang": legal["document"]["pages"],
                      "cau": legal["matches"]} if legal["document"] and legal["matches"] else None)

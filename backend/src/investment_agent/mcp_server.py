@@ -114,7 +114,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         "mua rẻ", "doanh thu hoạt động tài chính"), công ty vay ai và bao nhiêu ("vay", tên ngân hàng), HĐQT vừa quyết định gì
         ("quyết định", "nghị quyết", "chuyển nhượng"). Không có tu_khoa: danh sách văn bản, mới nhất trước. Có tu_khoa: các đoạn khớp
         (không phân biệt dấu) kèm số trang và đường dẫn nguồn. loai: bctc hoặc nghi_quyet; tu_ngay: YYYY-MM-DD. Chữ OCR có thể sai số,
-        ngày, dấu: trích nguyên văn và ghi trang, không sửa số. Mỗi lần tối đa 12 đoạn; con_nua true thì gọi lại với bo_qua =
+        ngày, dấu: trích nguyên văn và ghi trang, không sửa số, nói rõ số nào đọc từ bản quét (ban_quet) và cần đối chiếu PDF gốc.
+        chua_tim_het: các văn bản còn trang chưa đọc được hoặc khó đọc, phải nêu khi trả lời là không tìm thấy. Mỗi lần tối đa 12 đoạn; con_nua true thì gọi lại với bo_qua =
         bo_qua_tiep để xem các đoạn sau (ví dụ thuyết minh vay nằm sau bảng cân đối)."""
         return vn_times(data.van_ban_cong_bo(ma, tu_khoa, loai, tu_ngay, bo_qua))
 

@@ -289,6 +289,9 @@ test("the budget block says what is missing and draws the policy mix", async ({ 
   const table = box.getByRole("table", { name: "Bảng phối hợp tiền tệ và tài khóa" });
   await expect(table.getByRole("row", { name: /^nới lỏng/ })).toContainText("thuận lợi nhất theo bài");
   await expect(table.getByText("Hiện tại")).toHaveCount(0);
+  // Nợ công (20/12/2026): the official figures ship with the app; the World Bank's part is not in the fixture
+  await expect(box.getByRole("table", { name: "Nợ công so với GDP theo năm" }).getByRole("row", { name: /2024/ })).toContainText("34,0%");
+  await expect(box.getByTestId("no-cong")).toContainText("Chưa đọc được nợ nước ngoài của khu vực công từ World Bank.");
 });
 
 test("the correction-or-reversal box sets VN-Index's fall from its peak beside the rate direction", async ({ page }) => {

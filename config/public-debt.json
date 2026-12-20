@@ -1,0 +1,37 @@
+{
+  "ghi_chu": "Nợ công Việt Nam, số công bố chính thức, % GDP. Nhập tay mỗi năm một lần khi Bộ Tài chính ra quyết định mới; không tự tính, không nội suy.",
+  "nguon": {
+    "qd2823": {
+      "ten": "Quyết định 2823/QĐ-BTC ngày 14/08/2025, Biểu 01",
+      "link": "https://luatvietnam.vn/tai-chinh/quyet-dinh-2823-qd-btc-cua-bo-tai-chinh-ve-viec-cong-bo-thong-tin-no-cong-408773-d1.html",
+      "doc_ngay": "2026-12-20"
+    },
+    "bc2025": {
+      "ten": "Báo cáo của Chính phủ trình Quốc hội tháng 10/2025, theo VnEconomy",
+      "link": "https://vneconomy.vn/no-cong-nam-2025-thap-xa-nguong-tran-nhu-cau-vay-nam-2026-tang-gan-19.htm",
+      "doc_ngay": "2026-12-20"
+    },
+    "nq23": {
+      "ten": "Nghị quyết 23/2021/QH15, theo VnEconomy",
+      "link": "https://vneconomy.vn/no-cong-nam-2025-thap-xa-nguong-tran-nhu-cau-vay-nam-2026-tang-gan-19.htm",
+      "doc_ngay": "2026-12-20"
+    },
+    "nq26": {
+      "ten": "Nghị quyết 26/2026/QH16, theo báo Đại biểu Nhân dân",
+      "link": "https://daibieunhandan.vn/quoc-hoi-thong-qua-nghi-quyet-ve-ke-hoach-tai-chinh-quoc-gia-va-vay-tra-no-cong-5-nam-giai-doan-2026-2030-10414840.html",
+      "doc_ngay": "2026-12-20"
+    }
+  },
+  "nam": [
+    {"nam": 2020, "trang_thai": "thuc_hien", "nguon": "qd2823", "no_cong": "55.9", "chinh_phu": "49.9", "bao_lanh": "5.8", "dia_phuong": "0.7", "nuoc_ngoai": "47.9"},
+    {"nam": 2021, "trang_thai": "thuc_hien", "nguon": "qd2823", "no_cong": "42.7", "chinh_phu": "38.7", "bao_lanh": "3.8", "dia_phuong": "0.6", "nuoc_ngoai": "38.1"},
+    {"nam": 2022, "trang_thai": "thuc_hien", "nguon": "qd2823", "no_cong": "37.3", "chinh_phu": "34.0", "bao_lanh": "3.1", "dia_phuong": "0.6", "nuoc_ngoai": "35.9"},
+    {"nam": 2023, "trang_thai": "dieu_chinh", "nguon": "qd2823", "no_cong": "36.1", "chinh_phu": "33.2", "bao_lanh": "2.8", "dia_phuong": "0.6", "nuoc_ngoai": "32.6"},
+    {"nam": 2024, "trang_thai": "so_bo", "nguon": "qd2823", "no_cong": "34.0", "chinh_phu": "31.8", "bao_lanh": "2.2", "dia_phuong": "0.6", "nuoc_ngoai": "27.9"},
+    {"nam": 2025, "trang_thai": "uoc_tinh", "nguon": "bc2025", "no_cong": ["35", "36"], "chinh_phu": ["33", "34"], "nuoc_ngoai": ["31", "32"]}
+  ],
+  "tran": [
+    {"tu": 2021, "den": 2025, "nguon": "nq23", "no_cong": "60", "canh_bao": "55"},
+    {"tu": 2026, "den": 2030, "nguon": "nq26", "no_cong": "60", "canh_bao": "50"}
+  ]
+}

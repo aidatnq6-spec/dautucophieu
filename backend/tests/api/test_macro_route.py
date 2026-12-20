@@ -431,3 +431,11 @@ def test_the_summary_gathers_the_labels_and_marks_an_old_figure(tmp_path):
 def test_the_summary_without_a_data_folder_is_unavailable():
     clock = Clock()
     assert call(client(None, clock), clock, "GET", "/internal/macro/summary").status_code == 503
+
+
+def test_the_budget_block_carries_the_public_debt(tmp_path):
+    """Nợ công (spec 2026-12-20) on Vĩ mô."""
+    clock = Clock()
+    debt = call(client(tmp_path, clock), clock, "GET", "/internal/macro/fiscal").json()["no_cong"]
+    assert next(y for y in debt["nam"] if y["nam"] == 2024)["no_cong"] == ["34.0"]
+    assert debt["nuoc_ngoai_khu_vuc_cong"]["ly_do"].startswith("Chưa đọc được")

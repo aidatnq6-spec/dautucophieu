@@ -453,14 +453,17 @@ def fiscal_route(request: Request):
     """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): the budget since January beside the monetary label."""
     from investment_agent.domain.fiscal_stance import fiscal_view, policy_mix
     from investment_agent.domain.monetary_transmission import transmission
+    from investment_agent.domain.public_debt import public_debt_view
     from investment_agent.market.fiscal import FiscalStore
+    from investment_agent.market.public_debt import load_public_debt, read_external
     require_owner(request)
     if _store(request) is None:
         return unavailable()
     data_dir = Path(request.app.state.data_dir)
-    view = fiscal_view(FiscalStore(data_dir).months())
-    money = transmission(m2=[], on=[], m1=_points(data_dir, "vn_interbank_1m"), omo=[], today=now(request).astimezone(VN).date())
-    return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view.get("nhan"))}
+    view, today = fiscal_view(FiscalStore(data_dir).months()), now(request).astimezone(VN).date()
+    money = transmission(m2=[], on=[], m1=_points(data_dir, "vn_interbank_1m"), omo=[], today=today)
+    return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view.get("nhan")),
+            "no_cong": public_debt_view(load_public_debt(), read_external(data_dir), today=today)}
 
 
 @router.get("/shocks")

@@ -1613,6 +1613,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     gdp_file = Path(data_dir).joinpath(*GDP_FILE)
     gdp_fresh = gdp_file.is_file() and json.loads(gdp_file.read_text(encoding="utf-8")).get("updated_on") == today.isoformat()
     out["vn_gdp"] = "today" if gdp_fresh else refresh_vn_gdp(Path(data_dir), today=today)
+    from investment_agent.market.public_debt import refresh_external  # Nợ công (spec 2026-12-20): the World Bank's external part, once a day
+    out["public_debt"] = refresh_external(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

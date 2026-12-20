@@ -150,3 +150,9 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - Với trang ít từ thông dụng, nay xét thêm độ tin cậy trung bình Tesseract báo cho các từ từ ba chữ cái trở lên (cần ít nhất mười từ). Đo 95 trang của 40 văn bản ở cả bốn chiều: chiều sai cao nhất 40; bảng nằm ngang xoay đúng 55–73; trang đứng rõ 80–95.
 - Từ 50 trở lên là đúng chiều, lấy chữ của chiều đó. Từ 70 trở lên là đọc rõ: ghi vào `trang_ro` và không báo `trang_kho_doc` nữa. Giữa 50 và 70 vẫn báo khó đọc vì còn nhiều lỗi chữ.
 - `doc_lai.cach` là 3; `filings-reread` đọc lại một lần các trang khó đọc của tệp đã lưu.
+
+## Bổ sung 20/12/2026 (7): không đọc giấy tờ họp
+
+- Chủ sở hữu quyết định 20/12/2026: không đọc nhóm thủ tục họp (tài liệu họp, dự thảo, thư mời, phiếu biểu quyết, thông báo ngày đăng ký cuối cùng). Kết quả của cuộc họp nằm ở nghị quyết, vẫn đọc như cũ. Tệp đã lưu không bị xóa.
+- `paperwork` trong kết quả `filings-sync` đếm số tệp bị bỏ theo quy tắc này.
+- Lượt chạy bù bị ngắt giữa chừng ba lần vì trang PDF vẽ xong không được đóng ngay: bộ dọn rác của Python đóng chúng từ luồng khác trong lúc PDFium đang vẽ. Nay `_pgm` tự đóng trang và ảnh ngay sau khi vẽ.

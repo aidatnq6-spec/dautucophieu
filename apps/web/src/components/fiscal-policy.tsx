@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { PublicDebtPart, type PublicDebt } from "./public-debt";
 
 /** Tài khóa và phối hợp chính sách (MAI buổi 3, 19/12/2026): the budget since January and its label beside the monetary one. */
 type Stance = "mở rộng" | "trung tính" | "thắt chặt";
@@ -11,7 +12,7 @@ export type Fiscal = { thang: string; moi_nhat: FiscalMonth; nhan: Stance | null
   can_cu_nhan: { chi_cung_ky: string; dau_tu_cung_ky: string } | null; ly_do_nhan: string | null;
   giai_ngan: { thang: string; ke_hoach: string; nam_truoc: string; chenh: string } | null; cac_thang: FiscalMonth[]; nguong: string; luu_y: string };
 export type Mix = { tien_te: string | null; tai_khoa: string | null; mo_ta: string | null; o_bai_hoc: boolean | null; ly_do: string | null; luu_y: string };
-type Data = { tai_khoa: Fiscal | { ly_do: string }; phoi_hop: Mix };
+type Data = { tai_khoa: Fiscal | { ly_do: string }; phoi_hop: Mix; no_cong: PublicDebt };
 
 const my = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const pct = (v: string) => `${formatDecimal(v, 1)}%`;
@@ -83,6 +84,7 @@ export function FiscalPolicy() {
           </table></div>
           <p className="caption">{f.luu_y} Báo cáo quý không có số đầu tư lũy kế nên tháng cuối quý ghi thiếu.</p></div>}
         <MixTable m={d.phoi_hop} />
+        <PublicDebtPart d={d.no_cong} />
       </>}
     </section>
   );

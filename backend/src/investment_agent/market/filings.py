@@ -467,19 +467,26 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
     return {"files": files, "pages": pages_read, "fixed": fixed, "errors": errors, "pending": max(0, len(todo) - max_files)}
 
 
+def _unread(record: dict) -> list[int]:
+    """The pages OCR gave no word for, 1-based. trang_chua_doc lists every page with few accented letters, so an English page or a cover
+    read well is in it too (20/12/2026): a listed page that has a word was read."""
+    pages = record.get("trang") or []
+    return [k for k in record.get("trang_chua_doc") or [] if not (0 < k <= len(pages) and re.search(r"[^\W\d_]{2}", pages[k - 1]))]
+
+
 def scanned(record: dict) -> str:
     """Whether the filing's text came from a scan read by OCR: all of it, part of it, none, or a record that does not say."""
     ocr = record.get("ocr")
     if ocr is None:
         return "không rõ"
-    return "không" if ocr == 0 else "tất cả" if ocr + len(record.get("trang_chua_doc") or []) >= len(record.get("trang") or []) else "một phần"
+    return "không" if ocr == 0 else "tất cả" if ocr + len(_unread(record)) >= len(record.get("trang") or []) else "một phần"
 
 
 def reading(record: dict) -> dict:
     """Cảnh báo chữ số OCR và trang hỏng (20/12/2026), worked out when asked: how the filing was read, the pages OCR gave no text for, and the
     pages with hardly a common word (noise, or only names and figures). 1-based."""
     from ..insights.ocr import is_garbled
-    return {"ban_quet": scanned(record), "trang_chua_doc": list(record.get("trang_chua_doc") or []),
+    return {"ban_quet": scanned(record), "trang_chua_doc": _unread(record),
             "trang_kho_doc": [i for i, page in enumerate(record.get("trang") or [], 1) if is_garbled(page)]}
 
 

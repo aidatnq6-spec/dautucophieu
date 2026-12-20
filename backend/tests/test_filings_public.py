@@ -103,3 +103,17 @@ def test_a_search_names_the_pages_it_could_not_see_even_when_nothing_matches(tmp
 def test_the_note_tells_to_check_figures_against_the_pdf_and_what_a_hard_page_is(data):
     note = data.van_ban_cong_bo("KDH")["luu_y"]
     assert "PDF gốc" in note and "trang_kho_doc" in note and "trang_chua_doc" in note
+
+
+def test_a_page_listed_unread_that_has_words_was_read(tmp_path):
+    """20/12/2026: the nightly read lists every page with few accented letters, so English pages read well were said to be unread
+    (211 of 325); only a listed page without a word is."""
+    english = "The General Meeting of Shareholders must be recorded in minutes. " * 8
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/nq.pdf", "2026-07-15", "nghi_quyet", [english, "Nghị quyết HĐQT", " | : 7\n", ""], "NQ", unread=[1, 2, 3, 4])
+    store.save({**store.records("KDH")[0], "id": "d" * 16, "tieu_de": "Lẫn", "ngay": "2026-07-01", "ocr": 2, "trang_chua_doc": [1, 2],
+                "trang": [english, english, "Vay 1", "Vay 2"]})
+    tool = PublicData(tmp_path)
+    assert [(v["ban_quet"], v["trang_chua_doc"]) for v in tool.van_ban_cong_bo("KDH")["van_ban"]] == [("tất cả", [3, 4]), ("một phần", [])]
+    found = tool.van_ban_cong_bo("KDH", tu_khoa="shareholders")
+    assert found["doan"] and [u["trang_chua_doc"] for u in found["chua_tim_het"]] == [[3, 4]]

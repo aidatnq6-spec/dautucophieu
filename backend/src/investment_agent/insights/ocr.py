@@ -30,21 +30,28 @@ def needs_ocr(text: str) -> bool:
 
 
 # Words nearly every Vietnamese page of a filing has. On the 13.260 pages stored by 20/12/2026 they are 14% or more of an upright page's
-# words and 5% or less of a sideways one's; pages of English sit between and are kept as first read.
+# words and 5% or less of a sideways one's.
 _COMMON = frozenset("cua va cac cho trong ngay nam cong ty theo khoan tai la co duoc den tien so von bao cao chinh thue loi nhuan hop tong "
                     "dau tu".split())
+# Reports in English or in both languages (20/12/2026): these words count too, once a page has three different ones, so that a word the noise
+# repeats does not. Matched with their accents: "thế" and "thể" are not "the".
+_ENGLISH = frozenset("the of and for from with company shares group corporation financial statements report board directors general meeting "
+                     "shareholders total year period tax".split())
+ENGLISH_KINDS = 3
 MIN_WORDS, GARBLED, READS = 40, 0.10, 0.12
 
 
 def _readable(text: str) -> tuple[float, int]:
-    """The share of a page's words that are common Vietnamese ones, and how many words it has."""
+    """The share of a page's words that are common Vietnamese or English ones, and how many words it has."""
     bare = "".join(c for c in unicodedata.normalize("NFD", text.lower().replace("đ", "d")) if not unicodedata.combining(c))
     words = re.findall(r"[a-z]+", bare)
-    return (sum(w in _COMMON for w in words) / len(words) if words else 0.0), len(words)
+    english = [w for w in re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", text.lower())) if w in _ENGLISH]
+    known = sum(w in _COMMON for w in words) + (len(english) if len(set(english)) >= ENGLISH_KINDS else 0)
+    return (known / len(words) if words else 0.0), len(words)
 
 
 def is_garbled(text: str) -> bool:
-    """Whether a page has words but hardly a common Vietnamese one: usually a table scanned sideways."""
+    """Whether a page has words but hardly a common Vietnamese or English one: usually a table scanned sideways."""
     share, words = _readable(text)
     return words >= MIN_WORDS and share < GARBLED
 

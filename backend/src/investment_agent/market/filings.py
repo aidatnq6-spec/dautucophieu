@@ -389,10 +389,13 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 
 
+REREAD_WAY = 2  # 1 (no mark): Vietnamese pages only; 2 (20/12/2026): English ones as well
+
+
 def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, max_files: int = 200) -> dict:
     """Đọc lại trang nằm ngang (20/12/2026): stored files whose pages came out as noise are downloaded again and those pages only are read
     again; read_pages(bytes, pages, 0-based wanted) -> the texts of every page. The rest of the record stays. A file read again is marked
-    (doc_lai) and not tried a second time; one that fails keeps its text and is tried the next time the command runs."""
+    (doc_lai, with the way it was read) and not tried a second time that way; one that fails keeps its text and is tried the next time the command runs."""
     import time
 
     from ..insights.ocr import is_garbled
@@ -401,7 +404,7 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
     for folder in sorted(p for p in store.root.glob("*") if p.is_dir() and _SYMBOL.fullmatch(p.name)):
         for r in store.records(folder.name):
             wanted = frozenset(i for i, text in enumerate(r.get("trang") or []) if is_garbled(text))
-            if wanted and "doc_lai" not in r:
+            if wanted and r.get("doc_lai", {}).get("cach", 1 if "doc_lai" in r else 0) < REREAD_WAY:
                 todo.append((r["ma"], r["id"], wanted))
     files = pages_read = fixed = 0
     errors = {}
@@ -419,7 +422,8 @@ def reread_garbled(data_dir: Path, *, get_bytes, read_pages, now, sleep=None, ma
         better = [i for i in sorted(wanted) if not is_garbled(texts[i]) and texts[i].strip()]
         for i in better:
             record["trang"][i] = unicodedata.normalize("NFC", texts[i])
-        record["doc_lai"] = {"luc": now.isoformat(), "trang": [i + 1 for i in better]}
+        turned = {*record.get("doc_lai", {}).get("trang", []), *(i + 1 for i in better)}
+        record["doc_lai"] = {"luc": now.isoformat(), "trang": sorted(turned), "cach": REREAD_WAY}
         store.save(record)
         files, pages_read, fixed = files + 1, pages_read + len(wanted), fixed + len(better)
     return {"files": files, "pages": pages_read, "fixed": fixed, "errors": errors, "pending": max(0, len(todo) - max_files)}

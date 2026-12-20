@@ -115,6 +115,12 @@ Cách đã cân nhắc: `tu_trang` (tìm từ trang nào) — Claude không bi�
 - Áp dụng cho mọi nơi dùng OCR (`insights/ocr.py`): văn bản công bố, ý kiến kiểm toán, giao dịch nội bộ, số liệu ngân hàng.
 - `python -m investment_agent.cli filings-reread --data-dir data`: tải lại các văn bản đã lưu có trang hỏng, chỉ đọc lại những trang đó, giữ nguyên phần còn lại của bản ghi và đánh dấu `doc_lai`. Chạy tay, mỗi văn bản một lần.
 
+## Bổ sung 20/12/2026 (3): trang tiếng Anh
+
+- Lượt `filings-reread` đầu tiên sửa 985/1.316 trang hỏng. Trong 331 trang còn lại có nhiều trang tiếng Anh hoặc song ngữ đọc tốt nhưng bị xếp nhầm, và bảng nằm ngang của báo cáo tiếng Anh (GAS, PNJ, NT2) xoay ra đọc được nhưng bị loại vì không có từ tiếng Việt.
+- Từ tiếng Anh thường gặp nay cũng được đếm khi trang có từ ba từ khác nhau trở lên. Ngưỡng 10% và 12% giữ nguyên.
+- `doc_lai` ghi thêm `cach` (2 là có tiếng Anh). Tệp đã đọc lại theo cách cũ mà còn trang hỏng thì được đọc thêm một lần.
+
 ## Bổ sung 20/12/2026 (2): thử lại khi rớt mạng
 
 - Tối 18 và 19/12/2026, `filings-sync`, `esop-news-sync`, `holders-sync`, `price-history-sync` báo lỗi cả bước vì một vài địa chỉ hết giờ hoặc rớt kết nối. Bốn bước này nay hỏi lại sau 2 rồi 5 giây khi hết giờ, rớt kết nối, 429 hay 5xx (`with_retries` trong `market/leading.py`, cùng quy tắc với vĩ mô); câu trả lời khác (404…) là cuối cùng.

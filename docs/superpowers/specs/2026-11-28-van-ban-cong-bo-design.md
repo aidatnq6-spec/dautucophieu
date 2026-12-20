@@ -156,3 +156,10 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - Chủ sở hữu quyết định 20/12/2026: không đọc nhóm thủ tục họp (tài liệu họp, dự thảo, thư mời, phiếu biểu quyết, thông báo ngày đăng ký cuối cùng). Kết quả của cuộc họp nằm ở nghị quyết, vẫn đọc như cũ. Tệp đã lưu không bị xóa.
 - `paperwork` trong kết quả `filings-sync` đếm số tệp bị bỏ theo quy tắc này.
 - Lượt chạy bù bị ngắt giữa chừng ba lần vì trang PDF vẽ xong không được đóng ngay: bộ dọn rác của Python đóng chúng từ luồng khác trong lúc PDFium đang vẽ. Nay `_pgm` tự đóng trang và ảnh ngay sau khi vẽ.
+
+## Bổ sung 20/12/2026 (8): đọc trọn một trang
+
+- Chủ sở hữu duyệt 20/12/2026 sau khi đối chiếu 9 văn bản với PDF gốc: số tiền, tỷ lệ, ngày đều khớp, nhưng một đoạn trích dừng ở "đồng ý sử dụng các tài sản dưới đây để đảm bảo" trong khi câu ngay sau là "Cấp tín dụng không có bảo đảm".
+- Mỗi văn bản trong danh sách và mỗi đoạn khớp có `van_ban_id`. `van_ban_cong_bo(ma, van_ban_id=…, trang=…)` trả nguyên chữ của một trang (`chu`), kèm `so_trang`, `con_trang_sau`, `ban_quet`, `nguon`; trang OCR không ra chữ có `trang_chua_doc`, trang khó đọc có `trang_kho_doc`. Có hai tham số này thì bỏ qua từ khóa và bộ lọc.
+- Mỗi lần một trang (trang dài nhất trong kho 6.221 ký tự). Thiếu một trong hai tham số, sai số trang hoặc không có văn bản: `thieu: true` kèm lý do.
+- Hướng dẫn Claude mở trọn trang trước khi trả lời về điều khoản, điều kiện, bảo đảm, số tiền hay ngày; câu còn dở cuối trang thì mở trang sau.

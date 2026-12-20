@@ -551,7 +551,7 @@ def snippets(records: list[dict], keyword: str, *, width: int = 600, limit: int 
                     passed += 1
                     continue
                 text = re.sub(r"\s+", " ", page[start:start + width]).strip()
-                found.append({"tieu_de": rec.get("tieu_de"), "ngay": rec.get("ngay"), "loai": rec.get("loai"), "trang": number,
+                found.append({"van_ban_id": rec.get("id"), "tieu_de": rec.get("tieu_de"), "ngay": rec.get("ngay"), "loai": rec.get("loai"), "trang": number,
                               "nguon": rec.get("nguon"), "doan": text, "ban_quet": scanned(rec), **({"trang_kho_doc": True} if number in hard else {})})
                 shown_to = start + width
     return found, False

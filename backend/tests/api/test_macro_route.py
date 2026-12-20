@@ -457,3 +457,8 @@ def test_the_exchange_rate_pressure_is_read_from_the_stores(tmp_path):
     MacroStore(tmp_path).upsert("sofr", [(d, "4.17") for d in days], entry="auto")
     body = call(c, clock, "GET", "/internal/macro/fx-pressure").json()
     assert (body["ap_luc"]["nhan"], body["chenh_lai_suat"]["so_phien_am"]) == ("áp lực, nghi găm giữ", 20)
+    assert body["lam_phat"]["ly_do"].startswith("Chưa có tháng nào")
+    MacroStore(tmp_path).upsert("vn_cpi_yoy", [(date(2026, 11, 30), "3.14")], entry="auto")
+    MacroStore(tmp_path).upsert("us_cpi_yoy", [(date(2026, 11, 1), "3.68")], entry="auto")
+    after = call(c, clock, "GET", "/internal/macro/fx-pressure").json()
+    assert after["lam_phat"]["moi_nhat"]["chenh"] == "-0.54" and after["ap_luc"] == body["ap_luc"]  # background: the label does not move

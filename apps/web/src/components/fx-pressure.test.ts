@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorsText, gapText, reservesText } from "./fx-pressure";
+import { errorsText, gapText, inflationText, linkText, reservesText } from "./fx-pressure";
 
 describe("Áp lực tỷ giá", () => {
   it("says the gap to SOFR of each term with its day", () => {
@@ -15,5 +15,14 @@ describe("Áp lực tỷ giá", () => {
     const r = { thang: "2026-08", ty_usd: "84.614", thang_truoc: "2026-07", doi: "-0.153", thang_nhap_khau: "1.6", quy_nhap_khau: "2026-Q2" };
     expect(reservesText(r)).toMatch(/^84,6 tỷ USD cuối tháng 08\/2026, [-−]0,2 tỷ so với tháng 07\/2026\. Bằng 1,6 tháng nhập khẩu hàng hóa và dịch vụ\.$/);
     expect(reservesText({ ...r, thang_truoc: null, doi: null, thang_nhap_khau: null })).toBe("84,6 tỷ USD cuối tháng 08/2026.");
+  });
+  it("says the inflation gap of the newest month and the year's average, and that a month is missing", () => {
+    const m = { thang: "2026-11", viet_nam: "3.14", my: "3.68", chenh: "-0.54", usd_vnd: null, nguon: "Cục Thống kê", ly_do: null };
+    expect(inflationText({ moi_nhat: m, binh_quan: "0.98", so_thang: 11, so_thang_cao_hon: 10 }))
+      .toMatch(/^Tháng 11\/2026: Việt Nam 3,14%, Mỹ 3,68%, chênh [-−]0,54 điểm\. 12 tháng gần nhất có 11 tháng đủ số: Việt Nam cao hơn 10 tháng, bình quân \+0,98 điểm\.$/);
+  });
+  it("gives the link to the exchange rate as a measured number", () => {
+    expect(linkText({ tu: "2013-01", so_thang: 163, he_so: "0.02" }))
+      .toBe("Hệ số tương quan với mức đổi USD/VND so cùng kỳ từ 01/2013 (163 tháng): 0,02; 0 là không liên quan, 1 là đi cùng hoàn toàn.");
   });
 });

@@ -151,3 +151,8 @@ def test_the_exchange_rate_tool_gives_the_label_the_balance_and_the_reserves(tmp
         macro.upsert(name, [(date(2026, 12, 18), value)], entry="auto")
     out = PublicData(tmp_path).ap_luc_ty_gia()
     assert (out["ap_luc"]["nhan"], out["ap_luc"]["cach_tran"], out["chenh_lai_suat"]["cac_phien"][0]["chenh"]) == ("áp lực, nền tảng yếu", "0.19", "-1.17")
+    assert out["lam_phat"]["ly_do"].startswith("Chưa có tháng nào")
+    macro.upsert("wb_vn_cpi_yoy", [(date(2026, 9, 30), "5.08")], entry="auto")
+    macro.upsert("us_cpi_yoy", [(date(2026, 9, 1), "3.74")], entry="auto")
+    out = PublicData(tmp_path).ap_luc_ty_gia()
+    assert out["lam_phat"]["moi_nhat"]["chenh"] == "1.34" and "World Bank" in out["nguon"]

@@ -11,7 +11,11 @@ export type Errors = { moi_nhat: string; trung_vi_truoc: string | null; so_quy_t
 export type Reserves = { thang: string; ty_usd: string; thang_truoc: string | null; doi: string | null; thang_nhap_khau: string | null; quy_nhap_khau: string | null };
 type Balance = { quy: Quarter[]; so_quy_theo_nhan: Record<string, number>; loi_sai_sot: Errors; du_tru: Reserves | null; luu_y: string };
 type Pressure = { nhan: string | null; canh_bao: boolean; dau_hieu: string[]; ly_do: string | null; cach_tran: string | null };
-type View = { ap_luc: Pressure; chenh_lai_suat: Gap; can_can: Balance | { ly_do: string } };
+export type InflationMonth = { thang: string; viet_nam: string | null; my: string | null; chenh: string | null; usd_vnd: string | null; nguon: string | null; ly_do: string | null };
+export type InflationYear = { moi_nhat: InflationMonth; binh_quan: string; so_thang: number; so_thang_cao_hon: number };
+export type Link = { tu: string; so_thang: number; he_so: string };
+type Inflation = InflationYear & { nhan: string | null; ly_do_nhan: string | null; cac_thang: InflationMonth[]; lien_he: Link | null; luu_y: string };
+type View = { ap_luc: Pressure; chenh_lai_suat: Gap; can_can: Balance | { ly_do: string }; lam_phat: Inflation | { ly_do: string } };
 
 const SHOWN = 8;
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -31,6 +35,36 @@ export function reservesText(r: Reserves): string {
   const change = r.doi !== null && r.thang_truoc ? `, ${signed(r.doi, 1)} tỷ so với tháng ${month(r.thang_truoc)}` : "";
   const cover = r.thang_nhap_khau ? ` Bằng ${formatDecimal(r.thang_nhap_khau, 1)} tháng nhập khẩu hàng hóa và dịch vụ.` : "";
   return `${formatDecimal(r.ty_usd, 1)} tỷ USD cuối tháng ${month(r.thang)}${change}.${cover}`;
+}
+
+const percent = (v: string | null, digits = 2) => (v === null ? "–" : `${formatDecimal(v, digits)}%`);
+
+export function inflationText(i: InflationYear): string {
+  const m = i.moi_nhat;
+  return `Tháng ${month(m.thang)}: Việt Nam ${percent(m.viet_nam)}, Mỹ ${percent(m.my)}, chênh ${m.chenh === null ? "–" : signed(m.chenh, 2)} điểm. `
+    + `12 tháng gần nhất có ${i.so_thang} tháng đủ số: Việt Nam cao hơn ${i.so_thang_cao_hon} tháng, bình quân ${signed(i.binh_quan, 2)} điểm.`;
+}
+
+export function linkText(l: Link): string {
+  return `Hệ số tương quan với mức đổi USD/VND so cùng kỳ từ ${month(l.tu)} (${l.so_thang} tháng): ${formatDecimal(l.he_so, 2)}; 0 là không liên quan, 1 là đi cùng hoàn toàn.`;
+}
+
+function InflationGap({ i }: { i: Inflation | { ly_do: string } }) {
+  return <>
+    <h3>Chênh lệch lạm phát Việt Nam – Mỹ (bối cảnh dài hạn)</h3>
+    {"ly_do" in i ? <p className="muted" data-testid="lam-phat">{i.ly_do}.</p> : <div data-testid="lam-phat">
+      <p>{i.nhan ? <>Theo ngưỡng của bạn: <strong>{i.nhan}</strong>.</> : <span className="muted">Chưa gắn nhãn: {i.ly_do_nhan}.</span>} {inflationText(i)}</p>
+      <div className="tablewrap"><table className="fv-table" aria-label="Chênh lệch lạm phát Việt Nam – Mỹ theo tháng">
+        <thead><tr><th scope="col">Tháng</th><th scope="col" className="num">CPI Việt Nam</th><th scope="col" className="num">CPI Mỹ</th><th scope="col" className="num">Chênh (điểm)</th>
+          <th scope="col" className="num">USD/VND so cùng kỳ</th><th scope="col">Nguồn CPI Việt Nam</th></tr></thead>
+        <tbody>{i.cac_thang.map((m) => <tr key={m.thang}><th scope="row">{month(m.thang)}</th><td className="num">{percent(m.viet_nam)}</td><td className="num">{percent(m.my)}</td>
+          <td className="num">{m.chenh === null ? "–" : signed(m.chenh, 2)}</td><td className="num">{m.usd_vnd === null ? "–" : `${signed(m.usd_vnd, 2)}%`}</td>
+          <td style={{ whiteSpace: "normal" }}>{[m.nguon, m.ly_do].filter(Boolean).join("; ")}</td></tr>)}</tbody>
+      </table></div>
+      {i.lien_he && <p>{linkText(i.lien_he)}</p>}
+      <p className="caption">{i.luu_y} USD/VND là bình quân tháng của World Bank, chậm vài tháng.</p>
+    </div>}
+  </>;
 }
 
 export function FxPressure() {
@@ -65,6 +99,7 @@ export function FxPressure() {
           <p><strong>Dự trữ ngoại hối (IMF, không gồm vàng):</strong> {b.du_tru ? reservesText(b.du_tru) : <span className="muted">chưa có số trong kho.</span>}</p>
           <p className="caption">Đơn vị: tỷ USD. {b.luu_y}</p>
         </div>}
+        <InflationGap i={d.lam_phat} />
       </>}
     </section>
   );

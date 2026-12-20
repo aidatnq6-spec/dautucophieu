@@ -784,17 +784,22 @@ class PublicData:
     def ap_luc_ty_gia(self) -> dict:
         """Áp lực tỷ giá và cán cân thanh toán (MAI buổi 4, owner 20/12/2026): public series only; a part missing says why, the others stay."""
         from investment_agent.domain.fx_pressure import bop_view, fx_pressure, rate_gap
+        from investment_agent.domain.inflation_gap import inflation_gap
         from investment_agent.domain.liquidity import central_view
         saved = self._json("bop.json") or {}
         gap = rate_gap(on=self._points("vn_interbank_on"), w1=self._points("vn_interbank_1w"), m1=self._points("vn_interbank_1m"), sofr=self._points("sofr"))
         central, vcb = ([(d, _Decimal(v)) for d, v in self._points(i)] for i in ("usd_vnd_central", "usd_vnd_vcb"))
         balance = bop_view(saved.get("quarters", {}), saved.get("reserves", {}))
         pressure = fx_pressure(gap, central_view(central, vcb=vcb, today=datetime.now(VN_TZ).date()), balance)
-        out = {"ap_luc": pressure, "chenh_lai_suat": gap, "can_can": balance, "don_vi": "cán cân và dự trữ: tỷ USD; lãi suất: %/năm; chênh lệch: điểm %"}
+        inflation = inflation_gap(nso=self._points("vn_cpi_yoy"), wb=self._points("wb_vn_cpi_yoy"), us=self._points("us_cpi_yoy"),
+                                  usdvnd=self._points("wb_vn_usdvnd"))
+        out = {"ap_luc": pressure, "chenh_lai_suat": gap, "can_can": balance, "lam_phat": inflation,
+               "don_vi": "cán cân và dự trữ: tỷ USD; lãi suất: %/năm; CPI và USD/VND so cùng kỳ: %; chênh lệch: điểm %"}
         if "ly_do" in balance and not gap["cac_phien"]:
             return {**_missing(f"{balance['ly_do']}."), **out}
         return {**out, "nguon": "NHNN (cán cân quý mới nhất, liên ngân hàng, tỷ giá trung tâm), IMF (cán cân các quý trước; dự trữ theo tháng, không gồm vàng), "
-                                "SOFR của Fed New York qua FRED, Vietcombank (tỷ giá bán)"}
+                                "SOFR của Fed New York qua FRED, Vietcombank (tỷ giá bán); lạm phát: Cục Thống kê, World Bank (các tháng trước và USD/VND "
+                                "bình quân tháng), CPI Mỹ của BLS qua FRED"}
 
     def tai_khoa(self) -> dict:
         """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): Cục Thống kê's budget figures beside the monetary label, and Nợ công

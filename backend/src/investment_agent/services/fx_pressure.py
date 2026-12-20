@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.fx_pressure import bop_view, fx_pressure, rate_gap
+from investment_agent.domain.inflation_gap import inflation_gap
 from investment_agent.domain.liquidity import central_view
 from investment_agent.market.balance_of_payments import BopStore
 from investment_agent.market.leading import MacroStore
@@ -24,4 +25,5 @@ def read_fx_pressure(data_dir: Path, today: date) -> dict:
     saved = BopStore(data_dir).read()
     balance = bop_view(saved.get("quarters", {}), saved.get("reserves", {}))
     band = central_view(rates("usd_vnd_central"), vcb=rates("usd_vnd_vcb"), today=today)
-    return {"ap_luc": fx_pressure(gap, band, balance), "chenh_lai_suat": gap, "can_can": balance}
+    return {"ap_luc": fx_pressure(gap, band, balance), "chenh_lai_suat": gap, "can_can": balance,
+            "lam_phat": inflation_gap(nso=points("vn_cpi_yoy"), wb=points("wb_vn_cpi_yoy"), us=points("us_cpi_yoy"), usdvnd=points("wb_vn_usdvnd"))}

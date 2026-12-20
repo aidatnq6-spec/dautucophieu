@@ -1,7 +1,8 @@
-"""Bảng tóm tắt vĩ mô (spec 2026-12-20): the labels of the Vĩ mô blocks gathered in seven rows, never recomputed."""
+"""Bảng tóm tắt vĩ mô (spec 2026-12-20): the labels of the Vĩ mô blocks gathered in eight rows, never recomputed."""
 from datetime import date, timedelta
 
 from investment_agent.domain.fiscal_stance import fiscal_view
+from investment_agent.domain.fx_pressure import bop_view, fx_pressure, rate_gap
 from investment_agent.domain.inflation_target import inflation_vs_target
 from investment_agent.domain.macro_shock import shocks
 from investment_agent.domain.macro_summary import macro_summary
@@ -12,23 +13,25 @@ from investment_agent.domain.rate_corridor import corridor
 DAYS = [date(2026, 12, 1) + timedelta(days=i) for i in range(25)]
 RATE = {"value": "4.5", "decision": "1/QĐ-NHNN", "decided": "2023-06-16", "applied": "2023-06-19"}
 
+NO_PRESSURE = fx_pressure(rate_gap(on=[], w1=[], m1=[], sofr=[]), {"room": None, "near_ceiling": None, "vcb": None}, bop_view({}, {}))
+
 
 def flat(value):
     return [(d, value) for d in DAYS]
 
 
-def rows(*, vn10y=(), on=(), m1=(), months=None, refinancing=(), credit=(), m2=(), quarters=None, avg=(), targets=()):
+def rows(*, vn10y=(), on=(), m1=(), months=None, refinancing=(), credit=(), m2=(), quarters=None, avg=(), targets=(), pressure=None):
     on, m1, m2 = list(on), list(m1), list(m2)
     out = macro_summary(
         spread=rate_spread(list(vn10y), on, m1), money=transmission(m2=m2, on=on, m1=m1, omo=[], today=DAYS[-1]), fiscal=fiscal_view(months or {}),
         corridor=corridor(refinancing=list(refinancing), discount=[], reserve=[], on=on, w1=[], m1=m1, omo=[]),
-        credit=credit_and_cash(list(credit), m2, []), shocks=shocks([], quarters or {}), inflation=inflation_vs_target(list(avg), [], list(targets)))
+        credit=credit_and_cash(list(credit), m2, []), shocks=shocks([], quarters or {}), inflation=inflation_vs_target(list(avg), [], list(targets)), pressure=pressure or NO_PRESSURE)
     return {r["id"]: r for r in out}
 
 
 def test_an_empty_store_keeps_every_row_with_its_reason():
     got = rows()
-    assert list(got) == ["tien_te", "tai_khoa", "duong_lai_suat", "hanh_lang", "tin_dung", "cu_soc", "lam_phat"]
+    assert list(got) == ["tien_te", "tai_khoa", "duong_lai_suat", "hanh_lang", "tin_dung", "ap_luc_ty_gia", "cu_soc", "lam_phat"]
     assert all(r["nhan"] is None and r["so"] is None and r["ky"] is None and r["ngay"] is None and r["ly_do"] and not r["canh_bao"] for r in got.values())
 
 
@@ -91,3 +94,15 @@ def test_inflation_is_set_against_the_target_of_its_own_year_only():
     assert (over["nhan"], over["canh_bao"]) == ("vượt chỉ tiêu", True)
     none = rows(avg=avg, targets=[{**target, "year": 2025}])["lam_phat"]
     assert none["nhan"] is None and none["so"] == "CPI bình quân +4,44%" and none["ly_do"].startswith("Chưa nhập chỉ tiêu lạm phát năm 2026")
+
+
+def test_the_exchange_rate_row_joins_the_leading_signs_and_the_balance():
+    """Áp lực tỷ giá (MAI buổi 4, 20/12/2026)."""
+    quarters = {"2026-Q1": {"vang_lai": "2207", "von": "0", "tai_chinh": "764", "loi_sai_sot": "-4049", "tong_the": "-1078", "nhap_khau": "131645", "nguon": "IMF",
+                            **dict.fromkeys(("hang_hoa", "dich_vu", "thu_nhap_dau_tu", "chuyen_giao", "truc_tiep", "gian_tiep", "khac"), "0")}}
+    joined = fx_pressure(rate_gap(on=[], w1=flat("3.05"), m1=[], sofr=flat("4.17")),
+                         {"room": "0.0282", "near_ceiling": False, "vcb": {"date": "2026-12-25", "value": "26250"}}, bop_view(quarters, {}))
+    got = rows(pressure=joined)["ap_luc_ty_gia"]
+    assert (got["nhan"], got["canh_bao"], got["ky"], got["ngay"]) == ("áp lực, nghi găm giữ", True, "25/12/2026", "2026-12-25")
+    assert got["so"] == ("Liên ngân hàng 1 tuần trừ SOFR −1,12 điểm, âm 20/20 phiên; Vietcombank cách trần 2,82%; "
+                         "cán cân tổng thể quý I/2026 −1,078 tỷ USD")

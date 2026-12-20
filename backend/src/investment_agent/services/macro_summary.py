@@ -17,10 +17,11 @@ from investment_agent.market.leading import MacroStore, load_indicators
 from investment_agent.market.policy_rates import PolicyRateStore
 from investment_agent.market.sessions import is_session
 from investment_agent.market.vn_gdp import read_forecasts
+from investment_agent.services.fx_pressure import read_fx_pressure
 
 # the indicators behind a row: it is old once its date passes the tightest of their limits in config/macro-indicators.json
 SOURCES = {"tien_te": ("vn_interbank_1m",), "duong_lai_suat": ("vn10y", "vn_interbank_on", "vn_interbank_1m"), "hanh_lang": ("vn_interbank_on",),
-           "tin_dung": ("vn_credit_ytd", "m2_vn"), "lam_phat": ("vn_cpi_avg_ytd",)}
+           "tin_dung": ("vn_credit_ytd", "m2_vn"), "lam_phat": ("vn_cpi_avg_ytd",), "ap_luc_ty_gia": ("vn_interbank_1w",)}
 DAYS = {"tai_khoa": fiscal.MAX_AGE_DAYS, "cu_soc": quarterly.MAX_AGE_DAYS}
 
 
@@ -49,6 +50,7 @@ def read_summary(data_dir: Path, today: date) -> dict:
         fiscal=fiscal_view(fiscal.FiscalStore(data_dir).months()),
         corridor=corridor(refinancing=PolicyRateStore(data_dir).read().get("refinancing", []), discount=[], reserve=[], on=on, w1=[], m1=m1, omo=[]),
         credit=credit_and_cash(points("vn_credit_ytd"), m2, []), shocks=shocks([], quarterly.QuarterStore(data_dir).quarters()),
-        inflation=inflation_vs_target(points("vn_cpi_avg_ytd"), [], read_forecasts(data_dir)["forecasts"]))
+        inflation=inflation_vs_target(points("vn_cpi_avg_ytd"), [], read_forecasts(data_dir)["forecasts"]),
+        pressure=read_fx_pressure(data_dir, today)["ap_luc"])
     limits = {i["id"]: i for i in load_indicators()}
     return {"dong": [{**r, "cu": _old(r, limits, today)} for r in rows], "luu_y": NOTE}

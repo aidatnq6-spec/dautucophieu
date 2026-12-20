@@ -238,6 +238,16 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.hanh_lang_lai_suat())
 
     @tool
+    def ap_luc_ty_gia() -> dict:
+        """Áp lực tỷ giá USD/VND, cán cân thanh toán quốc tế và dự trữ ngoại hối Việt Nam (bài MAI buổi 4). ap_luc: nhan ghép dấu hiệu dẫn dắt (lãi suất liên
+        ngân hàng 1 tuần thấp hơn SOFR từ 10/20 phiên, hoặc tỷ giá Vietcombank cách trần dưới 1%) với nhãn cán cân của quý mới nhất; thiếu số thì có
+        ly_do. chenh_lai_suat: lãi suất liên ngân hàng trừ SOFR theo kỳ hạn, âm là giữ USD có lợi hơn. can_can.quy: từng quý từ 2022, tỷ USD, nen_tang là
+        vãng lai cộng vốn và tài chính; nhan: nền tảng yếu (nen_tang âm), nghi găm giữ, vốn chảy ngầm (nen_tang dương mà tong_the âm), thặng dư. loi_sai_sot so với
+        trung vị các quý trước vì âm ở hầu hết các quý. du_tru: theo tháng, không gồm vàng, thang_nhap_khau là số tháng nhập khẩu trang trải được.
+        Chỉ mô tả số đã công bố, không dự báo tỷ giá, không khuyến nghị."""
+        return vn_times(data.ap_luc_ty_gia())
+
+    @tool
     def tai_khoa() -> dict:
         """Tài khóa Việt Nam và phối hợp với tiền tệ (bài MAI buổi 3): thu, chi ngân sách và vốn đầu tư từ ngân sách lũy kế từ đầu năm theo
         báo cáo hằng tháng của Cục Thống kê (số tiền, % dự toán hay kế hoạch năm, % so cùng kỳ), 12 tháng gần nhất; giai_ngan là tiến độ so

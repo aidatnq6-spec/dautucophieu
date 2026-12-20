@@ -9,7 +9,7 @@ type Summary = { dong: SummaryRow[]; luu_y: string };
 
 /** The id of the block each row sums up. */
 export const ANCHORS: Record<string, string> = { tien_te: "truyen-dan-tien-te", tai_khoa: "tai-khoa-chinh-sach", duong_lai_suat: "truyen-dan-tien-te",
-  hanh_lang: "hanh-lang-lai-suat", tin_dung: "truyen-dan-tien-te", cu_soc: "bon-cu-soc", lam_phat: "gdp-viet-nam" };
+  hanh_lang: "hanh-lang-lai-suat", tin_dung: "truyen-dan-tien-te", ap_luc_ty_gia: "ap-luc-ty-gia", cu_soc: "bon-cu-soc", lam_phat: "gdp-viet-nam" };
 
 export function periodText(r: Pick<SummaryRow, "ky" | "cu">): string {
   return r.ky ? `${r.ky}${r.cu ? " (số cũ)" : ""}` : "—";

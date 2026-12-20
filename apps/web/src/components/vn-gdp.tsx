@@ -99,7 +99,7 @@ export function VnGdp() {
   };
   const drop = (id: string) => void save(d!.forecasts.filter((f) => f.id !== id).map(asSent));
   return (
-    <section className="surface" aria-label="Tăng trưởng GDP Việt Nam">
+    <section id="gdp-viet-nam" className="surface" aria-label="Tăng trưởng GDP Việt Nam">
       <h2>Tăng trưởng GDP Việt Nam</h2>
       <p className="caption">Số thực tế từng năm (GDP thực, % so với năm trước) theo API World Bank, đọc mỗi ngày. API không có dự báo:
         dự báo do bạn nhập kèm nguồn, và chỉ được so với các năm đã có số thực tế.</p>

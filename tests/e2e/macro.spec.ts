@@ -319,3 +319,13 @@ test("assumed price changes add up by the basket's weights, and a blank group is
   await block.getByRole("button", { name: "Xóa giả định" }).click();
   await expect(block.getByTestId("cpi-dong-gop")).toHaveText("Chưa nhập mức tăng nào.");
 });
+
+test("Bảng tóm tắt vĩ mô lists every block, says what is missing and links to the block", async ({ page }) => {
+  await page.goto("/macro");
+  const table = page.getByRole("table", { name: "Nhãn hiện tại của từng khối vĩ mô" });
+  await expect(table.getByRole("row")).toHaveCount(8);  // the header and seven rows
+  await expect(table.getByTestId("tom-tat-hanh_lang")).toContainText("Chưa có lãi suất tái cấp vốn trong kho");
+  for (const link of await table.getByRole("link").all()) {
+    await expect(page.locator((await link.getAttribute("href"))!)).toHaveCount(1);
+  }
+});

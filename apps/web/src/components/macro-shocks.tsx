@@ -36,7 +36,7 @@ export function MacroShocks() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api<Shocks>("macro/shocks").then(setD, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   return (
-    <section className="surface" aria-label="Bốn cú sốc cung – cầu">
+    <section id="bon-cu-soc" className="surface" aria-label="Bốn cú sốc cung – cầu">
       <h2>Bốn cú sốc cung – cầu</h2>
       {error && <p className="errors" role="alert">{error}</p>}
       {!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}

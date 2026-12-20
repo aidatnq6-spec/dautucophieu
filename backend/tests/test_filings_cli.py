@@ -36,6 +36,19 @@ def test_filings_sync_prints_what_it_read_and_exits_1_on_errors(tmp_path, capsys
     assert (tmp_path / "filings" / "KDH").is_dir()
 
 
+def test_filings_sync_takes_a_file_limit_and_minutes_for_a_run_by_hand(tmp_path, capsys, monkeypatch):
+    """Owner, 20/12/2026: the waiting filings are caught up once by day; the nightly step keeps 60 files and 25 minutes."""
+    seen = []
+    monkeypatch.setattr("investment_agent.market.filings.sync_filings",
+                        lambda *a, **kw: seen.append((kw["max_files"], kw["budget_seconds"])) or {"read": [], "errors": {}})
+    monkeypatch.setattr("investment_agent.insights.ocr.default_reader", lambda: object())
+    (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
+    for extra in ([], ["--limit", "700", "--minutes", "200"]):
+        monkeypatch.setattr("sys.argv", ["cli", "filings-sync", "--data-dir", str(tmp_path), *extra])
+        assert main() == 0
+    assert seen == [(60, 1500), (700, 12000)]
+
+
 def test_filings_check_lists_readable_links_and_robots(capsys):
     assert filings_check("https://www.example.vn/co-dong/bctc", get_text=web()) == 0
     out = json.loads(capsys.readouterr().out)

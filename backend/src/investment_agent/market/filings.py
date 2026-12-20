@@ -10,6 +10,7 @@ import html
 import json
 import re
 import unicodedata
+from collections import Counter
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
@@ -163,8 +164,10 @@ class FilingStore:
 
 
 SOURCES_FILE = "report-sources.json"
-NEWS_URL = "https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:{ma}~newsDate:gte:{since}&size=100&sort=newsDate:desc"
 NEWS_KINDS = {"resolutions", "meeting", "other_rights", "management_reports"}
+NEWS_SIZE, NEWS_PAGES = 100, 20  # by kind and to the last page (20/12/2026): the newest 100 of every kind left older decisions out
+NEWS_URL = ("https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:{ma}~newsType:" + ",".join(sorted(NEWS_KINDS))
+            + "~newsDate:gte:{since}&size=100&page={page}&sort=newsDate:desc")
 MAX_BYTES, MAX_PAGES, MAX_ATTEMPTS = 30 * 1024 * 1024, 120, 3
 SINCE = "2026-04-01"
 
@@ -255,6 +258,12 @@ def _cafef_statements(ma: str, *, get_text, sleep, since: str, page_errors: dict
     return [{k: v for k, v in f.items() if k != "ky"} for f in found if not (is_parent_only(f["nhan"]) and f["ky"] in consolidated)]
 
 
+def _years(label: str, url: str) -> list[int]:
+    """The years the label and the file name give."""
+    from urllib.parse import unquote
+    return [int(y) for y in re.findall(r"(?<!\d)20\d\d(?!\d)", f"{label} {unquote(url.rsplit('/', 1)[-1])}")]
+
+
 def _candidates(ma: str, source: dict, *, get_text, sleep, since: str, page_errors: dict, robots: dict) -> list[dict]:
     """The PDFs to keep for one ticker: the company's pages first (they carry decisions VNDirect lacks), then VNDirect's news.
     Distinct urls stay distinct; a VNDirect attachment is dropped only when it is the company's own file; a parent-only statement is
@@ -277,17 +286,25 @@ def _candidates(ma: str, source: dict, *, get_text, sleep, since: str, page_erro
         finally:
             sleep(1)
         for link in links_on_page(page, getattr(page, "url", url)):  # a redirected page's links resolve where it landed
-            kind = classify(link["nhan"])
+            kind, day = classify(link["nhan"]), label_date(link["nhan"], link["url"])
+            years = _years(link["nhan"], link["url"])
+            if day is None and years and max(years) < int(since[:4]):
+                continue  # no day, and its name gives only years before the window (owner, 20/12/2026)
             if kind:
-                company.append({"url": link["url"], "nhan": link["nhan"], "loai": kind, "ngay": label_date(link["nhan"], link["url"]),
+                company.append({"url": link["url"], "nhan": link["nhan"], "loai": kind, "ngay": day,
                                 "trang_nguon": url, "robots": _robots(link["url"], get_text, robots)})
-    try:
-        rows = json.loads(get_text(NEWS_URL.format(ma=ma, since=since))).get("data") or []
-    except Exception as exc:  # noqa: BLE001
-        page_errors[f"{ma} vndirect"] = f"error:{type(exc).__name__}"
-        rows = []
-    finally:
-        sleep(1)
+    rows = []
+    for page in range(1, NEWS_PAGES + 1):
+        try:
+            got = json.loads(get_text(NEWS_URL.format(ma=ma, since=since, page=page))).get("data") or []
+        except Exception as exc:  # noqa: BLE001 - the pages read before it stay
+            page_errors[f"{ma} vndirect"] = f"error:{type(exc).__name__}"
+            break
+        finally:
+            sleep(1)
+        rows += got
+        if len(got) < NEWS_SIZE:
+            break
     for row in rows:
         if row.get("newsType") not in NEWS_KINDS:
             continue
@@ -309,32 +326,52 @@ def _candidates(ma: str, source: dict, *, get_text, sleep, since: str, page_erro
     return kept
 
 
+GROUPS = ("bctc", "bao_cao_quan_tri", "nghi_quyet", "thu_tuc_hop", "khong_ro_ngay")  # the owner's reading order, 20/12/2026
+_PAPERWORK = re.compile(r"tai lieu|du thao|thu moi|thong bao (moi )?hop|phieu bieu quyet|uy quyen|dkcc|ngay dang ky cuoi|ke hoach to chuc"
+                        r"|huy ngay|chot ds")
+
+
+def _group(c: dict) -> str:
+    """Told from the title: a governance report, meeting paperwork (a title naming a resolution never is), else a decision."""
+    if c["ngay"] is None and not _years(c["nhan"], c["url"]):
+        return "khong_ro_ngay"
+    if c["loai"] == "bctc":
+        return "bctc"
+    title = plain(c["nhan"])
+    if "nghi quyet" in title:
+        return "nghi_quyet"
+    if re.search(r"bao cao (tinh hinh )?quan tri", title):
+        return "bao_cao_quan_tri"
+    return "thu_tuc_hop" if _PAPERWORK.search(title) else "nghi_quyet"
+
+
 def _priority(c: dict) -> tuple:
-    return (c["loai"] == "bctc", c["ngay"] is not None, c["ngay"] or "")
+    return (c["ngay"] is not None, c["ngay"] or "")
 
 
 def _in_turns(todo: list[dict]) -> list[dict]:
-    """Each ticker takes a turn (owner, 14/12/2026): round n holds every ticker's n-th file in its own order (statements first, then the
-    newest), and each round is put in that same order, so no ticker's backlog holds the night."""
-    queues: dict[str, list[dict]] = {}
-    for c in todo:
-        queues.setdefault(c["ma"], []).append(c)
-    for q in queues.values():
-        q.sort(key=_priority, reverse=True)
+    """Group after group (GROUPS); inside a group each ticker takes a turn (owner, 14/12/2026): round n holds every ticker's n-th file,
+    the newest first, so no ticker's backlog holds the night."""
     out = []
-    for n in range(max((len(q) for q in queues.values()), default=0)):
-        out += sorted((q[n] for q in queues.values() if n < len(q)), key=_priority, reverse=True)
+    for group in GROUPS:
+        queues: dict[str, list[dict]] = {}
+        for c in todo:
+            if _group(c) == group:
+                queues.setdefault(c["ma"], []).append(c)
+        for q in queues.values():
+            q.sort(key=_priority, reverse=True)
+        for n in range(max((len(q) for q in queues.values()), default=0)):
+            out += sorted((q[n] for q in queues.values() if n < len(q)), key=_priority, reverse=True)
     return out
 
 
 def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
-                 max_files: int = 20, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
+                 max_files: int = 60, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
     """Read up to max_files new filings of the given tickers within the time budget (counted from the start, source pages included):
-    each ticker in turn (statements before resolutions, newest first, within a ticker and a round); a file starts only when file_seconds
-    of the budget are left. read_pdf(bytes) ->
+    group after group (GROUPS), each ticker in turn inside a group; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
     (page texts, pages read by OCR[, page numbers OCR could not read]). A file over 30 MB or 120 pages is skipped for good; each start
     counts as an attempt before the download, so a file whose step is killed is not retried for ever; three attempts and it is left.
-    What the budget leaves stays pending."""
+    What the budget leaves stays pending, counted by group in pending_groups."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     get_text, get_bytes = with_retries(get_text, sleep), with_retries(get_bytes, sleep)
@@ -385,7 +422,8 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
         state.pop(c["id"], None)
         store.save_state(state)
         read.append(c["id"])
-    out = {"read": read, "skipped": skipped, "errors": errors, "pending": len(todo) - tried}
+    out = {"read": read, "skipped": skipped, "errors": errors, "pending": len(todo) - tried,
+           "pending_groups": dict(Counter(_group(c) for c in todo[tried:]))}
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 
 

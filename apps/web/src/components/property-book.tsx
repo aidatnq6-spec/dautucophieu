@@ -6,7 +6,7 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 
 type Row = Record<string, string | number | null> & { id: string; name: string };
-type Book = { properties: Row[]; loans: Row[]; policies: Row[]; ventures: Row[]; ceiling: string };
+type Book = { properties: Row[]; loans: Row[]; policies: Row[]; ventures: Row[]; ceiling: string; debt_first: string };
 type Picture = { financial: string | null; property_total: string; property_missing: string[]; stale: string[]; debt: string; debt_missing: string[]; payments: string; payments_missing: string[];
   rent: string; rent_less_payments: string | null; loans: Record<string, string | null>; ceiling: string; complete: boolean; total_assets: string | null; net_worth: string | null;
   ventures: string; ventures_missing: string[]; ventures_at_cost: string[]; ventures_excluded: string[]; ventures_unpapered: string[]; ventures_stale: string[];
@@ -102,6 +102,7 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
   const [view, setView] = useState<View | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [ceiling, setCeiling] = useState<string | null>(null);
+  const [debtLine, setDebtLine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -144,7 +145,13 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
     if (v === null || Number(v) <= 0 || Number(v) > 100) { setMessage("Ngưỡng cảnh báo từ trên 0 đến 100%."); return; }
     if (await put({ ...view.book, ceiling: v })) setCeiling(null);
   }
-  const start = (list: List, row?: Row) => { setMessage(null); setCeiling(null); setEditing(row ? { list, draft: { ...toDraft(fieldsOf(list), row), id: row.id }, isNew: false } : { list, draft: { ...DEFAULTS[list] }, isNew: true }); };
+  async function saveDebtLine() {
+    if (!view || debtLine === null) return;
+    const v = parseMoneyInput(debtLine);
+    if (v === null || Number(v) <= 0 || Number(v) > 100) { setMessage("Ngưỡng trả nợ từ trên 0 đến 100%/năm."); return; }
+    if (await put({ ...view.book, debt_first: v })) setDebtLine(null);
+  }
+  const start = (list: List, row?: Row) => { setMessage(null); setCeiling(null); setDebtLine(null); setEditing(row ? { list, draft: { ...toDraft(fieldsOf(list), row), id: row.id }, isNew: false } : { list, draft: { ...DEFAULTS[list] }, isNew: true }); };
   const locked = !view || busy || editing !== null;
   const p = view?.picture;
   const actions = (list: List, row: Row) => <td className="db-actions">
@@ -243,6 +250,12 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
       {p && Number(p.venture_fees_yearly) > 0 && <p className="caption">Phí thường niên cả năm: <strong>{formatVnd(p.venture_fees_yearly)}</strong>. Nhắc từ 30 ngày trước mỗi kỳ.</p>}
       {form("ventures")}
       <button type="button" className="btn" disabled={locked} onClick={() => start("ventures")}><Plus size={14} aria-hidden="true" />Thêm khoản góp vốn</button>
+      <h3>Ngưỡng trả nợ</h3>
+      {debtLine === null
+        ? <div className="db-reserve"><span>Tiền mới tháng này trả trước khoản vay có lãi từ <strong data-testid="nw-debt-first">{view ? String(view.book.debt_first).replace(".", ",") : ""}%/năm</strong>, sau khi đủ quỹ dự phòng. Mức bạn tự đặt.</span>
+          <button type="button" className="btn" aria-label="Sửa ngưỡng trả nợ" disabled={locked} onClick={() => { setMessage(null); setDebtLine(String(view!.book.debt_first).replace(".", ",")); }}><Pencil size={14} aria-hidden="true" />Sửa</button></div>
+        : <form className="db-reserve" onSubmit={(e) => { e.preventDefault(); void saveDebtLine(); }}><label className="field">Trả trước khoản vay có lãi từ (%/năm)<input inputMode="decimal" value={debtLine} onChange={(e) => setDebtLine(e.target.value)} /></label>
+          <button type="submit" className="btn primary" disabled={busy}>Lưu ngưỡng trả nợ</button><button type="button" className="btn" onClick={() => { setDebtLine(null); setMessage(null); }}>Hủy</button></form>}
       <h3>Ngưỡng cảnh báo</h3>
       {ceiling === null
         ? <div className="db-reserve"><span>Cảnh báo khi bất động sản vượt <strong data-testid="nw-ceiling">{view ? String(view.book.ceiling).replace(".", ",") : ""}%</strong> tổng tài sản. Mức bạn tự đặt, không phải chuẩn nào cả.</span>

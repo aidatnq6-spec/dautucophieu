@@ -58,3 +58,27 @@ def test_an_unreadable_file_is_named(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger_route, "parse_tcbs_xlsx", orders_of)
     r = call(c, clock, "POST", "/internal/ledger/trade-behaviour", {"files": [{"name": "x.xlsx", "content_base64": enc(b"bad")}]})
     assert r.status_code == 422 and "x.xlsx" in r.json()["message"]
+
+
+LOANS = [{"id": "l1", "name": "Vay nhà", "balance": "50000000", "rate": "10.8", "months_left": 12, "method": "declining"},
+         {"id": "l2", "name": "Vay tiêu dùng", "balance": "20000000", "rate": "18", "months_left": 12, "method": "declining"},
+         {"id": "l3", "name": "Vay người thân", "balance": "5000000", "method": "declining"}]
+
+
+def test_a_loan_from_the_owners_rate_up_is_paid_once_the_reserve_is_known(tmp_path):
+    from test_deposit_book_route import ACCOUNTS
+    c, clock = client(tmp_path)
+    assert save_layers(c, clock).status_code == 200
+    book = call(c, clock, "PUT", "/internal/property-book", {"properties": [], "loans": LOANS, "expected_version": 0, "request_id": "pb1"}).json()
+    assert book["book"]["debt_first"] == "15"  # the owner's own line, 20/12/2026
+    new = lambda: call(c, clock, "POST", "/internal/equity-budget/new-money", {"amount": "100000000"}).json()  # noqa: E731
+    body = new()
+    assert body["debts"] == {"line": "15", "reserve_unknown": True, "due": ["Vay tiêu dùng"], "below": ["Vay nhà"], "unknown": ["Vay người thân"]}
+    assert all(s["id"] != "debt" for s in body["steps"])  # no Sổ tài sản: the reserve is not checked, so nothing goes to a loan before it
+    deposit_book = call(c, clock, "GET", "/internal/deposit-book").json()
+    saved = call(c, clock, "PUT", "/internal/deposit-book", {**deposit_book["book"], "accounts": [{**ACCOUNTS[0], "amount": "900000000"}], "reserve": "100000000",
+                                                             "expected_version": deposit_book["version"], "request_id": "db1"})
+    assert saved.status_code == 200
+    body = new()
+    assert body["debts"]["reserve_unknown"] is False
+    assert [(s["id"], s.get("name"), s["amount"]) for s in body["steps"]][0] == ("debt", "Vay tiêu dùng", "20000000")

@@ -87,12 +87,13 @@ def _funding(layers: list[dict], *, cash: Decimal, stock_room: Decimal, stock_to
             "from_cash": format(from_cash, "f"), "to_raise": format(buyable - from_cash, "f")}
 
 
-def new_money(amounts: dict[str, Decimal], *, deductions: Decimal, stock_ratio: Decimal, amount: Decimal, reserve_short: Decimal = Decimal(0)) -> dict:
+def new_money(amounts: dict[str, Decimal], *, deductions: Decimal, stock_ratio: Decimal, amount: Decimal, reserve_short: Decimal = Decimal(0),
+              debts: list[dict] | tuple = ()) -> dict:
     """New money from the bottom up (the owner's rule, 09/11/2026), against targets on the base with this money in it: first what the reserve lacks in cash
-    that can be withdrawn now; then each layer below its minimum, lowest first; then stocks up to their ceiling; deposits take the rest, as in the targets.
+    that can be withdrawn now; then the loans in debts ({name, balance, rate}: those from the owner's rate up, 20/12/2026), the dearest first, whose
+    money leaves the tower and so its targets; then each layer below its minimum, lowest first; then stocks up to their ceiling; deposits take the rest, as in the targets.
     Every đồng is placed. A calculation on the owner's figures: it names no ticker."""
     held = {k: amounts.get(k, Decimal(0)) for k in ORDER}
-    base = max(sum(held.values(), Decimal(0)) + amount - deductions, Decimal(0))
     ranges = targets(stock_ratio)
     steps, left = [], amount
 
@@ -105,6 +106,12 @@ def new_money(amounts: dict[str, Decimal], *, deductions: Decimal, stock_ratio: 
             left -= take
 
     place("reserve", reserve_short, "reserve", into="cash")  # money that can be withdrawn now, so it sits in cash, not in the fixed layer
+    for loan in sorted(debts, key=lambda x: x["rate"], reverse=True):
+        take = min(loan["balance"].quantize(Decimal(1), ROUND_HALF_UP), left)
+        if take > 0:
+            steps.append({"id": "debt", "amount": format(take, "f"), "why": "debt", "name": loan["name"], "rate": format(loan["rate"], "f")})
+            left -= take
+    base = max(sum(held.values(), Decimal(0)) + left - deductions, Decimal(0))  # held already has what went to the reserve
     for layer in ("deposit", "bond", "gold", "stocks", "crypto"):
         have = held[layer] + (held["cash"] if layer == "deposit" else 0)  # deposits are judged together with cash
         place(layer, ranges[layer][0] * base - have, "short")

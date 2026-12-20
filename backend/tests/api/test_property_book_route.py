@@ -45,3 +45,13 @@ def test_a_stale_version_and_a_bad_book_are_refused(tmp_path):
     assert save(c, clock).status_code == 200
     assert save(c, clock, version=0, rid="pb2").status_code == 409
     assert save(c, clock, version=1, rid="pb3", ceiling="0").status_code == 422
+
+
+def test_the_marks_beside_a_loan_are_public_figures_with_their_days(tmp_path):
+    from datetime import datetime
+
+    from investment_agent.market.series import SeriesStore
+    c, clock = client(tmp_path)
+    assert call(c, clock, "GET", "/internal/property-book/marks").json() == {"deposit": {"value": "5", "date": "2027-01-14"}, "vnindex": None}
+    SeriesStore(tmp_path / "trend-sources").replace("VNINDEX-1d", [(datetime(2017, 1, 14), "100"), (datetime(2027, 1, 14), "200")])
+    assert call(c, clock, "GET", "/internal/property-book/marks").json()["vnindex"] == {"rate": "7.18", "from": "2017-01-14", "to": "2027-01-14"}

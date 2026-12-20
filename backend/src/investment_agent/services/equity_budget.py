@@ -90,6 +90,19 @@ def stock_valuation(held, price) -> dict:
     return {"basis": "market", "cost": whole(cost), "value": whole(value), "unpriced": sorted(unpriced), "price_dates": sorted(dates)}
 
 
+def _dear_loans(repo, owner) -> tuple[list[dict], dict]:
+    """(the loans of the property book at or above the owner's rate, how every loan was placed). One without a balance or a rate is named, never guessed."""
+    from investment_agent.domain.property_book import PropertyBook
+    stored = read_version(repo, owner, "settings", "property_book", None)
+    book = PropertyBook.model_validate(stored.payload) if stored else PropertyBook()
+    owed = [x for x in book.loans if x.balance is None or x.balance > 0]
+    known = [x for x in owed if x.balance is not None and x.rate is not None]
+    due = [x for x in known if x.rate >= book.debt_first]
+    return ([{"name": x.name, "balance": x.balance, "rate": x.rate} for x in due],
+            {"line": format(book.debt_first, "f"), "due": [x.name for x in due], "below": [x.name for x in known if x.rate < book.debt_first],
+             "unknown": [x.name for x in owed if x.balance is None or x.rate is None]})
+
+
 def new_money_view(repo, owner, *, amount: Decimal, quotes: dict, today) -> dict:
     """Tiền mới tháng này đi đâu, on the layers Tháp tài sản shows now. {"status": why} when there are no layers to place it on. Nothing is saved."""
     budget, _ = budget_view(repo, owner, quotes=quotes)
@@ -99,6 +112,8 @@ def new_money_view(repo, owner, *, amount: Decimal, quotes: dict, today) -> dict
     deductions = Decimal(budget["deductions"])
     book, _ = read_book(repo, owner)
     short = liquidity(book, ledger_cash=ledger_cash(repo, owner), reserve=deductions, today=today)["short"] if book is not None else None
-    plan = new_money({l["id"]: Decimal(l["amount"]) for l in pyramid["layers"]}, deductions=deductions, stock_ratio=Decimal(budget["ratio"]), amount=amount, reserve_short=Decimal(short or 0))
-    return {"status": "ok", "reserve_checked": book is not None, **plan}
+    debts, notes = _dear_loans(repo, owner)
+    plan = new_money({l["id"]: Decimal(l["amount"]) for l in pyramid["layers"]}, deductions=deductions, stock_ratio=Decimal(budget["ratio"]), amount=amount, reserve_short=Decimal(short or 0),
+                     debts=debts if book is not None else ())  # the reserve always comes before a loan: not checked, no loan is paid
+    return {"status": "ok", "reserve_checked": book is not None, "debts": {**notes, "reserve_unknown": book is None}, **plan}
 

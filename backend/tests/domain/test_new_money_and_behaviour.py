@@ -102,3 +102,21 @@ def test_the_same_order_in_two_files_counts_once_but_two_fills_in_one_file_stay(
     twin = {**a, "line": 6}  # the same price and size filled twice within one order
     orders, dropped = merge_files([[a, twin], [{**a, "line": 90}]])
     assert len(orders) == 2 and dropped == 1
+
+
+def debt(name, balance, rate):
+    return {"name": name, "balance": D(balance * M), "rate": D(rate)}
+
+
+def test_a_dear_loan_comes_after_the_reserve_and_before_every_layer():
+    """Vợ chồng trẻ trước ngã ba tài chính (owner 20/12/2026): the dearest first, each up to what is owed."""
+    p = new_money(BASE, deductions=D(100 * M), stock_ratio=D("0.5"), amount=D(100 * M), reserve_short=D(30 * M),
+                  debts=[debt("Vay A", 20, 16), debt("Thẻ", 10, 30)])
+    assert steps(p) == [("reserve", 30, "reserve"), ("debt", 10, "debt"), ("debt", 20, "debt"), ("gold", 40, "short")]
+    assert [s.get("name") for s in p["steps"]] == [None, "Thẻ", "Vay A", None]
+    assert p["allocated"] == format(D(100 * M), "f")
+
+
+def test_money_paid_to_a_loan_does_not_raise_the_layers_targets():
+    p = new_money(BASE, deductions=D(100 * M), stock_ratio=D("0.5"), amount=D(300 * M), debts=[debt("Vay", 200, 20)])
+    assert steps(p) == [("debt", 200, "debt"), ("gold", 100, "short")]  # base 900 + 100 tr, not 1.200: gold's 10% is 100 tr

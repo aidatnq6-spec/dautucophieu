@@ -23,33 +23,43 @@ MAX_BYTES = 15 * 1024 * 1024
 PAUSE = 1.0
 # The reader's version: every notice an older reader read is read again once by a newer one (2: labels broken across lines, the
 # long form, commas in counts; 3: negotiated transfers apart, so a transfer an older reader took for a purchase is corrected;
-# 4: "g1u", gifts stated as "tặng", the traded line without "đã", total rows without separators; 26/11/2026). A failed fetch
-# keeps the older reading.
-READER = 4
+# 4: "g1u", gifts stated as "tặng", the traded line without "đã", total rows without separators; 26/11/2026; 5: a holding under a
+# thousand shares, a 0 inside a misread word, "đã bán/Number", "Số lượng cổ phiếu/ Number of shares traded", OCR noise at a label's
+# line end, "gu" for "giu", shares put into another company as capital, the kind after a label broken across lines; 21/12/2026). A failed fetch keeps the older reading.
+READER = 5
 _NEWS = re.compile(r"^https://(?:www\.)?hsx\.vn/.+/(\d{1,12})$")
 _ID = re.compile(r"^\d{1,12}$")
-# A share count as printed in Vietnamese ("20.623.635"), with commas as some reports print it ("564,696"), or a bare 0;
-# percentages ("1,84", "564,696%") and item numbers never match.
-_COUNT = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0)(?![\d.,]*\d)(?!\s*%)")
+# A share count as printed in Vietnamese ("20.623.635"), with commas as some reports print it ("564,696"), a bare 0, or under a
+# thousand with its unit after it ("107 cổ phiếu"); percentages ("1,84", "564,696%"), item numbers and a digit inside a misread
+# word ("o0wnership") never match.
+_COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
+                    r"(?![\d.,]*\d)(?!\s*%)")
 # Where an item ends: the next line opening with an item number ("6.", "| 7.") or a bullet ("- ").
 _ITEM_END = re.compile(r"\n[|\s]*(?:\d{1,2}(?:\.\s|\s)|-\s)")  # "21.273.635" opening a line is a figure, not item 21
 # Labels may break across lines (the long form, Phụ lục XV) and OCR may misread "hien" ("bien") or "giu" ("g1u"); "... thuc hien
-# chung quyen" (covered warrants) is another item.
-_BEFORE = re.compile(r"nam\s+g[i1l]u\s+truoc\s+khi\s+thuc\s+\w+\s+giao\s+dich")
-_AFTER = re.compile(r"nam\s+g[i1l]u\s+sau\s+khi\s+thuc\s+\w+\s+giao\s+dich")
+# chung quyen" (covered warrants) is another item. OCR may leave a few marks of the margin at a line's end ("thuc hien ic(").
+# Shares put into another company as capital: "... sau khi thuc hien chuyen quyen so huu".
+_MARGIN = r"(?:[ \t]+\S{1,4}(?=\n))?"
+_BEFORE = re.compile(r"nam\s+g[i1l]?u\s+truoc\s+khi\s+thuc\s+\w+" + _MARGIN + r"\s+giao\s+dich")
+_AFTER = re.compile(r"nam\s+g[i1l]?u\s+sau\s+khi\s+thuc\s+(?:\w+" + _MARGIN + r"\s+giao\s+dich|hien\s+chuyen\s+quyen\s+so\s+huu)")
 # "Số lượng cổ phiếu đã giao dịch" (some reports leave out "đã"), or in the long form "Số lượng cổ phiếu/chứng chỉ quỹ/chứng quyền
-# có bảo đảm đã giao dịch"
-_TRADED_INSIDER = re.compile(r"so\s+luong\s+co\s+phie+u(?:/chung\s+chi\s+quy/chung\s+quyen\s+co\s+bao\s+dam)?\s+(?:da\s+)?giao\s+dich")
+# có bảo đảm đã giao dịch"; "Số lượng cổ phiếu/ Number of shares traded"; "Số lượng cổ phiếu đã (nhận) chuyển quyền sở hữu"
+_TRADED_INSIDER = re.compile(r"so\s+luong\s+co\s+phie+u(?:(?:/chung\s+chi\s+quy/chung\s+quyen\s+co\s+bao\s+dam)?\s+(?:da\s+)?giao\s+dich"
+                             r"|\s+da\s+(?:nhan\s+)?chuyen\s+quyen\s+so\s+huu|/[^\n:]{0,30}shares\s+traded)")
 _TRADED_GROUP = re.compile(r"so luong co phieu da mua/ban")
-_TRADED_STATED = re.compile(r"so luong co phieu da (mua|ban)\b(?!/)")  # an organisation's report: "Số lượng cổ phiếu đã Mua: 141.000"
-_KIND = re.compile(r"loai giao dich da thuc hien[^:\n]*:\s*\W*(nhan chuyen nhuong|chuyen nhuong|mua|ban|duoc cho|duoc tang|cho|tang)\b")
+# an organisation's report: "Số lượng cổ phiếu đã Mua: 141.000", "... đã bán/Number of shares traded"; "đã mua/bán" is a group's
+_TRADED_STATED = re.compile(r"so luong co phieu da (mua|ban)\b(?!/(?:mua|ban)\b)")
+_KIND = re.compile(r"loai giao dich da thuc hien[^:]{0,300}?:\s*\W*(nhan chuyen quyen so huu|chuyen quyen so huu|nhan chuyen nhuong|"
+                   r"chuyen nhuong|mua|ban|duoc cho|duoc tang|cho|tang)\b")
 _ESOP_METHOD = "mua truc tiep tu to chuc phat hanh"
 _GIFT_METHOD = re.compile(r"phuong thuc giao dich[^\n]*cho/tang")  # "... do cho/tặng", "... do được cho/tặng"
 # What the stated kind means: (holding goes up, kind when it is not a trade on the exchange): a gift, or a transfer agreed between
 # two parties and settled through VSDC (owner, 26/11/2026)
 _STATED = {"mua": (True, None), "ban": (False, None), "duoc cho": (True, "Nhận tặng"), "cho": (False, "Cho tặng"),
            "duoc tang": (True, "Nhận tặng"), "tang": (False, "Cho tặng"),
-           "nhan chuyen nhuong": (True, "Nhận chuyển nhượng"), "chuyen nhuong": (False, "Chuyển nhượng")}
+           "nhan chuyen nhuong": (True, "Nhận chuyển nhượng"), "chuyen nhuong": (False, "Chuyển nhượng"),
+           # shares put into another company as capital, outside the exchange: a transfer (owner, 21/12/2026)
+           "nhan chuyen quyen so huu": (True, "Nhận chuyển nhượng"), "chuyen quyen so huu": (False, "Chuyển nhượng")}
 MISSING = "thiếu số trước, đã giao dịch hoặc sau"
 
 

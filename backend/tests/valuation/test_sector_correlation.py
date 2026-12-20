@@ -37,7 +37,7 @@ def test_a_sector_moving_twice_the_index_has_correlation_one_and_beta_two():
 
 
 def test_the_labels_follow_the_owner_s_thresholds_on_250_sessions():
-    assert [label_of(v) for v in (0.8, 0.7999, 0.6001, 0.6, -0.5)] == [ATTACK, MIDDLE, MIDDLE, DEFEND, DEFEND]
+    assert [label_of(v) for v in (0.8, 0.797, 0.794, 0.606, 0.604, -0.5)] == [ATTACK, ATTACK, MIDDLE, MIDDLE, DEFEND, DEFEND]  # as the table shows it, two decimals
 
 
 def test_a_sector_of_fewer_than_five_tickers_has_figures_but_no_label():

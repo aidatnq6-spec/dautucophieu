@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { createHash, createHmac } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
@@ -90,4 +92,15 @@ it("waits longer for a PDF to be read, as a scanned one is read by OCR page by p
   await proxyInternal(request("GET", "ledger"), ["ledger"], auth, config, bridge, fetcher);
   expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([300000, 15000]);
   timeout.mockRestore();
+});
+
+it("lets through every area a component reads, so a new page section is never answered with Không tìm thấy", async () => {
+  const dir = join(process.cwd(), "src", "components");
+  const areas = new Set(readdirSync(dir).filter((f) => f.endsWith(".tsx")).flatMap((f) =>
+    [...readFileSync(join(dir, f), "utf-8").matchAll(/\bapi(?:<[^()]*>)?\(["`]([a-z-]+)(?=[/?"`])/g)].map((m) => m[1])));
+  expect(areas.size).toBeGreaterThan(40);
+  expect(areas).toContain("goal-timeline");
+  const refused = [];
+  for (const area of areas) if ((await proxyInternal(request("GET", area), [area], auth, config, bridge, fetcher)).status === 404) refused.push(area);
+  expect(refused).toEqual([]);
 });

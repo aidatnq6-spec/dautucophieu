@@ -28,3 +28,18 @@ test("the behaviour of a TCBS file is shown and nothing is saved", async ({ page
   await expect(box.getByRole("table", { name: "Hành vi giao dịch theo năm" })).toBeVisible();
   expect((await (await call(page, "GET", "ledger")).json()).version).toBe(before.version);
 });
+
+test("a loan under the owner's rate is named and not paid ahead of the layers", async ({ page }) => {
+  await seedOwner(page);  // the test above leaves a tower
+  const before = await (await call(page, "GET", "property-book")).json();
+  const loan = { id: "nm-loan", name: "Vay dưới ngưỡng", balance: "50000000", rate: "10.8", months_left: 12, method: "declining" };
+  await call(page, "PUT", "property-book", { ...before.book, loans: [...before.book.loans, loan], expected_version: before.version, request_id: `nm-l-${Date.now()}` });
+  await page.goto("/profile?tab=ke-hoach");
+  const box = page.getByRole("region", { name: "Tiền mới tháng này đi đâu" });
+  await box.getByLabel("Số tiền mới (đ)").fill("100000000");
+  await box.getByRole("button", { name: "Chia theo Tháp tài sản" }).click();
+  await expect(box.getByTestId("nm-below")).toContainText("Lãi dưới ngưỡng 15%/năm nên không trả trước");
+  await expect(box.getByTestId("nm-below")).toContainText("Vay dưới ngưỡng");
+  await expect(box).not.toContainText("Trả bớt Vay dưới ngưỡng");
+  await call(page, "PUT", "property-book", { ...before.book, expected_version: before.version + 1, request_id: `nm-r-${Date.now()}` });
+});

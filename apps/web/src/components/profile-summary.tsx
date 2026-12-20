@@ -19,6 +19,7 @@ import { MoneyPurposes } from "./money-purposes";
 import { PassiveIncome } from "./passive-income";
 import { type Assessment } from "./profile-form";
 import { RiskSection } from "./risk-section";
+import { GoalTimeline } from "./goal-timeline";
 import { HealthRadar } from "./health-radar";
 
 type ProfileView = { version: number; assessment: Assessment; confirmed_at: string; freshness: { status: string; allows_new_recommendations: boolean } };
@@ -92,6 +93,7 @@ export function ProfileSummary() {
         <LifestyleInflation refresh={wealthSaves + cashflowSaves} />
         <Cashflow onSaved={() => setCashflowSaves((n) => n + 1)} />
         <PassiveIncome refresh={`${riskChanges}-${bookSaves}-${wealthSaves}-${propertySaves}-${cashflowSaves}`} />
+        <GoalTimeline refresh={`${propertySaves}-${cashflowSaves}`} />
       </div>
       <div role="tabpanel" id="panel-ke-hoach" aria-labelledby="tab-ke-hoach" hidden={tab !== "ke-hoach"}>
         <Contributions />

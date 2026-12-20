@@ -108,6 +108,7 @@ class PropertyBook(ContractModel):
     policies: tuple[Policy, ...] = Field(default=(), max_length=30)
     ventures: tuple[Venture, ...] = Field(default=(), max_length=30)
     ceiling: Decimal = Field(default=Decimal(70), gt=0, le=100, allow_inf_nan=False)  # percent of all assets; the owner's own warning line
+    debt_first: Decimal = Field(default=Decimal(15), gt=0, le=100, allow_inf_nan=False)  # percent a year: new money pays a loan from here up before the layers (owner, 20/12/2026)
 
     @model_validator(mode="after")
     def _consistent(self):

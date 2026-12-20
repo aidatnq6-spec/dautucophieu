@@ -7,7 +7,7 @@ Chủ sở hữu duyệt làm bước 1 rồi bước 2, với các nhãn và ng
 - Mọi mã HOSE theo ngành ICB cấp 2, không phải chỉ các mã theo dõi. Mỗi phiên, mức đổi của ngành là bình quân cộng các mã có giá đã điều chỉnh ở cả hai phiên VN-Index liền nhau; phiên thiếu không được nối.
 - Giá được làm mới lần lượt, nên phiên chỉ được tính khi ít nhất một nửa số mã của ngành có số. Trang ghi ngày cuối của số.
 - Tương quan, beta khung 250 và 500 phiên; mức đổi bình quân trong các phiên VN-Index giảm từ 1% của 250 phiên gần nhất, cạnh VN-Index.
-- Nhãn theo tương quan 250 phiên: từ 0,8 **tấn công**; tối đa 0,6 **phòng thủ**; còn lại **trung gian**. Ngành dưới 5 mã không gắn nhãn.
+- Nhãn theo tương quan 250 phiên đã làm tròn hai số lẻ như trên bảng: từ 0,8 **tấn công**; tối đa 0,6 **phòng thủ**; còn lại **trung gian**. Ngành dưới 5 mã không gắn nhãn.
 - `GET /internal/market/sector-correlation`, `valuation/sector_correlation.py`.
 
 ## 2. Đồng hồ đầu tư (trang Vĩ mô, dưới Bốn cú sốc cung – cầu)

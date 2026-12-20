@@ -1,16 +1,17 @@
 "use client";
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Printer, RotateCcw, TableProperties } from "lucide-react";
 import { api } from "../lib/api";
 import { formatVnd } from "../lib/format";
 import { download, spreadsheet } from "./journal-tools";
 import { LoanStress, STRESS_DEFAULTS } from "./loan-stress";
-import { loanFromBook, loanSchedule, parseAmount, paymentStep, savedByPrepaying, shareText, type BookLoan, type Loan, type LoanInput, type Method } from "./loan-calc";
+import { PAY_EARLY_DEFAULTS, PayEarly, type SavedLoan } from "./pay-early";
+import { loanFromBook, loanSchedule, parseAmount, paymentStep, savedByPrepaying, shareText, type Loan, type LoanInput, type Method } from "./loan-calc";
 
 type Unit = "ty" | "trieu";
 type Span = "year" | "month";
 const DEFAULTS = { mode: "loan" as "loan" | "property", loan: "2", loanUnit: "ty" as Unit, property: "3", propertyUnit: "ty" as Unit, ltv: "70", term: "25", termUnit: "year" as Span,
-  promoRate: "7,5", promo: "1", promoUnit: "year" as Span, afterRate: "11", method: "declining" as Method, grace: "0", prepayOn: false, prepayMonth: "60", prepayFee: "2", ...STRESS_DEFAULTS };
+  promoRate: "7,5", promo: "1", promoUnit: "year" as Span, afterRate: "11", method: "declining" as Method, grace: "0", prepayOn: false, prepayMonth: "60", prepayFee: "2", ...STRESS_DEFAULTS, ...PAY_EARLY_DEFAULTS };
 type Form = typeof DEFAULTS;
 type Blocked = { errors: string[] };
 type Ready = { errors: string[]; loan: Loan; full: Loan; input: LoanInput; afterRate: number; principal: number; months: number; promoMonths: number; grace: number; upfront: number; ratio: number };
@@ -73,18 +74,22 @@ export function LoanTool() {
   const [f, setF] = useState<Form>(DEFAULTS);
   const [open, setOpen] = useState(false);
   const [fromBook, setFromBook] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedLoan[]>([]);
+  const openSaved = useCallback((rows: SavedLoan[], id: string) => {
+    const row = rows.find((x) => x.id === id);
+    const filled = row ? loanFromBook(row, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })) : null;
+    if (!row || !filled) { setFromBook("Không mở được khoản vay này: không tìm thấy hoặc chưa đủ dư nợ, lãi và số tháng còn lại."); return; }
+    setF((old) => ({ ...old, ...filled.fields }));
+    setFromBook(`Đang xem "${row.name}" từ sổ khoản vay, theo dư nợ hiện tại. Thay đổi ở đây không ghi lại vào sổ.${filled.noAfterRate ? " Chưa nhập lãi sau ưu đãi nên tạm dùng lãi hiện tại." : ""}`);
+  }, []);
   // /loan?loan=<id> from Bất động sản và khoản vay: only the id is in the address, the figures come from the book.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("loan");
-    if (!id) return;
-    api<{ book: { loans: (BookLoan & { id: string })[] } }>("property-book").then((view) => {
-      const row = view.book.loans.find((x) => x.id === id);
-      const filled = row ? loanFromBook(row, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })) : null;
-      if (!row || !filled) { setFromBook("Không mở được khoản vay này: không tìm thấy hoặc chưa đủ dư nợ, lãi và số tháng còn lại."); return; }
-      setF((old) => ({ ...old, ...filled.fields }));
-      setFromBook(`Đang xem "${row.name}" từ sổ khoản vay, theo dư nợ hiện tại. Thay đổi ở đây không ghi lại vào sổ.${filled.noAfterRate ? " Chưa nhập lãi sau ưu đãi nên tạm dùng lãi hiện tại." : ""}`);
-    }, () => setFromBook("Không đọc được sổ khoản vay."));
-  }, []);
+    api<{ book: { loans: SavedLoan[] } }>("property-book").then((view) => {
+      setSaved(view.book.loans);
+      if (id) openSaved(view.book.loans, id);
+    }, () => { if (id) setFromBook("Không đọc được sổ khoản vay."); });
+  }, [openSaved]);
   // a loan handed over from the building tab (Xem lịch trả nợ chi tiết)
   useEffect(() => {
     const take = (e: Event) => {
@@ -215,6 +220,7 @@ export function LoanTool() {
         </aside>
       </div>
       {ok && <LoanStress input={ok.input} full={ok.full} afterRate={ok.afterRate} v={f} onField={(k, value) => setF((old) => ({ ...old, [k]: value }))} />}
+      {ok && <PayEarly input={ok.input} v={f} onField={(k, value) => setF((old) => ({ ...old, [k]: value }))} saved={saved} onOpen={(id) => openSaved(saved, id)} />}
       {ok && open && <section className="surface" aria-label="Lịch thanh toán từng tháng">
         <div className="row"><h2>Lịch thanh toán: {ok.loan.rows.length} kỳ</h2>
           <button type="button" className="btn" onClick={exportRows}><Download size={16} aria-hidden="true" />Xuất Excel</button></div>

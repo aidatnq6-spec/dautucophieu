@@ -152,3 +152,19 @@ test("Vay & bất động sản keeps the loan, the rent-or-deposit check and th
   await page.reload();
   await expect(tabs.getByRole("tab", { name: "Tòa nhà cho thuê: lợi nhuận vận hành" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("the same extra money repays the loan early, is split or invested, with the return that breaks even", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/loan");  // Trả nợ sớm hay đầu tư (20/12/2026); the form's 2 tỷ over 25 years
+  const box = page.getByRole("region", { name: "Trả nợ sớm hay đầu tư" });
+  await expect(box).toContainText("Nhập tiền dư mỗi tháng");
+  await box.getByLabel("Tiền dư mỗi tháng, ngoài khoản trả nợ (đ)").fill("50000000");
+  await expect(box.getByTestId("pe-even")).toContainText("Đầu tư phải lãi trên");
+  const rows = box.getByRole("table", { name: "So ba cách dùng tiền dư" }).locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(2)).toContainText("300 tháng");
+  await expect(rows.nth(0)).toContainText("nhập lợi suất");
+  await box.getByLabel("Lợi suất đầu tư giả định (%/năm)").fill("5");
+  await expect(rows.nth(0).locator("strong")).toHaveCount(1);  // below the break-even, repaying ends ahead
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

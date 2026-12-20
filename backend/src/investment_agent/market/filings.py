@@ -174,6 +174,8 @@ SINCE = "2026-04-01"
 
 USER_AGENT = "investment-agent/0.1 (personal use)"
 ROBOTS_NO = "robots.txt không cho đọc"
+REFUSED = {403: "nguồn không cho tải (403)", 404: "nguồn không còn tệp (404)"}  # an answer, not a failure (owner 20/12/2026)
+REFUSED_DAYS = 30  # asked again after this long, never given up
 
 
 def _file_key(url: str) -> str:
@@ -366,12 +368,18 @@ def _in_turns(todo: list[dict]) -> list[dict]:
     return out
 
 
+def _refused_lately(seen: dict, now) -> bool:
+    from datetime import date
+    return bool(seen.get("refused_at")) and (now.date() - date.fromisoformat(seen["refused_at"])).days < REFUSED_DAYS
+
+
 def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
                  max_files: int = 60, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
     """Read up to max_files new filings of the given tickers within the time budget (counted from the start, source pages included):
     group after group (GROUPS), each ticker in turn inside a group; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
     (page texts, pages read by OCR[, page numbers OCR could not read[, how sure OCR is by 0-based page, as with_ocr says]]). A file over 30 MB or 120 pages is skipped for good; each start
     counts as an attempt before the download, so a file whose step is killed is not retried for ever; three attempts and it is left.
+    A 403 or 404 is the source's answer: kept with its reason (refused), no error and no attempt, asked again after REFUSED_DAYS.
     What the budget leaves stays pending, counted by group in pending_groups. Meeting paperwork is never read, only counted (paperwork)."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
@@ -379,7 +387,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     start = clock()
     store = FilingStore(Path(data_dir) / "filings")
     state, sources, page_errors, robots = store.state(), _sources(data_dir), {}, {}
-    todo, skipped, paperwork = [], {}, 0
+    todo, skipped, refused, paperwork = [], {}, {}, 0
     for ma in symbols:
         if not _SYMBOL.fullmatch(ma or ""):
             continue
@@ -390,6 +398,8 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                 continue
             if _group(c) == PAPERWORK:
                 paperwork += 1
+                continue
+            if _refused_lately(seen, now):
                 continue
             if not c["robots"]:
                 skipped[c["id"]] = ROBOTS_NO
@@ -418,6 +428,13 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                 store.save_state(state)
                 continue
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
+            why = REFUSED.get(getattr(getattr(exc, "response", None), "status_code", None))
+            if why:
+                entry["refused"] = refused[c["id"]] = why
+                entry["refused_at"] = now.date().isoformat()
+                entry.pop("attempts")
+                store.save_state(state)
+                continue
             errors[c["id"]] = f"error:{type(exc).__name__}"
             continue
         store.save({"ma": c["ma"], "id": c["id"], "loai": c["loai"], "tieu_de": c["nhan"], "ngay": c["ngay"], "nguon": c["url"],
@@ -427,7 +444,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
         state.pop(c["id"], None)
         store.save_state(state)
         read.append(c["id"])
-    out = {"read": read, "skipped": skipped, "errors": errors, "pending": len(todo) - tried, "paperwork": paperwork,
+    out = {"read": read, "skipped": skipped, "refused": refused, "errors": errors, "pending": len(todo) - tried, "paperwork": paperwork,
            "pending_groups": dict(Counter(_group(c) for c in todo[tried:]))}
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 

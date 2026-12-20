@@ -203,6 +203,42 @@ def test_a_failing_file_is_tried_three_nights_then_left(data):
     assert run(data, web)["errors"] == {} and web.fetched == []
 
 
+def _answer(status):
+    import httpx
+    return httpx.HTTPStatusError("refused", request=httpx.Request("GET", SITE), response=httpx.Response(status))
+
+
+@pytest.mark.parametrize("status,why", [(403, "nguồn không cho tải (403)"), (404, "nguồn không còn tệp (404)")])
+def test_a_file_the_source_refuses_is_no_failure_and_is_asked_again_after_thirty_days(data, status, why):
+    """Owner 20/12/2026: it was given up for good after three nights of errors, the reason written nowhere."""
+    from datetime import timedelta
+    url = f"{SITE}/2026/07/20260729-tu-choi.pdf"
+    web = Web({f"{SITE}/bctc": statements_page((url, "BCTC Hợp nhất (29/07/2026)")), f"{SITE}/cbtt": "",
+               "https://api-finfo": vnd_news()}, {url: _answer(status)})
+
+    def night(day):
+        web.fetched.clear()
+        return sync_filings(data, ["KDH"], get_text=web.get_text, get_bytes=web.get_bytes, read_pdf=reader(), now=NOW + timedelta(days=day),
+                            sleep=lambda s: None)
+    out = night(0)
+    assert out["errors"] == {} and out["refused"] == {doc_id(url): why}
+    entry = FilingStore(data / "filings").state()[doc_id(url)]
+    assert entry["refused"] == why and entry["refused_at"] == "2026-11-28" and "attempts" not in entry
+    assert night(29)["refused"] == {} and web.fetched == []
+    for day in (30, 60, 90, 120):  # never given up
+        assert night(day)["refused"] == {doc_id(url): why} and web.fetched == [url]
+    web.files[url] = b"noi dung"
+    assert night(150)["read"] == [doc_id(url)] and FilingStore(data / "filings").state() == {}
+
+
+def test_another_http_error_is_still_a_failure(data):
+    url = f"{SITE}/2026/07/20260729-500.pdf"
+    web = Web({f"{SITE}/bctc": statements_page((url, "BCTC Hợp nhất (29/07/2026)")), f"{SITE}/cbtt": "",
+               "https://api-finfo": vnd_news()}, {url: _answer(500)})
+    out = run(data, web)
+    assert out["errors"] == {doc_id(url): "error:HTTPStatusError"} and out["refused"] == {}
+
+
 def test_the_time_budget_leaves_the_rest_pending_not_failed(data):
     urls = [f"{SITE}/2026/07/2026072{d}-b.pdf" for d in (1, 2, 3)]
     web = Web({f"{SITE}/bctc": statements_page(*[(u, f"BCTC Hợp nhất (2{i + 1}/07/2026)") for i, u in enumerate(urls)]),

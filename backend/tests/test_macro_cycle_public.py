@@ -132,3 +132,22 @@ def test_the_budget_tool_carries_the_public_debt_even_without_budget_figures(tmp
     assert "thieu" not in out and (year["no_cong"], year["trang_thai"], year["cach_tran"]) == (["34.0"], "so_bo", ["26"])
     assert year["nguon"]["link"].startswith("https://") and "Bộ Tài chính" in out["nguon"] and "World Bank" in out["nguon"]
     assert out["no_cong"]["nuoc_ngoai_khu_vuc_cong"]["nam"] == [{"nam": 2025, "ty_usd": "36", "gdp": "7.2"}]
+
+
+def test_the_exchange_rate_tool_gives_the_label_the_balance_and_the_reserves(tmp_path):
+    """Áp lực tỷ giá (MAI buổi 4, 20/12/2026) for Claude: each part missing says why, the others stay."""
+    from investment_agent.market.balance_of_payments import BopStore
+    empty = PublicData(tmp_path).ap_luc_ty_gia()
+    assert empty["thieu"] is True and empty["ap_luc"]["ly_do"]
+    line = {k: "0" for k in ("hang_hoa", "dich_vu", "thu_nhap_dau_tu", "chuyen_giao", "von", "truc_tiep", "gian_tiep", "khac")}
+    store = BopStore(tmp_path)
+    store.add_quarters({"2026-Q2": {**line, "vang_lai": "-11101", "tai_chinh": "1899", "loi_sai_sot": "9283", "tong_the": "81", "nhap_khau": "160891"}}, "IMF")
+    store.add_reserves({"2026-08": "84614"})
+    out = PublicData(tmp_path).ap_luc_ty_gia()
+    assert "thieu" not in out and out["can_can"]["quy"][0]["nhan"] == "nền tảng yếu" and out["can_can"]["du_tru"]["thang_nhap_khau"] == "1.6"
+    assert "IMF" in out["nguon"] and "NHNN" in out["nguon"]
+    macro = MacroStore(tmp_path)
+    for name, value in (("usd_vnd_central", "25000"), ("usd_vnd_vcb", "26200"), ("sofr", "4.17"), ("vn_interbank_1w", "3")):
+        macro.upsert(name, [(date(2026, 12, 18), value)], entry="auto")
+    out = PublicData(tmp_path).ap_luc_ty_gia()
+    assert (out["ap_luc"]["nhan"], out["ap_luc"]["cach_tran"], out["chenh_lai_suat"]["cac_phien"][0]["chenh"]) == ("áp lực, nền tảng yếu", "0.19", "-1.17")

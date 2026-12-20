@@ -9,6 +9,6 @@ describe("Bảng tóm tắt vĩ mô (20/12/2026)", () => {
     expect(periodText({ ...row, ky: null })).toBe("—");
   });
   it("links every row to a block of the page", () => {
-    expect(Object.keys(ANCHORS)).toEqual(["tien_te", "tai_khoa", "duong_lai_suat", "hanh_lang", "tin_dung", "cu_soc", "lam_phat"]);
+    expect(Object.keys(ANCHORS)).toEqual(["tien_te", "tai_khoa", "duong_lai_suat", "hanh_lang", "tin_dung", "ap_luc_ty_gia", "cu_soc", "lam_phat"]);
   });
 });

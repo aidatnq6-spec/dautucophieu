@@ -11,6 +11,7 @@ Chủ sở hữu duyệt ngày 20/12/2026. Trang Vĩ mô có nhiều khối từ
 | Đường lãi suất | `rate_spread` (`dao_nguoc_tu`) | quá 3 phiên |
 | Hành lang lãi suất | `corridor` | quá 5 phiên |
 | Tín dụng so với M2 | `credit_and_cash` (`canh_bao`) | quá 100 ngày |
+| Áp lực tỷ giá (thêm 20/12/2026, MAI buổi 4) | `fx_pressure` | quá 3 phiên (liên ngân hàng 1 tuần) |
 | Cú sốc cung – cầu | `shocks` (`hien_tai`, theo quý) | quá 130 ngày từ cuối quý |
 | Lạm phát bình quân so với chỉ tiêu | `inflation_vs_target`, năm mới nhất | quá 40 ngày |
 

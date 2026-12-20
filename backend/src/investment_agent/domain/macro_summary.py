@@ -97,6 +97,20 @@ def _inflation(view: dict) -> dict:
     return _row("lam_phat", name, label=label, warn=bool(now["vuot"]), text=text, period=f"{now['so_thang']} tháng {now['nam']}", day=now["ngay"], reason=now["ly_do"])
 
 
-def macro_summary(*, spread: dict, money: dict, fiscal: dict, corridor: dict, credit: dict, shocks: dict, inflation: dict) -> list[dict]:
-    """Each argument is the result of the block of the same name; credit is credit_and_cash()."""
-    return [_money(money), _fiscal(fiscal), _curve(spread), _corridor(corridor), _credit(credit["tin_dung"]), _shock(shocks), _inflation(inflation)]
+
+def _exchange(p: dict) -> dict:
+    parts = []
+    if gap := p["chenh_1_tuan"]:
+        parts.append(f"Liên ngân hàng 1 tuần trừ SOFR {_signed(gap['chenh'])} điểm, âm {gap['so_phien_am']}/{gap['so_phien']} phiên")
+    if p["cach_tran"] is not None:
+        parts.append(f"Vietcombank cách trần {_num(p['cach_tran'])}%")
+    if p["can_can"]:
+        parts.append(f"cán cân tổng thể {p['can_can']['ten']} {_signed(p['can_can']['tong_the'])} tỷ USD")
+    return _row("ap_luc_ty_gia", "Áp lực tỷ giá", label=p["nhan"], warn=p["canh_bao"], text="; ".join(parts) or None, reason=p["ly_do"],
+                period=_dmy(p["ngay"]) if p["ngay"] else None, day=p["ngay"])
+
+
+def macro_summary(*, spread: dict, money: dict, fiscal: dict, corridor: dict, credit: dict, shocks: dict, inflation: dict, pressure: dict) -> list[dict]:
+    """Each argument is the result of the block of the same name; credit is credit_and_cash(), pressure is fx_pressure()."""
+    return [_money(money), _fiscal(fiscal), _curve(spread), _corridor(corridor), _credit(credit["tin_dung"]), _exchange(pressure),
+            _shock(shocks), _inflation(inflation)]

@@ -418,7 +418,7 @@ def test_the_summary_gathers_the_labels_and_marks_an_old_figure(tmp_path):
     clock = Clock()  # 2027-01-15
     c = client(tmp_path, clock)
     empty = call(c, clock, "GET", "/internal/macro/summary").json()["dong"]
-    assert len(empty) == 7 and all(r["nhan"] is None and r["ly_do"] and r["cu"] is False for r in empty)
+    assert len(empty) == 8 and all(r["nhan"] is None and r["ly_do"] and r["cu"] is False for r in empty)
     MacroStore(tmp_path).upsert("vn_interbank_1m", [(date(2026, 12, 1) + timedelta(days=i), str(6 + i * 0.1)[:4]) for i in range(25)], entry="auto")
     FiscalStore(tmp_path).upsert({"2026-11-30": {"chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
     QuarterStore(tmp_path).upsert({"2026-Q1": {"gdp": "6", "cpi": "5"}, "2026-Q2": {"gdp": "7", "cpi": "4"}})
@@ -439,3 +439,21 @@ def test_the_budget_block_carries_the_public_debt(tmp_path):
     debt = call(client(tmp_path, clock), clock, "GET", "/internal/macro/fiscal").json()["no_cong"]
     assert next(y for y in debt["nam"] if y["nam"] == 2024)["no_cong"] == ["34.0"]
     assert debt["nuoc_ngoai_khu_vuc_cong"]["ly_do"].startswith("Chưa đọc được")
+
+
+def test_the_exchange_rate_pressure_is_read_from_the_stores(tmp_path):
+    """Áp lực tỷ giá và cán cân thanh toán (MAI buổi 4, 20/12/2026) on Vĩ mô."""
+    from datetime import timedelta
+
+    from investment_agent.market.balance_of_payments import BopStore
+    clock = Clock()
+    c = client(tmp_path, clock)
+    body = call(c, clock, "GET", "/internal/macro/fx-pressure").json()
+    assert body["can_can"] == {"ly_do": "Chưa có cán cân thanh toán trong kho"} and body["ap_luc"]["nhan"] is None
+    line = {k: "0" for k in ("hang_hoa", "dich_vu", "thu_nhap_dau_tu", "chuyen_giao", "von", "truc_tiep", "gian_tiep", "khac")}
+    BopStore(tmp_path).add_quarters({"2026-Q1": {**line, "vang_lai": "2207", "tai_chinh": "764", "loi_sai_sot": "-4049", "tong_the": "-1078", "nhap_khau": "131645"}}, "IMF")
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(20)]
+    MacroStore(tmp_path).upsert("vn_interbank_1w", [(d, "3") for d in days], entry="auto")
+    MacroStore(tmp_path).upsert("sofr", [(d, "4.17") for d in days], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/fx-pressure").json()
+    assert (body["ap_luc"]["nhan"], body["chenh_lai_suat"]["so_phien_am"]) == ("áp lực, nghi găm giữ", 20)

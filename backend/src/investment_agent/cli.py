@@ -709,9 +709,9 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         before = set(results)
         _macro_extras(data_dir, results, get=get, get_bytes=get_bytes, sleep=sleep)
         # the series read beside the indicators (commodities, US indices, chain series) keep their status too, for danh_sach_vi_mo
-        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "fiscal", "policy_rates", "quarterly", "central_baseline")})
+        MacroStore(data_dir).record_statuses({k: v for k, v in results.items() if k not in before and k not in ("omo", "fiscal", "policy_rates", "quarterly", "bop", "central_baseline")})
     slow =[i for i in indicators if results.get(i["id"]) in MACRO_ASK_AGAIN]
-    if slow or {results.get(k) for k in ("omo", "fiscal", "policy_rates", "quarterly")} & set(MACRO_ASK_AGAIN):
+    if slow or {results.get(k) for k in ("omo", "fiscal", "policy_rates", "quarterly", "bop")} & set(MACRO_ASK_AGAIN):
         sleep(MACRO_SLOW_PAUSE)
     if slow:
         results.update(fetch_auto(slow, MacroStore(data_dir), get=slow_get, sleep=sleep))
@@ -730,6 +730,10 @@ def macro_sync(data_dir: Path, get=None, slow_get=None, sleep=None, get_bytes=No
         from investment_agent.market.leading import VN
         from investment_agent.market.policy_rates import PolicyRateStore, policy_rates_sync
         results["policy_rates"] = policy_rates_sync(PolicyRateStore(data_dir), get=slow_get, today=datetime.now(VN).date())
+    if results.get("bop") in MACRO_ASK_AGAIN:
+        from investment_agent.market.balance_of_payments import BopStore, bop_sync
+        from investment_agent.market.leading import VN
+        results["bop"] = bop_sync(BopStore(data_dir), get=slow_get, today=datetime.now(VN).date())
     failed = {k: v for k, v in results.items() if v not in ("ok", "manual")}  # a hand-entered indicator has nothing to fetch
     late, stale = _macro_late(data_dir, failed, indicators)
     # every source of this run, for Nhắc lỗi nguồn (source-alerts counts runs in a row)
@@ -769,6 +773,10 @@ def _macro_late(data_dir: Path, failed: dict, indicators: list[dict]) -> tuple[l
             from investment_agent.market.quarterly import MAX_AGE_DAYS as QUARTER_MAX_AGE, QuarterStore, quarter_end
             quarters = QuarterStore(data_dir).quarters()
             fresh = bool(quarters) and (today - quarter_end(max(quarters))).days <= QUARTER_MAX_AGE
+        elif key == "bop":
+            from investment_agent.market.balance_of_payments import MAX_AGE_DAYS as BOP_MAX_AGE, BopStore, quarter_end as bop_quarter_end
+            stored = BopStore(data_dir).read().get("quarters")
+            fresh = bool(stored) and (today - bop_quarter_end(max(stored))).days <= BOP_MAX_AGE
         else:
             fresh = False
         (late if fresh else stale).append(key)
@@ -814,6 +822,9 @@ def _macro_extras(data_dir: Path, results: dict, *, get, get_bytes, sleep) -> No
     results["fiscal"] = fiscal_sync(FiscalStore(data_dir), get=report, today=_datetime.now(_VN).date())
     from investment_agent.market.quarterly import QuarterStore, quarterly_sync
     results["quarterly"] = quarterly_sync(QuarterStore(data_dir), get=report, today=_datetime.now(_VN).date())  # Bốn cú sốc cung – cầu
+    from investment_agent.market.balance_of_payments import BopStore, bop_sync
+    # Áp lực tỷ giá (MAI buổi 4): NHNN's quarterly balance once a day, IMF's quarters and monthly reserves once a week
+    results["bop"] = bop_sync(BopStore(data_dir), get=lambda url: _get_with_retry(get, url, sleep), today=_datetime.now(_VN).date())
 
 
 def financial_ratios_sync(data_dir: Path, get=None, today=None) -> int:

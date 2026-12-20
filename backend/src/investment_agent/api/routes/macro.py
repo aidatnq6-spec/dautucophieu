@@ -448,6 +448,16 @@ def corridor_route(request: Request):
                     **{k: _points(data_dir, f"vn_interbank_{k2}") for k, k2 in (("on", "on"), ("w1", "1w"), ("m1", "1m"))})
 
 
+@router.get("/fx-pressure")
+def fx_pressure_route(request: Request):
+    """Áp lực tỷ giá và cán cân thanh toán (MAI buổi 4, owner 20/12/2026)."""
+    from investment_agent.services.fx_pressure import read_fx_pressure
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    return read_fx_pressure(Path(request.app.state.data_dir), now(request).astimezone(VN).date())
+
+
 @router.get("/fiscal")
 def fiscal_route(request: Request):
     """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): the budget since January beside the monetary label."""

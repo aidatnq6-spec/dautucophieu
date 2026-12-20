@@ -242,7 +242,10 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Tài khóa Việt Nam và phối hợp với tiền tệ (bài MAI buổi 3): thu, chi ngân sách và vốn đầu tư từ ngân sách lũy kế từ đầu năm theo
         báo cáo hằng tháng của Cục Thống kê (số tiền, % dự toán hay kế hoạch năm, % so cùng kỳ), 12 tháng gần nhất; giai_ngan là tiến độ so
         với cùng kỳ năm trước; nhan mở rộng/trung tính/thắt chặt theo ngưỡng chủ sở hữu đặt (tổng chi và đầu tư cùng tăng từ 10%: mở rộng,
-        cùng giảm: thắt chặt); phoi_hop ghép với nhãn tiền tệ. Số thiếu thì không có khóa đó. Chỉ mô tả, không khuyến nghị."""
+        cùng giảm: thắt chặt); phoi_hop ghép với nhãn tiền tệ. Số thiếu thì không có khóa đó. no_cong: nợ công, nợ Chính phủ, nợ nước ngoài của quốc
+        gia so với GDP từng năm theo Bộ Tài chính (trang_thai: thuc_hien, dieu_chinh, so_bo, uoc_tinh; hai số là khoảng ước tính), khoảng cách tới
+        trần của Quốc hội (cach_tran, điểm %), nhac khi số đã cũ, và nuoc_ngoai_khu_vuc_cong của World Bank (tỷ USD, % GDP), chỉ là một phần của
+        nợ công. Chỉ mô tả, không khuyến nghị."""
         return vn_times(data.tai_khoa())
 
     @tool

@@ -116,3 +116,19 @@ def test_the_rate_corridor_is_given_from_the_state_bank_s_figures(data):
     PolicyRateStore(data.root).add("rates", {"refinancing": {"value": "4.5", "decision": "1", "decided": "2023-06-16", "applied": "2023-03-19"}})
     out = data.hanh_lang_lai_suat()
     assert out["tran"]["ngay_lech"] is True and out["nhan"] is None and "NHNN" in out["nguon"]
+
+
+def test_the_budget_tool_carries_the_public_debt_even_without_budget_figures(tmp_path):
+    """Nợ công trong tai_khoa (owner, 20/12/2026): the page's own view, its sources and its missing parts."""
+    from investment_agent.market.fiscal import FiscalStore
+    from investment_agent.market.public_debt import DEBT_URL, refresh_external
+    empty = PublicData(tmp_path).tai_khoa()
+    assert empty["thieu"] is True and empty["no_cong"]["nuoc_ngoai_khu_vuc_cong"]["ly_do"].startswith("Chưa đọc được")
+    FiscalStore(tmp_path).upsert({"2026-11-30": {"thu": "2600", "chi": "2300.4", "chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
+    refresh_external(tmp_path, get=lambda url: '[{"lastupdated": "2026-12-16"}, [{"date": "2025", "value": %s}]]' % ("36e9" if url == DEBT_URL else "500e9"),
+                     today=date(2026, 12, 20))
+    out = PublicData(tmp_path).tai_khoa()
+    year = next(y for y in out["no_cong"]["nam"] if y["nam"] == 2024)
+    assert "thieu" not in out and (year["no_cong"], year["trang_thai"], year["cach_tran"]) == (["34.0"], "so_bo", ["26"])
+    assert year["nguon"]["link"].startswith("https://") and "Bộ Tài chính" in out["nguon"] and "World Bank" in out["nguon"]
+    assert out["no_cong"]["nuoc_ngoai_khu_vuc_cong"]["nam"] == [{"nam": 2025, "ty_usd": "36", "gdp": "7.2"}]

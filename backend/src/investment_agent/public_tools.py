@@ -269,7 +269,7 @@ class PublicData:
                     "trang_kho_doc là các trang gần như không có từ thông dụng mà OCR cũng không chắc (chữ nhiễu, hoặc bảng tên quét mờ): không dùng số của trang đó. "
                     "Không tìm thấy không có nghĩa là văn bản không nói tới khi còn các trang này.")
 
-    def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None, bo_qua=0) -> dict:
+    def van_ban_cong_bo(self, ma, tu_khoa=None, loai=None, tu_ngay=None, bo_qua=0, van_ban_id=None, trang=None) -> dict:
         """Văn bản công bố cho Claude (owner, 28/11/2026): the stored filings of a ticker, or passages matching a keyword. The same
         reason for every ticker without filings, so the answer never tells which tickers the app reads filings for."""
         symbol = self._symbol(ma)
@@ -292,6 +292,8 @@ class PublicData:
         records = FilingStore(self.root / "filings").records(symbol)
         if not records:
             return _missing(f"Chưa có văn bản công bố của {symbol} trong kho.")
+        if van_ban_id or trang is not None:
+            return self._filing_page(symbol, records, van_ban_id, trang)
         records = [r for r in records if (not loai or r.get("loai") == loai) and (not since or (r.get("ngay") or "") >= since)]
         if tu_khoa and str(tu_khoa).strip():
             found, more = snippets(records, str(tu_khoa), skip=skip)
@@ -299,9 +301,25 @@ class PublicData:
                       for r in records if (q := reading(r))["trang_chua_doc"] or q["trang_kho_doc"]]
             return {"ma": symbol, "tu_khoa": str(tu_khoa).strip(), "doan": found, "con_nua": more,
                     **({"bo_qua_tiep": skip + len(found)} if more else {}), **({"chua_tim_het": unseen} if unseen else {}), "luu_y": self.FILINGS_NOTE}
-        listed = [{**{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr")}, **reading(r), **{k: r.get(k) for k in ("nguon", "lay_luc")}}
+        listed = [{"van_ban_id": r.get("id"), **{k: r.get(k) for k in ("tieu_de", "loai", "ngay", "so_trang", "ocr")}, **reading(r), **{k: r.get(k) for k in ("nguon", "lay_luc")}}
                   for r in records[:40]]
         return {"ma": symbol, "van_ban": listed, **({"con_nua": True} if len(records) > 40 else {}), "luu_y": self.FILINGS_NOTE}
+
+    def _filing_page(self, symbol: str, records: list[dict], doc, page) -> dict:
+        """Đọc trọn một trang (owner, 20/12/2026): a passage can stop before the sentence that turns it around."""
+        if not doc:
+            return _missing("Đọc trọn trang cần cả van_ban_id và trang.")
+        record = next((r for r in records if r.get("id") == doc), None)
+        if record is None:
+            return _missing(f"Không có văn bản này của {symbol} trong kho; lấy van_ban_id từ kết quả tìm.")
+        pages = record.get("trang") or []
+        number = int(page) if isinstance(page, str) and page.strip().isdecimal() else page
+        if not isinstance(number, int) or isinstance(number, bool) or not 1 <= number <= len(pages):
+            return _missing(f"trang cần là số nguyên từ 1 đến {len(pages)}.")
+        how = reading(record)
+        return {"ma": symbol, "van_ban_id": doc, **{k: record.get(k) for k in ("tieu_de", "loai", "ngay", "nguon")}, "trang": number, "so_trang": len(pages),
+                "con_trang_sau": number < len(pages), "chu": pages[number - 1].replace("\r\n", "\n"), "ban_quet": how["ban_quet"],
+                **{k: True for k in ("trang_chua_doc", "trang_kho_doc") if number in how[k]}, "luu_y": self.FILINGS_NOTE}
 
     INDIRECT_TOPICS = {"commitments": "cam_ket", "related": "ben_lien_quan"}
 

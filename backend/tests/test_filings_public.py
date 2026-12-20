@@ -127,3 +127,39 @@ def test_a_sure_page_of_names_carries_no_warning(tmp_path):
     tool = PublicData(tmp_path)
     assert tool.van_ban_cong_bo("KDH")["van_ban"][0]["trang_kho_doc"] == [2]
     assert [h.get("trang_kho_doc", False) for h in tool.van_ban_cong_bo("KDH", tu_khoa="nguyễn")["doan"]] == [False, True]
+
+
+def test_a_passage_leads_to_its_whole_page_where_the_next_sentence_may_turn_it_around(tmp_path):
+    """Đọc trọn một trang (owner, 20/12/2026): a passage ended on "các tài sản dưới đây để bảo đảm"; the page went on "không có bảo đảm"."""
+    page = "Hạn mức vay 2.100 tỷ đồng.\r\n" + "Hội đồng quản trị của công ty thông qua các nội dung và giao cho Tổng Giám đốc thực hiện. " * 12 + "\r\nCấp tín dụng không có bảo đảm."
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/nq.pdf", "2026-10-07", "nghi_quyet", ["Bìa", page, "Chữ ký"], "NQ vay vốn")
+    tool = PublicData(tmp_path)
+    hit = tool.van_ban_cong_bo("KDH", tu_khoa="hạn mức")["doan"][0]
+    assert "không có bảo đảm" not in hit["doan"]
+    out = tool.van_ban_cong_bo("KDH", van_ban_id=hit["van_ban_id"], trang=hit["trang"])
+    assert out["chu"] == page.replace("\r\n", "\n")
+    assert (out["ma"], out["tieu_de"], out["ngay"], out["loai"], out["trang"], out["so_trang"], out["con_trang_sau"], out["nguon"], out["ban_quet"]) == (
+        "KDH", "NQ vay vốn", "2026-10-07", "nghi_quyet", 2, 3, True, "https://x.vn/nq.pdf", "tất cả")
+    assert "PDF gốc" in out["luu_y"] and "trang_kho_doc" not in out and "trang_chua_doc" not in out
+    assert tool.van_ban_cong_bo("KDH", van_ban_id=hit["van_ban_id"], trang="3")["con_trang_sau"] is False
+    assert tool.van_ban_cong_bo("KDH")["van_ban"][0]["van_ban_id"] == hit["van_ban_id"]
+
+
+def test_a_whole_page_says_when_it_was_not_read_or_is_hard_to_read(tmp_path):
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/q3.pdf", "2026-10-30", "bctc", ["", NOISE], "Quý 3", unread=[1])
+    tool = PublicData(tmp_path)
+    doc = tool.van_ban_cong_bo("KDH")["van_ban"][0]["van_ban_id"]
+    blank, noise = (tool.van_ban_cong_bo("KDH", van_ban_id=doc, trang=n) for n in (1, 2))
+    assert blank["trang_chua_doc"] is True and blank["chu"] == "" and noise["trang_kho_doc"] is True
+
+
+def test_a_page_asked_wrongly_is_refused_with_its_reason(data):
+    doc = data.van_ban_cong_bo("KDH")["van_ban"][0]["van_ban_id"]
+    for bad in (0, 3, -1, True, 1.5, "x", None):
+        assert data.van_ban_cong_bo("KDH", van_ban_id=doc, trang=bad) == {"thieu": True, "ly_do": "trang cần là số nguyên từ 1 đến 2."}
+    for unknown in ("f" * 16, "../../x", 5):
+        assert data.van_ban_cong_bo("KDH", van_ban_id=unknown, trang=1) == {"thieu": True, "ly_do": "Không có văn bản này của KDH trong kho; lấy van_ban_id từ kết quả tìm."}
+    assert data.van_ban_cong_bo("KDH", trang=1) == {"thieu": True, "ly_do": "Đọc trọn trang cần cả van_ban_id và trang."}
+    assert data.van_ban_cong_bo("FPT", van_ban_id=doc, trang=1)["ly_do"] == "Chưa có văn bản công bố của FPT trong kho."

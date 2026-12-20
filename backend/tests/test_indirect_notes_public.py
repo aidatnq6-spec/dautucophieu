@@ -51,3 +51,12 @@ def test_bad_arguments_and_tickers_without_statements_say_so(data):
     assert data.thuyet_minh_gian_tiep("KDH", so_bao_cao="x") == {"thieu": True, "ly_do": "so_bao_cao cần là số nguyên từ 1 đến 3."}
     assert data.thuyet_minh_gian_tiep("ZZZ") == {"thieu": True, "ly_do": "Chưa có BCTC của ZZZ trong kho văn bản."}
     assert data.thuyet_minh_gian_tiep("??") == {"thieu": True, "ly_do": "Mã không hợp lệ."}
+
+
+def test_each_statement_says_how_it_was_read_and_its_pages_not_read(tmp_path):
+    """Cảnh báo chữ số OCR và trang hỏng (20/12/2026): a note not found may stand on one of these pages."""
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/q3.pdf", "2026-10-30", "bctc", ["", COMMIT], "Quý 3")
+    store.save({**store.records("KDH")[0], "trang_chua_doc": [1]})
+    report = PublicData(tmp_path).thuyet_minh_gian_tiep("KDH")["bao_cao"][0]
+    assert (report["ban_quet"], report["trang_chua_doc"], report["trang_kho_doc"]) == ("tất cả", [1], [])

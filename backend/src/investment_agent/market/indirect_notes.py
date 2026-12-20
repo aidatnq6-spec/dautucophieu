@@ -14,7 +14,7 @@ deferred letter of credit, UPAS or a factoring payable beside an amount: interes
 import re
 from pathlib import Path
 
-from .filings import FilingStore, plain
+from .filings import FilingStore, plain, reading
 
 MAX_CHARS = 12000
 DOCUMENTS = 3
@@ -88,7 +88,8 @@ def indirect_view(records: list[dict]) -> dict:
         sections = find_sections(r.get("trang") or [])
         found = {s["topic"] for s in sections}
         docs.append({"id": r.get("id"), "tieu_de": r.get("tieu_de"), "ngay": r.get("ngay"), "source": r.get("nguon"),
-                     "pages": r.get("so_trang"), "sections": sections, "missing": [t for t in TOPICS if t not in found]})
+                     "pages": r.get("so_trang"), "sections": sections, "missing": [t for t in TOPICS if t not in found],
+                     "reading": reading(r)})
         if len(docs) == DOCUMENTS:
             break
     return {"documents": docs}

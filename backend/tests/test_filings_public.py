@@ -71,3 +71,35 @@ def test_bo_qua_reads_on_from_where_the_last_answer_stopped(tmp_path):
 def test_bo_qua_that_is_not_a_whole_number_from_0_is_refused(data, bad):
     out = data.van_ban_cong_bo("KDH", tu_khoa="vay", bo_qua=bad)
     assert out["thieu"] is True and out["ly_do"] == "bo_qua cần là số nguyên từ 0."
+
+
+NOISE = ("gle s x sN tì gì xỉ ox œ bsSs hy li rS PS LH dụ Lie Nghi SH bai tổ sB Ñ AI lại wm mÌ sa LH Ê SN z Ế Com am ks " * 3)
+
+
+def test_the_list_says_how_each_filing_was_read_and_which_pages_need_the_original(tmp_path):
+    """Cảnh báo chữ số OCR và trang hỏng (20/12/2026)."""
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/q3.pdf", "2026-10-30", "bctc", ["", "Vay ngân hàng 16.125", NOISE], "Quét", unread=[1])
+    store.save({**store.records("KDH")[0], "id": "b" * 16, "tieu_de": "Có lớp chữ", "ngay": "2026-10-01", "ocr": 0, "trang_chua_doc": [], "trang": ["Vay 1", "", "x"]})
+    store.save({**store.records("KDH")[0], "id": "c" * 16, "tieu_de": "Lẫn", "ngay": "2026-09-01", "ocr": 2, "trang_chua_doc": [], "trang": ["Vay 1", "", "x"]})
+    tool = PublicData(tmp_path)
+    assert [(v["ban_quet"], v["trang_chua_doc"], v["trang_kho_doc"]) for v in tool.van_ban_cong_bo("KDH")["van_ban"]] == [
+        ("tất cả", [1], [3]), ("không", [], []), ("một phần", [], [])]
+
+
+def test_a_search_names_the_pages_it_could_not_see_even_when_nothing_matches(tmp_path):
+    store = FilingStore(tmp_path / "filings")
+    save(store, "https://x.vn/q3.pdf", "2026-10-30", "bctc", ["", "Vay ngân hàng 16.125", NOISE + "vay 99"], "Quý 3", unread=[1])
+    save(store, "https://x.vn/q2.pdf", "2026-07-30", "bctc", ["Vay ngân hàng 5"], "Quý 2")
+    tool = PublicData(tmp_path)
+    unseen = [{"tieu_de": "Quý 3", "ngay": "2026-10-30", "nguon": "https://x.vn/q3.pdf", "trang_chua_doc": [1], "trang_kho_doc": [3]}]
+    out = tool.van_ban_cong_bo("KDH", tu_khoa="thoái vốn")
+    assert out["doan"] == [] and out["chua_tim_het"] == unseen
+    hits = tool.van_ban_cong_bo("KDH", tu_khoa="vay")["doan"]
+    assert [(h["trang"], h["ban_quet"], h.get("trang_kho_doc", False)) for h in hits] == [(2, "tất cả", False), (3, "tất cả", True), (1, "tất cả", False)]
+    assert "chua_tim_het" not in tool.van_ban_cong_bo("KDH", tu_khoa="vay", tu_ngay="2026-12-01")
+
+
+def test_the_note_tells_to_check_figures_against_the_pdf_and_what_a_hard_page_is(data):
+    note = data.van_ban_cong_bo("KDH")["luu_y"]
+    assert "PDF gốc" in note and "trang_kho_doc" in note and "trang_chua_doc" in note

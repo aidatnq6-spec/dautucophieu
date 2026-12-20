@@ -28,6 +28,7 @@ def test_the_watched_ticker_s_stored_statements_give_their_indirect_notes(tmp_pa
     doc = body["documents"][0]
     assert doc["tieu_de"] == "Báo cáo tài chính năm 2025" and doc["missing"] == ["related"]
     assert doc["sections"] == [{"topic": "commitments", "heading": "29. CÁC KHOẢN CAM KẾT", "pages": [2], "text": "Cam kết thuê: 120", "truncated": False}]
+    assert doc["reading"] == {"ban_quet": "không rõ", "trang_chua_doc": [], "trang_kho_doc": []}  # this record does not say how it was read
 
 
 def test_no_statement_stored_and_an_unwatched_ticker_say_so(tmp_path):

@@ -25,6 +25,8 @@ def _two(x: float) -> str:
 
 
 def label_of(correlation: float) -> str:
+    """On the figure as the table shows it, so that 0,80 is never called below 0,8."""
+    correlation = float(_two(correlation))
     return ATTACK if correlation >= HIGH else DEFEND if correlation <= LOW else MIDDLE
 
 

@@ -244,6 +244,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         ly_do. chenh_lai_suat: lãi suất liên ngân hàng trừ SOFR theo kỳ hạn, âm là giữ USD có lợi hơn. can_can.quy: từng quý từ 2022, tỷ USD, nen_tang là
         vãng lai cộng vốn và tài chính; nhan: nền tảng yếu (nen_tang âm), nghi găm giữ, vốn chảy ngầm (nen_tang dương mà tong_the âm), thặng dư. loi_sai_sot so với
         trung vị các quý trước vì âm ở hầu hết các quý. du_tru: theo tháng, không gồm vàng, thang_nhap_khau là số tháng nhập khẩu trang trải được.
+        lam_phat: CPI Việt Nam trừ CPI Mỹ so cùng kỳ từng tháng, nhãn trên 12 tháng gần nhất, usd_vnd là mức đổi tỷ giá so cùng kỳ, lien_he là hệ số tương
+        quan từ 2013; chỉ là bối cảnh dài hạn, không nằm trong nhãn ap_luc.
         Chỉ mô tả số đã công bố, không dự báo tỷ giá, không khuyến nghị."""
         return vn_times(data.ap_luc_ty_gia())
 

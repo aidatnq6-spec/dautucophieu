@@ -1,6 +1,6 @@
 # Áp lực tỷ giá và cán cân thanh toán (MAI buổi 4), 20/12/2026
 
-Chủ sở hữu chọn bước 1, 2, 3 trong bốn bước đề xuất, với các nhãn và ngưỡng dưới đây. Bước 4 (chênh lệch lạm phát Việt Nam–Mỹ) chưa làm. Không làm dự phóng CPI, GDP của bài vì phải ước lượng.
+Chủ sở hữu chọn bước 1, 2, 3 trong bốn bước đề xuất, với các nhãn và ngưỡng dưới đây. Bước 4 (chênh lệch lạm phát Việt Nam–Mỹ) duyệt sau đó cùng ngày, xem mục cuối. Không làm dự phóng CPI, GDP của bài vì phải ước lượng.
 
 Câu hỏi cần trả lời: tỷ giá căng do nền tảng xấu đi hay do tiền nằm ngoài thống kê.
 
@@ -35,3 +35,12 @@ Câu hỏi cần trả lời: tỷ giá căng do nền tảng xấu đi hay do t
 ## Số thật 20/12/2026
 
 19 quý: 4 nền tảng yếu, 8 nghi găm giữ, 7 thặng dư. Quý III/2026 (NHNN): vãng lai 0,908, tài chính 2,346, lỗi và sai sót −2,809, tổng thể 0,445 tỷ USD. Dự trữ tháng 8/2026: 84,6 tỷ USD, 1,6 tháng nhập khẩu. Chênh lệch 1 tuần ngày 17/12 là −1,12 điểm, âm 2/20 phiên: chưa có áp lực.
+
+## Bước 4: chênh lệch lạm phát Việt Nam – Mỹ (chủ sở hữu duyệt 20/12/2026)
+
+- CPI Việt Nam trừ CPI Mỹ, đều so cùng kỳ. CPI Việt Nam lấy của Cục Thống kê, tháng chưa có thì của World Bank, ghi nguồn từng tháng. CPI Mỹ và USD/VND bình quân tháng (World Bank) là các chuỗi đang có, không thêm nguồn.
+- Nhãn trên 12 tháng liền tới tháng mới nhất có cả hai số, cần ít nhất 10 tháng đủ số: Việt Nam cao hơn từ 9 tháng là **bất lợi cho VND về dài hạn**; tối đa 3 tháng là **thuận lợi cho VND về dài hạn**; còn lại **không rõ xu hướng**. Bằng nhau không tính là cao hơn.
+- Tháng thiếu để trống kèm lý do. Mỹ không công bố CPI tháng 10/2025 nên tháng 10/2026 cũng không có mức so cùng kỳ.
+- Chỉ là bối cảnh: không nằm trong nhãn "Áp lực tỷ giá", không thêm dòng vào Bảng tóm tắt vĩ mô. Trang và công cụ nêu hệ số tương quan với mức đổi USD/VND so cùng kỳ từ 01/2013, tính lại mỗi lần xem.
+- Hiện trong khối Áp lực tỷ giá và khóa `lam_phat` của `ap_luc_ty_gia`.
+- Số thật 20/12/2026: tháng 11/2026 là 3,14% và 3,68%, chênh −0,54 điểm; 12 tháng có 11 tháng đủ số, Việt Nam cao hơn 10 tháng, bình quân +0,98 điểm: bất lợi cho VND về dài hạn. Tương quan 0,02 (163 tháng).

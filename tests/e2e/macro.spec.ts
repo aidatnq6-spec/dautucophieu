@@ -286,6 +286,7 @@ test("the exchange-rate block says what is missing", async ({ page }) => {
   await openMacro(page);  // MAI buổi 4 (20/12/2026): the synthetic fixture has no balance of payments
   const box = page.getByRole("region", { name: "Áp lực tỷ giá và cán cân thanh toán" });
   await expect(box.getByTestId("can-can")).toHaveText("Chưa có cán cân thanh toán trong kho.");
+  await expect(box.getByRole("heading", { name: "Chênh lệch lạm phát Việt Nam – Mỹ (bối cảnh dài hạn)" })).toBeVisible();
 });
 
 test("the budget block says what is missing and draws the policy mix", async ({ page }) => {

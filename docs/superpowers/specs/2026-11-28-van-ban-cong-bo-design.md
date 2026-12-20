@@ -163,3 +163,9 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - Mỗi văn bản trong danh sách và mỗi đoạn khớp có `van_ban_id`. `van_ban_cong_bo(ma, van_ban_id=…, trang=…)` trả nguyên chữ của một trang (`chu`), kèm `so_trang`, `con_trang_sau`, `ban_quet`, `nguon`; trang OCR không ra chữ có `trang_chua_doc`, trang khó đọc có `trang_kho_doc`. Có hai tham số này thì bỏ qua từ khóa và bộ lọc.
 - Mỗi lần một trang (trang dài nhất trong kho 6.221 ký tự). Thiếu một trong hai tham số, sai số trang hoặc không có văn bản: `thieu: true` kèm lý do.
 - Hướng dẫn Claude mở trọn trang trước khi trả lời về điều khoản, điều kiện, bảo đảm, số tiền hay ngày; câu còn dở cuối trang thì mở trang sau.
+
+## Bổ sung 20/12/2026 (9): tệp nguồn từ chối
+
+- Chủ sở hữu duyệt 20/12/2026: tệp trả lời 403 hoặc 404 không tính là lỗi của bước `filings-sync`. Trước đây cả bước báo lỗi ba đêm, rồi tệp bị bỏ hẳn mà không ghi lý do.
+- `_state.json` ghi `refused` ("nguồn không cho tải (403)" hoặc "nguồn không còn tệp (404)") và `refused_at`; kết quả của bước liệt kê các tệp bị từ chối đêm đó trong `refused`. Sau 30 ngày hỏi lại một lần, không giới hạn số lần.
+- Lỗi khác (hết giờ, rớt kết nối, 5xx, 401, PDF hỏng) giữ như cũ: tính là lỗi, tối đa 3 đêm.

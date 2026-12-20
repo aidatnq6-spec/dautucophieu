@@ -326,7 +326,8 @@ def _candidates(ma: str, source: dict, *, get_text, sleep, since: str, page_erro
     return kept
 
 
-GROUPS = ("bctc", "bao_cao_quan_tri", "nghi_quyet", "thu_tuc_hop", "khong_ro_ngay")  # the owner's reading order, 20/12/2026
+GROUPS = ("bctc", "bao_cao_quan_tri", "nghi_quyet", "khong_ro_ngay")  # the owner's reading order, 20/12/2026
+PAPERWORK = "thu_tuc_hop"  # agendas, invitations, ballots, record dates: not read (owner, 20/12/2026)
 _PAPERWORK = re.compile(r"tai lieu|du thao|thu moi|thong bao (moi )?hop|phieu bieu quyet|uy quyen|dkcc|ngay dang ky cuoi|ke hoach to chuc"
                         r"|huy ngay|chot ds")
 
@@ -342,7 +343,7 @@ def _group(c: dict) -> str:
         return "nghi_quyet"
     if re.search(r"bao cao (tinh hinh )?quan tri", title):
         return "bao_cao_quan_tri"
-    return "thu_tuc_hop" if _PAPERWORK.search(title) else "nghi_quyet"
+    return PAPERWORK if _PAPERWORK.search(title) else "nghi_quyet"
 
 
 def _priority(c: dict) -> tuple:
@@ -371,14 +372,14 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
     group after group (GROUPS), each ticker in turn inside a group; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
     (page texts, pages read by OCR[, page numbers OCR could not read[, how sure OCR is by 0-based page, as with_ocr says]]). A file over 30 MB or 120 pages is skipped for good; each start
     counts as an attempt before the download, so a file whose step is killed is not retried for ever; three attempts and it is left.
-    What the budget leaves stays pending, counted by group in pending_groups."""
+    What the budget leaves stays pending, counted by group in pending_groups. Meeting paperwork is never read, only counted (paperwork)."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     get_text, get_bytes = with_retries(get_text, sleep), with_retries(get_bytes, sleep)
     start = clock()
     store = FilingStore(Path(data_dir) / "filings")
     state, sources, page_errors, robots = store.state(), _sources(data_dir), {}, {}
-    todo, skipped = [], {}
+    todo, skipped, paperwork = [], {}, 0
     for ma in symbols:
         if not _SYMBOL.fullmatch(ma or ""):
             continue
@@ -386,6 +387,9 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                              robots=robots):
             seen = state.get(c["id"]) or {}
             if seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS or store.read(ma, c["id"]) is not None:
+                continue
+            if _group(c) == PAPERWORK:
+                paperwork += 1
                 continue
             if not c["robots"]:
                 skipped[c["id"]] = ROBOTS_NO
@@ -423,7 +427,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
         state.pop(c["id"], None)
         store.save_state(state)
         read.append(c["id"])
-    out = {"read": read, "skipped": skipped, "errors": errors, "pending": len(todo) - tried,
+    out = {"read": read, "skipped": skipped, "errors": errors, "pending": len(todo) - tried, "paperwork": paperwork,
            "pending_groups": dict(Counter(_group(c) for c in todo[tried:]))}
     return {**out, **({"page_errors": page_errors} if page_errors else {})}
 

@@ -101,7 +101,8 @@ def test_each_ticker_takes_a_turn_within_a_group_owner_14_and_20_12_2026(data):
 
 
 def test_the_groups_are_read_in_the_owners_order_with_turns_inside_each(data):
-    """Owner, 20/12/2026: statements, governance reports, decisions (newest first), meeting paperwork, then files with no date or year."""
+    """Owner, 20/12/2026: statements, governance reports, decisions (newest first), then files with no date or year; meeting paperwork is
+    not read."""
     news = "https://api-finfo.vndirect.com.vn/v4/news?q=tagCodes:"
     u = lambda n: f"https://cdn.example/{n}.pdf"
     kdh = [("KDH: Tài liệu họp ĐHĐCĐ thường niên năm 2026", "2026-11-20", "meeting", u("k-hop")),
@@ -115,8 +116,8 @@ def test_the_groups_are_read_in_the_owners_order_with_turns_inside_each(data):
                f"{SITE}/cbtt": statements_page((unknown, "Nghị quyết HĐQT")), f"{news}KDH": vnd_news(*kdh), f"{news}FPT": vnd_news(*fpt)},
               {x: b"x" for x in [statement, unknown] + [n[3] for n in kdh + fpt]})
     out = run(data, web, symbols=("KDH", "FPT"))
-    assert web.fetched == [statement, u("k-qt"), u("k-nq1"), u("f-nq"), u("k-nq2"), u("f-dkcc"), u("k-hop"), unknown]
-    assert out["pending"] == 0 and out["pending_groups"] == {}
+    assert web.fetched == [statement, u("k-qt"), u("k-nq1"), u("f-nq"), u("k-nq2"), unknown]
+    assert out["pending"] == 0 and out["pending_groups"] == {} and out["paperwork"] == 2
 
 
 def test_what_waits_is_counted_by_group(data):
@@ -125,7 +126,7 @@ def test_what_waits_is_counted_by_group(data):
             ("KDH: Thư mời họp ĐHĐCĐ", "2026-11-03", "meeting", "https://cdn.example/3.pdf")]
     web = Web({f"{SITE}/bctc": "", f"{SITE}/cbtt": "", "https://api-finfo": vnd_news(*rows)}, {r[3]: b"x" for r in rows})
     out = run(data, web, max_files=1)
-    assert out["pending"] == 2 and out["pending_groups"] == {"nghi_quyet": 1, "thu_tuc_hop": 1}
+    assert out["pending"] == 1 and out["pending_groups"] == {"nghi_quyet": 1} and out["paperwork"] == 1
 
 
 def test_vndirect_news_is_asked_by_kind_and_read_to_the_last_page(data):

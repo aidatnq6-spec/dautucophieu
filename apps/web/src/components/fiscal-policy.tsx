@@ -58,7 +58,7 @@ export function FiscalPolicy() {
   const f = d?.tai_khoa;
   const cell = (v?: string) => (v === undefined ? <span className="muted">thiếu</span> : pct(v));
   return (
-    <section className="surface" aria-label="Tài khóa và phối hợp chính sách">
+    <section id="tai-khoa-chinh-sach" className="surface" aria-label="Tài khóa và phối hợp chính sách">
       <h2>Tài khóa và phối hợp chính sách</h2>
       {error && <p className="errors" role="alert">{error}</p>}
       {!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}

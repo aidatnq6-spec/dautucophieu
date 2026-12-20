@@ -15,6 +15,7 @@ import { RateCorridor } from "../../../components/rate-corridor";
 import { MonetaryTransmission } from "../../../components/monetary-transmission";
 import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
+import { MacroSummary } from "../../../components/macro-summary";
 import { MacroShocks } from "../../../components/macro-shocks";
 import { VnGdp } from "../../../components/vn-gdp";
 import { CpiBasket } from "../../../components/cpi-basket";
@@ -25,6 +26,7 @@ export default function MacroPage() {
   return (
     <>
       <div className="pagehead"><h1>Chỉ báo vĩ mô đang tốt hay xấu?</h1><p className="muted">Leading indicator: giá trị hiện tại, xu hướng so với kỳ trước và đánh giá theo quy tắc của bạn.</p></div>
+      <MacroSummary />
       <MacroSignals />
       <IndicatorGroups />
       <MacroChain />

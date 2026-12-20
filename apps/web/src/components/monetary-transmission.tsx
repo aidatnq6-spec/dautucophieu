@@ -135,7 +135,7 @@ export function MonetaryTransmission() {
   const s = d?.lai_suat_ngan_dai;
   const t = d?.truyen_dan;
   return (
-    <section className="surface" aria-label="Lãi suất ngắn–dài và truyền dẫn tiền tệ">
+    <section id="truyen-dan-tien-te" className="surface" aria-label="Lãi suất ngắn–dài và truyền dẫn tiền tệ">
       <h2>Lãi suất ngắn–dài và truyền dẫn tiền tệ</h2>
       {error && <p className="errors" role="alert">{error}</p>}
       {!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}

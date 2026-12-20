@@ -407,3 +407,27 @@ def test_the_cpi_basket_is_served_with_its_source(tmp_path):
     clock = Clock()
     body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/cpi-basket").json()
     assert len(body["nhom"]) == 13 and body["nam_goc"] == 2024
+
+
+def test_the_summary_gathers_the_labels_and_marks_an_old_figure(tmp_path):
+    """Bảng tóm tắt vĩ mô (spec 2026-12-20) on Vĩ mô: the same labels as the blocks below it."""
+    from datetime import timedelta
+
+    from investment_agent.market.fiscal import FiscalStore
+    from investment_agent.market.quarterly import QuarterStore
+    clock = Clock()  # 2027-01-15
+    c = client(tmp_path, clock)
+    empty = call(c, clock, "GET", "/internal/macro/summary").json()["dong"]
+    assert len(empty) == 7 and all(r["nhan"] is None and r["ly_do"] and r["cu"] is False for r in empty)
+    MacroStore(tmp_path).upsert("vn_interbank_1m", [(date(2026, 12, 1) + timedelta(days=i), str(6 + i * 0.1)[:4]) for i in range(25)], entry="auto")
+    FiscalStore(tmp_path).upsert({"2026-11-30": {"chi_cung_ky": "12", "dau_tu_cung_ky": "15"}})
+    QuarterStore(tmp_path).upsert({"2026-Q1": {"gdp": "6", "cpi": "5"}, "2026-Q2": {"gdp": "7", "cpi": "4"}})
+    rows = {r["id"]: r for r in call(c, clock, "GET", "/internal/macro/summary").json()["dong"]}
+    assert (rows["tien_te"]["nhan"], rows["tien_te"]["cu"]) == ("thắt chặt", True)  # the last session is 25/12, far over 3 sessions ago
+    assert (rows["tai_khoa"]["nhan"], rows["tai_khoa"]["cu"]) == ("mở rộng", False)
+    assert (rows["cu_soc"]["nhan"], rows["cu_soc"]["cu"]) == ("cung tích cực", True)  # the quarter ended 199 days ago
+
+
+def test_the_summary_without_a_data_folder_is_unavailable():
+    clock = Clock()
+    assert call(client(None, clock), clock, "GET", "/internal/macro/summary").status_code == 503

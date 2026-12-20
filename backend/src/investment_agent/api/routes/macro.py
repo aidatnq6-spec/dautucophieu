@@ -480,6 +480,16 @@ def shocks_route(request: Request):
     return shocks(golden_rule(gdp, _points(data_dir, "wb_vn_cpi_yoy"))["nam"], QuarterStore(data_dir).quarters())
 
 
+@router.get("/summary")
+def summary_route(request: Request):
+    """Bảng tóm tắt vĩ mô (spec 2026-12-20): the labels of the blocks below it, for this page only."""
+    from investment_agent.services.macro_summary import read_summary
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    return read_summary(Path(request.app.state.data_dir), now(request).astimezone(VN).date())
+
+
 @router.get("/cpi-basket")
 def cpi_basket_view(request: Request):
     """Đóng góp vào CPI theo nhóm hàng (MAI buổi 2.2, owner 19/12/2026): the published weights; the page does the sums, nothing is kept."""

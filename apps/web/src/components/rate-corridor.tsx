@@ -33,7 +33,7 @@ export function RateCorridor() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api<Corridor | { ly_do: string }>("macro/corridor").then(setD, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   return (
-    <section className="surface" aria-label="Hành lang lãi suất điều hành">
+    <section id="hanh-lang-lai-suat" className="surface" aria-label="Hành lang lãi suất điều hành">
       <h2>Hành lang lãi suất điều hành</h2>
       {error && <p className="errors" role="alert">{error}</p>}
       {!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}

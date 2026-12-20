@@ -20,4 +20,4 @@ Chủ sở hữu duyệt ngày 20/12/2026. Phần mới trong khối "Tài khóa
 
 ## Cách làm
 
-Đã cân nhắc để chủ sở hữu tự nhập như chỉ tiêu GDP; chọn tệp cấu hình vì mỗi năm chỉ đổi một lần. `domain/public_debt.py` (thuần), `market/public_debt.py` (đọc tệp, đọc World Bank mỗi ngày một lần cùng lượt với GDP vào `data/macro/vn-public-debt.json`), `/internal/macro/fiscal` → `no_cong`. Chỉ trên trang web; MCP và bản tin chưa có.
+Đã cân nhắc để chủ sở hữu tự nhập như chỉ tiêu GDP; chọn tệp cấu hình vì mỗi năm chỉ đổi một lần. `domain/public_debt.py` (thuần), `market/public_debt.py` (đọc tệp, đọc World Bank mỗi ngày một lần cùng lượt với GDP vào `data/macro/vn-public-debt.json`), `/internal/macro/fiscal` → `no_cong`. MCP: `tai_khoa` → `no_cong`, cùng phép tính với trang web, có cả khi thiếu số ngân sách (chủ sở hữu yêu cầu 20/12/2026). Bản tin chưa có.

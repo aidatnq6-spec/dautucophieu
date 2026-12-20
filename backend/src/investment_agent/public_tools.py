@@ -782,16 +782,22 @@ class PublicData:
         return {**out, "nguon": "NHNN (lãi suất điều hành, dự trữ bắt buộc, liên ngân hàng, OMO); số giữ nguyên như công bố"}
 
     def tai_khoa(self) -> dict:
-        """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): Cục Thống kê's budget figures beside the monetary label."""
+        """Tài khóa và phối hợp chính sách (MAI buổi 3, owner 19/12/2026): Cục Thống kê's budget figures beside the monetary label, and Nợ công
+        (20/12/2026) as on Vĩ mô; the debt is given even when the budget figures are missing."""
         from investment_agent.domain.fiscal_stance import fiscal_view, policy_mix
         from investment_agent.domain.monetary_transmission import transmission
+        from investment_agent.domain.public_debt import public_debt_view
+        from investment_agent.market.public_debt import load_public_debt, read_external
+        today = datetime.now(VN_TZ).date()
+        debt = public_debt_view(load_public_debt(), read_external(self.root), today=today)
         view = fiscal_view((self._json("fiscal.json") or {}).get("months") or {})
         if "ly_do" in view:
-            return _missing(f"{view['ly_do']}.")
-        money = transmission(m2=[], on=[], m1=self._points("vn_interbank_1m"), omo=[], today=datetime.now(VN_TZ).date())
-        return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view["nhan"]), "don_vi": "nghìn tỷ đồng; các tỷ lệ là %",
+            return {**_missing(f"{view['ly_do']}."), "no_cong": debt}
+        money = transmission(m2=[], on=[], m1=self._points("vn_interbank_1m"), omo=[], today=today)
+        return {"tai_khoa": view, "phoi_hop": policy_mix(money["nhan"], view["nhan"]), "no_cong": debt, "don_vi": "nghìn tỷ đồng; các tỷ lệ là %",
                 "tep_cap_nhat_luc": self._written_at("fiscal.json"),
-                "nguon": "Cục Thống kê (Báo cáo tình hình kinh tế – xã hội hằng tháng); nhãn tiền tệ từ lãi suất liên ngân hàng của NHNN"}
+                "nguon": "Cục Thống kê (Báo cáo tình hình kinh tế – xã hội hằng tháng); nhãn tiền tệ từ lãi suất liên ngân hàng của NHNN; "
+                         "nợ công của Bộ Tài chính và World Bank, nguồn từng số ghi trong no_cong"}
 
     def bon_cu_soc(self) -> dict:
         """Bốn cú sốc cung – cầu (MAI buổi 3, owner 19/12/2026): directions of published GDP and CPI only."""

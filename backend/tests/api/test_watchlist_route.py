@@ -48,3 +48,25 @@ def test_market_overview_has_index_breadth_sectors_and_no_macro(tmp_path):
     assert body["index"] is None and body["breadth"] == {"up": 0, "down": 0, "flat": 0, "missing": 2}
     assert sorted(s["sector"] for s in body["sectors"]) == ["Công nghệ Thông tin", "Ngân hàng"] and body["sectors_as_of"] == "2026-10-25"
     assert body["macro"] == {"available": False, "reason": "source_not_entitled"}
+
+
+def test_the_sector_correlation_is_over_every_hose_ticker_not_the_watched_ones(tmp_path):
+    """Tương quan ngành với VN-Index (MAI buổi 5, 20/12/2026)."""
+    from datetime import datetime, timedelta
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.market.series import SeriesStore
+    clock, repo = Clock(), PersonalRepository("owner-1", MemoryDocumentStore())
+    c = client(tmp_path, repo, clock)
+    assert call(c, clock, "GET", "/internal/market/sector-correlation").json() == {"ly_do": "Chưa có chuỗi giá VN-Index trong kho"}
+    days = [datetime(2025, 1, 1) + timedelta(days=i) for i in range(300)]
+    values = [str(100 + (i * 7) % 13) for i in range(300)]
+    SeriesStore(tmp_path / "trend-sources").replace("VNINDEX-1d", list(zip(days, values)))
+    symbols = [f"AA{i}" for i in range(5)]
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"symbols": symbols, "icb_codes": {s: "8300" for s in symbols},
+                                                                        "icb_names": {"8300": "Ngân hàng"}}}), encoding="utf-8")
+    for s in symbols:
+        PriceHistoryStore(tmp_path).save(s, {"closes": [[d.date().isoformat(), v] for d, v in zip(days, values)]})
+    body = call(c, clock, "GET", "/internal/market/sector-correlation").json()
+    assert [(r["nganh"], r["so_ma"], r["nhan"]) for r in body["nganh"]] == [("Ngân hàng", 5, "tấn công")]
+    assert body["nganh"][0]["khung"][1]["ly_do"] == "Chưa đủ 500 phiên (có 299)"

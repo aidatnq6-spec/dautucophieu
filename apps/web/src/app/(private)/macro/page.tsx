@@ -18,6 +18,7 @@ import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
 import { MacroSummary } from "../../../components/macro-summary";
 import { MacroShocks } from "../../../components/macro-shocks";
+import { InvestmentClock } from "../../../components/investment-clock";
 import { VnGdp } from "../../../components/vn-gdp";
 import { CpiBasket } from "../../../components/cpi-basket";
 import { UsCalendar } from "../../../components/us-calendar";
@@ -45,6 +46,7 @@ export default function MacroPage() {
       <FedPath />
       <VnGdp />
       <MacroShocks />
+      <InvestmentClock />
       <CpiBasket />
       <RateSpread />
       <MacroLiquidity />

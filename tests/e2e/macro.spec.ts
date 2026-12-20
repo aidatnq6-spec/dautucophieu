@@ -317,6 +317,13 @@ test("the four shocks show the lesson's table and say when no quarter is stored"
   await expect(box.getByRole("table", { name: "Bốn cú sốc theo bài học" }).getByRole("row", { name: /^cung tiêu cực/ })).toContainText("Giá dầu tăng vọt");
 });
 
+test("the investment clock shows the lesson's four phases and says when no quarter is stored", async ({ page }) => {
+  await openMacro(page);  // MAI buổi 5 (20/12/2026)
+  const box = page.getByRole("region", { name: "Đồng hồ đầu tư" });
+  await expect(box.getByTestId("dong-ho-hien-tai")).toHaveText("Chưa có GDP và CPI theo quý trong kho.");
+  await expect(box.getByRole("table", { name: "Bốn pha theo bài học" }).getByRole("row", { name: /^đình lạm/ })).toContainText("Tiền gửi");
+});
+
 test("assumed price changes add up by the basket's weights, and a blank group is not counted", async ({ page }) => {
   await openMacro(page);
   const block = page.getByRole("region", { name: "Đóng góp vào CPI theo nhóm hàng" });

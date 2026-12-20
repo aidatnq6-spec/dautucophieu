@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { SectorCorrelation } from "./sector-correlation";
 import { Change } from "./watchlist-view";
 
 type Index = { entity_id: string; close: string; date: string; change_1d: string | null; change_20d: string | null; ma20: string | null; above_ma20: boolean | null };
@@ -52,6 +53,7 @@ export function MarketView() {
         </div>
         {data.sectors_as_of && <p className="caption">Phân ngành ICB cấp 2 theo nguồn ngày {data.sectors_as_of}.</p>}
       </section>
+      <SectorCorrelation />
       <p className="caption">Chuỗi giá trị của từng ngành nay ở trang <Link href="/value-chains">Phân tích ngành → Chuỗi giá trị</Link>.</p>
     </>
   );

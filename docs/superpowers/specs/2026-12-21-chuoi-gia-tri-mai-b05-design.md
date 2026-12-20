@@ -25,3 +25,12 @@ Bước 3 của [Tương quan ngành và Đồng hồ đầu tư](2026-12-20-chu
 ## Tăng trưởng tín dụng so cùng kỳ (chủ sở hữu chọn)
 
 Số NHNN là lũy kế từ đầu năm, trong năm gần như chỉ tăng. Đọc số tháng mới nhất so với cùng tháng năm trước, theo điểm: cao hơn quá 1 điểm là tăng, thấp hơn quá 1 điểm là giảm, còn lại đi ngang. Không có số cùng tháng năm trước thì không có chiều, lý do "chưa có số cùng kỳ năm trước"; không nội suy. Ngày 21/12/2026 số mới nhất là 9/2026, kho có từ 10/2025, nên yếu tố này chưa đánh giá được cho tới khi có số 10/2026.
+
+## Tỷ giá cho các chuỗi có chiều tiền tệ rõ (chủ sở hữu chọn 21/12/2026)
+
+Tỷ giá USD/VND bán Vietcombank, trọng số phụ, dẫn bài học và trang báo cáo mà khâu của chuỗi đã trích.
+
+- Nhập đầu vào bằng USD, bán bằng đồng (đầu vào, tăng là xấu): Sữa, Nhiệt điện khí, Xăng dầu.
+- Thu bằng USD, chi phí bằng đồng (đầu ra, tăng là tốt): Dệt may, Cao su tự nhiên, Dịch vụ công nghệ thông tin (một phần doanh thu bằng yên Nhật, chưa có tỷ giá), Khoan dầu khí.
+- Không thêm khi chiều lẫn lộn: Phân bón (khí theo USD, 25–30% sản lượng xuất khẩu), Tôn mạ (40% HRC nhập, khoảng 40% sản lượng xuất), Mía đường, Vận tải biển (cước USD, nợ vay USD), Ống nhựa (PVC phần lớn mua trong nước).
+- Với số 21/12/2026 (tỷ giá +1,04% một tháng), nhãn tổng đổi ở bốn chuỗi: Khoan dầu khí và Dệt may từ trung tính sang thuận gió, Nhiệt điện khí từ thuận gió sang trung tính, Sữa từ trung tính sang ngược gió. Bảy chuỗi cần duyệt lại.

@@ -2,7 +2,7 @@ from io import BytesIO
 
 from pypdf import PdfWriter
 
-from investment_agent.insights.ocr import needs_ocr, with_ocr
+from investment_agent.insights.ocr import is_garbled, needs_ocr, with_ocr
 
 TEXT = "Ngân hàng Thương mại Cổ phần Quân đội — báo cáo tình hình tài chính hợp nhất tại ngày 30 tháng 09 năm 2026, đơn vị triệu đồng"
 
@@ -120,3 +120,24 @@ def test_a_turn_that_fails_keeps_the_first_reading():
 def test_only_the_pages_asked_for_are_read_whatever_their_text():
     pages, ocr, _ = with_ocr(_blank_pdf(3), ["", GARBAGE, TEXT], read=lambda image: "đọc lại", only=frozenset({1}))
     assert pages == ["", "đọc lại", TEXT] and ocr == frozenset({1})
+
+
+def test_an_english_page_scanned_sideways_is_turned_too():
+    """20/12/2026: GAS's, PNJ's and NT2's English reports read well once turned, but the reading was refused for having no Vietnamese."""
+    pages, _, _ = with_ocr(_marked_pdf(), [""], read=lambda image: ENGLISH if _corner(image) == ("top left", True) else GARBAGE)
+    assert pages == [ENGLISH]
+
+
+def test_an_english_page_is_not_garbled_and_is_read_once():
+    seen = []
+    with_ocr(_marked_pdf(), [""], read=lambda image: seen.append(1) or ENGLISH)
+    assert seen == [1] and not is_garbled(ENGLISH)
+
+
+def test_a_table_heavy_page_with_both_languages_counts_the_words_of_both():
+    page = "Khoan muc Balance " + "VND Alpha Beta Gamma Delta Epsilon Zeta " * 8 + "cua cong ty of the company and total"
+    assert not is_garbled(page)
+
+
+def test_one_english_word_again_and_again_does_not_make_noise_readable():
+    assert is_garbled(GARBAGE + " of" * 40)

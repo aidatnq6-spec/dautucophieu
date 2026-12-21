@@ -58,6 +58,35 @@ BANK_ROWS = (
 BANK_REST = {"bank_other_all": ("total_assets", ("bank_cash", "sbv_deposits", "interbank_assets", "securities", "loans_net", "bank_long")),
              "bank_other_liab_all": ("liabilities", ("gov_sbv_debt", "interbank_liabilities", "customer_deposits", "valuable_papers")),
              "other_equity": ("equity_all", ("charter_capital", "share_premium", "bank_funds", "retained", "minority"))}
+# Securities firms (owner, 21/12/2026; TT334, VNDirect model 89): the financial assets by how they are measured, the loans to clients,
+# the borrowing behind them; retained profit split into realised and not yet realised (the revaluation of FVTPL)
+SEC_NOTE = ("Công ty chứng khoán (mẫu TT334): tài sản chủ yếu là tài sản tài chính (FVTPL theo giá thị trường, HTM, AFS) và cho vay ký quỹ, ứng "
+            "trước, tài trợ phần lớn bằng vay ngắn hạn; lợi nhuận chưa thực hiện là phần đánh giá lại FVTPL chưa bán.")
+SEC_ROWS = (
+    ("tai_san", "current_assets", "Tài sản ngắn hạn", 1),
+    ("tai_san", "cash", "Tiền và tương đương tiền", 2), ("tai_san", "fvtpl", "Tài sản tài chính FVTPL (VNDirect ghi Đầu tư ngắn hạn)", 2),
+    ("tai_san", "htm", "Đầu tư giữ đến ngày đáo hạn (HTM)", 2), ("tai_san", "sec_loans", "Cho vay (ký quỹ, ứng trước)", 2),
+    ("tai_san", "afs", "Tài sản tài chính sẵn sàng để bán (AFS)", 2), ("tai_san", "receivables", "Phải thu ngắn hạn", 2),
+    ("tai_san", "sec_other_current", "Tài sản ngắn hạn khác (gồm dự phòng)", 2),
+    ("tai_san", "long_assets", "Tài sản dài hạn", 1),
+    ("tai_san", "lt_investments", "Đầu tư tài chính dài hạn", 2), ("tai_san", "sec_other_long", "Tài sản dài hạn khác", 2),
+    ("tai_san", "total_assets", "Tổng cộng tài sản", 0),
+    ("nguon_von", "current_liabilities", "Nợ ngắn hạn", 1),
+    ("nguon_von", "st_debt", "Vay ngắn hạn", 2), ("nguon_von", "sec_trade_payables", "Phải trả hoạt động giao dịch chứng khoán", 2),
+    ("nguon_von", "sec_other_current_liabilities", "Nợ ngắn hạn khác", 2),
+    ("nguon_von", "long_liabilities", "Nợ dài hạn", 1),
+    ("nguon_von", "lt_debt", "Vay dài hạn", 2), ("nguon_von", "sec_other_long_liabilities", "Nợ dài hạn khác", 2),
+    ("nguon_von", "equity_all", "Vốn chủ sở hữu (gồm lợi ích cổ đông không kiểm soát)", 1),
+    ("nguon_von", "charter_capital", "Vốn góp của chủ sở hữu", 2), ("nguon_von", "share_premium", "Thặng dư vốn cổ phần", 2),
+    ("nguon_von", "realized_profit", "LNST đã thực hiện", 2), ("nguon_von", "unrealized_profit", "LNST chưa thực hiện", 2),
+    ("nguon_von", "minority", "Lợi ích cổ đông không kiểm soát", 2), ("nguon_von", "sec_other_equity", "Quỹ và vốn chủ khác", 2),
+    ("nguon_von", "total_sources", "Tổng cộng nguồn vốn", 0),
+)
+SEC_REST = {"sec_other_current": ("current_assets", ("cash", "fvtpl", "htm", "sec_loans", "afs", "receivables")),
+            "sec_other_long": ("long_assets", ("lt_investments",)),
+            "sec_other_current_liabilities": ("current_liabilities", ("st_debt", "sec_trade_payables")),
+            "sec_other_long_liabilities": ("long_liabilities", ("lt_debt",)),
+            "sec_other_equity": ("equity_all", ("charter_capital", "share_premium", "realized_profit", "unrealized_profit", "minority"))}
 _Q1 = Decimal("0.1")
 
 
@@ -112,11 +141,30 @@ def bank_year_lines(f: dict) -> dict[str, Decimal | None]:
     return out
 
 
+def sec_year_lines(f: dict) -> dict[str, Decimal | None]:
+    """Every line of SEC_ROWS for one year end of a securities firm."""
+    g = {k: _d(v) for k, v in f.items()}
+    out = {k: g.get(k) for k in ("total_assets", "current_assets", "cash", "fvtpl", "htm", "sec_loans", "afs", "receivables", "lt_investments",
+                                 "liabilities", "current_liabilities", "st_debt", "sec_trade_payables", "long_liabilities", "lt_debt",
+                                 "charter_capital", "share_premium", "realized_profit", "unrealized_profit")}
+    out["long_assets"] = _less(g.get("total_assets"), g.get("current_assets"))
+    outside = g.get("minority_equity_outside") or Decimal(0)
+    out["minority"] = (g.get("minority_equity") or Decimal(0)) + outside
+    out["equity_all"] = None if g.get("equity") is None else g["equity"] + outside
+    out["total_sources"] = _sum(g.get("liabilities"), out["equity_all"])
+    for key, (block, parts) in SEC_REST.items():
+        out[key] = _less(out[block], *(out[p] for p in parts))
+    return out
+
+
 def _layout(record: dict | None) -> dict:
     """The rows, the year reader and the parts of the record's layout: a bank's (kind "bank") or the general one."""
     if (record or {}).get("kind") == "bank":
         return {"rows": BANK_ROWS, "lines": bank_year_lines, "needs": "customer_deposits", "note": BANK_NOTE, "parts": BANK_PARTS,
                 "summary": BANK_SUMMARY, "uses_note": BANK_USES_NOTE}
+    if (record or {}).get("kind") == "securities":
+        return {"rows": SEC_ROWS, "lines": sec_year_lines, "needs": "sec_loans", "note": SEC_NOTE, "parts": SEC_PARTS,
+                "summary": SEC_SUMMARY, "uses_note": SEC_USES_NOTE}
     return {"rows": ROWS, "lines": year_lines, "needs": "current_assets", "note": NOTE, "parts": PARTS, "summary": SUMMARY, "uses_note": USES_NOTE}
 
 
@@ -140,8 +188,10 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
     if not years:
         if layout["rows"] is BANK_ROWS:
             return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm của ngân hàng có tiền gửi khách hàng (có sau lượt cập nhật báo cáo tới)."}
-        return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm có tài sản ngắn hạn (công ty chứng khoán, bảo hiểm dùng mẫu bảng cân đối riêng, "
-                                        "chưa dựng bảng rút gọn)."}
+        if layout["rows"] is SEC_ROWS:
+            return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm của công ty chứng khoán có các khoản cho vay (có sau lượt cập nhật báo cáo tới)."}
+        return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm có tài sản ngắn hạn (công ty bảo hiểm dùng mẫu bảng cân đối riêng, chưa dựng "
+                                        "bảng rút gọn)."}
     shown = sorted(years, key=int)[-max(1, so_nam):]
     lines = {y: layout["lines"](years[y]) for y in years}
     rows = []
@@ -159,7 +209,7 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
         a, s = lines[y]["total_assets"], lines[y]["total_sources"]
         if a is not None and s is not None and a != s:
             gaps.append({"nam": y, "so": int(a - s)})
-    return {"thieu": False, "mau": "ngan_hang" if layout["rows"] is BANK_ROWS else "chung", "nam": shown, "don_vi": "đồng", "dong": rows,
+    return {"thieu": False, "mau": {BANK_ROWS: "ngan_hang", SEC_ROWS: "chung_khoan"}.get(layout["rows"], "chung"), "nam": shown, "don_vi": "đồng", "dong": rows,
             "lech": gaps, "ghi_chu": layout["note"]}
 
 
@@ -190,6 +240,19 @@ BANK_SUMMARY = (("cho_vay", "cho vay khách hàng", "dung", ("loans_net",)), ("c
 USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
              "Thay đổi số dư cuối năm, không phải dòng tiền: TSCĐ tăng là sau khấu hao; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa phân phối "
              "sang vốn góp. Phải trả người bán dài hạn nằm trong Nợ dài hạn khác.")
+SEC_PARTS = {"cash": "thanh_khoan", "fvtpl": "tai_san_tai_chinh", "htm": "tai_san_tai_chinh", "afs": "tai_san_tai_chinh",
+             "sec_loans": "cho_vay", "receivables": "tai_san_khac", "sec_other_current": "tai_san_khac", "lt_investments": "tai_san_khac",
+             "sec_other_long": "tai_san_khac", "st_debt": "no_vay", "lt_debt": "no_vay", "sec_trade_payables": "no_khac",
+             "sec_other_current_liabilities": "no_khac", "sec_other_long_liabilities": "no_khac", "charter_capital": "gop_von",
+             "share_premium": "gop_von", "realized_profit": "loi_nhuan_giu_lai", "unrealized_profit": "loi_nhuan_giu_lai",
+             "minority": "von_chu_khac", "sec_other_equity": "von_chu_khac"}
+SEC_SUMMARY = (("tai_san_tai_chinh", "tài sản tài chính (FVTPL, HTM, AFS)", "dung", ("fvtpl", "htm", "afs")),
+               ("cho_vay", "cho vay ký quỹ, ứng trước", "dung", ("sec_loans",)),
+               ("no_vay", "nợ vay", "tai_tro", ("st_debt", "lt_debt")),
+               ("loi_nhuan_giu_lai", "lợi nhuận giữ lại (đã và chưa thực hiện)", "tai_tro", ("realized_profit", "unrealized_profit")),
+               ("gop_von", "góp vốn và thặng dư", "tai_tro", ("charter_capital", "share_premium")))
+SEC_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
+                 "Thay đổi số dư cuối năm, không phải dòng tiền: FVTPL đổi cả vì giá thị trường (phần chưa thực hiện ở vốn chủ), không chỉ vì mua bán.")
 BANK_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
                   "Thay đổi số dư cuối năm, không phải dòng tiền: cho vay khách hàng là sau dự phòng; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa "
                   "phân phối sang vốn góp.")

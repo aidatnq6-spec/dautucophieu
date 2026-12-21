@@ -47,7 +47,7 @@ LINES_VERSION = 22  # 3: current assets, receivables, current and long-term liab
 # 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
 # 21: preferred shares as a liability and inside equity (Nợ chịu lãi, CGBA buổi 5, 18/12/2026)
 # 22: trade payables short and long term (Bảng cân đối rút gọn, Nguồn và sử dụng vốn, 21/12/2026)
-FIN_LINES_VERSION = 6  # 6: the bank's balance-sheet blocks (Bảng cân đối rút gọn ngân hàng, 21/12/2026); 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
+FIN_LINES_VERSION = 7  # 7: the securities firm's balance-sheet blocks (Bảng cân đối rút gọn công ty chứng khoán, 21/12/2026); 6: the bank's balance-sheet blocks (Bảng cân đối rút gọn ngân hàng, 21/12/2026); 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
 LINES = {
@@ -158,7 +158,18 @@ LAYOUTS = {
                                                    # FVTPL gains and losses, their revaluation parts, AFS revaluation in other
                                                    # comprehensive income; each part read by the sign of its block's total
                                                    (90, 700039): "fvtpl_gain", (90, 700041): "fvtpl_reval_up", (90, 700046): "fvtpl_loss",
-                                                   (90, 700048): "fvtpl_reval_down", (90, 700076): "afs_oci"}},
+                                                   (90, 700048): "fvtpl_reval_down", (90, 700076): "afs_oci",
+                                                   # Bảng cân đối rút gọn công ty chứng khoán (21/12/2026; names checked in v4/financial_models
+                                                   # the same day, TT334): the parts of short-term financial assets (11210, which VNDirect names
+                                                   # "Đầu tư ngắn hạn", is the FVTPL line: with HTM, loans, AFS and the provision it adds up to
+                                                   # 11200 in all 30 years from 2016 of the three firms kept), the trading payables, and retained
+                                                   # profit realised and not yet realised (they add up to 14200 in the same 30 years)
+                                                   (89, 11000): "current_assets", (89, 11100): "cash", (89, 11200): "st_investments",
+                                                   (89, 11210): "fvtpl", (89, 412320): "htm", (89, 700001): "sec_loans", (89, 700002): "afs",
+                                                   (89, 11300): "receivables", (89, 12500): "lt_investments", (89, 13000): "liabilities",
+                                                   (89, 13100): "current_liabilities", (89, 13300): "long_liabilities", (89, 610003): "sec_trade_payables",
+                                                   (89, 14120): "share_premium", (89, 14200): "retained", (89, 700034): "realized_profit",
+                                                   (89, 700035): "unrealized_profit"}},
     # Insurers (models 411, 412): the result of insurance itself and of investments, the parts that add up to profit before tax (from
     # mid-2014; the older layout's do not), the investment book. Both associates lines are kept apart: BVH still fills the old one.
     "insurance": {"models": "411,412,413", "lines": {**{(411, c): k for k, c in _FIN_COMMON.items()}, (411, 11100): "cash",

@@ -139,3 +139,32 @@ def test_the_public_tool_gives_a_bank_its_own_layout(tmp_path):
                                                                  encoding="utf-8")
     out = PublicData(tmp_path).can_doi_ke_toan("VCB")
     assert out["mau"] == "ngan_hang" and "cho vay khách hàng là sau dự phòng" in out["ghi_chu_nguon_su_dung"]
+
+
+def sec_year(**over):
+    base = {"total_assets": 735, "current_assets": 709, "cash": 2, "fvtpl": 424, "htm": 39, "sec_loans": 220, "afs": 6, "receivables": 17,
+            "lt_investments": 16, "liabilities": 467, "current_liabilities": 466, "st_debt": 455, "sec_trade_payables": 2,
+            "long_liabilities": 1, "lt_debt": 0, "equity": 268, "charter_capital": 196, "share_premium": 11, "retained": 58,
+            "realized_profit": 60, "unrealized_profit": -2, "minority_equity": 1}
+    base.update(over)
+    return {k: str(v * BN) for k, v in base.items()}
+
+
+def test_a_securities_firm_has_its_own_layout_owner_21_12_2026():
+    """Bảng cân đối rút gọn công ty chứng khoán (TT334): FVTPL, HTM, margin loans and AFS, the borrowing behind them, and profit not yet
+    realised apart from profit realised."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"kind": "securities", "years": {"2024": sec_year(), "2025": sec_year(total_assets=835, current_assets=809, sec_loans=320,
+                                                                                    liabilities=567, current_liabilities=566, st_debt=555)}}
+    view = balance_summary(record)
+    assert view["mau"] == "chung_khoan" and "TT334" in view["ghi_chu"] and view["lech"] == []
+    assert row(view, "sec_loans")["so"] == [220 * BN, 320 * BN] and row(view, "sec_loans")["nhan"] == "Cho vay (ký quỹ, ứng trước)"
+    assert row(view, "sec_other_current")["so"] == [1 * BN, 1 * BN]  # 709 − (2 + 424 + 39 + 220 + 6 + 17)
+    assert row(view, "sec_other_long")["so"] == [10 * BN, 10 * BN]  # 26 − 16
+    assert row(view, "sec_other_current_liabilities")["so"] == [9 * BN, 9 * BN]
+    assert row(view, "unrealized_profit")["so"] == [-2 * BN, -2 * BN]
+    assert row(view, "sec_other_equity")["so"] == [2 * BN, 2 * BN]  # 268 − (196 + 11 + 60 − 2 + 1)
+    (y,) = sources_uses(record)
+    assert [(i["khoa"], i["so"]) for i in y["su_dung"]] == [("sec_loans", 100 * BN)]
+    assert [(i["khoa"], i["so"]) for i in y["nguon"]] == [("st_debt", 100 * BN)]
+    assert y["tong_hop"]["cho_vay"] == 100 * BN and y["tong_hop"]["no_vay"] == 100 * BN

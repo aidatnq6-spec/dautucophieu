@@ -56,6 +56,13 @@ def _why_missing(m: dict | None) -> str | None:
             "no_prior_year": "chưa có số cùng kỳ năm trước"}.get(m["reason"], m["reason"])
 
 
+def _span_note(r: dict | None) -> str | None:
+    """A month's comparison whose base is more than 45 days back (owner, 21/12/2026), in words for Claude."""
+    if not r or not r.get("long_span"):
+        return None
+    return f"so với {r['from']}, cách {r['span_days']} ngày: không có số gần mốc 1 tháng hơn"
+
+
 def _num(v) -> Decimal | None:
     try:
         d = Decimal(str(v))
@@ -167,7 +174,7 @@ def chains_for_sector(data_dir: Path, symbol: str, *, today: date, config_path: 
         return {"ten": text(f["label"]), "khau": STAGES.get(f["stage"], f["stage"]), "chi_bao": text(f.get("indicator_label") or f.get("indicator")),
                 "chieu": DIRECTION.get(r["direction"]) if r else None, "tac_dong": STATUS[f["status"]], "trong_so": WEIGHT.get(f["weight"], f["weight"]),
                 "so_moi_nhat": {"ngay": r["date"], "gia_tri": r["value"]} if r else None, "thay_doi": r.get("change") if r else None,
-                "ly_do": text(f.get("why")), "thieu": _why_missing(f["missing"]), "nguon": refs(f.get("refs"))}
+                "so_sanh_dai": _span_note(r), "ly_do": text(f.get("why")), "thieu": _why_missing(f["missing"]), "nguon": refs(f.get("refs"))}
 
     chains = []
     for c in scored:

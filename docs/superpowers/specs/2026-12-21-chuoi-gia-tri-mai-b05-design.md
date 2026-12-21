@@ -34,3 +34,7 @@ Tỷ giá USD/VND bán Vietcombank, trọng số phụ, dẫn bài học và tra
 - Thu bằng USD, chi phí bằng đồng (đầu ra, tăng là tốt): Dệt may, Cao su tự nhiên, Dịch vụ công nghệ thông tin (một phần doanh thu bằng yên Nhật, chưa có tỷ giá), Khoan dầu khí.
 - Không thêm khi chiều lẫn lộn: Phân bón (khí theo USD, 25–30% sản lượng xuất khẩu), Tôn mạ (40% HRC nhập, khoảng 40% sản lượng xuất), Mía đường, Vận tải biển (cước USD, nợ vay USD), Ống nhựa (PVC phần lớn mua trong nước).
 - Với số 21/12/2026 (tỷ giá +1,04% một tháng), nhãn tổng đổi ở bốn chuỗi: Khoan dầu khí và Dệt may từ trung tính sang thuận gió, Nhiệt điện khí từ thuận gió sang trung tính, Sữa từ trung tính sang ngược gió. Bảy chuỗi cần duyệt lại.
+
+## Phép so 1 tháng dài hơn 45 ngày (chủ sở hữu chọn 21/12/2026)
+
+Mốc của phép so "1 tháng" là điểm cuối cùng cách số mới nhất ít nhất 30 ngày. Chuỗi số thưa (giá trần xăng dầu khi thiếu kỳ) có thể không có điểm nào gần mốc đó, nên phép so trải dài hơn một tháng: giá RON95 từng đọc −28% so với 22/10, tức 8 tuần. Khi mốc cách số mới nhất hơn 45 ngày, chiều vẫn giữ nhưng số đọc ghi `span_days` và `long_span`; trang Chuỗi giá trị, Sự kiện vĩ mô → ngành và Chuỗi tác động vĩ mô ghi ngày mốc và số ngày; MCP `chuoi_gia_tri`, `su_kien_vi_mo` trả `so_sanh_dai`. Cùng ngày đã đọc bổ sung các kỳ giá trần còn thiếu từ 15/10 (thông cáo Bộ Công Thương), nên RON95 nay so với 12/11.

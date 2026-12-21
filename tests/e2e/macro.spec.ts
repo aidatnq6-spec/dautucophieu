@@ -324,6 +324,18 @@ test("the investment clock shows the lesson's four phases and says when no quart
   await expect(box.getByRole("table", { name: "Bốn pha theo bài học" }).getByRole("row", { name: /^đình lạm/ })).toContainText("Tiền gửi");
 });
 
+test("Sự kiện vĩ mô → ngành lists every chain a variable reaches, at which stage, and what it does now", async ({ page }) => {
+  await openMacro(page);  // MAI buổi 5 mục 8 (21/12/2026); the fixture stores one point of the dollar, so it cannot be read yet
+  const box = page.getByRole("region", { name: "Sự kiện vĩ mô → ngành" });
+  await box.getByRole("button", { name: /^Tỷ giá \(9 chuỗi\)$/ }).click();
+  await expect(box.getByRole("button", { name: /^Tỷ giá/ })).toHaveAttribute("aria-pressed", "true");
+  const table = box.getByRole("table", { name: "Chuỗi chịu tác động của Tỷ giá" });
+  await expect(table.getByRole("row", { name: /^Sữa/ })).toContainText("Đầu vào");
+  await expect(table.getByRole("row", { name: /^Dệt may/ })).toContainText("Đầu ra");
+  await expect(table.getByRole("row", { name: /^Sữa/ })).toContainText("chưa đánh giá được: mới có một kỳ số liệu, chưa so được");
+  await expect(box.getByTestId("su-kien-dem")).toHaveText("Hiện tại: tốt 0 · xấu 0 · trung tính 0 · chưa đánh giá được 9");
+});
+
 test("assumed price changes add up by the basket's weights, and a blank group is not counted", async ({ page }) => {
   await openMacro(page);
   const block = page.getByRole("region", { name: "Đóng góp vào CPI theo nhóm hàng" });

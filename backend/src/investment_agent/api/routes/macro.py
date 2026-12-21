@@ -498,6 +498,21 @@ def clock_route(request: Request):
     return clock(_read_shocks(data_dir), {s: year_returns(c) for s, c in closes.items()}, sectors)
 
 
+@router.get("/sector-impact")
+def sector_impact_route(request: Request):
+    """Sự kiện vĩ mô → ngành (MAI buổi 5 mục 8, owner 21/12/2026): each group of macro variables with every value chain it reaches."""
+    from investment_agent.market.macro_impact import macro_impact
+    from investment_agent.market.value_chain_scores import scored_chains
+    from investment_agent.market.value_chains import VALUE_CHAINS_PATH, load_value_chains
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    today = now(request).astimezone(VN).date()
+    config = load_value_chains(getattr(request.app.state, "value_chains_path", VALUE_CHAINS_PATH))
+    out = macro_impact(scored_chains(Path(request.app.state.data_dir), config, today=today, held=set()), with_reading=True)
+    return {"ngay": today.isoformat(), **out}
+
+
 def _read_shocks(data_dir: Path) -> dict:
     import json as _json
 

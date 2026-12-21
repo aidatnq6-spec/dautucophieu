@@ -35,7 +35,7 @@ export function MacroImpact() {
   return (
     <section id="su-kien-vi-mo" className="surface" aria-label="Sự kiện vĩ mô → ngành">
       <h2>Sự kiện vĩ mô → ngành</h2>
-      <p className="muted">Chọn một biến: mọi chuỗi giá trị chịu tác động, ở khâu nào, biến tăng là tốt hay xấu cho chuỗi, và tác động hiện tại theo chiều 1 tháng.</p>
+      <p className="muted">Chọn một biến: mọi chuỗi giá trị chịu tác động, ở khâu nào, biến tăng là tốt hay xấu cho chuỗi, và tác động hiện tại theo chiều 1 tháng (số xuất nhập khẩu của Hải quan: tổng 3 tháng so với cùng kỳ năm trước).</p>
       {error && <p className="errors" role="alert">{error}</p>}
       {!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {d && group && <>

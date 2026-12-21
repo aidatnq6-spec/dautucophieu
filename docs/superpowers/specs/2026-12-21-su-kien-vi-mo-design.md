@@ -24,3 +24,5 @@ Một yếu tố của một chuỗi: tên chuỗi và ngành ICB, đã duyệt 
 ## Giới hạn
 
 Tác động là phép tính trên chiều 1 tháng của chỉ báo theo chiều tốt/xấu đã duyệt, không phải dự báo, không đo độ lớn tác động.
+
+**Bổ sung 21/12/2026 (chủ sở hữu chọn): nhóm Xuất nhập khẩu (Hải quan).** Các chuỗi số xuất nhập khẩu theo tháng của Cục Hải quan (`CUSTOMS_SERIES`) ra khỏi nhóm Khác thành nhóm thứ sáu "Xuất nhập khẩu (Hải quan)" (`xuat_nhap_khau`, trước Khác), có nút và bộ đếm riêng. Chiều của các dòng này là phép so Chuỗi giá trị dùng cho số Hải quan: tổng 3 tháng gần nhất so với cùng 3 tháng năm trước (ngưỡng ±5%), không phải chiều 1 tháng; lời giải thích của khối và của công cụ MCP nói rõ điều đó.

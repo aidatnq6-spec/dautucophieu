@@ -11,6 +11,10 @@ describe("what a macro variable does to a chain now", () => {
     expect(nowText(row)).toBe("tăng 1,0% → xấu");
     expect(nowText({ ...row, tac_dong: "trung_tinh", reading: { ...row.reading!, direction: "flat", change: "0.0031" } })).toBe("đi ngang 0,3% → trung tính");
   });
+  it("reads a customs row over three months against the same months a year before", () => {
+    const yoy = { direction: "up", change: "0.2", kind: "yoy_3m", from: "2025-09-30", date: "2026-11-30", value: "120000", stale: false } as const;
+    expect(nowText({ ...row, tac_dong: "tot", reading: yoy })).toMatch(/^3 tháng đến 11\/2026 cao hơn cùng kỳ năm trước 20,0% → tốt$/);
+  });
   it("says why a factor cannot be read yet", () => {
     expect(nowText({ ...row, tac_dong: "chua_danh_gia", reading: null, missing: { reason: "no_prior_year", max_age_days: 100 } }))
       .toBe("chưa đánh giá được: chưa có số cùng kỳ năm trước");

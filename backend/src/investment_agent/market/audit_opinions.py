@@ -60,6 +60,10 @@ _NOT_PROFIT = re.compile(r"chua phan phoi|cong ty me|co dong|ngan hang me|khong 
 _NUMBER = re.compile(r"\(?-?\d{1,4}(?:[.,]\d{3})+\)?")
 _UNIT = re.compile(r"don vi(?: tinh)?\s*:?\s*(trieu|nghin|ngan|dong|vnd)")
 UNITS = {"trieu": 1_000_000, "nghin": 1000, "ngan": 1000, "dong": 1, "vnd": 1}
+# Số liệu so sánh được trình bày lại (owner, 21/12/2026; Đọc BCTC IV.1): a column titled "(trình bày lại)" or the words điều chỉnh hồi tố,
+# on the kept pages; 12 of 60 watched tickers' latest annual statements had the column on 21/12/2026, none said hồi tố in the first 20 pages
+_RESTATED = re.compile(r"\(\s*trinh bay lai|trinh bay lai\s*[)\]]|dieu chinh hoi to")
+LINE_CHARS = 200
 
 
 def _page_words(text: str) -> str:
@@ -314,6 +318,7 @@ def _rows(part: dict, review: bool) -> list[dict]:
                                   "Không nhận ra loại ý kiến trong báo cáo kiểm toán") + " (chữ đọc bằng OCR có thể mờ)"
         if not review:
             row["loi_nhuan"] = _profit_row(y)
+            row["restated"] = restated(y)
         years.append(row)
     return years
 
@@ -332,6 +337,24 @@ def _profit_row(y: dict) -> dict | None:
         return {"value": None, "unit": None, "page": None, "line": None,
                 "missing": f"Không nhận ra dòng lợi nhuận sau thuế (trang {kept['trang'][0]}, chữ đọc bằng OCR có thể mờ)"}
     return {"value": found["value"], "unit": found["unit"], "page": kept["trang"][found["page"]], "line": found["line"], "missing": None}
+
+
+def restated(y: dict) -> dict | None:
+    """Where the year's kept pages (the auditor's report, then the income statement) say the comparative figures were restated: the
+    first such line as printed, joined to the line above when it is only "(trình bày lại)", and its page; None when no page was kept."""
+    kept = list(zip(y.get("trang") or [], y.get("van_ban") or []))
+    kept += list(zip((y.get("kqkd") or {}).get("trang") or [], (y.get("kqkd") or {}).get("van_ban") or []))
+    if not kept:
+        return None
+    for page, text in kept:
+        lines = [" ".join(line.split()) for line in text.splitlines()]
+        lines = [line for line in lines if line]
+        for i, line in enumerate(lines):
+            if _RESTATED.search(plain(line)):
+                if i and line.startswith("(") and len(line) < 40:
+                    line = f"{lines[i - 1]} {line}"
+                return {"found": True, "page": page, "line": line[:LINE_CHARS]}
+    return {"found": False, "page": None, "line": None}
 
 
 def audit_view(record: dict | None) -> dict:

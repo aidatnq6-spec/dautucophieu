@@ -1923,3 +1923,43 @@ def test_financial_income_that_is_all_a_sale_gain_leaves_nothing_to_collect_owne
     s = paper_after_sale(100, 0, 150, 120, 0)  # the investing gain also holds an asset sale booked in other income: capped at the income
     assert s["flag"] is False and s["detail"] == ("Năm 2025: doanh thu tài chính 100 tỷ, toàn bộ là lãi bán khoản đầu tư (120 tỷ); không còn lãi, "
                                                   "cổ tức phải thu tiền")
+
+
+def restated_year(nam, found, page=12, line="Số cuối năm (trình bày lại)"):
+    row = audit_year(nam, "chap_nhan")
+    row["restated"] = None if found is None else {"found": found, "page": page if found else None, "line": line if found else None}
+    return row
+
+
+def test_comparative_figures_restated_in_the_latest_audited_year_is_a_sign_owner_21_12_2026():
+    """Số liệu so sánh được trình bày lại (Đọc BCTC IV.1, HAG: equity 31/12/2019 16.808 → 11.751 tỷ restated): on for the latest annual
+    statements read; earlier years are shown but do not turn it on."""
+    audit = {"years": [restated_year("2025", True), restated_year("2024", False), restated_year("2023", True, page=8, line="Năm nay (trình bày lại)")],
+             "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit=audit)["signs"]}["restated_comparatives"]
+    assert s["label"] == "Số liệu so sánh được trình bày lại" and s["flag"] is True
+    assert s["detail"] == ("BCTC năm 2025: “Số cuối năm (trình bày lại)” (trang 12); BCTC năm 2024: không thấy chữ trình bày lại; "
+                           "BCTC năm 2023: “Năm nay (trình bày lại)” (trang 8)")
+    assert "thuyết minh" in s["rule"] and "P/B" in s["rule"] and "một bản" in s["rule"]
+    assert "restated_comparatives" in report_quality(STRONG, "Thép", audit=audit)["steps"][0]["ids"]
+    old = {"years": [restated_year("2025", False), restated_year("2024", True)], "qualified_streak": 0}
+    assert {x["id"]: x for x in report_quality(STRONG, "Thép", audit=old)["signs"]}["restated_comparatives"]["flag"] is False
+    unread = {"years": [restated_year("2025", None)], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit=unread)["signs"]}["restated_comparatives"]
+    assert s["flag"] is None and s["detail"] == "BCTC năm 2025: chưa giữ trang nào để đọc"
+    none = {"years": [], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit=none)["signs"]}["restated_comparatives"]
+    assert s["flag"] is None and s["detail"].startswith("Chưa đọc báo cáo năm đã kiểm toán")
+    assert all(x["id"] != "restated_comparatives" for x in report_quality(STRONG, "Thép")["signs"])
+
+
+def test_equity_outside_profit_names_a_restatement_in_that_year_or_the_next_owner_21_12_2026():
+    rec = equity_years(1000, 450, 20)
+    plain_ = {"years": [restated_year("2025", False)], "qualified_streak": 0}
+    assert "trình bày lại" not in sign(report_quality(rec, "x", audit=plain_), "equity_outside_profit")["detail"]
+    this = {"years": [restated_year("2025", True)], "qualified_streak": 0}
+    assert sign(report_quality(rec, "x", audit=this), "equity_outside_profit")["detail"].endswith(
+        ". BCTC năm 2025 trình bày lại số liệu so sánh (trang 12): phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ số "
+        "trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
+    later = {"years": [restated_year("2026", True, page=7), restated_year("2025", True)], "qualified_streak": 0}
+    assert "BCTC năm 2026, 2025 trình bày lại số liệu so sánh (trang 7, 12)" in sign(report_quality(rec, "x", audit=later), "equity_outside_profit")["detail"]

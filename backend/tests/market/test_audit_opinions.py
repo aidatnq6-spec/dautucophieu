@@ -239,3 +239,22 @@ def test_the_view_gives_each_year_its_audited_profit_or_why_not():
     assert p[1]["value"] is None and p[1]["missing"] == "Không thấy trang báo cáo kết quả kinh doanh trong 20 trang đầu"
     assert p[2]["value"] is None and p[2]["missing"] == "Không nhận ra dòng lợi nhuận sau thuế (trang 9, chữ đọc bằng OCR có thể mờ)"
     assert p[3] is None  # read before the income statement was kept: read again by the next 20:00 run
+
+
+def test_each_audited_year_says_where_its_comparative_figures_are_restated_owner_21_12_2026():
+    """Số liệu so sánh được trình bày lại (owner, 21/12/2026; Đọc BCTC IV.1, HAG 2019): the first line of the kept pages, auditor's report
+    then income statement, whose column says "(trình bày lại)" or that speaks of điều chỉnh hồi tố, with its page; the column title above a
+    bare "(trình bày lại)" is shown with it."""
+    from investment_agent.market.audit_opinions import restated
+    clean = {"van_ban": ["Ý kiến của kiểm toán viên\nTheo ý kiến của chúng tôi"], "trang": [9],
+             "kqkd": {"trang": [12], "van_ban": ["BÁO CÁO KẾT QUẢ\nChỉ tiêu Năm nay Năm trước\nLợi nhuận sau thuế 5 4"]}}
+    assert restated(clean) == {"found": False, "page": None, "line": None}
+    column = {**clean, "kqkd": {"trang": [12, 13], "van_ban": ["BÁO CÁO", "Chỉ tiêu Năm nay Năm trước\n  (Trình bày lại)  \nDoanh thu 5 4"]}}
+    assert restated(column) == {"found": True, "page": 13, "line": "Chỉ tiêu Năm nay Năm trước (Trình bày lại)"}
+    note = {**clean, "van_ban": ["Ý kiến", "Như trình bày tại thuyết minh số 39, công ty đã điều chỉnh hồi tố số liệu năm 2018"], "trang": [9, 10]}
+    assert restated(note) == {"found": True, "page": 10,
+                              "line": "Như trình bày tại thuyết minh số 39, công ty đã điều chỉnh hồi tố số liệu năm 2018"}
+    assert restated({"van_ban": [], "trang": []}) is None  # nothing kept to read
+    assert restated({"van_ban": ["chúng tôi đã trình bày lại quan điểm"], "trang": [9]})["found"] is False  # not a column, not hồi tố
+    view = audit_view({"years": {"2025": column}})
+    assert view["years"][0]["restated"]["page"] == 13

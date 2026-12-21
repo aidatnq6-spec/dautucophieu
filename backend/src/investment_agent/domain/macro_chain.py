@@ -41,9 +41,18 @@ def _base(points: Points) -> tuple[tuple[date, Decimal], bool]:
     return (earlier[-1], False) if earlier else (points[0], True)
 
 
-def span(start: date, last: date) -> dict:
+def quarterly(points: list) -> bool:
+    """A series published by quarter (owner, 21/12/2026): its last two gaps are both about a quarter, so a month back is the quarter before."""
+    if len(points) < 3:
+        return False
+    return all(80 <= (points[i][0] - points[i - 1][0]).days <= 100 for i in (-1, -2))
+
+
+def span(start: date, last: date, points: list | None = None) -> dict:
+    """How far back the base is; over 45 days is flagged unless the series is quarterly and the base is the quarter before."""
     days = (last - start).days
-    return {"span_days": days, "long_span": days > LONG_SPAN_DAYS}
+    by_quarter = bool(points) and quarterly(points) and points[-2][0] == start
+    return {"span_days": days, "long_span": days > LONG_SPAN_DAYS and not by_quarter, "quarterly": by_quarter}
 
 
 def _direction(change: Decimal, band: Decimal) -> str:

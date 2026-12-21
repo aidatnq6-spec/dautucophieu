@@ -1123,17 +1123,21 @@
     },
     {
      "id": "coking_coal",
-     "label": "Giá than luyện thép",
+     "label": "Giá than nhập khẩu (bình quân mọi loại, Hải quan)",
      "stage": "input",
-     "indicator": null,
+     "indicator": "vn_import_coal_price",
      "when_up": "bad",
-     "weight": "major",
-     "share": "0.40",
-     "why": "Chiếm gần 40% giá vốn; FRED chỉ có giá than nhiệt Úc, không phải than luyện thép",
+     "weight": "minor",
+     "share": null,
+     "why": "Chiếm gần 40% giá vốn; FRED chỉ có giá than nhiệt Úc, không phải than luyện thép; số đại diện là giá nhập khẩu bình quân mọi loại than (trị giá ÷ lượng), phần lớn là than nhiệt điện, không riêng than luyện thép, nên trọng số phụ",
      "refs": [
       {
        "source": "acbs-hpg",
        "page": 3
+      },
+      {
+       "source": "customs-nk-thang",
+       "page": 1
       }
      ]
     },

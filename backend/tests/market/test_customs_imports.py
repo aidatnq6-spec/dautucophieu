@@ -53,6 +53,7 @@ Tháng 11 năm 2026
 NHẬP KHẨU HÀNG HÓA THEO THÁNG
 Ban CNTT & Thống kê Hải quan
 TỔNG TRỊ GIÁ USD  61.081.646.277  572.490.185.5646,5 39,5
+ 16 Than các loại Tấn  5.792.740  833.070.635  68.688.378  8.542.364.2978,3 17,4 13,4 41,1
  22 Sản phẩm hóa chất USD  716.050.394  7.508.474.9341,9 11,1
  23 Nguyên phụ liệu dược phẩm USD  35.673.408  424.592.9555,4 -4,4
  24 Dược phẩm USD  438.400.786  3.811.188.08424,2 -0,9
@@ -71,10 +72,12 @@ XUẤT KHẨU HÀNG HÓA THEO THÁNG
 NOV = date(2026, 11, 30)
 
 
-def test_the_import_table_gives_pharma_values_steel_tonnes_and_the_plastics_price():
-    """The average import price of plastics is the month's value over its tonnes, in USD a tonne to two places (owner, 21/12/2026)."""
+def test_the_import_table_gives_pharma_values_steel_tonnes_and_the_plastics_and_coal_prices():
+    """The average import price of plastics, and of coal (all kinds, for Giá than luyện thép), is the month's value over its tonnes, in
+    USD a tonne to two places (owner, 21/12/2026)."""
     assert parse_monthly_table(IMPORTS) == ("n", NOV, {"vn_import_pharma_inputs": "35673408", "vn_import_pharma": "438400786",
-                                                       "vn_import_steel_qty": "1202972", "vn_import_plastic_price": "1577.07"})
+                                                       "vn_import_steel_qty": "1202972", "vn_import_plastic_price": "1577.07",
+                                                       "vn_import_coal_price": "143.81"})
 
 
 def test_the_export_table_gives_garment_value_and_steel_rubber_fertiliser_tonnes():

@@ -28,7 +28,8 @@ FILES_HOST = "https://files.customs.gov.vn/"
 SERIES = {"vn_import_pharma_inputs": ("n", "Nguyên phụ liệu dược phẩm", "value"), "vn_import_pharma": ("n", "Dược phẩm", "value"),
           "vn_import_steel_qty": ("n", "Sắt thép các loại", "tonnes"), "vn_import_plastic_price": ("n", "Chất dẻo nguyên liệu", "price"),
           "vn_export_garment": ("x", "Hàng dệt, may", "value"), "vn_export_steel_qty": ("x", "Sắt thép các loại", "tonnes"),
-          "vn_export_rubber_qty": ("x", "Cao su", "tonnes"), "vn_export_fertiliser_qty": ("x", "Phân bón các loại", "tonnes")}
+          "vn_export_rubber_qty": ("x", "Cao su", "tonnes"), "vn_export_fertiliser_qty": ("x", "Phân bón các loại", "tonnes"),
+          "vn_import_coal_price": ("n", "Than các loại", "price")}
 assert set(SERIES) == set(CUSTOMS_SERIES)
 PER_RUN = 48  # a first run fills the listed months of both tables (about a year and a half); later runs read one new month of each
 

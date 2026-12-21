@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyProposal, parseSeries, slugify, stackTop, suggestionState, windowed } from "./operating-figures";
+import { applyProposal, fillValues, nameProblem, parseSeries, slugify, stackTop, suggestionState, windowed } from "./operating-figures";
 
 it("a group's id comes from its Vietnamese name without accents", () => {
   expect(slugify("Sản lượng bán theo sản phẩm")).toBe("san-luong-ban-theo-san-pham");
@@ -42,5 +42,19 @@ describe("Gợi ý nhập Số liệu vận hành từ Báo cáo bộ phận (21
   });
   it("the group id is the one the page would make from the name", () => {
     expect(slugify(s.ten)).toBe(s.nhom_id);
+  });
+});
+
+describe("Cho gợi ý cả khi không tách được tên cột (21/12/2026)", () => {
+  const p = { ky: "2025", values: { "Cột 1": "300", "Cột 2": "-20" }, tong: "280", nguon: "BCTC năm 2025, trang 3" };
+  it("the owner's names take the figures in the table's column order", () => {
+    expect(fillValues(["Bất động sản", "Loại trừ"], ["Cột 1", "Cột 2"], p)).toEqual({ "Bất động sản": "300", "Loại trừ": "-20" });
+    expect(fillValues(["Cột 2"], ["Cột 1", "Cột 2"], p)).toEqual({ "Cột 2": "-20" });  // a group with other lines: by name
+  });
+  it("every line needs its own name of at most 40 characters", () => {
+    expect(nameProblem(["Bất động sản", ""])).toBe("Đặt tên cho mọi cột.");
+    expect(nameProblem(["A", "A"])).toBe("Tên các dòng phải khác nhau.");
+    expect(nameProblem(["x".repeat(41)])).toBe("Mỗi tên tối đa 40 ký tự.");
+    expect(nameProblem(["Bất động sản", "Loại trừ"])).toBeNull();
   });
 });

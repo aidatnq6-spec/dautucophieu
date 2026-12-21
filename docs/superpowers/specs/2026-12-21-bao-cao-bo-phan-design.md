@@ -48,6 +48,9 @@ Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào 
 - Lợi nhuận theo mảng (chủ sở hữu yêu cầu, 21/12/2026): cùng bảng có dòng lợi nhuận cộng khớp thì gợi ý thêm một nhóm đặt tên theo loại dòng:
   "LNTT theo mảng", không có thì "Lợi nhuận bộ phận theo mảng", không có nữa thì "Lợi nhuận gộp theo mảng"; năm trước chỉ lấy dòng cùng loại, để một
   nhóm không trộn hai loại lợi nhuận. Tối đa 2 gợi ý cho mỗi loại (doanh thu, lợi nhuận).
+- Cột chưa tách được tên (chủ sở hữu yêu cầu, 21/12/2026; trên 17 bản đã đọc, cả 4 bảng có dòng doanh thu hay lợi nhuận khớp đều thế): vẫn gợi ý,
+  các dòng đánh số "Cột 1…" kèm tiêu đề cột nguyên văn (`can_dat_ten`, `tieu_de_cot`); chủ sở hữu đặt tên từng cột (ô nhập cạnh số năm gần nhất của cột)
+  mới tạo được nhóm, số điền theo thứ tự cột. Năm trước của bảng không tên chỉ ghép khi cùng số cột và cùng tiêu đề cột (bỏ chữ ghi kỳ).
 - Trang mã, Số liệu vận hành: khung gợi ý với nút Tạo nhóm; trong nhóm, nút "Điền năm … từ Báo cáo bộ phận" cho năm chưa lưu điền Kỳ, số và Nguồn vào
   biểu mẫu kèm lời nhắc so với bản gốc. Không lưu gì cho tới khi chủ sở hữu bấm Lưu kỳ.
 

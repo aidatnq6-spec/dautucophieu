@@ -20,6 +20,16 @@ NOTE = ("Số sơ bộ của Cục Hải quan, mỗi tháng đọc một lần t
         "so bình quân giá ba tháng. Ô trống là tháng chưa có trong kho.")
 
 
+def chains_by_series(config) -> dict[str, list[str]]:
+    """The names of the chains whose factors read each customs series, from the value chain config."""
+    out: dict[str, list[str]] = {}
+    for chain in config.chains:
+        for f in chain.factors:
+            if f.indicator in SERIES and chain.name not in out.setdefault(f.indicator, []):
+                out[f.indicator].append(chain.name)
+    return out
+
+
 def customs_table(points: dict[str, list[dict]], chains: dict[str, list[str]], *, today: date, months: int = MONTHS) -> dict:
     """points: each series' stored points (date, value, source_url); chains: the names of the chains whose factors read each series."""
     shown = sorted({p["date"] for k in SERIES for p in points.get(k, [])})[-months:]

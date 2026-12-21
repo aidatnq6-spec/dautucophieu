@@ -285,6 +285,16 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.dong_ho_dau_tu())
 
     @tool
+    def xuat_nhap_khau(so_thang: int = 6) -> dict:
+        """Xuất nhập khẩu theo tháng của Cục Hải quan (số sơ bộ, mỗi tháng đọc một lần): các mặt hàng chuoi_gia_tri đang dùng (dược phẩm,
+        nguyên phụ liệu dược phẩm, sắt thép, chất dẻo, than nhập khẩu; dệt may, sắt thép, cao su, phân bón xuất khẩu). thang là các tháng
+        (ngày cuối tháng), mỗi dòng có so theo đúng thứ tự đó (null: tháng chưa có trong kho), don_vi là USD, tấn hoặc USD/tấn (giá bình quân =
+        trị giá ÷ lượng, mọi loại trong nhóm), ba_thang là tổng 3 tháng gần nhất so với cùng 3 tháng năm trước (thay_doi dạng thập phân,
+        0,05 là 5%), như chuoi_gia_tri đọc; ba_thang null thì ly_do nói thiếu gì; cu=true là số mới nhất đã quá 75 ngày; chuoi là các chuỗi
+        giá trị dùng số đó. so_thang: số tháng (mặc định 6, tối đa 24, không quá số đã có). Chỉ là số đã công bố, không dự báo."""
+        return vn_times(data.xuat_nhap_khau(so_thang))
+
+    @tool
     def su_kien_vi_mo(nhom: str | None = None) -> dict:
         """Sự kiện vĩ mô → ngành (bài MAI buổi 5): với một nhóm biến vĩ mô, mọi chuỗi giá trị chịu tác động, ở khâu nào (dau_vao, trung_gian,
         dau_ra), biến tăng là tốt hay xấu cho chuỗi (khi_tang), trọng số, chiều 1 tháng của chỉ báo và tác động hiện tại (tac_dong), như

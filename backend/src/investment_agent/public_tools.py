@@ -286,6 +286,24 @@ class PublicData:
                     row[k] = text(row[k])
         return {"ngay": today.isoformat(), "nhom": groups, "nguon": "config/value-chains.json; chuỗi vĩ mô trong kho", "luu_y": out["luu_y"]}
 
+    def xuat_nhap_khau(self, so_thang=6, *, today: date | None = None, config_path: Path | None = None) -> dict:
+        """Xuất nhập khẩu theo tháng (Hải quan), owner 21/12/2026: the Vĩ mô table, each customs series by month as stored, its three-month
+        change and the chains that read it, chain names with tickers and listed companies hidden."""
+        from investment_agent.domain.customs_table import chains_by_series, customs_table
+        from investment_agent.market.customs_imports import SERIES
+        from investment_agent.market.value_chain_public import name_hider, read_listing
+        from investment_agent.market.value_chains import VALUE_CHAINS_PATH, load_value_chains
+        points = {k: (self._json("macro", f"{k}.json") or {}).get("observations") or [] for k in SERIES}
+        if not any(points.values()):
+            return _missing("Chưa có số Hải quan trong kho (lượt 20:00 đọc bảng nhập khẩu, xuất khẩu theo tháng).")
+        today = today or datetime.now(VN_TZ).date()
+        out = customs_table(points, chains_by_series(load_value_chains(config_path or VALUE_CHAINS_PATH)), today=today,
+                            months=_count(so_thang, 6, 24))
+        text = name_hider(read_listing(self.root))
+        for row in out["dong"]:
+            row["chuoi"] = [text(c) for c in row["chuoi"]]
+        return {"ngay": today.isoformat(), **out}
+
     FILINGS_NOTE = ("ban_quet khác 'không' là chữ đọc từ bản quét bằng OCR trên máy: số, ngày và dấu có thể sai. Con số lấy từ đó phải nói rõ là số "
                     "đọc từ bản quét và cần đối chiếu với PDF gốc (nguon) ở trang ghi kèm. trang_chua_doc là các trang OCR không đọc ra chữ; "
                     "trang_kho_doc là các trang gần như không có từ thông dụng mà OCR cũng không chắc (chữ nhiễu, hoặc bảng tên quét mờ): không dùng số của trang đó. "

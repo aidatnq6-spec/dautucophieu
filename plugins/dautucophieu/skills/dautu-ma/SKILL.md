@@ -24,6 +24,7 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
 12. `thuyet_minh_gian_tiep` với so_bao_cao 3: cam kết vốn, tiền thuê theo kỳ hạn, nợ tiềm tàng, giao dịch với bên liên quan; có tranh_chap thì nêu câu trích, không đoán công ty là bên kiện hay bị kiện. Thiếu mục thì nói là báo cáo không có mục đó.
 13. `bao_cao_bo_phan`: mảng nào tạo lãi, mảng nào ngốn vốn; có mot_bo_phan thì trích câu đó; có bang thì bảng mỗi mảng: tỷ trọng doanh thu, lợi nhuận, tài sản, tài sản thuần, ty_suat và so_sanh khi có; dòng trong khong_khop là OCR đọc lệch, nói không có số, không tự cộng; thieu thì nói chưa đọc trọn báo cáo.
 14. `chat_luong_bao_cao`: F-Score Piotroski (hoặc điểm sức khỏe ngành) và các dấu hiệu cần xem kỹ, gồm M-Score Beneish, F-Score Dechow và các thủ thuật kế toán: năm gột rửa, hộp bánh dự phòng (ngân hàng), lãi đầu tư không về tiền, lãi bán khoản đầu tư một lần lớn (từ 30% lợi nhuận trước thuế năm), thu nhập khác bất thường lớn (bồi thường, lãi mua rẻ…), lãi vay ghi nhận mà không trả, lãi vay vốn hoá lớn (tiền lãi đã trả vượt xa chi phí lãi vay), nợ vay đến hạn trong 12 tháng lớn (vay ngắn hạn gấp 1,5 lần tiền và đầu tư ngắn hạn), số dư đẹp đúng ngày chốt năm, lãi đánh giá lại chiếm phần lớn lợi nhuận và lãi FVTPL, lỗ nằm ở AFS (công ty chứng khoán).
+15. `can_doi_ke_toan` với so_nam 5: bảng cân đối rút gọn bốn khối (tài sản ngắn hạn là vốn lưu động, tài sản dài hạn là công suất, nợ, vốn chủ) và nguồn, sử dụng vốn từng năm; ngân hàng, chứng khoán, bảo hiểm trả thieu thì nói lý do.
 
 ## Trình bày (tiếng Việt, gọn, bảng khi có nhiều số)
 
@@ -40,10 +41,11 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
 6. **EPS, cổ tức, số cổ phiếu lưu hành**; nếu có shares_check thì nêu hai nguồn đang lệch.
 7. **Chất lượng báo cáo** (`chat_luong_bao_cao`): điểm và mức (ghi năm hoặc quý); rồi chỉ các dấu hiệu bật (flag true), mỗi dấu hiệu một dòng kèm số trong detail và quy tắc; M-Score, F-Score Dechow nêu điểm (value) và ngưỡng kể cả khi không bật; dấu hiệu không đánh giá được thì gộp một dòng với lý do. Các dấu hiệu thủ thuật kế toán (năm gột rửa, hộp bánh dự phòng, lãi đầu tư không về tiền, lãi bán khoản đầu tư một lần lớn (từ 30% lợi nhuận trước thuế năm), thu nhập khác bất thường lớn (bồi thường, lãi mua rẻ…), lãi vay ghi nhận mà không trả, lãi vay vốn hoá lớn (tiền lãi đã trả vượt xa chi phí lãi vay), nợ vay đến hạn trong 12 tháng lớn (vay ngắn hạn gấp 1,5 lần tiền và đầu tư ngắn hạn), số dư đẹp đúng ngày chốt năm, lãi đánh giá lại chiếm phần lớn lợi nhuận, lãi FVTPL, lỗ nằm ở AFS) khi bật thì nêu năm và số trong detail, kèm mục thuyết minh mà quy tắc gợi ý đọc. Đây là điểm cần đọc kỹ báo cáo, không kết luận gian lận.
 8. **Mảng kinh doanh** (`bao_cao_bo_phan`): BCTC năm và trang; công ty nói chỉ một bộ phận thì trích câu; có bảng thì mỗi mảng một dòng: tỷ trọng doanh thu và lợi nhuận, tài sản thuần, LNTT trên tài sản thuần, đổi so năm trước; nêu dòng OCR đọc lệch là không có số.
-9. **Sự kiện**: sắp tới trước, rồi gần đây nhất.
-10. **Cổ đông lớn** (tối đa 5) và **giao dịch nội bộ** gần nhất.
-11. **Thiếu**: mỗi công cụ trả `thieu` thì ghi tên mục và lý do nguyên văn.
-12. **Nguồn**: nguồn và thời điểm lấy của từng nhóm số.
+9. **Bảng cân đối** (`can_doi_ke_toan`): một bảng bốn khối cho 3 năm gần nhất, đổi sang tỷ đồng, mỗi khối kèm tỷ trọng trên tổng tài sản và % đổi so cuối năm trước; nêu dòng con đổi nhiều nhất. Rồi một câu nguồn và sử dụng vốn năm gần nhất: tiền đi vào vốn lưu động hay tài sản dài hạn, được tài trợ bằng nợ vay, chiếm dụng nhà cung cấp và khách hàng, lợi nhuận giữ lại hay góp vốn (theo tong_hop); nói rõ là thay đổi số dư cuối năm, không phải dòng tiền. Năm có lech thì nêu số lệch như nguồn ghi; dòng null thì nói thiếu, không tự cộng.
+10. **Sự kiện**: sắp tới trước, rồi gần đây nhất.
+11. **Cổ đông lớn** (tối đa 5) và **giao dịch nội bộ** gần nhất.
+12. **Thiếu**: mỗi công cụ trả `thieu` thì ghi tên mục và lý do nguyên văn.
+13. **Nguồn**: nguồn và thời điểm lấy của từng nhóm số.
 
 ## Quy tắc
 

@@ -873,13 +873,13 @@
    "factors": [
     {
      "id": "materials",
-     "label": "Giá vật liệu xây dựng",
+     "label": "Giá thép (HRC, đại diện giá vật liệu xây dựng)",
      "stage": "input",
-     "indicator": null,
+     "indicator": "com_steel_hrc",
      "when_up": "bad",
-     "weight": "major",
+     "weight": "minor",
      "share": null,
-     "why": "Giá nguyên vật liệu cao gây áp lực lên biên lợi nhuận nhà thầu",
+     "why": "Giá nguyên vật liệu cao gây áp lực lên biên lợi nhuận nhà thầu. Không có chỉ số giá vật liệu xây dựng toàn quốc công bố hằng tháng (Bộ Xây dựng công bố theo năm, các tỉnh công bố riêng), nên giá thép cuộn cán nóng là số đại diện, trọng số phụ",
      "refs": [
       {
        "source": "acbs-infra",

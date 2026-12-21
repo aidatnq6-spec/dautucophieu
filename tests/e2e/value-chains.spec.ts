@@ -49,12 +49,12 @@ test("the owner approves a chain in the app and can withdraw it", async ({ page 
 
 test("a factor without a stored series says so instead of guessing", async ({ page }) => {
   const section = await openSection(page);
-  // Giá vật liệu xây dựng has no series (Giá than luyện thép now reads Hải quan's coal price, 21/12/2026)
-  const card = section.getByRole("button", { name: /^Xây dựng hạ tầng/ });
-  await expect(card).toContainText(/Thiếu: .*Giá vật liệu xây dựng \(chưa có nguồn số liệu\)/);  // the card says what is missing before it opens
+  // Giá vật liệu xây dựng và thiết bị has no series (Xây dựng hạ tầng now reads the HRC steel price as a stand-in, 21/12/2026)
+  const card = section.getByRole("button", { name: /^Hạ tầng viễn thông và xây lắp/ });
+  await expect(card).toContainText(/Thiếu: .*Giá vật liệu xây dựng và thiết bị \(chưa có nguồn số liệu\)/);  // the card says what is missing before it opens
   await card.click();
-  const chain = page.getByRole("region", { name: "Chuỗi giá trị Xây dựng hạ tầng" });
-  await expect(chain).toContainText("Giá vật liệu xây dựng: chưa đánh giá được");
+  const chain = page.getByRole("region", { name: "Chuỗi giá trị Hạ tầng viễn thông và xây lắp" });
+  await expect(chain).toContainText("Giá vật liệu xây dựng và thiết bị: chưa đánh giá được");
   await expect(chain).toContainText("Ứng dụng chưa có chuỗi số liệu cho yếu tố này.");
 });
 

@@ -102,3 +102,40 @@ def test_update_app_fetches_through_the_retry_and_logs_every_failed_try():
     fetch = next(i for i, l in enumerate(ls) if "git fetch" in l)
     assert "Invoke-NativeRetry" in ls[fetch] and "2>$null" not in ls[fetch]
     assert any("Failures" in l and "Write-Log" in l for l in ls[fetch:fetch + 4])
+
+
+def lock_probe(tmp_path, name: str, script: str) -> subprocess.Popen:
+    if shutil.which("powershell.exe") is None:
+        pytest.skip("Windows PowerShell only")
+    probe = tmp_path / f"{name}.ps1"
+    probe.write_text(f". '{SCRIPTS / 'common.ps1'}'\n{script}\n", encoding="utf-8")
+    return subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(probe)],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def test_a_second_run_finds_the_lock_taken_and_a_run_that_died_leaves_it_free(tmp_path):
+    # 21/12/2026 14:20: a hand-started update and the 10-minute task built .next at once; one build failed, its fallback too
+    import time
+    import uuid
+    name = f"Test-{uuid.uuid4().hex}"
+    held = tmp_path / "held.txt"
+    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}'; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 8")
+    for _ in range(100):
+        if held.exists():
+            break
+        time.sleep(0.1)
+    assert held.exists(), holder.communicate()
+    second = lock_probe(tmp_path, "second", f"if (Enter-RepoLock '{name}') {{ 'got' }} else {{ 'busy' }}")
+    assert second.communicate(timeout=60)[0].strip() == "busy"
+    holder.kill()  # dies holding the lock, never released
+    holder.wait(timeout=30)
+    third = lock_probe(tmp_path, "third", f"$l = Enter-RepoLock '{name}'; if ($l) {{ 'got'; Exit-RepoLock $l }} else {{ 'busy' }}")
+    assert third.communicate(timeout=60)[0].strip() == "got"
+
+
+def test_update_app_takes_the_lock_before_anything_else_and_releases_it_at_the_end():
+    ls = code_lines("update-app.ps1")
+    lock = next(i for i, l in enumerate(ls) if "Enter-RepoLock" in l)
+    branch = next(i for i, l in enumerate(ls) if "git rev-parse --abbrev-ref HEAD" in l)
+    assert lock < branch and "skip running" in ls[lock + 1]
+    assert any(l.startswith("} finally {") for l in ls[branch:]) and "Exit-RepoLock" in "\n".join(ls[-3:])

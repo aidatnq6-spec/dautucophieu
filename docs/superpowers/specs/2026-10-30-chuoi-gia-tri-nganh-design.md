@@ -204,6 +204,8 @@ Cũng trong ngày 15/11/2026, chủ sở hữu chốt lại: **Phân tích ngàn
 
 - Quy tắc tốt/xấu, trọng số và nhãn tổng: test đơn vị với số liệu tổng hợp, gồm cả trường hợp thiếu số liệu, số liệu cũ, chỉ số đi ngang, và tỷ trọng ở ranh giới 10% và 25%.
 - Tệp chuỗi: test kiểm tra cấu trúc. Mỗi mục và mỗi yếu tố đều có nguồn; mỗi chỉ số được nhắc tới có thật trong `macro-indicators.json`; mỗi mã thuộc đúng một chuỗi; mỗi mã trong danh sách theo dõi có chuỗi.
+
+**Bổ sung 21/12/2026 (chủ sở hữu duyệt): mã tham khảo.** Ngành bài học nêu mà chưa có mã nào trong danh sách theo dõi (Viễn thông, Y tế) vẫn có chuỗi, soạn từ báo cáo công khai của một mã tiêu biểu ngoài danh sách. Chuỗi đó mang `reference: true`; trang ghi "Mã tham khảo (chưa theo dõi): <mã>" thay cho "Mã theo dõi", thẻ chuỗi ghi "Mã tham khảo:". Quy tắc mỗi mã theo dõi thuộc đúng một chuỗi giữ nguyên; kiểm tra "mỗi mã theo dõi có chuỗi" bỏ qua chuỗi tham khảo. Cờ chỉ vào dấu duyệt khi bằng true, nên các chuỗi đã duyệt trước đó không phải duyệt lại.
 - API và giao diện: test route và test e2e trên dữ liệu tổng hợp, gồm thứ tự thẻ, mở sơ đồ, link tới Hồ sơ doanh nghiệp, và không cuộn ngang ở 375px.
 
 ## Để người làm quyết

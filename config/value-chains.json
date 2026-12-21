@@ -1,5 +1,5 @@
 {
- "version": "2026-12-21.2",
+ "version": "2026-12-21.3",
  "sources": {
   "acbs-bank": {
    "title": "Ngành Ngân hàng 2026F – Tăng trưởng giảm tốc",
@@ -216,6 +216,18 @@
    "publisher": "Khóa Phân tích Kinh tế Vĩ mô Ứng dụng trong Đầu tư (MAI)",
    "date": "2026-12",
    "url": null
+  },
+  "acbs-imp": {
+   "title": "Cập nhật IMP – TRUNG LẬP",
+   "publisher": "ACBS",
+   "date": "2026-05-22",
+   "url": "https://acbs.com.vn/acbsmedia/2026/05/IMP-by-ACBS_Update-_22.05.2026-VN.pdf"
+  },
+  "mbs-ctr": {
+   "title": "Viettel Construction JSC (HSX: CTR) – New growth drivers beyond the core group",
+   "publisher": "MBS Research",
+   "date": "2026-05-04",
+   "url": "https://www.mbs.com.vn/files/uploads/2026/05/CTR_Update_20260504.pdf"
   }
  },
  "chains": [
@@ -2917,6 +2929,350 @@
       {
        "source": "vnd-msh-0426",
        "page": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pharma",
+   "name": "Dược phẩm",
+   "icb": "Y tế",
+   "status": "draft",
+   "symbols": [
+    "IMP"
+   ],
+   "reference": true,
+   "stages": {
+    "input": [
+     {
+      "name": "Hoạt chất (API) và nguyên phụ liệu",
+      "note": "Giá nguyên liệu tăng, chủ yếu nguyên phụ liệu liên quan đến dầu mỏ; giá đến Q3/2026 đã chốt, tác động từ Q4/2026",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "acbs-imp",
+        "page": 3
+       }
+      ]
+     }
+    ],
+    "middle": [
+     {
+      "name": "Sản xuất thuốc generic tại nhà máy đạt chuẩn EU-GMP",
+      "note": "Dây chuyền penicillin tiêm IMP3 bảo trì 2 tháng đầu 2026; số nhà máy đạt EU-GMP trong ngành tăng (14 chứng nhận 2025 – đầu 2026, 10 năm 2024)",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "acbs-imp",
+        "page": 2
+       },
+       {
+        "source": "acbs-imp",
+        "page": 4
+       }
+      ]
+     }
+    ],
+    "output": [
+     {
+      "name": "Kênh bệnh viện (ETC)",
+      "note": "49% doanh thu gộp Q1/2026 của IMP, giảm 11% svck",
+      "share": "0.49",
+      "basis": "doanh thu gộp Q1/2026 của IMP",
+      "refs": [
+       {
+        "source": "acbs-imp",
+        "page": 1
+       },
+       {
+        "source": "acbs-imp",
+        "page": 2
+       }
+      ]
+     },
+     {
+      "name": "Kênh nhà thuốc (OTC)",
+      "note": "48% doanh thu gộp Q1/2026 của IMP, giảm 7% svck",
+      "share": "0.48",
+      "basis": "doanh thu gộp Q1/2026 của IMP",
+      "refs": [
+       {
+        "source": "acbs-imp",
+        "page": 1
+       },
+       {
+        "source": "acbs-imp",
+        "page": 2
+       }
+      ]
+     }
+    ]
+   },
+   "factors": [
+    {
+     "id": "oil_inputs",
+     "label": "Giá dầu Brent",
+     "stage": "input",
+     "indicator": "brent",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Giá nguyên phụ liệu và một số hoạt chất liên quan đến dầu mỏ đang tăng, tác động lên biên lợi nhuận từ Q4/2026",
+     "refs": [
+      {
+       "source": "acbs-imp",
+       "page": 3
+      }
+     ]
+    },
+    {
+     "id": "eu_gmp_competition",
+     "label": "Cạnh tranh từ nhà máy beta-lactam mới đạt EU-GMP",
+     "stage": "output",
+     "kind": "event",
+     "indicator": null,
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Làm doanh thu kênh bệnh viện giảm; số nhà máy đạt EU-GMP trong ngành tăng",
+     "refs": [
+      {
+       "source": "acbs-imp",
+       "page": 2
+      },
+      {
+       "source": "acbs-imp",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "id": "pharmacy_rules",
+     "label": "Quy định chặt hơn với nhà thuốc (Nghị định 90/2026/NĐ-CP)",
+     "stage": "output",
+     "kind": "event",
+     "indicator": null,
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Nhà thuốc thận trọng tích lũy tồn kho, doanh thu kênh nhà thuốc giảm",
+     "refs": [
+      {
+       "source": "acbs-imp",
+       "page": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "telecom-infra",
+   "name": "Hạ tầng viễn thông và xây lắp",
+   "icb": "Viễn thông",
+   "status": "draft",
+   "symbols": [
+    "CTR"
+   ],
+   "reference": true,
+   "stages": {
+    "input": [
+     {
+      "name": "Vật liệu xây dựng, tấm pin mặt trời và thiết bị điện",
+      "note": "Giá vật liệu xây dựng, tấm pin và thiết bị điện tăng làm biên lợi nhuận gộp giảm",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 1
+       },
+       {
+        "source": "mbs-ctr",
+        "page": 5
+       }
+      ]
+     }
+    ],
+    "middle": [
+     {
+      "name": "Vận hành khai thác mạng viễn thông cho Viettel trong và ngoài nước",
+      "note": "Doanh thu 2025: 6.257 tỷ đồng; dự báo tăng khoảng 3%/năm",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 6
+       },
+       {
+        "source": "mbs-ctr",
+        "page": 7
+       }
+      ]
+     },
+     {
+      "name": "Cho thuê hạ tầng (khoảng 12.000 trạm BTS, cáp quang, DAS)",
+      "note": "Tỷ lệ dùng chung trạm 1,04 lần Q1/2026; kế hoạch xây khoảng 1.000 trạm năm 2026 (−50%), khoảng 500 trạm/năm 2027–2030",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 2
+       },
+       {
+        "source": "mbs-ctr",
+        "page": 5
+       }
+      ]
+     },
+     {
+      "name": "Xây lắp, nhà trọn gói, M&E và điện mặt trời mái nhà",
+      "note": "Doanh thu xây lắp 2025: 4.764 tỷ đồng; dự báo +42% năm 2026",
+      "share": null,
+      "basis": null,
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 2
+       },
+       {
+        "source": "mbs-ctr",
+        "page": 7
+       }
+      ]
+     }
+    ],
+    "output": [
+     {
+      "name": "Viettel và các nhà mạng thuê trạm",
+      "note": "Doanh thu từ Viettel 51% Q1/2026",
+      "share": "0.51",
+      "basis": "doanh thu Q1/2026 của CTR",
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 5
+       }
+      ]
+     },
+     {
+      "name": "Khách hàng ngoài Viettel: hộ gia đình, doanh nghiệp, dự án đầu tư công",
+      "note": "Doanh thu ngoài Viettel tăng từ khoảng 30% năm 2024 lên 49% Q1/2026",
+      "share": "0.49",
+      "basis": "doanh thu Q1/2026 của CTR",
+      "refs": [
+       {
+        "source": "mbs-ctr",
+        "page": 5
+       },
+       {
+        "source": "mbs-ctr",
+        "page": 7
+       }
+      ]
+     }
+    ]
+   },
+   "factors": [
+    {
+     "id": "materials",
+     "label": "Giá vật liệu xây dựng và thiết bị",
+     "stage": "input",
+     "indicator": null,
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Chi phí vật liệu, tấm pin và thiết bị điện tăng làm biên lợi nhuận xây lắp và giải pháp giảm",
+     "refs": [
+      {
+       "source": "mbs-ctr",
+       "page": 5
+      },
+      {
+       "source": "mbs-ctr",
+       "page": 7
+      }
+     ]
+    },
+    {
+     "id": "public_invest",
+     "label": "Giải ngân đầu tư công",
+     "stage": "output",
+     "indicator": "vn_public_invest_yoy",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Mảng xây lắp B2B tham gia dự án đầu tư công (đường sắt tốc độ cao Bắc – Nam)",
+     "refs": [
+      {
+       "source": "mbs-ctr",
+       "page": 2
+      },
+      {
+       "source": "mbs-ctr",
+       "page": 7
+      }
+     ]
+    },
+    {
+     "id": "property_credit",
+     "label": "Tăng trưởng tín dụng",
+     "stage": "output",
+     "indicator": "vn_credit_ytd",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Rủi ro: thị trường bất động sản chậm lại kéo dài khi chính sách tín dụng siết chặt làm giảm việc xây nhà",
+     "refs": [
+      {
+       "source": "mbs-ctr",
+       "page": 4
+      },
+      {
+       "source": "mbs-ctr",
+       "page": 7
+      }
+     ]
+    },
+    {
+     "id": "five_g",
+     "label": "Đầu tư 5G của các nhà mạng",
+     "stage": "output",
+     "kind": "event",
+     "indicator": null,
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Nhà mạng khác mở rộng 5G làm tăng nhu cầu thuê chung trạm",
+     "refs": [
+      {
+       "source": "mbs-ctr",
+       "page": 4
+      },
+      {
+       "source": "mbs-ctr",
+       "page": 7
+      }
+     ]
+    },
+    {
+     "id": "rooftop_solar",
+     "label": "Chính sách khuyến khích điện mặt trời mái nhà",
+     "stage": "output",
+     "kind": "event",
+     "indicator": null,
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Động lực tăng trưởng chính của mảng giải pháp tích hợp",
+     "refs": [
+      {
+       "source": "mbs-ctr",
+       "page": 7
       }
      ]
     }

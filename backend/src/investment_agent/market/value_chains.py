@@ -90,6 +90,8 @@ class Chain(ContractModel):
     icb: str = Field(min_length=1)
     status: Literal["draft", "approved"]
     symbols: list[str] = Field(min_length=1)
+    # tickers outside the watch list, for a sector no watched ticker belongs to: shown as "mã tham khảo" (owner, 21/12/2026)
+    reference: bool = False
     stages: Stages
     factors: list[Factor] = Field(min_length=1)
 
@@ -128,6 +130,8 @@ def fingerprint(config: ValueChains, chain_id: str) -> str:
     An approval in the app holds for this fingerprint only: any change to the content asks for approval again."""
     chain = next(c for c in config.chains if c.id == chain_id)
     body = chain.model_dump(mode="json", exclude={"status"})
+    if not body["reference"]:  # the flag came later: a chain of watched tickers reads as before, so earlier approvals still hold
+        del body["reference"]
     for f in body["factors"]:  # the kind came later: a plain series factor reads as before, so earlier approvals still hold
         if f["kind"] == "series":
             del f["kind"]

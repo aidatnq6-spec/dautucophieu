@@ -44,3 +44,14 @@ def test_a_month_one_series_lacks_reads_blank_not_zero():
     b = [p for p in _months((2026, 6), ["1", "2", "3", "4", "5", "6"]) if p["date"] != "2026-09-30"]
     out = customs_table({"vn_import_pharma": a, "vn_export_garment": b}, {}, today=date(2026, 12, 21))
     assert next(r for r in out["dong"] if r["id"] == "vn_export_garment")["so"] == ["1", "2", "3", None, "5", "6"]
+
+
+def test_each_month_says_which_release_its_figures_come_from_owner_21_12_2026():
+    """Chính thức, điều chỉnh or sơ bộ; a figure stored before releases were told apart was read from the sơ bộ table."""
+    a = _months((2026, 9), ["1", "2", "3"])
+    b = _months((2026, 9), ["1", "2", "3"])
+    a[0]["ban"] = b[0]["ban"] = "dieu_chinh"
+    a[1]["ban"], b[1]["ban"] = "chinh_thuc", "so_bo"
+    out = customs_table({"vn_import_pharma": a, "vn_export_garment": b}, {}, today=date(2026, 12, 21))
+    assert out["ban_thang"] == ["điều chỉnh", "nhiều bản", "sơ bộ"]
+    assert "chính thức" in out["luu_y"] and "điều chỉnh" in out["luu_y"] and "sơ bộ" in out["nguon"]

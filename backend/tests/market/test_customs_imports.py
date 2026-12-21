@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from investment_agent.market.customs_imports import (CUSTOMS_RELEASES, MAX_AGE_DAYS, SERIES, fetch_customs_imports, parse_monthly_rows,
-                                                     parse_monthly_table, parse_release_list)
+                                                     parse_monthly_table, parse_release_list, parse_releases)
 from investment_agent.market.leading import CUSTOMS_SERIES, MacroError, MacroStore
 
 FILES = "https://files.customs.gov.vn/CustomsCMS/TONG_CUC"
@@ -129,6 +129,7 @@ def test_fetch_keeps_each_new_table_once_with_its_file(tmp_path):
     assert posts[0][0] == CUSTOMS_RELEASES and posts[0][1]["take"] >= 200 and posts[0][1]["moi_cong_bo_id"] == 0
     assert [(o["date"], o["value"], o["source_url"]) for o in store.read("vn_import_pharma")] == [
         ("2026-03-31", "438400786", months[("n", date(2026, 3, 31))]), ("2026-11-30", "438400786", months[("n", NOV)])]
+    assert {o["ban"] for o in store.read("vn_import_pharma")} == {"so_bo"}  # each figure says which release it is
     assert [(o["date"], o["source_url"]) for o in store.read("vn_export_rubber_qty")] == [("2026-11-30", months[("x", NOV)])]
     gets.clear()
     fetch_customs_imports(store, post=post, get_bytes=get_bytes, text_of=bytes.decode, sleep=lambda s: None)
@@ -212,3 +213,51 @@ def test_a_series_without_a_new_month_for_75_days_is_reported_even_when_every_ta
     assert set(fetch(TODAY).values()) == {"ok"}
     assert set(fetch(date(2027, 2, 13)).values()) == {"ok"}  # 75 days after 30/11/2026
     assert fetch(date(2027, 2, 14)) == {k: "error:customs_stale" for k in SERIES}
+
+
+# Số chính thức (owner, 21/12/2026): each month's table comes out sơ bộ early the next month, may be điều chỉnh months later, and
+# chính thức about a year and a half on; a link to the customs network inside is a release not yet out.
+INSIDE = "http://10.224.128.185:8080/resources/CTTDT/thang/x(VN-CT).pdf"
+
+
+def _versions(ma, title, sb, dc="", ct=INSIDE):
+    return {"MA": ma, "TIEU_DE": title, "FILE_SO_BO": sb, "FILE_DIEU_CHINH": dc, "FILE_CHINH_THUC": ct}
+
+
+VERSIONS = json.dumps({"d": {"arrTTMoiCongBo": [
+    _versions(1, "Xuất khẩu hàng hóa tháng 11/2026", f"{FILES}/2026/12/4/x11-sb.pdf"),
+    _versions(2, "Xuất khẩu hàng hóa tháng 06/2026", f"{FILES}/2026/7/6/x06-sb.pdf", dc=f"{FILES}/2026/9/23/2026-T06T-2X(TV-DC).pdf"),
+    _versions(3, "Nhập khẩu hàng hóa tháng 03/2026", f"{FILES}/2026/4/9/n03-sb-new.pdf"),
+    _versions(4, "Nhập khẩu hàng hóa tháng 03/2026", f"{FILES}/2026/4/8/n03-sb.pdf", dc=f"{FILES}/2026/9/23/2026-T03T-2N(VN-DC).pdf"),
+    _versions(5, "Nhập khẩu hàng hóa tháng 11/2025", f"{FILES}/2025/12/8/n11-sb.pdf", ct=f"{FILES}/2026/5/18/2025-T11T-2N(VN-CT).pdf"),
+]}})
+
+
+def test_each_month_takes_its_best_public_release_official_then_adjusted_then_preliminary():
+    assert parse_releases(VERSIONS) == {
+        ("x", NOV): (f"{FILES}/2026/12/4/x11-sb.pdf", "so_bo"),
+        ("x", date(2026, 6, 30)): (f"{FILES}/2026/9/23/2026-T06T-2X(TV-DC).pdf", "dieu_chinh"),
+        ("n", date(2026, 3, 31)): (f"{FILES}/2026/9/23/2026-T03T-2N(VN-DC).pdf", "dieu_chinh"),  # the better of a month listed twice
+        ("n", date(2025, 11, 30)): (f"{FILES}/2026/5/18/2025-T11T-2N(VN-CT).pdf", "chinh_thuc")}
+    assert parse_release_list(VERSIONS)[("n", date(2025, 11, 30))] == f"{FILES}/2026/5/18/2025-T11T-2N(VN-CT).pdf"
+
+
+def test_a_month_kept_preliminary_is_read_again_once_when_a_better_release_is_out(tmp_path):
+    store = MacroStore(tmp_path)
+    old = date(2025, 11, 30)
+    sb, ct = f"{FILES}/2025/12/8/n11-sb.pdf", f"{FILES}/2026/5/18/2025-T11T-2N(VN-CT).pdf"
+    for key, (kind, _, _) in SERIES.items():
+        if kind == "n":
+            store.upsert(key, [(old, "1")], entry="auto", source_url=sb)
+    seen = store.read("vn_import_pharma")[0]["first_seen"]
+    listing = json.dumps({"d": {"arrTTMoiCongBo": [_versions(5, "Nhập khẩu hàng hóa tháng 11/2025", sb, ct=ct)]}})
+    official = IMPORTS.replace("Tháng 11 năm 2026", "Tháng 11 năm 2025").encode()
+    gets = []
+    fetch = lambda: fetch_customs_imports(store, post=lambda u, b: listing, get_bytes=lambda u: gets.append(u) or official,  # noqa: E731
+                                          text_of=bytes.decode, sleep=lambda s: None, today=date(2025, 12, 21))
+    fetch()
+    assert gets == [ct]
+    point = store.read("vn_import_pharma")[0]
+    assert (point["value"], point["source_url"], point["ban"], point["first_seen"]) == ("438400786", ct, "chinh_thuc", seen)
+    fetch()
+    assert gets == [ct]  # read once

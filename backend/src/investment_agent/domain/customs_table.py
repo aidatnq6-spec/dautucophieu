@@ -15,8 +15,10 @@ MAX_AGE_DAYS = CUSTOMS_MAX_AGE  # as Chuỗi giá trị reads these series: a mo
 TABLES = {"n": "Nhập khẩu", "x": "Xuất khẩu"}
 UNITS = {"value": "USD", "tonnes": "tấn", "price": "USD/tấn"}
 MEASURES = {"value": "Trị giá", "tonnes": "Lượng", "price": "Giá bình quân (trị giá ÷ lượng)"}
-NOTE = ("Số sơ bộ của Cục Hải quan, mỗi tháng đọc một lần từ bảng \"Nhập khẩu/Xuất khẩu hàng hóa theo tháng\" và không đọc lại khi có số "
-        "chính thức. Cột 3 tháng là tổng 3 tháng gần nhất so với cùng 3 tháng năm trước, phép so mà Chuỗi giá trị dùng; giá bình quân "
+BAN = {"chinh_thuc": "chính thức", "dieu_chinh": "điều chỉnh", "so_bo": "sơ bộ"}
+NOTE = ("Số của Cục Hải quan từ bảng \"Nhập khẩu/Xuất khẩu hàng hóa theo tháng\": mỗi tháng lấy bản tốt nhất đã công bố công khai "
+        "(chính thức, rồi điều chỉnh, rồi sơ bộ) và đọc lại một lần khi có bản tốt hơn; dưới mỗi tháng ghi bản của số. Phép so 3 tháng có "
+        "thể so số sơ bộ năm nay với số chính thức năm trước. Cột 3 tháng là tổng 3 tháng gần nhất so với cùng 3 tháng năm trước, phép so mà Chuỗi giá trị dùng; giá bình quân "
         "so bình quân giá ba tháng. Ô trống là tháng chưa có trong kho.")
 
 
@@ -51,4 +53,7 @@ def customs_table(points: dict[str, list[dict]], chains: dict[str, list[str]], *
             else:
                 row["ba_thang"] = {"thay_doi": r["change"], "tu": r["from"], "den": r["date"]}
         rows.append(row)
-    return {"thang": shown, "dong": rows, "nguon": "Cục Hải quan (customs.gov.vn), bảng theo tháng, sơ bộ", "luu_y": NOTE}
+    # a figure stored before releases were told apart (21/12/2026) was read from the sơ bộ table, the only one read then
+    bans = [{p.get("ban", "so_bo") for k in SERIES for p in points.get(k, []) if p["date"] == d} for d in shown]
+    return {"thang": shown, "ban_thang": [BAN[next(iter(b))] if len(b) == 1 else "nhiều bản" for b in bans], "dong": rows,
+            "nguon": "Cục Hải quan (customs.gov.vn), bảng theo tháng: chính thức, điều chỉnh hoặc sơ bộ", "luu_y": NOTE}

@@ -396,4 +396,5 @@ test("Xuất nhập khẩu theo tháng (Hải quan) shows each series by month, 
   await expect(rubber).toContainText("Cao su tự nhiên");
   await expect(box.getByTestId("hai-quan-vn_import_pharma")).toContainText("chưa có số trong kho");
   await expect(box.getByTestId("hai-quan-vn_import_pharma")).toContainText("Dược phẩm");
+  await expect(box.getByRole("columnheader", { name: /^11\/2026/ })).toContainText("sơ bộ");  // the fixture's figures carry no release: sơ bộ
 });

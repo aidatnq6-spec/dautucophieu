@@ -317,6 +317,36 @@
    "note": "Mức tăng (giảm) của tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng trong tháng (giá hiện hành, gồm cả yếu tố giá) so với cùng tháng năm trước; giảm so với tháng trước là Xấu. Từ Báo cáo tình hình kinh tế – xã hội hằng tháng của Cục Thống kê (khoảng ngày 3–6 tháng sau), ghi vào ngày cuối tháng; số sơ bộ, tháng sau có thể sửa. Tháng nào báo cáo không có câu này thì để trống."
   },
   {
+   "id": "vn_retail_real_ytd",
+   "label": "Bán lẻ hàng hóa và dịch vụ tiêu dùng lũy kế từ đầu năm, đã trừ giá, so cùng kỳ (%)",
+   "unit": "%",
+   "rule": "down",
+   "max_age_days": 45,
+   "period": "month",
+   "source": {
+    "kind": "nso_report",
+    "field": "retail_real_ytd",
+    "manual_fallback": true
+   },
+   "url": "https://www.nso.gov.vn/",
+   "note": "Mức tăng (giảm) của tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng từ đầu năm đến hết tháng, nếu loại trừ yếu tố giá, so với cùng kỳ năm trước, đúng số Cục Thống kê công bố trong Báo cáo tình hình kinh tế – xã hội hằng tháng (tháng Một là số của chính tháng đó); ghi vào ngày cuối tháng. Cục không công bố số đã trừ giá của riêng từng tháng; ứng dụng không tự trừ lạm phát."
+  },
+  {
+   "id": "vn_retail_real_ytd_prior",
+   "label": "Bán lẻ lũy kế đã trừ giá của cùng kỳ năm trước, theo báo cáo (%)",
+   "unit": "%",
+   "rule": "none",
+   "max_age_days": 45,
+   "period": "month",
+   "source": {
+    "kind": "nso_report",
+    "field": "retail_real_ytd_prior",
+    "manual_fallback": true
+   },
+   "url": "https://www.nso.gov.vn/",
+   "note": "Số cùng kỳ năm trước Cục Thống kê ghi trong ngoặc cạnh bán lẻ lũy kế đã trừ giá; tháng nào báo cáo không ghi thì để trống."
+  },
+  {
    "id": "vn_public_invest_yoy",
    "label": "Vốn đầu tư ngân sách từ đầu năm so cùng kỳ (%)",
    "unit": "%",

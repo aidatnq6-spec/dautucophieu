@@ -60,3 +60,17 @@ def test_a_series_not_stored_yet_says_so():
     assert lead["chenh_lech_ngan_dai"]["ly_do"] == "Chưa có ngày nào có cả lợi suất TPCP 10 năm và lãi suất liên ngân hàng 1 tháng"
     assert _rows(out, "tre")["gdp"]["ly_do"] == "Chưa có số trong kho"
     assert all(g["y_nghia"] for g in out["nhom"]) and out["luu_y"]
+
+
+def test_real_retail_sales_are_the_year_to_date_compared_with_the_month_before_owner_21_12_2026():
+    """Cục Thống kê's retail sales since January with prices taken out; kỳ trước is the year to date a month before (owner's choice), the
+    same period a year before as the report gives it goes in the note."""
+    series = {"vn_retail_real_ytd": _m(("2026-10-31", "7.7"), ("2026-11-30", "8.4")),
+              "vn_retail_real_ytd_prior": _m(("2026-10-31", "7.4"), ("2026-11-30", "6.8"))}
+    row = _rows(indicator_groups(series, []), "trung")["vn_retail_real_ytd"]
+    assert (row["gia_tri"], row["ngay"], row["truoc"], row["huong"], row["ly_do"]) == ("8.4", "2026-11-30", "7.7", "tang", None)
+    assert "lũy kế" in row["ten"] and "Cùng kỳ năm trước 6,8%" in row["ghi_chu"]
+    alone = _rows(indicator_groups({"vn_retail_real_ytd": series["vn_retail_real_ytd"]}, []), "trung")["vn_retail_real_ytd"]
+    assert "Cùng kỳ năm trước" not in alone["ghi_chu"]
+    assert "ban_le_thuc" not in _rows(indicator_groups({}, []), "trung")
+    assert _rows(indicator_groups({}, []), "trung")["vn_retail_real_ytd"]["ly_do"] == "Chưa có số trong kho"

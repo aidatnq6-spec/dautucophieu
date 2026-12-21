@@ -791,10 +791,9 @@ class PublicData:
 
     def nhom_chi_bao_vi_mo(self) -> dict:
         """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): stored public series only, never the owner's forecasts."""
-        from investment_agent.domain.indicator_groups import indicator_groups
-        names = ("vn_pmi", "vn_retail_yoy", "vn_credit_ytd", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
+        from investment_agent.domain.indicator_groups import SERIES, indicator_groups
         gdp = (self._json("macro", "vn-gdp.json") or {}).get("years") or []
-        return {**indicator_groups({n: self._points(n) for n in names}, gdp),
+        return {**indicator_groups({n: self._points(n) for n in SERIES}, gdp),
                 "nguon": "Cục Thống kê, NHNN, S&P Global (qua CafeF), World Bank, Stockbiz (TPCP 10 năm); mỗi chỉ báo kèm ngày của số"}
 
     def truyen_dan_tien_te(self) -> dict:

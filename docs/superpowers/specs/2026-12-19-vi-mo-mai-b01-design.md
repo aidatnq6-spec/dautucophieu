@@ -10,7 +10,7 @@ Bài gốc của Cục Thống kê (03/12/2026) ghi "CPI tháng Mười Một gi
 
 - Module thuần `domain/indicator_groups.py`, hàm `indicator_groups(series, gdp_years)`: ba nhóm theo bảng của bài, mỗi chỉ báo có `gia_tri`, `ngay`, `truoc` (kỳ trước), `huong` (tang, giam, ngang so với kỳ trước của chính chuỗi; không phải tốt hay xấu), `ghi_chu`, `ly_do`.
 - Dẫn dắt: PMI sản xuất, tổng mức bán lẻ so cùng kỳ (danh nghĩa), chênh lệch lợi suất TPCP 10 năm − liên ngân hàng 1 tháng (ngày gần nhất cả hai cùng có; âm là đường lãi suất đảo ngược), tăng trưởng tín dụng (chưa có nguồn).
-- Trùng: sản xuất công nghiệp của World Bank (USD giá cố định 2010, đã điều chỉnh mùa vụ; đại diện IIP), container qua cảng so cùng kỳ (đại diện khối lượng vận tải), doanh thu bán lẻ thực (chưa có nguồn).
+- Trùng: sản xuất công nghiệp của World Bank (USD giá cố định 2010, đã điều chỉnh mùa vụ; đại diện IIP), container qua cảng so cùng kỳ (đại diện khối lượng vận tải), doanh thu bán lẻ thực: số lũy kế từ đầu năm đã trừ giá trong Báo cáo tình hình kinh tế – xã hội của Cục Thống kê (tháng Một là chính tháng đó), kỳ trước là lũy kế đến tháng trước, kèm số cùng kỳ năm trước báo cáo ghi trong ngoặc (chủ sở hữu duyệt 21/12/2026; Cục không công bố số đã trừ giá của riêng từng tháng, ứng dụng không tự trừ lạm phát).
 - Trễ: tăng trưởng GDP thực theo năm (World Bank), CPI so cùng kỳ (Cục Thống kê), tỷ lệ thất nghiệp (chưa có nguồn).
 - Chỉ báo bài nêu mà chưa có nguồn công khai đọc tự động thì giữ dòng, ghi lý do; không lấy số ước lượng. Dự báo GDP chủ sở hữu nhập không vào đây.
 - Trang Vĩ mô: khối "Chỉ báo dẫn dắt, trùng và trễ" dưới bảng tín hiệu (`GET /internal/macro/indicator-groups`). MCP: công cụ `nhom_chi_bao_vi_mo`; skill `/dautu-vimo` gọi khi không có chủ đề hoặc hỏi chu kỳ.

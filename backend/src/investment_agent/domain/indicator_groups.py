@@ -1,6 +1,6 @@
 """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): Vietnam's stored series sorted by the lesson's three groups, each with
 its latest figure, the one before and the direction. An indicator the lesson names but no public source here reads automatically
-(unemployment, real retail sales) keeps its row with the reason, never a figure from elsewhere. Pure: the series come in.
+(unemployment) keeps its row with the reason, never a figure from elsewhere. Pure: the series come in.
 """
 
 from datetime import date
@@ -12,6 +12,10 @@ MISSING = "Chưa có số trong kho"
 NOTE = ("Theo bảng chỉ báo của bài MAI buổi 1: dẫn dắt đổi trước nền kinh tế, trùng đổi cùng lúc, trễ phản ánh kết quả sau khi kinh tế đã "
         "diễn ra. Hướng là so với kỳ trước của chính chuỗi (tháng, phiên hay năm), không phải đánh giá tốt hay xấu. Chỉ báo bài nêu mà "
         "chưa có nguồn công khai đọc tự động thì ghi thiếu, không lấy số ước lượng.")
+
+# the stored series the groups read (owner, 19/12/2026 and 21/12/2026)
+SERIES = ("vn_pmi", "vn_retail_yoy", "vn_credit_ytd", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_retail_real_ytd",
+          "vn_retail_real_ytd_prior", "vn_cpi_yoy")
 
 # (id, name, unit, note) per group; an id without a series in the store is listed with its reason
 GROUPS = (
@@ -27,7 +31,8 @@ GROUPS = (
         ("wb_vn_iip", "Sản xuất công nghiệp (World Bank, giá cố định 2010, đã điều chỉnh mùa vụ)", "USD",
          "Đại diện chỉ số sản xuất công nghiệp IIP; World Bank công bố chậm vài tháng."),
         ("port_container_yoy", "Container qua cảng, so cùng kỳ", "%", "Đại diện khối lượng vận tải hàng hóa."),
-        ("ban_le_thuc", "Doanh thu bán lẻ thực (đã trừ giá)", "%", None),
+        ("vn_retail_real_ytd", "Bán lẻ hàng hóa và dịch vụ lũy kế từ đầu năm, đã trừ giá, so cùng kỳ (Cục Thống kê)", "%",
+         "Cục Thống kê chỉ công bố số đã trừ giá lũy kế từ đầu năm; kỳ trước là lũy kế đến tháng trước."),
     )),
     ("tre", "Chỉ báo trễ", "Phản ánh kết quả sau khi hoạt động kinh tế đã diễn ra.", (
         ("gdp", "Tăng trưởng GDP thực (World Bank, theo năm)", "%", "Số theo năm; GDP từng quý ở khối Bốn cú sốc cung – cầu."),
@@ -36,7 +41,6 @@ GROUPS = (
     )),
 )
 NO_SOURCE = {
-    "ban_le_thuc": "Chưa có nguồn: Cục Thống kê chỉ công bố tổng mức bán lẻ danh nghĩa hằng tháng",
     "that_nghiep": "Chưa có nguồn đọc tự động: Cục Thống kê công bố theo quý trong báo cáo lao động việc làm",
 }
 
@@ -99,6 +103,9 @@ def indicator_groups(series: dict[str, Points], gdp_years: list[dict]) -> dict:
             else:
                 pts = series.get(key) or []
                 latest = (pts[-1][0].isoformat(), pts[-1][1]) if pts else None
+                if key == "vn_retail_real_ytd" and latest:  # the same period a year before, as the report gives it beside the figure
+                    prior = dict(series.get("vn_retail_real_ytd_prior") or []).get(pts[-1][0])
+                    note = f"{note} Cùng kỳ năm trước {prior.replace('.', ',')}% (theo báo cáo)." if prior else note
                 rows.append(_row(key, name, unit, note, latest, pts[-2][1] if len(pts) > 1 else None, MISSING))
         groups.append({"ma": ma, "ten": ten, "y_nghia": y_nghia, "chi_bao": rows})
     return {"nhom": groups, "luu_y": NOTE}

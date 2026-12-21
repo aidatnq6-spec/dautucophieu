@@ -216,9 +216,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def nhom_chi_bao_vi_mo() -> dict:
         """Chỉ báo vĩ mô Việt Nam theo ba nhóm của bài MAI buổi 1: dẫn dắt (PMI, bán lẻ so cùng kỳ, chênh lệch TPCP 10 năm − liên ngân hàng
-        1 tháng, tín dụng so cuối năm trước với truoc là cùng tháng năm trước), trùng (sản xuất công nghiệp World Bank, container qua cảng, bán lẻ lũy kế từ đầu năm đã trừ giá với truoc là lũy kế đến tháng trước) và trễ (GDP theo năm, CPI so cùng kỳ,
-        thất nghiệp); mỗi chỉ báo có gia_tri, ngay, truoc (kỳ trước), huong (tang, giam, ngang so với kỳ trước, không phải tốt hay xấu);
-        chỉ báo chưa có nguồn thì gia_tri trống kèm ly_do."""
+        1 tháng, tín dụng so cuối năm trước với truoc là cùng tháng năm trước), trùng (sản xuất công nghiệp World Bank, container qua cảng, bán lẻ lũy kế từ đầu năm đã trừ giá với truoc là lũy kế đến tháng trước) và trễ (GDP theo năm, CPI so cùng kỳ, thất nghiệp theo quý với truoc là
+        quý trước); mỗi chỉ báo có gia_tri, ngay, truoc (kỳ trước), huong (tang, giam, ngang so với kỳ trước, không phải tốt hay xấu);
+        chỉ báo chưa có số thì gia_tri trống kèm ly_do."""
         return vn_times(data.nhom_chi_bao_vi_mo())
 
     @tool

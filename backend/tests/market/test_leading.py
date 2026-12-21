@@ -36,9 +36,9 @@ def test_pmi_aggregator_requires_value_and_named_publication_month():
 
 def test_indicators_config_lists_auto_and_manual_rows():
     ind = load_indicators()
-    assert len(ind) == 41 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
+    assert len(ind) == 42 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
         "dxy", "xau_usd", "sjc_gap_pct", "vn_ron95_price", "vn_diesel_price", "wti", "brent", "us_cpi_yoy", "us_core_cpi_yoy", "usd_vnd_vcb", "usd_vnd_central", "fed_effr", "sofr", "vn_interbank_1w", "vn_interbank_1m",
-        "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_retail_real_ytd", "vn_retail_real_ytd_prior", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
+        "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_retail_real_ytd", "vn_retail_real_ytd_prior", "vn_unemployment", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
         "foreign_net", "vnindex_value", "m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
 
 
@@ -912,3 +912,27 @@ def test_real_retail_sales_are_read_with_the_monthly_reports():
     specs = {i["id"]: i for i in load_indicators()}
     assert specs["vn_retail_real_ytd"]["source"] == {"kind": "nso_report", "field": "retail_real_ytd", "manual_fallback": True}
     assert specs["vn_retail_real_ytd_prior"]["source"]["field"] == "retail_real_ytd_prior"
+
+
+def test_the_quarter_reports_give_the_unemployment_rate_of_working_age_owner_21_12_2026():
+    """Each quarter's report or press release: "Tỷ lệ thất nghiệp trong độ tuổi lao động quý III/2026 là 2,22%", dated to the quarter's end.
+    The rate since January ("chín tháng") and the youth rate are other figures and are never taken."""
+    import json
+    from investment_agent.market.leading import parse_nso_report
+    posts = [
+        _report_post("Báo cáo tình hình kinh tế – xã hội quý III và 9 tháng năm 2026",
+                     "Tỷ lệ thất nghiệp của thanh niên chín tháng năm 2026 là 8,87%. Tỷ lệ thất nghiệp trong độ tuổi lao động quý III/2026 là 2,22%, "
+                     "tương đương quý trước. Tỷ lệ thất nghiệp trong độ tuổi lao động chín tháng năm 2026 là 2,21%."),
+        _report_post("Thông cáo báo chí về tình hình kinh tế – xã hội quý II và sáu tháng đầu năm 2026",
+                     "Tỷ lệ thất nghiệp duy trì ở mức 2,22%. Tỷ lệ thất nghiệp trong độ tuổi lao động [27] quý II/2026 là 2,23%, trong đó khu vực thành thị là 2,49%."),
+        _report_post("Báo cáo tình hình kinh tế – xã hội quý I năm 2026", "tỷ lệ thất nghiệp của thanh niên (từ 15-24 tuổi) quý I/2026 là 8,86%"),
+        _report_post("Thông cáo báo chí tình hình kinh tế – xã hội quý I năm 2026",
+                     "Tỷ lệ thất nghiệp trong độ tuổi lao động [29] quý I/2026 là 2,21%, hầu như không thay đổi so với quý trước"),
+        _report_post("Một số nét chính tình hình kinh tế – xã hội quý III và 9 tháng năm 2026",
+                     "Tỷ lệ thất nghiệp trong độ tuổi lao động quý III/2026 là 9,99%"),  # a summary post is not read
+    ]
+    text = json.dumps(posts, ensure_ascii=False)
+    assert parse_nso_report(text, field="unemployment") == [(date(2026, 3, 31), "2.21"), (date(2026, 6, 30), "2.23"), (date(2026, 9, 30), "2.22")]
+    from investment_agent.market.leading import load_indicators
+    spec = next(i for i in load_indicators() if i["id"] == "vn_unemployment")
+    assert spec["source"] == {"kind": "nso_report", "field": "unemployment", "manual_fallback": True}

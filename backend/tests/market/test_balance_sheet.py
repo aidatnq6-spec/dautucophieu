@@ -72,3 +72,28 @@ def test_the_public_tool_reads_the_stored_statements_and_says_banks_have_their_o
     (tmp_path / "statements-financial").mkdir()
     (tmp_path / "statements-financial" / "VCB.json").write_text("{}", encoding="utf-8")
     assert PublicData(tmp_path).can_doi_ke_toan("VCB")["thieu"] is True and "ngân hàng" in PublicData(tmp_path).can_doi_ke_toan("VCB")["ly_do"]
+
+
+def test_where_the_year_s_new_money_came_from_and_went_owner_21_12_2026():
+    """Nguồn và sử dụng vốn: a rise in an asset or a fall in a liability uses money; a fall in an asset or a rise in a liability or
+    equity provides it; the two sides are equal when the balance sheet balances."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"years": {"2024": year(), "2025": year(total_assets=1100, current_assets=600, cash=60, receivables=240, ppe_net=350,
+                                                     liabilities=600, current_liabilities=420, payables_st=140, lt_debt=130, long_liabilities=180,
+                                                     retained=200, equity=500)}}
+    (y,) = sources_uses(record, so_nam=3)
+    assert y["nam"] == "2025" and y["so_voi"] == "2024" and y["thieu"] == []
+    assert [(i["khoa"], i["so"]) for i in y["su_dung"]] == [("fixed_assets", 100 * BN), ("receivables", 40 * BN)]
+    assert y["su_dung"][0]["nhan"] == "Tăng Tài sản cố định (hữu hình, thuê tài chính, vô hình)" and y["su_dung"][0]["nhom"] == "cong_suat"
+    assert [(i["khoa"], i["so"]) for i in y["nguon"]] == [("retained", 50 * BN), ("cash", 40 * BN), ("lt_debt", 30 * BN), ("payables_st", 20 * BN)]
+    assert y["nguon"][1]["nhan"] == "Giảm Tiền và tương đương tiền" and y["nguon"][3]["nhom"] == "chiem_dung"
+    assert y["tong_nguon"] == y["tong_su_dung"] == 140 * BN and y["nguon"][0]["ty_trong"] == 35.7
+    assert y["tong_hop"] == {"von_luu_dong": 0, "cong_suat": 100 * BN, "no_vay": 30 * BN, "chiem_dung": 20 * BN, "loi_nhuan_giu_lai": 50 * BN,
+                             "gop_von": 0}
+
+
+def test_a_line_missing_in_either_year_is_named_and_the_totals_are_left_out():
+    from investment_agent.market.balance_sheet import sources_uses
+    (y,) = sources_uses({"years": {"2024": year(payables_st=None), "2025": year()}})
+    assert "Phải trả người bán ngắn hạn" in y["thieu"] and y["tong_nguon"] is None and y["tong_su_dung"] is None
+    assert sources_uses({"years": {"2025": year()}}) == []  # no year before to compare with

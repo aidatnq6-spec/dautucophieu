@@ -58,7 +58,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Bảng cân đối rút gọn theo năm: tài sản ngắn hạn (vốn lưu động: tiền, đầu tư ngắn hạn, phải thu, tồn kho), tài sản dài hạn (công suất:
         TSCĐ, XDCB dở dang, BĐS đầu tư, đầu tư dài hạn, lợi thế thương mại), nợ ngắn hạn (vay, phải trả người bán, người mua trả trước), nợ dài
         hạn, vốn chủ (vốn góp, thặng dư, LNST chưa phân phối, cổ đông không kiểm soát); mỗi dòng có tỷ trọng trên tổng tài sản và thay đổi so
-        với cuối năm trước; năm tổng tài sản lệch tổng nguồn vốn ghi số lệch. Không có cho ngân hàng, chứng khoán, bảo hiểm."""
+        với cuối năm trước; năm tổng tài sản lệch tổng nguồn vốn ghi số lệch. nguon_su_dung: tài sản tăng thêm trong năm được tài trợ bằng gì (vay,
+        chiếm dụng nhà cung cấp và khách hàng, lợi nhuận giữ lại, góp vốn) và tiền đi đâu (vốn lưu động hay công suất). Không có cho ngân hàng,
+        chứng khoán, bảo hiểm."""
         return vn_times(data.can_doi_ke_toan(ma, so_nam))
 
     @tool

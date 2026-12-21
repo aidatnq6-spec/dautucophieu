@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 
-from investment_agent.market.balance_sheet import balance_summary
+from investment_agent.market.balance_sheet import USES_NOTE, balance_summary, sources_uses
 from investment_agent.market.watchlist import load_watchlist
 
 from ..auth import require_owner
@@ -30,4 +30,8 @@ def get_balance_sheet(symbol: str, request: Request):
         return {"ma": sym, "thieu": True, "ly_do": "Ngân hàng, công ty chứng khoán, bảo hiểm dùng mẫu bảng cân đối riêng, chưa dựng bảng rút gọn."}
     if record is None:
         return {"ma": sym, "thieu": True, "ly_do": f"Chưa có BCTC của {sym} trong kho (lượt 20:00 đọc lại)."}
-    return {"ma": sym, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **balance_summary(record)}
+    view = balance_summary(record)
+    if view.get("thieu"):
+        return {"ma": sym, **view}
+    return {"ma": sym, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **view,
+            "nguon_su_dung": sources_uses(record), "ghi_chu_nguon_su_dung": USES_NOTE}  # Nguồn và sử dụng vốn (21/12/2026)

@@ -25,5 +25,15 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
 - Kỳ không cân (tổng tài sản ≠ nợ phải trả + vốn chủ + lợi ích cổ đông thiểu số ngoài vốn chủ trước 2015) ghi số lệch.
 - Trang mã (khung "Bảng cân đối rút gọn") và công cụ MCP `can_doi_ke_toan`.
 
+## Bước 2: Nguồn và sử dụng vốn
+- `sources_uses(record, so_nam=3)` (cùng tệp): mỗi năm so cuối năm trước, thay đổi của từng dòng con ở bước 1. Tài sản tăng hay nợ, vốn chủ
+  giảm là sử dụng; tài sản giảm hay nợ, vốn chủ tăng là nguồn; xếp từ lớn xuống, kèm % của bên đó. Tổng hai bên chỉ có khi đủ mọi dòng ở cả
+  hai năm; thiếu dòng nào thì liệt kê tên dòng (`thieu`).
+- `tong_hop`: thay đổi vốn lưu động (tài sản ngắn hạn), công suất (tài sản dài hạn), nợ vay (vay ngắn và dài hạn), chiếm dụng (phải trả người
+  bán ngắn hạn, người mua trả trước ngắn hạn), lợi nhuận giữ lại (LNST chưa phân phối), góp vốn (vốn góp và thặng dư).
+- Ghi rõ là thay đổi số dư cuối năm, không phải dòng tiền (TSCĐ sau khấu hao; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa phân phối sang vốn
+  góp); phải trả người bán dài hạn nằm trong Nợ dài hạn khác.
+- Trang mã: dưới Bảng cân đối rút gọn, năm mới nhất trước; công cụ `can_doi_ke_toan` (tối đa 5 năm).
+
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

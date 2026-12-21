@@ -5,9 +5,13 @@ import { changeText, pctText } from "./segment-note";
 
 export type BalanceRow = { ben: "tai_san" | "nguon_von"; khoa: string; nhan: string; cap: 0 | 1 | 2; so: (number | null)[]; ty_trong: (number | null)[];
   thay_doi: (number | null)[]; thay_doi_pt: (number | null)[] };
+type UseItem = { khoa: string; nhom: string; nhan: string; so: number; ty_trong: number | null };
+export type UsesYear = { nam: string; so_voi: string; su_dung: UseItem[]; nguon: UseItem[]; tong_su_dung: number | null; tong_nguon: number | null;
+  thieu: string[]; tong_hop: Record<string, number | null> };
 type View =
   | { ma: string; thieu: true; ly_do: string }
-  | { ma: string; thieu: false; nguon?: string | null; nam: string[]; dong: BalanceRow[]; lech: { nam: string; so: number }[]; ghi_chu: string };
+  | { ma: string; thieu: false; nguon?: string | null; nam: string[]; dong: BalanceRow[]; lech: { nam: string; so: number }[]; ghi_chu: string;
+      nguon_su_dung?: UsesYear[]; ghi_chu_nguon_su_dung?: string };
 
 const billions = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 const smallBillions = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -22,6 +26,18 @@ export function billionText(v: number | null): string {
 export function gapText(lech: { nam: string; so: number }[]): string | null {
   if (!lech.length) return null;
   return `Số nguồn không cân (tổng tài sản − tổng nguồn vốn), giữ nguyên không sửa: ${lech.map((g) => `năm ${g.nam} lệch ${billionText(g.so)} tỷ`).join("; ")}.`;
+}
+
+const SUMMARY: [string, string][] = [["von_luu_dong", "vốn lưu động"], ["cong_suat", "tài sản dài hạn"], ["no_vay", "nợ vay"],
+  ["chiem_dung", "chiếm dụng (phải trả người bán, người mua trả trước)"], ["loi_nhuan_giu_lai", "lợi nhuận giữ lại"], ["gop_von", "góp vốn và thặng dư"]];
+const signed = (v: number) => `${v > 0 ? "+" : ""}${billionText(v)}`;
+
+/** The year's changes in a line: what the money went to, then where it came from (a part not read is left out, said as missing). */
+export function summaryText(y: UsesYear): string {
+  const part = (keys: [string, string][]) => keys.filter(([k]) => y.tong_hop[k] != null).map(([k, n]) => `${n} ${signed(y.tong_hop[k] as number)} tỷ`).join(", ");
+  const missing = SUMMARY.filter(([k]) => y.tong_hop[k] == null).map(([, n]) => n);
+  return `${y.nam} so với ${y.so_voi}: ${part(SUMMARY.slice(0, 2))}; tài trợ: ${part(SUMMARY.slice(2))}`
+    + (missing.length ? `; thiếu số: ${missing.join(", ")}` : "") + ".";
 }
 
 /** Bảng cân đối rút gọn (21/12/2026): the four blocks of the lesson year by year, share of total assets and change on the year before. */
@@ -55,6 +71,26 @@ export function BalanceSummary({ symbol }: { symbol: string }) {
           </table>
           {gapText(view.lech) && <p className="caption">{gapText(view.lech)}</p>}
           <p className="caption">{view.ghi_chu}</p>
+          {(view.nguon_su_dung ?? []).length > 0 && <h3>Nguồn và sử dụng vốn</h3>}
+          {(view.nguon_su_dung ?? []).slice().reverse().map((y) => (
+            <div key={y.nam} data-testid="sources-uses">
+              <p><strong>{summaryText(y)}</strong></p>
+              <table>
+                <thead><tr><th>Tiền đi đâu (sử dụng)</th><th>tỷ</th><th>Tiền từ đâu (nguồn)</th><th>tỷ</th></tr></thead>
+                <tbody>{Array.from({ length: Math.max(y.su_dung.length, y.nguon.length) }, (_, i) => (
+                  <tr key={i}>
+                    <td>{y.su_dung[i]?.nhan ?? ""}</td><td>{y.su_dung[i] ? `${billionText(y.su_dung[i].so)} (${pctText(y.su_dung[i].ty_trong)})` : ""}</td>
+                    <td>{y.nguon[i]?.nhan ?? ""}</td><td>{y.nguon[i] ? `${billionText(y.nguon[i].so)} (${pctText(y.nguon[i].ty_trong)})` : ""}</td>
+                  </tr>
+                ))}
+                {y.tong_su_dung !== null && y.tong_nguon !== null && (
+                  <tr><th scope="row">Tổng</th><td>{billionText(y.tong_su_dung)}</td><th scope="row">Tổng</th><td>{billionText(y.tong_nguon)}</td></tr>
+                )}</tbody>
+              </table>
+              {y.thieu.length > 0 && <p className="caption">Thiếu số ở một trong hai năm, không tính tổng: {y.thieu.join(", ")}.</p>}
+            </div>
+          ))}
+          {view.ghi_chu_nguon_su_dung && (view.nguon_su_dung ?? []).length > 0 && <p className="caption">{view.ghi_chu_nguon_su_dung}</p>}
         </div>
       )}
     </section>

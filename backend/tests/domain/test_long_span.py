@@ -42,3 +42,15 @@ def test_claude_is_told_the_length_of_a_long_comparison():
         "so với 2026-10-22, cách 56 ngày: không có số gần mốc 1 tháng hơn")
     assert _span_note({"from": "2026-11-12", "span_days": 35, "long_span": False}) is None
     assert _span_note(None) is None
+
+
+def test_a_quarterly_series_is_compared_with_the_quarter_before_and_is_not_flagged_owner_21_12_2026():
+    """BEA's software investment is quarterly: 91 days back is its own period, not a missing month."""
+    quarters = pts(("2026-01-01", "100"), ("2026-04-01", "102"), ("2026-07-01", "104"))
+    r = read_indicator("us_software_invest", quarters, today=date(2026, 12, 21), max_age_days=200)
+    assert (r["from"], r["span_days"], r["long_span"], r["quarterly"]) == ("2026-04-01", 91, False, True)
+    assert _span_note(r) == "số theo quý: so với quý trước (2026-04-01)"
+    # a monthly series with two months missing is still flagged, even 91 days back
+    gap = pts(("2026-03-01", "100"), ("2026-04-01", "101"), ("2026-07-01", "104"))
+    r = read_indicator("us_software_invest", gap, today=date(2026, 12, 21), max_age_days=200)
+    assert (r["long_span"], r["quarterly"]) == (True, False)

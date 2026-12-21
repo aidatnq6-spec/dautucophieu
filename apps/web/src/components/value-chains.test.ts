@@ -68,5 +68,7 @@ describe("a month's comparison whose base is far back", () => {
       span_days: 56, long_span: true };
     expect(move(r)).toBe("giảm 28,4% (so với 22/10/2026, cách 56 ngày: không có số gần mốc 1 tháng hơn)");
     expect(move({ ...r, change: "-0.0920", from: "2026-11-12", span_days: 35, long_span: false })).toBe("giảm 9,2%");
+    expect(move({ ...r, change: "-0.0920", from: "2026-04-01", span_days: 91, long_span: false, quarterly: true }))
+      .toBe("giảm 9,2% (số theo quý: so với quý trước, 01/04/2026)");
   });
 });

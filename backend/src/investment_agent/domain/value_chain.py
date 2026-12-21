@@ -88,11 +88,11 @@ def read_indicator(indicator: str, points: Points, *, today: date, max_age_days:
     if indicator in POINT_BANDS:
         change = last - then
         return {**out, "direction": _direction(change, POINT_BANDS[indicator]), "change": _pp(change), "kind": "points",
-                "from": start.isoformat(), **span(start, last_day)}
+                "from": start.isoformat(), **span(start, last_day, points)}
     band = SHARE_BANDS.get(indicator, COMMODITY_BAND)
     change = last / then - 1 if then else Decimal(0)
     return {**out, "direction": _direction(change, band), "change": _ratio(change), "kind": "ratio", "from": start.isoformat(),
-            **span(start, last_day)}
+            **span(start, last_day, points)}
 
 
 def factor_status(when_up: str, reading: dict | None) -> str:

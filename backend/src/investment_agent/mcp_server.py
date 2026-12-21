@@ -104,7 +104,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         đầu vào – trung gian – đầu ra kèm nguồn, từng yếu tố vĩ mô (chiều 1 tháng, tốt hay xấu cho ngành, trọng số), tỷ trọng tốt/xấu,
         nhận định tổng chỉ khi chuỗi đã duyệt; kèm thong_ke_nganh trên mọi mã HOSE cùng ngành: hiệu suất bình quân theo kỳ và P/E, P/B
         trung vị so với 5 năm. Mã HOSE trong phần chữ được thay bằng [mã]. so_sanh_dai khác null: không có số gần mốc 1 tháng, phép so dài
-        hơn 45 ngày (ghi ngày mốc và số ngày), nói rõ khi dùng chiều đó."""
+        hơn 45 ngày (ghi ngày mốc và số ngày), nói rõ khi dùng chiều đó; bắt đầu bằng "số theo quý" là chỉ báo theo quý so với quý trước,
+        không phải thiếu số."""
         return vn_times(data.chuoi_gia_tri(ma))
 
     @tool
@@ -288,7 +289,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Sự kiện vĩ mô → ngành (bài MAI buổi 5): với một nhóm biến vĩ mô, mọi chuỗi giá trị chịu tác động, ở khâu nào (dau_vao, trung_gian,
         dau_ra), biến tăng là tốt hay xấu cho chuỗi (khi_tang), trọng số, chiều 1 tháng của chỉ báo và tác động hiện tại (tac_dong), như
         chuoi_gia_tri đọc. nhom: lai_suat, ty_gia, gia_dau, cau_trong_nuoc, khac (hàng hóa, cước và chỉ báo khác); bỏ trống để lấy cả năm nhóm.
-        dem đếm số dòng theo tác động. so_sanh_dai khác null: phép so dài hơn 45 ngày. Chuỗi chưa duyệt vẫn có, kèm da_duyet. Không nêu mã; mã trong chữ là [mã]. Không phải dự báo."""
+        dem đếm số dòng theo tác động. so_sanh_dai: phép so dài hơn 45 ngày, hoặc chỉ báo theo quý so với quý trước. Chuỗi chưa duyệt vẫn có, kèm da_duyet. Không nêu mã; mã trong chữ là [mã]. Không phải dự báo."""
         return vn_times(data.su_kien_vi_mo(nhom))
 
     @tool

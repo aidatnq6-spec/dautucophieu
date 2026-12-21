@@ -300,11 +300,25 @@ GROUPS = {"doanh_thu": "Doanh thu theo mảng", "lntt": "LNTT theo mảng", "loi
 KINDS = (("doanh_thu",), ("lntt", "loi_nhuan_bo_phan", "loi_nhuan_gop"))  # Lợi nhuận theo mảng (owner, 21/12/2026): the first kind a table has
 
 
+def _header_words(table: dict) -> str:
+    """The column header without its period words ("Năm nay", "Số đầu năm"), to match an unnamed table across years."""
+    folded = _fold(table["tieu_de_cot"])
+    m = _PERIOD_PREFIX.match(folded)
+    return folded[m.end():] if m else folded
+
+
+def _same_table(now: dict, before: dict) -> bool:
+    if len(now["dong"][0]["so"]) != len(before["dong"][0]["so"]):
+        return False
+    return now["cot"] == before["cot"] if now["cot"] or before["cot"] else _header_words(now) == _header_words(before)
+
+
 def operating_suggestions(view: dict) -> list[dict]:
     """Gợi ý nhập Số liệu vận hành (owner, 21/12/2026, bước 4): each year-end table's revenue row, and its profit row (LNTT, else the
     segment result, else gross profit), that add up, as yearly stacked groups named by the row's kind ("Doanh thu theo mảng", "LNTT theo
     mảng"…; the eliminations a line of their own, so the group's total is the Tổng column), with the prior year from the table of the
-    same columns and the same kind of row. Only tables whose column names were read; nothing is saved here."""
+    same columns and the same kind of row. Columns whose names were not read come numbered ("Cột 1"), with the header as read, for the
+    owner to name before the group is made (can_dat_ten); nothing is saved here."""
     if view.get("thieu"):
         return []
     nam = str(view.get("nam") or "")
@@ -313,8 +327,9 @@ def operating_suggestions(view: dict) -> list[dict]:
     out: list[dict] = []
     for kinds in KINDS:
         made = 0
-        for now in (t for t in tables if t["ky"] == "nay" and t["cot"]):
-            series = now["cot"][:-1]
+        for now in (t for t in tables if t["ky"] == "nay"):
+            width = len(now["dong"][0]["so"])
+            series = now["cot"][:-1] if now["cot"] else [f"Cột {i}" for i in range(1, width)]  # the owner names them (21/12/2026)
             if (not nam.isdigit() or len(series) > MAX_SERIES or len(set(series)) != len(series)
                     or any(len(s) > SERIES_CHARS for s in series)):
                 continue
@@ -324,7 +339,7 @@ def operating_suggestions(view: dict) -> list[dict]:
             key = row["khoa"]
             periods = [{"ky": nam, "values": {s: str(v) for s, v in zip(series, row["so"])}, "tong": str(row["so"][-1]),
                         "nguon": f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {now['trang']}{link}"}]
-            prior = next(((t, d) for t in tables if t["ky"] == "truoc" and t["cot"] == now["cot"] for d in t["dong"] if d["khoa"] == key), None)
+            prior = next(((t, d) for t in tables if t["ky"] == "truoc" and _same_table(now, t) for d in t["dong"] if d["khoa"] == key), None)
             if prior:
                 table, before = prior
                 periods.append({"ky": str(int(nam) - 1), "values": {s: str(v) for s, v in zip(series, before["so"])}, "tong": str(before["so"][-1]),
@@ -332,7 +347,8 @@ def operating_suggestions(view: dict) -> list[dict]:
             name = GROUPS[key]
             if any(o["ten"] == name for o in out):
                 name = f"{name}, trang {now['trang']}"
-            out.append({"nhom_id": _slug(name), "ten": name, "don_vi": now["don_vi"] or "VND", "series": series, "ky": periods})
+            out.append({"nhom_id": _slug(name), "ten": name, "don_vi": now["don_vi"] or "VND", "series": series, "ky": periods,
+                        "can_dat_ten": not now["cot"], "tieu_de_cot": now["tieu_de_cot"]})
             made += 1
             if made == MAX_SUGGESTIONS:
                 break

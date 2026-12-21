@@ -153,9 +153,19 @@ def test_a_revenue_row_that_adds_up_is_suggested_as_a_yearly_stacked_group_with_
                         "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 3 (năm trước): https://x.vn/bctc.pdf"}]
 
 
-def test_no_suggestion_without_column_names_or_a_revenue_row(tmp_path):
+def test_columns_not_split_are_suggested_numbered_with_the_header_as_read_for_the_owner_to_name_owner_21_12_2026(tmp_path):
+    """Cho gợi ý cả khi không tách được tên cột: the owner names each line before the group is made; nothing is guessed."""
     from investment_agent.market.segments import operating_suggestions
     store(tmp_path, ["30. BÁO CÁO BỘ PHẬN\nCuối năm bất động sản khu công nghiệp Tổng\nDoanh thu 300 200 500\n"])
+    (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
+    assert s["series"] == ["Cột 1", "Cột 2"] and s["can_dat_ten"] is True
+    assert s["tieu_de_cot"] == "Cuối năm bất động sản khu công nghiệp Tổng"
+    assert s["ky"][0]["values"] == {"Cột 1": "300", "Cột 2": "200"}
+
+
+def test_no_suggestion_without_a_revenue_or_profit_row(tmp_path):
+    from investment_agent.market.segments import operating_suggestions
+    store(tmp_path, ["30. BÁO CÁO BỘ PHẬN\nCuối năm Vận tải Thương mại Tổng\nGiá vốn 300 200 500\n"])
     assert operating_suggestions(segment_view(tmp_path, "PVT")) == []
     assert operating_suggestions({"thieu": True}) == []
 
@@ -165,7 +175,7 @@ def test_a_profit_row_that_adds_up_is_suggested_too_named_by_its_kind_owner_21_1
     from investment_agent.market.segments import operating_suggestions
     store(tmp_path, ["Bảng cân đối", NOTE, INCOME])
     revenue, profit = operating_suggestions(segment_view(tmp_path, "PVT"))
-    assert revenue["nhom_id"] == "doanh-thu-theo-mang"
+    assert revenue["nhom_id"] == "doanh-thu-theo-mang" and revenue["can_dat_ten"] is False
     assert profit["nhom_id"] == "lntt-theo-mang" and profit["ten"] == "LNTT theo mảng"
     assert profit["series"] == ["Vận tải", "Thương mại", "Loại trừ"]
     assert profit["ky"] == [{"ky": "2025", "values": {"Vận tải": "80000", "Thương mại": "-20000", "Loại trừ": "0"}, "tong": "60000",
@@ -179,3 +189,15 @@ def test_gross_profit_is_suggested_when_the_note_has_no_pre_tax_profit(tmp_path)
     store(tmp_path, [note])
     (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
     assert s["ten"] == "Lợi nhuận gộp theo mảng" and [p["ky"] for p in s["ky"]] == ["2025", "2024"]
+
+
+def test_an_unnamed_prior_year_is_matched_only_by_the_same_header_and_width():
+    from investment_agent.market.segments import operating_suggestions
+    def table(ky, header, nums):
+        return {"ky": ky, "cot": None, "tieu_de_cot": header, "trang": 1, "don_vi": None, "tai_san_thuan": None,
+                "dong": [{"nhan": "Doanh thu", "khoa": "doanh_thu", "so": nums, "ty_trong": []}]}
+    view = {"thieu": False, "nam": "2025", "nguon": None, "bang": [table("nay", "Năm nay bất động sản khác Tổng", [3, 2, 5]),
+                                                                  table("truoc", "Năm trước miền bắc miền nam Tổng", [1, 1, 2]),
+                                                                  table("truoc", "Năm trước bất động sản khác Tổng", [2, 2, 4])]}
+    (s,) = operating_suggestions(view)
+    assert [p["ky"] for p in s["ky"]] == ["2025", "2024"] and s["ky"][1]["values"] == {"Cột 1": "2", "Cột 2": "2"}

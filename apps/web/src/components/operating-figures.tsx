@@ -22,7 +22,25 @@ export function applyProposal(p: Proposal): { values: Record<string, string>; so
 
 /** Gợi ý nhập Số liệu vận hành từ Báo cáo bộ phận (21/12/2026): a revenue row that added up, nothing saved until the owner saves. */
 type SuggestedPeriod = { ky: string; values: Record<string, string>; tong: string; nguon: string };
-export type Suggestion = { nhom_id: string; ten: string; don_vi: string; series: string[]; ky: SuggestedPeriod[] };
+export type Suggestion = { nhom_id: string; ten: string; don_vi: string; series: string[]; ky: SuggestedPeriod[]; can_dat_ten?: boolean; tieu_de_cot?: string };
+
+/** The suggested figures under the group's lines: in the table's column order when the group has as many lines (the owner named them),
+ * by name otherwise. */
+export function fillValues(groupSeries: string[], suggested: string[], p: SuggestedPeriod): Record<string, string> {
+  if (groupSeries.length === suggested.length) {
+    return Object.fromEntries(groupSeries.map((g, i) => [g, p.values[suggested[i]]]).filter(([, v]) => v !== undefined));
+  }
+  return Object.fromEntries(groupSeries.filter((g) => p.values[g] !== undefined).map((g) => [g, p.values[g]]));
+}
+
+/** Why the owner's names for unnamed columns cannot make a group yet, or null. */
+export function nameProblem(names: string[]): string | null {
+  const t = names.map((n) => n.trim());
+  if (t.some((n) => !n)) return "Đặt tên cho mọi cột.";
+  if (new Set(t).size !== t.length) return "Tên các dòng phải khác nhau.";
+  if (t.some((n) => n.length > 40)) return "Mỗi tên tối đa 40 ký tự.";
+  return null;
+}
 
 /** Whether the suggested group is made yet, and the suggested years it has not saved. */
 export function suggestionState(s: Suggestion, groups: { id: string; periods: string[] }[]): { exists: boolean; periods: string[] } {
@@ -84,7 +102,7 @@ function Chart({ g, rows }: { g: Group; rows: Group["rows"] }) {
 }
 
 function GroupBlock({ g, symbol, version, onView, onError, suggested }: { g: Group; symbol: string; version: number; onView: (v: View) => void; onError: (m: string) => void;
-  suggested?: SuggestedPeriod[] }) {
+  suggested?: { series: string[]; periods: SuggestedPeriod[] } }) {
   const [fromSegments, setFromSegments] = useState<SuggestedPeriod | null>(null);
   const [period, setPeriod] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
@@ -154,10 +172,10 @@ function GroupBlock({ g, symbol, version, onView, onError, suggested }: { g: Gro
             title={c.text} onClick={() => setValues({ ...values, [s]: c.value })}>{num(c.value)} · trang {c.page}</button>)}
           <span className="caption"> “{list.find((c) => c.value === values[s])?.text ?? list[0].text}”</span></li>)}</ul>
       </div>}
-      {suggested && suggested.length > 0 && <div className="ap-form" role="group" aria-label={`Gợi ý ${g.name} từ Báo cáo bộ phận`}>
-        {suggested.map((p) => <button key={p.ky} type="button" className="btn" onClick={() => {
+      {suggested && suggested.periods.length > 0 && <div className="ap-form" role="group" aria-label={`Gợi ý ${g.name} từ Báo cáo bộ phận`}>
+        {suggested.periods.map((p) => <button key={p.ky} type="button" className="btn" onClick={() => {
           setFromSegments(p); setPeriod(p.ky); setSource(p.nguon); setProposal(null);
-          setValues(Object.fromEntries(g.series.filter((s) => p.values[s] !== undefined).map((s) => [s, p.values[s]])));
+          setValues(fillValues(g.series, suggested.series, p));
         }}>Điền năm {p.ky} từ Báo cáo bộ phận</button>)}
       </div>}
       {fromSegments && <p className="caption wrap" role="status">Số năm {fromSegments.ky} từ thuyết minh Báo cáo bộ phận, chưa lưu: các mảng (kể cả loại trừ) cộng
@@ -179,15 +197,19 @@ export function OperatingFigures({ symbol }: { symbol: string }) {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState({ name: "", unit: "", period: "quarter", series: "", chart: "stack" });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [names, setNames] = useState<Record<string, string[]>>({});
   useEffect(() => {
     api<View>(`operating/${encodeURIComponent(symbol)}`).then(setView, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải."));
     api<{ goi_y_van_hanh?: Suggestion[] }>(`segments/${encodeURIComponent(symbol)}`).then((v) => setSuggestions(v.goi_y_van_hanh ?? []), () => setSuggestions([]));
   }, [symbol]);
   if (!view) return error ? <p className="errors" role="alert">{error}</p> : <p className="muted fx-loading" role="status">Đang tải số liệu vận hành…</p>;
   const makeSuggested = async (s: Suggestion) => {
+    const series = s.can_dat_ten ? (names[s.nhom_id] ?? s.series.map(() => "")).map((n) => n.trim()) : s.series;
+    const problem = s.can_dat_ten ? nameProblem(series) : null;
+    if (problem) { setError(problem); return; }
     try {
       setView(await api<View>(`operating/${encodeURIComponent(symbol)}/groups/${s.nhom_id}`, { method: "PUT",
-        body: { name: s.ten, unit: s.don_vi, period: "year", series: s.series, chart: "stack", expected_version: view.version, request_id: requestId() } }));
+        body: { name: s.ten, unit: s.don_vi, period: "year", series, chart: "stack", expected_version: view.version, request_id: requestId() } }));
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.failure.message : "Không lưu được.");
@@ -212,12 +234,24 @@ export function OperatingFigures({ symbol }: { symbol: string }) {
         const s = suggestions.find((x) => x.nhom_id === g.id);
         const open = s ? suggestionState(s, view.groups).periods : [];
         return <GroupBlock key={g.id} g={g} symbol={symbol} version={view.version} onView={(v) => { setView(v); setError(null); }} onError={setError}
-          suggested={s?.ky.filter((p) => open.includes(p.ky))} />;
+          suggested={s && { series: s.series, periods: s.ky.filter((p) => open.includes(p.ky)) }} />;
       })}
       {suggestions.filter((s) => !suggestionState(s, view.groups).exists).map((s) => (
         <div key={s.nhom_id} className="op-proposal" role="region" aria-label={`Gợi ý ${s.ten} từ Báo cáo bộ phận`}>
-          <p className="caption wrap"><strong>Gợi ý từ Báo cáo bộ phận:</strong> nhóm “{s.ten}” ({s.don_vi}, theo năm, cột chồng) với các dòng {s.series.join(", ")};
-            có số năm {s.ky.map((p) => p.ky).join(" và ")} ({s.ky[0].nguon}). Tạo nhóm rồi điền từng năm, so với bản gốc trước khi bấm Lưu kỳ.</p>
+          <p className="caption wrap"><strong>Gợi ý từ Báo cáo bộ phận:</strong> nhóm “{s.ten}” ({s.don_vi}, theo năm, cột chồng)
+            {s.can_dat_ten ? "" : ` với các dòng ${s.series.join(", ")}`}; có số năm {s.ky.map((p) => p.ky).join(" và ")} ({s.ky[0].nguon}). Tạo nhóm rồi điền
+            từng năm, so với bản gốc trước khi bấm Lưu kỳ.</p>
+          {s.can_dat_ten && <>
+            <p className="caption wrap">Không tách được tên cột; tiêu đề cột đọc được: “{s.tieu_de_cot}”. Đặt tên từng cột theo bản gốc (cột cuối trước Tổng thường là
+              loại trừ), số năm {s.ky[0].ky} của cột ghi bên cạnh để đối chiếu.</p>
+            <div className="ap-form" role="group" aria-label={`Tên các cột của ${s.ten}`}>
+              {s.series.map((c, i) => <label key={c} className="field"><span>{c} ({num(s.ky[0].values[c] ?? "0")})</span>
+                <input value={names[s.nhom_id]?.[i] ?? ""} maxLength={40} onChange={(e) => {
+                  const next = [...(names[s.nhom_id] ?? s.series.map(() => ""))]; next[i] = e.target.value;
+                  setNames({ ...names, [s.nhom_id]: next });
+                }} /></label>)}
+            </div>
+          </>}
           <button type="button" className="btn" onClick={() => makeSuggested(s)}>Tạo nhóm {s.ten}</button>
         </div>
       ))}

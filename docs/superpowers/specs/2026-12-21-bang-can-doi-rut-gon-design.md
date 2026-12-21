@@ -50,7 +50,19 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
   kiểm soát, khác.
 - Nguồn và sử dụng vốn cùng cách; tóm tắt: cho vay khách hàng, chứng khoán (sử dụng); tiền gửi khách hàng, NHNN và TCTD, giấy tờ có giá,
   lợi nhuận giữ lại, góp vốn (tài trợ). Nhãn tóm tắt đi kèm số (`tong_hop_nhan`). Năm chưa có tiền gửi khách hàng (trước lần đọc lại) thì báo thiếu.
-- Công ty chứng khoán, bảo hiểm: vẫn báo mẫu riêng, chưa dựng.
+- Công ty chứng khoán: mục dưới. Bảo hiểm: vẫn báo mẫu riêng, chưa dựng.
+
+## Công ty chứng khoán (chủ sở hữu yêu cầu, 21/12/2026)
+- Mẫu TT334 (VNDirect model 89), tên dòng kiểm trong `v4/financial_models` cùng ngày; `FIN_LINES_VERSION` 7, sau khi merge chạy
+  `statements-sync --data-dir data --all`. SSI 2024: tổng tài sản 73.507 tỷ = nợ 46.681 tỷ + vốn chủ 26.827 tỷ.
+- Dòng 11210 VNDirect đặt tên "Đầu tư ngắn hạn" là FVTPL: cùng HTM (412320), cho vay (700001), AFS (700002) và dự phòng (11290) cộng đúng
+  11200 ở cả 30 năm từ 2016 của 3 công ty đang theo dõi; nhãn ghi rõ tên VNDirect. LNST chưa phân phối = đã thực hiện (700034) + chưa thực
+  hiện (700035) ở cả 30 năm.
+- Tài sản ngắn hạn: tiền, FVTPL, HTM, cho vay (ký quỹ, ứng trước), AFS, phải thu, khác (gồm dự phòng); tài sản dài hạn: đầu tư tài chính dài
+  hạn, khác. Nợ ngắn hạn: vay, phải trả hoạt động giao dịch chứng khoán, khác; nợ dài hạn: vay, khác. Vốn chủ: vốn góp, thặng dư, LNST đã thực
+  hiện, chưa thực hiện, cổ đông không kiểm soát, khác.
+- Nguồn và sử dụng vốn: tài sản tài chính, cho vay (sử dụng); nợ vay, lợi nhuận giữ lại, góp vốn (tài trợ); ghi FVTPL đổi cả vì giá thị trường.
+  Năm chưa có dòng cho vay (trước 2016 hay trước lần đọc lại) thì không đưa vào.
 
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

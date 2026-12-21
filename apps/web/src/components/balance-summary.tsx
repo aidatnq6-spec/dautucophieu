@@ -53,7 +53,8 @@ export function BalanceSummary({ symbol }: { symbol: string }) {
       <h2>Bảng cân đối rút gọn</h2>
       <p className="caption">Doanh nghiệp thường: tài sản ngắn hạn (vốn lưu động, phục vụ vận hành) và tài sản dài hạn (công suất, do đầu tư CAPEX), được tài trợ bằng nợ phải trả và
         vốn chủ; số cuối năm VNDirect, tỷ đồng. Dưới mỗi số: tỷ trọng trên tổng tài sản và thay đổi so với cuối năm trước. Dòng “khác” là phần còn lại của
-        khối, để trống khi thiếu một dòng con. Ngân hàng theo mẫu riêng (TT49): tài sản sinh lãi và tiền gửi, vốn liên ngân hàng phía sau.</p>
+        khối, để trống khi thiếu một dòng con. Ngân hàng theo mẫu riêng (TT49): tài sản sinh lãi và tiền gửi, vốn liên ngân hàng phía sau; công ty chứng khoán theo mẫu TT334: tài sản
+        tài chính FVTPL, HTM, AFS, cho vay ký quỹ và vay phía sau.</p>
       {error && <p className="muted">{error}</p>}
       {view?.thieu && <p className="muted">{view.ly_do}</p>}
       {view && !view.thieu && (

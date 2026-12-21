@@ -339,8 +339,8 @@ def _rows(part: dict, review: bool) -> list[dict]:
                                   "Không nhận ra loại ý kiến trong báo cáo kiểm toán") + " (chữ đọc bằng OCR có thể mờ)"
         if not review:
             row["loi_nhuan"] = _profit_row(y)
-            row["restated"] = restated(y)
-            row["restated_full"] = restated_full(y.get("toan_van"))
+        row["restated"] = restated(y)  # the half-year's too (Đọc trọn BCTC bán niên, 21/12/2026)
+        row["restated_full"] = restated_full(y.get("toan_van"))
         years.append(row)
     return years
 
@@ -487,21 +487,19 @@ def restatement_note_run(root: Path, *, held: set[str], send) -> dict:
     told = set(json.loads(told_path.read_text(encoding="utf-8"))) if told_path.is_file() else set()
     store, fresh = AuditStore(Path(root) / DIR), []
     for ma in sorted(held):
-        years = (store.read(ma) or {}).get("years") or {}
-        if not years:
-            continue
-        nam = max(years)
-        kept = years[nam].get("toan_van")
-        full = restated_full(kept)
-        table = (full or {}).get("dieu_chinh") or {}
-        if not full or not full["beyond_eps"] or not table.get("rows"):
-            continue
-        key = f"{ma}|{nam}|{kept.get('lay_luc')}"
-        if key in told:
-            continue
-        rows = "; ".join(f"{r['label']} {_dots(int(r['old']))} → {_dots(int(r['new']))} "
-                         f"({'+' if int(r['adj']) > 0 else ''}{_dots(int(r['adj']))}, trang {r['page']})" for r in table["rows"])
-        fresh.append((key, f"{ma} BCTC năm {nam} ({UNIT_WORDS.get(table['unit'], 'đơn vị trang không ghi')}): {rows}"))
+        record = store.read(ma) or {}
+        for part, nam in latest_reports(record):
+            kept = record[part][nam].get("toan_van")
+            full = restated_full(kept)
+            table = (full or {}).get("dieu_chinh") or {}
+            if not full or not full["beyond_eps"] or not table.get("rows"):
+                continue
+            key = f"{ma}|{PARTS[part][0]}{nam}|{kept.get('lay_luc')}"
+            if key in told:
+                continue
+            rows = "; ".join(f"{r['label']} {_dots(int(r['old']))} → {_dots(int(r['new']))} "
+                             f"({'+' if int(r['adj']) > 0 else ''}{_dots(int(r['adj']))}, trang {r['page']})" for r in table["rows"])
+            fresh.append((key, f"{ma} {PARTS[part][1]} {nam} ({UNIT_WORDS.get(table['unit'], 'đơn vị trang không ghi')}): {rows}"))
     if not fresh:
         return {"new": 0, "sent": False}
     note = "\n".join(["BCTC trình bày lại có bảng điều chỉnh", *(t for _, t in fresh),
@@ -515,19 +513,29 @@ def restatement_note_run(root: Path, *, held: set[str], send) -> dict:
     return {"new": len(fresh), "sent": True}
 
 
-def _full_due(record: dict | None) -> str | None:
-    """The latest annual year when its kept pages say restated and the whole file has not been read."""
-    years = (record or {}).get("years") or {}
-    if not years:
-        return None
-    nam = max(years)
-    y = years[nam]
-    return nam if "toan_van" not in y and (restated(y) or {}).get("found") and y.get("nguon") else None
+PARTS = {"years": ("", "BCTC năm"), "ban_nien": ("6T", "BCTC bán niên 6 tháng")}
+
+
+def latest_reports(record: dict | None) -> list[tuple[str, str]]:
+    """(part, year) of the latest annual statements and, when newer (6 months of a later year), the latest reviewed half-year (Đọc trọn
+    BCTC bán niên, owner 21/12/2026)."""
+    years, halves = (record or {}).get("years") or {}, (record or {}).get("ban_nien") or {}
+    out = [("years", max(years))] if years else []
+    if halves and (not years or max(halves) > max(years)):
+        out.append(("ban_nien", max(halves)))
+    return out
+
+
+def _full_due(record: dict | None) -> list[tuple[str, str]]:
+    """The latest reports whose kept pages say restated and whose whole file has not been read."""
+    return [(part, nam) for part, nam in latest_reports(record)
+            if "toan_van" not in (y := record[part][nam]) and (restated(y) or {}).get("found") and y.get("nguon")]
 
 
 def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_all, now, clock=None, sleep=None,
                            max_files: int = FULL_FILES, budget_seconds: float = FULL_SECONDS, file_seconds: float = FULL_FILE_SECONDS) -> dict:
-    """Read whole, within the budget, the latest annual file of each ticker whose comparative column says restated; read_all(bytes) ->
+    """Read whole, within the budget, the latest annual file of each ticker whose comparative column says restated, then the newer
+    half-year's (latest_reports); read_all(bytes) ->
     every page's text. Kept as "toan_van" of that year; a file failing is tried on three nights."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
@@ -537,20 +545,20 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
     for ma in symbols:
         if not _SYMBOL.fullmatch(ma or ""):
             continue
-        nam = _full_due(store.read(ma))
-        if nam is None:
-            continue
-        seen = state.get(f"{ma}/TV{nam}") or {}
-        if seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
-            continue
-        todo.append((ma, nam))
+        for part, nam in _full_due(store.read(ma)):
+            seen = state.get(f"{ma}/TV{PARTS[part][0]}{nam}") or {}
+            if seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+                continue
+            todo.append((ma, part, nam))
+    todo.sort(key=lambda t: t[1] != "years")  # the annual files first, the half-years after (owner, 21/12/2026)
     read, tried = 0, 0
-    for ma, nam in todo:
+    for ma, part, nam in todo:
         if tried >= max_files or budget_seconds - (clock() - start) < file_seconds:
             break
         tried += 1
         record = store.read(ma)
-        url, key, label = record["years"][nam]["nguon"], f"{ma}/TV{nam}", f"{ma} trọn {nam}"
+        tag = PARTS[part][0]
+        url, key, label = record[part][nam]["nguon"], f"{ma}/TV{tag}{nam}", f"{ma} trọn {tag}{nam}"
         if not _robots(url, get_text, robots):
             skipped[label] = ROBOTS_NO
             continue
@@ -570,7 +578,7 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
         finally:
             sleep(1)
         record = store.read(ma)
-        record["years"][nam]["toan_van"] = {**comparative_pages(pages), "so_trang": len(pages), "lay_luc": now.isoformat()}
+        record[part][nam]["toan_van"] = {**comparative_pages(pages), "so_trang": len(pages), "lay_luc": now.isoformat()}
         store.save(ma, record)
         state.pop(key, None)
         store.save_state(state)

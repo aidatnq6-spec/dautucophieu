@@ -2047,3 +2047,34 @@ def test_the_pb_at_the_restated_year_end_is_shown_on_both_equities_owner_21_12_2
     rec = {**STRONG, "years": {"2024": {"equity": str(800 * 10**6)}}}
     s = {x["id"]: x for x in report_quality(rec, "Thép", audit=_equity_table(1000, -200, 800))["signs"]}["restated_comparatives"]
     assert "P/B" not in s["detail"]  # no P/B history given (the quarter alerts): nothing said
+
+
+def half_year(nam, full):
+    row = restated_year(nam, True, page=4, line="Số đầu năm (trình bày lại)")
+    row["restated_full"] = full
+    return row
+
+
+def test_a_newer_half_year_read_whole_turns_the_restated_sign_on_owner_21_12_2026():
+    """Bật khi bán niên mới hơn (owner, 21/12/2026): the latest reviewed half-year, newer than the latest annual statements and read
+    whole with figures other than the earnings per share restated, turns the sign on and comes first; its table's equity is at the
+    year-end before it, as the annual table's is."""
+    beyond = {"beyond_eps": True, "pages": [4, 30], "eps_pages": [], "so_trang": 50, "lines": [], "note": None,
+              "dieu_chinh": {"unit": 1_000_000, "unread": [], "rows": [{"key": "equity", "label": "Vốn chủ sở hữu", "old": "1000", "adj": "-200",
+                                                                     "new": "800", "page": 30}]}}
+    audit = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", beyond)], "qualified_streak": 0}
+    rec = {**STRONG, "years": {"2025": {"equity": str(800 * 10**6)}}}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=audit, pb_history={2025: Decimal(2)})["signs"]}["restated_comparatives"]
+    assert s["flag"] is True
+    assert s["detail"].startswith("BCTC bán niên 6 tháng 2026 (đọc trọn 50 trang): trình bày lại ở trang 4, 30. Bảng điều chỉnh (triệu đồng): "
+                                  "Vốn chủ sở hữu 1.000 → 800 (điều chỉnh −200, trang 30). P/B cuối năm 2025 trên bảng Định giá 2,00")
+    assert "; BCTC năm 2025: không thấy chữ trình bày lại" in s["detail"]
+    eps = {**beyond, "beyond_eps": False, "pages": [], "eps_pages": [9], "dieu_chinh": None}
+    audit = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", eps)], "qualified_streak": 0}
+    assert {x["id"]: x for x in report_quality(rec, "Thép", audit=audit)["signs"]}["restated_comparatives"]["flag"] is False
+    unread = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", None)], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=unread)["signs"]}["restated_comparatives"]
+    assert s["flag"] is False and s["detail"].startswith("BCTC bán niên 6 tháng 2026: “Số đầu năm (trình bày lại)” (trang 4) (chưa đọc trọn")
+    older = {"years": [restated_year("2026", False)], "ban_nien": [half_year("2026", beyond)], "qualified_streak": 0}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=older)["signs"]}["restated_comparatives"]
+    assert s["flag"] is False and "bán niên" not in s["detail"]  # the annual statements are newer

@@ -52,3 +52,10 @@ Phần "BCTC trình bày lại có bảng điều chỉnh" của tin Danh mục 
 đã đọc trọn, trình bày lại không chỉ lãi trên cổ phiếu và bảng điều chỉnh có dòng cộng khớp, một dòng gồm các dòng đó (cũ → mới, điều chỉnh, trang,
 đơn vị). Mỗi lần đọc trọn chỉ báo một lần (`data/alerts/restatement-tables.json`), chỉ đánh dấu sau khi gửi. Không có P/B trong tin (xem Chất lượng
 báo cáo).
+
+## Đọc trọn BCTC bán niên (chủ sở hữu, 21/12/2026)
+BCTC bán niên đã soát xét gần nhất, khi mới hơn BCTC năm gần nhất (6 tháng của năm sau) và trang đã giữ có cột trình bày lại (13/60 mã ngày
+21/12/2026, 6 tháng 2026), cũng được đọc trọn như báo cáo năm, chung ngân sách 4 bản, 15 phút một đêm, báo cáo năm đọc trước (chủ sở hữu chọn). Đọc
+trọn thấy sửa số không chỉ lãi trên cổ phiếu thì dấu hiệu `restated_comparatives` bật (chủ sở hữu chọn), bán niên nêu trước báo cáo năm trong chi tiết,
+kèm bảng điều chỉnh và P/B cuối năm trước (cột đầu kỳ của bảng cân đối bán niên là 31/12 năm trước); tin Telegram cũng báo bán niên. Chưa đọc trọn thì
+chỉ nêu, không bật.

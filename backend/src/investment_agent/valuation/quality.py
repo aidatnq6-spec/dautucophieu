@@ -2200,17 +2200,18 @@ def _audited_profit_sign(checks: list[tuple[str, str | None, str]]) -> dict:
 
 def _restated_sign(audit: dict, record: dict | None = None, pb_history: dict | None = None) -> dict:
     """Số liệu so sánh được trình bày lại (owner, 21/12/2026; Đọc BCTC IV.1, HAG 2019): on when the latest audited annual statements read
-    title a comparative column "(trình bày lại)" or speak of điều chỉnh hồi tố; the years before are shown and do not turn it on."""
+    title a comparative column "(trình bày lại)" or speak of điều chỉnh hồi tố, or a newer half-year read whole restates its figures; the
+    years before are shown and do not turn it on."""
     label = "Số liệu so sánh được trình bày lại"
     years = audit.get("years") or []
     if not years:
         return {"id": "restated_comparatives", "label": label, "flag": None,
                 "detail": "Chưa đọc báo cáo năm đã kiểm toán (lượt 20:00 đọc dần từ CafeF, tối đa 30 báo cáo một đêm)"}
 
-    def text(y: dict, first: bool) -> str:
+    def text(y: dict, first: bool, name: str = "BCTC năm") -> str:
         r, full = y.get("restated"), y.get("restated_full")
         if full is not None:  # Thuyết minh Số liệu so sánh (owner, 21/12/2026): the whole file read
-            head = f"BCTC năm {y['nam']} (đọc trọn {full['so_trang']} trang): "
+            head = f"{name} {y['nam']} (đọc trọn {full['so_trang']} trang): "
             if not full["beyond_eps"]:
                 return head + (f"chỉ trình bày lại lãi trên cổ phiếu (trang {', '.join(map(str, full['eps_pages']))})" if full["eps_pages"]
                                else "không thấy trang nào ghi trình bày lại")
@@ -2223,14 +2224,19 @@ def _restated_sign(audit: dict, record: dict | None = None, pb_history: dict | N
             return out + (f". Thuyết minh số liệu so sánh (trang {_pages(note['pages'])}): “{note['text']}”" if note
                           else ". Không thấy thuyết minh mang tên Số liệu so sánh")
         if r is None:
-            return f"BCTC năm {y['nam']}: chưa giữ trang nào để đọc"
+            return f"{name} {y['nam']}: chưa giữ trang nào để đọc"
         if not r["found"]:
-            return f"BCTC năm {y['nam']}: không thấy chữ trình bày lại"
-        return (f"BCTC năm {y['nam']}: “{r['line']}” (trang {r['page']})"
+            return f"{name} {y['nam']}: không thấy chữ trình bày lại"
+        return (f"{name} {y['nam']}: “{r['line']}” (trang {r['page']})"
                 + (" (chưa đọc trọn báo cáo; lượt 20:00 đọc dần, 4 bản một đêm)" if first else ""))
 
     latest, full = years[0].get("restated"), years[0].get("restated_full")
     flag = full["beyond_eps"] if full is not None else None if latest is None else latest["found"]
+    # Bật khi bán niên mới hơn (owner, 21/12/2026): the latest reviewed half-year after the latest annual statements, read whole
+    half = next(iter(audit.get("ban_nien") or []), None)
+    half = half if half is not None and int(half["nam"]) > int(years[0]["nam"]) else None
+    if half is not None and (half.get("restated_full") or {}).get("beyond_eps"):
+        flag = True
     return {"id": "restated_comparatives", "label": label, "flag": flag,
             "rule": "BCTC năm đã kiểm toán gần nhất đã đọc ghi cột số liệu so sánh là “trình bày lại” hoặc nói điều chỉnh hồi tố (đọc trang báo "
                     "cáo kiểm toán và báo cáo kết quả kinh doanh trong 20 trang đầu, CafeF): số năm trước đã công bố bị sửa, có khi do sai sót "
@@ -2240,8 +2246,10 @@ def _restated_sign(audit: dict, record: dict | None = None, pb_history: dict | N
                     "đêm) để giữ nguyên văn thuyết minh số liệu so sánh; báo cáo chỉ trình bày lại lãi trên cổ phiếu (tính lại theo VAS 30 khi "
                     "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật. Bảng điều chỉnh (số đã trình bày, "
                     "điều chỉnh, số trình bày lại) chỉ ghi dòng vốn chủ, lợi nhuận chưa phân phối, LNTT, LNST cộng khớp (số đã trình bày + "
-                    "điều chỉnh = số trình bày lại), giữ nguyên số in và đơn vị trang ghi",
-            "detail": "; ".join(text(y, i == 0) for i, y in enumerate(years))}
+                    "điều chỉnh = số trình bày lại), giữ nguyên số in và đơn vị trang ghi. BCTC bán niên đã soát xét gần nhất, khi mới hơn BCTC năm, "
+                    "cũng được đọc trọn (sau báo cáo năm, chung 4 bản một đêm) và bật dấu hiệu khi sửa số không chỉ lãi trên cổ phiếu",
+            "detail": "; ".join(([text(half, True, "BCTC bán niên 6 tháng")] if half is not None else [])
+                                + [text(y, i == 0) for i, y in enumerate(years)])}
 
 
 REVISIONS_SHOWN = 8

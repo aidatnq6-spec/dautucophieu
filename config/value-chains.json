@@ -1,5 +1,5 @@
 {
- "version": "2026-12-21.1",
+ "version": "2026-12-21.2",
  "sources": {
   "acbs-bank": {
    "title": "Ngành Ngân hàng 2026F – Tăng trưởng giảm tốc",
@@ -1256,6 +1256,25 @@
        "page": 2
       }
      ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "output",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Cao su bán theo giá thế giới bằng USD, vườn cây và nhân công trong nước; tỷ giá tăng làm doanh thu quy đồng tăng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-gvr",
+       "page": 2
+      }
+     ]
     }
    ]
   },
@@ -1440,6 +1459,25 @@
      "refs": [
       {
        "source": "acbs-oilgas",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "output",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Giá thuê giàn tính bằng USD/ngày, chi phí vận hành phần lớn trong nước",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-pvd",
        "page": 2
       }
      ]
@@ -1729,6 +1767,25 @@
        "page": 3
       }
      ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "input",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Giá khí tính theo USD/MMBTU, điện bán bằng đồng; tỷ giá tăng làm chi phí nhiên liệu tăng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-nt2",
+       "page": 2
+      }
+     ]
     }
    ]
   },
@@ -1984,6 +2041,25 @@
      "share": null,
      "why": "Biên lợi nhuận gộp mở rộng nhờ nguyên liệu mua trước khi giá thế giới đi lên",
      "refs": [
+      {
+       "source": "acbs-vnm",
+       "page": 3
+      }
+     ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "input",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Nguyên liệu sữa mua theo giá thế giới bằng USD, sữa bán trong nước bằng đồng; tỷ giá tăng làm giá vốn tăng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
       {
        "source": "acbs-vnm",
        "page": 3
@@ -2403,6 +2479,25 @@
        "page": 1
       }
      ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "output",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Doanh thu từ khách hàng nước ngoài, chi phí nhân sự bằng đồng; một phần doanh thu bằng yên Nhật mà ứng dụng chưa có tỷ giá",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-fpt",
+       "page": 1
+      }
+     ]
     }
    ]
   },
@@ -2666,6 +2761,25 @@
        "page": 7
       }
      ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "input",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Một phần dầu thô nhập khẩu bằng USD, xăng dầu bán trong nước theo giá trần bằng đồng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-oilgas",
+       "page": 10
+      }
+     ]
     }
    ]
   },
@@ -2783,6 +2897,25 @@
      "refs": [
       {
        "source": "shinhan-msh-0826",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "output",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Hàng xuất khẩu thu bằng USD, nhân công trả bằng đồng; tỷ giá tăng làm doanh thu quy đồng tăng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "vnd-msh-0426",
        "page": 1
       }
      ]

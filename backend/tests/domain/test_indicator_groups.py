@@ -41,7 +41,7 @@ def test_each_group_holds_the_lesson_indicators_with_latest_previous_and_directi
     late = _rows(out, "tre")
     assert late["gdp"]["gia_tri"] == "8.02" and late["gdp"]["ngay"] == "2025" and late["gdp"]["truoc"] == "7.04" and late["gdp"]["huong"] == "tang"
     assert late["vn_cpi_yoy"]["gia_tri"] == "3.14" and late["vn_cpi_yoy"]["huong"] == "giam"
-    assert late["that_nghiep"]["gia_tri"] is None and late["that_nghiep"]["ly_do"]
+    assert late["vn_unemployment"]["gia_tri"] is None and late["vn_unemployment"]["ly_do"] == "Chưa có số trong kho"
 
 
 def test_credit_growth_is_compared_with_the_same_month_a_year_before_since_it_builds_up_through_the_year():
@@ -74,3 +74,9 @@ def test_real_retail_sales_are_the_year_to_date_compared_with_the_month_before_o
     assert "Cùng kỳ năm trước" not in alone["ghi_chu"]
     assert "ban_le_thuc" not in _rows(indicator_groups({}, []), "trung")
     assert _rows(indicator_groups({}, []), "trung")["vn_retail_real_ytd"]["ly_do"] == "Chưa có số trong kho"
+
+
+def test_unemployment_is_the_quarter_rate_against_the_quarter_before_owner_21_12_2026():
+    row = _rows(indicator_groups({"vn_unemployment": _m(("2026-06-30", "2.23"), ("2026-09-30", "2.22"))}, []), "tre")["vn_unemployment"]
+    assert (row["gia_tri"], row["ngay"], row["truoc"], row["huong"]) == ("2.22", "2026-09-30", "2.23", "giam") and "quý" in row["ten"]
+    assert "that_nghiep" not in _rows(indicator_groups({}, []), "tre")

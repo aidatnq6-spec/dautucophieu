@@ -317,6 +317,20 @@
    "note": "Mức tăng (giảm) của tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng trong tháng (giá hiện hành, gồm cả yếu tố giá) so với cùng tháng năm trước; giảm so với tháng trước là Xấu. Từ Báo cáo tình hình kinh tế – xã hội hằng tháng của Cục Thống kê (khoảng ngày 3–6 tháng sau), ghi vào ngày cuối tháng; số sơ bộ, tháng sau có thể sửa. Tháng nào báo cáo không có câu này thì để trống."
   },
   {
+   "id": "vn_unemployment",
+   "label": "Tỷ lệ thất nghiệp trong độ tuổi lao động theo quý (%)",
+   "unit": "%",
+   "rule": "up",
+   "max_age_days": 110,
+   "source": {
+    "kind": "nso_report",
+    "field": "unemployment",
+    "manual_fallback": true
+   },
+   "url": "https://www.nso.gov.vn/",
+   "note": "Tỷ lệ thất nghiệp trong độ tuổi lao động của quý, đúng số Cục Thống kê ghi trong Báo cáo hoặc Thông cáo báo chí tình hình kinh tế – xã hội quý (khoảng ngày 3–6 tháng sau quý); ghi vào ngày cuối quý. Không lấy tỷ lệ bình quân từ đầu năm hay tỷ lệ của thanh niên."
+  },
+  {
    "id": "vn_retail_real_ytd",
    "label": "Bán lẻ hàng hóa và dịch vụ tiêu dùng lũy kế từ đầu năm, đã trừ giá, so cùng kỳ (%)",
    "unit": "%",

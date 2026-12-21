@@ -670,6 +670,9 @@ _PUBLIC_INVEST = re.compile(r"(?i)vốn đầu tư thực hiện từ nguồn ng
 _RETAIL_REAL = re.compile(r"(?i)(?:tính chung [^.]{0,60}?, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng|tổng mức bán lẻ hàng hóa và doanh thu dịch vụ "
                           r"tiêu dùng theo giá hiện hành tháng (?:01|1|một)\b)(?:(?!\. (?-i:[A-ZĐ]))[^;])*?nếu loại trừ yếu tố giá (tăng|giảm) ([\d,]+)%"
                           r"(?: \((?:cùng kỳ )?năm \d{4} (tăng|giảm) ([\d,]+)%\))?")
+# the quarter's unemployment rate of working age (owner, 21/12/2026), from the quarter's report or its press release: the sentence names the
+# quarter, so the rate since January ("chín tháng") and the youth rate ("của thanh niên") never match
+_UNEMPLOYMENT = re.compile(r"(?i)tỷ lệ thất nghiệp trong độ tuổi lao động(?: \[\d+\])? quý (I|II|III|IV)/(\d{4}) (?:là|ước tính là) ([\d,]+)%")
 _FDI = re.compile(r"(?i)vốn đầu tư trực tiếp nước ngoài thực hiện tại Việt Nam [^.;]{0,80}?đạt ([\d.,]+) tỷ USD, (tăng|giảm) ([\d.,]+)%")
 
 
@@ -701,6 +704,12 @@ def parse_nso_report(text: str, *, field: str) -> list[tuple[date, str]]:
         # some reports type accents as separate marks ("tháng"): compose them first so the sentences match
         nfc = lambda s: unicodedata.normalize("NFC", s)  # noqa: E731
         title = nfc(_text((post.get("title") or {}).get("rendered") or "")).strip()
+        if field == "unemployment":  # the quarter's press release carries it when the report does not (quarter I/2026)
+            if title.lower().startswith(("báo cáo tình hình kinh tế", "thông cáo báo chí")):
+                for q, year, rate in _UNEMPLOYMENT.findall(nfc(_text((post.get("content") or {}).get("rendered") or ""))):
+                    month = {"I": 3, "II": 6, "III": 9, "IV": 12}[q.upper()]
+                    found.setdefault(date(int(year), month, calendar.monthrange(int(year), month)[1]), _plain(_vn_number(rate)))
+            continue
         if not title.lower().startswith("báo cáo tình hình kinh tế"):
             continue
         month = _report_month(title)

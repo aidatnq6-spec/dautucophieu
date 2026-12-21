@@ -59,8 +59,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         TSCĐ, XDCB dở dang, BĐS đầu tư, đầu tư dài hạn, lợi thế thương mại), nợ ngắn hạn (vay, phải trả người bán, người mua trả trước), nợ dài
         hạn, vốn chủ (vốn góp, thặng dư, LNST chưa phân phối, cổ đông không kiểm soát); mỗi dòng có tỷ trọng trên tổng tài sản và thay đổi so
         với cuối năm trước; năm tổng tài sản lệch tổng nguồn vốn ghi số lệch. nguon_su_dung: tài sản tăng thêm trong năm được tài trợ bằng gì (vay,
-        chiếm dụng nhà cung cấp và khách hàng, lợi nhuận giữ lại, góp vốn) và tiền đi đâu (vốn lưu động hay công suất). Không có cho ngân hàng,
-        chứng khoán, bảo hiểm."""
+        chiếm dụng nhà cung cấp và khách hàng, lợi nhuận giữ lại, góp vốn) và tiền đi đâu (vốn lưu động hay công suất). Không có cho công ty
+        chứng khoán, bảo hiểm; ngân hàng có mẫu riêng (cho vay khách hàng, chứng khoán, tiền gửi khách hàng, vốn liên ngân hàng, giấy tờ có giá)."""
         return vn_times(data.can_doi_ke_toan(ma, so_nam))
 
     @tool

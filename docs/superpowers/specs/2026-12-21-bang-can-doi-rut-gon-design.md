@@ -41,5 +41,16 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
   ngưỡng này (21/12/2026; 7/42 mã bật; ×2 và 50 điểm: 6/42; ×1,3 và 20 điểm: 9/42; 2 năm, ×2: 2/41).
 - Thiếu một trong hai năm, hoặc tài sản dài hạn, doanh thu năm đầu không dương: không đọc, ghi lý do.
 
+## Ngân hàng (chủ sở hữu yêu cầu, 21/12/2026)
+- Mẫu TT49 (VNDirect model 101), tên dòng kiểm trong `v4/financial_models` cùng ngày; `FIN_LINES_VERSION` 6, sau khi merge chạy
+  `statements-sync --data-dir data --all`. VCB 2024: tổng tài sản 2.085.874 tỷ = nợ 1.889.664 tỷ + vốn chủ 196.209 tỷ (lệch 1 tỷ do làm tròn).
+- Không chia ngắn hạn, dài hạn. Tài sản: tiền mặt, tiền gửi NHNN, tiền gửi và cho vay TCTD khác, chứng khoán (kinh doanh + đầu tư), cho vay
+  khách hàng sau dự phòng, góp vốn dài hạn + TSCĐ + BĐS đầu tư, tài sản khác (phần còn lại). Nợ: Chính phủ và NHNN, tiền gửi và vay TCTD khác,
+  tiền gửi khách hàng, giấy tờ có giá, nợ khác (phần còn lại). Vốn chủ: vốn góp, thặng dư, các quỹ, LNST chưa phân phối, cổ đông không
+  kiểm soát, khác.
+- Nguồn và sử dụng vốn cùng cách; tóm tắt: cho vay khách hàng, chứng khoán (sử dụng); tiền gửi khách hàng, NHNN và TCTD, giấy tờ có giá,
+  lợi nhuận giữ lại, góp vốn (tài trợ). Nhãn tóm tắt đi kèm số (`tong_hop_nhan`). Năm chưa có tiền gửi khách hàng (trước lần đọc lại) thì báo thiếu.
+- Công ty chứng khoán, bảo hiểm: vẫn báo mẫu riêng, chưa dựng.
+
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

@@ -36,6 +36,28 @@ REST = {"other_current": ("current_assets", ("cash", "st_investments", "receivab
         "other_current_liabilities": ("current_liabilities", ("st_debt", "payables_st", "advances_st")),
         "other_long_liabilities": ("long_liabilities", ("lt_debt",)),
         "other_equity": ("equity_all", ("charter_capital", "share_premium", "retained", "minority"))}
+# Banks (owner, 21/12/2026; TT49 layout, VNDirect model 101): no current and long-term split; the earning assets and the money behind them
+BANK_NOTE = ("Ngân hàng (mẫu TT49, không chia ngắn hạn và dài hạn): tài sản sinh lãi chính là cho vay khách hàng, chứng khoán và tiền gửi, cho vay "
+             "các tổ chức tín dụng khác; nguồn chính là tiền gửi của khách hàng, vốn liên ngân hàng, giấy tờ có giá và vốn chủ.")
+BANK_ROWS = (
+    ("tai_san", "bank_cash", "Tiền mặt, vàng bạc, đá quý", 2), ("tai_san", "sbv_deposits", "Tiền gửi tại NHNN", 2),
+    ("tai_san", "interbank_assets", "Tiền gửi và cho vay các TCTD khác", 2),
+    ("tai_san", "securities", "Chứng khoán kinh doanh và đầu tư", 2), ("tai_san", "loans_net", "Cho vay khách hàng (sau dự phòng)", 2),
+    ("tai_san", "bank_long", "Góp vốn đầu tư dài hạn, TSCĐ, BĐS đầu tư", 2), ("tai_san", "bank_other_all", "Tài sản khác", 2),
+    ("tai_san", "total_assets", "Tổng cộng tài sản", 0),
+    ("nguon_von", "liabilities", "Nợ phải trả", 1),
+    ("nguon_von", "gov_sbv_debt", "Nợ Chính phủ và NHNN", 2), ("nguon_von", "interbank_liabilities", "Tiền gửi và vay các TCTD khác", 2),
+    ("nguon_von", "customer_deposits", "Tiền gửi của khách hàng", 2), ("nguon_von", "valuable_papers", "Phát hành giấy tờ có giá", 2),
+    ("nguon_von", "bank_other_liab_all", "Nợ khác", 2),
+    ("nguon_von", "equity_all", "Vốn chủ sở hữu (gồm lợi ích cổ đông không kiểm soát)", 1),
+    ("nguon_von", "charter_capital", "Vốn góp của chủ sở hữu", 2), ("nguon_von", "share_premium", "Thặng dư vốn cổ phần", 2),
+    ("nguon_von", "bank_funds", "Các quỹ", 2), ("nguon_von", "retained", "LNST chưa phân phối", 2),
+    ("nguon_von", "minority", "Lợi ích cổ đông không kiểm soát", 2), ("nguon_von", "other_equity", "Vốn chủ khác", 2),
+    ("nguon_von", "total_sources", "Tổng cộng nguồn vốn", 0),
+)
+BANK_REST = {"bank_other_all": ("total_assets", ("bank_cash", "sbv_deposits", "interbank_assets", "securities", "loans_net", "bank_long")),
+             "bank_other_liab_all": ("liabilities", ("gov_sbv_debt", "interbank_liabilities", "customer_deposits", "valuable_papers")),
+             "other_equity": ("equity_all", ("charter_capital", "share_premium", "bank_funds", "retained", "minority"))}
 _Q1 = Decimal("0.1")
 
 
@@ -73,6 +95,35 @@ def year_lines(f: dict) -> dict[str, Decimal | None]:
     return out
 
 
+def bank_year_lines(f: dict) -> dict[str, Decimal | None]:
+    """Every line of BANK_ROWS for one year end of a bank."""
+    g = {k: _d(v) for k, v in f.items()}
+    out = {k: g.get(k) for k in ("total_assets", "bank_cash", "sbv_deposits", "interbank_assets", "loans_net", "liabilities", "gov_sbv_debt",
+                                 "interbank_liabilities", "customer_deposits", "valuable_papers", "charter_capital", "share_premium",
+                                 "bank_funds", "retained")}
+    out["securities"] = _sum(g.get("trading_securities"), g.get("investment_securities"))
+    out["bank_long"] = _sum(g.get("bank_lt_investments"), g.get("bank_fixed_assets"), g.get("bank_property"))
+    outside = g.get("minority_equity_outside") or Decimal(0)
+    out["minority"] = (g.get("minority_equity") or Decimal(0)) + outside
+    out["equity_all"] = None if g.get("equity") is None else g["equity"] + outside
+    out["total_sources"] = _sum(g.get("liabilities"), out["equity_all"])
+    for key, (block, parts) in BANK_REST.items():
+        out[key] = _less(out[block], *(out[p] for p in parts))
+    return out
+
+
+def _layout(record: dict | None) -> dict:
+    """The rows, the year reader and the parts of the record's layout: a bank's (kind "bank") or the general one."""
+    if (record or {}).get("kind") == "bank":
+        return {"rows": BANK_ROWS, "lines": bank_year_lines, "needs": "customer_deposits", "note": BANK_NOTE, "parts": BANK_PARTS,
+                "summary": BANK_SUMMARY, "uses_note": BANK_USES_NOTE}
+    return {"rows": ROWS, "lines": year_lines, "needs": "current_assets", "note": NOTE, "parts": PARTS, "summary": SUMMARY, "uses_note": USES_NOTE}
+
+
+def _years(record: dict | None, needs: str) -> dict:
+    return {y: r for y, r in ((record or {}).get("years") or {}).items() if str(y).isdigit() and _d((r or {}).get(needs)) is not None}
+
+
 def _int(v: Decimal | None) -> int | None:
     return None if v is None else int(v)
 
@@ -84,14 +135,17 @@ def _pct(a: Decimal | None, b: Decimal | None) -> float | None:
 def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
     """The latest `so_nam` year ends (oldest first): each line's figure, share of total assets and change on the year before (that year
     read even when not shown); the years whose total assets differ from total sources, with the gap; thieu with the reason."""
-    years = {y: r for y, r in ((record or {}).get("years") or {}).items() if str(y).isdigit() and _d((r or {}).get("current_assets")) is not None}
+    layout = _layout(record)
+    years = _years(record, layout["needs"])
     if not years:
-        return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm có tài sản ngắn hạn (ngân hàng, công ty chứng khoán, bảo hiểm dùng mẫu bảng "
-                                        "cân đối riêng, chưa dựng bảng rút gọn)."}
+        if layout["rows"] is BANK_ROWS:
+            return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm của ngân hàng có tiền gửi khách hàng (có sau lượt cập nhật báo cáo tới)."}
+        return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm có tài sản ngắn hạn (công ty chứng khoán, bảo hiểm dùng mẫu bảng cân đối riêng, "
+                                        "chưa dựng bảng rút gọn)."}
     shown = sorted(years, key=int)[-max(1, so_nam):]
-    lines = {y: year_lines(years[y]) for y in years}
+    lines = {y: layout["lines"](years[y]) for y in years}
     rows = []
-    for side, key, label, level in ROWS:
+    for side, key, label, level in layout["rows"]:
         so, share, change, change_pct = [], [], [], []
         for y in shown:
             v, prior = lines[y][key], (lines.get(str(int(y) - 1)) or {}).get(key)
@@ -105,7 +159,8 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
         a, s = lines[y]["total_assets"], lines[y]["total_sources"]
         if a is not None and s is not None and a != s:
             gaps.append({"nam": y, "so": int(a - s)})
-    return {"thieu": False, "nam": shown, "don_vi": "đồng", "dong": rows, "lech": gaps, "ghi_chu": NOTE}
+    return {"thieu": False, "mau": "ngan_hang" if layout["rows"] is BANK_ROWS else "chung", "nam": shown, "don_vi": "đồng", "dong": rows,
+            "lech": gaps, "ghi_chu": layout["note"]}
 
 
 # Nguồn và sử dụng vốn (owner, 21/12/2026, bước 2): each part of ROWS and the kind of money it is
@@ -115,26 +170,49 @@ PARTS = {"cash": "von_luu_dong", "st_investments": "von_luu_dong", "receivables"
          "st_debt": "no_vay", "lt_debt": "no_vay", "payables_st": "chiem_dung", "advances_st": "chiem_dung",
          "other_current_liabilities": "no_khac", "other_long_liabilities": "no_khac", "charter_capital": "gop_von", "share_premium": "gop_von",
          "retained": "loi_nhuan_giu_lai", "minority": "von_chu_khac", "other_equity": "von_chu_khac"}
-SUMMARY = {"von_luu_dong": ("current_assets",), "cong_suat": ("long_assets",), "no_vay": ("st_debt", "lt_debt"),
-           "chiem_dung": ("payables_st", "advances_st"), "loi_nhuan_giu_lai": ("retained",), "gop_von": ("charter_capital", "share_premium")}
+# (key, label, what it is: dung where money went, tai_tro where it came from, its lines)
+SUMMARY = (("von_luu_dong", "vốn lưu động", "dung", ("current_assets",)), ("cong_suat", "tài sản dài hạn", "dung", ("long_assets",)),
+           ("no_vay", "nợ vay", "tai_tro", ("st_debt", "lt_debt")),
+           ("chiem_dung", "chiếm dụng (phải trả người bán, người mua trả trước)", "tai_tro", ("payables_st", "advances_st")),
+           ("loi_nhuan_giu_lai", "lợi nhuận giữ lại", "tai_tro", ("retained",)),
+           ("gop_von", "góp vốn và thặng dư", "tai_tro", ("charter_capital", "share_premium")))
+BANK_PARTS = {"bank_cash": "thanh_khoan", "sbv_deposits": "thanh_khoan", "interbank_assets": "thanh_khoan", "securities": "chung_khoan",
+              "loans_net": "cho_vay", "bank_long": "tai_san_khac", "bank_other_all": "tai_san_khac", "gov_sbv_debt": "lien_ngan_hang",
+              "interbank_liabilities": "lien_ngan_hang", "customer_deposits": "tien_gui", "valuable_papers": "giay_to_co_gia",
+              "bank_other_liab_all": "no_khac", "charter_capital": "gop_von", "share_premium": "gop_von", "bank_funds": "von_chu_khac",
+              "retained": "loi_nhuan_giu_lai", "minority": "von_chu_khac", "other_equity": "von_chu_khac"}
+BANK_SUMMARY = (("cho_vay", "cho vay khách hàng", "dung", ("loans_net",)), ("chung_khoan", "chứng khoán", "dung", ("securities",)),
+                ("tien_gui", "tiền gửi khách hàng", "tai_tro", ("customer_deposits",)),
+                ("lien_ngan_hang", "tiền gửi và vay của NHNN, TCTD khác", "tai_tro", ("gov_sbv_debt", "interbank_liabilities")),
+                ("giay_to_co_gia", "giấy tờ có giá", "tai_tro", ("valuable_papers",)),
+                ("loi_nhuan_giu_lai", "lợi nhuận giữ lại", "tai_tro", ("retained",)),
+                ("gop_von", "góp vốn và thặng dư", "tai_tro", ("charter_capital", "share_premium")))
 USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
              "Thay đổi số dư cuối năm, không phải dòng tiền: TSCĐ tăng là sau khấu hao; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa phân phối "
              "sang vốn góp. Phải trả người bán dài hạn nằm trong Nợ dài hạn khác.")
+BANK_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
+                  "Thay đổi số dư cuối năm, không phải dòng tiền: cho vay khách hàng là sau dự phòng; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa "
+                  "phân phối sang vốn góp.")
+
+
+def uses_note(record: dict | None) -> str:
+    return _layout(record)["uses_note"]
 
 
 def sources_uses(record: dict | None, so_nam: int = 3) -> list[dict]:
     """For each of the latest `so_nam` years with the year before: the change of every part, as a use (an asset up, a liability or
     equity down) or a source (the other way round), largest first, with its share of its side; the totals only when no part is missing."""
-    years = {y: r for y, r in ((record or {}).get("years") or {}).items() if str(y).isdigit() and _d((r or {}).get("current_assets")) is not None}
-    labels = {key: (side, label) for side, key, label, _ in ROWS}
+    layout = _layout(record)
+    years = _years(record, layout["needs"])
+    labels = {key: (side, label) for side, key, label, _ in layout["rows"]}
     out = []
     for y in sorted(years, key=int)[-max(1, so_nam):]:
         before = str(int(y) - 1)
         if before not in years:
             continue
-        now, then = year_lines(years[y]), year_lines(years[before])
+        now, then = layout["lines"](years[y]), layout["lines"](years[before])
         uses, sources, missing = [], [], []
-        for key, kind in PARTS.items():
+        for key, kind in layout["parts"].items():
             side, label = labels[key]
             if now[key] is None or then[key] is None:
                 missing.append(label)
@@ -153,9 +231,9 @@ def sources_uses(record: dict | None, so_nam: int = 3) -> list[dict]:
             for i in side:
                 i["ty_trong"] = _pct(Decimal(i["so"]), Decimal(whole)) if whole else None
         summary = {}
-        for name, keys in SUMMARY.items():
+        for name, _, _, keys in layout["summary"]:
             parts = [(now[k], then[k]) for k in keys]
             summary[name] = None if any(a is None or b is None for a, b in parts) else int(sum(a - b for a, b in parts))
         out.append({"nam": y, "so_voi": before, "su_dung": uses, "nguon": sources, "tong_su_dung": total_uses, "tong_nguon": total_sources,
-                    "thieu": missing, "tong_hop": summary})
+                    "thieu": missing, "tong_hop": summary, "tong_hop_nhan": [[k, n, g] for k, n, g, _ in layout["summary"]]})
     return out

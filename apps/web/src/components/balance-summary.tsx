@@ -7,7 +7,7 @@ export type BalanceRow = { ben: "tai_san" | "nguon_von"; khoa: string; nhan: str
   thay_doi: (number | null)[]; thay_doi_pt: (number | null)[] };
 type UseItem = { khoa: string; nhom: string; nhan: string; so: number; ty_trong: number | null };
 export type UsesYear = { nam: string; so_voi: string; su_dung: UseItem[]; nguon: UseItem[]; tong_su_dung: number | null; tong_nguon: number | null;
-  thieu: string[]; tong_hop: Record<string, number | null> };
+  thieu: string[]; tong_hop: Record<string, number | null>; tong_hop_nhan?: [string, string, "dung" | "tai_tro"][] };
 type View =
   | { ma: string; thieu: true; ly_do: string }
   | { ma: string; thieu: false; nguon?: string | null; nam: string[]; dong: BalanceRow[]; lech: { nam: string; so: number }[]; ghi_chu: string;
@@ -28,15 +28,18 @@ export function gapText(lech: { nam: string; so: number }[]): string | null {
   return `Số nguồn không cân (tổng tài sản − tổng nguồn vốn), giữ nguyên không sửa: ${lech.map((g) => `năm ${g.nam} lệch ${billionText(g.so)} tỷ`).join("; ")}.`;
 }
 
-const SUMMARY: [string, string][] = [["von_luu_dong", "vốn lưu động"], ["cong_suat", "tài sản dài hạn"], ["no_vay", "nợ vay"],
-  ["chiem_dung", "chiếm dụng (phải trả người bán, người mua trả trước)"], ["loi_nhuan_giu_lai", "lợi nhuận giữ lại"], ["gop_von", "góp vốn và thặng dư"]];
+const SUMMARY: [string, string, "dung" | "tai_tro"][] = [["von_luu_dong", "vốn lưu động", "dung"], ["cong_suat", "tài sản dài hạn", "dung"],
+  ["no_vay", "nợ vay", "tai_tro"], ["chiem_dung", "chiếm dụng (phải trả người bán, người mua trả trước)", "tai_tro"],
+  ["loi_nhuan_giu_lai", "lợi nhuận giữ lại", "tai_tro"], ["gop_von", "góp vốn và thặng dư", "tai_tro"]];
 const signed = (v: number) => `${v > 0 ? "+" : ""}${billionText(v)}`;
 
 /** The year's changes in a line: what the money went to, then where it came from (a part not read is left out, said as missing). */
 export function summaryText(y: UsesYear): string {
-  const part = (keys: [string, string][]) => keys.filter(([k]) => y.tong_hop[k] != null).map(([k, n]) => `${n} ${signed(y.tong_hop[k] as number)} tỷ`).join(", ");
-  const missing = SUMMARY.filter(([k]) => y.tong_hop[k] == null).map(([, n]) => n);
-  return `${y.nam} so với ${y.so_voi}: ${part(SUMMARY.slice(0, 2))}; tài trợ: ${part(SUMMARY.slice(2))}`
+  const names = y.tong_hop_nhan ?? SUMMARY;  // a bank's names come with its figures (21/12/2026)
+  const part = (group: "dung" | "tai_tro") => names.filter(([k, , g]) => g === group && y.tong_hop[k] != null)
+    .map(([k, n]) => `${n} ${signed(y.tong_hop[k] as number)} tỷ`).join(", ");
+  const missing = names.filter(([k]) => y.tong_hop[k] == null).map(([, n]) => n);
+  return `${y.nam} so với ${y.so_voi}: ${part("dung")}; tài trợ: ${part("tai_tro")}`
     + (missing.length ? `; thiếu số: ${missing.join(", ")}` : "") + ".";
 }
 
@@ -48,9 +51,9 @@ export function BalanceSummary({ symbol }: { symbol: string }) {
   return (
     <section className="surface" aria-label="Bảng cân đối rút gọn">
       <h2>Bảng cân đối rút gọn</h2>
-      <p className="caption">Tài sản ngắn hạn (vốn lưu động, phục vụ vận hành) và tài sản dài hạn (công suất, do đầu tư CAPEX), được tài trợ bằng nợ phải trả và
+      <p className="caption">Doanh nghiệp thường: tài sản ngắn hạn (vốn lưu động, phục vụ vận hành) và tài sản dài hạn (công suất, do đầu tư CAPEX), được tài trợ bằng nợ phải trả và
         vốn chủ; số cuối năm VNDirect, tỷ đồng. Dưới mỗi số: tỷ trọng trên tổng tài sản và thay đổi so với cuối năm trước. Dòng “khác” là phần còn lại của
-        khối, để trống khi thiếu một dòng con.</p>
+        khối, để trống khi thiếu một dòng con. Ngân hàng theo mẫu riêng (TT49): tài sản sinh lãi và tiền gửi, vốn liên ngân hàng phía sau.</p>
       {error && <p className="muted">{error}</p>}
       {view?.thieu && <p className="muted">{view.ly_do}</p>}
       {view && !view.thieu && (

@@ -47,7 +47,7 @@ LINES_VERSION = 22  # 3: current assets, receivables, current and long-term liab
 # 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
 # 21: preferred shares as a liability and inside equity (Nợ chịu lãi, CGBA buổi 5, 18/12/2026)
 # 22: trade payables short and long term (Bảng cân đối rút gọn, Nguồn và sử dụng vốn, 21/12/2026)
-FIN_LINES_VERSION = 5  # 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
+FIN_LINES_VERSION = 6  # 6: the bank's balance-sheet blocks (Bảng cân đối rút gọn ngân hàng, 21/12/2026); 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
 LINES = {
@@ -136,7 +136,18 @@ LAYOUTS = {
                                                  # commitments include L/C could not be checked.
                                                  (101, 600015): "offbal_contingent", (101, 600012): "offbal_loan_guarantee",
                                                  (101, 600014): "offbal_other_guarantee", (101, 600013): "offbal_lc", (101, 600018): "offbal_credit",
-                                                 (101, 600144): "offbal_fx", (101, 660000): "offbal_other"},
+                                                 (101, 600144): "offbal_fx", (101, 660000): "offbal_other",
+                                                 # Bảng cân đối rút gọn ngân hàng (21/12/2026; names from v4/financial_models, TT49, checked the
+                                                 # same day; VCB 2024 adds up to 2.085.874 tỷ): the level-1 lines of assets and liabilities, and
+                                                 # the parts of equity
+                                                 (101, 411100): "bank_cash", (101, 411200): "sbv_deposits", (101, 411400): "interbank_assets",
+                                                 (101, 411500): "trading_securities", (101, 411600): "derivative_assets", (101, 412000): "loans_net",
+                                                 (101, 700490): "debt_purchase", (101, 412300): "investment_securities", (101, 412400): "bank_lt_investments",
+                                                 (101, 12200): "bank_fixed_assets", (101, 12400): "bank_property", (101, 412500): "bank_other_assets",
+                                                 (101, 13000): "liabilities", (101, 413100): "gov_sbv_debt", (101, 413200): "interbank_liabilities",
+                                                 (101, 413300): "customer_deposits", (101, 413400): "derivative_liabilities", (101, 413500): "entrusted_funds",
+                                                 (101, 413600): "valuable_papers", (101, 413700): "bank_other_liabilities",
+                                                 (101, 14120): "share_premium", (101, 14191): "bank_funds", (101, 14200): "retained"},
              # No bank has nothing lent, reserved or accrued: where the source gives 0 for these (quarters before it split them out), the
              # figure is missing, and the record says so. A period's provision expense can be nil, so it is kept.
              "zero_missing": frozenset({"loans_gross", "loan_reserve", "accrued_interest"})},

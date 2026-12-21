@@ -1963,3 +1963,20 @@ def test_equity_outside_profit_names_a_restatement_in_that_year_or_the_next_owne
         "trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
     later = {"years": [restated_year("2026", True, page=7), restated_year("2025", True)], "qualified_streak": 0}
     assert "BCTC năm 2026, 2025 trình bày lại số liệu so sánh (trang 7, 12)" in sign(report_quality(rec, "x", audit=later), "equity_outside_profit")["detail"]
+
+
+def test_published_figures_revised_by_vndirect_is_a_sign_owner_21_12_2026():
+    """Số đã công bố bị sửa (owner, 21/12/2026; market/statement_revisions): a closed period's figure that changed between two reads, newest
+    first; a revised equity says the P/B on the old figure is off."""
+    revs = [{"period": "2024", "line": "bad_debt_st", "old": "-5000000000", "new": "-9000000000", "kind": "years", "seen_on": "2026-11-30"},
+            {"period": "2025-Q2", "line": "equity", "old": "16808000000000", "new": "11751000000000", "kind": "quarters", "seen_on": "2026-12-10"}]
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", revisions=revs)["signs"]}["published_revised"]
+    assert s["label"] == "Số đã công bố bị sửa" and s["flag"] is True
+    assert s["detail"] == ("Quý 2/2025, Vốn chủ sở hữu: 16.808 tỷ → 11.751 tỷ (thấy 10/12/2026); năm 2024, Dự phòng phải thu ngắn hạn: "
+                           "−5 tỷ → −9 tỷ (thấy 30/11/2026). Vốn chủ đã bị sửa: P/B tính trên số cũ không còn đúng")
+    assert "1%" in s["rule"] and "1 tỷ" in s["rule"] and "22/11/2026" in s["rule"]
+    assert "published_revised" in report_quality(STRONG, "Thép", revisions=revs)["steps"][0]["ids"]
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", revisions=[])["signs"]}["published_revised"]
+    assert s["flag"] is False and s["detail"] == "Chưa thấy kỳ đã đóng nào bị VNDirect sửa số (ghi từ 22/11/2026)"
+    assert "P/B" not in {x["id"]: x for x in report_quality(STRONG, "Thép", revisions=revs[:1])["signs"]}["published_revised"]["detail"]
+    assert all(x["id"] != "published_revised" for x in report_quality(STRONG, "Thép")["signs"])

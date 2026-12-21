@@ -44,3 +44,8 @@ gọi AI, không đoán số. Áp dụng cho mã phi tài chính đang theo dõi
   trước dự phòng = thuần + |dự phòng|; bao phủ = |dự phòng| ÷ trước dự phòng; thiếu một dòng dự phòng thì để trống. Bảng Phải thu thêm cột
   Trước dự phòng và Bao phủ (cột "Tổng phải thu" đổi tên "Giá trị thuần"), vẫn 8 quý như mọi bảng; dòng tóm tắt đọc 12 quý: quý mới nhất,
   cùng kỳ năm trước và quý đầu của 12 quý. Dự phòng chỉ có tổng, không tách theo khách hàng, cho vay, phải thu khác.
+
+## Dấu hiệu trong Chất lượng báo cáo (chủ sở hữu, 21/12/2026)
+Nhật ký sửa số cũng là nhãn `published_revised` "Số đã công bố bị sửa" ở bước 1 của Chất lượng báo cáo (mọi ngành, trên Định giá và công cụ MCP
+`chat_luong_bao_cao`): bật khi mã có ít nhất một lần sửa đã ghi, chi tiết liệt kê tối đa 8 lần mới thấy nhất (cũ → mới, ngày thấy); vốn chủ bị sửa
+thì nhắc P/B tính trên số cũ không còn đúng. Ngưỡng ghi giữ nguyên (trên 1% và trên 1 tỷ). Không suy ra nguyên nhân.

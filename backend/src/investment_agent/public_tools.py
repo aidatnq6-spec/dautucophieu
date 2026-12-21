@@ -672,6 +672,7 @@ class PublicData:
         symbol = self._symbol(ma)
         sector = ((self._json("industries.json") or {}).get("sectors") or {}).get(symbol)
         from investment_agent.market.audit_opinions import stored_audit_view
+        from investment_agent.market.statement_revisions import read_revisions
         from investment_agent.market.bank_notes import bank_ratio_rows
         notes = (self._json("bank-notes", f"{symbol}.json") or {}).get("quarters") or {}
         bank = bank_ratio_rows({}, notes) if notes else None  # Vietcap's public notes only, never the owner's entered figures (Hộp bánh dự phòng)
@@ -682,7 +683,8 @@ class PublicData:
                            people=self._json("company", f"{symbol}.json"),  # cổ đông lớn công bố (VNDirect): cô đặc sở hữu (15/12/2026)
                            insider=self._json("insider", f"{symbol}.json"),  # tin HOSE: bán quanh đợt ESOP (15/12/2026)
                            esop_news=(self._json("esop-news", f"{symbol}.json") or {}).get("tin") or [],
-                           leadership=self._json("personnel-news", f"{symbol}.json"))  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
+                           leadership=self._json("personnel-news", f"{symbol}.json"),  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
+                           revisions=read_revisions(self.root, symbol))  # Số đã công bố bị sửa (21/12/2026)
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
                 "ly_do": q["reason"], "dau_hieu": q["signs"], "quy_trinh": q["steps"], "ghi_chu_nganh": q["note"],
                 "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "

@@ -64,6 +64,17 @@ UNITS = {"trieu": 1_000_000, "nghin": 1000, "ngan": 1000, "dong": 1, "vnd": 1}
 # on the kept pages; 12 of 60 watched tickers' latest annual statements had the column on 21/12/2026, none said hồi tố in the first 20 pages
 _RESTATED = re.compile(r"\(\s*trinh bay lai|trinh bay lai\s*[)\]]|dieu chinh hoi to")
 LINE_CHARS = 200
+# Thuyết minh Số liệu so sánh (owner, 21/12/2026): the whole latest annual file of a ticker whose comparative column says "(trình bày lại)",
+# OCR'd at 20:00, four files a night; five whole files read 21/12/2026: two restated their figures (one with a "Số liệu so sánh" note
+# tabling what was shown, the adjustment and what is shown now), three only the earnings per share (VAS 30). A table header "Số trình bày
+# lại", "đã được trình bày lại theo…" count; "trình bày tại thuyết minh" read as "lại" by OCR, a policy's "điều chỉnh hồi tố những giá trị
+# tạm thời" and "phi hồi tố" do not
+_FULL = re.compile(r"\(\s*trinh bay lai|trinh bay lai\s*[)\]]|so trinh bay lai|duoc trinh bay lai (?!thuyet minh|o muc|tai)"
+                   r"|(?<!phi )dieu chinh hoi to (?=.{0,60}(?:so lieu|du lieu|so du))")
+_EPS = re.compile(r"lai (?:co ban |suy giam )?(?:tren|tren moi) co phieu|\beps\b")
+_NOTE = re.compile(r"(?<!\S)(\d{1,2}\s*[.)]?\s*so lieu so sanh)(?!.{0,20}(?:cua bao cao|la so lieu tren))")
+FULL_FILES, FULL_SECONDS, FULL_FILE_SECONDS = 4, 900, 300  # owner, 21/12/2026: four files, at most 15 minutes a night
+KEEP_PAGES, LINES_SHOWN, NOTE_CHARS = 16, 2, 1500
 
 
 def _page_words(text: str) -> str:
@@ -319,6 +330,7 @@ def _rows(part: dict, review: bool) -> list[dict]:
         if not review:
             row["loi_nhuan"] = _profit_row(y)
             row["restated"] = restated(y)
+            row["restated_full"] = restated_full(y.get("toan_van"))
         years.append(row)
     return years
 
@@ -347,14 +359,130 @@ def restated(y: dict) -> dict | None:
     if not kept:
         return None
     for page, text in kept:
-        lines = [" ".join(line.split()) for line in text.splitlines()]
-        lines = [line for line in lines if line]
-        for i, line in enumerate(lines):
-            if _RESTATED.search(plain(line)):
-                if i and line.startswith("(") and len(line) < 40:
-                    line = f"{lines[i - 1]} {line}"
-                return {"found": True, "page": page, "line": line[:LINE_CHARS]}
+        line = _first_line(text, _RESTATED)
+        if line:
+            return {"found": True, "page": page, "line": line}
     return {"found": False, "page": None, "line": None}
+
+
+def _first_line(text: str, pattern: re.Pattern) -> str | None:
+    """The first line of the page matching, as printed, joined to the line above when it is only "(trình bày lại)"."""
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    for i, line in enumerate(lines):
+        if pattern.search(plain(line)):
+            if i and line.startswith("(") and len(line) < 40:
+                line = f"{lines[i - 1]} {line}"
+            return line[:LINE_CHARS]
+    return None
+
+
+def _words(text: str) -> str:
+    return " ".join(plain(text).split())
+
+
+def comparative_pages(pages: list[str]) -> dict:
+    """The pages of a whole file that say the comparative figures were restated, and the "Số liệu so sánh" note with the page after it,
+    1-based, verbatim, at most KEEP_PAGES."""
+    keep = set()
+    for i, page in enumerate(pages):
+        w = _words(page)
+        if _FULL.search(w):
+            keep.add(i)
+        if _NOTE.search(w):
+            keep.update(j for j in (i, i + 1) if j < len(pages))
+    chosen = sorted(keep)[:KEEP_PAGES]
+    return {"trang": [i + 1 for i in chosen], "van_ban": [pages[i] for i in chosen]}
+
+
+def restated_full(kept: dict | None) -> dict | None:
+    """What the whole file says: the pages restating figures other than the earnings per share (a page naming the earnings per share
+    counts as that, the income statement's column title included), the first lines quoted, and the Số liệu so sánh note from its heading;
+    None when the file was not read whole."""
+    if kept is None:
+        return None
+    pages, eps, lines, note = [], [], [], None
+    texts = dict(zip(kept.get("trang") or [], kept.get("van_ban") or []))
+    for page, text in texts.items():
+        w = _words(text)
+        if note is None and (m := _NOTE.search(w)):
+            folded, where = _folded_with_map(text)
+            at = _NOTE.search(folded)
+            start = where[at.start(1)] if at else 0
+            more = [texts[page + 1]] if page + 1 in texts else []
+            note = {"pages": [page] + ([page + 1] if more else []), "text": " ".join(" ".join([text[start:], *more]).split())[:NOTE_CHARS]}
+        if not _FULL.search(w):
+            continue
+        if _EPS.search(w):
+            eps.append(page)
+            continue
+        pages.append(page)
+        if len(lines) < LINES_SHOWN and (line := _first_line(text, _FULL)):
+            lines.append({"page": page, "line": line})
+    return {"beyond_eps": bool(pages), "pages": pages, "eps_pages": eps, "lines": lines, "note": note, "so_trang": kept.get("so_trang")}
+
+
+def _full_due(record: dict | None) -> str | None:
+    """The latest annual year when its kept pages say restated and the whole file has not been read."""
+    years = (record or {}).get("years") or {}
+    if not years:
+        return None
+    nam = max(years)
+    y = years[nam]
+    return nam if "toan_van" not in y and (restated(y) or {}).get("found") and y.get("nguon") else None
+
+
+def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_all, now, clock=None, sleep=None,
+                           max_files: int = FULL_FILES, budget_seconds: float = FULL_SECONDS, file_seconds: float = FULL_FILE_SECONDS) -> dict:
+    """Read whole, within the budget, the latest annual file of each ticker whose comparative column says restated; read_all(bytes) ->
+    every page's text. Kept as "toan_van" of that year; a file failing is tried on three nights."""
+    import time
+    clock, sleep = clock or time.monotonic, sleep or time.sleep
+    start = clock()
+    store = AuditStore(Path(data_dir) / DIR)
+    state, robots, errors, skipped, todo = store.state(), {}, {}, {}, []
+    for ma in symbols:
+        if not _SYMBOL.fullmatch(ma or ""):
+            continue
+        nam = _full_due(store.read(ma))
+        if nam is None:
+            continue
+        seen = state.get(f"{ma}/TV{nam}") or {}
+        if seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+            continue
+        todo.append((ma, nam))
+    read, tried = 0, 0
+    for ma, nam in todo:
+        if tried >= max_files or budget_seconds - (clock() - start) < file_seconds:
+            break
+        tried += 1
+        record = store.read(ma)
+        url, key, label = record["years"][nam]["nguon"], f"{ma}/TV{nam}", f"{ma} trọn {nam}"
+        if not _robots(url, get_text, robots):
+            skipped[label] = ROBOTS_NO
+            continue
+        entry = state.setdefault(key, {"nguon": url})
+        entry["attempts"] = entry.get("attempts", 0) + 1
+        store.save_state(state)
+        try:
+            data = get_bytes(url)
+            if len(data) > MAX_BYTES:
+                entry["skipped"] = skipped[label] = "tệp quá 30 MB"
+                store.save_state(state)
+                continue
+            pages = [unicodedata.normalize("NFC", p) for p in read_all(data)]
+        except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
+            errors[label] = f"error:{type(exc).__name__}"
+            continue
+        finally:
+            sleep(1)
+        record = store.read(ma)
+        record["years"][nam]["toan_van"] = {**comparative_pages(pages), "so_trang": len(pages), "lay_luc": now.isoformat()}
+        store.save(ma, record)
+        state.pop(key, None)
+        store.save_state(state)
+        read += 1
+    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
 
 
 def audit_view(record: dict | None) -> dict:

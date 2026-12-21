@@ -1938,7 +1938,8 @@ def test_comparative_figures_restated_in_the_latest_audited_year_is_a_sign_owner
              "qualified_streak": 0}
     s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit=audit)["signs"]}["restated_comparatives"]
     assert s["label"] == "Số liệu so sánh được trình bày lại" and s["flag"] is True
-    assert s["detail"] == ("BCTC năm 2025: “Số cuối năm (trình bày lại)” (trang 12); BCTC năm 2024: không thấy chữ trình bày lại; "
+    assert s["detail"] == ("BCTC năm 2025: “Số cuối năm (trình bày lại)” (trang 12) (chưa đọc trọn báo cáo; lượt 20:00 đọc dần, "
+                           "4 bản một đêm); BCTC năm 2024: không thấy chữ trình bày lại; "
                            "BCTC năm 2023: “Năm nay (trình bày lại)” (trang 8)")
     assert "thuyết minh" in s["rule"] and "P/B" in s["rule"] and "một bản" in s["rule"]
     assert "restated_comparatives" in report_quality(STRONG, "Thép", audit=audit)["steps"][0]["ids"]
@@ -1980,3 +1981,27 @@ def test_published_figures_revised_by_vndirect_is_a_sign_owner_21_12_2026():
     assert s["flag"] is False and s["detail"] == "Chưa thấy kỳ đã đóng nào bị VNDirect sửa số (ghi từ 22/11/2026)"
     assert "P/B" not in {x["id"]: x for x in report_quality(STRONG, "Thép", revisions=revs[:1])["signs"]}["published_revised"]["detail"]
     assert all(x["id"] != "published_revised" for x in report_quality(STRONG, "Thép")["signs"])
+
+
+def test_the_whole_file_read_tells_an_earnings_per_share_restatement_from_one_of_the_figures_owner_21_12_2026():
+    """Chỉ trình bày lại lãi trên cổ phiếu thì tắt, ghi rõ (owner, 21/12/2026); a whole file restating its figures quotes the lines and
+    the Số liệu so sánh note."""
+    eps = restated_year("2025", True, page=13, line="Chỉ tiêu Năm nay Năm trước (trình bày lại)")
+    eps["restated_full"] = {"beyond_eps": False, "pages": [], "eps_pages": [13, 77], "lines": [], "note": None, "so_trang": 103}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit={"years": [eps], "qualified_streak": 0})["signs"]}["restated_comparatives"]
+    assert s["flag"] is False
+    assert s["detail"].startswith("BCTC năm 2025 (đọc trọn 103 trang): chỉ trình bày lại lãi trên cổ phiếu (trang 13, 77)")
+    full = restated_year("2025", True)
+    full["restated_full"] = {"beyond_eps": True, "pages": [10, 71, 72], "eps_pages": [], "so_trang": 138,
+                             "lines": [{"page": 10, "line": "Số cuối năm (trình bày lại)"}],
+                             "note": {"pages": [71, 72], "text": "52. SỐ LIỆU SO SÁNH Số liệu so sánh … đã được trình bày lại"}}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit={"years": [full], "qualified_streak": 0})["signs"]}["restated_comparatives"]
+    assert s["flag"] is True
+    assert s["detail"].startswith("BCTC năm 2025 (đọc trọn 138 trang): trình bày lại ở trang 10, 71, 72; “Số cuối năm (trình bày lại)” "
+                                  "(trang 10). Thuyết minh số liệu so sánh (trang 71–72): “52. SỐ LIỆU SO SÁNH")
+    assert "lãi trên cổ phiếu" in s["rule"]
+    rec = equity_years(1000, 450, 20)
+    assert "trình bày lại" not in sign(report_quality(rec, "x", audit={"years": [eps], "qualified_streak": 0}), "equity_outside_profit")["detail"]
+    later = restated_year("2025", True)
+    assert "(chưa đọc trọn báo cáo" in {x["id"]: x for x in report_quality(STRONG, "Thép", audit={"years": [later], "qualified_streak": 0})["signs"]}[
+        "restated_comparatives"]["detail"]

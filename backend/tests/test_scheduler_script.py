@@ -300,10 +300,10 @@ def test_the_shutdown_guard_starts_in_the_background_right_after_start():
 
 
 def test_audit_opinions_are_read_after_the_filings_in_the_evening_slot():
-    """Ý kiến kiểm toán (13/12/2026): at most 30 files within 20 minutes a night, so the step gets 25 (the task stops at 90)."""
+    """Ý kiến kiểm toán (13/12/2026): at most 30 files within 20 minutes a night, and then up to four whole files within 15 minutes (21/12/2026), so the step gets 40 (the task stops at 90)."""
     ls = lines()
     filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
-    audit = next(i for i, l in enumerate(ls) if "jobs.step --timeout 1500 audit-opinions-sync --data-dir $data" in l)
+    audit = next(i for i, l in enumerate(ls) if "jobs.step --timeout 2400 audit-opinions-sync --data-dir $data" in l)
     assert audit > filings and any("audit-opinions-sync exit=$LASTEXITCODE" in l for l in ls[audit:audit + 3])
 
 

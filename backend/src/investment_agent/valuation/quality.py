@@ -33,6 +33,9 @@ OTHER_RECEIVABLES_SHARE, OTHER_RECEIVABLES_FLOOR = Decimal("0.10"), Decimal("0.0
 # Construction in progress (owner, 25/11/2026): growing CIP_YEARS years running to CIP_SHARE of net tangible assets; moved into fixed assets
 # when it falls by CIP_DROP from a year it was CIP_MATERIAL of them and the cost of tangible assets rose by at least CIP_COST_SHARE of the fall
 CIP_YEARS, CIP_SHARE = 3, Decimal("0.20")
+# Tài sản dài hạn tăng mà doanh thu chưa theo (owner, 21/12/2026; Bảng cân đối kế toán, Long Phan): long-term assets (capacity from CAPEX)
+# at least LONG_GROWTH times what they were LONG_YEARS years before while net revenue grew LONG_GAP (30 points) less; 7 of 42 tickers then
+LONG_YEARS, LONG_GROWTH, LONG_GAP = 3, Decimal("1.5"), Decimal("0.30")
 PREPAID_GAP, PREPAID_MATERIAL = Decimal("0.20"), Decimal("0.10")  # growth above revenue's, in share points; the increase against profit before tax
 GOODWILL_SHARE = Decimal("0.10")  # goodwill against parent equity (owner, 25/11/2026)
 INTEREST_COVER = Decimal(4)  # EBIT over interest expense below this (owner: 3 on 25/11/2026, 4 on 14/12/2026 after CGBA buổi 1)
@@ -287,6 +290,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
         signs.append({"id": "prepay_suppliers", "label": label, "flag": None,
                       "detail": f"Thiếu trả trước cho người bán hoặc tổng tài sản năm {y} (có sau lần cập nhật báo cáo tới)"})
     signs += _cip_signs(a, y)
+    signs.append(_long_assets_sign(a, y))
     signs.append(_prepaid_sign(cur, prev, y))
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
@@ -803,6 +807,29 @@ def _prepaid_sign(cur: dict, prev: dict, y: int) -> dict:
                     "vào các năm sau; đọc thuyết minh xem khoản gì và phân bổ bao nhiêu năm",
             "detail": f"Năm {y}: chi phí trả trước {_bn(now)} (ngắn hạn {_bn(cur['prepaid_st'])}, dài hạn {_bn(cur['prepaid_lt'])}), {sign_(growth)}{_pct(growth)} "
                       f"so với {_bn(before)} năm {y - 1}; doanh thu {sign_(revenue)}{_pct(revenue)}; phần tăng thêm {_bn(rise)} {weight}"}
+
+
+def _long_assets_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Long-term assets (total less current) grown by half or more in three years while net revenue lags 30 points: new capacity that has
+    not sold yet, whose depreciation and interest come first (Bảng cân đối kế toán, Long Phan)."""
+    id_, label = "long_assets_outpace_revenue", "Tài sản dài hạn tăng mà doanh thu chưa theo"
+    start = y - LONG_YEARS
+    rows = [a.get(start, {}), a.get(y, {})]
+    if not all(all(k in r for k in ("total_assets", "current_assets", "revenue")) for r in rows):
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Thiếu tổng tài sản, tài sản ngắn hạn hoặc doanh thu thuần năm {start} hoặc {y} (có sau lần cập nhật báo cáo tới)"}
+    then, now = (r["total_assets"] - r["current_assets"] for r in rows)
+    rev_then, rev_now = rows[0]["revenue"], rows[1]["revenue"]
+    if then <= 0 or rev_then <= 0:
+        return {"id": id_, "label": label, "flag": None, "detail": f"Tài sản dài hạn hoặc doanh thu thuần năm {start} không dương, không so được"}
+    growth, revenue = now / then - 1, rev_now / rev_then - 1
+    sign_ = lambda x: "+" if x >= 0 else ""  # noqa: E731
+    return {"id": id_, "label": label, "flag": now >= LONG_GROWTH * then and revenue <= growth - LONG_GAP,
+            "rule": f"tài sản dài hạn (tổng tài sản − tài sản ngắn hạn) gấp từ {_num(LONG_GROWTH, 1)} lần sau {LONG_YEARS} năm mà doanh thu thuần tăng "
+                    f"chậm hơn từ {_num(LONG_GAP * 100, 0)} điểm % trở lên: công suất mới (CAPEX) chưa ra doanh thu, khấu hao và lãi vay đến trước; "
+                    "xem XDCB dở dang, đầu tư dài hạn, lợi thế thương mại trong Bảng cân đối rút gọn",
+            "detail": f"Tài sản dài hạn (tổng tài sản − tài sản ngắn hạn) năm {start}: {_bn(then)}, năm {y}: {_bn(now)} ({sign_(growth)}{_pct(growth)}); "
+                      f"doanh thu thuần năm {start}: {_bn(rev_then)}, năm {y}: {_bn(rev_now)} ({sign_(revenue)}{_pct(revenue)})"}
 
 
 def _cip_signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
@@ -2085,7 +2112,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
            "q4_rescue", "quarter_spike", "divest_gain_no_cash", "one_off_investment_gain", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
-          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "interest_capitalised", "cash_on_hand", "year_end_dressing",
+          ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "long_assets_outpace_revenue", "interest_capitalised", "cash_on_hand", "year_end_dressing",
            "idle_cash", "equity_outside_profit")),
          (5, "Chất lượng lợi nhuận", "Tổng hợp bốn bước trên cùng F-Score; chỉ là điểm cần đọc kỹ báo cáo, không kết luận và không phải lời khuyên mua bán.",
           ())]

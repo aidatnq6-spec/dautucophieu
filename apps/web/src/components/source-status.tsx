@@ -2,18 +2,21 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 
-export type Failing = { key: string; source: string; label: string; fails: number; since: string; error: string; alerted: boolean };
+export type Failing = { key: string; source: string; label: string; fails: number; since: string; error: string; error_text?: string; alerted: boolean };
+type Group = { source: string; labels: string[]; fails: number; since: string; errors: string[] };
 type Sources = { last_run: string | null; checked: number; failing: Failing[]; threshold: number };
 
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit",
   month: "2-digit", year: "numeric" });
 
-/** The failing items gathered by source, with the longest run in a row and the earliest start. */
-export function bySource(failing: Failing[]): { source: string; labels: string[]; fails: number; since: string; error: string }[] {
-  const out = new Map<string, { source: string; labels: string[]; fails: number; since: string; error: string }>();
+/** The failing items gathered by source, with the longest run in a row, the earliest start and every distinct reason in words. */
+export function bySource(failing: Failing[]): Group[] {
+  const out = new Map<string, Group>();
   for (const f of failing) {
-    const g = out.get(f.source) ?? { source: f.source, labels: [], fails: 0, since: f.since, error: f.error };
+    const g = out.get(f.source) ?? { source: f.source, labels: [], fails: 0, since: f.since, errors: [] };
     g.labels.push(f.label);
+    const why = f.error_text ?? f.error;
+    if (!g.errors.includes(why)) g.errors.push(why);
     g.fails = Math.max(g.fails, f.fails);
     if (f.since < g.since) g.since = f.since;
     out.set(f.source, g);
@@ -34,7 +37,7 @@ export function SourceStatusSection() {
           liên tiếp được nhắc một lần qua Telegram, và nhắc lại khi lấy được trở lại; số đã lưu vẫn giữ.</p>
         {s.failing.length === 0 ? <p className="positive">Mọi nguồn đều lấy được ở lượt gần nhất.</p> : <ul>{bySource(s.failing).map((g) => (
           <li key={g.source}><strong>{g.source}</strong>: {g.labels.join(", ")} — lỗi {g.fails} lượt liên tiếp từ {when(g.since)}{" "}
-            <span className="caption">({g.error})</span></li>))}
+            <span className="caption">({g.errors.join("; ")})</span></li>))}
         </ul>}
       </>}
     </section>

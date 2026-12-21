@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from investment_agent.market.customs_imports import (CUSTOMS_RELEASES, SERIES, fetch_customs_imports, parse_monthly_table,
-                                                     parse_release_list)
+from investment_agent.market.customs_imports import (CUSTOMS_RELEASES, MAX_AGE_DAYS, SERIES, fetch_customs_imports, parse_monthly_rows,
+                                                     parse_monthly_table, parse_release_list)
 from investment_agent.market.leading import CUSTOMS_SERIES, MacroError, MacroStore
 
 FILES = "https://files.customs.gov.vn/CustomsCMS/TONG_CUC"
@@ -70,6 +70,7 @@ XUẤT KHẨU HÀNG HÓA THEO THÁNG
  31 Hàng dệt, may USD  3.181.662.116  36.925.752.951-6,4 2,6
  39 Sắt thép các loại Tấn  1.100.165  823.045.974  11.011.791  7.789.057.2685,8 2,9 19,5 28,1"""
 NOV = date(2026, 11, 30)
+TODAY = date(2026, 12, 21)
 
 
 def test_the_import_table_gives_pharma_values_steel_tonnes_and_the_plastics_and_coal_prices():
@@ -122,7 +123,7 @@ def test_fetch_keeps_each_new_table_once_with_its_file(tmp_path):
         gets.append(url)
         return tables[url]
 
-    out = fetch_customs_imports(store, post=post, get_bytes=get_bytes, text_of=bytes.decode, sleep=lambda s: None)
+    out = fetch_customs_imports(store, post=post, get_bytes=get_bytes, text_of=bytes.decode, sleep=lambda s: None, today=TODAY)
     assert out == {k: "ok" for k in SERIES}
     # moi_cong_bo_id -1 leaves the list of recent releases out of the answer (checked live, 21/12/2026)
     assert posts[0][0] == CUSTOMS_RELEASES and posts[0][1]["take"] >= 200 and posts[0][1]["moi_cong_bo_id"] == 0
@@ -152,9 +153,10 @@ def test_fetch_reports_a_failed_table_against_its_own_series_and_keeps_the_other
     months = parse_release_list(RELEASES)
     tables = _tables(months)
     tables[months[("n", date(2026, 3, 31))]] = b"not a table"
-    out = fetch_customs_imports(store, post=lambda u, b: RELEASES, get_bytes=tables.__getitem__, text_of=bytes.decode, sleep=lambda s: None)
+    out = fetch_customs_imports(store, post=lambda u, b: RELEASES, get_bytes=tables.__getitem__, text_of=bytes.decode, sleep=lambda s: None,
+                                today=TODAY)
     assert {k for k, v in out.items() if v != "ok"} == {k for k, (kind, _, _) in SERIES.items() if kind == "n"}
-    assert set(out.values()) == {"ok", "error:MacroError"}
+    assert set(out.values()) == {"ok", "error:customs_table_unreadable"}  # the reason, for Nhắc lỗi nguồn (owner, 21/12/2026)
     assert [o["date"] for o in store.read("vn_import_pharma_inputs")] == ["2026-11-30"]
 
 
@@ -166,3 +168,47 @@ def test_fetch_reads_at_most_a_set_number_of_tables_a_run(tmp_path):
     fetch_customs_imports(store, post=lambda u, b: many, get_bytes=lambda u: gets.append(u) or IMPORTS.encode(), text_of=bytes.decode,
                           sleep=lambda s: None, per_run=20)
     assert len(gets) == 20 and gets[0].endswith("/2026/12.pdf")  # newest first, so a gap fills from the present
+
+
+# Nhắc lỗi nguồn for Hải quan (owner, 21/12/2026): a renamed row fails only its own series, the reason is kept, and a series with no new
+# month for MAX_AGE_DAYS is reported even when every listed table was read.
+
+def test_a_renamed_row_fails_only_its_own_series_and_the_rest_of_the_table_is_kept(tmp_path):
+    renamed = EXPORTS.replace("Hàng dệt, may", "Hàng dệt và may mặc")
+    assert parse_monthly_rows(renamed)[3] == {"vn_export_garment": "customs_row_missing"}
+    store = MacroStore(tmp_path)
+    months = parse_release_list(RELEASES)
+    tables = _tables(months) | {months[("x", NOV)]: renamed.encode()}
+    out = fetch_customs_imports(store, post=lambda u, b: RELEASES, get_bytes=tables.__getitem__, text_of=bytes.decode, sleep=lambda s: None,
+                                today=TODAY)
+    assert out["vn_export_garment"] == "error:customs_row_missing"
+    assert {k: v for k, v in out.items() if k != "vn_export_garment"} == {k: "ok" for k in SERIES if k != "vn_export_garment"}
+    assert [o["date"] for o in store.read("vn_export_rubber_qty")] == ["2026-11-30"] and store.read("vn_export_garment") == []
+
+
+def test_a_misread_row_keeps_its_reason():
+    assert parse_monthly_rows(IMPORTS.replace("35.673.408  424.592.955", "435.673.408  24.592.955"))[3] == {
+        "vn_import_pharma_inputs": "customs_row_misread"}
+
+
+def test_an_unreadable_release_list_says_so_and_a_connection_error_keeps_its_type(tmp_path):
+    store = MacroStore(tmp_path)
+    empty = json.dumps({"d": {"arrTTMoiCongBo": []}})
+    assert set(fetch_customs_imports(store, post=lambda u, b: empty, get_bytes=bytes, today=TODAY).values()) == {"error:customs_releases_unreadable"}
+
+    def down(url, body):
+        raise ConnectionError
+    assert set(fetch_customs_imports(store, post=down, get_bytes=bytes, today=TODAY).values()) == {"error:ConnectionError"}
+
+
+def test_a_series_without_a_new_month_for_75_days_is_reported_even_when_every_table_was_read(tmp_path):
+    """Hải quan still answers but lists no new month: the run reads nothing and would say ok; past the Vĩ mô table's 75 days it is stale."""
+    assert MAX_AGE_DAYS == 75
+    store = MacroStore(tmp_path)
+    months = parse_release_list(RELEASES)
+    tables = _tables(months)
+    fetch = lambda today: fetch_customs_imports(store, post=lambda u, b: RELEASES, get_bytes=tables.__getitem__, text_of=bytes.decode,  # noqa: E731
+                                                sleep=lambda s: None, today=today)
+    assert set(fetch(TODAY).values()) == {"ok"}
+    assert set(fetch(date(2027, 2, 13)).values()) == {"ok"}  # 75 days after 30/11/2026
+    assert fetch(date(2027, 2, 14)) == {k: "error:customs_stale" for k in SERIES}

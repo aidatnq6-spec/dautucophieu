@@ -8,10 +8,10 @@ from datetime import date
 from decimal import Decimal
 
 from investment_agent.domain.value_chain import read_indicator
-from investment_agent.market.customs_imports import SERIES
+from investment_agent.market.customs_imports import MAX_AGE_DAYS as CUSTOMS_MAX_AGE, SERIES
 
 MONTHS = 6
-MAX_AGE_DAYS = 75  # as Chuỗi giá trị reads these series: a month's table comes out early the next month
+MAX_AGE_DAYS = CUSTOMS_MAX_AGE  # as Chuỗi giá trị reads these series: a month's table comes out early the next month
 TABLES = {"n": "Nhập khẩu", "x": "Xuất khẩu"}
 UNITS = {"value": "USD", "tonnes": "tấn", "price": "USD/tấn"}
 MEASURES = {"value": "Trị giá", "tonnes": "Lượng", "price": "Giá bình quân (trị giá ÷ lượng)"}

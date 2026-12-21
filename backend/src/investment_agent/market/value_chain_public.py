@@ -58,6 +58,8 @@ def _why_missing(m: dict | None) -> str | None:
 
 def _span_note(r: dict | None) -> str | None:
     """A month's comparison whose base is more than 45 days back (owner, 21/12/2026), in words for Claude."""
+    if r and r.get("kind") == "yoy_3m":  # customs imports (owner, 21/12/2026)
+        return f"tổng 3 tháng gần nhất (đến {r['date']}) so với cùng 3 tháng năm trước (từ {r['from']})" if r.get("from") else None
     if r and r.get("quarterly"):
         return f"số theo quý: so với quý trước ({r['from']})"
     if not r or not r.get("long_span"):

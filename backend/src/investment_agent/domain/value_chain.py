@@ -31,6 +31,9 @@ YOY_MONTH = {"port_container_yoy": Decimal("2")}
 # A year-to-date figure that only climbs within a year (credit growth): the latest month against the same month a year before, in
 # points; no direction without that month (Chuỗi giá trị theo bài MAI buổi 5, owner 21/12/2026)
 YTD_YOY = {"vn_credit_ytd": Decimal("1")}
+# A month's customs import value (noisy month to month): the last three months' sum against the same three months a year before, a
+# five per cent band; no direction unless all six months are stored (Chuỗi giá trị Dược phẩm, owner 21/12/2026)
+YOY_3M = {"vn_import_pharma_inputs": Decimal("0.05"), "vn_import_pharma": Decimal("0.05")}
 
 Points = list[tuple[date, Decimal]]
 
@@ -69,6 +72,8 @@ def read_indicator(indicator: str, points: Points, *, today: date, max_age_days:
         change = last - prior[1]
         return {**out, "direction": _direction(change, YTD_YOY[indicator]), "change": _pp(change), "kind": "ytd_yoy",
                 "from": prior[0].isoformat()}
+    if indicator in YOY_3M:
+        return {**out, **_three_months_yoy(points, YOY_3M[indicator])}
     if len(points) < 2:
         return {**out, "direction": None, "change": None, "kind": None, "from": None}
     if indicator in PMI:
@@ -93,6 +98,23 @@ def read_indicator(indicator: str, points: Points, *, today: date, max_age_days:
     change = last / then - 1 if then else Decimal(0)
     return {**out, "direction": _direction(change, band), "change": _ratio(change), "kind": "ratio", "from": start.isoformat(),
             **span(start, last_day, points)}
+
+
+def _months_back(day: date, n: int) -> tuple[int, int]:
+    index = day.year * 12 + day.month - 1 - n
+    return index // 12, index % 12 + 1
+
+
+def _three_months_yoy(points: Points, band: Decimal) -> dict:
+    by_month = {(d.year, d.month): (d, v) for d, v in points}
+    last_day = points[-1][0]
+    recent = [by_month.get(_months_back(last_day, n)) for n in (2, 1, 0)]
+    before = [by_month.get(_months_back(last_day, n)) for n in (14, 13, 12)]
+    if None in recent or None in before:
+        return {"direction": None, "change": None, "kind": "yoy_3m", "from": None}
+    then = sum((v for _, v in before), Decimal(0))
+    change = sum((v for _, v in recent), Decimal(0)) / then - 1 if then else Decimal(0)
+    return {"direction": _direction(change, band), "change": _ratio(change), "kind": "yoy_3m", "from": before[0][0].isoformat()}
 
 
 def factor_status(when_up: str, reading: dict | None) -> str:

@@ -9,7 +9,7 @@ type Item = { name: string; note: string | null; share: string | null; basis: st
 type Stage = "input" | "middle" | "output";
 type Status = "good" | "bad" | "neutral" | "unknown";
 type FactorStatus = Status | "event";
-export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | null; from: string | null; date: string; value: string; stale: boolean;
+export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | "yoy_3m" | null; from: string | null; date: string; value: string; stale: boolean;
   span_days?: number; long_span?: boolean; quarterly?: boolean };
 export type Missing = { reason: "no_series" | "no_data" | "stale" | "one_point" | "no_prior_year"; max_age_days: number | null };
 type Factor = { id: string; label: string; stage: Stage; kind: "series" | "event"; indicator: string | null; indicator_label: string | null; when_up: "good" | "bad";
@@ -17,7 +17,7 @@ type Factor = { id: string; label: string; stage: Stage; kind: "series" | "event
 type Label = "tailwind" | "neutral" | "headwind" | "insufficient" | null;
 type Approval = { on: string | null; note: string | null; by: "app" | "config"; stale: boolean };
 type Chain = { id: string; name: string; icb: string; status: "draft" | "approved"; fingerprint: string; approval: Approval | null; label: Label; score: Record<Status, string>; measured: number;
-  symbols: { symbol: string; held: boolean }[]; stages: Record<Stage, Item[]>; factors: Factor[] };
+  symbols: { symbol: string; held: boolean }[]; reference?: boolean; stages: Record<Stage, Item[]>; factors: Factor[] };
 type Source = { title: string; publisher: string; date: string; url: string | null };
 type Data = { as_of: string; chains: Chain[]; sources: Record<string, Source>; uncovered: string[] };
 
@@ -50,6 +50,13 @@ function monthMove(r: Reading) {
     const pctText = `${formatDecimal(size, 1).replace(/,0$/, "")}%`;
     return r.direction === "flat" ? `gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText})`
       : `${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${pctText}`;
+  }
+  if (r.kind === "yoy_3m") {  // customs imports: the last three months' sum against the same three a year before (owner, 21/12/2026)
+    const [y, m] = r.date.split("-");
+    const pctText = formatRatio(size, 1);
+    const head = `3 tháng đến ${m}/${y}`;
+    return r.direction === "flat" ? `${head} gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText})`
+      : `${head} ${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${pctText}`;
   }
   if (r.kind === "ytd_yoy") {  // credit growth: the year so far against the same month a year before, in points
     const points = `${formatDecimal(size, 2)} điểm`;
@@ -168,7 +175,7 @@ function Diagram({ chain, sources, onChange }: { chain: Chain; sources: Record<s
           </ul>
         </li>))}
       </ol>
-      <p>Mã theo dõi: {chain.symbols.map((s, i) => <span key={s.symbol}>{i > 0 && ", "}<Link href={`/research/${s.symbol}`}>{s.held ? <strong>{s.symbol}</strong> : s.symbol}</Link>
+      <p>{chain.reference ? "Mã tham khảo (chưa theo dõi)" : "Mã theo dõi"}: {chain.symbols.map((s, i) => <span key={s.symbol}>{i > 0 && ", "}<Link href={`/research/${s.symbol}`}>{s.held ? <strong>{s.symbol}</strong> : s.symbol}</Link>
         {s.held && " (đang nắm)"}</span>)}</p>
       <ApprovalPanel chain={chain} onChange={onChange} />
     </section>
@@ -197,7 +204,7 @@ export function ValueChains() {
             {c.label ? <span className={`pill ${LABEL[c.label].tone}`}>{LABEL[c.label].text}</span> : <span className="pill warn">Chưa duyệt</span>}</span>
           <Bar score={c.score} measured={c.measured} />
           {missingLine(c.factors) && <span className="caption vc-missing">{missingLine(c.factors)}</span>}
-          <span className="caption">{c.symbols.map((s) => s.symbol).join(", ")}{c.symbols.some((s) => s.held) && " · có mã đang nắm"}</span>
+          <span className="caption">{c.reference && "Mã tham khảo: "}{c.symbols.map((s) => s.symbol).join(", ")}{c.symbols.some((s) => s.held) && " · có mã đang nắm"}</span>
         </button>
         {open === c.id && <Diagram chain={c} sources={data.sources} onChange={setData} />}
         </Fragment>))}

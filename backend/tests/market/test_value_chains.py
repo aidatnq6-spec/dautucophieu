@@ -1,10 +1,11 @@
+from pathlib import Path
 import copy
 import json
 
 import pytest
 from pydantic import ValidationError
 
-from investment_agent.market.value_chains import fingerprint, load_value_chains
+from investment_agent.market.value_chains import VALUE_CHAINS_PATH, fingerprint, load_value_chains
 
 SOURCE = {"title": "Câu chuyện đầu tư HT1", "publisher": "ACBS", "date": "2026-10-28",
           "url": "https://acbs.com.vn/acbsmedia/2026/10/HT1-Cau-chuyen-dau-tu-28102026-2.pdf"}
@@ -104,7 +105,8 @@ def test_the_committed_chains_read_the_series_the_app_now_keeps():
     assert {k for k, v in kinds.items() if v == "event"} == {("industrial-park", "us_tariff"), ("port", "us_tariff"),
                                                              ("steel", "trade_defence"), ("coated-steel", "hrc_trade_defence"),
                                                              ("coated-steel", "export_trade_cases"), ("fuel", "pricing_decree"),
-                                                             ("garment", "us_tariff")}
+                                                             ("garment", "us_tariff"), ("pharma", "eu_gmp_competition"), ("pharma", "pharmacy_rules"),
+                                                             ("telecom-infra", "five_g"), ("telecom-infra", "rooftop_solar")}
 
 
 # The 50 watched tickers on 30/10/2026, as listed in the spec (data\ is not in Git).
@@ -115,8 +117,23 @@ WATCHED_2026_11_21 = ("BMI BSR HSG MSH NKG PLX TLG MBB ACB BID CTG SHB STB TCB V
 
 def test_the_committed_config_gives_every_watched_ticker_one_chain():
     chains = load_value_chains().chains
-    owned = [s for c in chains for s in c.symbols]
+    owned = [s for c in chains if not c.reference for s in c.symbols]
     assert len(WATCHED_2026_11_21) == 55 and sorted(owned) == sorted(WATCHED_2026_11_21)
+    # chains of a sector no watched ticker belongs to carry reference tickers, said as such (owner, 21/12/2026)
+    assert sorted((c.id, tuple(c.symbols)) for c in chains if c.reference) == [("pharma", ("IMP",)), ("telecom-infra", ("CTR",))]
+
+
+def test_a_reference_flag_left_off_keeps_every_earlier_approval():
+    import json
+    from investment_agent.market.value_chains import fingerprint
+    config = load_value_chains()
+    bank = next(c for c in config.chains if c.id == "bank")
+    assert bank.reference is False and "reference" not in json.dumps(bank.model_dump(mode="json", exclude={"reference"}))
+    before = fingerprint(config, "bank")
+    raw = json.loads(Path(VALUE_CHAINS_PATH).read_text(encoding="utf-8"))
+    next(c for c in raw["chains"] if c["id"] == "bank")["reference"] = False
+    from investment_agent.market.value_chains import ValueChains
+    assert fingerprint(ValueChains.model_validate(raw), "bank") == before
 
 
 def test_hydrology_dairy_and_container_freight_are_read_from_their_series():

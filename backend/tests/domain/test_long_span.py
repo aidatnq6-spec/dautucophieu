@@ -54,3 +54,10 @@ def test_a_quarterly_series_is_compared_with_the_quarter_before_and_is_not_flagg
     gap = pts(("2026-03-01", "100"), ("2026-04-01", "101"), ("2026-07-01", "104"))
     r = read_indicator("us_software_invest", gap, today=date(2026, 12, 21), max_age_days=200)
     assert (r["long_span"], r["quarterly"]) == (True, False)
+
+
+def test_customs_imports_tell_claude_they_compare_three_months_with_the_same_three_a_year_before():
+    """Nhập khẩu dược (owner, 21/12/2026): not a month's move, so the note says what is compared."""
+    assert _span_note({"kind": "yoy_3m", "from": "2025-09-30", "date": "2026-11-30"}) == (
+        "tổng 3 tháng gần nhất (đến 2026-11-30) so với cùng 3 tháng năm trước (từ 2025-09-30)")
+    assert _span_note({"kind": "yoy_3m", "from": None, "date": "2026-11-30"}) is None

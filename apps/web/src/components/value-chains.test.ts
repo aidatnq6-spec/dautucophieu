@@ -53,6 +53,15 @@ describe("a year-to-date figure read against the same month a year before", () =
   });
 });
 
+describe("customs imports read three months against the same three a year before", () => {
+  it("says the last three months are above or below the same months a year before, with the months", () => {
+    const r = { direction: "down" as const, change: "-0.1058", kind: "yoy_3m" as const, from: "2025-09-30", date: "2026-11-30", value: "35673408", stale: false };
+    expect(move(r)).toBe("3 tháng đến 11/2026 thấp hơn cùng kỳ năm trước 10,5%");
+    expect(move({ ...r, direction: "up", change: "0.1182" })).toBe("3 tháng đến 11/2026 cao hơn cùng kỳ năm trước 11,8%");
+    expect(move({ ...r, direction: "flat", change: "0.0130" })).toBe("3 tháng đến 11/2026 gần bằng cùng kỳ năm trước (+1,3%)");
+  });
+});
+
 describe("a source cited by title only", () => {
   const sources = { acbs: { title: "Ngành Ngân hàng", publisher: "ACBS", date: "2026-06", url: "https://acbs.com.vn/a.pdf" },
     lesson: { title: "Phân tích ngành (buổi 5, mục 7)", publisher: "Khóa MAI", date: "2026-12", url: null } };

@@ -333,7 +333,8 @@ test("Đồng hồ đầu tư → Chuỗi giá trị lists each phase's lesson s
   await expect(recovery.getByRole("row", { name: /^Ngân hàng/ })).toContainText(/Ngân hàng.*: tốt \d+% · xấu \d+% · trung tính \d+% · chưa đánh giá được \d+%/);
   await box.getByRole("button", { name: "suy thoái" }).click();
   const recession = box.getByRole("table", { name: "Ngành bài nêu cho pha suy thoái và chuỗi giá trị" });
-  await expect(recession.getByRole("row", { name: /^Viễn thông/ })).toContainText("chưa có chuỗi giá trị");
+  await expect(recession.getByRole("row", { name: /^Viễn thông/ })).toContainText("Hạ tầng viễn thông và xây lắp");  // draft with reference tickers (21/12/2026)
+  await expect(recession.getByRole("row", { name: /^Viễn thông/ })).toContainText("chưa duyệt");
   await expect(recession.getByRole("row", { name: /^Thực phẩm và đồ uống/ })).toContainText("Sữa");
 });
 

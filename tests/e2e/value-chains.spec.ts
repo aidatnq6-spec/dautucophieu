@@ -77,3 +77,14 @@ test("no horizontal scroll with a chain open at 375px", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a chain for a sector with no watched ticker names its ticker as a reference, not as watched", async ({ page }) => {
+  const section = await openSection(page);  // Viễn thông and Y tế drafts (21/12/2026)
+  const telecom = section.getByRole("button", { name: /Hạ tầng viễn thông và xây lắp/ });
+  await expect(telecom).toContainText("Mã tham khảo: CTR");
+  await telecom.click();
+  const diagram = page.getByRole("region", { name: "Chuỗi giá trị Hạ tầng viễn thông và xây lắp" });
+  await expect(diagram).toContainText("Mã tham khảo (chưa theo dõi): CTR");
+  await expect(diagram).not.toContainText("Mã theo dõi");
+  await expect(diagram.getByRole("link", { name: /MBS Research, 04\/05\/2026/ }).first()).toHaveAttribute("href", /mbs\.com\.vn/);
+});

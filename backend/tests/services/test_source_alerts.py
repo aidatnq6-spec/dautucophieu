@@ -57,5 +57,18 @@ def test_the_settings_view_lists_failing_sources_with_their_count(tmp_path):
     v = source_view(tmp_path, labels=LABELS)
     assert v == {"last_run": "2026-11-16T00:36:00+00:00", "checked": 2, "failing": [
         {"key": "vn_retail_yoy", "source": "Cục Thống kê (nso.gov.vn)", "label": "Bán lẻ so cùng kỳ", "fails": 1, "since": "2026-11-16T00:36:00+00:00",
-         "error": "ConnectError", "alerted": False}]}
+         "error": "ConnectError", "error_text": "lỗi kết nối (ConnectError)", "alerted": False}]}
     assert source_view(tmp_path / "none", labels=LABELS) == {"last_run": None, "checked": 0, "failing": []}
+
+
+def test_hai_quan_reasons_are_told_in_words_owner_21_12_2026(tmp_path):
+    labels = {"vn_export_garment": ("Cục Hải quan (customs.gov.vn)", "Kim ngạch xuất khẩu hàng dệt may")}
+    sent = []
+    for at in ("2026-12-21T00:00:00+00:00", "2026-12-21T01:00:00+00:00", "2026-12-21T02:00:00+00:00"):
+        run(tmp_path, at, {"vn_export_garment": "error:customs_row_missing"})
+        check_sources(tmp_path, send=lambda text: sent.append(text) or True, labels=labels)
+    assert "Cục Hải quan (customs.gov.vn): Kim ngạch xuất khẩu hàng dệt may — bảng của Hải quan không còn dòng mặt hàng này (customs_row_missing)" in sent[0]
+    from investment_agent.services.source_alerts import _error
+    for code in ("customs_releases_unreadable", "customs_table_unreadable", "customs_month_mismatch", "customs_row_misread", "customs_stale"):
+        assert not _error(code).startswith("lỗi ("), code
+    assert _error("customs_stale") == "Hải quan chưa có bảng tháng mới quá 75 ngày (customs_stale)"

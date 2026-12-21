@@ -12,7 +12,12 @@ STATE = "sources.json"
 THRESHOLD = 3
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 ERRORS = {"ConnectError": "lỗi kết nối", "ConnectTimeout": "hết thời gian kết nối", "ReadTimeout": "hết thời gian chờ",
-          "HTTPStatusError": "trang trả lỗi", "ServerError": "máy chủ trả lỗi tạm thời", "MacroError": "không đọc được nội dung"}
+          "HTTPStatusError": "trang trả lỗi", "ServerError": "máy chủ trả lỗi tạm thời", "MacroError": "không đọc được nội dung",
+          # Cục Hải quan (owner, 21/12/2026): the reason the monthly tables could not be read
+          "customs_releases_unreadable": "danh sách bản công bố của Hải quan không đọc được",
+          "customs_table_unreadable": "tệp bảng tháng của Hải quan không đọc được", "customs_month_mismatch": "tệp không đúng tháng ghi trên danh sách",
+          "customs_row_missing": "bảng của Hải quan không còn dòng mặt hàng này", "customs_row_misread": "số trong tháng lớn hơn lũy kế: đọc lệch cột",
+          "customs_stale": "Hải quan chưa có bảng tháng mới quá 75 ngày"}
 
 
 def _read(path: Path, empty: dict) -> dict:
@@ -83,7 +88,8 @@ def source_view(data_dir: Path, *, labels: dict[str, tuple[str, str]]) -> dict:
     data_dir = Path(data_dir)
     run = _read(data_dir / "macro" / "_last_run.json", {})
     keys = _read(data_dir / "alerts" / STATE, {"keys": {}})["keys"]
-    failing = [{"key": k, "source": _label(labels, k)[0], "label": _label(labels, k)[1], **v} for k, v in sorted(keys.items())]
+    failing = [{"key": k, "source": _label(labels, k)[0], "label": _label(labels, k)[1], **v, "error_text": _error(v["error"] or "lỗi")}
+               for k, v in sorted(keys.items())]
     return {"last_run": run.get("at"), "checked": len(run.get("results", {})), "failing": failing}
 
 

@@ -14,7 +14,7 @@ import calendar
 import json
 import re
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable
 
@@ -32,6 +32,9 @@ SERIES = {"vn_import_pharma_inputs": ("n", "Nguyên phụ liệu dược phẩm"
           "vn_import_coal_price": ("n", "Than các loại", "price")}
 assert set(SERIES) == set(CUSTOMS_SERIES)
 PER_RUN = 48  # a first run fills the listed months of both tables (about a year and a half); later runs read one new month of each
+# A series whose newest month is older than this is reported stale (the Vĩ mô table's "cũ", owner 21/12/2026): two releases missed.
+MAX_AGE_DAYS = 75
+VN_TZ = timezone(timedelta(hours=7))
 
 _TITLE = re.compile(r"^(Nhập|Xuất) khẩu hàng hóa tháng\s+(\d{1,2})/(\d{4})$")
 _HEADER = {"n": "NHẬP KHẨU HÀNG HÓA THEO THÁNG", "x": "XUẤT KHẨU HÀNG HÓA THEO THÁNG"}
@@ -61,13 +64,14 @@ def _number(raw: str) -> Decimal:
     return Decimal(raw.replace(".", ""))
 
 
-def parse_monthly_table(text: str) -> tuple[str, date, dict[str, str]]:
-    """The table's kind, its month's end and every series it carries; each month's figure is checked against the year so far beside it."""
+def parse_monthly_rows(text: str) -> tuple[str, date, dict[str, str], dict[str, str]]:
+    """The table's kind, its month's end, every series it carries and, for a row gone or misread, the reason against that series alone;
+    each month's figure is checked against the year so far beside it."""
     kind = next((k for k, header in _HEADER.items() if header in text), None)
     month = _MONTH.search(text)
     if kind is None or not month:
         raise MacroError("customs_table_unreadable")
-    out = {}
+    out, problems = {}, {}
     for key, (table, name, measure) in SERIES.items():
         if table != kind:
             continue
@@ -75,19 +79,30 @@ def parse_monthly_table(text: str) -> tuple[str, date, dict[str, str]]:
         numbers = rf"({_GROUPED})\s+({_GROUPED})" + (rf"\s+({_GROUPED})\s+({_GROUPED})" if unit == "Tấn" else "")
         row = re.search(rf"(?m)^\s*\d+\s+{re.escape(name)}\s+{unit}\s+{numbers}", text)
         if not row:
-            raise MacroError("customs_row_missing")
+            problems[key] = "customs_row_missing"
+            continue
         figures = [_number(g) for g in row.groups()]
         if unit == "USD":
             value, so_far = figures
             if value > so_far:  # the month cannot exceed the year so far: the columns were misread
-                raise MacroError("customs_row_misread")
-            out[key] = str(value)
+                problems[key] = "customs_row_misread"
+            else:
+                out[key] = str(value)
             continue
         tonnes, value, tonnes_so_far, value_so_far = figures
         if tonnes > tonnes_so_far or value > value_so_far or tonnes <= 0:
-            raise MacroError("customs_row_misread")
+            problems[key] = "customs_row_misread"
+            continue
         out[key] = str(tonnes) if measure == "tonnes" else str((value / tonnes).quantize(Decimal("0.01"), ROUND_HALF_UP))
-    return kind, _month_end(int(month.group(2)), int(month.group(1))), out
+    return kind, _month_end(int(month.group(2)), int(month.group(1))), out, problems
+
+
+def parse_monthly_table(text: str) -> tuple[str, date, dict[str, str]]:
+    """The whole table, or MacroError naming the first row gone or misread."""
+    kind, day, out, problems = parse_monthly_rows(text)
+    if problems:
+        raise MacroError(next(iter(problems.values())))
+    return kind, day, out
 
 
 def _pdf_text(data: bytes) -> str:
@@ -97,27 +112,40 @@ def _pdf_text(data: bytes) -> str:
 
 def fetch_customs_imports(store: MacroStore, *, post: Callable[[str, dict], str], get_bytes: Callable[[str], bytes],
                           text_of: Callable[[bytes], str] = _pdf_text, sleep: Callable[[float], None] = time.sleep,
-                          per_run: int = PER_RUN) -> dict[str, str]:
+                          per_run: int = PER_RUN, today: date | None = None) -> dict[str, str]:
     """Reads each listed table whose month some of its series lack, newest first, at most per_run tables; a table that fails is
-    reported against its own series and the rest kept."""
+    reported against its own series, a row gone or misread against its own series alone, and the rest kept. A series still without a
+    month in MAX_AGE_DAYS after the run is reported stale. Errors carry the reason (customs_…) for Nhắc lỗi nguồn (owner, 21/12/2026)."""
+    today = today or datetime.now(VN_TZ).date()
     try:
         tables = parse_release_list(post(CUSTOMS_RELEASES, RELEASES_BODY))
     except Exception as exc:  # noqa: BLE001 - reported per series
-        return {k: f"error:{type(exc).__name__}" for k in SERIES}
+        return {k: f"error:{_reason(exc)}" for k in SERIES}
     kept = {k: {o["date"] for o in store.read(k)} for k in SERIES}
 
     def complete(kind: str, day: date) -> bool:
         return all(day.isoformat() in kept[k] for k, (table, _, _) in SERIES.items() if table == kind)
 
-    errors: dict[str, str] = {}
+    errors: dict[str, str] = {}  # by table kind, or by series for one row
     for kind, day in sorted((t for t in tables if not complete(*t)), key=lambda t: (t[1], t[0]), reverse=True)[:per_run]:
         try:
-            got_kind, got_day, rows = parse_monthly_table(text_of(get_bytes(tables[(kind, day)])))
+            got_kind, got_day, rows, problems = parse_monthly_rows(text_of(get_bytes(tables[(kind, day)])))
             if (got_kind, got_day) != (kind, day):
                 raise MacroError("customs_month_mismatch")
             for key, value in rows.items():
                 store.upsert(key, [(day, value)], entry="auto", source_url=tables[(kind, day)])
+            for key, reason in problems.items():
+                errors.setdefault(key, f"error:{reason}")
         except Exception as exc:  # noqa: BLE001 - one table; the others are still read
-            errors.setdefault(kind, f"error:{type(exc).__name__}")
+            errors.setdefault(kind, f"error:{_reason(exc)}")
         sleep(1)
-    return {k: errors.get(table, "ok") for k, (table, _, _) in SERIES.items()}
+    out = {k: errors.get(table) or errors.get(k) or "ok" for k, (table, _, _) in SERIES.items()}
+    for k, status in out.items():
+        newest = max((o["date"] for o in store.read(k)), default=None)
+        if status == "ok" and (newest is None or (today - date.fromisoformat(newest)).days > MAX_AGE_DAYS):
+            out[k] = "error:customs_stale"
+    return out
+
+
+def _reason(exc: Exception) -> str:
+    return str(exc) if isinstance(exc, MacroError) and str(exc).startswith("customs_") else type(exc).__name__

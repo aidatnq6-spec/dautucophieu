@@ -227,3 +227,30 @@ def test_two_column_tables_by_region_are_read_column_by_column_when_the_lines_ad
     assert revenue["thay_doi"] is None
     assert {"nhan": "Doanh thu vận tải", "trang": 1, "ky": "nay"} in out["khong_khop"]
     assert all(b["tieu_de"] != "Dịch vụ vận tải" for b in out["bang_hai_ky"])  # note 27 is not the segment note
+
+
+def test_two_column_blocks_of_revenue_or_profit_are_suggested_named_by_their_title_each_year_that_adds_up_owner_21_12_2026(tmp_path):
+    """Gợi ý Số liệu vận hành từ bảng khu vực: the lines are the group's lines (named as read), the block's title its name; a year
+    whose lines do not add up is left out; cost blocks are not suggested."""
+    from investment_agent.market.segments import operating_suggestions
+    store(tmp_path, [REGION])
+    (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
+    assert s["nhom_id"] == "doanh-thu-van-tai" and s["ten"] == "Doanh thu vận tải" and s["don_vi"] == "VND"
+    assert s["series"] == ["Vận tải nội địa", "Vận tải quốc tế"] and s["can_dat_ten"] is False
+    assert s["ky"] == [{"ky": "2024", "values": {"Vận tải nội địa": "2868000", "Vận tải quốc tế": "6173000"}, "tong": "9041000",
+                        "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 1 (năm trước): https://x.vn/bctc.pdf"}]
+
+
+def test_a_two_column_block_without_a_title_is_named_by_its_kind_and_lines_named_twice_are_not_suggested():
+    from investment_agent.market.segments import operating_suggestions
+    def block(title, key, labels, now, before):
+        def year(values):
+            return {"dong": [{"nhan": n, "so": v, "ty_trong": None} for n, v in zip(labels, values)], "tong": sum(values)}
+        return {"trang": 4, "tieu_de": title, "khoa": key, "don_vi": None, "nay": year(now), "truoc": year(before), "thay_doi": None}
+    view = {"thieu": False, "nam": "2025", "nguon": None, "bang": [],
+            "bang_hai_ky": [block(None, "lntt", ["Miền Bắc", "Miền Nam"], [3, 2], [1, 1]),
+                            block("Doanh thu", "doanh_thu", ["Miền Bắc", "Miền Bắc"], [3, 2], [1, 1])]}
+    (s,) = operating_suggestions(view)
+    assert s["ten"] == "LNTT theo mảng" and s["don_vi"] == "VND" and [p["ky"] for p in s["ky"]] == ["2025", "2024"]
+    assert s["ky"][0] == {"ky": "2025", "values": {"Miền Bắc": "3", "Miền Nam": "2"}, "tong": "5",
+                          "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 4"}

@@ -54,6 +54,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool
+    def can_doi_ke_toan(ma: str, so_nam: int = 5) -> dict:
+        """Bảng cân đối rút gọn theo năm: tài sản ngắn hạn (vốn lưu động: tiền, đầu tư ngắn hạn, phải thu, tồn kho), tài sản dài hạn (công suất:
+        TSCĐ, XDCB dở dang, BĐS đầu tư, đầu tư dài hạn, lợi thế thương mại), nợ ngắn hạn (vay, phải trả người bán, người mua trả trước), nợ dài
+        hạn, vốn chủ (vốn góp, thặng dư, LNST chưa phân phối, cổ đông không kiểm soát); mỗi dòng có tỷ trọng trên tổng tài sản và thay đổi so
+        với cuối năm trước; năm tổng tài sản lệch tổng nguồn vốn ghi số lệch. Không có cho ngân hàng, chứng khoán, bảo hiểm."""
+        return vn_times(data.can_doi_ke_toan(ma, so_nam))
+
+    @tool
     def chi_so_tai_chinh(ma: str, so_ky: int = 8) -> dict:
         """Chỉ số tài chính theo quý do VNDirect tính: bộ ngành cho ngân hàng, chứng khoán, bảo hiểm; với doanh nghiệp thường là ROAE, ROIC,
         các biên lợi nhuận, nợ vay/vốn chủ, khả năng trả lãi, số ngày phải thu, tồn kho, phải trả… kèm ten_chi_so là tên VNDirect."""

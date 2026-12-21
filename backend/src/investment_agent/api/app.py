@@ -77,6 +77,7 @@ from .routes.esop import router as esop_router
 from .routes.five_forces import router as five_forces_router
 from .routes.indirect_notes import router as indirect_notes_router
 from .routes.segments import router as segments_router
+from .routes.balance_sheet import router as balance_sheet_router
 from .routes.commitment_book import router as commitment_book_router
 from .routes.ai_docs import router as ai_docs_router
 from .routes.universe import router as universe_router
@@ -177,6 +178,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(five_forces_router)  # Chấm điểm 5 áp lực cạnh tranh (14/12/2026)
     app.include_router(indirect_notes_router)
     app.include_router(segments_router)  # Thuyết minh Báo cáo bộ phận (21/12/2026)
+    app.include_router(balance_sheet_router)  # Bảng cân đối rút gọn (21/12/2026)
     app.include_router(commitment_book_router)
     app.include_router(ai_docs_router)
     app.include_router(macro_router)

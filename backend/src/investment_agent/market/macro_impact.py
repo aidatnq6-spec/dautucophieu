@@ -5,7 +5,7 @@ at which stage, whether a rise is good or bad for the chain, the factor's weight
 trị reads it. Built from the scored chains only; no new source, nothing personal, no ticker.
 """
 
-from investment_agent.market.value_chain_public import DIRECTION, STAGES, STATUS, WEIGHT, _why_missing
+from investment_agent.market.value_chain_public import DIRECTION, STAGES, STATUS, WEIGHT, _span_note, _why_missing
 
 # The lesson's variables (owner, 21/12/2026); a series named in no group falls under Khác.
 GROUPS = (
@@ -37,7 +37,7 @@ def macro_impact(chains: list[dict], *, with_reading: bool = False) -> dict:
                    "yeu_to": f["label"], "chi_bao": f.get("indicator_label") or f["indicator"], "ma_chi_bao": f["indicator"],
                    "khi_tang": STATUS[f["when_up"]], "trong_so": WEIGHT[f["weight"]], "chieu": DIRECTION.get(r["direction"]) if r else None,
                    "tac_dong": STATUS[f["status"]], "so_moi_nhat": {"ngay": r["date"], "gia_tri": r["value"]} if r else None,
-                   "thay_doi": r.get("change") if r else None, "thieu": _why_missing(f["missing"]), "_rank": _RANK[f["weight"]]}
+                   "thay_doi": r.get("change") if r else None, "so_sanh_dai": _span_note(r), "thieu": _why_missing(f["missing"]), "_rank": _RANK[f["weight"]]}
             if with_reading:
                 row |= {"reading": r, "missing": f["missing"]}
             rows[group_of(f["indicator"])].append(row)

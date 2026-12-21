@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 
-type Part = { id: string; direction: string | null; latest: { date: string; value: string }; from: string; change: string; short_history: boolean; stale: boolean };
+type Part = { id: string; direction: string | null; latest: { date: string; value: string }; from: string; change: string; short_history: boolean; stale: boolean; span_days?: number; long_span?: boolean };
 type Node = { id: string; direction: string | null; effect: "pressure" | "support" | "neutral" | "missing"; latest: { date: string; value: string } | null;
-  from?: string | null; change?: string | null; short_history?: boolean; stale: boolean; sessions?: number; parts?: Part[];
+  from?: string | null; change?: string | null; short_history?: boolean; span_days?: number; long_span?: boolean; stale: boolean; sessions?: number; parts?: Part[];
   omo?: { date: string; inject: string; absorb: string; net: string | null } | null };
 type Chain = { nodes: Node[]; pressure: string[]; support: string[]; missing: string[]; rate_sensitive?: { symbol: string; sector: string }[] | null;
   cash_rich?: { symbol: string; net_cash_to_cap: string; quarter: string }[] };
@@ -22,7 +22,9 @@ const EFFECT: Record<string, [string, string]> = { pressure: ["tạo áp lực",
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const num = (v: string | number, digits = 2) => Number(v).toLocaleString("vi-VN", { maximumFractionDigits: digits });
 const signed = (v: string, digits = 2) => `${Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : ""}${num(Math.abs(Number(v)), digits)}`;
-const since = (from: string, short?: boolean) => short ? `chỉ có số từ ${day(from)}` : `so với ${day(from)}`;
+/** The base of a link's move; one further back than 45 days is said with its distance (owner, 21/12/2026). */
+export const since = (n: { from: string; short_history?: boolean; span_days?: number; long_span?: boolean }) =>
+  n.short_history ? `chỉ có số từ ${day(n.from)}` : n.long_span ? `so với ${day(n.from)}, cách ${n.span_days} ngày` : `so với ${day(n.from)}`;
 
 function Omo({ o }: { o: NonNullable<Node["omo"]> }) {
   return <p className="caption">Thị trường mở {day(o.date)}: bơm {num(o.inject, 0)} tỷ đ{Number(o.absorb) > 0 ? `, hút ${num(o.absorb, 0)} tỷ đ` : ""}
@@ -36,22 +38,22 @@ function Figure({ n }: { n: Node }) {
   switch (n.id) {
     case "fuel":
       return <p><strong>{num(l!.value, 0)} đ/lít</strong> <span className="caption">giá trần kỳ {day(l!.date)}
-        {n.change != null ? ` (${signed(String(Number(n.change) * 100), 1)}% ${since(n.from!, n.short_history)})` : ""}</span></p>;
+        {n.change != null ? ` (${signed(String(Number(n.change) * 100), 1)}% ${since({ ...n, from: n.from! })})` : ""}</span></p>;
     case "oil": case "vnindex":
       return <p><strong>{num(l!.value)}{n.id === "oil" ? " USD/thùng" : " điểm"}</strong>
-        <span className="caption"> ({signed(String(Number(n.change) * 100), 1)}% {since(n.from!, n.short_history)})</span></p>;
+        <span className="caption"> ({signed(String(Number(n.change) * 100), 1)}% {since({ ...n, from: n.from! })})</span></p>;
     case "inflation":
       return <p><strong>{num(l!.value)}%</strong> <span className="caption">so cùng kỳ, tháng {l!.date.slice(5, 7)}/{l!.date.slice(0, 4)}
         {n.change !== null && n.change !== undefined ? ` (${signed(n.change)} điểm % so với tháng trước)` : ""}</span></p>;
     case "liquidity":
       return <><p><strong>{signed(l!.value)} điểm %</strong> <span className="caption">VND qua đêm − USD qua đêm
-        {n.change ? ` (${signed(n.change)} điểm % ${since(n.from!, n.short_history)})` : ""}</span></p>{n.omo && <Omo o={n.omo} />}</>;
+        {n.change ? ` (${signed(n.change)} điểm % ${since({ ...n, from: n.from! })})` : ""}</span></p>{n.omo && <Omo o={n.omo} />}</>;
     case "foreign":
       return <p><strong>{n.direction === "sell" ? "Bán" : "Mua"} ròng {num(Math.abs(Number(l!.value)), 0)} tỷ đ</strong>
         <span className="caption"> ({n.sessions} phiên từ {day(n.from!)})</span></p>;
     default:
       return <ul className="chain-parts">{n.parts!.map((p) => <li key={p.id}>{RATE_NAME[p.id] ?? p.id} <strong>{num(p.latest.value)}%</strong>
-        <span className="caption"> ({signed(p.change)} điểm % {since(p.from, p.short_history)})</span></li>)}</ul>;
+        <span className="caption"> ({signed(p.change)} điểm % {since(p)})</span></li>)}</ul>;
   }
 }
 

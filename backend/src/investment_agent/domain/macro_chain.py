@@ -7,6 +7,9 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 MONTH = timedelta(days=30)
+# A month's comparison whose base is further back than this is said with its length (owner, 21/12/2026): a sparse series has no
+# point near a month back, and its move covers more than a month
+LONG_SPAN_DAYS = 45
 OIL_BAND, INDEX_BAND, FUEL_BAND = Decimal("0.05"), Decimal("0.03"), Decimal("0.02")      # share moves
 CPI_BAND, RATE_BAND = Decimal("0.2"), Decimal("0.25")         # percentage points
 FOREIGN_SESSIONS = 20
@@ -38,6 +41,11 @@ def _base(points: Points) -> tuple[tuple[date, Decimal], bool]:
     return (earlier[-1], False) if earlier else (points[0], True)
 
 
+def span(start: date, last: date) -> dict:
+    days = (last - start).days
+    return {"span_days": days, "long_span": days > LONG_SPAN_DAYS}
+
+
 def _direction(change: Decimal, band: Decimal) -> str:
     return "up" if change > band else "down" if change < -band else "flat"
 
@@ -63,7 +71,8 @@ def _share_move(node: str, points: Points, band: Decimal, *, pressure_when: str,
     change = points[-1][1] / then - 1 if then else Decimal(0)
     direction = _direction(change, band) if len(points) > 1 else None
     return {"id": node, "direction": direction, "effect": _effect(direction, pressure_when=pressure_when), "latest": _latest(points),
-            "from": start.isoformat(), "change": _ratio(change), "short_history": short, "stale": _stale(points, node, today)}
+            "from": start.isoformat(), "change": _ratio(change), "short_history": short, "stale": _stale(points, node, today),
+            **span(start, points[-1][0])}
 
 
 def _inflation(points: Points, today: date) -> dict:
@@ -89,7 +98,7 @@ def _liquidity(points: Points, omo: dict | None, today: date) -> dict:
     effect = "pressure" if latest < 0 else "support" if latest > 0 else "neutral"
     return {"id": "liquidity", "direction": _direction(change, RATE_BAND) if len(points) > 1 else None, "effect": effect,
             "latest": _latest(points), "from": start.isoformat(), "change": _pp(change), "short_history": short,
-            "stale": _stale(points, "liquidity", today), "omo": omo}
+            "stale": _stale(points, "liquidity", today), "omo": omo, **span(start, points[-1][0])}
 
 
 def _rates(series: dict[str, Points], today: date) -> dict:
@@ -101,7 +110,8 @@ def _rates(series: dict[str, Points], today: date) -> dict:
         (start, then), short = _base(points)
         change = points[-1][1] - then
         parts.append({"id": key, "direction": _direction(change, RATE_BAND) if len(points) > 1 else None, "latest": _latest(points),
-                      "from": start.isoformat(), "change": _pp(change), "short_history": short, "stale": _stale(points, "rates", today)})
+                      "from": start.isoformat(), "change": _pp(change), "short_history": short, "stale": _stale(points, "rates", today),
+                      **span(start, points[-1][0])})
     if not parts:
         return _missing("rates")
     moves = {p["direction"] for p in parts} - {"flat", None}

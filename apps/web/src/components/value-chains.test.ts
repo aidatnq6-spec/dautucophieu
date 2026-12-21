@@ -61,3 +61,12 @@ describe("a source cited by title only", () => {
     expect(refParts({ source: "lesson", page: null }, sources)).toEqual({ text: "Khóa MAI: Phân tích ngành (buổi 5, mục 7), 12/2026", url: null });
   });
 });
+
+describe("a month's comparison whose base is far back", () => {
+  it("says the base date and how many days back it is", () => {
+    const r = { direction: "down" as const, change: "-0.2843", kind: "ratio" as const, from: "2026-10-22", date: "2026-12-17", value: "18044", stale: false,
+      span_days: 56, long_span: true };
+    expect(move(r)).toBe("giảm 28,4% (so với 22/10/2026, cách 56 ngày: không có số gần mốc 1 tháng hơn)");
+    expect(move({ ...r, change: "-0.0920", from: "2026-11-12", span_days: 35, long_span: false })).toBe("giảm 9,2%");
+  });
+});

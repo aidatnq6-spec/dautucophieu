@@ -9,7 +9,8 @@ type Item = { name: string; note: string | null; share: string | null; basis: st
 type Stage = "input" | "middle" | "output";
 type Status = "good" | "bad" | "neutral" | "unknown";
 type FactorStatus = Status | "event";
-export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | null; from: string | null; date: string; value: string; stale: boolean };
+export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | null; from: string | null; date: string; value: string; stale: boolean;
+  span_days?: number; long_span?: boolean };
 export type Missing = { reason: "no_series" | "no_data" | "stale" | "one_point" | "no_prior_year"; max_age_days: number | null };
 type Factor = { id: string; label: string; stage: Stage; kind: "series" | "event"; indicator: string | null; indicator_label: string | null; when_up: "good" | "bad";
   weight: "major" | "minor" | "small"; share: string | null; why: string; refs: Ref[]; status: FactorStatus; reading: Reading | null; missing: Missing | null };
@@ -36,6 +37,12 @@ function share(s: string) {
 }
 
 export function move(r: Reading) {
+  const base = monthMove(r);
+  // the base is further back than 45 days: the move covers more than a month (owner, 21/12/2026)
+  return r.long_span && r.from ? `${base} (so với ${day(r.from)}, cách ${r.span_days} ngày: không có số gần mốc 1 tháng hơn)` : base;
+}
+
+function monthMove(r: Reading) {
   if (r.direction === null || r.change === null) return "chưa đủ điểm số liệu";
   const size = r.change.replace("-", "");
   if (r.kind === "yoy_month") {

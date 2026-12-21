@@ -8,7 +8,7 @@ factors chính 3, phụ 2, nhỏ 1. Descriptive only: no recommendation, no mode
 from datetime import date
 from decimal import Decimal
 
-from .macro_chain import FOREIGN_SESSIONS, MONTH, _base, _plain, _pp, _ratio
+from .macro_chain import FOREIGN_SESSIONS, MONTH, _base, _plain, _pp, _ratio, span
 
 WEIGHTS = {"major": 3, "minor": 2, "small": 1}
 MAJOR_SHARE, MINOR_SHARE = Decimal("0.25"), Decimal("0.10")
@@ -83,15 +83,16 @@ def read_indicator(indicator: str, points: Points, *, today: date, max_age_days:
         then_avg = sum((v for _, v in before), Decimal(0)) / len(before)
         change = now_avg / then_avg - 1 if then_avg else Decimal(0)
         return {**out, "direction": _direction(change, SHARE_BANDS[indicator]), "change": _ratio(change), "kind": "ratio",
-                "from": points[base_index][0].isoformat()}
+                "from": points[base_index][0].isoformat(), **span(points[base_index][0], last_day)}
     (start, then), _ = _base(points)
     if indicator in POINT_BANDS:
         change = last - then
         return {**out, "direction": _direction(change, POINT_BANDS[indicator]), "change": _pp(change), "kind": "points",
-                "from": start.isoformat()}
+                "from": start.isoformat(), **span(start, last_day)}
     band = SHARE_BANDS.get(indicator, COMMODITY_BAND)
     change = last / then - 1 if then else Decimal(0)
-    return {**out, "direction": _direction(change, band), "change": _ratio(change), "kind": "ratio", "from": start.isoformat()}
+    return {**out, "direction": _direction(change, band), "change": _ratio(change), "kind": "ratio", "from": start.isoformat(),
+            **span(start, last_day)}
 
 
 def factor_status(when_up: str, reading: dict | None) -> str:

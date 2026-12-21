@@ -64,3 +64,19 @@ def test_the_command_then_reads_whole_the_latest_restated_file_owner_21_12_2026(
     assert code == 0 and out["doc_tron"] == {"read": 1, "errors": {}, "skipped": {}, "pending": 0} and whole == [b"https://x.vn/25.pdf"]
     kept = json.loads((tmp_path / "audit-opinions" / "AAA.json").read_text(encoding="utf-8"))["years"]["2025"]["toan_van"]
     assert kept["trang"] == [2] and kept["so_trang"] == 2
+
+
+def test_statement_texts_sync_reads_the_latest_annual_files_whole_owner_21_12_2026(tmp_path, capsys, monkeypatch):
+    """Kho toàn văn BCTC (21/12/2026): the command keeps the latest annual file whole and prints counts; registered for the 08:30 slot."""
+    from investment_agent.cli import statement_texts_sync
+    from investment_agent.market.audit_opinions import AuditStore
+    from investment_agent.market.statement_text import read_text
+    (tmp_path / "market-symbols.txt").write_text("AAA\n", encoding="utf-8")
+    AuditStore(tmp_path / "audit-opinions").save("AAA", {"ma": "AAA", "years": {"2025": {"nguon": "https://x.vn/25.pdf"}}})
+    code = statement_texts_sync(tmp_path, get_text=get_text, get_bytes=lambda u: b"x", read_all=lambda d: ["Trang 1"], sleep=lambda s: None)
+    out = json.loads(capsys.readouterr().out)
+    assert code == 0 and out["status"] == "ok" and out["read"] == 1 and read_text(tmp_path, "AAA")["trang"] == ["Trang 1"]
+    seen = {}
+    monkeypatch.setattr("investment_agent.cli.statement_texts_sync", lambda data_dir, **kw: seen.setdefault("sync", data_dir) and 0)
+    monkeypatch.setattr("sys.argv", ["cli", "statement-texts-sync", "--data-dir", str(tmp_path)])
+    assert main() == 0 and seen == {"sync": tmp_path}

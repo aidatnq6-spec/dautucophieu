@@ -126,6 +126,8 @@ def main() -> int:
     hol.add_argument("--data-dir", type=Path, required=True)
     aos = commands.add_parser("audit-opinions-sync", help="Ý kiến kiểm toán: the auditor's report pages of watched tickers' audited annual statements of the three latest years and reviewed half-year statements of the two latest (CafeF, the first 20 pages read on this machine), at most 30 files and 20 minutes a night, into data/audit-opinions")
     aos.add_argument("--data-dir", type=Path, required=True)
+    stx = commands.add_parser("statement-texts-sync", help="Kho toàn văn BCTC: the latest audited annual statements of watched tickers read whole (OCR on this machine) into data/bctc-text, at most 30 minutes a day")
+    stx.add_argument("--data-dir", type=Path, required=True)
     flc = commands.add_parser("filings-check", help="whether robots.txt lets this app read a company's shareholder page, and the statements and resolutions it links to; writes nothing")
     flc.add_argument("--url", required=True)
     vcs = commands.add_parser("valuation-check-sync", help="VNDirect's market value, P/E and P/B of each watched ticker, to compare with Bảng số tài chính")
@@ -282,6 +284,8 @@ def main() -> int:
         return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes)
     if args.command == "audit-opinions-sync":
         return audit_opinions_sync(args.data_dir)
+    if args.command == "statement-texts-sync":
+        return statement_texts_sync(args.data_dir)
     if args.command == "esop-news-sync":
         return esop_news_sync(args.data_dir)
     if args.command == "holders-sync":
@@ -1121,6 +1125,44 @@ def holders_sync(data_dir: Path, *, people_fetch=None, get_text=None, now=None, 
     return 1 if status != "ok" else 0
 
 
+def _whole_reader(seconds: float):
+    """Every page's text of a file, a scanned page by OCR; raises when OCR ran out of time on a tenth of the scanned pages (tried again
+    on the next run)."""
+    from investment_agent.insights.ocr import default_reader, with_ocr
+    from investment_agent.insights.pdf import pages_or_blank
+    from investment_agent.market.audit_opinions import STAMP_CHARS
+    whole_ocr = default_reader()
+
+    def read_all(data):
+        pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=2000)]
+        blank = sum(1 for p in pages if not p)
+        pages, read_by_ocr, notes = with_ocr(data, pages, read=whole_ocr, max_pages=2000, max_seconds=seconds)
+        if notes and len(read_by_ocr) < 0.9 * blank:
+            raise RuntimeError(notes[0])
+        return pages
+    return read_all
+
+
+def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_all=None, now=None, sleep=None) -> int:
+    """Kho toàn văn BCTC (owner, 21/12/2026): exit 0 when every file tried was kept or left for good, 1 when one failed or the machine
+    has no Tesseract with Vietnamese."""
+    from datetime import datetime, timezone
+
+    from investment_agent.market.statement_text import FILE_SECONDS, sync_statement_texts
+    from investment_agent.market.watchlist import load_watchlist
+    if read_all is None:
+        from investment_agent.insights.ocr import default_reader
+        if default_reader() is None:
+            print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
+            return 1
+        read_all = _whole_reader(FILE_SECONDS - 20)
+    out = sync_statement_texts(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
+                               get_bytes=get_bytes or _filings_get_bytes, read_all=read_all, now=now or datetime.now(timezone.utc), sleep=sleep)
+    failed = bool(out["errors"])
+    print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
+    return 1 if failed else 0
+
+
 def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, read_all=None, now=None, sleep=None) -> int:
     """Ý kiến kiểm toán (13/12/2026): exit 0 when every file tried was read or left for good, 1 when a file or a list failed or the
     machine has no Tesseract with Vietnamese (nothing is read then). Then the latest annual file of each ticker whose comparative column
@@ -1144,18 +1186,7 @@ def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_p
             if notes and not read_by_ocr:
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
             return pages
-    if read_all is None:
-        from investment_agent.insights.ocr import default_reader, with_ocr
-        from investment_agent.insights.pdf import pages_or_blank
-        whole_ocr = default_reader()
-
-        def read_all(data):
-            pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=2000)]
-            blank = sum(1 for p in pages if not p)
-            pages, read_by_ocr, notes = with_ocr(data, pages, read=whole_ocr, max_pages=2000, max_seconds=FULL_FILE_SECONDS - 20)
-            if notes and len(read_by_ocr) < 0.9 * blank:
-                raise RuntimeError(notes[0])  # OCR ran out of time: the whole file is tried again next night
-            return pages
+    read_all = read_all or _whole_reader(FULL_FILE_SECONDS - 20)
     symbols = list(load_watchlist(data_dir).symbols)
     now = now or datetime.now(timezone.utc)
     out = sync_audit_opinions(data_dir, symbols, get_text=get_text or _filings_get_text,

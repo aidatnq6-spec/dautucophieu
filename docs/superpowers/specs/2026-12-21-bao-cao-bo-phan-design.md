@@ -21,5 +21,17 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
 3. **Dấu hiệu mảng ngốn vốn** (Chất lượng báo cáo): ngưỡng chủ sở hữu chọn sau khi kho đọc xong, theo số đếm thật.
 4. **Gợi ý nhập Số liệu vận hành**: từ bảng đã đọc, gợi ý nhóm "Doanh thu theo mảng"; chủ sở hữu xác nhận từng số trước khi lưu.
 
+## Bước 2 đã làm (21/12/2026)
+- `market/segments.py` đọc kho lúc xem. Mục thuyết minh tìm theo tiêu đề chữ hoa có số (như Thuyết minh gián tiếp, kể cả khi OCR thêm một chữ
+  lề trước số: "l 38 …"); đoạn chính sách "3.24 Thông tin theo bộ phận" tới mục chính sách kế tiếp. `mot_bo_phan`: câu công ty nói chỉ một bộ
+  phận, chỉ một lĩnh vực, lĩnh vực duy nhất hoặc không trình bày thông tin bộ phận, nguyên văn.
+- Bảng: dòng tiêu đề cột kết thúc bằng Tổng (Cộng, Hợp nhất), không phải tiêu đề chữ hoa; tên cột tách theo chữ hoa đầu từ, không tách được
+  thì đánh số và hiện tiêu đề nguyên văn. Dòng nhận khi số cột đúng và các cột trước (kể cả loại trừ) cộng đúng cột cuối; không thì vào
+  `khong_khop`, không có số. Dòng chỉ ghi kỳ ("Năm nay Năm trước") đóng bảng: bảng hai cột theo khu vực không có cột Tổng chưa đọc.
+- Kỳ `nay`/`truoc` theo chữ trên hoặc ngay trên tiêu đề (cuối năm, năm nay, năm của báo cáo / đầu năm, năm trước). Tài sản thuần = tài sản
+  bộ phận − nợ phải trả bộ phận cùng bảng; `ty_suat` = LNTT (không có thì lợi nhuận bộ phận) năm nay trên tài sản thuần cuối năm, ghép cột
+  theo tên; `so_sanh` = % đổi của cùng dòng giữa hai kỳ cùng cột, không tính cho cột loại trừ.
+- Thử 3 bản OCR thật: 2 bản một bộ phận nhận đúng câu; bản có bảng nhận 4 bảng cộng khớp, 4 dòng OCR lệch bị loại (một dòng lệch 20 đồng).
+
 ## Không làm
 Không suy ra bộ phận khi BCTC không trình bày, không sửa số OCR, không phân bổ phần "không phân bổ".

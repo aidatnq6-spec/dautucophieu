@@ -23,6 +23,7 @@ import { AnnualPlans } from "./annual-plans";
 import { OperatingFigures } from "./operating-figures";
 import { BalanceWatch } from "./balance-watch";
 import { IndirectNotes } from "./indirect-notes";
+import { SegmentNote } from "./segment-note";
 import { CommitmentBook } from "./commitment-book";
 import { RelatedReceivables } from "./related-receivables";
 import { EsopBook } from "./esop-book";
@@ -106,6 +107,7 @@ export function StockProfile({ symbol }: { symbol: string }) {
       {p.watched && <RelatedReceivables symbol={p.symbol} />}
       {p.watched && <EsopBook symbol={p.symbol} />}
       {p.watched && <FiveForces symbol={p.symbol} />}
+      {p.watched && <SegmentNote symbol={p.symbol} />}
       {p.watched && <IndirectNotes symbol={p.symbol} />}
       {p.watched && <CommitmentBook symbol={p.symbol} />}
       {p.watched && <DocAsk symbol={p.symbol} />}

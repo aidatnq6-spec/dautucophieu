@@ -133,6 +133,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.thuyet_minh_gian_tiep(ma, chu_de, so_bao_cao))
 
     @tool
+    def bao_cao_bo_phan(ma: str) -> dict:
+        """Thuyết minh Báo cáo bộ phận (VAS 28) trong BCTC năm đã kiểm toán gần nhất đọc trọn trên máy: nguyên văn mục kèm trang; mot_bo_phan
+        là câu công ty nói chỉ có một bộ phận; bang là doanh thu, giá vốn, lợi nhuận, tài sản, nợ phải trả theo mảng (lĩnh vực hoặc khu vực), chỉ
+        dòng mà các mảng cộng khớp cột Tổng, kèm tỷ trọng, tài sản thuần, LNTT trên tài sản thuần (ty_suat) và so năm trước (so_sanh). Dùng để
+        thấy mảng nào tạo lãi, mảng nào ngốn vốn. Chữ OCR có thể sai số: trích nguyên văn, ghi trang; khong_khop là dòng không có số."""
+        return vn_times(data.bao_cao_bo_phan(ma))
+
+    @tool
     def chat_luong_bao_cao(ma: str) -> dict:
         """Chất lượng báo cáo của một mã như trên trang mã: F-Score Piotroski (ngân hàng, chứng khoán, bảo hiểm: điểm sức khỏe ngành) và các dấu hiệu
         cần xem kỹ (dồn tích, phải thu, trả trước, XDCB, tiền không sinh lãi, tiền mặt tại quỹ, M-Score Beneish, F-Score Dechow…), mỗi dấu hiệu

@@ -1,0 +1,120 @@
+"""Thuyết minh Báo cáo bộ phận (owner, 21/12/2026; docs/superpowers/specs/2026-12-21-bao-cao-bo-phan-design.md, bước 2): the note as read
+from Kho toàn văn BCTC, "chỉ một bộ phận" when the company says so, and table rows only when the segments add up to the Tổng column."""
+
+import gzip
+import json
+
+from investment_agent.market.segments import segment_view
+
+POLICY = ("3.24 Thông tin theo bộ phận\nHoạt động chính của Tập đoàn là xây dựng. Do đó, Ban Tổng Giám đốc nhận định là Tập đoàn chỉ có một bộ\n"
+          "phận theo hoạt động kinh doanh và khu vực địa lý. Theo đó, Tập đoàn không trình bày thông tin theo bộ phận.\n"
+          "3.25 Các bên liên quan\nCác bên được coi là bên liên quan.")
+
+NOTE = ("25. KHOẢN MỤC NGOÀI BẢNG CÂN ĐỐI KẾ TOÁN\nNợ khó đòi đã xử lý 1.000\n"
+        "26. BỘ PHẬN THEO LĨNH VỰC KINH DOANH\nTổng Công ty có 2 bộ phận: vận tải và thương mại.\n"
+        "Số cuối năm Vận tải Thương mại Tổng\nVND VND VND\n"
+        "Tài sản bộ phận 1.000.000 400.000 1.400.000\nTài sản không phân bổ 50.000\n"
+        "Nợ phải trả bộ phận 600.000 300.000 900.000\n"
+        "Số đầu năm Vận tải Thương mại Tổng\nVND VND VND\n"
+        "Tài sản bộ phận 8.000.000 300.000 1.100.000\n"  # an OCR slip: the segments do not add up to the Tổng column
+        "Nợ phải trả bộ phận 500.000 200.000 700.000\n")
+INCOME = ("Năm nay\nVận tải Thương mại Loại trừ Tổng\nVND VND VND VND\n"
+          "Doanh thu thuần 900.000 600.000 (100.000) 1.400.000\nGiá vốn 700.000 550.000 (100.000) 1.150.000\n"
+          "Lợi nhuận trước thuế 80.000 (20.000) - 60.000\n"
+          "Năm trước\nVận tải Thương mại Loại trừ Tổng\nVND VND VND VND\n"
+          "Doanh thu thuần 800.000 500.000 (50.000) 1.250.000\n"
+          "27. NGHIỆP VỤ VỚI CÁC BÊN LIÊN QUAN\nCông ty mẹ 1.000.000 2.000.000 3.000.000\n")
+
+
+def store(tmp_path, pages, ma="PVT", nam="2025"):
+    path = tmp_path / "bctc-text" / ma / f"{nam}.json.gz"
+    path.parent.mkdir(parents=True)
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump({"ma": ma, "nam": nam, "nguon": "https://x.vn/bctc.pdf", "tieu_de": "BCTC năm 2025", "lay_luc": "2026-12-22T02:00:00+00:00",
+                   "trang": pages}, f, ensure_ascii=False)
+
+
+def test_no_text_kept_yet_says_why(tmp_path):
+    out = segment_view(tmp_path, "PVT")
+    assert out["thieu"] is True and "08:30" in out["ly_do"]
+
+
+def test_a_company_with_one_segment_is_told_in_its_own_words(tmp_path):
+    store(tmp_path, ["Bảng cân đối", POLICY])
+    out = segment_view(tmp_path, "PVT")
+    assert out["thieu"] is False and out["nam"] == "2025" and out["nguon"] == "https://x.vn/bctc.pdf"
+    assert [m["tieu_de"] for m in out["muc"]] == ["3.24 Thông tin theo bộ phận"] and out["muc"][0]["trang"] == [2]
+    assert "3.25" not in out["muc"][0]["van_ban"]
+    assert out["mot_bo_phan"] == ["Do đó, Ban Tổng Giám đốc nhận định là Tập đoàn chỉ có một bộ phận theo hoạt động kinh doanh và khu vực địa lý.",
+                                  "Theo đó, Tập đoàn không trình bày thông tin theo bộ phận."]
+    assert out["bang"] == []
+
+
+def test_rows_are_taken_only_when_the_segments_add_up_to_the_total(tmp_path):
+    store(tmp_path, ["Bảng cân đối", NOTE, INCOME])
+    out = segment_view(tmp_path, "PVT")
+    assert [m["tieu_de"] for m in out["muc"]] == ["26. BỘ PHẬN THEO LĨNH VỰC KINH DOANH"] and out["muc"][0]["trang"] == [2, 3]
+    assert "NGHIỆP VỤ" not in out["muc"][0]["van_ban"] and out["mot_bo_phan"] == []
+    end, start, year, prior = out["bang"]
+    assert end["ky"] == "nay" and end["cot"] == ["Vận tải", "Thương mại", "Tổng"] and end["trang"] == 2
+    assert end["tieu_de_cot"] == "Số cuối năm Vận tải Thương mại Tổng"
+    assets, debt = end["dong"]
+    assert assets == {"nhan": "Tài sản bộ phận", "khoa": "tai_san", "so": [1000000, 400000, 1400000], "ty_trong": [71.4, 28.6]}
+    assert debt["khoa"] == "no_phai_tra" and debt["so"] == [600000, 300000, 900000]
+    assert end["tai_san_thuan"] == [400000, 100000, 500000]
+    assert start["ky"] == "truoc" and [d["nhan"] for d in start["dong"]] == ["Nợ phải trả bộ phận"] and start["tai_san_thuan"] is None
+    assert out["khong_khop"] == [{"nhan": "Tài sản bộ phận", "trang": 2, "ky": "truoc"}]
+    assert year["cot"] == ["Vận tải", "Thương mại", "Loại trừ", "Tổng"] and year["ky"] == "nay" and year["trang"] == 3
+    revenue, cost, pbt = year["dong"]
+    assert revenue["so"] == [900000, 600000, -100000, 1400000] and revenue["khoa"] == "doanh_thu"
+    assert revenue["ty_trong"] == [64.3, 42.9, -7.1]
+    assert cost["khoa"] == "gia_von" and pbt["khoa"] == "lntt" and pbt["so"] == [80000, -20000, 0, 60000]
+    assert prior["ky"] == "truoc" and prior["dong"][0]["so"] == [800000, 500000, -50000, 1250000]
+    # LNTT trên tài sản thuần: the year's pre-tax profit over the year-end net assets of the same segments
+    assert out["ty_suat"] == {"cot": ["Vận tải", "Thương mại"], "lntt": [80000, -20000], "tai_san_thuan": [400000, 100000],
+                              "phan_tram": [20.0, -20.0], "trang": [3, 2]}
+    assert out["so_sanh"] == [{"khoa": "no_phai_tra", "nhan": "Nợ phải trả bộ phận", "cot": ["Vận tải", "Thương mại", "Tổng"],
+                               "nay": [600000, 300000, 900000], "truoc": [500000, 200000, 700000], "thay_doi": [20.0, 50.0, 28.6]},
+                              {"khoa": "doanh_thu", "nhan": "Doanh thu thuần", "cot": ["Vận tải", "Thương mại", "Loại trừ", "Tổng"],
+                               "nay": [900000, 600000, -100000, 1400000], "truoc": [800000, 500000, -50000, 1250000],
+                               "thay_doi": [12.5, 20.0, None, 12.0]}]
+
+
+def test_columns_are_numbered_when_the_header_cannot_be_split_and_another_note_s_table_is_not_taken(tmp_path):
+    note = ("30. BÁO CÁO BỘ PHẬN\nCuối năm bất động sản khu công nghiệp Tổng\n"
+            "Tài sản bộ phận 300 200 500\n31. TÀI SẢN CỐ ĐỊNH HỮU HÌNH\nNguyên giá 100 200 300\n")
+    store(tmp_path, [note])
+    out = segment_view(tmp_path, "PVT")
+    (table,) = out["bang"]
+    assert table["cot"] is None and table["tieu_de_cot"] == "Cuối năm bất động sản khu công nghiệp Tổng"
+    assert table["dong"][0]["so"] == [300, 200, 500]
+
+
+def test_a_statement_without_the_note_says_so(tmp_path):
+    store(tmp_path, ["Bảng cân đối kế toán\nTiền 1.000"])
+    out = segment_view(tmp_path, "PVT")
+    assert out["thieu"] is False and out["muc"] == [] and out["bang"] == [] and "Không thấy mục" in out["ghi_chu"]
+
+
+def test_ocr_noise_before_the_next_heading_ends_the_note_and_a_period_only_line_closes_the_table(tmp_path):
+    """Read on real scans (21/12/2026): "l 38 THUYẾT MINH …" still ends the note, "(“BCLCTT”) HỢP NHẤT" is not a column header, a
+    two-column "Năm nay Năm trước" table after a Tổng table is not read as its rows, and a stray letter is not a row."""
+    note = ("37 BÁO CÁO BỘ PHẬN\nNăm nay\nVận tải Thương mại Tổng\nVND VND VND\nGiá vốn 700 300 1.000\n"
+            "h Năm nay Năm trước\nVND VND\nVận tải nội địa 400 350\nì 5.134 1.792\n"
+            "l 38 THUYẾT MINH CHO CÁC KHOẢN MỤC TRÊN BÁO CÁO LƯU CHUYỂN TIỀN TỆ\n(“BCLCTT”) HỢP NHẤT\n2025 2024\n"
+            "Chia cổ tức bằng cổ phiếu 1.011 909\n")
+    store(tmp_path, [note])
+    out = segment_view(tmp_path, "PVT")
+    assert out["muc"][0]["van_ban"].endswith("ì 5.134 1.792")
+    (table,) = out["bang"]
+    assert table["ky"] == "nay" and [d["nhan"] for d in table["dong"]] == ["Giá vốn"]
+    assert out["khong_khop"] == []
+
+
+def test_the_public_tool_gives_the_note_and_says_the_figures_come_from_a_scan(tmp_path):
+    from investment_agent.public_tools import PublicData
+    store(tmp_path, ["Bảng cân đối", POLICY])
+    out = PublicData(tmp_path).bao_cao_bo_phan("pvt")
+    assert out["ma"] == "PVT" and out["mot_bo_phan"] and "cộng khớp" in out["luu_y"] and "OCR" in out["luu_y"]
+    assert PublicData(tmp_path).bao_cao_bo_phan("x!")["thieu"] is True
+    assert PublicData(tmp_path).bao_cao_bo_phan("ABC")["thieu"] is True

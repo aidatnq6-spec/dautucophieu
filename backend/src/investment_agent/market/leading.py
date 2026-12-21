@@ -664,6 +664,12 @@ _RETAIL = re.compile(r"(?i)tổng mức bán lẻ hàng hóa và doanh thu dịc
 # since January: the sentence that gives the share of the year's plan (January's own sentence is the year to date)
 _PUBLIC_INVEST = re.compile(r"(?i)vốn đầu tư thực hiện từ nguồn ngân sách nhà nước (?:tháng [^,;.]{1,12}? )?ước đạt " + _AMOUNT
                             + r", bằng [\d.,]+% kế hoạch năm và (tăng|giảm) ([\d.,]+)% so với cùng kỳ năm trước")
+# retail sales since January with prices taken out (owner, 21/12/2026): "Tính chung … tháng …, tổng mức bán lẻ … nếu loại trừ yếu tố giá tăng
+# 8,4% (cùng kỳ năm 2025 tăng 6,8%)"; January's report gives its own month, which is its year to date. One sentence, so the telecom
+# revenue's "loại trừ yếu tố giá" elsewhere in the report is never taken.
+_RETAIL_REAL = re.compile(r"(?i)(?:tính chung [^.]{0,60}?, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng|tổng mức bán lẻ hàng hóa và doanh thu dịch vụ "
+                          r"tiêu dùng theo giá hiện hành tháng (?:01|1|một)\b)(?:(?!\. (?-i:[A-ZĐ]))[^;])*?nếu loại trừ yếu tố giá (tăng|giảm) ([\d,]+)%"
+                          r"(?: \((?:cùng kỳ )?năm \d{4} (tăng|giảm) ([\d,]+)%\))?")
 _FDI = re.compile(r"(?i)vốn đầu tư trực tiếp nước ngoài thực hiện tại Việt Nam [^.;]{0,80}?đạt ([\d.,]+) tỷ USD, (tăng|giảm) ([\d.,]+)%")
 
 
@@ -687,7 +693,8 @@ def _report_month(title: str) -> date | None:
 def parse_nso_report(text: str, *, field: str) -> list[tuple[date, str]]:
     """From each "Báo cáo tình hình kinh tế – xã hội …" post (the press releases repeat it): the month's goods trade balance, the balance
     since January, disbursed FDI since January (bn USD) or its change on a year before (%), the month's retail sales against a year
-    before (%), or budget-funded investment since January against a year before (%); dated to the month's end. A deficit is
+    before (%), retail sales since January with prices taken out against a year before (%) and that figure a year before as the report
+    gives it, or budget-funded investment since January against a year before (%); dated to the month's end. A deficit is
     negative. A report without the sentence gives nothing for that month (quarter reports give no budget investment figure)."""
     found: dict[date, str] = {}
     for post in json.loads(text):
@@ -701,7 +708,13 @@ def parse_nso_report(text: str, *, field: str) -> list[tuple[date, str]]:
             continue
         body = nfc(_text((post.get("content") or {}).get("rendered") or ""))
         value = None
-        if field in ("retail_yoy", "public_invest_yoy"):
+        if field in ("retail_real_ytd", "retail_real_ytd_prior"):
+            m = _RETAIL_REAL.search(body)
+            if m and field == "retail_real_ytd":
+                value = _vn_number(m.group(2)) * (-1 if m.group(1).lower() == "giảm" else 1)
+            elif m and m.group(4):
+                value = _vn_number(m.group(4)) * (-1 if m.group(3).lower() == "giảm" else 1)
+        elif field in ("retail_yoy", "public_invest_yoy"):
             m = (_RETAIL if field == "retail_yoy" else _PUBLIC_INVEST).search(body)
             if m:
                 value = _vn_number(m.group(2)) * (-1 if m.group(1).lower() == "giảm" else 1)

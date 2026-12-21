@@ -400,13 +400,12 @@ def _points(data_dir: Path, indicator: str) -> list[tuple[date, str]]:
 def indicator_groups_view(request: Request):
     """Chỉ báo Dẫn dắt / Trùng / Trễ (MAI buổi 1, owner 19/12/2026): the stored Vietnam series in the lesson's three groups."""
     import json as _json
-    from investment_agent.domain.indicator_groups import indicator_groups
+    from investment_agent.domain.indicator_groups import SERIES, indicator_groups
     require_owner(request)
     store = _store(request)
     if store is None:
         return unavailable()
-    names = ("vn_pmi", "vn_retail_yoy", "vn_credit_ytd", "vn10y", "vn_interbank_1m", "wb_vn_iip", "port_container_yoy", "vn_cpi_yoy")
-    series = {n: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(n)] for n in names}
+    series = {n: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(n)] for n in SERIES}
     path = Path(request.app.state.data_dir) / "macro" / "vn-gdp.json"
     gdp = (_json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("years") or []
     return indicator_groups(series, gdp)

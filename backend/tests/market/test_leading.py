@@ -36,9 +36,9 @@ def test_pmi_aggregator_requires_value_and_named_publication_month():
 
 def test_indicators_config_lists_auto_and_manual_rows():
     ind = load_indicators()
-    assert len(ind) == 39 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
+    assert len(ind) == 41 and {i["id"] for i in ind if i["source"]["kind"] != "manual"} == {
         "dxy", "xau_usd", "sjc_gap_pct", "vn_ron95_price", "vn_diesel_price", "wti", "brent", "us_cpi_yoy", "us_core_cpi_yoy", "usd_vnd_vcb", "usd_vnd_central", "fed_effr", "sofr", "vn_interbank_1w", "vn_interbank_1m",
-        "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
+        "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_retail_real_ytd", "vn_retail_real_ytd_prior", "vn_public_invest_yoy", "us10y", "usd_vnd_free", "usd_vnd_sbv", "deposit_12m",
         "foreign_net", "vnindex_value", "m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn10y", "vn_interbank_on", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd", "us10y_real", "vn_real_deposit"}  # us_pmi: manual since 26/10/2026 (sources block bots)
 
 
@@ -576,7 +576,7 @@ def test_vietnam_cpi_comes_from_the_statistics_office_with_the_news_as_fallback(
 
 def test_monthly_indicators_are_marked_so_hand_entry_asks_for_the_month():
     monthly = {i["id"] for i in load_indicators() if i.get("period") == "month"}
-    assert monthly == {"m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd"}
+    assert monthly == {"m2_vn", "vn_credit_ytd", "vn_cash_m2", "vn_trade_balance", "vn_trade_balance_ytd", "vn_fdi_disbursed", "vn_fdi_disbursed_yoy", "vn_retail_yoy", "vn_retail_real_ytd", "vn_retail_real_ytd_prior", "vn_public_invest_yoy", "us_pmi", "vn_pmi", "vn_cpi_yoy", "vn_cpi_avg_ytd", "vn_core_cpi_avg_ytd"}
 
 
 
@@ -866,3 +866,49 @@ def test_a_release_already_kept_is_not_asked_again_and_a_page_without_ceilings_w
     asked.clear()  # a month on, the letter is asked once more
     fetch_auto(ron95, store, get=get, today=date(2027, 1, 22), sleep=lambda s: None)
     assert letter in asked
+
+
+def _report_post(title, body):
+    return {"date": "2026-12-03T00:00:00", "title": {"rendered": title}, "content": {"rendered": f"<p>{body}</p>"}}
+
+
+def test_the_ministry_report_gives_retail_sales_since_january_with_prices_taken_out_owner_21_12_2026():
+    """Cục Thống kê gives no month's real retail sales, but each report gives the year to date with prices taken out, and January's own
+    month is its year to date; the figure of the same period a year before follows in brackets when the report gives it."""
+    import json
+    from investment_agent.market.leading import parse_nso_report
+    posts = [
+        _report_post("Báo cáo tình hình kinh tế – xã hội tháng Mười Một và 11 tháng năm 2026",
+                  "Tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành tháng Mười Một năm 2026 ước đạt 718,0 nghìn tỷ đồng, tăng 2,3% so "
+                  "với tháng trước và tăng 16,7% so với cùng kỳ năm trước. Tính chung mười một tháng năm 2026, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ "
+                  "tiêu dùng theo giá hiện hành ước đạt 7.343,0 nghìn tỷ đồng, tăng 13,9% so với cùng kỳ năm trước, nếu loại trừ yếu tố giá tăng 8,4% "
+                  "(cùng kỳ năm 2025 tăng 6,8%). b) Xuất, nhập khẩu. Doanh thu viễn thông tăng 6,86%, nếu loại trừ yếu tố giá tăng 6,94%."),
+        _report_post("Báo cáo tình hình kinh tế – xã hội tháng Năm và 5 tháng đầu năm 2026",
+                  "Tính chung năm tháng đầu năm 2026, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành ước đạt 3.185,0 nghìn tỷ "
+                  "đồng, tăng 11,2% so với cùng kỳ năm trước, nếu loại trừ yếu tố giá tăng 6,1%. b) Xuất, nhập khẩu hàng hóa"),
+        _report_post("Báo cáo tình hình kinh tế – xã hội tháng Hai năm 2026",
+                  "Tính chung hai tháng đầu năm 2026, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành ước đạt 1.236,6 nghìn tỷ "
+                  "đồng, tăng 7,9% so với cùng kỳ năm trước (cùng kỳ năm 2025 tăng 9,3%), nếu loại trừ yếu tố giá tăng 4,5% (cùng kỳ năm 2025 tăng 6,8%)."),
+        _report_post("Báo cáo tình hình kinh tế – xã hội tháng Một năm 2026",
+                  "Tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành tháng 01/2026 ước đạt 632,4 nghìn tỷ đồng, tăng 2,6% so với "
+                  "tháng trước và tăng 9,3% so với cùng kỳ năm trước (tương đương mức tăng của cùng kỳ năm 2025), nếu loại trừ yếu tố giá tăng 6,3% "
+                  "(cùng kỳ năm 2025 tăng 6,5%). b) Xuất, nhập khẩu"),
+        _report_post("Báo cáo tình hình kinh tế – xã hội quý III và 9 tháng năm 2026",
+                  "Tính chung chín tháng năm 2026, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành ước đạt 5.925,7 nghìn tỷ đồng, "
+                  "tăng 13,4% so với cùng kỳ năm trước, nếu loại trừ yếu tố giá tăng 7,8% (năm 2025 tăng 7,2%). Vận tải hành khách"),
+    ]
+    posts.append(_report_post("Báo cáo tình hình kinh tế – xã hội tháng Tư và 4 tháng đầu năm 2026",
+                              "Tính chung bốn tháng đầu năm 2026, tổng mức bán lẻ hàng hóa và doanh thu dịch vụ tiêu dùng theo giá hiện hành ước đạt 2.546,6 "
+                              "nghìn tỷ đồng, tăng 11,1% so với cùng kỳ năm trước. Doanh thu viễn thông tăng 6,3% (nếu loại trừ yếu tố giá tăng 6,6%)."))
+    text = json.dumps(posts, ensure_ascii=False)
+    assert parse_nso_report(text, field="retail_real_ytd") == [(date(2026, 1, 31), "6.3"), (date(2026, 2, 28), "4.5"), (date(2026, 5, 31), "6.1"),
+                                                               (date(2026, 9, 30), "7.8"), (date(2026, 11, 30), "8.4")]
+    assert parse_nso_report(text, field="retail_real_ytd_prior") == [(date(2026, 1, 31), "6.5"), (date(2026, 2, 28), "6.8"), (date(2026, 9, 30), "7.2"),
+                                                                     (date(2026, 11, 30), "6.8")]
+
+
+def test_real_retail_sales_are_read_with_the_monthly_reports():
+    from investment_agent.market.leading import load_indicators
+    specs = {i["id"]: i for i in load_indicators()}
+    assert specs["vn_retail_real_ytd"]["source"] == {"kind": "nso_report", "field": "retail_real_ytd", "manual_fallback": True}
+    assert specs["vn_retail_real_ytd_prior"]["source"]["field"] == "retail_real_ytd_prior"

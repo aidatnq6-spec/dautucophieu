@@ -12,7 +12,7 @@
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest --passWithNoTests",
+    "test": "node run-vitest.mjs --passWithNoTests",
     "test:e2e": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/windows/test-e2e.ps1"
   },
   "dependencies": {

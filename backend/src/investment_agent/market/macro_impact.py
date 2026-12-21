@@ -5,6 +5,7 @@ at which stage, whether a rise is good or bad for the chain, the factor's weight
 trị reads it. Built from the scored chains only; no new source, nothing personal, no ticker.
 """
 
+from investment_agent.market.leading import CUSTOMS_SERIES
 from investment_agent.market.value_chain_public import DIRECTION, STAGES, STATUS, WEIGHT, _span_note, _why_missing
 
 # The lesson's variables (owner, 21/12/2026); a series named in no group falls under Khác.
@@ -13,11 +14,13 @@ GROUPS = (
     ("ty_gia", "Tỷ giá", ("usd_vnd_vcb", "usd_vnd_central", "usd_vnd_sbv", "usd_vnd_free")),
     ("gia_dau", "Giá dầu", ("wti", "brent", "vn_ron95_price")),
     ("cau_trong_nuoc", "Cầu trong nước", ("vn_retail_yoy", "vn_public_invest_yoy", "vn_credit_ytd", "vn_fdi_disbursed_yoy", "vnindex_value")),
+    ("xuat_nhap_khau", "Xuất nhập khẩu (Hải quan)", CUSTOMS_SERIES),  # owner, 21/12/2026: its own group, out of Khác
 )
 OTHER = ("khac", "Hàng hóa, cước và chỉ báo khác")
 _RANK = {"major": 0, "minor": 1, "small": 2}
 NOTE = ("Mỗi dòng là một yếu tố của một chuỗi giá trị chịu tác động của biến: khâu bị tác động, biến tăng là tốt hay xấu cho chuỗi, "
-        "trọng số, và chiều 1 tháng của chỉ báo như Chuỗi giá trị đọc. Tác động là phép tính trên chiều đó, không phải dự báo; chuỗi "
+        "trọng số, và chiều 1 tháng của chỉ báo như Chuỗi giá trị đọc (số xuất nhập khẩu của Hải quan: tổng 3 tháng gần nhất so với "
+        "cùng 3 tháng năm trước). Tác động là phép tính trên chiều đó, không phải dự báo; chuỗi "
         "chưa duyệt vẫn được liệt kê, kèm da_duyet. Không nêu mã nào thuộc chuỗi.")
 
 

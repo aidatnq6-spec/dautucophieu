@@ -298,7 +298,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     def su_kien_vi_mo(nhom: str | None = None) -> dict:
         """Sự kiện vĩ mô → ngành (bài MAI buổi 5): với một nhóm biến vĩ mô, mọi chuỗi giá trị chịu tác động, ở khâu nào (dau_vao, trung_gian,
         dau_ra), biến tăng là tốt hay xấu cho chuỗi (khi_tang), trọng số, chiều 1 tháng của chỉ báo và tác động hiện tại (tac_dong), như
-        chuoi_gia_tri đọc. nhom: lai_suat, ty_gia, gia_dau, cau_trong_nuoc, khac (hàng hóa, cước và chỉ báo khác); bỏ trống để lấy cả năm nhóm.
+        chuoi_gia_tri đọc. nhom: lai_suat, ty_gia, gia_dau, cau_trong_nuoc, xuat_nhap_khau (số xuất nhập khẩu theo tháng của Hải quan, so tổng 3 tháng với cùng kỳ năm trước), khac (hàng hóa, cước và chỉ báo khác); bỏ trống để lấy cả sáu nhóm.
         dem đếm số dòng theo tác động. so_sanh_dai: phép so dài hơn 45 ngày, chỉ báo theo quý so với quý trước, hoặc tổng 3 tháng so với cùng 3 tháng năm trước. Chuỗi chưa duyệt vẫn có, kèm da_duyet. Không nêu mã; mã trong chữ là [mã]. Không phải dự báo."""
         return vn_times(data.su_kien_vi_mo(nhom))
 

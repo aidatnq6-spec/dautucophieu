@@ -350,6 +350,18 @@ test("Sự kiện vĩ mô → ngành lists every chain a variable reaches, at wh
   await expect(box.getByTestId("su-kien-dem")).toHaveText("Hiện tại: tốt 0 · xấu 0 · trung tính 0 · chưa đánh giá được 9");
 });
 
+test("Sự kiện vĩ mô → ngành has its own Xuất nhập khẩu (Hải quan) group, read over three months against a year before", async ({ page }) => {
+  await openMacro(page);  // owner 21/12/2026; the fixture seeds rubber exports, 120 000 t a month against 100 000 t a year before
+  const box = page.getByRole("region", { name: "Sự kiện vĩ mô → ngành" });
+  await box.getByRole("button", { name: /^Xuất nhập khẩu \(Hải quan\) \(7 chuỗi\)$/ }).click();
+  const table = box.getByRole("table", { name: "Chuỗi chịu tác động của Xuất nhập khẩu (Hải quan)" });
+  const rubber = table.getByRole("row", { name: /^Cao su tự nhiên/ });
+  await expect(rubber).toContainText("Sản lượng xuất khẩu cao su (Hải quan)");
+  await expect(rubber).toContainText("cao hơn cùng kỳ năm trước 20,0% → tốt");
+  await expect(table.getByRole("row", { name: /^Dệt may/ })).toContainText("chưa đánh giá được");
+  await expect(box.getByRole("button", { name: /^Hàng hóa, cước và chỉ báo khác/ })).toBeVisible();
+});
+
 test("assumed price changes add up by the basket's weights, and a blank group is not counted", async ({ page }) => {
   await openMacro(page);
   const block = page.getByRole("region", { name: "Đóng góp vào CPI theo nhóm hàng" });

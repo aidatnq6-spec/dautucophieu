@@ -2216,6 +2216,7 @@ def _restated_sign(audit: dict) -> dict:
                                else "không thấy trang nào ghi trình bày lại")
             out = head + f"trình bày lại ở trang {', '.join(map(str, full['pages']))}"
             out += "".join(f"; “{q['line']}” (trang {q['page']})" for q in full["lines"])
+            out += _adjustment_text(full.get("dieu_chinh"))
             note = full["note"]
             return out + (f". Thuyết minh số liệu so sánh (trang {_pages(note['pages'])}): “{note['text']}”" if note
                           else ". Không thấy thuyết minh mang tên Số liệu so sánh")
@@ -2235,7 +2236,9 @@ def _restated_sign(audit: dict) -> dict:
                     "năm trước và đọc thuyết minh số liệu so sánh; P/B tính trên vốn chủ chưa trình bày lại thì thấp giả. VNDirect chỉ giữ một "
                     "bản số mỗi kỳ, nên không thấy được số trước và sau khi sửa. Có chữ đó thì lượt 20:00 đọc trọn báo cáo (OCR, 4 bản một "
                     "đêm) để giữ nguyên văn thuyết minh số liệu so sánh; báo cáo chỉ trình bày lại lãi trên cổ phiếu (tính lại theo VAS 30 khi "
-                    "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật",
+                    "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật. Bảng điều chỉnh (số đã trình bày, "
+                    "điều chỉnh, số trình bày lại) chỉ ghi dòng vốn chủ, lợi nhuận chưa phân phối, LNTT, LNST cộng khớp (số đã trình bày + "
+                    "điều chỉnh = số trình bày lại), giữ nguyên số in và đơn vị trang ghi",
             "detail": "; ".join(text(y, i == 0) for i, y in enumerate(years))}
 
 
@@ -2268,6 +2271,27 @@ def _revised_sign(revisions: list[dict]) -> dict:
     return {"id": "published_revised", "label": label, "flag": True, "rule": rule, "detail": detail}
 
 
+def _signed_dots(x: Decimal) -> str:
+    return ("+" if x > 0 else "−" if x < 0 else "") + _dots(abs(x))
+
+
+def _unit_name(table: dict) -> str:
+    return UNIT_NAMES.get(table["unit"], "đơn vị trang không ghi") if table["unit"] else "đơn vị trang không ghi"
+
+
+def _adjustment_text(table: dict | None) -> str:
+    """Bảng điều chỉnh (owner, 21/12/2026): the rows that add up, as printed, and the watched rows that do not."""
+    if not table or not (table["rows"] or table["unread"]):
+        return ""
+    rows = [f"{r['label']} {_dots(Decimal(r['old'])) if int(r['old']) >= 0 else '−' + _dots(-Decimal(r['old']))} → "
+            f"{_dots(Decimal(r['new'])) if int(r['new']) >= 0 else '−' + _dots(-Decimal(r['new']))} (điều chỉnh {_signed_dots(Decimal(r['adj']))}, "
+            f"trang {r['page']})" for r in table["rows"]]
+    if table["unread"]:
+        rows.append("không cộng khớp nên không ghi (chữ OCR có thể lệch): "
+                    + ", ".join(f"{u['label']} (trang {u['page']})" for u in table["unread"]))
+    return f". Bảng điều chỉnh ({_unit_name(table)}): " + "; ".join(rows)
+
+
 def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
     """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
     found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")
@@ -2276,6 +2300,10 @@ def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
         return signs
     note = (f". BCTC năm {', '.join(r['nam'] for r in found)} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "
             "phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ số trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
+    for r in found:  # Bảng điều chỉnh (21/12/2026): the equity row read from the table, as printed
+        table = (r.get("restated_full") or {}).get("dieu_chinh") or {}
+        for row in (x for x in table.get("rows") or [] if x["key"] == "equity"):
+            note += f"; bảng điều chỉnh ghi {row['label']} {_signed_dots(Decimal(row['adj']))} {_unit_name(table)} (trang {row['page']})"
     return [{**s, "detail": s["detail"] + note} if s["id"] == "equity_outside_profit" and s["flag"] is not None else s for s in signs]
 
 

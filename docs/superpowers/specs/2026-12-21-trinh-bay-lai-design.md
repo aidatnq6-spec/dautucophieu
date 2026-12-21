@@ -33,3 +33,9 @@ Không đọc thêm trang ngoài 20 trang đầu để lấy thuyết minh (ch�
   nhãn tắt, chi tiết ghi "chỉ trình bày lại lãi trên cổ phiếu" kèm trang (chủ sở hữu chọn); có trang khác thì nhãn bật, trích tối đa 2 dòng và
   1.500 ký tự đầu của thuyết minh Số liệu so sánh. Chưa đọc trọn thì giữ cách cũ và ghi "chưa đọc trọn báo cáo".
 - Bước `audit-opinions-sync` của lịch 20:00 được 40 phút (trước là 25); cả lượt vẫn dưới giới hạn 90 phút (các lượt 15–20/12/2026 mất 40–67 phút).
+
+## Bảng điều chỉnh (chủ sở hữu, 21/12/2026)
+Trên các trang đã đọc trọn, bảng có tiêu đề cột "Số đã trình bày (đã báo cáo) / Điều chỉnh / Số trình bày lại" (OCR có thể dính chữ hoặc lệch dấu) cho
+các dòng vốn chủ sở hữu (ngân hàng: vốn và các quỹ), lợi nhuận chưa phân phối, LNTT, LNST, LNST công ty mẹ (ngân hàng mẹ), giữ nguyên số in và đơn vị
+trang ghi. Dòng chỉ được nhận khi số đã trình bày + điều chỉnh = số trình bày lại; dòng không khớp được nêu tên, không sửa số. Bản thử 21/12/2026: 3 dòng
+khớp, 2 dòng lệch một chữ số do OCR. Tính lúc xem; dòng vốn chủ cũng được nêu trong `equity_outside_profit`.

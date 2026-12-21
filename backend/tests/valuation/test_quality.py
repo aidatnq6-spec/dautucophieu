@@ -2005,3 +2005,19 @@ def test_the_whole_file_read_tells_an_earnings_per_share_restatement_from_one_of
     later = restated_year("2025", True)
     assert "(chưa đọc trọn báo cáo" in {x["id"]: x for x in report_quality(STRONG, "Thép", audit={"years": [later], "qualified_streak": 0})["signs"]}[
         "restated_comparatives"]["detail"]
+
+
+def test_the_adjustment_table_rows_that_add_up_are_shown_as_printed_owner_21_12_2026():
+    full = restated_year("2025", True)
+    full["restated_full"] = {"beyond_eps": True, "pages": [71, 72], "eps_pages": [], "so_trang": 138, "lines": [], "note": None,
+                             "dieu_chinh": {"unit": 1_000_000, "unread": [{"label": "Tổng Lợi nhuận trước thuế", "page": 72}],
+                                            "rows": [{"key": "equity", "label": "Vốn và các quỹ", "old": "144911113", "adj": "73081", "new": "144984194", "page": 71},
+                                                     {"key": "npat", "label": "Lợi nhuận sau thuế", "old": "25604037", "adj": "-73081", "new": "25530956", "page": 72}]}}
+    s = {x["id"]: x for x in report_quality(STRONG, "Thép", audit={"years": [full], "qualified_streak": 0})["signs"]}["restated_comparatives"]
+    assert (". Bảng điều chỉnh (triệu đồng): Vốn và các quỹ 144.911.113 → 144.984.194 (điều chỉnh +73.081, trang 71); Lợi nhuận sau thuế "
+            "25.604.037 → 25.530.956 (điều chỉnh −73.081, trang 72); không cộng khớp nên không ghi (chữ OCR có thể lệch): Tổng Lợi nhuận "
+            "trước thuế (trang 72)") in s["detail"]
+    assert "cộng khớp" in s["rule"]
+    rec = equity_years(1000, 450, 20)
+    detail = sign(report_quality(rec, "x", audit={"years": [full], "qualified_streak": 0}), "equity_outside_profit")["detail"]
+    assert detail.endswith("; bảng điều chỉnh ghi Vốn và các quỹ +73.081 triệu đồng (trang 71)")

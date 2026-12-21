@@ -2077,7 +2077,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow",
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
-           "leadership_change")),
+           "leadership_change", "restated_comparatives")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -2198,6 +2198,41 @@ def _audited_profit_sign(checks: list[tuple[str, str | None, str]]) -> dict:
             "detail": "; ".join(("Năm " if i == 0 else "năm ") + f"{nam}: {text}" for i, (nam, _, text) in enumerate(checks))}
 
 
+def _restated_sign(audit: dict) -> dict:
+    """Số liệu so sánh được trình bày lại (owner, 21/12/2026; Đọc BCTC IV.1, HAG 2019): on when the latest audited annual statements read
+    title a comparative column "(trình bày lại)" or speak of điều chỉnh hồi tố; the years before are shown and do not turn it on."""
+    label = "Số liệu so sánh được trình bày lại"
+    years = audit.get("years") or []
+    if not years:
+        return {"id": "restated_comparatives", "label": label, "flag": None,
+                "detail": "Chưa đọc báo cáo năm đã kiểm toán (lượt 20:00 đọc dần từ CafeF, tối đa 30 báo cáo một đêm)"}
+
+    def text(y: dict) -> str:
+        r = y.get("restated")
+        if r is None:
+            return f"BCTC năm {y['nam']}: chưa giữ trang nào để đọc"
+        return f"BCTC năm {y['nam']}: “{r['line']}” (trang {r['page']})" if r["found"] else f"BCTC năm {y['nam']}: không thấy chữ trình bày lại"
+
+    latest = years[0].get("restated")
+    return {"id": "restated_comparatives", "label": label, "flag": None if latest is None else latest["found"],
+            "rule": "BCTC năm đã kiểm toán gần nhất đã đọc ghi cột số liệu so sánh là “trình bày lại” hoặc nói điều chỉnh hồi tố (đọc trang báo "
+                    "cáo kiểm toán và báo cáo kết quả kinh doanh trong 20 trang đầu, CafeF): số năm trước đã công bố bị sửa, có khi do sai sót "
+                    "hay trích lập dự phòng thiếu (HAG: vốn chủ 31/12/2019 từ 16.808 tỷ còn 11.751 tỷ). So số đầu năm với số cuối năm của BCTC "
+                    "năm trước và đọc thuyết minh số liệu so sánh; P/B tính trên vốn chủ chưa trình bày lại thì thấp giả. VNDirect chỉ giữ một "
+                    "bản số mỗi kỳ, nên không thấy được số trước và sau khi sửa",
+            "detail": "; ".join(text(y) for y in years)}
+
+
+def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
+    """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
+    found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")]
+    if not found:
+        return signs
+    note = (f". BCTC năm {', '.join(r['nam'] for r in found)} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "
+            "phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ số trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
+    return [{**s, "detail": s["detail"] + note} if s["id"] == "equity_outside_profit" and s["flag"] is not None else s for s in signs]
+
+
 def _review_sign(audit: dict) -> dict:
     """Kết luận soát xét bán niên (owner, 13/12/2026; market/audit_opinions): the auditor's conclusion on the newest reviewed half-year
     statements read, with the one before; it comes months before the next annual opinion."""
@@ -2254,7 +2289,7 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
              + ([_legal_sign(legal)] if legal is not None else [])
              + ([_supply_sign(legal["supply"])] if legal is not None and "supply" in legal else [])  # Nợ tài trợ chuỗi cung ứng (18/12/2026)
-             + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks)] if audit is not None else []))
+             + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks), _restated_sign(audit)] if audit is not None else []))
     if sector in FINANCIAL:
         # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company
         years = [y for y, row in a.items() if "profit" in row]
@@ -2273,5 +2308,5 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
     return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
-            "signs": _signs(a, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
+            "signs": _restated_note(_signs(a, y), audit, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
             "note": NOTES.get(sector)}

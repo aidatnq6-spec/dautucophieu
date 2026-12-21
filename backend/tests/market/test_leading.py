@@ -825,3 +825,44 @@ def test_the_average_cpi_series_come_from_the_statistics_office_with_hand_entry_
     assert ind["vn_cpi_avg_ytd"]["source"] == {"kind": "nso_cpi", "field": "avg_ytd", "manual_fallback": True}
     assert ind["vn_core_cpi_avg_ytd"]["source"] == {"kind": "nso_cpi", "field": "core_avg_ytd", "manual_fallback": True}
     assert ind["vn_cpi_avg_ytd"]["period"] == ind["vn_core_cpi_avg_ytd"]["period"] == "month"
+
+
+def test_a_release_found_only_by_the_ministry_search_is_read_and_kept_with_its_link(tmp_path):
+    """29/10, 3/11, 5/11, 12/11 and 3/12/2026 had releases on moit.gov.vn but on neither listing page: only its search found them."""
+    from investment_agent.market.leading import MOIT, MOIT_SEARCH, MacroStore, fetch_auto, load_indicators
+    release = MOIT + "/tin-tuc/thong-tin-dieu-hanh-gia-xang-dau-ngay-3-12-2026.html"
+    pages = {MOIT_SEARCH: f'<a href="{release}">x</a>',
+             release: MOIT_RELEASE.replace("22 tháng 10", "3 tháng 12").replace("25.213", "18.582")}
+    get = lambda url: pages.get(url, "<p>trang chủ</p>")  # noqa: E731
+    ron95 = [i for i in load_indicators() if i["id"] == "vn_ron95_price"]
+    assert fetch_auto(ron95, MacroStore(tmp_path), get=get, today=date(2026, 12, 21), sleep=lambda s: None) == {"vn_ron95_price": "ok"}
+    [o] = MacroStore(tmp_path).read("vn_ron95_price")
+    assert (o["date"], o["value"], o["source_url"]) == ("2026-12-03", "18582", release)
+
+
+def test_a_release_already_kept_is_not_asked_again_and_a_page_without_ceilings_waits(tmp_path):
+    from investment_agent.market.leading import MOIT, MOIT_SEARCH, MacroStore, fetch_auto, load_indicators
+    kept = MOIT + "/tin-tuc/thong-tin-ve-viec-dieu-hanh-gia-xang-dau-ngay-10-12-2026.html"
+    letter = MOIT + "/van-ban-phap-luat/van-ban-dieu-hanh/van-ban-so-10714-bct-tttn-ve-viec-dieu-hanh-gia-ban-xang-dau.html"
+    new = MOIT + "/tin-tuc/cong-thuong-cong-luan/mot-so-thong-tin-ve-viec-dieu-hanh-gia-xang-dau.html"
+    pages = {MOIT_SEARCH: "".join(f'<a href="{u}">x</a>' for u in (kept, letter, new)),
+             kept: MOIT_RELEASE.replace("22 tháng 10", "10 tháng 12").replace("25.213", "18.733"),
+             letter: "<p>Văn bản số 10714/BCT-TTTN</p>",
+             new: MOIT_RELEASE.replace("22 tháng 10", "17 tháng 12").replace("25.213", "18.044")}
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return pages.get(url, "<p>trang chủ</p>")
+    store = MacroStore(tmp_path)
+    store.upsert("vn_ron95_price", [(date(2026, 12, 10), "18733")], entry="auto", source_url=kept)
+    ron95 = [i for i in load_indicators() if i["id"] == "vn_ron95_price"]
+    assert fetch_auto(ron95, store, get=get, today=date(2026, 12, 21), sleep=lambda s: None) == {"vn_ron95_price": "ok"}
+    assert kept not in asked and asked.count(letter) == 1
+    assert [o["date"] for o in store.read("vn_ron95_price")] == ["2026-12-10", "2026-12-17"]
+    asked.clear()  # the next run: the letter waits, the new release is kept with its link
+    assert fetch_auto(ron95, store, get=get, today=date(2026, 12, 22), sleep=lambda s: None) == {"vn_ron95_price": "ok"}
+    assert letter not in asked and new not in asked
+    asked.clear()  # a month on, the letter is asked once more
+    fetch_auto(ron95, store, get=get, today=date(2027, 1, 22), sleep=lambda s: None)
+    assert letter in asked

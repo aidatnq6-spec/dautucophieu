@@ -24,6 +24,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 import io
 import calendar
+import threading
+from urllib.parse import quote
 import csv
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -46,11 +48,15 @@ OILPRICE_PAGE = "https://oilprice.com/oil-price-charts/"
 # gold-api.com: the live price endpoint is free, without a key or a rate limit (terms of 10/09/2026; no robots.txt); its history needs a
 # paid key, so the app keeps its own daily series from the live price.
 GOLD_API = "https://api.gold-api.com/price/XAU"
-# Bộ Công Thương's own releases on each fuel price period (robots.txt allows; checked 16/11/2026). Not every period gets a release
-# on these pages: the missing ones are entered by hand. Petrolimex's price service is closed to robots (robots.txt: Disallow /).
+# Bộ Công Thương's own releases on each fuel price period (robots.txt allows; checked 16/11/2026, again 21/12/2026 for the search).
+# The two listing pages miss many periods (29/10 to 12/11 and 3/12/2026 were on neither); the site's search lists the latest dozen,
+# so it is read too. A release kept once is not asked again (its link is stored with the point); a page with no ceilings in its text
+# (the ministry's letter of a period) waits MOIT_RETRY_DAYS. Petrolimex's price service is closed to robots (robots.txt: Disallow /).
 MOIT = "https://moit.gov.vn"
-MOIT_PAGES = (MOIT + "/", MOIT + "/quan-ly-thi-truong")
-MOIT_PER_RUN = 3
+MOIT_SEARCH = MOIT + "/?page=search&keyword=" + quote("điều hành giá xăng dầu")
+MOIT_PAGES = (MOIT + "/", MOIT + "/quan-ly-thi-truong", MOIT_SEARCH)
+MOIT_PER_RUN = 6
+MOIT_RETRY_DAYS = 30
 SJC_KIND = "Vàng miếng SJC"
 SBV_INTERBANK = "https://sbv.gov.vn/o/headless-delivery/v1.0/content-structures/3450260/structured-contents?pageSize=30&sort=datePublished:desc"
 TREASURY_CSV = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all"
@@ -802,12 +808,19 @@ class MacroStore:
         os.replace(tmp, self.root / "_gaps.json")
 
     def unreadable(self) -> dict[str, str]:
-        """Article paths whose figure could not be read, with the day they were last tried (CafeF's PMI articles)."""
+        """Article paths whose figure could not be read, with the day they were last tried (CafeF's PMI articles, the ministry's fuel
+        pages with no ceilings in their text)."""
         path = self.root / "_unreadable.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
+    _unreadable_lock = threading.Lock()  # CafeF's PMI and the ministry's fuel pages are read side by side
+
     def record_unreadable(self, tried: dict[str, str | None]) -> None:
         """Each path with the day it was found unreadable, or None once it has been read."""
+        with self._unreadable_lock:
+            self._record_unreadable(tried)
+
+    def _record_unreadable(self, tried: dict[str, str | None]) -> None:
         merged = {k: v for k, v in {**self.unreadable(), **tried}.items() if v is not None}
         self.root.mkdir(parents=True, exist_ok=True)
         tmp = self.root / "_unreadable.tmp"
@@ -826,7 +839,7 @@ class MacroStore:
 MAX_PARALLEL_SOURCES = 6
 # Source kinds that read the same host share a group, so that host is asked one request at a time.
 SOURCE_GROUPS = {"sbv_interbank": "sbv", "sbv_central": "sbv", "sbv_m2": "sbv", "sbv_chart": "sbv", "nso_report": "nso", "nso_cpi": "nso",
-                 "gold_api": "gold_vcb", "sjc_gap": "gold_vcb", "vcb": "gold_vcb"}
+                 "gold_api": "gold_vcb", "sjc_gap": "gold_vcb", "vcb": "gold_vcb", "moit_fuel": "moit"}
 LAST = {"real_rate"}  # reads series fetched earlier in the same run
 
 
@@ -858,7 +871,7 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
                     down[host] = exc
                 raise
         return pages[url]
-    def read(src: dict, known: set[str]):
+    def read(src: dict, known: set[str], ind_id: str = ""):
         """The source's points; None when it has nothing new today (not a failure), False for a manual source; raises when it fails."""
         if src["kind"] == "cafef_pmi":
             # an article found unreadable waits CAFEF_PMI_RETRY_DAYS, so older months behind it are read meanwhile
@@ -874,19 +887,34 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
         elif src["kind"] == "gold_api":
             points = parse_gold_api(page(GOLD_API))
         elif src["kind"] == "moit_fuel":
-            links = []
+            links, failed = [], []
             for listing in MOIT_PAGES:
-                links += [u for u in moit_release_links(page(listing)) if u not in links]
-            found = []
-            for u in links[:MOIT_PER_RUN + 1]:  # one more: the letter of a period sits beside its release
                 try:
-                    found.append(parse_moit_fuel(page(u)))
+                    links += [u for u in moit_release_links(page(listing)) if u not in links]
+                except Exception as exc:  # one page down: the others still list the releases
+                    failed.append(exc)
+            if len(failed) == len(MOIT_PAGES):
+                raise failed[0]
+            stored = {o["date"]: o for o in store.read(ind_id)}
+            kept = {o.get("source_url") for o in stored.values()}
+            waiting = {u for u, d in store.unreadable().items() if (today - date.fromisoformat(d)).days < MOIT_RETRY_DAYS}
+            due = [u for u in links if u not in kept and u not in waiting][:MOIT_PER_RUN]
+            read_any = False
+            for u in due:
+                try:
+                    found = parse_moit_fuel(page(u))
                 except MacroError:  # an attachment page with no ceilings in its text: the release of that period is read instead
+                    store.record_unreadable({u: today.isoformat()})
                     continue
-            if links and not found:
+                read_any = True
+                value, have = found.get(src["field"]), stored.get(found["date"].isoformat())
+                # each period with the release it came from, so the release is not asked again; a period stored before links were
+                # kept gets its link when the release gives the same figure, and a different stored figure is left as it is
+                if value and (have is None or have["value"] == value):
+                    store.upsert(ind_id, [(found["date"], value)], entry="auto", source_url=u)
+            if due and not read_any and not any(u in kept for u in links):
                 raise MacroError("moit_fuel_unreadable")
-            points = sorted({f["date"]: f[src["field"]] for f in found if f.get(src["field"]) and f["date"].isoformat() not in known}.items())
-            return points or None  # no new period published: nothing new, not a failure
+            return None  # stored above; no new period published is nothing new, not a failure
         elif src["kind"] == "sjc_gap":
             from investment_agent.market.gold_price import gold_prices
             sjc = (((gold_prices(store.root.parent).get("kinds") or {}).get(SJC_KIND) or {}).get("sell"))
@@ -976,7 +1004,7 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
         known = {o["date"] for o in store.read(ind["id"])}
         while src:
             try:
-                points = read(src, known)
+                points = read(src, known, ind["id"])
                 if points is False:  # manual: nothing to fetch; "manual" replaces a status left from an older automatic source
                     results[ind["id"]] = "manual"
                     break

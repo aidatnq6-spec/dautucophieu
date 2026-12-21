@@ -88,7 +88,7 @@
     "manual_fallback": true
    },
    "url": "https://moit.gov.vn/quan-ly-thi-truong",
-   "note": "Giá bán tối đa theo thông cáo điều hành giá của Bộ Công Thương, ngày áp dụng của kỳ. Bộ không đăng thông cáo mọi kỳ trên các trang này: kỳ thiếu thì nhập tay kèm nguồn (Petrolimex không cho đọc tự động)."
+   "note": "Giá bán tối đa theo thông cáo điều hành giá của Bộ Công Thương, ngày áp dụng của kỳ, kèm đường dẫn thông cáo. Thông cáo được tìm trên trang chủ, trang Quản lý thị trường và trang tìm kiếm của Bộ (khoảng chục thông cáo gần nhất); kỳ không có thông cáo nào thì nhập tay kèm nguồn (Petrolimex không cho đọc tự động)."
   },
   {
    "id": "vn_diesel_price",
@@ -102,7 +102,7 @@
     "manual_fallback": true
    },
    "url": "https://moit.gov.vn/quan-ly-thi-truong",
-   "note": "Giá bán tối đa theo thông cáo điều hành giá của Bộ Công Thương; kỳ thiếu thì nhập tay kèm nguồn."
+   "note": "Giá bán tối đa theo thông cáo điều hành giá của Bộ Công Thương, kèm đường dẫn thông cáo; kỳ không có thông cáo nào thì nhập tay kèm nguồn."
   },
   {
    "id": "us_cpi_yoy",

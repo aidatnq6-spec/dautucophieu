@@ -37,6 +37,14 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
   bảng, 2 có tài sản thuần theo mảng, 0 tính được LNTT trên tài sản thuần (dòng lợi nhuận theo mảng OCR lệch hoặc kỳ không rõ).
 - Thử 3 bản OCR thật: 2 bản một bộ phận nhận đúng câu; bản có bảng nhận 4 bảng cộng khớp, 4 dòng OCR lệch bị loại (một dòng lệch 20 đồng).
 
+## Bảng hai cột theo khu vực (chủ sở hữu yêu cầu, 21/12/2026)
+- Trong mục thuyết minh, dòng "Năm nay Năm trước" (có cả hai kỳ) mở bảng hai cột không có cột Tổng: mỗi khối là một dòng tiêu đề ("Doanh thu vận
+  tải"), các dòng hai số và một dòng tổng không nhãn (hoặc "Tổng …"). Mỗi năm nhận số riêng khi các dòng cộng đúng dòng tổng của năm đó, không thì
+  năm đó để trống và vào `khong_khop`. Ô OCR hỏng (chữ số lẫn chữ, "S.124.8901.371") trước một số làm ô năm nay trống. Kết quả `bang_hai_ky`: tỷ trọng
+  từng dòng, % thay đổi khi cả hai năm khớp. Bảng dừng ở tiêu đề cột có Tổng, dòng kỳ khác hoặc hết mục.
+- Thử: bản mẫu có bảng khu vực ra 4 khối (1 khối chỉ năm trước vì ô năm nay OCR hỏng); 17 bản trong kho chưa bản nào có dạng này, bộ đọc thêm 2 dòng
+  không khớp trên cả kho.
+
 ## Bước 3 (21/12/2026)
 Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào tính được LNTT trên tài sản thuần, nên đếm lại khi kho đã đọc hết các mã rồi mới chọn ngưỡng.
 

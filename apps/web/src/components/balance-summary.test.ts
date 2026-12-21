@@ -18,4 +18,10 @@ describe("Bảng cân đối rút gọn (21/12/2026)", () => {
     expect(summaryText(y)).toBe("2025 so với 2024: vốn lưu động 0 tỷ, tài sản dài hạn +100 tỷ; tài trợ: nợ vay +30 tỷ, lợi nhuận giữ lại +50 tỷ, "
       + "góp vốn và thặng dư -2,0 tỷ; thiếu số: chiếm dụng (phải trả người bán, người mua trả trước).");
   });
+  it("uses a bank's own names when they come with the year", () => {
+    const y = { nam: "2025", so_voi: "2024", su_dung: [], nguon: [], tong_su_dung: 0, tong_nguon: 0, thieu: [],
+      tong_hop: { cho_vay: 200e9, tien_gui: 180e9 },
+      tong_hop_nhan: [["cho_vay", "cho vay khách hàng", "dung"], ["tien_gui", "tiền gửi khách hàng", "tai_tro"]] as [string, string, "dung" | "tai_tro"][] };
+    expect(summaryText(y)).toBe("2025 so với 2024: cho vay khách hàng +200 tỷ; tài trợ: tiền gửi khách hàng +180 tỷ.");
+  });
 });

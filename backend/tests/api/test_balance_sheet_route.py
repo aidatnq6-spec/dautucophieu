@@ -28,8 +28,8 @@ def test_the_watched_ticker_s_balance_sheet_a_bank_and_an_unwatched_ticker(tmp_p
     body = call(c, clock, "GET", "/internal/balance-sheet/VJC").json()
     assert body["ma"] == "VJC" and body["nam"] == ["2025"] and body["nguon"] == "VNDirect" and body["lech"] == []
     (tmp_path / "statements-financial").mkdir()
-    (tmp_path / "statements-financial" / "VCB.json").write_text("{}", encoding="utf-8")
-    assert "mẫu bảng cân đối riêng" in call(c, clock, "GET", "/internal/balance-sheet/VCB").json()["ly_do"]
+    (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"kind": "bank", "years": {"2025": {"total_assets": "1"}}}), encoding="utf-8")
+    assert "tiền gửi khách hàng" in call(c, clock, "GET", "/internal/balance-sheet/VCB").json()["ly_do"]  # a bank, before its lines are read
     r = call(c, clock, "GET", "/internal/balance-sheet/HPG")
     assert r.status_code == 404 and r.json()["code"] == "symbol_not_watched"
     two = {"2024": {"total_assets": "100", "current_assets": "60", "liabilities": "40", "equity": "60"},

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
-from investment_agent.market.balance_sheet import USES_NOTE, balance_summary, sources_uses
+from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
 from investment_agent.market.segments import segment_view
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
@@ -612,17 +612,15 @@ class PublicData:
         symbol = self._symbol(ma)
         if symbol is None:
             return _missing("Mã không hợp lệ.")
-        record = self._json("statements", f"{symbol}.json")
+        record = self._json("statements", f"{symbol}.json") or self._json("statements-financial", f"{symbol}.json")
         if record is None:
-            if self._json("statements-financial", f"{symbol}.json") is not None:
-                return _missing(f"{symbol} là ngân hàng, công ty chứng khoán hoặc bảo hiểm: mẫu bảng cân đối riêng, chưa dựng bảng rút gọn.")
             return _missing(f"Chưa có BCTC của {symbol} trong kho.")
         out = balance_summary(record, _count(so_nam, 5, 20))
         if out.get("thieu"):
             return {"ma": symbol, **out}
         return {"ma": symbol, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **out,
-                "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5)), "ghi_chu_nguon_su_dung": USES_NOTE,
-                "luu_y": "Số cuối năm VNDirect (đồng). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
+                "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5)), "ghi_chu_nguon_su_dung": uses_note(record),
+                "luu_y": "Số cuối năm VNDirect (đồng). mau: chung hoặc ngan_hang (mẫu TT49, không chia ngắn hạn, dài hạn). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
                          "thay_doi_pt: so với cuối năm trước. Dòng khác là phần còn lại của khối, null khi thiếu một dòng con. lech: năm tổng tài sản "
                          "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa. nguon_su_dung: mỗi năm so cuối năm trước, su_dung là "
                          "tài sản tăng hay nợ giảm, nguon là tài sản giảm hay nợ, vốn chủ tăng; tong_hop: thay đổi vốn lưu động, công suất (tài sản "

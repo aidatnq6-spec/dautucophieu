@@ -62,7 +62,7 @@ def test_no_balance_sheet_says_why():
     assert out["thieu"] is True and "tài sản ngắn hạn" in out["ly_do"]
 
 
-def test_the_public_tool_reads_the_stored_statements_and_says_banks_have_their_own_layout(tmp_path):
+def test_the_public_tool_reads_the_stored_statements_and_says_securities_firms_have_their_own_layout(tmp_path):
     import json
     from investment_agent.public_tools import PublicData
     (tmp_path / "statements").mkdir()
@@ -70,8 +70,8 @@ def test_the_public_tool_reads_the_stored_statements_and_says_banks_have_their_o
     out = PublicData(tmp_path).can_doi_ke_toan("pvt")
     assert out["ma"] == "PVT" and out["nam"] == ["2025"] and "luu_y" in out and out["nguon"] == "VNDirect"
     (tmp_path / "statements-financial").mkdir()
-    (tmp_path / "statements-financial" / "VCB.json").write_text("{}", encoding="utf-8")
-    assert PublicData(tmp_path).can_doi_ke_toan("VCB")["thieu"] is True and "ngân hàng" in PublicData(tmp_path).can_doi_ke_toan("VCB")["ly_do"]
+    (tmp_path / "statements-financial" / "SSI.json").write_text(json.dumps({"kind": "securities", "years": {"2025": {"total_assets": "1"}}}), encoding="utf-8")
+    assert PublicData(tmp_path).can_doi_ke_toan("SSI")["thieu"] is True and "chứng khoán" in PublicData(tmp_path).can_doi_ke_toan("SSI")["ly_do"]
 
 
 def test_where_the_year_s_new_money_came_from_and_went_owner_21_12_2026():
@@ -97,3 +97,45 @@ def test_a_line_missing_in_either_year_is_named_and_the_totals_are_left_out():
     (y,) = sources_uses({"years": {"2024": year(payables_st=None), "2025": year()}})
     assert "Phải trả người bán ngắn hạn" in y["thieu"] and y["tong_nguon"] is None and y["tong_su_dung"] is None
     assert sources_uses({"years": {"2025": year()}}) == []  # no year before to compare with
+
+
+def bank_year(**over):
+    base = {"total_assets": 2000, "bank_cash": 15, "sbv_deposits": 50, "interbank_assets": 390, "trading_securities": 5,
+            "investment_securities": 165, "loans_net": 1300, "bank_lt_investments": 2, "bank_fixed_assets": 8, "bank_property": 0,
+            "liabilities": 1800, "gov_sbv_debt": 80, "interbank_liabilities": 230, "customer_deposits": 1400, "valuable_papers": 25,
+            "equity": 200, "charter_capital": 56, "share_premium": 5, "bank_funds": 37, "retained": 98, "minority_equity": 0}
+    base.update(over)
+    return {k: str(v * BN) for k, v in base.items()}
+
+
+def test_a_bank_has_its_own_layout_owner_21_12_2026():
+    """Bảng cân đối rút gọn ngân hàng (TT49): earning assets and the deposits, interbank money and papers behind them."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"kind": "bank", "years": {"2024": bank_year(), "2025": bank_year(total_assets=2200, loans_net=1500, customer_deposits=1580,
+                                                                               liabilities=1980, retained=118, equity=220)}}
+    view = balance_summary(record)
+    assert view["mau"] == "ngan_hang" and "TT49" in view["ghi_chu"] and view["lech"] == []
+    assert row(view, "securities")["so"] == [170 * BN, 170 * BN] and row(view, "bank_long")["so"] == [10 * BN, 10 * BN]
+    assert row(view, "bank_other_all")["so"] == [65 * BN, 65 * BN]  # 2000 − (15 + 50 + 390 + 170 + 1300 + 10)
+    assert row(view, "loans_net")["ty_trong"] == [65.0, 68.2] and row(view, "bank_other_liab_all")["so"] == [65 * BN, 65 * BN]
+    assert row(view, "other_equity")["so"] == [4 * BN, 4 * BN]  # 200 − (56 + 5 + 37 + 98 + 0)
+    (y,) = sources_uses(record)
+    assert [(i["khoa"], i["so"]) for i in y["su_dung"]] == [("loans_net", 200 * BN)]
+    assert [(i["khoa"], i["so"]) for i in y["nguon"]] == [("customer_deposits", 180 * BN), ("retained", 20 * BN)]
+    assert y["tong_hop"]["cho_vay"] == 200 * BN and y["tong_hop"]["tien_gui"] == 180 * BN
+    assert ["tien_gui", "tiền gửi khách hàng", "tai_tro"] in y["tong_hop_nhan"]
+
+
+def test_a_bank_year_before_the_new_lines_were_read_says_so():
+    out = balance_summary({"kind": "bank", "years": {"2025": {"total_assets": "1"}}})
+    assert out["thieu"] is True and "tiền gửi khách hàng" in out["ly_do"]
+
+
+def test_the_public_tool_gives_a_bank_its_own_layout(tmp_path):
+    import json
+    from investment_agent.public_tools import PublicData
+    (tmp_path / "statements-financial").mkdir()
+    (tmp_path / "statements-financial" / "VCB.json").write_text(json.dumps({"kind": "bank", "years": {"2024": bank_year(), "2025": bank_year()}}),
+                                                                 encoding="utf-8")
+    out = PublicData(tmp_path).can_doi_ke_toan("VCB")
+    assert out["mau"] == "ngan_hang" and "cho vay khách hàng là sau dự phòng" in out["ghi_chu_nguon_su_dung"]

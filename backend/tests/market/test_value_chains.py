@@ -172,3 +172,13 @@ def test_a_price_series_file_that_does_not_read_gives_no_series_not_an_error(tmp
     (tmp_path / "macro").mkdir()
     (tmp_path / "macro" / "com_urea.json").write_text('{"indicator": "com_urea", "observ', encoding="utf-8")
     assert inventory_price_series(tmp_path, "DCM") is None
+
+
+def test_xay_dung_ha_tang_reads_the_hrc_steel_price_as_a_minor_stand_in_for_building_materials_owner_21_12_2026():
+    """No public national index of building material prices comes out monthly (the ministry's is yearly, provinces publish their own):
+    the hot-rolled coil price Thép reads stands in, as Giá than nhập khẩu does for coking coal, at minor weight."""
+    construction = next(c for c in load_value_chains().chains if c.id == "construction")
+    f = next(x for x in construction.factors if x.id == "materials")
+    assert (f.label, f.indicator, f.stage, f.when_up, f.weight, f.share) == (
+        "Giá thép (HRC, đại diện giá vật liệu xây dựng)", "com_steel_hrc", "input", "bad", "minor", None)
+    assert "đại diện" in f.why and [r.source for r in f.refs] == ["acbs-infra"]

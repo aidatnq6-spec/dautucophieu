@@ -19,7 +19,7 @@ def test_the_two_drafts_follow_their_reports_and_wait_for_the_owner():
     assert [i.share for i in telecom.stages.output] == ["0.51", "0.49"]  # from Viettel and from others, Q1/2026 (page 5)
     oil = next(f for f in pharma.factors if f.id == "oil_inputs")
     assert (oil.indicator, oil.stage, oil.when_up) == ("brent", "input", "bad")
-    assert next(f for f in telecom.factors if f.id == "materials").indicator is None  # no series for building materials, as Xây dựng hạ tầng
+    assert next(f for f in telecom.factors if f.id == "materials").indicator is None  # no series for building materials and equipment: steel does not follow solar panels or devices (owner, 21/12/2026)
 
 
 def test_the_clock_no_longer_says_no_chain_for_telecom_and_healthcare():

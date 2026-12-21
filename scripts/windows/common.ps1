@@ -24,6 +24,22 @@ function Test-WebDeployed([string]$webDir, [string]$head) {
     return (Get-Content -LiteralPath $marker -TotalCount 1).Trim() -eq $head
 }
 
+# A native command tried twice, $Wait seconds apart; Failures keeps each failed try's exit code and the command's last line, so the
+# log says why (21/12/2026: update-app's fetch failed with exit 128 five times since November, always fine on the next run, and the
+# reason had been thrown away).
+function Invoke-NativeRetry([scriptblock]$Command, [int]$Wait = 15, [int]$Tries = 2) {
+    $failures = @()
+    $code = 0
+    for ($try = 1; $try -le $Tries; $try++) {
+        $out = @(& $Command 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+        $code = $LASTEXITCODE
+        if ($code -eq 0) { break }
+        $failures += "exit=$code $(if ($out) { $out[-1] } else { '(no output)' })"
+        if ($try -lt $Tries) { Start-Sleep -Seconds $Wait }
+    }
+    return [pscustomobject]@{ Exit = $code; Failures = $failures }
+}
+
 function Get-RepoPython {
     $python = Join-Path $script:RepoRoot '.venv\Scripts\python.exe'
     if (-not (Test-Path -LiteralPath $python)) { throw "Thiếu môi trường Python tại $python (chạy scripts\windows\doctor.ps1)." }

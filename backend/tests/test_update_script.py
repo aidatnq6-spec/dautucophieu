@@ -66,3 +66,39 @@ def test_the_remote_mcp_restart_stops_the_task_and_its_server_then_starts_it_and
     begin = next(i for i, l in enumerate(ls) if "Start-ScheduledTask" in l)
     assert find < skip < stop < kill < begin
     assert "Stop-Process" in text and "ErrorAction SilentlyContinue" in ls[find]
+
+
+def retried(tmp_path, fails: int) -> list[str]:
+    """Invoke-NativeRetry on a command that fails `fails` times with git's fatal line on stderr, then succeeds."""
+    if shutil.which("powershell.exe") is None:
+        pytest.skip("Windows PowerShell only")
+    count = tmp_path / "count.txt"
+    count.write_text("0", encoding="ascii")
+    probe = tmp_path / "probe.ps1"
+    probe.write_text(f""". '{SCRIPTS / 'common.ps1'}'
+$ErrorActionPreference = 'Continue'
+$r = Invoke-NativeRetry {{ $n = [int](Get-Content '{count}'); Set-Content '{count}' ($n + 1)
+  if ($n -lt {fails}) {{ cmd /c "echo fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com 1>&2 & exit 128" }} else {{ cmd /c "exit 0" }} }} -Wait 0
+"exit=$($r.Exit)"
+$r.Failures
+""", encoding="utf-8")
+    run = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(probe)],
+                         capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    return [l for l in run.stdout.splitlines() if l.strip()]
+
+
+def test_a_failed_fetch_is_tried_again_and_git_s_own_line_is_kept_for_the_log(tmp_path):
+    # 21/12/2026: "fetch exit=128" five times since November, always fine on the next run, and 2>$null had thrown git's reason away
+    assert retried(tmp_path, 0) == ["exit=0"]
+    once = retried(tmp_path, 1)
+    assert once[0] == "exit=0" and once[1:] == ["exit=128 fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com"]
+    twice = retried(tmp_path, 2)
+    assert twice[0] == "exit=128" and len(twice) == 3
+
+
+def test_update_app_fetches_through_the_retry_and_logs_every_failed_try():
+    ls = code_lines("update-app.ps1")
+    fetch = next(i for i, l in enumerate(ls) if "git fetch" in l)
+    assert "Invoke-NativeRetry" in ls[fetch] and "2>$null" not in ls[fetch]
+    assert any("Failures" in l and "Write-Log" in l for l in ls[fetch:fetch + 4])

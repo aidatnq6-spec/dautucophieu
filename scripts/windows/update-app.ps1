@@ -16,8 +16,9 @@ $ErrorActionPreference = 'Continue'  # git writes progress to stderr; exit codes
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
 if ($branch -ne 'main') { Write-Log "skip branch=$branch"; return }
 if (git status --porcelain --untracked-files=no) { Write-Log 'skip tracked-changes'; return }
-git fetch --quiet origin main 2>$null
-if ($LASTEXITCODE -ne 0) { Write-Log "fetch exit=$LASTEXITCODE"; return }
+$fetch = Invoke-NativeRetry { git fetch --quiet origin main }
+foreach ($failure in $fetch.Failures) { Write-Log "fetch try $failure" }
+if ($fetch.Exit -ne 0) { Write-Log "fetch exit=$($fetch.Exit)"; return }
 $old, $new = (git rev-parse HEAD).Trim(), (git rev-parse origin/main).Trim()
 $web = Join-Path $script:RepoRoot 'apps\web'
 if ($old -eq $new -and (Test-WebDeployed $web $old)) { return }  # nothing new and running HEAD's build: no log line every 10 minutes

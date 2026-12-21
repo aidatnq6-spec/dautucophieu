@@ -138,3 +138,23 @@ def test_bank_style_row_labels_name_assets_and_liabilities():
     from investment_agent.market.segments import _key
     assert _key("III. Tài sản") == "tai_san" and _key("IV.Nợ phải trả") == "no_phai_tra" and _key("Tống tải sản tại ngày cuối nắm") == "tai_san"
     assert _key("2. Tài sản cố định") is None and _key("1. Nợ phải trả khách hàng bên ngoài") is None and _key("1.Thu nhập lãi") is None
+
+
+def test_a_revenue_row_that_adds_up_is_suggested_as_a_yearly_stacked_group_with_its_source(tmp_path):
+    """Gợi ý nhập Số liệu vận hành (owner, 21/12/2026, bước 4): nothing is saved here; the owner checks each figure and saves."""
+    from investment_agent.market.segments import operating_suggestions
+    store(tmp_path, ["Bảng cân đối", NOTE, INCOME])
+    (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
+    assert s["nhom_id"] == "doanh-thu-theo-mang" and s["ten"] == "Doanh thu theo mảng" and s["don_vi"] == "VND"
+    assert s["series"] == ["Vận tải", "Thương mại", "Loại trừ"]  # with the eliminations, so the group's total is the Tổng column
+    assert s["ky"] == [{"ky": "2025", "values": {"Vận tải": "900000", "Thương mại": "600000", "Loại trừ": "-100000"}, "tong": "1400000",
+                        "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 3: https://x.vn/bctc.pdf"},
+                       {"ky": "2024", "values": {"Vận tải": "800000", "Thương mại": "500000", "Loại trừ": "-50000"}, "tong": "1250000",
+                        "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 3 (năm trước): https://x.vn/bctc.pdf"}]
+
+
+def test_no_suggestion_without_column_names_or_a_revenue_row(tmp_path):
+    from investment_agent.market.segments import operating_suggestions
+    store(tmp_path, ["30. BÁO CÁO BỘ PHẬN\nCuối năm bất động sản khu công nghiệp Tổng\nDoanh thu 300 200 500\n"])
+    assert operating_suggestions(segment_view(tmp_path, "PVT")) == []
+    assert operating_suggestions({"thieu": True}) == []

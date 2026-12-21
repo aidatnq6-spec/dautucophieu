@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 
-from investment_agent.market.segments import segment_view
+from investment_agent.market.segments import operating_suggestions, segment_view
 from investment_agent.market.watchlist import load_watchlist
 
 from ..auth import require_owner
@@ -20,4 +20,5 @@ def get_segments(symbol: str, request: Request):
     data_dir, sym = request.app.state.data_dir, symbol.upper()
     if data_dir is None or sym not in load_watchlist(Path(data_dir)).symbols:
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
-    return segment_view(Path(data_dir), sym)
+    view = segment_view(Path(data_dir), sym)
+    return {**view, "goi_y_van_hanh": operating_suggestions(view)}  # Gợi ý nhập Số liệu vận hành (21/12/2026): nothing saved here

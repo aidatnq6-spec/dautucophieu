@@ -28,6 +28,7 @@ def test_the_watched_ticker_s_segment_note_and_an_unwatched_ticker(tmp_path):
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump({"nam": "2025", "trang": ["30. BÁO CÁO BỘ PHẬN\nCông ty chỉ có một bộ phận kinh doanh là vận tải hàng không."]}, f, ensure_ascii=False)
     body = call(c, clock, "GET", "/internal/segments/VJC").json()
+    assert body["goi_y_van_hanh"] == []
     assert body["ma"] == "VJC" and body["mot_bo_phan"] == ["Công ty chỉ có một bộ phận kinh doanh là vận tải hàng không."]
     r = call(c, clock, "GET", "/internal/segments/HPG")
     assert r.status_code == 404 and r.json()["code"] == "symbol_not_watched"

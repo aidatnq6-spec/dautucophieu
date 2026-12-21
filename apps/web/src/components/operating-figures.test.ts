@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyProposal, parseSeries, slugify, stackTop, windowed } from "./operating-figures";
+import { applyProposal, parseSeries, slugify, stackTop, suggestionState, windowed } from "./operating-figures";
 
 it("a group's id comes from its Vietnamese name without accents", () => {
   expect(slugify("Sản lượng bán theo sản phẩm")).toBe("san-luong-ban-theo-san-pham");
@@ -29,5 +29,18 @@ describe("windowed", () => {
     expect(windowed([1, 2, 3, 4], 2)).toEqual([3, 4]);
     expect(windowed([1, 2, 3, 4], 0)).toEqual([1, 2, 3, 4]);
     expect(windowed([1], 12)).toEqual([1]);
+  });
+});
+
+describe("Gợi ý nhập Số liệu vận hành từ Báo cáo bộ phận (21/12/2026)", () => {
+  const s = { nhom_id: "doanh-thu-theo-mang", ten: "Doanh thu theo mảng", don_vi: "VND", series: ["Vận tải", "Loại trừ"],
+    ky: [{ ky: "2025", values: { "Vận tải": "900", "Loại trừ": "-100" }, tong: "800", nguon: "BCTC năm 2025, trang 3" },
+      { ky: "2024", values: { "Vận tải": "700", "Loại trừ": "-50" }, tong: "650", nguon: "BCTC năm 2025, trang 3 (năm trước)" }] };
+  it("offers the group until it is made, then the years not saved yet", () => {
+    expect(suggestionState(s, [])).toEqual({ exists: false, periods: ["2025", "2024"] });
+    expect(suggestionState(s, [{ id: "doanh-thu-theo-mang", periods: ["2024"] }])).toEqual({ exists: true, periods: ["2025"] });
+  });
+  it("the group id is the one the page would make from the name", () => {
+    expect(slugify(s.ten)).toBe(s.nhom_id);
   });
 });

@@ -59,3 +59,5 @@ BCTC bán niên đã soát xét gần nhất, khi mới hơn BCTC năm gần nh�
 trọn thấy sửa số không chỉ lãi trên cổ phiếu thì dấu hiệu `restated_comparatives` bật (chủ sở hữu chọn), bán niên nêu trước báo cáo năm trong chi tiết,
 kèm bảng điều chỉnh và P/B cuối năm trước (cột đầu kỳ của bảng cân đối bán niên là 31/12 năm trước); tin Telegram cũng báo bán niên. Chưa đọc trọn thì
 chỉ nêu, không bật.
+`equity_outside_profit` của năm y cũng nêu BCTC bán niên 6 tháng y hoặc y + 1 có trình bày lại (bán niên sửa vốn chủ 31/12 năm trước nó, tức vốn chủ đầu
+hoặc cuối năm y), trừ bản đã đọc trọn mà chỉ sửa lãi trên cổ phiếu, kèm dòng vốn chủ của bảng điều chỉnh nếu đọc được (chủ sở hữu, 21/12/2026).

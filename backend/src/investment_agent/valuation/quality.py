@@ -2326,12 +2326,18 @@ def _restated_pb(table: dict | None, year: int, record: dict | None, pb_history:
 
 
 def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
-    """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
-    found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")
-             and (r.get("restated_full") or {}).get("beyond_eps", True)]
+    """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026),
+    the half-years of those years too: a half-year restates the equity at the year-end before it (owner, 21/12/2026)."""
+    def restating(part: str) -> list[dict]:
+        return [r for r in (audit or {}).get(part) or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")
+                and (r.get("restated_full") or {}).get("beyond_eps", True)]
+    annual, halves = restating("years"), restating("ban_nien")
+    found = annual + halves
     if not found:
         return signs
-    note = (f". BCTC năm {', '.join(r['nam'] for r in found)} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "
+    names = " và ".join(([f"BCTC năm {', '.join(r['nam'] for r in annual)}"] if annual else [])
+                        + ([f"BCTC bán niên 6 tháng {', '.join(r['nam'] for r in halves)}"] if halves else []))
+    note = (f". {names} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "
             "phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ số trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
     for r in found:  # Bảng điều chỉnh (21/12/2026): the equity row read from the table, as printed
         table = (r.get("restated_full") or {}).get("dieu_chinh") or {}

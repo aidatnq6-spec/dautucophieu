@@ -15,7 +15,7 @@ from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
-from investment_agent.market.balance_sheet import balance_summary
+from investment_agent.market.balance_sheet import USES_NOTE, balance_summary, sources_uses
 from investment_agent.market.segments import segment_view
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
@@ -621,9 +621,13 @@ class PublicData:
         if out.get("thieu"):
             return {"ma": symbol, **out}
         return {"ma": symbol, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **out,
+                "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5)), "ghi_chu_nguon_su_dung": USES_NOTE,
                 "luu_y": "Số cuối năm VNDirect (đồng). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
                          "thay_doi_pt: so với cuối năm trước. Dòng khác là phần còn lại của khối, null khi thiếu một dòng con. lech: năm tổng tài sản "
-                         "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa."}
+                         "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa. nguon_su_dung: mỗi năm so cuối năm trước, su_dung là "
+                         "tài sản tăng hay nợ giảm, nguon là tài sản giảm hay nợ, vốn chủ tăng; tong_hop: thay đổi vốn lưu động, công suất (tài sản "
+                         "dài hạn), nợ vay, chiếm dụng (phải trả người bán, người mua trả trước), lợi nhuận giữ lại, góp vốn; thieu: dòng không có số "
+                         "ở một trong hai năm (khi đó không có tổng)."}
 
     def chi_so_tai_chinh(self, ma, so_ky=8) -> dict:
         record, missing = self._per_symbol("financial-ratios", ma, "chỉ số tài chính")

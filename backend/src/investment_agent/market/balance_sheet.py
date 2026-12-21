@@ -106,3 +106,56 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
         if a is not None and s is not None and a != s:
             gaps.append({"nam": y, "so": int(a - s)})
     return {"thieu": False, "nam": shown, "don_vi": "đồng", "dong": rows, "lech": gaps, "ghi_chu": NOTE}
+
+
+# Nguồn và sử dụng vốn (owner, 21/12/2026, bước 2): each part of ROWS and the kind of money it is
+PARTS = {"cash": "von_luu_dong", "st_investments": "von_luu_dong", "receivables": "von_luu_dong", "inventory": "von_luu_dong",
+         "other_current": "von_luu_dong", "fixed_assets": "cong_suat", "cip": "cong_suat", "property_net": "cong_suat",
+         "lt_investments": "cong_suat", "goodwill": "cong_suat", "other_long": "cong_suat",
+         "st_debt": "no_vay", "lt_debt": "no_vay", "payables_st": "chiem_dung", "advances_st": "chiem_dung",
+         "other_current_liabilities": "no_khac", "other_long_liabilities": "no_khac", "charter_capital": "gop_von", "share_premium": "gop_von",
+         "retained": "loi_nhuan_giu_lai", "minority": "von_chu_khac", "other_equity": "von_chu_khac"}
+SUMMARY = {"von_luu_dong": ("current_assets",), "cong_suat": ("long_assets",), "no_vay": ("st_debt", "lt_debt"),
+           "chiem_dung": ("payables_st", "advances_st"), "loi_nhuan_giu_lai": ("retained",), "gop_von": ("charter_capital", "share_premium")}
+USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
+             "Thay đổi số dư cuối năm, không phải dòng tiền: TSCĐ tăng là sau khấu hao; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa phân phối "
+             "sang vốn góp. Phải trả người bán dài hạn nằm trong Nợ dài hạn khác.")
+
+
+def sources_uses(record: dict | None, so_nam: int = 3) -> list[dict]:
+    """For each of the latest `so_nam` years with the year before: the change of every part, as a use (an asset up, a liability or
+    equity down) or a source (the other way round), largest first, with its share of its side; the totals only when no part is missing."""
+    years = {y: r for y, r in ((record or {}).get("years") or {}).items() if str(y).isdigit() and _d((r or {}).get("current_assets")) is not None}
+    labels = {key: (side, label) for side, key, label, _ in ROWS}
+    out = []
+    for y in sorted(years, key=int)[-max(1, so_nam):]:
+        before = str(int(y) - 1)
+        if before not in years:
+            continue
+        now, then = year_lines(years[y]), year_lines(years[before])
+        uses, sources, missing = [], [], []
+        for key, kind in PARTS.items():
+            side, label = labels[key]
+            if now[key] is None or then[key] is None:
+                missing.append(label)
+                continue
+            change = now[key] - then[key]
+            if change == 0:
+                continue
+            asset = side == "tai_san"
+            use = (change > 0) == asset
+            (uses if use else sources).append({"khoa": key, "nhom": kind, "nhan": f"{'Tăng' if change > 0 else 'Giảm'} {label}", "so": int(abs(change))})
+        total_uses = None if missing else sum(i["so"] for i in uses)
+        total_sources = None if missing else sum(i["so"] for i in sources)
+        for side in (uses, sources):
+            side.sort(key=lambda i: -i["so"])
+            whole = sum(i["so"] for i in side)
+            for i in side:
+                i["ty_trong"] = _pct(Decimal(i["so"]), Decimal(whole)) if whole else None
+        summary = {}
+        for name, keys in SUMMARY.items():
+            parts = [(now[k], then[k]) for k in keys]
+            summary[name] = None if any(a is None or b is None for a, b in parts) else int(sum(a - b for a, b in parts))
+        out.append({"nam": y, "so_voi": before, "su_dung": uses, "nguon": sources, "tong_su_dung": total_uses, "tong_nguon": total_sources,
+                    "thieu": missing, "tong_hop": summary})
+    return out

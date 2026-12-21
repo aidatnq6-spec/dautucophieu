@@ -32,3 +32,8 @@ def test_the_watched_ticker_s_balance_sheet_a_bank_and_an_unwatched_ticker(tmp_p
     assert "mẫu bảng cân đối riêng" in call(c, clock, "GET", "/internal/balance-sheet/VCB").json()["ly_do"]
     r = call(c, clock, "GET", "/internal/balance-sheet/HPG")
     assert r.status_code == 404 and r.json()["code"] == "symbol_not_watched"
+    two = {"2024": {"total_assets": "100", "current_assets": "60", "liabilities": "40", "equity": "60"},
+           "2025": {"total_assets": "120", "current_assets": "70", "liabilities": "50", "equity": "70"}}
+    (tmp_path / "statements" / "VJC.json").write_text(json.dumps({"years": two}), encoding="utf-8")
+    body = call(c, clock, "GET", "/internal/balance-sheet/VJC").json()
+    assert [y["nam"] for y in body["nguon_su_dung"]] == ["2025"] and "dòng tiền" in body["ghi_chu_nguon_su_dung"]

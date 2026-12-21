@@ -223,6 +223,12 @@
    "date": "2026-05-22",
    "url": "https://acbs.com.vn/acbsmedia/2026/05/IMP-by-ACBS_Update-_22.05.2026-VN.pdf"
   },
+  "customs-nk-thang": {
+   "title": "Nhập khẩu hàng hóa theo tháng, tháng 11/2026 (sơ bộ)",
+   "publisher": "Cục Hải quan",
+   "date": "2026-12-04",
+   "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2026/12/4/2026-t11-2n(vn-sb).pdf"
+  },
   "mbs-ctr": {
    "title": "Viettel Construction JSC (HSX: CTR) – New growth drivers beyond the core group",
    "publisher": "MBS Research",
@@ -2953,7 +2959,11 @@
       "refs": [
        {
         "source": "acbs-imp",
-        "page": 3
+        "page": 2
+       },
+       {
+        "source": "acbs-imp",
+        "page": 4
        }
       ]
      }
@@ -2967,11 +2977,11 @@
       "refs": [
        {
         "source": "acbs-imp",
-        "page": 2
+        "page": 3
        },
        {
         "source": "acbs-imp",
-        "page": 4
+        "page": 5
        }
       ]
      }
@@ -2985,11 +2995,11 @@
       "refs": [
        {
         "source": "acbs-imp",
-        "page": 1
+        "page": 2
        },
        {
         "source": "acbs-imp",
-        "page": 2
+        "page": 3
        }
       ]
      },
@@ -3001,11 +3011,11 @@
       "refs": [
        {
         "source": "acbs-imp",
-        "page": 1
+        "page": 2
        },
        {
         "source": "acbs-imp",
-        "page": 2
+        "page": 3
        }
       ]
      }
@@ -3022,6 +3032,54 @@
      "share": null,
      "why": "Giá nguyên phụ liệu và một số hoạt chất liên quan đến dầu mỏ đang tăng, tác động lên biên lợi nhuận từ Q4/2026",
      "refs": [
+      {
+       "source": "acbs-imp",
+       "page": 2
+      },
+      {
+       "source": "acbs-imp",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "id": "api_imports",
+     "label": "Nhập khẩu nguyên phụ liệu dược phẩm (Hải quan)",
+     "stage": "middle",
+     "indicator": "vn_import_pharma_inputs",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Tín hiệu sản lượng thuốc sản xuất trong nước: nhà máy dùng nguyên liệu và hoạt chất nhập khẩu (một số giao hàng chậm làm doanh thu Q1/2026 giảm); giá đầu vào đã có yếu tố giá dầu Brent",
+     "refs": [
+      {
+       "source": "customs-nk-thang",
+       "page": 1
+      },
+      {
+       "source": "acbs-imp",
+       "page": 3
+      },
+      {
+       "source": "acbs-imp",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "id": "drug_imports",
+     "label": "Nhập khẩu thuốc thành phẩm (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_import_pharma",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Thuốc nhập khẩu cạnh tranh với thuốc sản xuất trong nước ở kênh bệnh viện và nhà thuốc, nơi doanh thu Q1/2026 của doanh nghiệp đều giảm",
+     "refs": [
+      {
+       "source": "customs-nk-thang",
+       "page": 1
+      },
       {
        "source": "acbs-imp",
        "page": 3
@@ -3041,11 +3099,11 @@
      "refs": [
       {
        "source": "acbs-imp",
-       "page": 2
+       "page": 3
       },
       {
        "source": "acbs-imp",
-       "page": 4
+       "page": 5
       }
      ]
     },
@@ -3063,6 +3121,10 @@
       {
        "source": "acbs-imp",
        "page": 2
+      },
+      {
+       "source": "acbs-imp",
+       "page": 3
       }
      ]
     }
@@ -3125,7 +3187,7 @@
        },
        {
         "source": "mbs-ctr",
-        "page": 5
+        "page": 6
        }
       ]
      },
@@ -3137,7 +3199,7 @@
       "refs": [
        {
         "source": "mbs-ctr",
-        "page": 2
+        "page": 6
        },
        {
         "source": "mbs-ctr",
@@ -3208,10 +3270,6 @@
      "share": null,
      "why": "Mảng xây lắp B2B tham gia dự án đầu tư công (đường sắt tốc độ cao Bắc – Nam)",
      "refs": [
-      {
-       "source": "mbs-ctr",
-       "page": 2
-      },
       {
        "source": "mbs-ctr",
        "page": 7

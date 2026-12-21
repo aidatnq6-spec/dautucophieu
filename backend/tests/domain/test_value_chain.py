@@ -1,3 +1,4 @@
+import calendar
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -116,3 +117,32 @@ def test_us_software_investment_reads_quarter_on_quarter_with_a_one_percent_band
                                        today=date(2026, 11, 20), max_age_days=220)
     assert (read("1000", "1015")["direction"], read("1000", "1015")["change"]) == ("up", "0.015")
     assert read("1000", "1008")["direction"] == "flat" and read("1000", "985")["direction"] == "down"
+
+
+def _months(start: date, values: list[str]) -> list[tuple[date, Decimal]]:
+    out, y, m = [], start.year, start.month
+    for v in values:
+        out.append((date(y, m, calendar.monthrange(y, m)[1]), Decimal(v)))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def test_customs_imports_read_three_months_against_the_same_three_a_year_before():
+    """Nhập khẩu dược theo Hải quan: the last three months' sum against the same three months a year before, a five per cent band
+    (owner, 21/12/2026). Customs figures for 09–11/2025 and 09–11/2026."""
+    inputs = _months(date(2025, 9, 1), ["33340942", "41428201", "40189652"] + ["1"] * 9 + ["33273517", "33850543", "35673408"])
+    r = read_indicator("vn_import_pharma_inputs", inputs, today=date(2026, 12, 21), max_age_days=75)
+    assert (r["direction"], r["change"], r["kind"], r["from"], r["date"]) == ("down", "-0.1058", "yoy_3m", "2025-09-30", "2026-11-30")
+    drugs = _months(date(2025, 9, 1), ["414509461", "350015400", "283655298"] + ["1"] * 9 + ["380777773", "352886647", "438400786"])
+    assert read_indicator("vn_import_pharma", drugs, today=date(2026, 12, 21), max_age_days=75)["direction"] == "up"
+    flat = _months(date(2025, 9, 1), ["100", "100", "100"] + ["1"] * 9 + ["104", "100", "100"])
+    assert read_indicator("vn_import_pharma", flat, today=date(2026, 12, 21), max_age_days=75)["direction"] == "flat"
+
+
+def test_customs_imports_say_nothing_without_every_month_on_both_sides():
+    """A month missing in either window (here November 2025) gives no direction, so the factor says the year before is missing."""
+    gap = [p for p in _months(date(2025, 9, 1), ["100"] * 15) if p[0] != date(2025, 11, 30)]
+    r = read_indicator("vn_import_pharma", gap, today=date(2026, 12, 21), max_age_days=75)
+    assert (r["direction"], r["change"], r["kind"], r["from"]) == (None, None, "yoy_3m", None)
+    recent_gap = [p for p in _months(date(2025, 9, 1), ["100"] * 15) if p[0] != date(2026, 10, 31)]
+    assert read_indicator("vn_import_pharma", recent_gap, today=date(2026, 12, 21), max_age_days=75)["direction"] is None

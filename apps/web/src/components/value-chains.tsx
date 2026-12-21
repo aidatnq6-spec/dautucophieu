@@ -9,7 +9,7 @@ type Item = { name: string; note: string | null; share: string | null; basis: st
 type Stage = "input" | "middle" | "output";
 type Status = "good" | "bad" | "neutral" | "unknown";
 type FactorStatus = Status | "event";
-export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | null; from: string | null; date: string; value: string; stale: boolean;
+export type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | "yoy_3m" | null; from: string | null; date: string; value: string; stale: boolean;
   span_days?: number; long_span?: boolean; quarterly?: boolean };
 export type Missing = { reason: "no_series" | "no_data" | "stale" | "one_point" | "no_prior_year"; max_age_days: number | null };
 type Factor = { id: string; label: string; stage: Stage; kind: "series" | "event"; indicator: string | null; indicator_label: string | null; when_up: "good" | "bad";
@@ -50,6 +50,13 @@ function monthMove(r: Reading) {
     const pctText = `${formatDecimal(size, 1).replace(/,0$/, "")}%`;
     return r.direction === "flat" ? `gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText})`
       : `${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${pctText}`;
+  }
+  if (r.kind === "yoy_3m") {  // customs imports: the last three months' sum against the same three a year before (owner, 21/12/2026)
+    const [y, m] = r.date.split("-");
+    const pctText = formatRatio(size, 1);
+    const head = `3 tháng đến ${m}/${y}`;
+    return r.direction === "flat" ? `${head} gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText})`
+      : `${head} ${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${pctText}`;
   }
   if (r.kind === "ytd_yoy") {  // credit growth: the year so far against the same month a year before, in points
     const points = `${formatDecimal(size, 2)} điểm`;

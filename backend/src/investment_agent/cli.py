@@ -797,9 +797,18 @@ def _macro_extras(data_dir: Path, results: dict, *, get, get_bytes, sleep) -> No
     results.update(fetch_history_series(MacroStore(data_dir), Path(data_dir), get=get, sleep=sleep, today=_datetime.now(_VN).date()))
     results.update(fetch_commodities(MacroStore(data_dir), get=get, sleep=sleep))  # monthly world prices for Chuỗi giá trị
     results.update(fetch_chain_series(MacroStore(data_dir), get=get, get_bytes=get_bytes, sleep=sleep))  # urea, container throughput
-    if get_bytes is not None:  # dairy, hydropower inflow, freight, steel: live runs only, like the World Bank sheet
+    if get_bytes is not None:  # dairy, hydropower inflow, freight, steel, customs imports: live runs only, like the World Bank sheet
         results.update(fetch_chain_extras(MacroStore(data_dir), get=get, sleep=sleep))
         results.update(fetch_chain_markets(MacroStore(data_dir), get=get, sleep=sleep))
+        from investment_agent.market.customs_imports import fetch_customs_imports
+
+        def post(url, body):  # the customs statistics list answers a JSON POST only
+            import httpx
+            response = httpx.post(url, json=body, timeout=30, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+            response.raise_for_status()
+            return response.text
+        # Nhập khẩu dược theo tháng (Cục Hải quan) for Chuỗi giá trị Dược phẩm
+        results.update(fetch_customs_imports(MacroStore(data_dir), post=post, get_bytes=get_bytes, sleep=sleep))
     from investment_agent.market.leading import fetch_central_baseline
     try:  # Tỷ giá trung tâm đầu năm, once a year
         from datetime import datetime as _dt

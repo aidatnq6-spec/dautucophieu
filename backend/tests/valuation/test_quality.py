@@ -2078,3 +2078,22 @@ def test_a_newer_half_year_read_whole_turns_the_restated_sign_on_owner_21_12_202
     older = {"years": [restated_year("2026", False)], "ban_nien": [half_year("2026", beyond)], "qualified_streak": 0}
     s = {x["id"]: x for x in report_quality(rec, "Thép", audit=older)["signs"]}["restated_comparatives"]
     assert s["flag"] is False and "bán niên" not in s["detail"]  # the annual statements are newer
+
+
+def test_equity_outside_profit_names_a_half_year_restating_that_years_equity_owner_21_12_2026():
+    """Nêu bán niên trong Vốn chủ thay đổi ngoài lợi nhuận (owner, 21/12/2026): a half-year of year y or y + 1 restates the equity at the
+    year-end before it, the sign year's opening or closing equity; one read whole restating only the earnings per share is not named."""
+    rec = equity_years(1000, 450, 20)
+    beyond = {"beyond_eps": True, "pages": [4, 30], "eps_pages": [], "so_trang": 50, "lines": [], "note": None,
+              "dieu_chinh": {"unit": 1_000_000, "unread": [], "rows": [{"key": "equity", "label": "Vốn chủ sở hữu", "old": "1000", "adj": "-200",
+                                                                     "new": "800", "page": 30}]}}
+    only = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", beyond)], "qualified_streak": 0}
+    assert sign(report_quality(rec, "x", audit=only), "equity_outside_profit")["detail"].endswith(
+        ". BCTC bán niên 6 tháng 2026 trình bày lại số liệu so sánh (trang 4): phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ "
+        "số trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh; bảng điều chỉnh ghi Vốn chủ sở hữu −200 triệu đồng (trang 30)")
+    both = {"years": [restated_year("2025", True)], "ban_nien": [half_year("2026", beyond), half_year("2025", None)], "qualified_streak": 0}
+    assert ". BCTC năm 2025 và BCTC bán niên 6 tháng 2026, 2025 trình bày lại số liệu so sánh (trang 12, 4, 4)" in sign(
+        report_quality(rec, "x", audit=both), "equity_outside_profit")["detail"]
+    eps = {**beyond, "beyond_eps": False, "pages": [], "eps_pages": [9], "dieu_chinh": None}
+    none = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", eps), half_year("2024", beyond)], "qualified_streak": 0}
+    assert "trình bày lại" not in sign(report_quality(rec, "x", audit=none), "equity_outside_profit")["detail"]

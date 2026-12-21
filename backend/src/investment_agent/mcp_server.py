@@ -105,7 +105,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         nhận định tổng chỉ khi chuỗi đã duyệt; kèm thong_ke_nganh trên mọi mã HOSE cùng ngành: hiệu suất bình quân theo kỳ và P/E, P/B
         trung vị so với 5 năm. Mã HOSE trong phần chữ được thay bằng [mã]. so_sanh_dai khác null: không có số gần mốc 1 tháng, phép so dài
         hơn 45 ngày (ghi ngày mốc và số ngày), nói rõ khi dùng chiều đó; bắt đầu bằng "số theo quý" là chỉ báo theo quý so với quý trước,
-        không phải thiếu số; bắt đầu bằng "tổng 3 tháng" là trị giá nhập khẩu theo tháng của Hải quan, so tổng 3 tháng với cùng 3 tháng năm trước."""
+        không phải thiếu số; bắt đầu bằng "tổng 3 tháng" là số xuất nhập khẩu theo tháng của Hải quan (trị giá, lượng hoặc giá bình quân), so tổng 3 tháng với cùng 3 tháng năm trước."""
         return vn_times(data.chuoi_gia_tri(ma))
 
     @tool

@@ -49,12 +49,13 @@ test("the owner approves a chain in the app and can withdraw it", async ({ page 
 
 test("a factor without a stored series says so instead of guessing", async ({ page }) => {
   const section = await openSection(page);
-  const card = section.getByRole("button", { name: /^Thép/ });
-  await expect(card).toContainText(/Thiếu: .*Giá than luyện thép \(chưa có nguồn số liệu\)/);  // the card says what is missing before it opens
+  // Giá vật liệu xây dựng has no series (Giá than luyện thép now reads Hải quan's coal price, 21/12/2026)
+  const card = section.getByRole("button", { name: /^Xây dựng hạ tầng/ });
+  await expect(card).toContainText(/Thiếu: .*Giá vật liệu xây dựng \(chưa có nguồn số liệu\)/);  // the card says what is missing before it opens
   await card.click();
-  const steel = page.getByRole("region", { name: "Chuỗi giá trị Thép" });
-  await expect(steel).toContainText("Giá than luyện thép: chưa đánh giá được");
-  await expect(steel).toContainText("Ứng dụng chưa có chuỗi số liệu cho yếu tố này.");
+  const chain = page.getByRole("region", { name: "Chuỗi giá trị Xây dựng hạ tầng" });
+  await expect(chain).toContainText("Giá vật liệu xây dựng: chưa đánh giá được");
+  await expect(chain).toContainText("Ứng dụng chưa có chuỗi số liệu cho yếu tố này.");
 });
 
 test("tariffs are events: off the bar, with a link to the macro calendar, beside the measured container throughput", async ({ page }) => {

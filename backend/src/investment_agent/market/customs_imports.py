@@ -46,18 +46,32 @@ def _month_end(year: int, month: int) -> date:
     return date(year, month, calendar.monthrange(year, month)[1])
 
 
-def parse_release_list(text: str) -> dict[tuple[str, date], str]:
-    """Each month's import and export table on the public file host, by table and the month's end; a month listed twice keeps the
-    first (the newer upload)."""
-    found: dict[tuple[str, date], str] = {}
+# Each month's table comes out sơ bộ early the next month, may be điều chỉnh months later and chính thức about a year and a half on
+# (owner, 21/12/2026: the best one out replaces the figure kept). A release not yet out links into the customs network.
+RELEASES = (("FILE_CHINH_THUC", "chinh_thuc"), ("FILE_DIEU_CHINH", "dieu_chinh"), ("FILE_SO_BO", "so_bo"))
+_RANK = {ban: i for i, (_, ban) in enumerate(RELEASES)}
+
+
+def parse_releases(text: str) -> dict[tuple[str, date], tuple[str, str]]:
+    """Each month's import and export table on the public file host, by table and the month's end: the best release out (chính thức,
+    then điều chỉnh, then sơ bộ) and which it is; a month listed twice keeps the better, or the first (the newer upload)."""
+    found: dict[tuple[str, date], tuple[str, str]] = {}
     for item in (json.loads(text).get("d") or {}).get("arrTTMoiCongBo") or []:
         m = _TITLE.match(re.sub(r"\s+", " ", item.get("TIEU_DE") or "").strip())
-        url = item.get("FILE_SO_BO") or ""
-        if m and url.startswith(FILES_HOST):
-            found.setdefault(("n" if m.group(1) == "Nhập" else "x", _month_end(int(m.group(3)), int(m.group(2)))), url)
+        best = next(((item.get(field) or "", ban) for field, ban in RELEASES if (item.get(field) or "").startswith(FILES_HOST)), None)
+        if not m or best is None:
+            continue
+        key = ("n" if m.group(1) == "Nhập" else "x", _month_end(int(m.group(3)), int(m.group(2))))
+        if key not in found or _RANK[best[1]] < _RANK[found[key][1]]:
+            found[key] = best
     if not found:
         raise MacroError("customs_releases_unreadable")
     return found
+
+
+def parse_release_list(text: str) -> dict[tuple[str, date], str]:
+    """The best public table of each month, by table and the month's end."""
+    return {key: url for key, (url, _) in parse_releases(text).items()}
 
 
 def _number(raw: str) -> Decimal:
@@ -118,22 +132,23 @@ def fetch_customs_imports(store: MacroStore, *, post: Callable[[str, dict], str]
     month in MAX_AGE_DAYS after the run is reported stale. Errors carry the reason (customs_…) for Nhắc lỗi nguồn (owner, 21/12/2026)."""
     today = today or datetime.now(VN_TZ).date()
     try:
-        tables = parse_release_list(post(CUSTOMS_RELEASES, RELEASES_BODY))
+        tables = parse_releases(post(CUSTOMS_RELEASES, RELEASES_BODY))
     except Exception as exc:  # noqa: BLE001 - reported per series
         return {k: f"error:{_reason(exc)}" for k in SERIES}
-    kept = {k: {o["date"] for o in store.read(k)} for k in SERIES}
+    kept = {k: {o["date"]: o.get("source_url") for o in store.read(k)} for k in SERIES}
 
-    def complete(kind: str, day: date) -> bool:
-        return all(day.isoformat() in kept[k] for k, (table, _, _) in SERIES.items() if table == kind)
+    def complete(kind: str, day: date) -> bool:  # every series of the table holds this month from the best release out
+        return all(kept[k].get(day.isoformat()) == tables[(kind, day)][0] for k, (table, _, _) in SERIES.items() if table == kind)
 
     errors: dict[str, str] = {}  # by table kind, or by series for one row
     for kind, day in sorted((t for t in tables if not complete(*t)), key=lambda t: (t[1], t[0]), reverse=True)[:per_run]:
         try:
-            got_kind, got_day, rows, problems = parse_monthly_rows(text_of(get_bytes(tables[(kind, day)])))
+            url, ban = tables[(kind, day)]
+            got_kind, got_day, rows, problems = parse_monthly_rows(text_of(get_bytes(url)))
             if (got_kind, got_day) != (kind, day):
                 raise MacroError("customs_month_mismatch")
             for key, value in rows.items():
-                store.upsert(key, [(day, value)], entry="auto", source_url=tables[(kind, day)])
+                store.upsert(key, [(day, value)], entry="auto", source_url=url, extra={"ban": ban})
             for key, reason in problems.items():
                 errors.setdefault(key, f"error:{reason}")
         except Exception as exc:  # noqa: BLE001 - one table; the others are still read

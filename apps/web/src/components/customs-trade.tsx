@@ -7,7 +7,7 @@ type Unit = "USD" | "tấn" | "USD/tấn";
 type Reading = { thay_doi: string; tu: string; den: string };
 type Row = { id: string; bang: string; ten: string; do: string; don_vi: Unit; so: (string | null)[]; ba_thang: Reading | null; cu: boolean;
   nguon: string | null; chuoi: string[]; ly_do: string | null };
-type Data = { thang: string[]; dong: Row[]; nguon: string; luu_y: string };
+type Data = { thang: string[]; ban_thang?: string[]; dong: Row[]; nguon: string; luu_y: string };
 
 /** A stored integer or decimal string moved `places` to the left, on the string (no binary rounding). */
 function shift(value: string, places: number): string {
@@ -47,7 +47,7 @@ export function CustomsTrade() {
         {d.thang.length === 0 && <p className="muted" role="status">Chưa có số Hải quan trong kho; lượt 20:00 tự đọc bảng theo tháng.</p>}
         <div className="tablewrap"><table className="fv-table" aria-label="Số Hải quan theo tháng">
           <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Đơn vị</th>
-            {d.thang.map((m) => <th scope="col" className="num" key={m}>{monthText(m)}</th>)}
+            {d.thang.map((m, i) => <th scope="col" className="num" key={m}>{monthText(m)}{d.ban_thang?.[i] && <div className="caption">{d.ban_thang[i]}</div>}</th>)}
             <th scope="col" className="num">3 tháng so cùng kỳ</th><th scope="col">Dùng trong chuỗi</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id} data-testid={`hai-quan-${r.id}`}>
             <th scope="row" style={{ whiteSpace: "normal", minWidth: 180 }}>{r.bang}: {r.ten}<div className="caption">{r.do}

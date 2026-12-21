@@ -286,7 +286,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
 
     @tool
     def xuat_nhap_khau(so_thang: int = 6) -> dict:
-        """Xuất nhập khẩu theo tháng của Cục Hải quan (số sơ bộ, mỗi tháng đọc một lần): các mặt hàng chuoi_gia_tri đang dùng (dược phẩm,
+        """Xuất nhập khẩu theo tháng của Cục Hải quan (mỗi tháng là bản tốt nhất đã công khai: chính thức, rồi điều chỉnh, rồi sơ bộ; ban_thang ghi bản của từng tháng, nhiều bản là các mặt hàng khác bản): các mặt hàng chuoi_gia_tri đang dùng (dược phẩm,
         nguyên phụ liệu dược phẩm, sắt thép, chất dẻo, than nhập khẩu; dệt may, sắt thép, cao su, phân bón xuất khẩu). thang là các tháng
         (ngày cuối tháng), mỗi dòng có so theo đúng thứ tự đó (null: tháng chưa có trong kho), don_vi là USD, tấn hoặc USD/tấn (giá bình quân =
         trị giá ÷ lượng, mọi loại trong nhóm), ba_thang là tổng 3 tháng gần nhất so với cùng 3 tháng năm trước (thay_doi dạng thập phân,

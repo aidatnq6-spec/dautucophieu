@@ -795,8 +795,10 @@ class MacroStore:
         path = self._path(indicator)
         return json.loads(path.read_text(encoding="utf-8"))["observations"] if path.is_file() else []
 
-    def upsert(self, indicator: str, points: list[tuple[date, str]], *, entry: str, source_url: str | None = None, replace: bool = False) -> None:
-        """Adds or overwrites the points by date; with replace, the stored points are dropped first (a series moved to a source in other units)."""
+    def upsert(self, indicator: str, points: list[tuple[date, str]], *, entry: str, source_url: str | None = None, replace: bool = False,
+               extra: dict | None = None) -> None:
+        """Adds or overwrites the points by date; with replace, the stored points are dropped first (a series moved to a source in other units).
+        extra: more fields for each point, such as the release a customs figure comes from (ban)."""
         now = datetime.now(timezone.utc).isoformat()
         before = {o["date"]: o for o in self.read(indicator)}
         by_date = {} if replace else dict(before)
@@ -806,7 +808,7 @@ class MacroStore:
             # (owner, 22/11/2026); a figure stored before then has none: unknown, never filled in
             seen = before[key].get("first_seen") if key in before else now
             by_date[key] = {"date": key, "value": value, "entry": entry, "source_url": source_url, "recorded_at": now,
-                            **({"first_seen": seen} if seen else {})}
+                            **({"first_seen": seen} if seen else {}), **(extra or {})}
         self.root.mkdir(parents=True, exist_ok=True)
         path, tmp = self._path(indicator), self._path(indicator).with_suffix(".tmp")
         tmp.write_text(json.dumps({"indicator": indicator, "observations": [by_date[k] for k in sorted(by_date)]}, ensure_ascii=False, indent=1),

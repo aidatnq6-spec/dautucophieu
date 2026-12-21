@@ -46,3 +46,9 @@ giá cuối năm × số cổ phiếu ÷ vốn chủ VNDirect) và P/B theo số
 số đã trình bày hoặc số trình bày lại; cùng giá và số cổ phiếu nên P/B theo số kia = P/B × vốn chủ VNDirect ÷ số kia. Kèm mức vốn chủ đổi khi
 trình bày lại. Không khớp số nào, hoặc chưa có P/B năm đó, thì nói rõ và không tính. Có trên Định giá và `chat_luong_bao_cao`; nhắc quý không nêu.
 Bản thử 21/12/2026: VNDirect giữ số trình bày lại; vốn chủ tăng 0,05% nên hai P/B cùng là 2,37.
+
+## Báo Telegram bảng điều chỉnh (chủ sở hữu, 21/12/2026)
+Phần "BCTC trình bày lại có bảng điều chỉnh" của tin Danh mục hôm nay (lượt 20:00, sau bước đọc trọn báo cáo): mỗi mã đang nắm có BCTC năm gần nhất
+đã đọc trọn, trình bày lại không chỉ lãi trên cổ phiếu và bảng điều chỉnh có dòng cộng khớp, một dòng gồm các dòng đó (cũ → mới, điều chỉnh, trang,
+đơn vị). Mỗi lần đọc trọn chỉ báo một lần (`data/alerts/restatement-tables.json`), chỉ đánh dấu sau khi gửi. Không có P/B trong tin (xem Chất lượng
+báo cáo).

@@ -2077,6 +2077,7 @@ def portfolio_alerts_cli(data_dir: Path, calendar_path: Path, now=None) -> int:
     import uuid
     from datetime import datetime, timezone
 
+    from investment_agent.market.audit_opinions import restatement_note_run
     from investment_agent.market.statement_revisions import revisions_note_run
     from investment_agent.services.buy_plan import check_plan
     from investment_agent.services.giveback import giveback_run
@@ -2102,6 +2103,8 @@ def portfolio_alerts_cli(data_dir: Path, calendar_path: Path, now=None) -> int:
         ("giveback", lambda s: giveback_run(repo, owner, data_dir, send=s, today=today, request_id=f"giveback-{uuid.uuid4().hex[:16]}")),
         ("thesis", lambda s: _thesis_run(data_dir, calendar_path, "data", repo, owner, send=s, now=now)),
         ("revisions", lambda s: revisions_note_run(data_dir, held=held_from_repo(repo, owner), send=s, today=today)),
+        # Báo bảng điều chỉnh (owner, 21/12/2026): a held ticker's restated statements with an adjustment table read
+        ("restatement_tables", lambda s: restatement_note_run(data_dir, held=held_from_repo(repo, owner), send=s)),
     ]
     print(json.dumps(combined_run(runs, send=send, today=today, title="Danh mục hôm nay"), ensure_ascii=False))
     return 0

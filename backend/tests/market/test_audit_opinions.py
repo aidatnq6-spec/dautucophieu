@@ -367,3 +367,24 @@ def test_the_adjustment_table_gives_equity_and_profit_only_where_the_row_adds_up
     t = adjustment_table([40], [loss])
     assert t["rows"] == [{"key": "retained", "label": "Lợi nhuận sau thuế chưa phân phối", "old": "-1200", "adj": "-300", "new": "-1500", "page": 40},
                          {"key": "npat", "label": "Lợi nhuận sau thuế thu nhập doanh nghiệp", "old": "500", "adj": "-300", "new": "200", "page": 40}]
+
+
+def test_a_held_tickers_adjustment_table_is_told_once_on_telegram_owner_21_12_2026(tmp_path):
+    """Báo bảng điều chỉnh (owner, 21/12/2026): the rows that add up, as printed, for the tickers held; marked told only once sent."""
+    from investment_agent.market.audit_opinions import restatement_note_run
+    store = AuditStore(tmp_path / "audit-opinions")
+    table_year = {"nguon": "https://x.vn/a.pdf", "trang": [9], "van_ban": ["Ý kiến"], "kqkd": {"trang": [12], "van_ban": [INCOME]},
+                  "toan_van": {"trang": [71, 72], "van_ban": [TABLE_1, TABLE_2], "so_trang": 138, "lay_luc": NOW.isoformat()}}
+    eps_year = {**table_year, "toan_van": {"trang": [13], "van_ban": [INCOME], "so_trang": 90, "lay_luc": NOW.isoformat()}}
+    store.save("AAA", {"ma": "AAA", "years": {"2025": table_year}})
+    store.save("BBB", {"ma": "BBB", "years": {"2025": table_year}})  # not held
+    store.save("CCC", {"ma": "CCC", "years": {"2025": eps_year}})  # earnings per share only: nothing to tell
+    sent = []
+    assert restatement_note_run(tmp_path, held={"AAA", "CCC"}, send=lambda t: False) == {"new": 1, "sent": False}
+    assert restatement_note_run(tmp_path, held={"AAA", "CCC"}, send=lambda t: sent.append(t) or True) == {"new": 1, "sent": True}
+    assert sent == ["BCTC trình bày lại có bảng điều chỉnh\n"
+                    "AAA BCTC năm 2025 (triệu đồng): Vốn và các quỹ 144.000 → 144.073 (+73, trang 71); Lợi nhuận chưa phần phối 36.000 → "
+                    "36.072 (+72, trang 71); Tổng Lợi nhuận trước thuế 31.984 → 32.075 (+91, trang 72); Lợi nhuận sau thuế 25.604 → 25.677 "
+                    "(+73, trang 72); Lợi nhuận thuần của Ngân hàng mẹ 25.140 → 25.140 (0, trang 72)\n"
+                    "Chỉ dòng cộng khớp, số in trong bảng; xem Chất lượng báo cáo (P/B tính lại, thuyết minh số liệu so sánh)."]
+    assert restatement_note_run(tmp_path, held={"AAA"}, send=lambda t: sent.append(t) or True) == {"new": 0, "sent": False}

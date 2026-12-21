@@ -31,6 +31,10 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
 - Kỳ `nay`/`truoc` theo chữ trên hoặc ngay trên tiêu đề (cuối năm, năm nay, năm của báo cáo / đầu năm, năm trước). Tài sản thuần = tài sản
   bộ phận − nợ phải trả bộ phận cùng bảng; `ty_suat` = LNTT (không có thì lợi nhuận bộ phận) năm nay trên tài sản thuần cuối năm, ghép cột
   theo tên; `so_sanh` = % đổi của cùng dòng giữa hai kỳ cùng cột, không tính cho cột loại trừ.
+- Sửa sau khi đếm trên kho (9 bản, 21/12/2026): đơn vị in liền ("TriệuVND") vẫn là dòng đơn vị, số cột lấy từ dòng đơn vị hoặc dòng đầu
+  tiên cộng khớp (tên cột ngân hàng hay tách sang dòng trên), dòng chỉ có gạch không phải dòng số, nhãn dài sang dòng sau được nối, nhãn
+  ngân hàng "III. Tài sản", "IV. Nợ phải trả", "Tổng tài sản tại ngày cuối năm" được nhận. Kết quả: 7/9 có mục, 1 nói một bộ phận, 5 có
+  bảng, 2 có tài sản thuần theo mảng, 0 tính được LNTT trên tài sản thuần (dòng lợi nhuận theo mảng OCR lệch hoặc kỳ không rõ).
 - Thử 3 bản OCR thật: 2 bản một bộ phận nhận đúng câu; bản có bảng nhận 4 bảng cộng khớp, 4 dòng OCR lệch bị loại (một dòng lệch 20 đồng).
 
 ## Không làm

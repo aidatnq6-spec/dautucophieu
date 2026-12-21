@@ -25,18 +25,21 @@ _PERIOD_PREFIX = re.compile(r"^\s*(?:(?:so\s+)?(?:cuoi|dau)\s+(?:nam|ky)|nam\s*(
 _NOW = re.compile(r"(?:so\s+)?cuoi\s+(?:nam|ky)|nam\s*nay|ky\s*nay")
 _BEFORE = re.compile(r"(?:so\s+)?dau\s+(?:nam|ky)|nam\s*truoc|ky\s*truoc")
 _YEAR = re.compile(r"\b(20\d\d)\b")
-_UNIT = {"vnd", "dong", "trieu", "nghin", "ty", "usd"}
 _ONE = re.compile(r"chi co (?:mot|1) bo phan|chi (?:hoat dong|kinh doanh) (?:trong|o) (?:mot|1) (?:linh vuc|bo phan|khu vuc)"
                   r"|(?:linh vuc|bo phan)(?: kinh doanh)? duy nhat|khong trinh bay (?:thong tin|bao cao) (?:theo )?bo phan")
 _SENTENCE_END = re.compile(r"(?<=[.;])\s+")
 _NOISE = re.compile(r"^\s*[^\W\d_]{1,2}\s+(?=\d)")  # an OCR'd margin mark before a heading: "l 38 THUYẾT MINH …"
-_PERIOD_ONLY = re.compile(r"^(?:[a-z]{1,2}\s+)?(?:(?:so\s+)?(?:cuoi|dau)\s+(?:nam|ky)|nam\s*(?:nay|truoc)|ky\s*(?:nay|truoc)|20\d\d|\s)+$")
+_PERIOD_ONLY = re.compile(r"^(?:[a-z]{1,2}\s+)?(?:(?:so\s+)?(?:cuoi|dau)\s+(?:nam|ky)|nam\s*(?:nay|truoc)|ky\s*(?:nay|truoc)|(?:nam\s+)?20\d\d|\s)+$")
+_UNIT_WORD = re.compile(r"^(?:trieu|nghin|ty)?(?:vnd|dong|usd)?$")
+_UNIT_PHRASE = re.compile(r"(?:(?:trieu|nghin|ty)\s*)?(?:vnd|dong|usd)", re.I)
 MIN_LETTERS = 3
 _ASIDE = re.compile(r"loai tru|dieu chinh|khong phan bo")
 _KEYS = (("doanh_thu", re.compile(r"^doanh thu(?!.*tai chinh)")), ("gia_von", re.compile(r"^gia von")),
          ("loi_nhuan_gop", re.compile(r"^loi nhuan gop")), ("lntt", re.compile(r"^(?:loi nhuan|lai) truoc thue")),
          ("loi_nhuan_bo_phan", re.compile(r"^(?:loi nhuan|ket qua(?: kinh doanh)?) (?:cua )?bo phan")),
-         ("tai_san", re.compile(r"^(?:tai san bo phan|tong tai san)")), ("no_phai_tra", re.compile(r"^(?:no phai tra bo phan|tong no phai tra)")))
+         ("tai_san", re.compile(r"^(?:tong )?tai san(?: (?:cua )?bo phan)?(?: tai ngay.*)?$")),
+         ("no_phai_tra", re.compile(r"^(?:tong )?no phai tra(?: (?:cua )?bo phan)?(?: tai ngay.*)?$")))
+_ORDINAL = re.compile(r"^(?:[ivx]+|\d+|[a-z])\s*[.,)]\s*")
 
 
 def _fold(text: str) -> str:
@@ -86,13 +89,13 @@ def _row(line: str) -> tuple[str, list[int]] | None:
     while k and _NUM.fullmatch(tokens[k - 1]):
         k -= 1
     label = " ".join(tokens[:k]).strip(" -+:")
-    if sum(c.isalpha() for c in label) < MIN_LETTERS or k == len(tokens):
-        return None
+    if sum(c.isalpha() for c in label) < MIN_LETTERS or not any(c.isdigit() for t in tokens[k:] for c in t):
+        return None  # "- Đầu tư, giáo Loại trừ -": dashes alone are a header's, not a row of zeros
     return label, [_value(t) for t in tokens[k:]]
 
 
 def _key(label: str) -> str | None:
-    folded = _fold(label).lstrip("-+ .0123456789")
+    folded = _ORDINAL.sub("", _fold(label).lstrip("-+ "))
     return next((k for k, pattern in _KEYS if pattern.search(folded)), None)
 
 
@@ -139,7 +142,7 @@ def _pct(part: int, whole: int) -> float | None:
 def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
     """Tables of a note: a header line ending in Tổng opens one; its rows are taken when they add up, listed as unread when not."""
     tables, unread = [], []
-    table, back = None, []
+    table, back, pending = None, [], None
     for page, line in section["lines"]:
         folded = _fold(line)
         row = _row(line)
@@ -149,7 +152,7 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
             continue
         if row is None and _header(line, folded):
             cols = _columns(line)
-            table = {"trang": page, "ky": _period([line, *reversed(back[-3:])], nam), "tieu_de_cot": line.strip(), "n": None,
+            table = {"trang": page, "ky": _period([line, *reversed(back[-3:])], nam), "tieu_de_cot": line.strip(), "n": None, "w": None,
                      "cot": None, "don_vi": None, "dong": []}
             table["_cols"] = cols
             tables.append(table)
@@ -157,19 +160,23 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
             continue
         if row is None:
             words = folded.split()
-            if table is not None and words and all(w in _UNIT for w in words) and table["n"] is None:
-                n = sum(w in ("vnd", "dong", "usd") for w in words)
-                if n:
-                    table["n"] = n
-                    per = len(words) // n
-                    table["don_vi"] = " ".join(line.split()[:per]) if len(words) % n == 0 else None
+            if table is not None and words and all(w and _UNIT_WORD.match(w) for w in words):
+                units = list(_UNIT_PHRASE.finditer(plain(line)))
+                if units and table["n"] is None:
+                    table["n"] = len(units)
+                    table["don_vi"] = " ".join(line[units[0].start():units[0].end()].split())
+            elif table is not None and sum(c.isalpha() for c in line) >= MIN_LETTERS:
+                pending = line.strip()  # a label running onto the next line ("Kết quả kinh doanh trước chi phí")
             back.append(line)
             continue
         back = []
+        carried, pending = pending, None
         if table is None:
             continue
         label, numbers = row
-        n = table["n"] or (len(table["_cols"]) if len(table["_cols"]) >= 3 else None)
+        if carried and label[:1].islower():
+            label = f"{carried} {label}"
+        n = table["n"] or table["w"]
         if len(numbers) < 2:
             continue
         if n is None and len(numbers) < 3:
@@ -178,6 +185,7 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
             unread.append({"nhan": label[:LABEL_CHARS], "trang": page, "ky": table["ky"]})
             continue
         total = numbers[-1]
+        table["w"] = len(numbers)
         table["dong"].append({"nhan": label[:LABEL_CHARS], "khoa": _key(label), "so": numbers,
                               "ty_trong": [_pct(v, total) for v in numbers[:-1]]})
     out = []
@@ -187,7 +195,7 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
         width = len(t["dong"][0]["so"])
         cols = t.pop("_cols")
         t["cot"] = cols if len(cols) == width else None
-        t.pop("n")
+        t.pop("n"), t.pop("w")
         rows = {d["khoa"]: d["so"] for d in t["dong"] if d["khoa"]}
         a, d = rows.get("tai_san"), rows.get("no_phai_tra")
         t["tai_san_thuan"] = [x - y for x, y in zip(a, d)] if a and d and len(a) == len(d) else None

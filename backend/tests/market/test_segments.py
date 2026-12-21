@@ -118,3 +118,23 @@ def test_the_public_tool_gives_the_note_and_says_the_figures_come_from_a_scan(tm
     assert out["ma"] == "PVT" and out["mot_bo_phan"] and "cộng khớp" in out["luu_y"] and "OCR" in out["luu_y"]
     assert PublicData(tmp_path).bao_cao_bo_phan("x!")["thieu"] is True
     assert PublicData(tmp_path).bao_cao_bo_phan("ABC")["thieu"] is True
+
+
+def test_a_bank_table_with_a_header_split_over_two_lines_units_run_together_and_a_label_on_two_lines(tmp_path):
+    """Read on the store (21/12/2026): "Cho thuê" above the header line, "TriệuVND", and a row label carried over from the line above."""
+    note = ("46 BÁO CÁO BỘ PHẬN\n46.1 Bộ phận chia theo lĩnh vực kinh doanh\nCho năm tài chính kết thúc ngày 31 tháng 12 năm 2025\n- Cho thuê -\n"
+            "Ngân hàng Chứng khoán tài chính Loại trừ Tổng cộng\nTriệu VND TriệuVND TriệuVND TriệuVND Triệu VND\n"
+            "1.Thu nhập lãi 500 40 10 (50) 500\nKết quả kinh doanh trước chi phí\ndự phòng rủi ro 300 20 5 (5) 320\n"
+            "Kết quả kinh doanh bộ phận 250 20 5 (5) 270\n")
+    store(tmp_path, [note])
+    out = segment_view(tmp_path, "PVT")
+    (table,) = out["bang"]
+    assert table["ky"] == "nay" and table["cot"] is None and table["don_vi"] == "Triệu VND"
+    assert [d["nhan"] for d in table["dong"]] == ["1.Thu nhập lãi", "Kết quả kinh doanh trước chi phí dự phòng rủi ro", "Kết quả kinh doanh bộ phận"]
+    assert table["dong"][2]["khoa"] == "loi_nhuan_bo_phan" and out["khong_khop"] == []
+
+
+def test_bank_style_row_labels_name_assets_and_liabilities():
+    from investment_agent.market.segments import _key
+    assert _key("III. Tài sản") == "tai_san" and _key("IV.Nợ phải trả") == "no_phai_tra" and _key("Tống tải sản tại ngày cuối nắm") == "tai_san"
+    assert _key("2. Tài sản cố định") is None and _key("1. Nợ phải trả khách hàng bên ngoài") is None and _key("1.Thu nhập lãi") is None

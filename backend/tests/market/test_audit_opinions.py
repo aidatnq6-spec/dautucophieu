@@ -388,3 +388,38 @@ def test_a_held_tickers_adjustment_table_is_told_once_on_telegram_owner_21_12_20
                     "(+73, trang 72); Lợi nhuận thuần của Ngân hàng mẹ 25.140 → 25.140 (0, trang 72)\n"
                     "Chỉ dòng cộng khớp, số in trong bảng; xem Chất lượng báo cáo (P/B tính lại, thuyết minh số liệu so sánh)."]
     assert restatement_note_run(tmp_path, held={"AAA"}, send=lambda t: sent.append(t) or True) == {"new": 0, "sent": False}
+
+
+def test_a_newer_restated_half_year_is_read_whole_after_the_annual_files_owner_21_12_2026(tmp_path):
+    """Đọc trọn BCTC bán niên (owner, 21/12/2026): the latest reviewed half-year, when newer than the latest annual statements and its
+    kept pages say restated, shares the night's four files, the annual ones first."""
+    from investment_agent.market.audit_opinions import sync_comparative_notes
+    store = AuditStore(tmp_path / "audit-opinions")
+    annual = {"nguon": "https://x.vn/{}.pdf", "trang": [9], "van_ban": ["Ý kiến"], "kqkd": {"trang": [12], "van_ban": [INCOME]}}
+    half = {"trang": [3, 4], "van_ban": ["Kết luận của kiểm toán viên", BALANCE]}
+    store.save("AAA", {"ma": "AAA", "years": {"2025": {**annual, "nguon": "https://x.vn/A25.pdf"}},
+                       "ban_nien": {"2026": {**half, "nguon": "https://x.vn/A6T26.pdf"}}})
+    store.save("BBB", {"ma": "BBB", "years": {"2025": {**annual, "nguon": "https://x.vn/B25.pdf", "toan_van": {"trang": [], "van_ban": []}}},
+                       "ban_nien": {"2025": {**half, "nguon": "https://x.vn/B6T25.pdf"}}})  # not newer than the annual: never read
+    store.save("CCC", {"ma": "CCC", "years": {"2025": {**annual, "nguon": "https://x.vn/C25.pdf"}}})
+    got = []
+    out = sync_comparative_notes(tmp_path, ["AAA", "BBB", "CCC"], get_text=web([]), get_bytes=lambda u: got.append(u) or u.encode(),
+                                 read_all=lambda d: ["Bìa", BALANCE], now=NOW, sleep=lambda s: None, max_files=2)
+    assert got == ["https://x.vn/A25.pdf", "https://x.vn/C25.pdf"] and out["pending"] == 1  # annual files first
+    out = sync_comparative_notes(tmp_path, ["AAA", "BBB", "CCC"], get_text=web([]), get_bytes=lambda u: got.append(u) or u.encode(),
+                                 read_all=lambda d: ["Bìa", BALANCE], now=NOW, sleep=lambda s: None)
+    assert got[2:] == ["https://x.vn/A6T26.pdf"] and out["read"] == 1
+    assert store.read("AAA")["ban_nien"]["2026"]["toan_van"]["trang"] == [2]
+    view = audit_view(store.read("AAA"))
+    assert view["ban_nien"][0]["restated_full"]["beyond_eps"] is True and view["ban_nien"][0]["restated"]["found"] is True
+
+
+def test_a_held_tickers_newer_half_year_table_is_told_too(tmp_path):
+    from investment_agent.market.audit_opinions import restatement_note_run
+    store = AuditStore(tmp_path / "audit-opinions")
+    table = {"trang": [40], "van_ban": [TABLE_1], "so_trang": 50, "lay_luc": NOW.isoformat()}
+    store.save("AAA", {"ma": "AAA", "years": {"2025": {"trang": [], "van_ban": []}},
+                       "ban_nien": {"2026": {"trang": [3], "van_ban": [BALANCE], "toan_van": table}}})
+    sent = []
+    assert restatement_note_run(tmp_path, held={"AAA"}, send=lambda t: sent.append(t) or True)["sent"] is True
+    assert "AAA BCTC bán niên 6 tháng 2026 (triệu đồng): Vốn và các quỹ 144.000 → 144.073 (+73, trang 40)" in sent[0]

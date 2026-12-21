@@ -472,6 +472,49 @@ def adjustment_table(pages: list[int], texts: list[str]) -> dict | None:
     return {"unit": unit, "rows": rows, "unread": unread} if table else None
 
 
+TOLD = ("alerts", "restatement-tables.json")
+UNIT_WORDS = {1: "đồng", 1000: "nghìn đồng", 1_000_000: "triệu đồng"}
+
+
+def _dots(value: int) -> str:
+    return ("−" if value < 0 else "") + f"{abs(value):,}".replace(",", ".")
+
+
+def restatement_note_run(root: Path, *, held: set[str], send) -> dict:
+    """Báo bảng điều chỉnh (owner, 21/12/2026): the held tickers' latest whole-read statements whose adjustment table gave rows that add
+    up, not told yet, in one note; marked only once sent."""
+    told_path = Path(root).joinpath(*TOLD)
+    told = set(json.loads(told_path.read_text(encoding="utf-8"))) if told_path.is_file() else set()
+    store, fresh = AuditStore(Path(root) / DIR), []
+    for ma in sorted(held):
+        years = (store.read(ma) or {}).get("years") or {}
+        if not years:
+            continue
+        nam = max(years)
+        kept = years[nam].get("toan_van")
+        full = restated_full(kept)
+        table = (full or {}).get("dieu_chinh") or {}
+        if not full or not full["beyond_eps"] or not table.get("rows"):
+            continue
+        key = f"{ma}|{nam}|{kept.get('lay_luc')}"
+        if key in told:
+            continue
+        rows = "; ".join(f"{r['label']} {_dots(int(r['old']))} → {_dots(int(r['new']))} "
+                         f"({'+' if int(r['adj']) > 0 else ''}{_dots(int(r['adj']))}, trang {r['page']})" for r in table["rows"])
+        fresh.append((key, f"{ma} BCTC năm {nam} ({UNIT_WORDS.get(table['unit'], 'đơn vị trang không ghi')}): {rows}"))
+    if not fresh:
+        return {"new": 0, "sent": False}
+    note = "\n".join(["BCTC trình bày lại có bảng điều chỉnh", *(t for _, t in fresh),
+                      "Chỉ dòng cộng khớp, số in trong bảng; xem Chất lượng báo cáo (P/B tính lại, thuyết minh số liệu so sánh)."])
+    if not send(note):
+        return {"new": len(fresh), "sent": False}
+    told_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = told_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(sorted(told | {k for k, _ in fresh}), ensure_ascii=False), encoding="utf-8")
+    tmp.replace(told_path)
+    return {"new": len(fresh), "sent": True}
+
+
 def _full_due(record: dict | None) -> str | None:
     """The latest annual year when its kept pages say restated and the whole file has not been read."""
     years = (record or {}).get("years") or {}

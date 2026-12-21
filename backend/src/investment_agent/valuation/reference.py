@@ -244,7 +244,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                                               people=(people or {}).get(s),  # Mức cô đặc sở hữu (15/12/2026)
                                               insider=(insider or {}).get(s), esop_news=(esop_news or {}).get(s),  # Bán ra quanh đợt ESOP (15/12/2026)
                                               leadership=(leadership or {}).get(s),  # Đổi lãnh đạo (15/12/2026)
-                                              revisions=(revisions or {}).get(s)),  # Số đã công bố bị sửa (21/12/2026)
+                                              revisions=(revisions or {}).get(s),  # Số đã công bố bị sửa (21/12/2026)
+                                              pb_history=(ms[s] or {}).get("pb_history", {})),  # P/B tính lại theo vốn chủ đã sửa (21/12/2026)
                      "new_quarter": fresh, "peer_gap": _peer_gap(peers)})
     return {"as_of": today.isoformat(), "rows": rows,
             "settings": {"required_return": str(settings.required_return), "long_term_growth": str(settings.long_term_growth),

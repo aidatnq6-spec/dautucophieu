@@ -2021,3 +2021,29 @@ def test_the_adjustment_table_rows_that_add_up_are_shown_as_printed_owner_21_12_
     rec = equity_years(1000, 450, 20)
     detail = sign(report_quality(rec, "x", audit={"years": [full], "qualified_streak": 0}), "equity_outside_profit")["detail"]
     assert detail.endswith("; bảng điều chỉnh ghi Vốn và các quỹ +73.081 triệu đồng (trang 71)")
+
+
+def _equity_table(old, adj, new):
+    full = restated_year("2025", True)
+    full["restated_full"] = {"beyond_eps": True, "pages": [71], "eps_pages": [], "so_trang": 138, "lines": [], "note": None,
+                             "dieu_chinh": {"unit": 1_000_000, "unread": [],
+                                            "rows": [{"key": "equity", "label": "Vốn và các quỹ", "old": str(old), "adj": str(adj), "new": str(new), "page": 71}]}}
+    return {"years": [full], "qualified_streak": 0}
+
+
+def test_the_pb_at_the_restated_year_end_is_shown_on_both_equities_owner_21_12_2026():
+    """P/B tính lại theo vốn chủ đã sửa (owner, 21/12/2026): the Định giá board's year-end P/B rests on VNDirect's equity; when that is
+    one of the table's two figures exactly, the P/B on the other is the same price and shares over it. Nothing else is assumed."""
+    def detail(vnd_equity, pb):
+        rec = {**STRONG, "years": {"2024": {"equity": vnd_equity}}}
+        return {x["id"]: x for x in report_quality(rec, "Thép", audit=_equity_table(1000, -200, 800), pb_history=pb)["signs"]}[
+            "restated_comparatives"]["detail"]
+    assert ("trang 71). P/B cuối năm 2024 trên bảng Định giá 2,00, tính trên vốn chủ VNDirect bằng số trình bày lại; theo vốn chủ đã "
+            "trình bày trước khi sửa thì P/B là 1,60 (vốn chủ giảm 20,00% khi trình bày lại)") in detail(str(800 * 10**6), {2024: Decimal(2)})
+    assert ("P/B cuối năm 2024 trên bảng Định giá 1,60, tính trên vốn chủ VNDirect bằng số đã trình bày trước khi sửa; theo vốn chủ "
+            "trình bày lại thì P/B là 2,00 (vốn chủ giảm 20,00% khi trình bày lại)") in detail(str(1000 * 10**6), {2024: Decimal("1.6")})
+    assert ". Vốn chủ VNDirect cuối năm 2024 khác cả hai số của bảng điều chỉnh, nên không tính lại P/B" in detail(str(900 * 10**6), {2024: Decimal(2)})
+    assert ". Chưa có P/B cuối năm 2024 trên bảng Định giá (thiếu giá cuối năm hoặc vốn chủ), nên không tính lại" in detail(str(800 * 10**6), {})
+    rec = {**STRONG, "years": {"2024": {"equity": str(800 * 10**6)}}}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit=_equity_table(1000, -200, 800))["signs"]}["restated_comparatives"]
+    assert "P/B" not in s["detail"]  # no P/B history given (the quarter alerts): nothing said

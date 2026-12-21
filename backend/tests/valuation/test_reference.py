@@ -254,3 +254,13 @@ def test_the_board_passes_each_tickers_revised_figures_to_report_quality_owner_2
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), revisions={"AAA": revs})
     sign = next(s for s in board["rows"][0]["quality"]["signs"] if s["id"] == "published_revised")
     assert sign["flag"] is True
+
+
+def test_the_board_gives_report_quality_the_year_end_pb_owner_21_12_2026(monkeypatch):
+    import investment_agent.valuation.reference as ref
+    seen = {}
+    real = ref.report_quality
+    monkeypatch.setattr(ref, "report_quality", lambda *a, **kw: (seen.setdefault("pb", kw.get("pb_history")), real(*a, **kw))[1])
+    reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                    year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set())
+    assert seen["pb"] and all(isinstance(v, Decimal) for v in seen["pb"].values())

@@ -211,7 +211,8 @@ def test_server_code_never_imports_personal_data(module):
     # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines; Beta theo nhiều khung (19/12/2026), arithmetic on public closes
     pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.macro_shock", "investment_agent.domain.investment_clock", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.fiscal_stance", "investment_agent.domain.public_debt", "investment_agent.domain.rate_corridor", "investment_agent.domain.fx_pressure", "investment_agent.domain.inflation_gap", "investment_agent.domain.liquidity", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
             "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml",
-            "investment_agent.domain.customs_table")  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
+            "investment_agent.domain.customs_table",  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
+            "investment_agent.valuation.reference")  # the year-end P/B of Định giá, from public closes and fundamentals (21/12/2026)
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)
@@ -1248,3 +1249,15 @@ def test_report_quality_carries_the_published_figures_revised_from_the_stored_lo
         {"period": "2024", "line": "pbt", "old": "5000000000", "new": "9000000000", "kind": "years", "seen_on": "2026-11-30"}]})
     signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
     assert signs["published_revised"]["flag"] is True and signs["published_revised"]["detail"].startswith("Năm 2024, LNTT: 5 tỷ → 9 tỷ")
+
+
+def test_report_quality_gives_the_restated_sign_the_year_end_pb_like_the_board(tmp_path, monkeypatch):
+    """P/B tính lại theo vốn chủ đã sửa (21/12/2026): the same year-end P/B as Định giá, from the stored closes and fundamentals."""
+    import investment_agent.valuation.quality as quality
+    from investment_agent.public_tools import PublicData
+    seen = {}
+    real = quality.report_quality
+    monkeypatch.setattr(quality, "report_quality", lambda *a, **kw: (seen.setdefault("pb", kw.get("pb_history")), real(*a, **kw))[1])
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "x", "source": "vndirect:finfo", "annual": {}, "years": {}, "quarters": {}})
+    PublicData(tmp_path).chat_luong_bao_cao("CCC")
+    assert seen["pb"] == {}  # no year with a price and equity: an empty history, never a guess

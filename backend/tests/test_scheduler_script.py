@@ -329,3 +329,12 @@ def test_statements_are_stored_before_the_fundamentals_built_from_them():
     ls = SCRIPT.read_text(encoding="utf-8").splitlines()
     at = {step: next(i for i, l in enumerate(ls) if f"jobs.step {step} " in l) for step in ("statements-sync", "fundamentals-sync", "quarter-alerts")}
     assert at["statements-sync"] < at["fundamentals-sync"] < at["quarter-alerts"]
+
+
+def test_the_statement_texts_are_read_at_the_end_of_the_morning_slot():
+    """Kho toàn văn BCTC (owner, 21/12/2026): apart from the evening, after the 08:30 slot's steps, at most 30 minutes (the step gets 35)."""
+    ls = lines()
+    step = next(i for i, l in enumerate(ls) if "jobs.step --timeout 2100 statement-texts-sync --data-dir $data" in l)
+    guard = max(i for i in range(step) if "(Get-Date).Hour -lt 12" in ls[i])
+    assert step - guard < 4 and any("statement-texts-sync exit=$LASTEXITCODE" in l for l in ls[step:step + 3])
+    assert step < next(i for i, l in enumerate(ls) if "jobs.step backup --kind auto" in l)

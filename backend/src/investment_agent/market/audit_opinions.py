@@ -565,18 +565,23 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
         entry = state.setdefault(key, {"nguon": url})
         entry["attempts"] = entry.get("attempts", 0) + 1
         store.save_state(state)
+        from .statement_text import read_text
+        whole = read_text(data_dir, ma, nam) if part == "years" else None  # Kho toàn văn BCTC (21/12/2026): no OCR again
         try:
-            data = get_bytes(url)
-            if len(data) > MAX_BYTES:
-                entry["skipped"] = skipped[label] = "tệp quá 30 MB"
-                store.save_state(state)
-                continue
-            pages = [unicodedata.normalize("NFC", p) for p in read_all(data)]
+            if whole is not None and whole.get("nguon") == url:
+                pages = whole["trang"]
+            else:
+                data = get_bytes(url)
+                if len(data) > MAX_BYTES:
+                    entry["skipped"] = skipped[label] = "tệp quá 30 MB"
+                    store.save_state(state)
+                    continue
+                pages = [unicodedata.normalize("NFC", p) for p in read_all(data)]
+                sleep(1)
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
             errors[label] = f"error:{type(exc).__name__}"
-            continue
-        finally:
             sleep(1)
+            continue
         record = store.read(ma)
         record[part][nam]["toan_van"] = {**comparative_pages(pages), "so_trang": len(pages), "lay_luc": now.isoformat()}
         store.save(ma, record)

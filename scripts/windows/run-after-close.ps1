@@ -188,6 +188,12 @@ $pf = & $python -W ignore -m investment_agent.jobs.step --timeout 900 portfolio-
 $summary = & $python -W ignore -m investment_agent.jobs.step scheduled-run --calendar $calendar --data-dir $data 2>$null
 $runExit = $LASTEXITCODE
 "$(Get-Date -Format o) exit=$runExit $summary" | Add-Content -LiteralPath $log -Encoding UTF8
+# Kho toàn văn BCTC (owner, 21/12/2026): the latest audited annual statements read whole, apart from the evening, at most 30 minutes.
+if ((Get-Date).Hour -lt 12) {
+    $stx = & $python -W ignore -m investment_agent.jobs.step --timeout 2100 statement-texts-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) statement-texts-sync exit=$LASTEXITCODE $stx" | Add-Content -LiteralPath $log -Encoding UTF8
+}
+
 # At most one backup per day, after the evening slot (or as a catch-up); retention prunes old ones.
 $backup = & $python -W ignore -m investment_agent.jobs.step backup --kind auto --data-dir $data --backup-dir (Join-Path $script:RepoRoot 'backups') 2>$null
 "$(Get-Date -Format o) backup exit=$LASTEXITCODE $backup" | Add-Content -LiteralPath $log -Encoding UTF8

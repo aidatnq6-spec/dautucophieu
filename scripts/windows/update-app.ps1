@@ -12,45 +12,55 @@ function Invoke-Native([string]$step, [scriptblock]$command) {
 }
 
 Set-Location -LiteralPath $script:RepoRoot
-$ErrorActionPreference = 'Continue'  # git writes progress to stderr; exit codes decide
-$branch = (git rev-parse --abbrev-ref HEAD).Trim()
-if ($branch -ne 'main') { Write-Log "skip branch=$branch"; return }
-if (git status --porcelain --untracked-files=no) { Write-Log 'skip tracked-changes'; return }
-$fetch = Invoke-NativeRetry { git fetch --quiet origin main }
-foreach ($failure in $fetch.Failures) { Write-Log "fetch try $failure" }
-if ($fetch.Exit -ne 0) { Write-Log "fetch exit=$($fetch.Exit)"; return }
-$old, $new = (git rev-parse HEAD).Trim(), (git rev-parse origin/main).Trim()
-$web = Join-Path $script:RepoRoot 'apps\web'
-if ($old -eq $new -and (Test-WebDeployed $web $old)) { return }  # nothing new and running HEAD's build: no log line every 10 minutes
-git merge-base --is-ancestor HEAD origin/main
-if ($LASTEXITCODE -ne 0) { Write-Log "skip diverged head=$($old.Substring(0, 7))"; return }
-
-$changed = @(git diff --name-only $old $new)
-$python = Get-RepoPython
+# One run at a time (21/12/2026: a hand-started update and the 10-minute task built .next at once, and both builds failed); a run
+# that finds the lock taken leaves the work to the next one. A run that dies frees the lock with its process.
+$lock = Enter-RepoLock 'UpdateApp'
+if (-not $lock) { Write-Log 'skip running'; return }
 try {
-    Invoke-Native 'merge' { git merge --quiet --ff-only origin/main }
-    if ($changed -contains 'backend/requirements.lock') { Invoke-Native 'pip-lock' { & $python -m pip install --quiet -r backend/requirements.lock } }
-    if ($changed -contains 'backend/pyproject.toml') { Invoke-Native 'pip-editable' { & $python -m pip install --quiet --no-deps --no-build-isolation -e backend } }
-    if ($changed -contains 'apps/web/package-lock.json') { Invoke-Native 'npm-ci' { npm.cmd --prefix $web ci } }
-    Invoke-Native 'build' { npm.cmd --prefix $web run build }
-    Set-Content -LiteralPath (Join-Path $web '.next\deployed-commit') -Value $new -Encoding ascii
-    $result = if ($old -eq $new) { "rebuilt $($new.Substring(0, 7))" } else { "updated $($old.Substring(0, 7))..$($new.Substring(0, 7))" }
-} catch {
-    Write-Log "failed $($_.Exception.Message); back to $($old.Substring(0, 7))"
-    git reset --quiet --hard $old
-    try {
-        Invoke-Native 'rebuild-previous' { npm.cmd --prefix $web run build }
-        Set-Content -LiteralPath (Join-Path $web '.next\deployed-commit') -Value $old -Encoding ascii
-    } catch { Write-Log 'previous build failed too' }
-    $result = "kept $($old.Substring(0, 7))"
-}
-git checkout --quiet -- apps/web/next-env.d.ts 2>$null  # the build rewrites it; never committed
+    & {
+        $ErrorActionPreference = 'Continue'  # git writes progress to stderr; exit codes decide
+        $branch = (git rev-parse --abbrev-ref HEAD).Trim()
+        if ($branch -ne 'main') { Write-Log "skip branch=$branch"; return }
+        if (git status --porcelain --untracked-files=no) { Write-Log 'skip tracked-changes'; return }
+        $fetch = Invoke-NativeRetry { git fetch --quiet origin main }
+        foreach ($failure in $fetch.Failures) { Write-Log "fetch try $failure" }
+        if ($fetch.Exit -ne 0) { Write-Log "fetch exit=$($fetch.Exit)"; return }
+        $old, $new = (git rev-parse HEAD).Trim(), (git rev-parse origin/main).Trim()
+        $web = Join-Path $script:RepoRoot 'apps\web'
+        if ($old -eq $new -and (Test-WebDeployed $web $old)) { return }  # nothing new and running HEAD's build: no log line every 10 minutes
+        git merge-base --is-ancestor HEAD origin/main
+        if ($LASTEXITCODE -ne 0) { Write-Log "skip diverged head=$($old.Substring(0, 7))"; return }
 
-# Restart: stop this repository's API and web processes (stop-app.ps1), then start them again with start-app.ps1.
-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'stop-app.ps1') | Out-Null
-Start-Sleep -Seconds 2
-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'start-app.ps1') | Out-Null
-$appExit = $LASTEXITCODE
-# The remote MCP for claude.ai (28/11/2026) loads the code once at start, so it restarts with the app.
-$mcp = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restart-mcp-remote.ps1') | Out-String
-Write-Log "$result restart exit=$appExit mcp-remote=$($mcp.Trim())"
+        $changed = @(git diff --name-only $old $new)
+        $python = Get-RepoPython
+        try {
+            Invoke-Native 'merge' { git merge --quiet --ff-only origin/main }
+            if ($changed -contains 'backend/requirements.lock') { Invoke-Native 'pip-lock' { & $python -m pip install --quiet -r backend/requirements.lock } }
+            if ($changed -contains 'backend/pyproject.toml') { Invoke-Native 'pip-editable' { & $python -m pip install --quiet --no-deps --no-build-isolation -e backend } }
+            if ($changed -contains 'apps/web/package-lock.json') { Invoke-Native 'npm-ci' { npm.cmd --prefix $web ci } }
+            Invoke-Native 'build' { npm.cmd --prefix $web run build }
+            Set-Content -LiteralPath (Join-Path $web '.next\deployed-commit') -Value $new -Encoding ascii
+            $result = if ($old -eq $new) { "rebuilt $($new.Substring(0, 7))" } else { "updated $($old.Substring(0, 7))..$($new.Substring(0, 7))" }
+        } catch {
+            Write-Log "failed $($_.Exception.Message); back to $($old.Substring(0, 7))"
+            git reset --quiet --hard $old
+            try {
+                Invoke-Native 'rebuild-previous' { npm.cmd --prefix $web run build }
+                Set-Content -LiteralPath (Join-Path $web '.next\deployed-commit') -Value $old -Encoding ascii
+            } catch { Write-Log 'previous build failed too' }
+            $result = "kept $($old.Substring(0, 7))"
+        }
+        git checkout --quiet -- apps/web/next-env.d.ts 2>$null  # the build rewrites it; never committed
+
+        # Restart: stop this repository's API and web processes (stop-app.ps1), then start them again with start-app.ps1.
+        & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'stop-app.ps1') | Out-Null
+        Start-Sleep -Seconds 2
+        & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'start-app.ps1') | Out-Null
+        $appExit = $LASTEXITCODE
+        # The remote MCP for claude.ai (28/11/2026) loads the code once at start, so it restarts with the app.
+        $mcp = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restart-mcp-remote.ps1') | Out-String
+        Write-Log "$result restart exit=$appExit mcp-remote=$($mcp.Trim())"
+    }
+} finally {
+    Exit-RepoLock $lock
+}

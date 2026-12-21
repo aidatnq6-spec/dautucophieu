@@ -40,6 +40,20 @@ function Invoke-NativeRetry([scriptblock]$Command, [int]$Wait = 15, [int]$Tries 
     return [pscustomobject]@{ Exit = $code; Failures = $failures }
 }
 
+# A lock named for this machine, so two runs of a step never overlap (update-app, 21/12/2026). Returns the held lock, or $null when another
+# process holds it; a process that dies holding it frees it (Windows marks the mutex abandoned and the next caller gets it).
+function Enter-RepoLock([string]$Name) {
+    $mutex = New-Object System.Threading.Mutex($false, "Global\InvestmentAgent-$Name")
+    try { $got = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+    if ($got) { return $mutex }
+    $mutex.Dispose()
+    return $null
+}
+
+function Exit-RepoLock($Lock) {
+    if ($Lock) { $Lock.ReleaseMutex(); $Lock.Dispose() }
+}
+
 function Get-RepoPython {
     $python = Join-Path $script:RepoRoot '.venv\Scripts\python.exe'
     if (-not (Test-Path -LiteralPath $python)) { throw "Thiếu môi trường Python tại $python (chạy scripts\windows\doctor.ps1)." }

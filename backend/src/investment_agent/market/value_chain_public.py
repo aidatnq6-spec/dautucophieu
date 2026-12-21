@@ -114,6 +114,25 @@ def _own(root: Path, symbol: str) -> dict:
         return {"thieu": True, "ly_do": "tệp không đọc được"}
 
 
+def read_listing(root: Path) -> dict:
+    path = Path(root) / "hose-listing.json"
+    return (json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("listing") or {}
+
+
+def name_hider(listing: dict):
+    """A function that turns HOSE tickers into "[mã]" and listed companies' names into "[doanh nghiệp]" in a text; other values pass."""
+    names = sorted((set(listing.get("symbols") or []) | set(listing.get("icb_codes") or {})) - NOT_TICKERS, key=len, reverse=True)
+    # a ticker joined to digits (HPG2025) is still the ticker; one inside a longer word (AHPG, HPGX) is not
+    tickers = re.compile(r"(?<![A-Za-z])(" + "|".join(map(re.escape, names)) + r")(?![A-Za-z])") if names else None
+
+    def text(value):
+        if not isinstance(value, str):
+            return value
+        value = _COMPANIES.sub("[doanh nghiệp]", value)
+        return tickers.sub("[mã]", value) if tickers else value
+    return text
+
+
 def chains_for_sector(data_dir: Path, symbol: str, *, today: date, config_path: Path = VALUE_CHAINS_PATH) -> dict:
     root = Path(data_dir)
     path = root / "hose-listing.json"
@@ -129,15 +148,7 @@ def chains_for_sector(data_dir: Path, symbol: str, *, today: date, config_path: 
     ids = {c.id for c in own}
     scored = [c for c in scored_chains(root, config, today=today, held=set()) if c["id"] in ids]
     members = sorted(s for s, c in (listing.get("icb_codes") or {}).items() if c == code)
-    names = sorted((set(listing.get("symbols") or []) | set(listing.get("icb_codes") or {})) - NOT_TICKERS, key=len, reverse=True)
-    # a ticker joined to digits (HPG2025) is still the ticker; one inside a longer word (AHPG, HPGX) is not
-    tickers = re.compile(r"(?<![A-Za-z])(" + "|".join(map(re.escape, names)) + r")(?![A-Za-z])") if names else None
-
-    def text(value):
-        if not isinstance(value, str):
-            return value
-        value = _COMPANIES.sub("[doanh nghiệp]", value)
-        return tickers.sub("[mã]", value) if tickers else value
+    text = name_hider(listing)
     sources = {k: v.model_dump(mode="json") for k, v in config.sources.items()}
 
     def refs(items: list[dict]) -> list[dict]:

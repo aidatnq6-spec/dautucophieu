@@ -480,3 +480,14 @@ def test_the_investment_clock_reads_the_shocks_and_the_sectors_years(tmp_path):
     PriceHistoryStore(tmp_path).save("AAA", {"closes": [["2024-12-31", "10"], ["2025-12-31", "12"]]})
     body = call(c, clock, "GET", "/internal/macro/clock").json()
     assert body["hien_tai"]["pha"] == "phục hồi" and [r["nganh"] for r in body["nganh"]] == ["Ngân hàng"]
+
+
+def test_sector_impact_lists_each_group_of_variables_with_the_chains_it_reaches(tmp_path):
+    """Sự kiện vĩ mô → ngành (MAI buổi 5 mục 8): the committed chains, with the raw reading for the page."""
+    clock = Clock()
+    c = client(tmp_path, clock)
+    MacroStore(tmp_path).upsert("usd_vnd_vcb", [(date(2026, 9, 20), "25980"), (date(2026, 10, 21), "26250")], entry="auto")
+    body = call(c, clock, "GET", "/internal/macro/sector-impact").json()
+    assert [g["id"] for g in body["nhom"]] == ["lai_suat", "ty_gia", "gia_dau", "cau_trong_nuoc", "khac"]
+    fx = body["nhom"][1]
+    assert len(fx["dong"]) == 9 and fx["dong"][0]["trong_so"] == "chinh" and fx["dong"][0]["reading"]["kind"] == "ratio"

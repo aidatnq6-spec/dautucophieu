@@ -280,6 +280,14 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.dong_ho_dau_tu())
 
     @tool
+    def su_kien_vi_mo(nhom: str | None = None) -> dict:
+        """Sự kiện vĩ mô → ngành (bài MAI buổi 5): với một nhóm biến vĩ mô, mọi chuỗi giá trị chịu tác động, ở khâu nào (dau_vao, trung_gian,
+        dau_ra), biến tăng là tốt hay xấu cho chuỗi (khi_tang), trọng số, chiều 1 tháng của chỉ báo và tác động hiện tại (tac_dong), như
+        chuoi_gia_tri đọc. nhom: lai_suat, ty_gia, gia_dau, cau_trong_nuoc, khac (hàng hóa, cước và chỉ báo khác); bỏ trống để lấy cả năm nhóm.
+        dem đếm số dòng theo tác động. Chuỗi chưa duyệt vẫn có, kèm da_duyet. Không nêu mã; mã trong chữ là [mã]. Không phải dự báo."""
+        return vn_times(data.su_kien_vi_mo(nhom))
+
+    @tool
     def tuong_quan_nganh() -> dict:
         """Tương quan và beta của từng ngành ICB cấp 2 trên HOSE với VN-Index, khung 250 và 500 phiên (bài MAI buổi 5). nhan theo tương quan 250 phiên và
         ngưỡng chủ sở hữu đặt: từ 0,8 tấn công, tối đa 0,6 phòng thủ, còn lại trung gian; ngành dưới 5 mã không gắn nhãn, có ly_do_nhan. phien_giam: mức

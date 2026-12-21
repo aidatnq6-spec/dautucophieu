@@ -49,7 +49,7 @@ export function BalanceSummary({ symbol }: { symbol: string }) {
     <section className="surface" aria-label="Bảng cân đối rút gọn">
       <h2>Bảng cân đối rút gọn</h2>
       <p className="caption">Tài sản ngắn hạn (vốn lưu động, phục vụ vận hành) và tài sản dài hạn (công suất, do đầu tư CAPEX), được tài trợ bằng nợ phải trả và
-        vốn chủ; số cuối năm VNDirect, tỷ đồng. Dưới mỗi số: tỷ trọng trên tổng tài sản và thay đổi so với cuối năm trước. Dòng "khác" là phần còn lại của
+        vốn chủ; số cuối năm VNDirect, tỷ đồng. Dưới mỗi số: tỷ trọng trên tổng tài sản và thay đổi so với cuối năm trước. Dòng “khác” là phần còn lại của
         khối, để trống khi thiếu một dòng con.</p>
       {error && <p className="muted">{error}</p>}
       {view?.thieu && <p className="muted">{view.ly_do}</p>}

@@ -203,6 +203,86 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
     return out, unread
 
 
+def _cells(line: str) -> tuple[str, list[int | None]] | None:
+    """(label, [this year, prior year]) of a two-column line; a misread cell (a token with digits that is no figure, "S.124.8901.371")
+    before a single figure makes this year's cell None. None when the line has no figure."""
+    tokens = line.split()
+    k = len(tokens)
+    while k and _NUM.fullmatch(tokens[k - 1]):
+        k -= 1
+    numbers = [_value(t) for t in tokens[k:]]
+    if not any(c.isdigit() for t in tokens[k:] for c in t) or len(numbers) > 2:
+        return None
+    garbled = k and any(c.isdigit() for c in tokens[k - 1])
+    label = " ".join(tokens[:k - 1] if garbled else tokens[:k]).strip(" -+:\\,.¿")
+    if len(numbers) == 1:
+        if not garbled:
+            return None
+        numbers = [None, numbers[0]]
+    return label, numbers
+
+
+def _two_period_tables(section: dict) -> tuple[list[dict], list[dict]]:
+    """Tables by region without a Tổng column (owner, 21/12/2026): a "Năm nay Năm trước" line, then blocks of a title, lines of two
+    figures and a total line without a label (or "Tổng …"). Each year is taken when its lines add up to its total; else it is unread."""
+    blocks, unread = [], []
+    context, block = None, None
+
+    def close():
+        nonlocal block
+        if block and block["tong"] is not None and block["dong"]:
+            out = {"trang": block["trang"], "tieu_de": block["tieu_de"], "khoa": _key(block["tieu_de"] or ""), "don_vi": context["don_vi"]}
+            for i, ky in enumerate(("nay", "truoc")):
+                values = [r[1][i] for r in block["dong"]]
+                total = block["tong"][i]
+                if total is not None and None not in values and sum(values) == total:
+                    out[ky] = {"dong": [{"nhan": r[0][:LABEL_CHARS], "so": v, "ty_trong": _pct(v, total)} for r, v in zip(block["dong"], values)],
+                               "tong": total}
+                else:
+                    out[ky] = None
+                    unread.append({"nhan": (block["tieu_de"] or block["dong"][0][0])[:LABEL_CHARS], "trang": block["trang"], "ky": ky})
+            if out["nay"] or out["truoc"]:
+                now, before = out["nay"], out["truoc"]
+                out["thay_doi"] = ([None if not b["so"] else round((a["so"] - b["so"]) / abs(b["so"]) * 100, 1) for a, b in zip(now["dong"], before["dong"])]
+                                   + [round((now["tong"] - before["tong"]) / abs(before["tong"]) * 100, 1) if before["tong"] else None]
+                                   if now and before else None)
+                blocks.append(out)
+        block = None
+
+    for page, line in section["lines"]:
+        folded = _fold(line)
+        if _PERIOD_ONLY.fullmatch(folded) or _header(line, folded):
+            close()
+            context = {"don_vi": None} if _NOW.search(folded) and _BEFORE.search(folded) else None
+            continue
+        if context is None:
+            continue
+        words = folded.split()
+        if words and all(w and _UNIT_WORD.match(w) for w in words):
+            units = list(_UNIT_PHRASE.finditer(plain(line)))
+            if units and context["don_vi"] is None:
+                context["don_vi"] = " ".join(line[units[0].start():units[0].end()].split())
+            continue
+        cells = _cells(line)
+        if cells is None:
+            if sum(c.isalpha() for c in line) >= MIN_LETTERS:
+                close()
+                if len(line) <= LABEL_CHARS and not line.rstrip().endswith((".", ":")):
+                    block = {"trang": page, "tieu_de": line.strip(" -+:\\,.¿\t"), "dong": [], "tong": None}
+            continue
+        label, numbers = cells
+        letters = sum(c.isalpha() for c in label)
+        if block is None:
+            block = {"trang": page, "tieu_de": None, "dong": [], "tong": None}
+        if letters < MIN_LETTERS or _fold(label).startswith(("tong", "cong")):
+            block["tong"] = numbers
+            close()
+        else:
+            block["dong"].append((label, numbers))
+    close()
+    return blocks, unread
+
+
 def _aside(name: str | None) -> bool:
     return bool(name and _ASIDE.search(_fold(name)))
 
@@ -268,7 +348,7 @@ def segment_view(data_dir: Path, ma: str) -> dict:
     nam = record.get("nam")
     year = int(nam) if str(nam).isdigit() else None
     sections = _sections(record.get("trang") or [])
-    muc, tables, unread = [], [], []
+    muc, tables, unread, two = [], [], [], []
     for s in sections:
         text = "\n".join(line for _, line in s["lines"]).strip()
         pages = sorted({p for p, _ in s["lines"]}) or []
@@ -277,6 +357,9 @@ def segment_view(data_dir: Path, ma: str) -> dict:
             found, missed = _tables(s, year)
             tables += found
             unread += missed
+            pairs, missed = _two_period_tables(s)
+            two += pairs
+            unread += missed
     one = []
     for m in muc:
         for sentence in _SENTENCE_END.split(" ".join(m["van_ban"].split())):
@@ -284,7 +367,7 @@ def segment_view(data_dir: Path, ma: str) -> dict:
                 one.append(sentence)
     return {"ma": symbol, "thieu": False, "nam": nam, "tieu_de": record.get("tieu_de"), "nguon": record.get("nguon"),
             "lay_luc": record.get("lay_luc"), "so_trang": len(record.get("trang") or []), "muc": muc, "mot_bo_phan": one,
-            "bang": tables, "khong_khop": unread, "ty_suat": _return(tables), "so_sanh": _compare(tables),
+            "bang": tables, "bang_hai_ky": two, "khong_khop": unread, "ty_suat": _return(tables), "so_sanh": _compare(tables),
             "ghi_chu": None if muc else f"Không thấy mục Báo cáo bộ phận trong {record.get('tieu_de') or 'BCTC năm ' + str(nam)} (tìm theo tiêu đề mục)."}
 
 

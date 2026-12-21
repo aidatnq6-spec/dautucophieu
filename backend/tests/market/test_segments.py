@@ -108,7 +108,9 @@ def test_ocr_noise_before_the_next_heading_ends_the_note_and_a_period_only_line_
     assert out["muc"][0]["van_ban"].endswith("ì 5.134 1.792")
     (table,) = out["bang"]
     assert table["ky"] == "nay" and [d["nhan"] for d in table["dong"]] == ["Giá vốn"]
-    assert out["khong_khop"] == []
+    # the two-column table is read on its own (21/12/2026): its line does not add up to the total under it, in either year
+    assert out["khong_khop"] == [{"nhan": "Vận tải nội địa", "trang": 1, "ky": "nay"}, {"nhan": "Vận tải nội địa", "trang": 1, "ky": "truoc"}]
+    assert out["bang_hai_ky"] == []
 
 
 def test_the_public_tool_gives_the_note_and_says_the_figures_come_from_a_scan(tmp_path):
@@ -201,3 +203,27 @@ def test_an_unnamed_prior_year_is_matched_only_by_the_same_header_and_width():
                                                                   table("truoc", "Năm trước bất động sản khác Tổng", [2, 2, 4])]}
     (s,) = operating_suggestions(view)
     assert [p["ky"] for p in s["ky"]] == ["2025", "2024"] and s["ky"][1]["values"] == {"Cột 1": "2", "Cột 2": "2"}
+
+
+REGION = ("26. BỘ PHẬN THEO LĨNH VỰC KINH DOANH\nBộ phận theo khu vực địa lý\nChi tiết doanh thu vận tải theo khu vực địa lý như sau:\n"
+          "h Năm nay Năm trước\nVND VND\n¿ Doanh thu vận tải\n: Vận tải nội địa S.124.8901.371 2.868.000\nVận tải quốc tế 6.733.000 6.173.000\n"
+          "\\ 9.857.000 9.041.000\n\\ Giá vốn vận tải\nVận tải nội địa 2.240.000 1.994.000\nVận tải quốc tế 5.575.000 4.924.000\n"
+          "7.815.000 6.918.000\nDo đặc thù kinh doanh vận tải bằng tàu biển, không tách được tài sản.\n"
+          "27. DOANH THU THUẦN VỀ BÁN HÀNG\nNăm nay Năm trước\nDịch vụ vận tải 9.857.000 9.041.000\n16.012.000 11.732.000\n")
+
+
+def test_two_column_tables_by_region_are_read_column_by_column_when_the_lines_add_up_to_the_total_owner_21_12_2026(tmp_path):
+    """Đọc thêm bảng hai cột theo khu vực: "Năm nay Năm trước", a block title, lines, and a total line without a label."""
+    store(tmp_path, [REGION])
+    out = segment_view(tmp_path, "PVT")
+    revenue, cost = out["bang_hai_ky"]
+    assert revenue["tieu_de"] == "Doanh thu vận tải" and revenue["khoa"] == "doanh_thu" and revenue["trang"] == 1 and revenue["don_vi"] == "VND"
+    # the year's first line was misread, so the year has no figures; the prior year adds up
+    assert revenue["nay"] is None and revenue["truoc"] == {"dong": [{"nhan": "Vận tải nội địa", "so": 2868000, "ty_trong": 31.7},
+                                                                     {"nhan": "Vận tải quốc tế", "so": 6173000, "ty_trong": 68.3}], "tong": 9041000}
+    assert cost["tieu_de"] == "Giá vốn vận tải" and cost["khoa"] == "gia_von"
+    assert [d["so"] for d in cost["nay"]["dong"]] == [2240000, 5575000] and cost["nay"]["tong"] == 7815000
+    assert cost["truoc"]["tong"] == 6918000 and cost["thay_doi"] == [12.3, 13.2, 13.0]
+    assert revenue["thay_doi"] is None
+    assert {"nhan": "Doanh thu vận tải", "trang": 1, "ky": "nay"} in out["khong_khop"]
+    assert all(b["tieu_de"] != "Dịch vụ vận tải" for b in out["bang_hai_ky"])  # note 27 is not the segment note

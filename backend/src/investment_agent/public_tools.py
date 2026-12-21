@@ -377,7 +377,8 @@ class PublicData:
                                 "nhận dòng mà các mảng (cùng cột loại trừ) cộng khớp cột Tổng; khong_khop là dòng OCR đọc lệch, không có số. ky: nay "
                                 "(cuối năm, năm nay) hoặc truoc (đầu năm, năm trước). ty_trong: % của cột Tổng; tai_san_thuan: tài sản bộ phận trừ nợ "
                                 "phải trả bộ phận; ty_suat: LNTT (hoặc lợi nhuận bộ phận) năm nay trên tài sản thuần cuối năm; so_sanh: % đổi so năm "
-                                "trước. Phần không phân bổ không chia cho mảng nào. mot_bo_phan: câu công ty nói chỉ có một bộ phận."}
+                                "trước. Phần không phân bổ không chia cho mảng nào. mot_bo_phan: câu công ty nói chỉ có một bộ phận. bang_hai_ky: bảng "
+                                "theo khu vực hai cột Năm nay, Năm trước, mỗi năm chỉ có số khi các dòng cộng đúng dòng tổng (null là OCR lệch)."}
 
     def thuyet_minh_gian_tiep(self, ma, chu_de=None, so_bao_cao=1) -> dict:
         """Thuyết minh gián tiếp cho Claude (owner, 11/12/2026): the commitments and contingencies and the related-party notes of the

@@ -1172,7 +1172,7 @@ SHFE_DAILY = "https://www.shfe.com.cn/data/tradedata/future/dailydata/kx{day}.da
 SHFE_WEEK, SHFE_MONTH_BACK, SHFE_RECENT = 7, (30, 37), 10
 # Cục Hải quan's monthly import and export tables (customs_imports.py)
 CUSTOMS_SERIES = ("vn_import_pharma_inputs", "vn_import_pharma", "vn_import_steel_qty", "vn_import_plastic_price", "vn_export_garment",
-                  "vn_export_steel_qty", "vn_export_rubber_qty", "vn_export_fertiliser_qty")
+                  "vn_export_steel_qty", "vn_export_rubber_qty", "vn_export_fertiliser_qty", "vn_import_coal_price")
 CHAIN_SERIES = (*WB_COMMODITIES, "port_container_yoy", CRACK_KEY, "com_dairy", "vn_hydro_inflow_yoy", *SSE_SERIES, "com_steel_hrc", *CUSTOMS_SERIES)
 _XL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _XL_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"

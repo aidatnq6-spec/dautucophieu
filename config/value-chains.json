@@ -1,5 +1,5 @@
 {
- "version": "2026-11-15.3",
+ "version": "2026-12-21.1",
  "sources": {
   "acbs-bank": {
    "title": "Ngành Ngân hàng 2026F – Tăng trưởng giảm tốc",
@@ -210,6 +210,12 @@
    "publisher": "VNDIRECT",
    "date": "2026-04-29",
    "url": "https://www.vndirect.com.vn/cmsupload/beta/MSH_BCDHCD_20260429.pdf"
+  },
+  "mai-b05": {
+   "title": "Phân tích ngành theo cấu trúc Đầu vào – Sản xuất – Đầu ra (buổi 5, mục 7)",
+   "publisher": "Khóa Phân tích Kinh tế Vĩ mô Ứng dụng trong Đầu tư (MAI)",
+   "date": "2026-12",
+   "url": null
   }
  },
  "chains": [
@@ -331,6 +337,40 @@
       {
        "source": "acbs-bank",
        "page": 4
+      }
+     ]
+    },
+    {
+     "id": "credit_growth",
+     "label": "Tăng trưởng tín dụng",
+     "stage": "output",
+     "indicator": "vn_credit_ytd",
+     "when_up": "good",
+     "weight": "major",
+     "share": null,
+     "why": "Tín dụng là đầu ra của ngân hàng; lãi suất tăng làm nhu cầu vay giảm. Đọc lũy kế từ đầu năm so với cùng tháng năm trước",
+     "refs": [
+      {
+       "source": "mai-b05"
+      },
+      {
+       "source": "acbs-bank",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "id": "gov_bond_yield",
+     "label": "Lợi suất trái phiếu Chính phủ 10 năm",
+     "stage": "output",
+     "indicator": "vn10y",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Lợi suất tăng làm danh mục trái phiếu Chính phủ ngân hàng nắm giữ bị đánh giá lại giảm giá trị",
+     "refs": [
+      {
+       "source": "mai-b05"
       }
      ]
     }
@@ -1099,6 +1139,36 @@
       {
        "source": "acbs-hpg",
        "page": 1
+      }
+     ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "input",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Quặng sắt, than cốc nhập khẩu tính theo USD; một phần được bù bởi thép xuất khẩu",
+     "refs": [
+      {
+       "source": "mai-b05"
+      }
+     ]
+    },
+    {
+     "id": "public_invest",
+     "label": "Vốn đầu tư công",
+     "stage": "output",
+     "indicator": "vn_public_invest_yoy",
+     "when_up": "good",
+     "weight": "major",
+     "share": null,
+     "why": "Đầu tư công kéo sản lượng thép xây dựng tiêu thụ trong nước",
+     "refs": [
+      {
+       "source": "mai-b05"
       }
      ]
     }
@@ -2158,6 +2228,36 @@
       {
        "source": "acbs-retail",
        "page": 2
+      }
+     ]
+    },
+    {
+     "id": "usd_vnd",
+     "label": "Tỷ giá USD/VND (bán Vietcombank)",
+     "stage": "input",
+     "indicator": "usd_vnd_vcb",
+     "when_up": "bad",
+     "weight": "major",
+     "share": null,
+     "why": "Điện thoại, điện máy nhập khẩu tính theo USD; tỷ giá tăng làm giá nhập tăng",
+     "refs": [
+      {
+       "source": "mai-b05"
+      }
+     ]
+    },
+    {
+     "id": "petrol",
+     "label": "Giá xăng RON95",
+     "stage": "input",
+     "indicator": "vn_ron95_price",
+     "when_up": "bad",
+     "weight": "small",
+     "share": null,
+     "why": "Chi phí vận chuyển hàng tới cửa hàng và giao cho khách",
+     "refs": [
+      {
+       "source": "mai-b05"
       }
      ]
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingLine, missingReason, move } from "./value-chains";
+import { missingLine, missingReason, move, refParts } from "./value-chains";
 
 const reading = { direction: "flat" as const, change: "0", kind: "ratio" as const, from: "2026-08-01", date: "2026-09-01", value: "100", stale: true };
 
@@ -37,5 +37,27 @@ describe("a month read against the same month a year before", () => {
     expect(move(r)).toBe("cao hơn cùng kỳ năm trước 8,4%");
     expect(move({ ...r, direction: "down", change: "-3.00" })).toBe("thấp hơn cùng kỳ năm trước 3%");
     expect(move({ ...r, direction: "flat", change: "1.50" })).toBe("gần bằng cùng kỳ năm trước (+1,5%)");
+  });
+});
+
+describe("a year-to-date figure read against the same month a year before", () => {
+  it("says the year so far is above or below the same month a year before, in points", () => {
+    const r = { direction: "down" as const, change: "-1.91", kind: "ytd_yoy" as const, from: "2025-10-31", date: "2026-10-31", value: "13.4", stale: false };
+    expect(move(r)).toBe("lũy kế thấp hơn cùng kỳ năm trước 1,91 điểm");
+    expect(move({ ...r, direction: "up", change: "1.40" })).toBe("lũy kế cao hơn cùng kỳ năm trước 1,40 điểm");
+    expect(move({ ...r, direction: "flat", change: "0.40" })).toBe("lũy kế gần bằng cùng kỳ năm trước (+0,40 điểm)");
+  });
+  it("says the same month a year before is missing", () => {
+    expect(missingReason({ missing: { reason: "no_prior_year", max_age_days: 100 }, reading: { ...reading, direction: null, change: null, stale: false } }))
+      .toBe("chưa có số cùng kỳ năm trước");
+  });
+});
+
+describe("a source cited by title only", () => {
+  const sources = { acbs: { title: "Ngành Ngân hàng", publisher: "ACBS", date: "2026-06", url: "https://acbs.com.vn/a.pdf" },
+    lesson: { title: "Phân tích ngành (buổi 5, mục 7)", publisher: "Khóa MAI", date: "2026-12", url: null } };
+  it("links a report and names a course's notes without a link", () => {
+    expect(refParts({ source: "acbs", page: 2 }, sources)).toEqual({ text: "ACBS, 06/2026, tr. 2", url: "https://acbs.com.vn/a.pdf" });
+    expect(refParts({ source: "lesson", page: null }, sources)).toEqual({ text: "Khóa MAI: Phân tích ngành (buổi 5, mục 7), 12/2026", url: null });
   });
 });

@@ -28,6 +28,9 @@ AVERAGED = {"vnindex_value": 20}  # sessions averaged on each side of the month-
 YOY_WEEK, YOY_WEEK_BAND = ("vn_hydro_inflow_yoy",), Decimal("10")
 # The latest month against the same month a year before, read by its level with a two-point band (owner, 20/11/2026)
 YOY_MONTH = {"port_container_yoy": Decimal("2")}
+# A year-to-date figure that only climbs within a year (credit growth): the latest month against the same month a year before, in
+# points; no direction without that month (Chuỗi giá trị theo bài MAI buổi 5, owner 21/12/2026)
+YTD_YOY = {"vn_credit_ytd": Decimal("1")}
 
 Points = list[tuple[date, Decimal]]
 
@@ -59,6 +62,13 @@ def read_indicator(indicator: str, points: Points, *, today: date, max_age_days:
         return {**out, "direction": _direction(mean, YOY_WEEK_BAND), "change": _pp(mean), "kind": "yoy", "from": window[0][0].isoformat()}
     if indicator in YOY_MONTH:
         return {**out, "direction": _direction(last, YOY_MONTH[indicator]), "change": _pp(last), "kind": "yoy_month", "from": last_day.isoformat()}
+    if indicator in YTD_YOY:
+        prior = next(((d, v) for d, v in points if (d.year, d.month) == (last_day.year - 1, last_day.month)), None)
+        if prior is None:
+            return {**out, "direction": None, "change": None, "kind": "ytd_yoy", "from": None}
+        change = last - prior[1]
+        return {**out, "direction": _direction(change, YTD_YOY[indicator]), "change": _pp(change), "kind": "ytd_yoy",
+                "from": prior[0].isoformat()}
     if len(points) < 2:
         return {**out, "direction": None, "change": None, "kind": None, "from": None}
     if indicator in PMI:

@@ -40,7 +40,7 @@ class Source(ContractModel):
     title: str = Field(min_length=1)
     publisher: str = Field(min_length=1)
     date: str = Field(pattern=r"^\d{4}-\d{2}(-\d{2})?$")  # a month alone when the document gives no day
-    url: str = Field(pattern=r"^https?://\S+$")
+    url: str | None = Field(default=None, pattern=r"^https?://\S+$")  # None: a course's notes, cited by title only (MAI buổi 5)
 
 
 class Ref(ContractModel):

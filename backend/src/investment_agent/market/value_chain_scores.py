@@ -34,6 +34,8 @@ def scored_chains(data_dir: Path, config, *, today: date, held: set[str]) -> lis
             return {"reason": "no_data", "max_age_days": max_age(series)}
         if r["stale"]:
             return {"reason": "stale", "max_age_days": max_age(series)}
+        if r["direction"] is None and r["kind"] == "ytd_yoy":
+            return {"reason": "no_prior_year", "max_age_days": max_age(series)}
         if r["direction"] is None:
             return {"reason": "one_point", "max_age_days": max_age(series)}
         return None

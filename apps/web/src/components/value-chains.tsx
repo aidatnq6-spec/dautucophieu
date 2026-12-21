@@ -9,15 +9,15 @@ type Item = { name: string; note: string | null; share: string | null; basis: st
 type Stage = "input" | "middle" | "output";
 type Status = "good" | "bad" | "neutral" | "unknown";
 type FactorStatus = Status | "event";
-type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | null; from: string | null; date: string; value: string; stale: boolean };
-type Missing = { reason: "no_series" | "no_data" | "stale" | "one_point"; max_age_days: number | null };
+type Reading = { direction: "up" | "down" | "flat" | null; change: string | null; kind: "ratio" | "points" | "net" | "yoy" | "yoy_month" | "ytd_yoy" | null; from: string | null; date: string; value: string; stale: boolean };
+type Missing = { reason: "no_series" | "no_data" | "stale" | "one_point" | "no_prior_year"; max_age_days: number | null };
 type Factor = { id: string; label: string; stage: Stage; kind: "series" | "event"; indicator: string | null; indicator_label: string | null; when_up: "good" | "bad";
   weight: "major" | "minor" | "small"; share: string | null; why: string; refs: Ref[]; status: FactorStatus; reading: Reading | null; missing: Missing | null };
 type Label = "tailwind" | "neutral" | "headwind" | "insufficient" | null;
 type Approval = { on: string | null; note: string | null; by: "app" | "config"; stale: boolean };
 type Chain = { id: string; name: string; icb: string; status: "draft" | "approved"; fingerprint: string; approval: Approval | null; label: Label; score: Record<Status, string>; measured: number;
   symbols: { symbol: string; held: boolean }[]; stages: Record<Stage, Item[]>; factors: Factor[] };
-type Source = { title: string; publisher: string; date: string; url: string };
+type Source = { title: string; publisher: string; date: string; url: string | null };
 type Data = { as_of: string; chains: Chain[]; sources: Record<string, Source>; uncovered: string[] };
 
 const LABEL: Record<Exclude<Label, null>, { text: string; tone: string }> = {
@@ -43,6 +43,11 @@ export function move(r: Reading) {
     return r.direction === "flat" ? `gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText})`
       : `${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${pctText}`;
   }
+  if (r.kind === "ytd_yoy") {  // credit growth: the year so far against the same month a year before, in points
+    const points = `${formatDecimal(size, 2)} điểm`;
+    return r.direction === "flat" ? `lũy kế gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${points})`
+      : `lũy kế ${r.direction === "up" ? "cao hơn" : "thấp hơn"} cùng kỳ năm trước ${points}`;
+  }
   if (r.kind === "yoy") {
     const pctText = `${formatDecimal(size, 1).replace(/,0$/, "")}%`;
     return r.direction === "flat" ? `gần bằng cùng kỳ năm trước (${r.change.startsWith("-") ? "−" : "+"}${pctText}, bình quân 7 ngày)`
@@ -59,6 +64,7 @@ export function missingReason(f: Pick<Factor, "missing" | "reading">): string | 
   if (!m) return null;
   if (m.reason === "no_series") return "chưa có nguồn số liệu";
   if (m.reason === "no_data") return "chưa tải được số liệu";
+  if (m.reason === "no_prior_year") return "chưa có số cùng kỳ năm trước";
   if (m.reason === "stale") return `số mới nhất ${f.reading ? day(f.reading.date) : "—"}, quá ${m.max_age_days} ngày`;
   return "mới có một kỳ số liệu, chưa so được";
 }
@@ -71,9 +77,16 @@ export function missingLine(factors: Pick<Factor, "label" | "status" | "weight" 
   return out.length ? `Thiếu: ${out.join("; ")}` : null;
 }
 
+/** A reference's text and link: a report links to its file; a course's notes (no web address) are named by title, unlinked. */
+export function refParts(r: Ref, sources: Record<string, Source>): { text: string; url: string | null } {
+  const s = sources[r.source];
+  const page = r.page ? `, tr. ${r.page}` : "";
+  return s.url ? { text: `${s.publisher}, ${day(s.date)}${page}`, url: s.url } : { text: `${s.publisher}: ${s.title}, ${day(s.date)}${page}`, url: null };
+}
+
 function Refs({ refs, sources }: { refs: Ref[]; sources: Record<string, Source> }) {
-  return <span className="vc-src">{refs.map((r, i) => { const s = sources[r.source];
-    return <span key={i}>{i > 0 && " · "}<a href={s.url} target="_blank" rel="noreferrer">{s.publisher}, {day(s.date)}{r.page ? `, tr. ${r.page}` : ""}</a></span>; })}</span>;
+  return <span className="vc-src">{refs.map((r, i) => { const { text, url } = refParts(r, sources);
+    return <span key={i}>{i > 0 && " · "}{url ? <a href={url} target="_blank" rel="noreferrer">{text}</a> : text}</span>; })}</span>;
 }
 
 function Bar({ score, measured }: { score: Chain["score"]; measured: number }) {

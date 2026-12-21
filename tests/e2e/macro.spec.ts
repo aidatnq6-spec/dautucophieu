@@ -324,6 +324,19 @@ test("the investment clock shows the lesson's four phases and says when no quart
   await expect(box.getByRole("table", { name: "Bốn pha theo bài học" }).getByRole("row", { name: /^đình lạm/ })).toContainText("Tiền gửi");
 });
 
+test("Đồng hồ đầu tư → Chuỗi giá trị lists each phase's lesson sectors with their value chains today", async ({ page }) => {
+  await openMacro(page);  // Chu kỳ ngành bước 4 (21/12/2026); no quarter stored, so no phase is current and the first is shown
+  const box = page.getByRole("region", { name: "Đồng hồ đầu tư" }).getByTestId("dong-ho-chuoi");
+  await expect(box).toContainText("Chưa xếp được pha của quý gần nhất.");
+  const recovery = box.getByRole("table", { name: "Ngành bài nêu cho pha phục hồi và chuỗi giá trị" });
+  await expect(recovery.getByRole("row", { name: /^Ngân hàng/ })).toContainText("chưa có năm nào");
+  await expect(recovery.getByRole("row", { name: /^Ngân hàng/ })).toContainText(/Ngân hàng.*: tốt \d+% · xấu \d+% · trung tính \d+% · chưa đánh giá được \d+%/);
+  await box.getByRole("button", { name: "suy thoái" }).click();
+  const recession = box.getByRole("table", { name: "Ngành bài nêu cho pha suy thoái và chuỗi giá trị" });
+  await expect(recession.getByRole("row", { name: /^Viễn thông/ })).toContainText("chưa có chuỗi giá trị");
+  await expect(recession.getByRole("row", { name: /^Thực phẩm và đồ uống/ })).toContainText("Sữa");
+});
+
 test("Sự kiện vĩ mô → ngành lists every chain a variable reaches, at which stage, and what it does now", async ({ page }) => {
   await openMacro(page);  // MAI buổi 5 mục 8 (21/12/2026); the fixture stores one point of the dollar, so it cannot be read yet
   const box = page.getByRole("region", { name: "Sự kiện vĩ mô → ngành" });

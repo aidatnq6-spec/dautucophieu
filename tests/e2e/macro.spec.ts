@@ -372,3 +372,16 @@ test("Bảng tóm tắt vĩ mô lists every block, says what is missing and link
     await expect(page.locator((await link.getAttribute("href"))!)).toHaveCount(1);
   }
 });
+
+test("Xuất nhập khẩu theo tháng (Hải quan) shows each series by month, its three-month change and the chains that use it", async ({ page }) => {
+  await openMacro(page);  // owner, 21/12/2026; the fixture holds rubber exports only
+  const box = page.getByRole("region", { name: "Xuất nhập khẩu theo tháng (Hải quan)" });
+  const rubber = box.getByTestId("hai-quan-vn_export_rubber_qty");
+  await expect(rubber).toContainText("Xuất khẩu: Cao su");
+  await expect(rubber).toContainText("nghìn tấn");
+  await expect(rubber).toContainText("120,0");
+  await expect(rubber).toContainText("+20,0%");
+  await expect(rubber).toContainText("Cao su tự nhiên");
+  await expect(box.getByTestId("hai-quan-vn_import_pharma")).toContainText("chưa có số trong kho");
+  await expect(box.getByTestId("hai-quan-vn_import_pharma")).toContainText("Dược phẩm");
+});

@@ -15,7 +15,9 @@ test("each chain is a card; a card opens its sourced Đầu vào → Trung gian 
   const section = await openSection(page);
   const rubber = section.getByRole("button", { name: /Cao su tự nhiên/ });
   await expect(rubber).toContainText("Chưa duyệt");
-  await expect(rubber).toContainText("tốt 100%");
+  // Giá cao su is good; the dollar (21/12/2026) has one point in the fixture, so it reads as not yet assessed
+  await expect(rubber).toContainText("tốt 60%");
+  await expect(rubber).toContainText("Thiếu: Tỷ giá USD/VND (bán Vietcombank) (mới có một kỳ số liệu, chưa so được)");
   await rubber.click();
   await expect(rubber).toHaveAttribute("aria-expanded", "true");
   // The diagram opens right under the card that was clicked, not after all the cards.

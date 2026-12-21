@@ -22,6 +22,7 @@ import { InvestmentClock } from "../../../components/investment-clock";
 import { MacroImpact } from "../../../components/macro-impact";
 import { VnGdp } from "../../../components/vn-gdp";
 import { CpiBasket } from "../../../components/cpi-basket";
+import { CustomsTrade } from "../../../components/customs-trade";
 import { UsCalendar } from "../../../components/us-calendar";
 import { hanoiDate } from "../../../lib/format";
 
@@ -49,6 +50,7 @@ export default function MacroPage() {
       <MacroShocks />
       <InvestmentClock />
       <MacroImpact />
+      <CustomsTrade />
       <CpiBasket />
       <RateSpread />
       <MacroLiquidity />

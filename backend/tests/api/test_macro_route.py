@@ -502,3 +502,15 @@ def test_the_clock_carries_the_value_chains_of_each_phase(tmp_path):
     bank = part["pha"]["phục hồi"][0]
     assert bank["nganh"] == "Ngân hàng" and [c["ten"] for c in bank["chuoi"]] == ["Ngân hàng"]
     assert set(bank["chuoi"][0]["ty_trong"]) == {"tot", "xau", "trung_tinh", "chua_danh_gia"}
+
+
+def test_customs_table_lists_every_series_with_the_chains_that_read_it(tmp_path):
+    """Xuất nhập khẩu theo tháng (Hải quan) on Vĩ mô (owner, 21/12/2026): rows from the store, chains from the committed config."""
+    clock = Clock()
+    MacroStore(tmp_path).upsert("vn_export_rubber_qty", [(date(2026, 11, 30), "149763")], entry="auto",
+                                source_url="https://files.customs.gov.vn/x.pdf")
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/customs").json()
+    rows = {r["id"]: r for r in body["dong"]}
+    assert len(rows) == 9 and body["thang"] == ["2026-11-30"]
+    assert rows["vn_export_rubber_qty"]["so"] == ["149763"] and rows["vn_export_rubber_qty"]["chuoi"] == ["Cao su tự nhiên"]
+    assert rows["vn_export_steel_qty"]["chuoi"] == ["Thép", "Tôn mạ"] and rows["vn_import_pharma"]["ly_do"] == "chưa có số trong kho"

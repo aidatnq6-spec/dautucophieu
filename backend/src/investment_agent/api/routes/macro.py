@@ -547,6 +547,24 @@ def cpi_basket_view(request: Request):
     return cpi_basket()
 
 
+@router.get("/customs")
+def customs_view(request: Request):
+    """Xuất nhập khẩu theo tháng (Hải quan) on Vĩ mô (owner, 21/12/2026): every customs series by month and the chains that read it."""
+    from investment_agent.domain.customs_table import customs_table
+    from investment_agent.market.customs_imports import SERIES
+    from investment_agent.market.value_chains import load_value_chains
+    require_owner(request)
+    store = _store(request)
+    if store is None:
+        return unavailable()
+    chains: dict[str, list[str]] = {}
+    for chain in load_value_chains().chains:
+        for f in chain.factors:
+            if f.indicator in SERIES and chain.name not in chains.setdefault(f.indicator, []):
+                chains[f.indicator].append(chain.name)
+    return customs_table({k: store.read(k) for k in SERIES}, chains, today=now(request).astimezone(VN).date())
+
+
 @router.get("/gdp")
 def gdp(request: Request):
     """Tăng trưởng GDP Việt Nam (spec 2026-12-11): the World Bank's yearly figures and the forecasts the owner typed, each ranked."""

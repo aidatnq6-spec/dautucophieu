@@ -878,10 +878,15 @@ class PublicData:
         return {**out, "luu_y": out["luu_y"].replace("ngưỡng bạn đặt", "ngưỡng chủ sở hữu đặt"),
                 "nguon": "Giá đóng cửa đã điều chỉnh và VN-Index của VNDirect; ngành ICB cấp 2 theo danh sách HOSE"}
 
-    def dong_ho_dau_tu(self) -> dict:
-        """Đồng hồ đầu tư (MAI buổi 5, owner 20/12/2026): the lesson's phases beside what HOSE's sectors did in those years."""
+    def dong_ho_dau_tu(self, *, today: date | None = None, config_path: Path | None = None) -> dict:
+        """Đồng hồ đầu tư (MAI buổi 5, owner 20/12/2026): the lesson's phases beside what HOSE's sectors did in those years, and each
+        phase's lesson sectors with their value chains as Chuỗi giá trị reads them now (owner 21/12/2026), names of tickers hidden."""
         from investment_agent.domain.investment_clock import clock, year_returns
+        from investment_agent.market.clock_chains import clock_chains
         from investment_agent.market.sector_closes import read_sector_closes
+        from investment_agent.market.value_chain_public import name_hider, read_listing
+        from investment_agent.market.value_chain_scores import scored_chains
+        from investment_agent.market.value_chains import VALUE_CHAINS_PATH, load_value_chains
         periods = self._shocks()
         if not periods["quy"] and not periods["nam"]:
             return _missing("Chưa có GDP và CPI theo quý hay theo năm trong kho.")
@@ -889,6 +894,14 @@ class PublicData:
         out = clock(periods, {s: year_returns(c) for s, c in closes.items()}, sectors)
         if not out["nganh"]:
             out["ly_do_nganh"] = "Chưa có giá của các mã HOSE trong kho"
+        today = today or datetime.now(VN_TZ).date()
+        part = clock_chains(out, scored_chains(self.root, load_value_chains(config_path or VALUE_CHAINS_PATH), today=today, held=set()))
+        text = name_hider(read_listing(self.root))
+        for rows in part["pha"].values():
+            for row in rows:
+                for c in row["chuoi"]:
+                    c["ten"], c["dang_tot"], c["dang_xau"] = text(c["ten"]), [text(x) for x in c["dang_tot"]], [text(x) for x in c["dang_xau"]]
+        out["chuoi_theo_pha"] = {**part, "ngay": today.isoformat()}
         return {**out, "nguon": "Cục Thống kê (GDP và CPI từng quý), World Bank (theo năm); giá đã điều chỉnh của VNDirect; tài sản và ngành theo pha là của bài MAI buổi 5"}
 
     def bon_cu_soc(self) -> dict:

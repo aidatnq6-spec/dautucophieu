@@ -491,3 +491,14 @@ def test_sector_impact_lists_each_group_of_variables_with_the_chains_it_reaches(
     assert [g["id"] for g in body["nhom"]] == ["lai_suat", "ty_gia", "gia_dau", "cau_trong_nuoc", "khac"]
     fx = body["nhom"][1]
     assert len(fx["dong"]) == 9 and fx["dong"][0]["trong_so"] == "chinh" and fx["dong"][0]["reading"]["kind"] == "ratio"
+
+
+def test_the_clock_carries_the_value_chains_of_each_phase(tmp_path):
+    """Đồng hồ đầu tư → Chuỗi giá trị (Chu kỳ ngành bước 4): every phase's lesson sectors with their chains."""
+    clock = Clock()
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/clock").json()
+    part = body["chuoi_theo_pha"]
+    assert list(part["pha"]) == ["phục hồi", "tăng nóng", "đình lạm", "suy thoái"] and part["pha_mac_dinh"] is None
+    bank = part["pha"]["phục hồi"][0]
+    assert bank["nganh"] == "Ngân hàng" and [c["ten"] for c in bank["chuoi"]] == ["Ngân hàng"]
+    assert set(bank["chuoi"][0]["ty_trong"]) == {"tot", "xau", "trung_tinh", "chua_danh_gia"}

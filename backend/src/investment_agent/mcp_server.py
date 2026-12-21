@@ -277,7 +277,10 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         thoái (cùng giảm), theo hướng đổi so với kỳ liền trước như bon_cu_soc. hien_tai: pha của quý mới nhất; đổi dưới 0,5 điểm (ngưỡng chủ sở hữu đặt)
         thì pha là null, chỉ có nghieng và ly_do. cac_pha: tài sản và ngành theo bài học. nganh: kết quả thật từng ngành HOSE trong các năm của mỗi pha:
         hon/so_nam là số năm hơn trung vị thị trường, chenh là điểm %, ro=false là năm chỉ nghiêng về pha đó, bai_neu là ngành bài có nêu. Mỗi pha chỉ vài
-        năm và thiếu mã đã hủy niêm yết. Đối chiếu quá khứ, không dự báo, không gợi ý tỷ trọng."""
+        năm và thiếu mã đã hủy niêm yết. chuoi_theo_pha: với mỗi pha, các ngành bài nêu kèm hon/so_nam (null: chưa có năm nào) và mọi chuỗi giá trị của
+        ngành như chuoi_gia_tri đọc hôm nay: ty_trong tốt/xấu/trung tính/chưa đánh giá, dang_tot và dang_xau là các yếu tố đang tốt, đang xấu, nhan chỉ có
+        ở chuỗi đã duyệt; chuoi rỗng là ngành chưa có chuỗi; pha_mac_dinh là pha của quý mới nhất hoặc pha nó nghiêng về (ro=false). Đối chiếu quá khứ,
+        không dự báo, không gợi ý tỷ trọng."""
         return vn_times(data.dong_ho_dau_tu())
 
     @tool

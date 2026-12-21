@@ -493,9 +493,15 @@ def clock_route(request: Request):
     require_owner(request)
     if _store(request) is None:
         return unavailable()
+    from investment_agent.market.clock_chains import clock_chains
+    from investment_agent.market.value_chain_scores import scored_chains
+    from investment_agent.market.value_chains import VALUE_CHAINS_PATH, load_value_chains
     data_dir = Path(request.app.state.data_dir)
     closes, sectors = read_sector_closes(data_dir)
-    return clock(_read_shocks(data_dir), {s: year_returns(c) for s, c in closes.items()}, sectors)
+    out = clock(_read_shocks(data_dir), {s: year_returns(c) for s, c in closes.items()}, sectors)
+    config = load_value_chains(getattr(request.app.state, "value_chains_path", VALUE_CHAINS_PATH))
+    chains = scored_chains(data_dir, config, today=now(request).astimezone(VN).date(), held=set())
+    return {**out, "chuoi_theo_pha": clock_chains(out, chains)}
 
 
 @router.get("/sector-impact")

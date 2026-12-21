@@ -144,7 +144,7 @@ def test_a_revenue_row_that_adds_up_is_suggested_as_a_yearly_stacked_group_with_
     """Gợi ý nhập Số liệu vận hành (owner, 21/12/2026, bước 4): nothing is saved here; the owner checks each figure and saves."""
     from investment_agent.market.segments import operating_suggestions
     store(tmp_path, ["Bảng cân đối", NOTE, INCOME])
-    (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
+    s = operating_suggestions(segment_view(tmp_path, "PVT"))[0]  # the LNTT group follows (Lợi nhuận theo mảng)
     assert s["nhom_id"] == "doanh-thu-theo-mang" and s["ten"] == "Doanh thu theo mảng" and s["don_vi"] == "VND"
     assert s["series"] == ["Vận tải", "Thương mại", "Loại trừ"]  # with the eliminations, so the group's total is the Tổng column
     assert s["ky"] == [{"ky": "2025", "values": {"Vận tải": "900000", "Thương mại": "600000", "Loại trừ": "-100000"}, "tong": "1400000",
@@ -158,3 +158,24 @@ def test_no_suggestion_without_column_names_or_a_revenue_row(tmp_path):
     store(tmp_path, ["30. BÁO CÁO BỘ PHẬN\nCuối năm bất động sản khu công nghiệp Tổng\nDoanh thu 300 200 500\n"])
     assert operating_suggestions(segment_view(tmp_path, "PVT")) == []
     assert operating_suggestions({"thieu": True}) == []
+
+
+def test_a_profit_row_that_adds_up_is_suggested_too_named_by_its_kind_owner_21_12_2026(tmp_path):
+    """Lợi nhuận theo mảng: LNTT first, then the segment result, then gross profit; one kind a group, so years are not mixed."""
+    from investment_agent.market.segments import operating_suggestions
+    store(tmp_path, ["Bảng cân đối", NOTE, INCOME])
+    revenue, profit = operating_suggestions(segment_view(tmp_path, "PVT"))
+    assert revenue["nhom_id"] == "doanh-thu-theo-mang"
+    assert profit["nhom_id"] == "lntt-theo-mang" and profit["ten"] == "LNTT theo mảng"
+    assert profit["series"] == ["Vận tải", "Thương mại", "Loại trừ"]
+    assert profit["ky"] == [{"ky": "2025", "values": {"Vận tải": "80000", "Thương mại": "-20000", "Loại trừ": "0"}, "tong": "60000",
+                             "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 3: https://x.vn/bctc.pdf"}]  # the prior table has no LNTT row
+
+
+def test_gross_profit_is_suggested_when_the_note_has_no_pre_tax_profit(tmp_path):
+    from investment_agent.market.segments import operating_suggestions
+    note = ("30. BÁO CÁO BỘ PHẬN\nNăm nay\nVận tải Thương mại Tổng\nVND VND VND\nLợi nhuận gộp 70 30 100\n"
+            "Năm trước\nVận tải Thương mại Tổng\nVND VND VND\nLợi nhuận gộp 60 20 80\nLợi nhuận trước thuế 50 10 60\n")
+    store(tmp_path, [note])
+    (s,) = operating_suggestions(segment_view(tmp_path, "PVT"))
+    assert s["ten"] == "Lợi nhuận gộp theo mảng" and [p["ky"] for p in s["ky"]] == ["2025", "2024"]

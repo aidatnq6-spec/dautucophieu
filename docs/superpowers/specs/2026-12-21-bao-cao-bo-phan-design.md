@@ -45,6 +45,9 @@ Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào 
   nay đã đọc được tên cột có dòng doanh thu cộng khớp thành nhóm "Doanh thu theo mảng" (theo năm, cột chồng, đơn vị của bảng), mỗi cột trừ Tổng là
   một dòng, kể cả cột loại trừ để tổng của nhóm đúng bằng cột Tổng; năm trước lấy từ bảng cùng tên cột. Nguồn: "BCTC năm …, thuyết minh Báo cáo bộ
   phận, trang …" kèm link. Tối đa 2 gợi ý; tên cột quá 40 ký tự, trùng hoặc hơn 12 dòng thì không gợi ý.
+- Lợi nhuận theo mảng (chủ sở hữu yêu cầu, 21/12/2026): cùng bảng có dòng lợi nhuận cộng khớp thì gợi ý thêm một nhóm đặt tên theo loại dòng:
+  "LNTT theo mảng", không có thì "Lợi nhuận bộ phận theo mảng", không có nữa thì "Lợi nhuận gộp theo mảng"; năm trước chỉ lấy dòng cùng loại, để một
+  nhóm không trộn hai loại lợi nhuận. Tối đa 2 gợi ý cho mỗi loại (doanh thu, lợi nhuận).
 - Trang mã, Số liệu vận hành: khung gợi ý với nút Tạo nhóm; trong nhóm, nút "Điền năm … từ Báo cáo bộ phận" cho năm chưa lưu điền Kỳ, số và Nguồn vào
   biểu mẫu kèm lời nhắc so với bản gốc. Không lưu gì cho tới khi chủ sở hữu bấm Lưu kỳ.
 

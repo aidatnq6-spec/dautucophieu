@@ -295,32 +295,45 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plain(name)).strip("-")[:40]
 
 
+GROUPS = {"doanh_thu": "Doanh thu theo mảng", "lntt": "LNTT theo mảng", "loi_nhuan_bo_phan": "Lợi nhuận bộ phận theo mảng",
+          "loi_nhuan_gop": "Lợi nhuận gộp theo mảng"}
+KINDS = (("doanh_thu",), ("lntt", "loi_nhuan_bo_phan", "loi_nhuan_gop"))  # Lợi nhuận theo mảng (owner, 21/12/2026): the first kind a table has
+
+
 def operating_suggestions(view: dict) -> list[dict]:
-    """Gợi ý nhập Số liệu vận hành (owner, 21/12/2026, bước 4): each year-end table's revenue row that adds up, as a yearly stacked group
-    "Doanh thu theo mảng" (the eliminations a line of their own, so the group's total is the Tổng column), with the prior year from the
-    table of the same columns. Only tables whose column names were read; nothing is saved here."""
+    """Gợi ý nhập Số liệu vận hành (owner, 21/12/2026, bước 4): each year-end table's revenue row, and its profit row (LNTT, else the
+    segment result, else gross profit), that add up, as yearly stacked groups named by the row's kind ("Doanh thu theo mảng", "LNTT theo
+    mảng"…; the eliminations a line of their own, so the group's total is the Tổng column), with the prior year from the table of the
+    same columns and the same kind of row. Only tables whose column names were read; nothing is saved here."""
     if view.get("thieu"):
         return []
     nam = str(view.get("nam") or "")
     tables = view.get("bang") or []
-    out = []
-    for now in (t for t in tables if t["ky"] == "nay" and t["cot"]):
-        row = next((d for d in now["dong"] if d["khoa"] == "doanh_thu"), None)
-        series = now["cot"][:-1]
-        if (row is None or not nam.isdigit() or len(series) > MAX_SERIES or len(set(series)) != len(series)
-                or any(len(s) > SERIES_CHARS for s in series)):
-            continue
-        link = f": {view['nguon']}" if view.get("nguon") else ""
-        where = f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {now['trang']}"
-        periods = [{"ky": nam, "values": {s: str(v) for s, v in zip(series, row["so"])}, "tong": str(row["so"][-1]),
-                    "nguon": where + link}]
-        prior = next(((t, d) for t in tables if t["ky"] == "truoc" and t["cot"] == now["cot"] for d in t["dong"] if d["khoa"] == "doanh_thu"), None)
-        if prior:
-            table, before = prior
-            periods.append({"ky": str(int(nam) - 1), "values": {s: str(v) for s, v in zip(series, before["so"])}, "tong": str(before["so"][-1]),
-                            "nguon": f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {table['trang']} (năm trước){link}"})
-        name = "Doanh thu theo mảng" if not out else f"Doanh thu theo mảng, trang {now['trang']}"
-        out.append({"nhom_id": _slug(name), "ten": name, "don_vi": now["don_vi"] or "VND", "series": series, "ky": periods})
-        if len(out) == MAX_SUGGESTIONS:
-            break
+    link = f": {view['nguon']}" if view.get("nguon") else ""
+    out: list[dict] = []
+    for kinds in KINDS:
+        made = 0
+        for now in (t for t in tables if t["ky"] == "nay" and t["cot"]):
+            series = now["cot"][:-1]
+            if (not nam.isdigit() or len(series) > MAX_SERIES or len(set(series)) != len(series)
+                    or any(len(s) > SERIES_CHARS for s in series)):
+                continue
+            row = next((d for key in kinds for d in now["dong"] if d["khoa"] == key), None)
+            if row is None:
+                continue
+            key = row["khoa"]
+            periods = [{"ky": nam, "values": {s: str(v) for s, v in zip(series, row["so"])}, "tong": str(row["so"][-1]),
+                        "nguon": f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {now['trang']}{link}"}]
+            prior = next(((t, d) for t in tables if t["ky"] == "truoc" and t["cot"] == now["cot"] for d in t["dong"] if d["khoa"] == key), None)
+            if prior:
+                table, before = prior
+                periods.append({"ky": str(int(nam) - 1), "values": {s: str(v) for s, v in zip(series, before["so"])}, "tong": str(before["so"][-1]),
+                                "nguon": f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {table['trang']} (năm trước){link}"})
+            name = GROUPS[key]
+            if any(o["ten"] == name for o in out):
+                name = f"{name}, trang {now['trang']}"
+            out.append({"nhom_id": _slug(name), "ten": name, "don_vi": now["don_vi"] or "VND", "series": series, "ky": periods})
+            made += 1
+            if made == MAX_SUGGESTIONS:
+                break
     return out

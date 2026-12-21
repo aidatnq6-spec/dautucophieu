@@ -435,4 +435,33 @@ def operating_suggestions(view: dict) -> list[dict]:
             made += 1
             if made == MAX_SUGGESTIONS:
                 break
+    if nam.isdigit():
+        out += _two_period_suggestions(view.get("bang_hai_ky") or [], nam, link, {o["ten"] for o in out})
+    return out
+
+
+def _two_period_suggestions(blocks: list[dict], nam: str, link: str, taken: set[str]) -> list[dict]:
+    """Gợi ý Số liệu vận hành từ bảng khu vực (owner, 21/12/2026): a revenue or profit block of a two-column table, its lines (named as
+    read) the group's lines and its title as read the group's name (else the kind's name); each year whose lines add up to its total."""
+    out: list[dict] = []
+    for kinds in KINDS:
+        made = 0
+        for b in (b for b in blocks if b.get("khoa") in kinds):
+            years = [(ky, b[k]) for ky, k in ((nam, "nay"), (str(int(nam) - 1), "truoc")) if b.get(k)]
+            series = [d["nhan"] for d in years[0][1]["dong"]] if years else []
+            if (not series or len(series) > MAX_SERIES or len(set(series)) != len(series) or any(len(s) > SERIES_CHARS for s in series)
+                    or any([d["nhan"] for d in y["dong"]] != series for _, y in years)):
+                continue
+            periods = [{"ky": ky, "values": {d["nhan"]: str(d["so"]) for d in y["dong"]}, "tong": str(y["tong"]),
+                        "nguon": f"BCTC năm {nam}, thuyết minh Báo cáo bộ phận, trang {b['trang']}{'' if ky == nam else ' (năm trước)'}{link}"}
+                       for ky, y in years]
+            name = b.get("tieu_de") or GROUPS[b["khoa"]]
+            if name in taken:
+                name = f"{name}, trang {b['trang']}"
+            taken.add(name)
+            out.append({"nhom_id": _slug(name), "ten": name[:80], "don_vi": b.get("don_vi") or "VND", "series": series, "ky": periods,
+                        "can_dat_ten": False, "tieu_de_cot": None})
+            made += 1
+            if made == MAX_SUGGESTIONS:
+                break
     return out

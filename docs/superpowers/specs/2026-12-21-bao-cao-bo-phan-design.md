@@ -59,6 +59,11 @@ Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào 
 - Cột chưa tách được tên (chủ sở hữu yêu cầu, 21/12/2026; trên 17 bản đã đọc, cả 4 bảng có dòng doanh thu hay lợi nhuận khớp đều thế): vẫn gợi ý,
   các dòng đánh số "Cột 1…" kèm tiêu đề cột nguyên văn (`can_dat_ten`, `tieu_de_cot`); chủ sở hữu đặt tên từng cột (ô nhập cạnh số năm gần nhất của cột)
   mới tạo được nhóm, số điền theo thứ tự cột. Năm trước của bảng không tên chỉ ghép khi cùng số cột và cùng tiêu đề cột (bỏ chữ ghi kỳ).
+- Gợi ý từ bảng khu vực (chủ sở hữu yêu cầu, 21/12/2026): khối doanh thu hay lợi nhuận của `bang_hai_ky` (không gợi ý khối giá vốn) thành một nhóm
+  tên là tiêu đề khối nguyên văn ("Doanh thu vận tải"; khối không tiêu đề lấy tên theo loại dòng như trên, trùng tên thì thêm ", trang …"), mỗi
+  dòng của khối là một dòng của nhóm (tên đã đọc được nên không phải đặt), tổng của nhóm là dòng tổng; chỉ đưa năm nào cộng khớp, năm trước ghi
+  "(năm trước)" trong nguồn. Cùng giới hạn tên dòng 40 ký tự, không trùng, tối đa 12 dòng và 2 gợi ý mỗi loại. Trên 17 bản trong kho: 0 gợi ý (chưa
+  bản nào có dạng bảng này).
 - Trang mã, Số liệu vận hành: khung gợi ý với nút Tạo nhóm; trong nhóm, nút "Điền năm … từ Báo cáo bộ phận" cho năm chưa lưu điền Kỳ, số và Nguồn vào
   biểu mẫu kèm lời nhắc so với bản gốc. Không lưu gì cho tới khi chủ sở hữu bấm Lưu kỳ.
 

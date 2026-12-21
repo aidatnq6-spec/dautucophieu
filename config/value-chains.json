@@ -229,6 +229,12 @@
    "date": "2026-12-04",
    "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2026/12/4/2026-t11-2n(vn-sb).pdf"
   },
+  "customs-xk-thang": {
+   "title": "Xuất khẩu hàng hóa theo tháng, tháng 11/2026 (sơ bộ)",
+   "publisher": "Cục Hải quan",
+   "date": "2026-12-04",
+   "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2026/12/4/2026-t11-2x(vn-sb).pdf"
+  },
   "mbs-ctr": {
    "title": "Viettel Construction JSC (HSX: CTR) – New growth drivers beyond the core group",
    "publisher": "MBS Research",
@@ -974,17 +980,21 @@
    "factors": [
     {
      "id": "pvc",
-     "label": "Giá PVC",
+     "label": "Giá nhựa nguyên liệu nhập khẩu (bình quân mọi loại, Hải quan)",
      "stage": "input",
-     "indicator": null,
+     "indicator": "vn_import_plastic_price",
      "when_up": "bad",
      "weight": "major",
      "share": null,
-     "why": "Chi phí PVC tăng gây sức ép lên biên lợi nhuận gộp",
+     "why": "Chi phí PVC tăng gây sức ép lên biên lợi nhuận gộp; số đại diện là giá nhập khẩu bình quân mọi loại chất dẻo nguyên liệu (trị giá ÷ lượng), không riêng PVC",
      "refs": [
       {
        "source": "acbs-bmp",
        "page": 1
+      },
+      {
+       "source": "customs-nk-thang",
+       "page": 2
       }
      ]
     },
@@ -1189,6 +1199,50 @@
        "source": "mai-b05"
       }
      ]
+    },
+    {
+     "id": "export_volume",
+     "label": "Sản lượng xuất khẩu sắt thép (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_export_steel_qty",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Thép xây dựng và HRC bán ra nước ngoài; số gồm mọi loại sắt thép",
+     "refs": [
+      {
+       "source": "customs-xk-thang",
+       "page": 2
+      },
+      {
+       "source": "acbs-hpg",
+       "page": 1
+      },
+      {
+       "source": "acbs-hpg",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "id": "import_volume",
+     "label": "Sản lượng nhập khẩu sắt thép (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_import_steel_qty",
+     "when_up": "bad",
+     "weight": "minor",
+     "share": null,
+     "why": "Thép nhập khẩu, nhất là HRC Trung Quốc, cạnh tranh với thép trong nước; phòng vệ thương mại nhằm hạn chế phần này",
+     "refs": [
+      {
+       "source": "customs-nk-thang",
+       "page": 2
+      },
+      {
+       "source": "acbs-hpg",
+       "page": 1
+      }
+     ]
     }
    ]
   },
@@ -1287,6 +1341,26 @@
      "refs": [
       {
        "source": "mai-b05"
+      },
+      {
+       "source": "acbs-gvr",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "id": "export_volume",
+     "label": "Sản lượng xuất khẩu cao su (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_export_rubber_qty",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Lượng cao su bán ra nước ngoài; giá bán đã có yếu tố giá cao su thế giới",
+     "refs": [
+      {
+       "source": "customs-xk-thang",
+       "page": 2
       },
       {
        "source": "acbs-gvr",
@@ -1406,6 +1480,26 @@
      "refs": [
       {
        "source": "acbs-dcm",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "id": "export_volume",
+     "label": "Sản lượng xuất khẩu phân bón (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_export_fertiliser_qty",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Xuất khẩu là một phần đầu ra của nhà sản xuất urê; số gồm mọi loại phân bón",
+     "refs": [
+      {
+       "source": "customs-xk-thang",
+       "page": 1
+      },
+      {
+       "source": "acbs-dpm",
        "page": 2
       }
      ]
@@ -2630,6 +2724,30 @@
        "page": 14
       }
      ]
+    },
+    {
+     "id": "export_volume",
+     "label": "Sản lượng xuất khẩu sắt thép (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_export_steel_qty",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Tôn mạ bán ra nước ngoài; số gồm mọi loại sắt thép xuất khẩu, không riêng tôn mạ",
+     "refs": [
+      {
+       "source": "customs-xk-thang",
+       "page": 2
+      },
+      {
+       "source": "vnd-hsg-nkg-0725",
+       "page": 14
+      },
+      {
+       "source": "acbs-hsg-1125",
+       "page": 2
+      }
+     ]
     }
    ]
   },
@@ -2934,6 +3052,30 @@
       },
       {
        "source": "vnd-msh-0426",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "id": "export_value",
+     "label": "Kim ngạch xuất khẩu hàng dệt may (Hải quan)",
+     "stage": "output",
+     "indicator": "vn_export_garment",
+     "when_up": "good",
+     "weight": "minor",
+     "share": null,
+     "why": "Đầu ra của doanh nghiệp may là hàng xuất khẩu; số cả nước, gồm cả doanh nghiệp FDI",
+     "refs": [
+      {
+       "source": "customs-xk-thang",
+       "page": 2
+      },
+      {
+       "source": "vnd-msh-0426",
+       "page": 1
+      },
+      {
+       "source": "shinhan-msh-0826",
        "page": 1
       }
      ]

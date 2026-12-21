@@ -281,6 +281,11 @@ if __name__ == "__main__":
         {"kind": "repo", "group": "Mua kỳ hạn", "term_days": 91, "members": "0/0", "volume": "0", "rate": "0"}]})
     MacroStore(data).upsert("wti", [(date.today() - timedelta(days=35), "60"), (date.today() - timedelta(days=1), "66")], entry="auto")
     MacroStore(data).upsert("com_rubber", [(date.today() - timedelta(days=60), "120"), (date.today() - timedelta(days=30), "130")], entry="auto")
+    # Xuất khẩu cao su (Hải quan): 15 month ends up to last month, the last three 20% above the same three a year before
+    month_ends = [date.today().replace(day=1) - timedelta(days=1)]
+    while len(month_ends) < 15:
+        month_ends.append(month_ends[-1].replace(day=1) - timedelta(days=1))
+    MacroStore(data).upsert("vn_export_rubber_qty", [(d, "120000" if i < 3 else "100000") for i, d in enumerate(month_ends)], entry="auto")
     # Bảng giá và biểu đồ: a fixed board (FPT up to its ceiling, VNINDEX down) and 60 daily candles; no network.
     from investment_agent.api.routes import trend as trend_routes
 

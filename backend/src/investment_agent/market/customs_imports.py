@@ -1,9 +1,10 @@
-"""Nhập khẩu dược theo tháng from Cục Hải quan (customs.gov.vn), for Chuỗi giá trị Dược phẩm (owner, 21/12/2026).
+"""Monthly trade figures from Cục Hải quan (customs.gov.vn) for Chuỗi giá trị (owner, 21/12/2026).
 
 The statistics page lists each release through its own API (the list of recent releases, about a year and a half); each month's
-"Nhập khẩu hàng hóa tháng MM/YYYY" is a preliminary (sơ bộ) PDF on files.customs.gov.vn whose rows give the month's value in USD, the
-year so far, and two percentages. Two rows are kept as monthly series dated to the month's end: "Nguyên phụ liệu dược phẩm" and
-"Dược phẩm". Each month is read once from its own table and not revised later. The final (chính thức) files link to the customs
+"Nhập khẩu hàng hóa tháng MM/YYYY" and "Xuất khẩu hàng hóa tháng MM/YYYY" is a preliminary (sơ bộ) PDF on files.customs.gov.vn. A row in
+USD gives the month's value and the year so far; a row in tonnes gives the month's tonnes and value and the year's, then percentages.
+The series below are kept monthly, dated to the month's end: a value in USD, tonnes, or the average price (the month's value over its
+tonnes, USD a tonne). Each month is read once from its own table and not revised later. The final (chính thức) files link to the customs
 network inside and cannot be fetched. robots.txt of www.customs.gov.vn allows all (checked 21/12/2026); files.customs.gov.vn has none.
 """
 
@@ -14,18 +15,25 @@ import json
 import re
 import time
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable
 
 from .leading import CUSTOMS_SERIES, MacroError, MacroStore
 
 CUSTOMS_RELEASES = "https://www.customs.gov.vn/bridge?url=/customs/api/GetFEItemTKHQ"
+# moi_cong_bo_id -1 leaves the list of recent releases out of the answer (checked live, 21/12/2026)
 RELEASES_BODY = {"ma": 0, "top": 10, "chuyen_muc_id": -2, "moi_cong_bo_id": 0, "skip": 0, "take": 200, "language": "TIENG_VIET"}
 FILES_HOST = "https://files.customs.gov.vn/"
-ROWS = dict(zip(CUSTOMS_SERIES, ("Nguyên phụ liệu dược phẩm", "Dược phẩm")))
-PER_RUN = 24  # a first run fills the listed months (about a year and a half); later runs read one new month
+# series → (table: n imports, x exports; the row's name; what is kept: value in USD, tonnes, or price in USD a tonne)
+SERIES = {"vn_import_pharma_inputs": ("n", "Nguyên phụ liệu dược phẩm", "value"), "vn_import_pharma": ("n", "Dược phẩm", "value"),
+          "vn_import_steel_qty": ("n", "Sắt thép các loại", "tonnes"), "vn_import_plastic_price": ("n", "Chất dẻo nguyên liệu", "price"),
+          "vn_export_garment": ("x", "Hàng dệt, may", "value"), "vn_export_steel_qty": ("x", "Sắt thép các loại", "tonnes"),
+          "vn_export_rubber_qty": ("x", "Cao su", "tonnes"), "vn_export_fertiliser_qty": ("x", "Phân bón các loại", "tonnes")}
+assert set(SERIES) == set(CUSTOMS_SERIES)
+PER_RUN = 48  # a first run fills the listed months of both tables (about a year and a half); later runs read one new month of each
 
-_TITLE = re.compile(r"^Nhập khẩu hàng hóa tháng\s+(\d{1,2})/(\d{4})$")
+_TITLE = re.compile(r"^(Nhập|Xuất) khẩu hàng hóa tháng\s+(\d{1,2})/(\d{4})$")
+_HEADER = {"n": "NHẬP KHẨU HÀNG HÓA THEO THÁNG", "x": "XUẤT KHẨU HÀNG HÓA THEO THÁNG"}
 _MONTH = re.compile(r"Tháng (\d{1,2}) năm (\d{4})")
 _GROUPED = r"\d{1,3}(?:\.\d{3})+"
 
@@ -34,35 +42,51 @@ def _month_end(year: int, month: int) -> date:
     return date(year, month, calendar.monthrange(year, month)[1])
 
 
-def parse_release_list(text: str) -> dict[date, str]:
-    """Each month's import table on the public file host, by the month's end; a month listed twice keeps the first (the newer upload)."""
-    found: dict[date, str] = {}
+def parse_release_list(text: str) -> dict[tuple[str, date], str]:
+    """Each month's import and export table on the public file host, by table and the month's end; a month listed twice keeps the
+    first (the newer upload)."""
+    found: dict[tuple[str, date], str] = {}
     for item in (json.loads(text).get("d") or {}).get("arrTTMoiCongBo") or []:
         m = _TITLE.match(re.sub(r"\s+", " ", item.get("TIEU_DE") or "").strip())
         url = item.get("FILE_SO_BO") or ""
         if m and url.startswith(FILES_HOST):
-            found.setdefault(_month_end(int(m.group(2)), int(m.group(1))), url)
+            found.setdefault(("n" if m.group(1) == "Nhập" else "x", _month_end(int(m.group(3)), int(m.group(2)))), url)
     if not found:
         raise MacroError("customs_releases_unreadable")
     return found
 
 
-def parse_monthly_imports(text: str) -> dict[str, tuple[date, str]]:
-    """Both pharma rows of a monthly import table: the month's value in USD, checked against the year so far beside it."""
+def _number(raw: str) -> Decimal:
+    return Decimal(raw.replace(".", ""))
+
+
+def parse_monthly_table(text: str) -> tuple[str, date, dict[str, str]]:
+    """The table's kind, its month's end and every series it carries; each month's figure is checked against the year so far beside it."""
+    kind = next((k for k, header in _HEADER.items() if header in text), None)
     month = _MONTH.search(text)
-    if "NHẬP KHẨU HÀNG HÓA THEO THÁNG" not in text or not month:
+    if kind is None or not month:
         raise MacroError("customs_table_unreadable")
-    day = _month_end(int(month.group(2)), int(month.group(1)))
     out = {}
-    for key, name in ROWS.items():
-        row = re.search(rf"(?m)^\s*\d+\s+{re.escape(name)}\s+USD\s+({_GROUPED})\s+({_GROUPED})", text)
+    for key, (table, name, measure) in SERIES.items():
+        if table != kind:
+            continue
+        unit = "USD" if measure == "value" else "Tấn"
+        numbers = rf"({_GROUPED})\s+({_GROUPED})" + (rf"\s+({_GROUPED})\s+({_GROUPED})" if unit == "Tấn" else "")
+        row = re.search(rf"(?m)^\s*\d+\s+{re.escape(name)}\s+{unit}\s+{numbers}", text)
         if not row:
             raise MacroError("customs_row_missing")
-        value, so_far = (Decimal(g.replace(".", "")) for g in row.groups())
-        if value > so_far:  # the month cannot exceed the year so far: the columns were misread
+        figures = [_number(g) for g in row.groups()]
+        if unit == "USD":
+            value, so_far = figures
+            if value > so_far:  # the month cannot exceed the year so far: the columns were misread
+                raise MacroError("customs_row_misread")
+            out[key] = str(value)
+            continue
+        tonnes, value, tonnes_so_far, value_so_far = figures
+        if tonnes > tonnes_so_far or value > value_so_far or tonnes <= 0:
             raise MacroError("customs_row_misread")
-        out[key] = (day, str(value))
-    return out
+        out[key] = str(tonnes) if measure == "tonnes" else str((value / tonnes).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    return kind, _month_end(int(month.group(2)), int(month.group(1))), out
 
 
 def _pdf_text(data: bytes) -> str:
@@ -73,21 +97,26 @@ def _pdf_text(data: bytes) -> str:
 def fetch_customs_imports(store: MacroStore, *, post: Callable[[str, dict], str], get_bytes: Callable[[str], bytes],
                           text_of: Callable[[bytes], str] = _pdf_text, sleep: Callable[[float], None] = time.sleep,
                           per_run: int = PER_RUN) -> dict[str, str]:
-    """Reads each listed month not yet kept, newest first, at most per_run tables; a table that fails is reported and the rest kept."""
+    """Reads each listed table whose month some of its series lack, newest first, at most per_run tables; a table that fails is
+    reported against its own series and the rest kept."""
     try:
-        months = parse_release_list(post(CUSTOMS_RELEASES, RELEASES_BODY))
+        tables = parse_release_list(post(CUSTOMS_RELEASES, RELEASES_BODY))
     except Exception as exc:  # noqa: BLE001 - reported per series
-        return {k: f"error:{type(exc).__name__}" for k in ROWS}
-    kept = {o["date"] for o in store.read(next(iter(ROWS)))} & {o["date"] for o in store.read(list(ROWS)[1])}
-    error = None
-    for day in sorted((d for d in months if d.isoformat() not in kept), reverse=True)[:per_run]:
+        return {k: f"error:{type(exc).__name__}" for k in SERIES}
+    kept = {k: {o["date"] for o in store.read(k)} for k in SERIES}
+
+    def complete(kind: str, day: date) -> bool:
+        return all(day.isoformat() in kept[k] for k, (table, _, _) in SERIES.items() if table == kind)
+
+    errors: dict[str, str] = {}
+    for kind, day in sorted((t for t in tables if not complete(*t)), key=lambda t: (t[1], t[0]), reverse=True)[:per_run]:
         try:
-            rows = parse_monthly_imports(text_of(get_bytes(months[day])))
-            if any(d != day for d, _ in rows.values()):
+            got_kind, got_day, rows = parse_monthly_table(text_of(get_bytes(tables[(kind, day)])))
+            if (got_kind, got_day) != (kind, day):
                 raise MacroError("customs_month_mismatch")
-            for key, point in rows.items():
-                store.upsert(key, [point], entry="auto", source_url=months[day])
-        except Exception as exc:  # noqa: BLE001 - one month's table; the others are still read
-            error = error or f"error:{type(exc).__name__}"
+            for key, value in rows.items():
+                store.upsert(key, [(day, value)], entry="auto", source_url=tables[(kind, day)])
+        except Exception as exc:  # noqa: BLE001 - one table; the others are still read
+            errors.setdefault(kind, f"error:{type(exc).__name__}")
         sleep(1)
-    return {k: error or "ok" for k in ROWS}
+    return {k: errors.get(table, "ok") for k, (table, _, _) in SERIES.items()}

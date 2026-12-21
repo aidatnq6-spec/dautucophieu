@@ -8,6 +8,8 @@ factors chính 3, phụ 2, nhỏ 1. Descriptive only: no recommendation, no mode
 from datetime import date
 from decimal import Decimal
 
+from investment_agent.market.leading import CUSTOMS_SERIES
+
 from .macro_chain import FOREIGN_SESSIONS, MONTH, _base, _plain, _pp, _ratio, span
 
 WEIGHTS = {"major": 3, "minor": 2, "small": 1}
@@ -31,9 +33,10 @@ YOY_MONTH = {"port_container_yoy": Decimal("2")}
 # A year-to-date figure that only climbs within a year (credit growth): the latest month against the same month a year before, in
 # points; no direction without that month (Chuỗi giá trị theo bài MAI buổi 5, owner 21/12/2026)
 YTD_YOY = {"vn_credit_ytd": Decimal("1")}
-# A month's customs import value (noisy month to month): the last three months' sum against the same three months a year before, a
-# five per cent band; no direction unless all six months are stored (Chuỗi giá trị Dược phẩm, owner 21/12/2026)
-YOY_3M = {"vn_import_pharma_inputs": Decimal("0.05"), "vn_import_pharma": Decimal("0.05")}
+# A month's customs figure (noisy month to month): the last three months' sum against the same three months a year before, a five per
+# cent band; no direction unless all six months are stored (Chuỗi giá trị Dược phẩm, then steel, rubber, fertiliser, garment and
+# plastics, owner 21/12/2026). An average price sums to three times the three months' mean, so its ratio is the means' ratio.
+YOY_3M = {k: Decimal("0.05") for k in CUSTOMS_SERIES}
 
 Points = list[tuple[date, Decimal]]
 

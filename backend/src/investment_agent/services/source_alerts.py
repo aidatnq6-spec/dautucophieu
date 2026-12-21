@@ -94,12 +94,12 @@ SOURCES = {"sbv_m2": "NHNN (sbv.gov.vn)", "sbv_chart": "NHNN (sbv.gov.vn)", "nso
 
 def macro_labels() -> dict[str, tuple[str, str]]:
     """(source, item) names for every key a macro run reports."""
-    from investment_agent.market.leading import load_indicators
+    from investment_agent.market.leading import CUSTOMS_SERIES, load_indicators
     from investment_agent.market.value_chains import COMMODITY_LABELS
     out = {i["id"]: (SOURCES.get(i["source"]["kind"], i["source"]["kind"]), i["label"]) for i in load_indicators()}
     for k, name in COMMODITY_LABELS.items():
-        out[k] = ({"com_urea": "World Bank", "port_container_yoy": "Hiệp hội Cảng biển (VPA)", "vn_import_pharma_inputs": "Cục Hải quan (customs.gov.vn)",
-                   "vn_import_pharma": "Cục Hải quan (customs.gov.vn)"}.get(k, "FRED"), name)
+        out[k] = ("Cục Hải quan (customs.gov.vn)" if k in CUSTOMS_SERIES
+                  else {"com_urea": "World Bank", "port_container_yoy": "Hiệp hội Cảng biển (VPA)"}.get(k, "FRED"), name)
     out["omo"] = ("NHNN (sbv.gov.vn)", "Nghiệp vụ thị trường mở")
     out["policy_rates"] = ("NHNN (sbv.gov.vn)", "Lãi suất điều hành, dự trữ bắt buộc")
     out["bop"] = ("NHNN (sbv.gov.vn), IMF", "Cán cân thanh toán, dự trữ ngoại hối")

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
+from investment_agent.market.segments import segment_view
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
 from investment_agent.market.insider_docs import DocStore, fill_from_docs
@@ -362,6 +363,21 @@ class PublicData:
                 **{k: True for k in ("trang_chua_doc", "trang_kho_doc") if number in how[k]}, "luu_y": self.FILINGS_NOTE}
 
     INDIRECT_TOPICS = {"commitments": "cam_ket", "related": "ben_lien_quan"}
+
+    def bao_cao_bo_phan(self, ma) -> dict:
+        """Thuyết minh Báo cáo bộ phận cho Claude (owner, 21/12/2026): the segment note of the ticker's latest annual statements kept
+        whole (market/segments.py), as read, and the rows whose segments add up to the Tổng column."""
+        symbol = self._symbol(ma)
+        if not symbol:
+            return _missing("Mã không hợp lệ.")
+        out = segment_view(self.root, symbol)
+        if out.get("thieu"):
+            return out
+        return {**out, "luu_y": "Chữ đọc trọn từ BCTC năm (thường là bản quét, OCR trên máy) nên có thể sai số: trích nguyên văn, ghi trang. Bảng chỉ "
+                                "nhận dòng mà các mảng (cùng cột loại trừ) cộng khớp cột Tổng; khong_khop là dòng OCR đọc lệch, không có số. ky: nay "
+                                "(cuối năm, năm nay) hoặc truoc (đầu năm, năm trước). ty_trong: % của cột Tổng; tai_san_thuan: tài sản bộ phận trừ nợ "
+                                "phải trả bộ phận; ty_suat: LNTT (hoặc lợi nhuận bộ phận) năm nay trên tài sản thuần cuối năm; so_sanh: % đổi so năm "
+                                "trước. Phần không phân bổ không chia cho mảng nào. mot_bo_phan: câu công ty nói chỉ có một bộ phận."}
 
     def thuyet_minh_gian_tiep(self, ma, chu_de=None, so_bao_cao=1) -> dict:
         """Thuyết minh gián tiếp cho Claude (owner, 11/12/2026): the commitments and contingencies and the related-party notes of the

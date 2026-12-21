@@ -21,5 +21,35 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
 3. **Dấu hiệu mảng ngốn vốn** (Chất lượng báo cáo): ngưỡng chủ sở hữu chọn sau khi kho đọc xong, theo số đếm thật.
 4. **Gợi ý nhập Số liệu vận hành**: từ bảng đã đọc, gợi ý nhóm "Doanh thu theo mảng"; chủ sở hữu xác nhận từng số trước khi lưu.
 
+## Bước 2 đã làm (21/12/2026)
+- `market/segments.py` đọc kho lúc xem. Mục thuyết minh tìm theo tiêu đề chữ hoa có số (như Thuyết minh gián tiếp, kể cả khi OCR thêm một chữ
+  lề trước số: "l 38 …"); đoạn chính sách "3.24 Thông tin theo bộ phận" tới mục chính sách kế tiếp. `mot_bo_phan`: câu công ty nói chỉ một bộ
+  phận, chỉ một lĩnh vực, lĩnh vực duy nhất hoặc không trình bày thông tin bộ phận, nguyên văn.
+- Bảng: dòng tiêu đề cột kết thúc bằng Tổng (Cộng, Hợp nhất), không phải tiêu đề chữ hoa; tên cột tách theo chữ hoa đầu từ, không tách được
+  thì đánh số và hiện tiêu đề nguyên văn. Dòng nhận khi số cột đúng và các cột trước (kể cả loại trừ) cộng đúng cột cuối; không thì vào
+  `khong_khop`, không có số. Dòng chỉ ghi kỳ ("Năm nay Năm trước") đóng bảng: bảng hai cột theo khu vực không có cột Tổng chưa đọc.
+- Kỳ `nay`/`truoc` theo chữ trên hoặc ngay trên tiêu đề (cuối năm, năm nay, năm của báo cáo / đầu năm, năm trước). Tài sản thuần = tài sản
+  bộ phận − nợ phải trả bộ phận cùng bảng; `ty_suat` = LNTT (không có thì lợi nhuận bộ phận) năm nay trên tài sản thuần cuối năm, ghép cột
+  theo tên; `so_sanh` = % đổi của cùng dòng giữa hai kỳ cùng cột, không tính cho cột loại trừ.
+- Sửa sau khi đếm trên kho (9 bản, 21/12/2026): đơn vị in liền ("TriệuVND") vẫn là dòng đơn vị, số cột lấy từ dòng đơn vị hoặc dòng đầu
+  tiên cộng khớp (tên cột ngân hàng hay tách sang dòng trên), dòng chỉ có gạch không phải dòng số, nhãn dài sang dòng sau được nối, nhãn
+  ngân hàng "III. Tài sản", "IV. Nợ phải trả", "Tổng tài sản tại ngày cuối năm" được nhận. Kết quả: 7/9 có mục, 1 nói một bộ phận, 5 có
+  bảng, 2 có tài sản thuần theo mảng, 0 tính được LNTT trên tài sản thuần (dòng lợi nhuận theo mảng OCR lệch hoặc kỳ không rõ).
+- Thử 3 bản OCR thật: 2 bản một bộ phận nhận đúng câu; bản có bảng nhận 4 bảng cộng khớp, 4 dòng OCR lệch bị loại (một dòng lệch 20 đồng).
+
+## Bước 3 (21/12/2026)
+Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào tính được LNTT trên tài sản thuần, nên đếm lại khi kho đã đọc hết các mã rồi mới chọn ngưỡng.
+
+## Bước 4 đã làm (21/12/2026)
+- `operating_suggestions` (`market/segments.py`), trả trong `GET /internal/segments/{mã}` là `goi_y_van_hanh` (không có trong công cụ MCP): mỗi bảng năm
+  nay đã đọc được tên cột có dòng doanh thu cộng khớp thành nhóm "Doanh thu theo mảng" (theo năm, cột chồng, đơn vị của bảng), mỗi cột trừ Tổng là
+  một dòng, kể cả cột loại trừ để tổng của nhóm đúng bằng cột Tổng; năm trước lấy từ bảng cùng tên cột. Nguồn: "BCTC năm …, thuyết minh Báo cáo bộ
+  phận, trang …" kèm link. Tối đa 2 gợi ý; tên cột quá 40 ký tự, trùng hoặc hơn 12 dòng thì không gợi ý.
+- Lợi nhuận theo mảng (chủ sở hữu yêu cầu, 21/12/2026): cùng bảng có dòng lợi nhuận cộng khớp thì gợi ý thêm một nhóm đặt tên theo loại dòng:
+  "LNTT theo mảng", không có thì "Lợi nhuận bộ phận theo mảng", không có nữa thì "Lợi nhuận gộp theo mảng"; năm trước chỉ lấy dòng cùng loại, để một
+  nhóm không trộn hai loại lợi nhuận. Tối đa 2 gợi ý cho mỗi loại (doanh thu, lợi nhuận).
+- Trang mã, Số liệu vận hành: khung gợi ý với nút Tạo nhóm; trong nhóm, nút "Điền năm … từ Báo cáo bộ phận" cho năm chưa lưu điền Kỳ, số và Nguồn vào
+  biểu mẫu kèm lời nhắc so với bản gốc. Không lưu gì cho tới khi chủ sở hữu bấm Lưu kỳ.
+
 ## Không làm
 Không suy ra bộ phận khi BCTC không trình bày, không sửa số OCR, không phân bổ phần "không phân bổ".

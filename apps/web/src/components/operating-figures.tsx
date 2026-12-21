@@ -20,6 +20,16 @@ export function applyProposal(p: Proposal): { values: Record<string, string>; so
   return { values, source: pages.size ? `${p.url} (trang ${[...pages].sort((a, b) => a - b).join(", ")})` : p.url };
 }
 
+/** Gợi ý nhập Số liệu vận hành từ Báo cáo bộ phận (21/12/2026): a revenue row that added up, nothing saved until the owner saves. */
+type SuggestedPeriod = { ky: string; values: Record<string, string>; tong: string; nguon: string };
+export type Suggestion = { nhom_id: string; ten: string; don_vi: string; series: string[]; ky: SuggestedPeriod[] };
+
+/** Whether the suggested group is made yet, and the suggested years it has not saved. */
+export function suggestionState(s: Suggestion, groups: { id: string; periods: string[] }[]): { exists: boolean; periods: string[] } {
+  const g = groups.find((x) => x.id === s.nhom_id);
+  return { exists: Boolean(g), periods: s.ky.map((p) => p.ky).filter((p) => !g?.periods.includes(p)) };
+}
+
 const COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--op${n})`);
 const KIND: Record<Group["period"], [string, string]> = { month: ["tháng", "2026-09"], quarter: ["quý", "2026-Q3"], year: ["năm", "2026"] };
 const SHOWN = 12;
@@ -73,7 +83,9 @@ function Chart({ g, rows }: { g: Group; rows: Group["rows"] }) {
   );
 }
 
-function GroupBlock({ g, symbol, version, onView, onError }: { g: Group; symbol: string; version: number; onView: (v: View) => void; onError: (m: string) => void }) {
+function GroupBlock({ g, symbol, version, onView, onError, suggested }: { g: Group; symbol: string; version: number; onView: (v: View) => void; onError: (m: string) => void;
+  suggested?: SuggestedPeriod[] }) {
+  const [fromSegments, setFromSegments] = useState<SuggestedPeriod | null>(null);
   const [period, setPeriod] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
   const [source, setSource] = useState("");
@@ -106,7 +118,7 @@ function GroupBlock({ g, symbol, version, onView, onError }: { g: Group; symbol:
   const [count, setCount] = useState(SHOWN);
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (await call(`/values/${period.trim()}`, "PUT", { values, source })) { setValues({}); setPeriod(""); setProposal(null); }
+    if (await call(`/values/${period.trim()}`, "PUT", { values, source })) { setValues({}); setPeriod(""); setProposal(null); setFromSegments(null); }
   };
   const rows = windowed(g.rows, count);
   return (
@@ -142,6 +154,14 @@ function GroupBlock({ g, symbol, version, onView, onError }: { g: Group; symbol:
             title={c.text} onClick={() => setValues({ ...values, [s]: c.value })}>{num(c.value)} · trang {c.page}</button>)}
           <span className="caption"> “{list.find((c) => c.value === values[s])?.text ?? list[0].text}”</span></li>)}</ul>
       </div>}
+      {suggested && suggested.length > 0 && <div className="ap-form" role="group" aria-label={`Gợi ý ${g.name} từ Báo cáo bộ phận`}>
+        {suggested.map((p) => <button key={p.ky} type="button" className="btn" onClick={() => {
+          setFromSegments(p); setPeriod(p.ky); setSource(p.nguon); setProposal(null);
+          setValues(Object.fromEntries(g.series.filter((s) => p.values[s] !== undefined).map((s) => [s, p.values[s]])));
+        }}>Điền năm {p.ky} từ Báo cáo bộ phận</button>)}
+      </div>}
+      {fromSegments && <p className="caption wrap" role="status">Số năm {fromSegments.ky} từ thuyết minh Báo cáo bộ phận, chưa lưu: các mảng (kể cả loại trừ) cộng
+        đúng cột Tổng {num(fromSegments.tong)} nhưng chữ số đọc từ bản quét có thể sai; so từng số với bản gốc rồi bấm Lưu kỳ.</p>}
       <form className="ap-form" onSubmit={save} aria-label={`Nhập ${g.name}`}>
         <label className="field"><span>Kỳ (ví dụ {KIND[g.period][1]})</span><input value={period} onChange={(e) => setPeriod(e.target.value)} /></label>
         {g.series.map((s) => <label key={s} className="field"><span>{s} ({g.unit})</span>
@@ -158,10 +178,21 @@ export function OperatingFigures({ symbol }: { symbol: string }) {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState({ name: "", unit: "", period: "quarter", series: "", chart: "stack" });
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   useEffect(() => {
     api<View>(`operating/${encodeURIComponent(symbol)}`).then(setView, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải."));
+    api<{ goi_y_van_hanh?: Suggestion[] }>(`segments/${encodeURIComponent(symbol)}`).then((v) => setSuggestions(v.goi_y_van_hanh ?? []), () => setSuggestions([]));
   }, [symbol]);
   if (!view) return error ? <p className="errors" role="alert">{error}</p> : <p className="muted fx-loading" role="status">Đang tải số liệu vận hành…</p>;
+  const makeSuggested = async (s: Suggestion) => {
+    try {
+      setView(await api<View>(`operating/${encodeURIComponent(symbol)}/groups/${s.nhom_id}`, { method: "PUT",
+        body: { name: s.ten, unit: s.don_vi, period: "year", series: s.series, chart: "stack", expected_version: view.version, request_id: requestId() } }));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.failure.message : "Không lưu được.");
+    }
+  };
   const create = async (e: FormEvent) => {
     e.preventDefault();
     const id = slugify(draft.name);
@@ -177,7 +208,19 @@ export function OperatingFigures({ symbol }: { symbol: string }) {
   };
   return (
     <div className="op">
-      {view.groups.map((g) => <GroupBlock key={g.id} g={g} symbol={symbol} version={view.version} onView={(v) => { setView(v); setError(null); }} onError={setError} />)}
+      {view.groups.map((g) => {
+        const s = suggestions.find((x) => x.nhom_id === g.id);
+        const open = s ? suggestionState(s, view.groups).periods : [];
+        return <GroupBlock key={g.id} g={g} symbol={symbol} version={view.version} onView={(v) => { setView(v); setError(null); }} onError={setError}
+          suggested={s?.ky.filter((p) => open.includes(p.ky))} />;
+      })}
+      {suggestions.filter((s) => !suggestionState(s, view.groups).exists).map((s) => (
+        <div key={s.nhom_id} className="op-proposal" role="region" aria-label={`Gợi ý ${s.ten} từ Báo cáo bộ phận`}>
+          <p className="caption wrap"><strong>Gợi ý từ Báo cáo bộ phận:</strong> nhóm “{s.ten}” ({s.don_vi}, theo năm, cột chồng) với các dòng {s.series.join(", ")};
+            có số năm {s.ky.map((p) => p.ky).join(" và ")} ({s.ky[0].nguon}). Tạo nhóm rồi điền từng năm, so với bản gốc trước khi bấm Lưu kỳ.</p>
+          <button type="button" className="btn" onClick={() => makeSuggested(s)}>Tạo nhóm {s.ten}</button>
+        </div>
+      ))}
       {error && <p className="errors" role="alert">{error}</p>}
       <details className="mc-table" open={view.groups.length === 0}>
         <summary>Thêm nhóm số liệu</summary>

@@ -195,7 +195,7 @@ def test_server_exposes_exactly_the_approved_read_only_tools(data):
         "quy_mo", "gia_vang_lich_su", "dinh_gia_ma", "lich_su_gia", "so_sanh_nganh", "thuyet_minh", "dinh_gia_lich_su", "tu_doanh", "khoi_ngoai", "cung_chieu",
         "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep",
         "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu", "chat_luong_bao_cao", "nhom_chi_bao_vi_mo", "truyen_dan_tien_te",
-        "xuat_nhap_khau", "bao_cao_bo_phan"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
+        "xuat_nhap_khau", "bao_cao_bo_phan", "can_doi_ke_toan"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     assert "Ngân hàng" in result.content[0].text
 

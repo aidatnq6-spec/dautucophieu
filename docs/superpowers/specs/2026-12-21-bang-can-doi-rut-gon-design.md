@@ -1,0 +1,29 @@
+# Bảng cân đối rút gọn, Nguồn và sử dụng vốn, Tài sản dài hạn tăng mà doanh thu chưa theo (21/12/2026)
+
+Kaizen từ bài "Bảng cân đối kế toán và bản chất tài chính doanh nghiệp" (Đọc BCTC, Phần I, Long Phan). Chủ sở hữu chọn cả ba bước.
+
+## Vì sao
+Bài chia bảng cân đối thành bốn khối: tài sản ngắn hạn (vốn lưu động, phục vụ OPEX), tài sản dài hạn (công suất, kết quả của CAPEX), nợ phải
+trả (D) và vốn chủ (E); bảng là ảnh chụp một thời điểm nên phải đặt cạnh đầu năm và các năm trước (cách bài soi Vinamilk). Ứng dụng đã có D/E,
+cơ cấu vốn so ngành, Vốn ngắn hạn tài trợ tài sản dài hạn, XDCB dở dang, vòng quay tổng tài sản, nhưng chưa có bảng bốn khối có tỷ trọng và
+biến động, chưa trả lời "tài sản tăng thêm được tài trợ bằng gì", và chưa nối CAPEX với doanh thu.
+
+## Nguồn (thử 21/12/2026)
+- Số năm VNDirect đã lưu (`data/statements/`, `years`). Thêm dòng Phải trả người bán: 13120 (ngắn hạn), 13310 (dài hạn), tên kiểm trong
+  `v4/financial_models` cùng ngày; `LINES_VERSION` 22, sau khi merge chạy `statements-sync --data-dir data --all`.
+- VNM 2024: tổng tài sản 55.049 tỷ = nợ phải trả 18.875 tỷ + vốn chủ 36.174 tỷ.
+- Kiểm tra cân đối trên 42 mã: 2 trong 3.212 kỳ lệch, đều dưới 0,1% tổng tài sản. Không làm dấu hiệu riêng; kỳ lệch ghi số lệch.
+- Ngân hàng, công ty chứng khoán, bảo hiểm có mẫu bảng riêng: trả thiếu kèm lý do.
+
+## Bước 1: Bảng cân đối rút gọn
+- `market/balance_sheet.py`, `balance_summary(record, so_nam=5)`: các năm gần nhất (tăng dần), khối tài sản ngắn hạn (tiền, đầu tư tài chính
+  ngắn hạn, phải thu ngắn hạn, hàng tồn kho, khác), tài sản dài hạn = tổng tài sản − tài sản ngắn hạn (TSCĐ hữu hình + thuê tài chính + vô
+  hình, XDCB dở dang, BĐS đầu tư, đầu tư tài chính dài hạn, lợi thế thương mại, khác), nợ ngắn hạn (vay, phải trả người bán, người mua trả
+  trước, khác), nợ dài hạn (vay, khác), vốn chủ (vốn góp, thặng dư, LNST chưa phân phối, lợi ích cổ đông không kiểm soát, quỹ và vốn chủ khác).
+- Mỗi dòng: số từng năm, tỷ trọng trên tổng tài sản, thay đổi so với năm trước (số và %). Dòng "khác" là phần còn lại của khối, chỉ tính khi
+  có đủ các dòng con; thiếu dòng nào thì để trống, không đoán.
+- Kỳ không cân (tổng tài sản ≠ nợ phải trả + vốn chủ + lợi ích cổ đông thiểu số ngoài vốn chủ trước 2015) ghi số lệch.
+- Trang mã (khung "Bảng cân đối rút gọn") và công cụ MCP `can_doi_ke_toan`.
+
+## Không làm
+Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
+from investment_agent.market.balance_sheet import balance_summary
 from investment_agent.market.segments import segment_view
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
@@ -605,6 +606,24 @@ class PublicData:
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)
         return out
+
+    def can_doi_ke_toan(self, ma, so_nam=5) -> dict:
+        """Bảng cân đối rút gọn cho Claude (owner, 21/12/2026): the four blocks of the lesson, year by year (market/balance_sheet.py)."""
+        symbol = self._symbol(ma)
+        if symbol is None:
+            return _missing("Mã không hợp lệ.")
+        record = self._json("statements", f"{symbol}.json")
+        if record is None:
+            if self._json("statements-financial", f"{symbol}.json") is not None:
+                return _missing(f"{symbol} là ngân hàng, công ty chứng khoán hoặc bảo hiểm: mẫu bảng cân đối riêng, chưa dựng bảng rút gọn.")
+            return _missing(f"Chưa có BCTC của {symbol} trong kho.")
+        out = balance_summary(record, _count(so_nam, 5, 20))
+        if out.get("thieu"):
+            return {"ma": symbol, **out}
+        return {"ma": symbol, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **out,
+                "luu_y": "Số cuối năm VNDirect (đồng). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
+                         "thay_doi_pt: so với cuối năm trước. Dòng khác là phần còn lại của khối, null khi thiếu một dòng con. lech: năm tổng tài sản "
+                         "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa."}
 
     def chi_so_tai_chinh(self, ma, so_ky=8) -> dict:
         record, missing = self._per_symbol("financial-ratios", ma, "chỉ số tài chính")

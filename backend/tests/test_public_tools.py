@@ -1236,3 +1236,15 @@ def test_published_valuation_places_the_ticker_against_the_security_market_line_
     assert sml["ly_do"] is None and sml["rf"] == {"value": "0.0400", "date": "2026-11-20"} and sml["phien"] == 250
     assert sml["ma"]["beta"] == "1.0000" and sml["ma"]["loai"] == "bang_thi_truong" and sml["ma"]["alpha"] == "0.0000"
     assert "rows" not in sml and "held" not in sml["ma"]  # one ticker, never the watchlist or the ledger
+
+
+def test_report_quality_carries_the_published_figures_revised_from_the_stored_log(tmp_path):
+    """Số đã công bố bị sửa (21/12/2026): from data/statement-revisions, like the Định giá board."""
+    from investment_agent.public_tools import PublicData
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "x", "source": "vndirect:finfo", "annual": {}})
+    signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
+    assert signs["published_revised"]["flag"] is False
+    write(tmp_path / "statement-revisions" / "CCC.json", {"symbol": "CCC", "revisions": [
+        {"period": "2024", "line": "pbt", "old": "5000000000", "new": "9000000000", "kind": "years", "seen_on": "2026-11-30"}]})
+    signs = {s["id"]: s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"]}
+    assert signs["published_revised"]["flag"] is True and signs["published_revised"]["detail"].startswith("Năm 2024, LNTT: 5 tỷ → 9 tỷ")

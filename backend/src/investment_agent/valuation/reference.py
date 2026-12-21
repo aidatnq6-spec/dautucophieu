@@ -215,7 +215,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                     legal: dict | None = None, audit: dict | None = None,
                     quarters: dict | None = None, esop: dict | None = None, esop_hints: dict | None = None,
                     people: dict | None = None, insider: dict | None = None, esop_news: dict | None = None,
-                    leadership: dict | None = None, market_peers: dict | None = None, ev_history: dict | None = None) -> dict:
+                    leadership: dict | None = None, market_peers: dict | None = None, ev_history: dict | None = None,
+                    revisions: dict | None = None) -> dict:
     """market_peers: each ticker's HOSE-wide peer multiples (sector_compare.market_peers, owner 16/12/2026); without it, the watched
     tickers of the same sector stand in, as before. ev_history: each ticker's statement_table.ev_ebitda_history (EV/EBITDA lịch sử)."""
     ms = {s: metrics(records[s], today=today, year_end_prices=year_end.get(s, {})) if records.get(s) else None for s in symbols}
@@ -242,7 +243,8 @@ def reference_board(symbols, *, sectors, records, prices, year_end, settings: Se
                                               esop=(esop or {}).get(s), esop_hints=(esop_hints or {}).get(s),  # Sổ ESOP nhập tay, gợi ý từ tin (13/12/2026)
                                               people=(people or {}).get(s),  # Mức cô đặc sở hữu (15/12/2026)
                                               insider=(insider or {}).get(s), esop_news=(esop_news or {}).get(s),  # Bán ra quanh đợt ESOP (15/12/2026)
-                                              leadership=(leadership or {}).get(s)),  # Đổi lãnh đạo (15/12/2026)
+                                              leadership=(leadership or {}).get(s),  # Đổi lãnh đạo (15/12/2026)
+                                              revisions=(revisions or {}).get(s)),  # Số đã công bố bị sửa (21/12/2026)
                      "new_quarter": fresh, "peer_gap": _peer_gap(peers)})
     return {"as_of": today.isoformat(), "rows": rows,
             "settings": {"required_return": str(settings.required_return), "long_term_growth": str(settings.long_term_growth),

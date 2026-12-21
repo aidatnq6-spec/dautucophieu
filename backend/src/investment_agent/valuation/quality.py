@@ -2077,7 +2077,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow",
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
-           "leadership_change", "restated_comparatives")),
+           "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -2223,6 +2223,35 @@ def _restated_sign(audit: dict) -> dict:
             "detail": "; ".join(text(y) for y in years)}
 
 
+REVISIONS_SHOWN = 8
+
+
+def _revised_sign(revisions: list[dict]) -> dict:
+    """Số đã công bố bị sửa (owner, 21/12/2026; market/statement_revisions, logged since 22/11/2026): on when VNDirect changed a closed
+    period's figure on a watched line between two reads, newest seen first; a revised equity names the P/B."""
+    from investment_agent.market.statement_revisions import FLOOR, LINES, SHARE
+    label = "Số đã công bố bị sửa"
+    rule = (f"kỳ đã đóng (không phải kỳ mới nhất) có số thay đổi giữa hai lần đọc VNDirect, lệch trên {_num(SHARE * 100, 0)}% và trên "
+            f"{_bn(FLOOR)}, ở LNST công ty mẹ, LNTT, vốn chủ, dự phòng phải thu và hàng tồn kho, doanh thu, giá vốn, lợi nhuận gộp (ghi từ "
+            "22/11/2026, trong hai năm mỗi lần đọc lại): có thể do điều chỉnh hồi tố hoặc nguồn sửa lỗi nhập; đọc thuyết minh số liệu so sánh và "
+            "báo cáo kiểm toán")
+    if not revisions:
+        return {"id": "published_revised", "label": label, "flag": False, "rule": rule,
+                "detail": "Chưa thấy kỳ đã đóng nào bị VNDirect sửa số (ghi từ 22/11/2026)"}
+
+    def text(r: dict) -> str:
+        when = f"năm {r['period']}" if r["kind"] == "years" else f"quý {r['period'][-1]}/{r['period'][:4]}"
+        seen = date.fromisoformat(r["seen_on"])
+        return f"{when}, {LINES.get(r['line'], r['line'])}: {_bn(Decimal(r['old']))} → {_bn(Decimal(r['new']))} (thấy {seen:%d/%m/%Y})"
+
+    rows = sorted(revisions, key=lambda r: r["seen_on"], reverse=True)
+    detail = "; ".join(text(r) for r in rows[:REVISIONS_SHOWN])
+    detail = detail[0].upper() + detail[1:] + (f"; và {len(rows) - REVISIONS_SHOWN} lần sửa khác" if len(rows) > REVISIONS_SHOWN else "")
+    if any(r["line"] == "equity" for r in rows):
+        detail += ". Vốn chủ đã bị sửa: P/B tính trên số cũ không còn đúng"
+    return {"id": "published_revised", "label": label, "flag": True, "rule": rule, "detail": detail}
+
+
 def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
     """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
     found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")]
@@ -2255,14 +2284,15 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
                    people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None,
-                   leadership: dict | None = None) -> dict:
+                   leadership: dict | None = None, revisions: list[dict] | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
     but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
     for the ownership signs of every sector; none kept, no sign. insider: the stored HOSE notices (data/insider) and esop_news the stored
     ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign.
     leadership: the stored changes of chair or CEO (data/personnel-news), with the quarters of `quarters` or, for a financial ticker,
-    `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign."""
+    `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign. revisions: market/statement_revisions.read_revisions of the
+    ticker, for Số đã công bố bị sửa of every sector; None, no sign."""
     out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
@@ -2271,6 +2301,8 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     if leadership is not None:  # Đổi lãnh đạo (owner, 15/12/2026; CGBA buổi 3): every sector
         figures = (quarters or {}).get("quarters") or (statements or {}).get("quarters") or {}
         out = {**out, "signs": out["signs"] + [_leadership_sign(leadership, figures)]}
+    if revisions is not None:  # Số đã công bố bị sửa (owner, 21/12/2026): every sector
+        out = {**out, "signs": out["signs"] + [_revised_sign(revisions)]}
     if esop or esop_hints:
         sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}

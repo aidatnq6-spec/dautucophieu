@@ -246,3 +246,11 @@ def test_the_row_gives_the_profit_ratio_behind_a_high_drop_pe_owner_16_12_2026()
                             year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(),
                             market_peers={"AAA": {"pe": [], "pb": [], "group": "Thép", "gap_pe": gap, "gap_pb": within}})
     assert board["rows"][0]["peer_gap"]["pe"]["profit_ratio"] == "0.19"
+
+
+def test_the_board_passes_each_tickers_revised_figures_to_report_quality_owner_21_12_2026():
+    revs = [{"period": "2024", "line": "equity", "old": "5000000000", "new": "9000000000", "kind": "years", "seen_on": "2026-11-30"}]
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), revisions={"AAA": revs})
+    sign = next(s for s in board["rows"][0]["quality"]["signs"] if s["id"] == "published_revised")
+    assert sign["flag"] is True

@@ -194,7 +194,8 @@ def test_server_exposes_exactly_the_approved_read_only_tools(data):
         "tai_khoa", "hanh_lang_lai_suat", "ap_luc_ty_gia", "bon_cu_soc", "dong_ho_dau_tu", "su_kien_vi_mo", "tuong_quan_nganh", "co_dong_ban_lanh_dao", "giao_dich_noi_bo", "danh_sach_vi_mo", "chi_bao_vi_mo", "chi_so_chau_a", "gia_vang", "omo",
         "quy_mo", "gia_vang_lich_su", "dinh_gia_ma", "lich_su_gia", "so_sanh_nganh", "thuyet_minh", "dinh_gia_lich_su", "tu_doanh", "khoi_ngoai", "cung_chieu",
         "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep",
-        "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu", "chat_luong_bao_cao", "nhom_chi_bao_vi_mo", "truyen_dan_tien_te"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
+        "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu", "chat_luong_bao_cao", "nhom_chi_bao_vi_mo", "truyen_dan_tien_te",
+        "xuat_nhap_khau"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     assert "Ngân hàng" in result.content[0].text
 
@@ -209,7 +210,8 @@ def test_server_code_never_imports_personal_data(module):
     # two pure calculations on public figures (Điều chỉnh hay đảo chiều, 11/12/2026); no other domain module
     # and Chất lượng báo cáo (12/12/2026), arithmetic on the stored annual lines; Beta theo nhiều khung (19/12/2026), arithmetic on public closes
     pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.macro_shock", "investment_agent.domain.investment_clock", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.fiscal_stance", "investment_agent.domain.public_debt", "investment_agent.domain.rate_corridor", "investment_agent.domain.fx_pressure", "investment_agent.domain.inflation_gap", "investment_agent.domain.liquidity", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
-            "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml")
+            "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml",
+            "investment_agent.domain.customs_table")  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
     assert not any(m.startswith(("investment_agent.market.watchlist", "firebase", "google")) for m in names)

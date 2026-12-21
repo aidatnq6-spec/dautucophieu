@@ -229,3 +229,5 @@ Cũng trong ngày 15/11/2026, chủ sở hữu chốt lại: **Phân tích ngàn
 Chủ sở hữu bỏ ngành Thủy sản và hai mã VHC, ANV khỏi phần mềm: không còn chuỗi Thủy sản; ứng dụng ngừng đọc xuất khẩu cá tra (VASEP) và
 giá tôm thế giới (FRED), giá tôm cũng không còn là lựa chọn của Bảng đèn chỉ báo sớm. Danh sách theo dõi còn 48 mã. Sổ riêng (giao dịch,
 luận điểm, nhật ký, cảnh báo) giữ nguyên.
+
+**Bổ sung 21/12/2026 (chủ sở hữu yêu cầu): công cụ MCP `xuat_nhap_khau`.** Claude đọc cùng bảng số Hải quan theo tháng của Vĩ mô (mặc định 6 tháng, tối đa 24): số từng tháng, phép so 3 tháng với cùng kỳ năm trước, chuỗi giá trị đọc dòng đó (tên chuỗi qua bộ che mã như các công cụ khác) và link bảng gần nhất. Kho chưa có chuỗi số nào thì trả thiếu kèm lý do.

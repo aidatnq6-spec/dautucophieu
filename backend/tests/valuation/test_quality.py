@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 23 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 24 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2097,3 +2097,35 @@ def test_equity_outside_profit_names_a_half_year_restating_that_years_equity_own
     eps = {**beyond, "beyond_eps": False, "pages": [], "eps_pages": [9], "dieu_chinh": None}
     none = {"years": [restated_year("2025", False)], "ban_nien": [half_year("2026", eps), half_year("2024", beyond)], "qualified_streak": 0}
     assert "trình bày lại" not in sign(report_quality(rec, "x", audit=none), "equity_outside_profit")["detail"]
+
+
+def long_asset_years(assets: dict, current: dict, revenue: dict) -> dict:
+    """STRONG's years with total assets, current assets and net revenue (tỷ) for the years given."""
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    for y in assets:
+        out.setdefault(y, dict(STRONG["annual"]["2023"]))
+        out[y].update(total_assets=str(assets[y] * BN), current_assets=str(current[y] * BN), revenue=str(revenue[y] * BN))
+    return {**STRONG, "annual": out}
+
+
+def test_long_term_assets_up_half_in_three_years_while_revenue_lags_30_points_is_a_sign_owner_21_12_2026():
+    """Bảng cân đối kế toán (Long Phan): long-term assets are capacity bought with CAPEX; when they grow by half in three years and revenue
+    lags 30 points behind, the new capacity has not sold yet (depreciation and interest come first)."""
+    q = report_quality(long_asset_years({"2022": 200, "2025": 400}, {"2022": 100, "2025": 150}, {"2022": 100, "2025": 120}), "Tài nguyên Cơ bản")
+    s = sign(q, "long_assets_outpace_revenue")  # long-term assets 100 → 250 (+150%), revenue +20%
+    assert s["label"] == "Tài sản dài hạn tăng mà doanh thu chưa theo" and s["flag"] is True
+    assert "1,5 lần" in s["rule"] and "3 năm" in s["rule"] and "30 điểm %" in s["rule"]
+    assert s["detail"] == ("Tài sản dài hạn (tổng tài sản − tài sản ngắn hạn) năm 2022: 100 tỷ, năm 2025: 250 tỷ (+150,0%); "
+                           "doanh thu thuần năm 2022: 100 tỷ, năm 2025: 120 tỷ (+20,0%)")
+    # revenue keeps up (+130%, 20 points behind), or the assets grew less than half: no sign
+    assert sign(report_quality(long_asset_years({"2022": 200, "2025": 400}, {"2022": 100, "2025": 150}, {"2022": 100, "2025": 230}), "x"),
+                "long_assets_outpace_revenue")["flag"] is False
+    assert sign(report_quality(long_asset_years({"2022": 200, "2025": 290}, {"2022": 100, "2025": 150}, {"2022": 100, "2025": 100}), "x"),
+                "long_assets_outpace_revenue")["flag"] is False
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["long_assets_outpace_revenue"] == 4
+
+
+def test_long_term_assets_without_the_year_three_years_back_are_not_read():
+    s = sign(report_quality(STRONG, "Công nghệ Thông tin"), "long_assets_outpace_revenue")
+    assert s["flag"] is None and "2022" in s["detail"]

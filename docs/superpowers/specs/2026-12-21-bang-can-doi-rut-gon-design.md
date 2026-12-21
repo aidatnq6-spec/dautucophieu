@@ -35,5 +35,11 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
   góp); phải trả người bán dài hạn nằm trong Nợ dài hạn khác.
 - Trang mã: dưới Bảng cân đối rút gọn, năm mới nhất trước; công cụ `can_doi_ke_toan` (tối đa 5 năm).
 
+## Bước 3: Tài sản dài hạn tăng mà doanh thu chưa theo
+- Dấu hiệu `long_assets_outpace_revenue` của Chất lượng báo cáo (bước 4 Biến đổi tài sản, cạnh XDCB dở dang): tài sản dài hạn (tổng tài sản −
+  tài sản ngắn hạn) năm gần nhất gấp từ 1,5 lần năm cách đó 3 năm, và doanh thu thuần tăng chậm hơn từ 30 điểm % trở lên. Chủ sở hữu chọn
+  ngưỡng này (21/12/2026; 7/42 mã bật; ×2 và 50 điểm: 6/42; ×1,3 và 20 điểm: 9/42; 2 năm, ×2: 2/41).
+- Thiếu một trong hai năm, hoặc tài sản dài hạn, doanh thu năm đầu không dương: không đọc, ghi lý do.
+
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

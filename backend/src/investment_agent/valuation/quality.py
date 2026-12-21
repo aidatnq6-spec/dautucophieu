@@ -2198,7 +2198,7 @@ def _audited_profit_sign(checks: list[tuple[str, str | None, str]]) -> dict:
             "detail": "; ".join(("Năm " if i == 0 else "năm ") + f"{nam}: {text}" for i, (nam, _, text) in enumerate(checks))}
 
 
-def _restated_sign(audit: dict) -> dict:
+def _restated_sign(audit: dict, record: dict | None = None, pb_history: dict | None = None) -> dict:
     """Số liệu so sánh được trình bày lại (owner, 21/12/2026; Đọc BCTC IV.1, HAG 2019): on when the latest audited annual statements read
     title a comparative column "(trình bày lại)" or speak of điều chỉnh hồi tố; the years before are shown and do not turn it on."""
     label = "Số liệu so sánh được trình bày lại"
@@ -2216,6 +2216,9 @@ def _restated_sign(audit: dict) -> dict:
                                else "không thấy trang nào ghi trình bày lại")
             out = head + f"trình bày lại ở trang {', '.join(map(str, full['pages']))}"
             out += "".join(f"; “{q['line']}” (trang {q['page']})" for q in full["lines"])
+            out += _adjustment_text(full.get("dieu_chinh"))
+            if first and pb_history is not None:
+                out += _restated_pb(full.get("dieu_chinh"), int(y["nam"]) - 1, record, pb_history)
             note = full["note"]
             return out + (f". Thuyết minh số liệu so sánh (trang {_pages(note['pages'])}): “{note['text']}”" if note
                           else ". Không thấy thuyết minh mang tên Số liệu so sánh")
@@ -2235,7 +2238,9 @@ def _restated_sign(audit: dict) -> dict:
                     "năm trước và đọc thuyết minh số liệu so sánh; P/B tính trên vốn chủ chưa trình bày lại thì thấp giả. VNDirect chỉ giữ một "
                     "bản số mỗi kỳ, nên không thấy được số trước và sau khi sửa. Có chữ đó thì lượt 20:00 đọc trọn báo cáo (OCR, 4 bản một "
                     "đêm) để giữ nguyên văn thuyết minh số liệu so sánh; báo cáo chỉ trình bày lại lãi trên cổ phiếu (tính lại theo VAS 30 khi "
-                    "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật",
+                    "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật. Bảng điều chỉnh (số đã trình bày, "
+                    "điều chỉnh, số trình bày lại) chỉ ghi dòng vốn chủ, lợi nhuận chưa phân phối, LNTT, LNST cộng khớp (số đã trình bày + "
+                    "điều chỉnh = số trình bày lại), giữ nguyên số in và đơn vị trang ghi",
             "detail": "; ".join(text(y, i == 0) for i, y in enumerate(years))}
 
 
@@ -2268,6 +2273,50 @@ def _revised_sign(revisions: list[dict]) -> dict:
     return {"id": "published_revised", "label": label, "flag": True, "rule": rule, "detail": detail}
 
 
+def _signed_dots(x: Decimal) -> str:
+    return ("+" if x > 0 else "−" if x < 0 else "") + _dots(abs(x))
+
+
+def _unit_name(table: dict) -> str:
+    return UNIT_NAMES.get(table["unit"], "đơn vị trang không ghi") if table["unit"] else "đơn vị trang không ghi"
+
+
+def _adjustment_text(table: dict | None) -> str:
+    """Bảng điều chỉnh (owner, 21/12/2026): the rows that add up, as printed, and the watched rows that do not."""
+    if not table or not (table["rows"] or table["unread"]):
+        return ""
+    rows = [f"{r['label']} {_dots(Decimal(r['old'])) if int(r['old']) >= 0 else '−' + _dots(-Decimal(r['old']))} → "
+            f"{_dots(Decimal(r['new'])) if int(r['new']) >= 0 else '−' + _dots(-Decimal(r['new']))} (điều chỉnh {_signed_dots(Decimal(r['adj']))}, "
+            f"trang {r['page']})" for r in table["rows"]]
+    if table["unread"]:
+        rows.append("không cộng khớp nên không ghi (chữ OCR có thể lệch): "
+                    + ", ".join(f"{u['label']} (trang {u['page']})" for u in table["unread"]))
+    return f". Bảng điều chỉnh ({_unit_name(table)}): " + "; ".join(rows)
+
+
+def _restated_pb(table: dict | None, year: int, record: dict | None, pb_history: dict) -> str:
+    """P/B tính lại theo vốn chủ đã sửa (owner, 21/12/2026): the Định giá board's P/B at the end of the comparative year rests on
+    VNDirect's equity (reference.metrics: year-end close × shares ÷ equity); when that equity is exactly one of the table's two figures,
+    in the table's unit, the P/B on the other is the same price and shares over it. Otherwise nothing is worked out."""
+    row = next((r for r in (table or {}).get("rows") or [] if r["key"] == "equity"), None)
+    if row is None or not table.get("unit") or int(row["old"]) <= 0 or int(row["new"]) <= 0:
+        return ""
+    old, new, pb = Decimal(row["old"]), Decimal(row["new"]), pb_history.get(year)
+    vnd = ((record or {}).get("years") or {}).get(str(year), {}).get("equity")
+    if pb is None or vnd is None:
+        return f". Chưa có P/B cuối năm {year} trên bảng Định giá (thiếu giá cuối năm hoặc vốn chủ), nên không tính lại"
+    held = (Decimal(str(vnd)) / table["unit"]).quantize(Decimal(1), ROUND_HALF_UP)
+    change = (new - old) / old
+    moved = f" (vốn chủ {'tăng' if change > 0 else 'giảm'} {_pct(abs(change), 2)} khi trình bày lại)" if change else ""
+    if held == new:
+        return (f". P/B cuối năm {year} trên bảng Định giá {_ratio(pb)}, tính trên vốn chủ VNDirect bằng số trình bày lại; theo vốn chủ đã "
+                f"trình bày trước khi sửa thì P/B là {_ratio(pb * new / old)}{moved}")
+    if held == old:
+        return (f". P/B cuối năm {year} trên bảng Định giá {_ratio(pb)}, tính trên vốn chủ VNDirect bằng số đã trình bày trước khi sửa; theo "
+                f"vốn chủ trình bày lại thì P/B là {_ratio(pb * old / new)}{moved}")
+    return f". Vốn chủ VNDirect cuối năm {year} khác cả hai số của bảng điều chỉnh, nên không tính lại P/B"
+
+
 def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
     """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
     found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")
@@ -2276,6 +2325,10 @@ def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
         return signs
     note = (f". BCTC năm {', '.join(r['nam'] for r in found)} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "
             "phần còn lại có thể là điều chỉnh hồi tố, hoặc VNDirect giữ số trước hay sau khi trình bày lại; đọc thuyết minh số liệu so sánh")
+    for r in found:  # Bảng điều chỉnh (21/12/2026): the equity row read from the table, as printed
+        table = (r.get("restated_full") or {}).get("dieu_chinh") or {}
+        for row in (x for x in table.get("rows") or [] if x["key"] == "equity"):
+            note += f"; bảng điều chỉnh ghi {row['label']} {_signed_dots(Decimal(row['adj']))} {_unit_name(table)} (trang {row['page']})"
     return [{**s, "detail": s["detail"] + note} if s["id"] == "equity_outside_profit" and s["flag"] is not None else s for s in signs]
 
 
@@ -2301,7 +2354,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
                    people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None,
-                   leadership: dict | None = None, revisions: list[dict] | None = None) -> dict:
+                   leadership: dict | None = None, revisions: list[dict] | None = None, pb_history: dict | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
     but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
@@ -2309,8 +2362,9 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     ESOP news (data/esop-news, its "tin"), with esop, for the sign on insiders selling around an ESOP issue; no notices kept, no sign.
     leadership: the stored changes of chair or CEO (data/personnel-news), with the quarters of `quarters` or, for a financial ticker,
     `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign. revisions: market/statement_revisions.read_revisions of the
-    ticker, for Số đã công bố bị sửa of every sector; None, no sign."""
-    out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters)
+    ticker, for Số đã công bố bị sửa of every sector; None, no sign. pb_history: the Định giá board's year-end P/B (reference.metrics),
+    for the P/B on the restated and the earlier equity; None, not said."""
+    out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
@@ -2327,7 +2381,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
 
 
 def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank: dict | None, statements: dict | None, legal: dict | None,
-             audit: dict | None, quarters: dict | None) -> dict:
+             audit: dict | None, quarters: dict | None, pb_history: dict | None = None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
     legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
@@ -2338,7 +2392,7 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
              + ([_legal_sign(legal)] if legal is not None else [])
              + ([_supply_sign(legal["supply"])] if legal is not None and "supply" in legal else [])  # Nợ tài trợ chuỗi cung ứng (18/12/2026)
-             + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks), _restated_sign(audit)] if audit is not None else []))
+             + ([_review_sign(audit), _audit_sign(audit), _audited_profit_sign(checks), _restated_sign(audit, record, pb_history)] if audit is not None else []))
     if sector in FINANCIAL:
         # Lỗ nhiều năm liền for banks, securities firms and insurers too (owner, 13/12/2026): point e applies to every listed company
         years = [y for y, row in a.items() if "profit" in row]

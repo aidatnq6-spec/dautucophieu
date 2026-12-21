@@ -284,7 +284,7 @@ def test_a_file_restating_only_earnings_per_share_is_told_apart_from_one_restati
     shares or a reward fund): a page naming the earnings per share counts as that, the income statement's column title included."""
     from investment_agent.market.audit_opinions import restated_full
     eps = restated_full({"trang": [13, 77], "van_ban": [INCOME, EPS_NOTE], "so_trang": 103})
-    assert eps == {"beyond_eps": False, "pages": [], "eps_pages": [13, 77], "lines": [], "note": None, "so_trang": 103}
+    assert eps == {"beyond_eps": False, "pages": [], "eps_pages": [13, 77], "lines": [], "note": None, "so_trang": 103, "dieu_chinh": None}
     full = restated_full({"trang": [3, 13, 71, 72], "van_ban": [BALANCE, INCOME, NOTE_52, NOTE_52_NEXT], "so_trang": 138})
     assert full["beyond_eps"] is True and full["pages"] == [3, 71, 72] and full["eps_pages"] == [13]
     assert full["lines"] == [{"page": 3, "line": "Chỉ tiêu Số cuối năm Số đầu năm (trình bày lại)"},
@@ -327,3 +327,43 @@ def test_the_whole_file_is_read_for_the_latest_restated_year_only_four_a_night(t
     blocked = sync_comparative_notes(tmp_path, ["GGG"], get_text=web([], "User-agent: *\nDisallow: /\n"), get_bytes=boom,
                                      read_all=lambda d: [], now=NOW, sleep=lambda s: None)
     assert blocked["read"] == 0
+
+
+# Bảng điều chỉnh (owner, 21/12/2026): the shape of a real restated bank's note, figures made up
+TABLE_1 = ("52. SỐ LIỆU SO SÁNH\nSố liệu so sánh … đã được trình bày lại theo văn bản số 1/KTNN\nĐơn vị: Triệu VND\n"
+           "ti Khoản me Sốđãtrìnhbảy Điềuchinh Số trình bày lại\nBÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHẤT\n"
+           "| Dự phòng rủi ro cho vay khách hàng (38.000) 600 (37.400)\n"
+           "| Vốn và các quỹ 144.000 73 144.073\n"
+           "Lợi nhuận chưa phần phối 36.000 72 36.072\n"
+           ":i TỐNG NỢ PHẢI TRẢ VÀ VỐN CHỦ SỞ HỮU 2.760.000 115 _ 2.760.115 z")
+TABLE_2 = ("1 Khoản mục Sốdđãtrìnhbảy Đểềuchinh Số trình bày Lại\nBÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHẤT\n"
+           "Chi phí hoạt động khác (10.855) (19) (10.674)\n"
+           "Tổng Lợi nhuận trước thuế 31.984 91 32.075\n"
+           "Lợi nhuận sau thuế 25.604 73 25.677\n"
+           "ñ Lợi nhuận thuần của Ngân hàng mẹ 25.140 - 25.140\n"
+           "lj 53. SỰ KIỆN PHÁT SINH SAU NGÀY KẾT THÚC NĂM TÀI CHÍNH")
+
+
+def test_the_adjustment_table_gives_equity_and_profit_only_where_the_row_adds_up():
+    """What was shown + the adjustment = what is shown now, exactly as printed, in the unit the page states; a row OCR misread is
+    named, never corrected; rows other than equity, retained earnings and profit are left out."""
+    from investment_agent.market.audit_opinions import adjustment_table
+    t = adjustment_table([71, 72], [TABLE_1, TABLE_2])
+    assert t["unit"] == 1_000_000
+    assert t["rows"] == [
+        {"key": "equity", "label": "Vốn và các quỹ", "old": "144000", "adj": "73", "new": "144073", "page": 71},
+        {"key": "retained", "label": "Lợi nhuận chưa phần phối", "old": "36000", "adj": "72", "new": "36072", "page": 71},
+        {"key": "pbt", "label": "Tổng Lợi nhuận trước thuế", "old": "31984", "adj": "91", "new": "32075", "page": 72},
+        {"key": "npat", "label": "Lợi nhuận sau thuế", "old": "25604", "adj": "73", "new": "25677", "page": 72},
+        {"key": "npat_parent", "label": "Lợi nhuận thuần của Ngân hàng mẹ", "old": "25140", "adj": "0", "new": "25140", "page": 72}]
+    assert t["unread"] == []
+    off = TABLE_2.replace("Lợi nhuận sau thuế 25.604 73 25.677", "Lợi nhuận sau thuế 25.604 73 25.877")
+    t = adjustment_table([72], [off])
+    assert [r["key"] for r in t["rows"]] == ["pbt", "npat_parent"] and t["unread"] == [{"label": "Lợi nhuận sau thuế", "page": 72}]
+    assert t["unit"] is None  # the page with the unit was not given
+    assert adjustment_table([9], ["Lợi nhuận sau thuế 25.604 73 25.677"]) is None  # no table header: not an adjustment table
+    loss = ("Mã số Chỉ tiêu Số đã báo cáo Điều chỉnh Số trình bày lại\n421 Lợi nhuận sau thuế chưa phân phối (1.200) (300) (1.500)\n"
+            "60 Lợi nhuận sau thuế thu nhập doanh nghiệp 500 (300) 200")
+    t = adjustment_table([40], [loss])
+    assert t["rows"] == [{"key": "retained", "label": "Lợi nhuận sau thuế chưa phân phối", "old": "-1200", "adj": "-300", "new": "-1500", "page": 40},
+                         {"key": "npat", "label": "Lợi nhuận sau thuế thu nhập doanh nghiệp", "old": "500", "adj": "-300", "new": "200", "page": 40}]

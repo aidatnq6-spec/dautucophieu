@@ -75,6 +75,16 @@ _EPS = re.compile(r"lai (?:co ban |suy giam )?(?:tren|tren moi) co phieu|\beps\b
 _NOTE = re.compile(r"(?<!\S)(\d{1,2}\s*[.)]?\s*so lieu so sanh)(?!.{0,20}(?:cua bao cao|la so lieu tren))")
 FULL_FILES, FULL_SECONDS, FULL_FILE_SECONDS = 4, 900, 300  # owner, 21/12/2026: four files, at most 15 minutes a night
 KEEP_PAGES, LINES_SHOWN, NOTE_CHARS = 16, 2, 1500
+# Bảng điều chỉnh (owner, 21/12/2026): a note tabling what was shown, the adjustment and what is shown now, its header glued or misread
+# by OCR ("Sốđãtrìnhbảy Điềuchinh", "Sốdđãtrìnhbảy Đểềuchinh"); a row is taken only when it adds up, as OCR slips digits
+_TABLE_OLD = re.compile(r"so\s?d{1,2}a\s?trinh\s?b\w{1,2}y|so (?:lieu )?da bao cao")
+_TABLE_ADJ = re.compile(r"d\w{1,3}u\s?ch\w{1,3}nh")
+_FIGURE = re.compile(r"(?<![\d.,])\(?-?\d{1,3}(?:[.,]\d{3})*\)?(?![\d.,])|(?<!\S)-(?!\S)")
+_LABEL_JUNK = re.compile(r"^(?:\W+|[a-zñìïĩ]{1,2}\s+|\d{1,3}\s+)*")
+ADJUSTED = (("retained", re.compile(r"chua phan phoi")), ("npat_parent", re.compile(r"loi nhuan.*(?:ngan hang me|cong ty me)")),
+            ("pbt", re.compile(r"loi nhuan (?:ke toan )?truoc thue")),
+            ("npat", re.compile(r"loi nhuan (?:ke toan )?sau thue(?!.*(?:thieu so|khong kiem soat))")),
+            ("equity", re.compile(r"von chu so huu|von va cac quy")))
 
 
 def _page_words(text: str) -> str:
@@ -419,7 +429,47 @@ def restated_full(kept: dict | None) -> dict | None:
         pages.append(page)
         if len(lines) < LINES_SHOWN and (line := _first_line(text, _FULL)):
             lines.append({"page": page, "line": line})
-    return {"beyond_eps": bool(pages), "pages": pages, "eps_pages": eps, "lines": lines, "note": note, "so_trang": kept.get("so_trang")}
+    return {"beyond_eps": bool(pages), "pages": pages, "eps_pages": eps, "lines": lines, "note": note, "so_trang": kept.get("so_trang"),
+            "dieu_chinh": adjustment_table(list(texts), list(texts.values()))}
+
+
+def _figure(token: str) -> int:
+    if token == "-":
+        return 0
+    value = int(re.sub(r"[^0-9]", "", token))
+    return -value if token.startswith("(") or token.startswith("-") else value
+
+
+def adjustment_table(pages: list[int], texts: list[str]) -> dict | None:
+    """The equity, retained earnings and profit rows of a restatement table (what was shown, the adjustment, what is shown now), as
+    printed in the unit a page states, each only when it adds up; the watched rows that do not add up are named (unread). None when no
+    page has the table's header."""
+    rows, unread, unit, seen, table = [], [], None, set(), False
+    for page, text in zip(pages, texts):
+        folded = _words(text)
+        if unit is None and (m := _UNIT.search(folded)):
+            unit = UNITS[m.group(1)]
+        if not (_TABLE_OLD.search(folded) and _TABLE_ADJ.search(folded)):
+            continue
+        table = True
+        for line in text.splitlines():
+            found = list(_FIGURE.finditer(line))
+            if len(found) < 3:
+                continue
+            label = _LABEL_JUNK.sub("", line[:found[-3].start()]).strip(" |:_")
+            plain_label = _words(label)
+            if not label or "no phai tra" in plain_label:
+                continue
+            key = next((k for k, rule in ADJUSTED if rule.search(plain_label)), None)
+            if key is None or key in seen:
+                continue
+            old, adj, new = (_figure(m.group(0)) for m in found[-3:])
+            if old + adj != new:
+                unread.append({"label": label, "page": page})
+                continue
+            seen.add(key)
+            rows.append({"key": key, "label": label, "old": str(old), "adj": str(adj), "new": str(new), "page": page})
+    return {"unit": unit, "rows": rows, "unread": unread} if table else None
 
 
 def _full_due(record: dict | None) -> str | None:

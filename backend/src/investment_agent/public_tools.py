@@ -662,6 +662,18 @@ class PublicData:
         out["boi_so_tham_chieu"] = reference_multiples(self.root, symbol)
         return out
 
+    def _year_end_pb(self, record: dict, symbol: str) -> dict:
+        """The Định giá board's year-end P/B of the ticker (reference.metrics on the stored closes), {} when it has none."""
+        from datetime import datetime, timedelta, timezone
+
+        from investment_agent.market.series import SeriesStore
+        from investment_agent.valuation.reference import metrics, year_end_prices
+        if not isinstance(record.get("years"), dict) or not isinstance(record.get("quarters"), dict):
+            return {}
+        today = datetime.now(timezone(timedelta(hours=7))).date()
+        m = metrics(record, today=today, year_end_prices=year_end_prices(SeriesStore(self.root / "trend-sources").read(f"{symbol}-1d"), today=today))
+        return (m or {}).get("pb_history") or {}
+
     def chat_luong_bao_cao(self, ma) -> dict:
         """Chất lượng báo cáo (12/12/2026), as on the ticker's page: Piotroski's F-Score (banks, securities firms, insurers: the sector health
         score) and the warning signs, M-Score (Beneish) and F-Score (Dechow) among them, from the stored annual lines and sector ratios only."""
@@ -684,7 +696,8 @@ class PublicData:
                            insider=self._json("insider", f"{symbol}.json"),  # tin HOSE: bán quanh đợt ESOP (15/12/2026)
                            esop_news=(self._json("esop-news", f"{symbol}.json") or {}).get("tin") or [],
                            leadership=self._json("personnel-news", f"{symbol}.json"),  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
-                           revisions=read_revisions(self.root, symbol))  # Số đã công bố bị sửa (21/12/2026)
+                           revisions=read_revisions(self.root, symbol),  # Số đã công bố bị sửa (21/12/2026)
+                           pb_history=self._year_end_pb(record, symbol))  # P/B tính lại theo vốn chủ đã sửa (21/12/2026)
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
                 "ly_do": q["reason"], "dau_hieu": q["signs"], "quy_trinh": q["steps"], "ghi_chu_nganh": q["note"],
                 "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "

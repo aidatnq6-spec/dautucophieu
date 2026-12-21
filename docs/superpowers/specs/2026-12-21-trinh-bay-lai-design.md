@@ -33,3 +33,16 @@ Không đọc thêm trang ngoài 20 trang đầu để lấy thuyết minh (ch�
   nhãn tắt, chi tiết ghi "chỉ trình bày lại lãi trên cổ phiếu" kèm trang (chủ sở hữu chọn); có trang khác thì nhãn bật, trích tối đa 2 dòng và
   1.500 ký tự đầu của thuyết minh Số liệu so sánh. Chưa đọc trọn thì giữ cách cũ và ghi "chưa đọc trọn báo cáo".
 - Bước `audit-opinions-sync` của lịch 20:00 được 40 phút (trước là 25); cả lượt vẫn dưới giới hạn 90 phút (các lượt 15–20/12/2026 mất 40–67 phút).
+
+## Bảng điều chỉnh (chủ sở hữu, 21/12/2026)
+Trên các trang đã đọc trọn, bảng có tiêu đề cột "Số đã trình bày (đã báo cáo) / Điều chỉnh / Số trình bày lại" (OCR có thể dính chữ hoặc lệch dấu) cho
+các dòng vốn chủ sở hữu (ngân hàng: vốn và các quỹ), lợi nhuận chưa phân phối, LNTT, LNST, LNST công ty mẹ (ngân hàng mẹ), giữ nguyên số in và đơn vị
+trang ghi. Dòng chỉ được nhận khi số đã trình bày + điều chỉnh = số trình bày lại; dòng không khớp được nêu tên, không sửa số. Bản thử 21/12/2026: 3 dòng
+khớp, 2 dòng lệch một chữ số do OCR. Tính lúc xem; dòng vốn chủ cũng được nêu trong `equity_outside_profit`.
+
+## P/B tính lại theo vốn chủ đã sửa (chủ sở hữu, 21/12/2026)
+Khi bảng điều chỉnh có dòng vốn chủ cộng khớp, dấu hiệu nêu P/B cuối năm so sánh (năm trước năm của BCTC) trên bảng Định giá (`reference.metrics`:
+giá cuối năm × số cổ phiếu ÷ vốn chủ VNDirect) và P/B theo số còn lại của bảng, chỉ khi vốn chủ VNDirect năm đó (quy về đơn vị của bảng) đúng bằng
+số đã trình bày hoặc số trình bày lại; cùng giá và số cổ phiếu nên P/B theo số kia = P/B × vốn chủ VNDirect ÷ số kia. Kèm mức vốn chủ đổi khi
+trình bày lại. Không khớp số nào, hoặc chưa có P/B năm đó, thì nói rõ và không tính. Có trên Định giá và `chat_luong_bao_cao`; nhắc quý không nêu.
+Bản thử 21/12/2026: VNDirect giữ số trình bày lại; vốn chủ tăng 0,05% nên hai P/B cùng là 2,37.

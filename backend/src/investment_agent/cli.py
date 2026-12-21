@@ -1121,12 +1121,13 @@ def holders_sync(data_dir: Path, *, people_fetch=None, get_text=None, now=None, 
     return 1 if status != "ok" else 0
 
 
-def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, now=None, sleep=None) -> int:
+def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, read_all=None, now=None, sleep=None) -> int:
     """Ý kiến kiểm toán (13/12/2026): exit 0 when every file tried was read or left for good, 1 when a file or a list failed or the
-    machine has no Tesseract with Vietnamese (nothing is read then)."""
+    machine has no Tesseract with Vietnamese (nothing is read then). Then the latest annual file of each ticker whose comparative column
+    says restated is read whole (Thuyết minh Số liệu so sánh, owner 21/12/2026: four files, 15 minutes a night), counted as doc_tron."""
     from datetime import datetime, timezone
 
-    from investment_agent.market.audit_opinions import PAGES, STAMP_CHARS, sync_audit_opinions
+    from investment_agent.market.audit_opinions import FULL_FILE_SECONDS, PAGES, STAMP_CHARS, sync_audit_opinions, sync_comparative_notes
     from investment_agent.market.watchlist import load_watchlist
     if read_pdf is None:
         from investment_agent.insights.ocr import default_reader, with_ocr
@@ -1143,10 +1144,26 @@ def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_p
             if notes and not read_by_ocr:
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
             return pages
-    out = sync_audit_opinions(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
-                              get_bytes=get_bytes or _filings_get_bytes, read_pdf=read_pdf, now=now or datetime.now(timezone.utc), sleep=sleep)
-    failed = bool(out["errors"])
-    print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
+    if read_all is None:
+        from investment_agent.insights.ocr import default_reader, with_ocr
+        from investment_agent.insights.pdf import pages_or_blank
+        whole_ocr = default_reader()
+
+        def read_all(data):
+            pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=2000)]
+            blank = sum(1 for p in pages if not p)
+            pages, read_by_ocr, notes = with_ocr(data, pages, read=whole_ocr, max_pages=2000, max_seconds=FULL_FILE_SECONDS - 20)
+            if notes and len(read_by_ocr) < 0.9 * blank:
+                raise RuntimeError(notes[0])  # OCR ran out of time: the whole file is tried again next night
+            return pages
+    symbols = list(load_watchlist(data_dir).symbols)
+    now = now or datetime.now(timezone.utc)
+    out = sync_audit_opinions(data_dir, symbols, get_text=get_text or _filings_get_text,
+                              get_bytes=get_bytes or _filings_get_bytes, read_pdf=read_pdf, now=now, sleep=sleep)
+    whole = sync_comparative_notes(data_dir, symbols, get_text=get_text or _filings_get_text, get_bytes=get_bytes or _filings_get_bytes,
+                                   read_all=read_all, now=now, sleep=sleep)
+    failed = bool(out["errors"]) or bool(whole["errors"])
+    print(json.dumps({"status": "partial" if failed else "ok", **out, "doc_tron": whole}, ensure_ascii=False))
     return 1 if failed else 0
 
 

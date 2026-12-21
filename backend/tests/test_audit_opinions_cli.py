@@ -51,3 +51,16 @@ def test_pages_with_only_a_stamp_line_are_read_by_ocr(monkeypatch, tmp_path, cap
     (tmp_path / "market-symbols.txt").write_text("AAA\n", encoding="utf-8")
     audit_opinions_sync(tmp_path, get_text=get_text, get_bytes=lambda u: b"x", sleep=lambda s: None)
     assert seen["pages"][0] == "" and seen["pages"][1].startswith("Đây là")
+
+
+def test_the_command_then_reads_whole_the_latest_restated_file_owner_21_12_2026(tmp_path, capsys):
+    (tmp_path / "market-symbols.txt").write_text("AAA\n", encoding="utf-8")
+    first = ["Trách nhiệm của Kiểm toán viên", "BÁO CÁO KẾT QUẢ KINH DOANH\nChỉ tiêu Năm nay Năm trước (trình bày lại)\nLợi nhuận sau thuế 60 5 4"]
+    whole = []
+    code = audit_opinions_sync(tmp_path, get_text=get_text, get_bytes=lambda u: u.encode(), read_pdf=lambda d: first,
+                               read_all=lambda d: whole.append(d) or ["Bìa", "52. SỐ LIỆU SO SÁNH\nđã được trình bày lại theo văn bản"],
+                               sleep=lambda s: None)
+    out = json.loads(capsys.readouterr().out)
+    assert code == 0 and out["doc_tron"] == {"read": 1, "errors": {}, "skipped": {}, "pending": 0} and whole == [b"https://x.vn/25.pdf"]
+    kept = json.loads((tmp_path / "audit-opinions" / "AAA.json").read_text(encoding="utf-8"))["years"]["2025"]["toan_van"]
+    assert kept["trang"] == [2] and kept["so_trang"] == 2

@@ -258,3 +258,72 @@ def test_each_audited_year_says_where_its_comparative_figures_are_restated_owner
     assert restated({"van_ban": ["chúng tôi đã trình bày lại quan điểm"], "trang": [9]})["found"] is False  # not a column, not hồi tố
     view = audit_view({"years": {"2025": column}})
     assert view["years"][0]["restated"]["page"] == 13
+
+
+# Thuyết minh Số liệu so sánh (owner, 21/12/2026): the whole latest annual file of a ticker whose comparative column says "(trình bày lại)"
+BALANCE = "BẢNG CÂN ĐỐI KẾ TOÁN\nChỉ tiêu Số cuối năm Số đầu năm (trình bày lại)\nTổng tài sản 10 9"
+INCOME = "BÁO CÁO KẾT QUẢ\nChỉ tiêu Năm nay Năm trước (trình bày lại)\nLãi cơ bản trên cổ phiếu 3.325 2.589"
+EPS_NOTE = "29. Lãi cơ bản trên cổ phiếu\nNăm 2024 (trình bày lại) Năm 2024 (theo báo cáo trước đây)"
+POLICY = "Trong giai đoạn xác định giá trị, ngân hàng phải điều chỉnh hồi tố những giá trị tạm thời; áp dụng phi hồi tố nghị định"
+NOTE_52 = ("52. SỐ LIỆU SO SÁNH\nSố liệu so sánh là số liệu của báo cáo năm 2024 và đã được trình bày lại theo văn bản số 238/KTNN\n"
+           "Khoản mục Số đã trình bày Điều chỉnh Số trình bày lại\nCho vay khách hàng 2.018.043.649 68.200 2.018.111.939")
+NOTE_52_NEXT = "Khoản mục Số đã trình bày Điều chỉnh Số trình bày lại\nThu nhập lãi 138.288.411 (4.598) 138.283.813"
+BASIS = "Số liệu so sánh của báo cáo tài chính hợp nhất và các thuyết minh tương ứng là số liệu của báo cáo năm 2024"
+
+
+def test_the_whole_file_keeps_the_restated_pages_and_the_comparatives_note_verbatim():
+    from investment_agent.market.audit_opinions import comparative_pages
+    pages = ["Bìa", BASIS, BALANCE, "Thuyết minh khác", POLICY, NOTE_52, NOTE_52_NEXT, "Chữ ký"]
+    kept = comparative_pages(pages)
+    assert kept == {"trang": [3, 6, 7], "van_ban": [BALANCE, NOTE_52, NOTE_52_NEXT]}  # the basis paragraph and policy text are not kept
+    assert comparative_pages(["Bìa", "Không có gì"]) == {"trang": [], "van_ban": []}
+
+
+def test_a_file_restating_only_earnings_per_share_is_told_apart_from_one_restating_its_figures():
+    """Five whole files OCR'd on 21/12/2026: two restated balance sheet and notes, three only the earnings per share (VAS 30, after bonus
+    shares or a reward fund): a page naming the earnings per share counts as that, the income statement's column title included."""
+    from investment_agent.market.audit_opinions import restated_full
+    eps = restated_full({"trang": [13, 77], "van_ban": [INCOME, EPS_NOTE], "so_trang": 103})
+    assert eps == {"beyond_eps": False, "pages": [], "eps_pages": [13, 77], "lines": [], "note": None, "so_trang": 103}
+    full = restated_full({"trang": [3, 13, 71, 72], "van_ban": [BALANCE, INCOME, NOTE_52, NOTE_52_NEXT], "so_trang": 138})
+    assert full["beyond_eps"] is True and full["pages"] == [3, 71, 72] and full["eps_pages"] == [13]
+    assert full["lines"] == [{"page": 3, "line": "Chỉ tiêu Số cuối năm Số đầu năm (trình bày lại)"},
+                             {"page": 71, "line": "Số liệu so sánh là số liệu của báo cáo năm 2024 và đã được trình bày lại theo văn bản số 238/KTNN"}]
+    assert full["note"]["pages"] == [71, 72] and full["note"]["text"].startswith("52. SỐ LIỆU SO SÁNH Số liệu so sánh là số liệu")
+    assert restated_full(None) is None
+
+
+def test_the_whole_file_is_read_for_the_latest_restated_year_only_four_a_night(tmp_path):
+    from investment_agent.market.audit_opinions import sync_comparative_notes
+    store = AuditStore(tmp_path / "audit-opinions")
+    restated_year = {"nguon": "https://x.vn/{}.pdf", "trang": [9], "van_ban": ["Ý kiến"], "kqkd": {"trang": [12], "van_ban": [INCOME]}}
+    clean_year = {"nguon": "https://x.vn/c.pdf", "trang": [9], "van_ban": ["Ý kiến"], "kqkd": {"trang": [12], "van_ban": ["BÁO CÁO"]}}
+    for i, ma in enumerate(("AAA", "BBB", "CCC", "DDD", "EEE")):
+        store.save(ma, {"ma": ma, "years": {"2025": {**restated_year, "nguon": f"https://x.vn/{ma}.pdf"},
+                                            "2024": {**restated_year, "nguon": f"https://x.vn/{ma}24.pdf"}}})
+    store.save("FFF", {"ma": "FFF", "years": {"2025": clean_year}})
+    got = []
+
+    def get_bytes(url):
+        got.append(url)
+        return url.encode()
+    out = sync_comparative_notes(tmp_path, ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"], get_text=web([]), get_bytes=get_bytes,
+                                 read_all=lambda d: ["Bìa", BALANCE, NOTE_52], now=NOW, sleep=lambda s: None)
+    assert out == {"read": 4, "errors": {}, "skipped": {}, "pending": 1}
+    assert got == [f"https://x.vn/{m}.pdf" for m in ("AAA", "BBB", "CCC", "DDD")]  # the latest year only, never a clean one
+    kept = store.read("AAA")["years"]["2025"]["toan_van"]
+    assert kept["trang"] == [2, 3] and kept["so_trang"] == 3 and kept["lay_luc"] == NOW.isoformat()
+    assert "toan_van" not in store.read("AAA")["years"]["2024"]
+    again = sync_comparative_notes(tmp_path, ["AAA", "EEE"], get_text=web([]), get_bytes=get_bytes, read_all=lambda d: ["Bìa"], now=NOW,
+                                   sleep=lambda s: None)
+    assert again["read"] == 1 and got[-1] == "https://x.vn/EEE.pdf"
+
+    def boom(url):
+        raise OSError("down")
+    store.save("GGG", {"ma": "GGG", "years": {"2025": {**restated_year, "nguon": "https://x.vn/GGG.pdf"}}})
+    for _ in range(4):
+        out = sync_comparative_notes(tmp_path, ["GGG"], get_text=web([]), get_bytes=boom, read_all=lambda d: [], now=NOW, sleep=lambda s: None)
+    assert out == {"read": 0, "errors": {}, "skipped": {}, "pending": 0}  # three nights, then left
+    blocked = sync_comparative_notes(tmp_path, ["GGG"], get_text=web([], "User-agent: *\nDisallow: /\n"), get_bytes=boom,
+                                     read_all=lambda d: [], now=NOW, sleep=lambda s: None)
+    assert blocked["read"] == 0

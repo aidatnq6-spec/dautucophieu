@@ -21,3 +21,15 @@ năm của BCTC năm trước, đọc thuyết minh số liệu so sánh, và c�
 
 ## Không làm
 Không đọc thêm trang ngoài 20 trang đầu để lấy thuyết minh (chủ sở hữu chưa chọn), không so số, không ước lượng phần bị sửa.
+
+## Đọc trọn báo cáo: thuyết minh Số liệu so sánh (chủ sở hữu, 21/12/2026)
+- Thử 21/12/2026: 12 bản đang bật đều là bản scan (59–138 trang). OCR trọn 5 bản (95–236 giây mỗi bản): 2 bản sửa số thật (một bản có thuyết minh
+  "Số liệu so sánh" với bảng Số đã trình bày / Điều chỉnh / Số trình bày lại), 3 bản chỉ trình bày lại lãi trên cổ phiếu (VAS 30).
+- Lượt 20:00, sau ý kiến kiểm toán: BCTC năm gần nhất của mã có cột "(trình bày lại)" được OCR trọn, tối đa 4 bản và 15 phút một đêm (chủ sở hữu chọn),
+  mỗi bản tối đa 5 phút; lỗi thì thử lại 3 đêm. Giữ nguyên văn (`toan_van`) các trang ghi trình bày lại ("(trình bày lại)", "Số trình bày lại",
+  "đã được trình bày lại theo…", "điều chỉnh hồi tố số liệu…"; không tính "phi hồi tố", chính sách "điều chỉnh hồi tố những giá trị tạm thời", hay
+  "trình bày tại" bị OCR đọc thành "lại") và trang thuyết minh có số thứ tự mang tên "Số liệu so sánh" cùng trang sau nó.
+- Trang có nhắc lãi trên cổ phiếu tính là trình bày lại EPS (kể cả tiêu đề cột của báo cáo kết quả kinh doanh). Báo cáo chỉ trình bày lại EPS thì
+  nhãn tắt, chi tiết ghi "chỉ trình bày lại lãi trên cổ phiếu" kèm trang (chủ sở hữu chọn); có trang khác thì nhãn bật, trích tối đa 2 dòng và
+  1.500 ký tự đầu của thuyết minh Số liệu so sánh. Chưa đọc trọn thì giữ cách cũ và ghi "chưa đọc trọn báo cáo".
+- Bước `audit-opinions-sync` của lịch 20:00 được 40 phút (trước là 25); cả lượt vẫn dưới giới hạn 90 phút (các lượt 15–20/12/2026 mất 40–67 phút).

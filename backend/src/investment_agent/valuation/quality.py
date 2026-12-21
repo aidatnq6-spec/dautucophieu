@@ -2207,20 +2207,36 @@ def _restated_sign(audit: dict) -> dict:
         return {"id": "restated_comparatives", "label": label, "flag": None,
                 "detail": "Chưa đọc báo cáo năm đã kiểm toán (lượt 20:00 đọc dần từ CafeF, tối đa 30 báo cáo một đêm)"}
 
-    def text(y: dict) -> str:
-        r = y.get("restated")
+    def text(y: dict, first: bool) -> str:
+        r, full = y.get("restated"), y.get("restated_full")
+        if full is not None:  # Thuyết minh Số liệu so sánh (owner, 21/12/2026): the whole file read
+            head = f"BCTC năm {y['nam']} (đọc trọn {full['so_trang']} trang): "
+            if not full["beyond_eps"]:
+                return head + (f"chỉ trình bày lại lãi trên cổ phiếu (trang {', '.join(map(str, full['eps_pages']))})" if full["eps_pages"]
+                               else "không thấy trang nào ghi trình bày lại")
+            out = head + f"trình bày lại ở trang {', '.join(map(str, full['pages']))}"
+            out += "".join(f"; “{q['line']}” (trang {q['page']})" for q in full["lines"])
+            note = full["note"]
+            return out + (f". Thuyết minh số liệu so sánh (trang {_pages(note['pages'])}): “{note['text']}”" if note
+                          else ". Không thấy thuyết minh mang tên Số liệu so sánh")
         if r is None:
             return f"BCTC năm {y['nam']}: chưa giữ trang nào để đọc"
-        return f"BCTC năm {y['nam']}: “{r['line']}” (trang {r['page']})" if r["found"] else f"BCTC năm {y['nam']}: không thấy chữ trình bày lại"
+        if not r["found"]:
+            return f"BCTC năm {y['nam']}: không thấy chữ trình bày lại"
+        return (f"BCTC năm {y['nam']}: “{r['line']}” (trang {r['page']})"
+                + (" (chưa đọc trọn báo cáo; lượt 20:00 đọc dần, 4 bản một đêm)" if first else ""))
 
-    latest = years[0].get("restated")
-    return {"id": "restated_comparatives", "label": label, "flag": None if latest is None else latest["found"],
+    latest, full = years[0].get("restated"), years[0].get("restated_full")
+    flag = full["beyond_eps"] if full is not None else None if latest is None else latest["found"]
+    return {"id": "restated_comparatives", "label": label, "flag": flag,
             "rule": "BCTC năm đã kiểm toán gần nhất đã đọc ghi cột số liệu so sánh là “trình bày lại” hoặc nói điều chỉnh hồi tố (đọc trang báo "
                     "cáo kiểm toán và báo cáo kết quả kinh doanh trong 20 trang đầu, CafeF): số năm trước đã công bố bị sửa, có khi do sai sót "
                     "hay trích lập dự phòng thiếu (HAG: vốn chủ 31/12/2019 từ 16.808 tỷ còn 11.751 tỷ). So số đầu năm với số cuối năm của BCTC "
                     "năm trước và đọc thuyết minh số liệu so sánh; P/B tính trên vốn chủ chưa trình bày lại thì thấp giả. VNDirect chỉ giữ một "
-                    "bản số mỗi kỳ, nên không thấy được số trước và sau khi sửa",
-            "detail": "; ".join(text(y) for y in years)}
+                    "bản số mỗi kỳ, nên không thấy được số trước và sau khi sửa. Có chữ đó thì lượt 20:00 đọc trọn báo cáo (OCR, 4 bản một "
+                    "đêm) để giữ nguyên văn thuyết minh số liệu so sánh; báo cáo chỉ trình bày lại lãi trên cổ phiếu (tính lại theo VAS 30 khi "
+                    "phát hành cổ phiếu thưởng, trả cổ tức bằng cổ phiếu hay trích quỹ khen thưởng) thì không bật",
+            "detail": "; ".join(text(y, i == 0) for i, y in enumerate(years))}
 
 
 REVISIONS_SHOWN = 8
@@ -2254,7 +2270,8 @@ def _revised_sign(revisions: list[dict]) -> dict:
 
 def _restated_note(signs: list[dict], audit: dict | None, y: int) -> list[dict]:
     """Vốn chủ thay đổi ngoài lợi nhuận names the statements of year y or y + 1 that restate their comparative figures (owner, 21/12/2026)."""
-    found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")]
+    found = [r for r in (audit or {}).get("years") or [] if int(r["nam"]) in (y, y + 1) and (r.get("restated") or {}).get("found")
+             and (r.get("restated_full") or {}).get("beyond_eps", True)]
     if not found:
         return signs
     note = (f". BCTC năm {', '.join(r['nam'] for r in found)} trình bày lại số liệu so sánh (trang {', '.join(str(r['restated']['page']) for r in found)}): "

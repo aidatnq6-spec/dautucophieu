@@ -77,6 +77,7 @@ export type Capital = { quy: string; ty_le_no: string | null; trung_vi_nganh: st
 /** DuPont so với ngành (bài Phân tích DuPont, 22/12/2026): the factor that makes most of the ROE gap to the sector's median. */
 export type DupontSector = { quy: string; roe: string | null; roe_trung_vi: string | null; so_doanh_nghiep: number;
   nhan_to: { nhan_to: string; gia_tri: string; trung_vi: string }[]; chu_yeu: string | null; cau: string | null; canh_bao: boolean;
+  vay_tren_no?: string | null; vay_tren_no_trung_vi?: string | null;
   nhan: string | null; luu_y: string; ly_do: string | null };
 
 export function dupontLine(d: DupontSector | null | undefined): string | null {

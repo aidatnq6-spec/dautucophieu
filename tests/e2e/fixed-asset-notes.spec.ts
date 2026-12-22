@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 test("the owner notes a construction project from the statements and moves its quarter only by postponing", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm dự án" }).click();
   const form = box.getByRole("form", { name: "Dự án XDCB" });
@@ -21,13 +21,13 @@ test("the owner notes a construction project from the statements and moves its q
 });
 
 test("a bank's page has no fixed-asset notes", async ({ page }) => {
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" })).toHaveCount(0);
 });
 
 test("the owner writes a year's prepaid allocation from the notes", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm năm phân bổ" }).click();
   const form = box.getByRole("form", { name: "Phân bổ chi phí trả trước" });
@@ -41,7 +41,7 @@ test("the owner writes a year's prepaid allocation from the notes", async ({ pag
 });
 
 test("the owner writes a deal and sees its goodwill by the lesson's formula", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm thương vụ" }).click();
   const form = box.getByRole("form", { name: "Thương vụ mua bán" });
@@ -57,7 +57,7 @@ test("the owner writes a deal and sees its goodwill by the lesson's formula", as
 });
 
 test("the automatic notes show borrowings and fixed-asset movements read from Vietcap", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const auto = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" }).getByTestId("fan-auto");
   await expect(auto.getByRole("table", { name: "Vay theo loại FPT" })).toContainText("Vay dài hạn đến hạn trả");
   await expect(auto.getByRole("table", { name: "Vay theo loại FPT" })).toContainText("350");  // 300 + 50
@@ -67,7 +67,7 @@ test("the automatic notes show borrowings and fixed-asset movements read from Vi
 });
 
 test("an AI draft from an annual report is shown with its pages and saved only when the owner says so", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   const form = box.getByRole("form", { name: "AI soạn nháp thuyết minh" });
   await form.getByLabel("Link BCTC năm (PDF, https)").fill("https://example.vn/fpt-bctc-2025.pdf");
@@ -84,7 +84,7 @@ test("an AI draft from an annual report is shown with its pages and saved only w
 });
 
 test("the owner writes shares that may be issued", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Ghi số cổ phiếu có thể phát hành thêm" }).click();
   const form = box.getByRole("form", { name: "Pha loãng cổ phiếu" });
@@ -96,7 +96,7 @@ test("the owner writes shares that may be issued", async ({ page }) => {
 });
 
 test("the owner writes a tax incentive and sees until when it runs", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm ưu đãi thuế" }).click();
   const form = box.getByRole("form", { name: "Ưu đãi thuế" });
@@ -110,7 +110,7 @@ test("the owner writes a tax incentive and sees until when it runs", async ({ pa
 });
 
 test("the owner writes financial income by kind and sees the part hard to repeat", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm năm doanh thu tài chính" }).click();
   const form = box.getByRole("form", { name: "Doanh thu tài chính theo loại" });
@@ -124,7 +124,7 @@ test("the owner writes financial income by kind and sees the part hard to repeat
 });
 
 test("the owner writes a year's segments and sees each one's share of gross profit", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm kỳ theo mảng" }).click();
   const form = box.getByRole("form", { name: "Doanh thu theo mảng" });
@@ -144,7 +144,7 @@ test("the owner writes a year's segments and sees each one's share of gross prof
 });
 
 test("the owner writes a foreign-currency loan and sees the exchange scenario", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm khoản vay" }).click();
   const form = box.getByRole("form", { name: "Khoản vay" });
@@ -163,7 +163,7 @@ test("the owner writes a foreign-currency loan and sees the exchange scenario", 
 });
 
 test("a bargain purchase with the notes' figure shows the gap and a profit line without cash", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Thuyết minh TSCĐ (nhập tay)" });
   await box.getByRole("button", { name: "Thêm thương vụ" }).click();
   const form = box.getByRole("form", { name: "Thương vụ mua bán" });

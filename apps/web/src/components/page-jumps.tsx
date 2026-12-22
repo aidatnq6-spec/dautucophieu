@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 const MIN_SECTIONS = 3;
 
 function headings(main: HTMLElement): HTMLHeadingElement[] {
-  return Array.from(main.querySelectorAll<HTMLHeadingElement>("h2")).filter((h) => !h.closest(".page-jumps") && h.textContent?.trim() && h.offsetParent !== null);  // not the parts of a page that are hidden
+  return Array.from(main.querySelectorAll<HTMLHeadingElement>("h2")).filter((h) => !h.closest(".page-jumps") && h.textContent?.trim() && h.offsetParent !== null)  // not the parts of a page that are hidden
+    .map((h) => ({ h, top: h.getBoundingClientRect().top })).sort((a, b) => a.top - b.top).map(({ h }) => h);  // as laid out: a tab orders its blocks itself
 }
 
 const FOLLOW_MS = 10_000, SETTLED_MS = 1000;

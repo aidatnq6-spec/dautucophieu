@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 test("three scenarios give the weighted price, and an indicator is graded by the owner's levels", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   await box.getByRole("button", { name: /Nhập kịch bản|Sửa kịch bản/ }).click();
   for (const [name, price, prob] of [["Xấu", "50000", "25"], ["Cơ sở", "60000", "50"], ["Tốt", "70000", "25"]]) {
@@ -29,7 +29,7 @@ test("three scenarios give the weighted price, and an indicator is graded by the
 
 
 test("a question gets its answer and a gap, a catalyst is added and marked as happened", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   const card = box.getByRole("article", { name: "Câu 1: Doanh nghiệp kiếm tiền thế nào" });
   await card.getByRole("button", { name: "Sửa câu 1" }).click();
@@ -57,7 +57,7 @@ test("a question gets its answer and a gap, a catalyst is added and marked as ha
 
 
 test("an own valuation range joins the bars, and the one-page thesis opens ready to print", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   await box.getByRole("button", { name: "Sửa tiêu đề và tóm tắt" }).click();
   await box.getByLabel("Tiêu đề luận điểm").fill("Xuất khẩu phần mềm tăng đều");
@@ -79,7 +79,7 @@ test("an own valuation range joins the bars, and the one-page thesis opens ready
 
 
 test("the one-page thesis is reachable from the top of a company's page", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await page.getByRole("navigation", { name: "Luận điểm của mã" }).getByRole("link", { name: "Trang luận điểm 1 trang để in" }).click();
   await expect(page).toHaveURL(/\/thesis\/FPT/);
   await expect(page.getByRole("button", { name: "In" })).toBeVisible();
@@ -87,7 +87,7 @@ test("the one-page thesis is reachable from the top of a company's page", async 
 
 
 test("the page fills in figures for the questions and offers a suggested set of indicators", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   await expect(box.getByRole("list", { name: "Số liệu tự động câu 1" })).toContainText("Doanh thu 4 quý");
   const suggest = box.getByRole("button", { name: /Thêm bộ chỉ báo gợi ý/ });
@@ -99,7 +99,7 @@ test("the page fills in figures for the questions and offers a suggested set of 
 
 
 test("the scenarios can start from a draft worked out from five years of P/E", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   const suggest = box.getByRole("button", { name: "Gợi ý từ lịch sử P/E" });
   if (await suggest.count()) {
@@ -114,7 +114,7 @@ test("the scenarios can start from a draft worked out from five years of P/E", a
 
 
 test("a catalyst written on a ticker's page shows on the events page's shared timeline with its ticker", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   const text = `Mốc chung ${Date.now()}`;
   await box.getByLabel("Nội dung mốc").fill(text);
@@ -127,7 +127,7 @@ test("a catalyst written on a ticker's page shows on the events page's shared ti
 
 
 test("the shared timeline can show only the owner's own catalysts", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Kịch bản và chỉ báo luận điểm" });
   const text = `Mốc lọc ${Date.now()}`;
   await box.getByLabel("Nội dung mốc").fill(text);

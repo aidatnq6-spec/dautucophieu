@@ -21,3 +21,13 @@ không đồng bộ lại. VNM 2019 khớp bài: EPS 5.478 đ; LNST công ty m�
 - Nhóm mới Vốn lưu động ròng (sau Chi phí trả trước): tài sản ngắn hạn − nợ ngắn hạn cuối kỳ; doanh thu thuần ÷ vốn lưu động ròng (bảng quý
   lấy doanh thu 4 quý), không tính khi vốn lưu động ròng không dương. Bài viết "phải trả ngắn hạn"; dùng cả nợ ngắn hạn như công thức Altman.
 - Đếm trên 42 mã phi tài chính đang theo dõi có LNST dương (năm gần nhất): vốn lưu động ròng âm 1.
+
+## Bước 2: Lãi hợp nhất chảy nhiều cho cổ đông thiểu số (Chất lượng báo cáo, bước Dồn tích)
+- `minority_profit`: năm gần nhất, LNST hợp nhất dương, phần của cổ đông không kiểm soát từ 20% (chủ sở hữu chọn; 10%: 17/42 mã, 20%: 10,
+  30%: 5, tăng từ 10 điểm trong 3 năm: 5). Chi tiết: LNST hợp nhất, phần thiểu số và tỷ trọng, LNST công ty mẹ (hợp nhất − thiểu số). Lỗ:
+  không xét. Kho fundamentals thêm `minority_profit` (VNDirect 23500); chạy `fundamentals-sync` cho các mã phi tài chính sau khi triển khai.
+
+## Bước 3: Lợi nhuận nhờ thuế hoãn lại (Chất lượng báo cáo, bước Dồn tích)
+- `deferred_tax_profit`: năm gần nhất, LNST dương, thu nhập thuế hoãn lại (chi phí hoãn lại âm) từ 10% LNST (chủ sở hữu chọn; 5%: 6/42,
+  10%: 2, 20%: 0). Chi phí hoãn lại dương không bật.
+- Thử trên kho (lãi thiểu số ghép từ kho báo cáo trong bộ nhớ): bật 10 và 2 trên 42 mã, khớp số đếm lúc chọn ngưỡng.

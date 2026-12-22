@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 27 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line (22/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 28 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows (22/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2179,3 +2179,19 @@ def test_a_share_of_profit_shifting_to_minority_shareholders_over_three_years_is
     out["2022"]["profit"] = str(-10 * BN)
     assert sign(report_quality({**STRONG, "annual": out}, "x"), "minority_profit_shift")["flag"] is None  # a loss three years before
     assert STEP_OF["minority_profit_shift"] == 3
+
+
+def test_living_on_outside_money_three_years_running_is_a_sign_owner_22_12_2026():
+    """Báo cáo lưu chuyển tiền tệ (Đọc BCTC, Long Phan): operations do not pay for the investing (CFO + CFI below nought) and borrowing or
+    issuing fills the gap (CFF above nought), each of the three latest years."""
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    for y, (o, i, f) in {"2023": (50, -120, 80), "2024": (-20, -60, 90), "2025": (40, -50, 15)}.items():
+        out[y].update(cfo=str(o * BN), cfi=str(i * BN), cff=str(f * BN))
+    s = sign(report_quality({**STRONG, "annual": out}, "x"), "outside_funding")
+    assert s["label"] == "Sống nhờ tài trợ bên ngoài" and s["flag"] is True and "3 năm" in s["rule"]
+    assert s["detail"] == ("2023: CFO 50 tỷ, CFI −120 tỷ, CFF 80 tỷ · 2024: CFO −20 tỷ, CFI −60 tỷ, CFF 90 tỷ · "
+                           "2025: CFO 40 tỷ, CFI −50 tỷ, CFF 15 tỷ")
+    out["2025"].update(cfi=str(-30 * BN))  # operations pay for 2025's investing
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "outside_funding")["flag"] is False
+    assert sign(report_quality(STRONG, "x"), "outside_funding")["flag"] is None
+    assert STEP_OF["outside_funding"] == 1

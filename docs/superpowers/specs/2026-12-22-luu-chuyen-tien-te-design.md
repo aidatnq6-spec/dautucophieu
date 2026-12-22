@@ -20,3 +20,9 @@ CFF 34000 đã có). VJC 2018 khớp bài: doanh thu 53.577 tỷ; 4.429 − 178 
   dòng bằng 0 tính là +). `LINES_VERSION` 23: chạy `statements-sync --data-dir data --all` sau khi triển khai.
 - Đối chiếu mới: tiền đầu kỳ + lưu chuyển thuần + ảnh hưởng tỷ giá lệch tiền cuối kỳ quá 0,5% thì vào danh sách kiểm tra.
 - Mẫu năm gần nhất trên 41 mã phi tài chính đang theo dõi: + − − 15, + − + 13, − − + 5, + + − 4, − + + 3, − + − 1.
+
+## Bước 2: dấu hiệu Sống nhờ tài trợ bên ngoài
+- Chất lượng báo cáo, bước Động cơ (`outside_funding`): cả 3 năm gần nhất CFO + CFI âm và CFF dương (ngưỡng chủ sở hữu chọn: 3/3 năm).
+  Chi tiết ghi CFO, CFI, CFF từng năm; thiếu năm nào thì để trống và ghi cần số. Báo cáo cơ bản thêm `cfi`, `cff`: chạy
+  `fundamentals-sync` cho các mã phi tài chính sau khi triển khai.
+- Đếm 22/12/2026 trên kho báo cáo: 3 bật, 38 không, 1 thiếu năm.

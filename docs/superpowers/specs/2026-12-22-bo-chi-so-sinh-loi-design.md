@@ -16,3 +16,8 @@ và ngưỡng lãi gộp mỏng từ 80% (22/12/2026).
 ## Bước 2: dấu lãi gộp mỏng
 - Dòng đệm lãi gộp mang ngưỡng (`benchmark`, side "ceil", 0,8): ô từ 80% chữ đỏ đậm gạch chấm như quy ước chuẩn; chú thích dưới bảng ghi
   quy tắc. Không vào điểm Chất lượng báo cáo. Số thật năm gần nhất: 4/42 mã.
+
+## Bước 3: bộ chỉ số sinh lợi cho Claude
+- `bao_cao_tai_chinh` ky nam (doanh nghiệp thường) thêm `sinh_loi` {năm: bien_gop, bien_lntt, bien_rong, dem_lai_gop, lai_gop_mong}, cùng hàm
+  với Bảng số tài chính. /dautu-ma: bảng sinh lợi 5 năm theo tầng của bài (biên gộp, biên LNTT, biên ròng, đệm lãi gộp, ROA, ROE, EPS, P/E
+  hiện tại) và câu lãi gộp mỏng (plugin 0.87.0).

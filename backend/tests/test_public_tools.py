@@ -1321,3 +1321,15 @@ def test_yearly_statements_give_the_dupont_factors_of_each_year_owner_22_12_2026
                                      "don_bay_them": "0.0505", "nhan_to_doi": None}  # 2023 has no factors to change from
     assert out["dupont"]["2023"]["roe"] is None  # no year before for the averages
     assert "dupont" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_yearly_statements_give_the_profitability_ladder_of_each_year_owner_22_12_2026(tmp_path):
+    (tmp_path / "statements").mkdir()
+    year = lambda gp: {"revenue": "1000", "gross_profit": str(gp), "selling": "50", "admin": "30", "pbt": "100", "npat_parent": "80"}  # noqa: E731
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {"2024": year(200), "2025": year(90)}}),
+                                                     encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    assert out["sinh_loi"]["2024"] == {"bien_gop": "0.2000", "bien_lntt": "0.1000", "bien_rong": "0.0800", "dem_lai_gop": "0.4000",
+                                       "lai_gop_mong": False}
+    assert out["sinh_loi"]["2025"]["dem_lai_gop"] == "0.8889" and out["sinh_loi"]["2025"]["lai_gop_mong"] is True  # 80 of 90
+    assert "sinh_loi" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

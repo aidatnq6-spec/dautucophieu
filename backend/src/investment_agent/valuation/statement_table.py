@@ -607,6 +607,21 @@ def _dupont_years(years: dict) -> dict[str, dict]:
     return _dupont(years, lambda y: {k: _derived(years[y]).get(k) for k in ("revenue", "npat_parent")}, lambda y: str(int(y) - 1))
 
 
+def profitability_by_year(years: dict) -> dict[str, dict]:
+    """Bộ chỉ số sinh lợi of every year as bao_cao_tai_chinh gives them (owner, 22/12/2026): gross, pre-tax and net margins over net revenue,
+    and the gross profit cushion with the 80% mark; blank without a part or a positive divisor."""
+    out = {}
+    for y, f in years.items():
+        d = _derived(f)
+        revenue = d.get("revenue")
+        cushion = _profit_shares(d, "sga_to_gross")
+        out[y] = {"bien_gop": _ratio(d.get("gross_profit"), revenue) if revenue and revenue > 0 else None,
+                  "bien_lntt": _profit_shares(d, "pbt_margin"),
+                  "bien_rong": _ratio(d.get("npat_parent"), revenue) if revenue and revenue > 0 else None,
+                  "dem_lai_gop": cushion, "lai_gop_mong": None if cushion is None else Decimal(cushion) >= THIN_GROSS}
+    return out
+
+
 def dupont_by_year(years: dict) -> dict[str, dict]:
     """The DuPont lines of every year as bao_cao_tai_chinh gives them (bài Phân tích DuPont, owner 22/12/2026)."""
     names = {"dupont_margin": "bien_rong", "asset_turnover": "vong_quay", "equity_multiplier": "don_bay", "dupont_roa": "roa",

@@ -403,7 +403,7 @@ def test_a_ticker_set_against_its_icb_sector_on_the_same_quarter(data):
     assert out["chua_co_quy_nay"] == 1 and out["nguon"] == "vndirect:finfo"
     roe = next(c for c in out["chi_so"] if c["ma_chi_so"] == "ROAE_TR_AVG4Q")
     assert roe == {"ma_chi_so": "ROAE_TR_AVG4Q", "ten": "ROAE", "gia_tri": "0.08", "trung_vi": "0.1", "phan_vi_25": "0.075", "phan_vi_75": "0.15",
-                   "so_doanh_nghiep": 3, "thu_hang": "3/4 (cao xuống thấp)"}
+                   "so_doanh_nghiep": 3, "thu_hang": "3/4 (cao xuống thấp)", "nhom": "Sinh lợi"}  # lesson group (22/12/2026)
     dso = next(c for c in out["chi_so"] if c["ma_chi_so"] == "DSO_TR_AVG5Q")
     assert dso["gia_tri"] == "40" and dso["trung_vi"] is None and dso["ly_do"] == "Dưới 3 doanh nghiệp cùng ngành có số quý này"
     assert len(out["chi_so"]) == 25 and "không gắn nhãn tốt hay xấu" in out["luu_y"].lower()
@@ -1293,3 +1293,19 @@ def test_sector_comparison_adds_the_owner_safety_thresholds_apart_owner_22_12_20
     assert by["APP_QUICK_RATIO"]["gia_tri"] == "0.25" and by["APP_QUICK_RATIO"]["vuot"] is True
     assert by["DEBT_TO_EQUITY_AQ"]["vuot"] is False and by["DEBT_EBITDA"]["gia_tri"] is None and by["DEBT_EBITDA"]["vuot"] is None
     assert q["quy"] == "2026-09-30" and "Quy ước an toàn tối thiểu" in q["luu_y"]
+
+
+def test_ratio_tools_name_the_lesson_group_of_each_general_ratio_owner_22_12_2026(data):
+    write(data.root / "financial-ratios-general" / "BBB.json", {"symbol": "BBB", "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                               "names": {}, "quarters": {"2026-09-30": {"ROAE_TR_AVG4Q": "0.08"}}})
+    groups = data.chi_so_tai_chinh("BBB")["nhom_chi_so"]
+    assert list(groups)[:2] == ["Khả năng thanh toán", "Hoạt động"] and "CURRENT_RATIO_AQ" in groups["Khả năng thanh toán"]
+    assert "APP_QUICK_RATIO" not in groups["Khả năng thanh toán"]  # the app's own quick ratio is not in this tool's VNDirect figures
+    write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": ["KKK", "PPA", "PPB", "PPC"],
+                                                                  "icb_codes": {s: "8600" for s in ("KKK", "PPA", "PPB", "PPC")},
+                                                                  "icb_names": {"8600": "Bất động sản"}}})
+    for sym in ("KKK", "PPA", "PPB", "PPC"):
+        write(data.root / "financial-ratios-general" / f"{sym}.json", {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                                      "names": {}, "quarters": {"2026-09-30": {"ROAE_TR_AVG4Q": "0.1"}}})
+    by = {c["ma_chi_so"]: c for c in data.so_sanh_nganh("KKK")["chi_so"]}
+    assert by["ROAE_TR_AVG4Q"]["nhom"] == "Sinh lợi" and by["DEBT_EBITDA"]["nhom"] == "Nợ và đòn bẩy"

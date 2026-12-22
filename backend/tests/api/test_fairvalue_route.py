@@ -501,8 +501,10 @@ def test_a_general_company_gets_twenty_two_ratios_and_one_without_them_still_404
     body = call(c, clock, "GET", "/internal/fairvalue/ratios/FPT").json()
     assert body["kind"] == "general" and [q["label"] for q in body["quarters"]] == ["Q2/2026", "Q3/2026"]
     by = {m["code"]: m for m in body["metrics"]}
-    assert len(body["metrics"]) == 24 and list(by)[:3]  # 22, then Nợ vay / EBITDA and Thanh toán nhanh (22/12/2026) == ["ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q"]
-    assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"]}
+    # 22, then Nợ vay / EBITDA, Thanh toán nhanh and Tỷ lệ chi trả cổ tức; in the lesson's groups, Khả năng thanh toán first (22/12/2026)
+    assert len(body["metrics"]) == 25 and list(by)[:3] == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "APP_ASSET_TURNOVER_TR"]
+    assert by["CURRENT_RATIO_AQ"]["group"] == "Khả năng thanh toán" and by["ROAE_TR_AVG4Q"]["group"] == "Sinh lợi"
+    assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"], "group": "Sinh lợi"}
     assert by["DSO_TR_AVG5Q"]["format"] == "days" and by["DSO_TR_AVG5Q"]["values"] == [None, "61.4"]  # a quarter the source lacks stays blank
     assert by["DEBT_TO_EQUITY_AQ"]["format"] == "times" and body["fetched_at"] == "2026-11-26T13:00:00+00:00"
     assert call(c, clock, "GET", "/internal/fairvalue/ratios/HPG").status_code == 404

@@ -24,6 +24,7 @@ from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.valuation.statement_table import cash_pattern
+from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
 
@@ -423,7 +424,9 @@ class PublicData:
         bcg = (out.get("thi_phan") or {}).get("bcg")
         if bcg:  # Ma trận BCG with Dòng tiền khớp ô BCG, as on Định giá (owner, 15/12/2026)
             bcg["dong_tien"] = bcg_cash(bcg, (self._json("statements", f"{symbol}.json") or {}).get("quarters") or {})
-        if "dinh_vi" in out:  # a general company: Quy ước chuẩn apart from the sector (owner, 22/12/2026)
+        if "dinh_vi" in out:  # a general company: Quy ước chuẩn apart from the sector, and each ratio's lesson group (owner, 22/12/2026)
+            for c in out["chi_so"]:
+                c["nhom"] = group_of(c["ma_chi_so"])
             out["quy_uoc_chuan"] = self._benchmarks(symbol, out)
         trend = sector_trend(self.root, symbol, _count(so_quy, 4, 8))  # theo quý (owner, 27/11/2026)
         if trend:
@@ -657,6 +660,8 @@ class PublicData:
                 return missing
             return {"ma": general.get("symbol"), "loai": "general", "nguon": general.get("source"), "lay_luc": general.get("fetched_at"),
                     "ten_chi_so": general.get("names") or {}, "luu_y": GENERAL_RATIO_NOTE,
+                    # the lesson's groups (Các phương pháp phân tích BCTC, 22/12/2026), VNDirect's codes only
+                    "nhom_chi_so": {g: [c for c in codes if c != QUICK] for g, codes in RATIO_GROUPS},
                     "ky": _newest(general.get("quarters"), _count(so_ky, 8, 80))}
         return {"ma": record.get("symbol"), "loai": record.get("kind"), "nguon": record.get("source"), "lay_luc": record.get("fetched_at"),
                 "ky": _newest(record.get("quarters"), _count(so_ky, 8, 80))}

@@ -29,3 +29,10 @@ Kaizen từ bài "Các phương pháp phân tích BCTC" (Đọc BCTC, Phần II-
 - `so_sanh_nganh` (doanh nghiệp thường) thêm `quy_uoc_chuan` riêng: quý so, năm chỉ số với giá trị, ngưỡng, vuot; phần so ngành vẫn
   không gắn nhãn tốt xấu.
 - Số thật quý gần nhất (42 mã): thanh toán hiện thời 1, thanh toán nhanh 2, nợ vay ÷ vốn chủ 8, trả lãi 2, nợ vay ÷ EBITDA 11.
+
+## Bước 3: 5 nhóm chỉ số
+- `general_ratios.RATIO_GROUPS`: Khả năng thanh toán, Hoạt động, Nợ và đòn bẩy, Sinh lợi, Cổ tức và thị trường (thứ tự của bài), rồi Dòng
+  tiền, Tăng trưởng. Thêm Tỷ lệ chi trả cổ tức tiền 4 quý (VNDirect DIVIDEND_PAYOUT_TR) vào bảng; P/E, P/B ở Quy mô và định giá.
+- Bảng số tài chính: nhóm Chỉ số tài chính (VNDirect) xếp theo 5 nhóm, mỗi nhóm một dòng tiêu đề "Chỉ số tài chính (VNDirect) · <nhóm>".
+- `so_sanh_nganh`: mỗi chỉ số doanh nghiệp thường có `nhom`; `chi_so_tai_chinh` doanh nghiệp thường có `nhom_chi_so`. /dautu-ma xếp bảng
+  so ngành theo nhóm và nêu quy_uoc_chuan; /dautu-sosanh xếp chỉ số theo nhóm (plugin 0.85.0).

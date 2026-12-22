@@ -22,7 +22,7 @@ type Tables = { symbol: string; kind?: "bank" | "securities" | "insurance" | nul
 type Kind = "bank" | "securities" | "insurance";
 // "general": VNDirect's ratios of a company outside banks, securities and insurance (Chỉ số tài chính (VNDirect), 26/11/2026)
 type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string }[];
-  metrics: { code: string; label: string; format: "pct0" | "pct1" | "pct2" | "times" | "days"; values: (string | null)[]; benchmark?: Benchmark }[];
+  metrics: { code: string; label: string; format: "pct0" | "pct1" | "pct2" | "times" | "days"; values: (string | null)[]; benchmark?: Benchmark; group?: string | null }[];
   benchmark_note?: string;
   fetched_at?: string | null; notes?: string[]; notes_fetched_at?: string | null; sector?: Sector | null };
 // Trung vị ngành (26/11/2026): peers of the same ICB sector on HOSE with figures for the ticker's own latest quarter; a general
@@ -294,9 +294,17 @@ export function withRatios(part: Part, ratios: Ratios): Part {
   const at = (from: string[], values: (string | null)[]) => periods.map((p) => { const i = from.indexOf(p); return i < 0 ? null : values[i] ?? null; });
   const title = ratios.kind === "general" ? "Chỉ số tài chính (VNDirect)" : `Chỉ số ${TITLE[ratios.kind]}`;
   const rowKind = (f: Ratios["metrics"][number]["format"]) => (f === "times" ? "x" as const : f === "days" ? "days" as const : "pct" as const);
-  const ratioRows: Row[] = [{ key: null, label: title, kind: "group", indent: 0, values: [] },
-    ...ratios.metrics.map((m) => ({ key: m.code, label: m.label, kind: rowKind(m.format), indent: 0, values: at(own, m.values),
-      ...(m.benchmark ? { benchmark: m.benchmark } : {}) }))];
+  // the lesson's groups (Các phương pháp phân tích BCTC, 22/12/2026): a heading whenever the group changes; ungrouped ratios under the title
+  const grouped = ratios.metrics.some((m) => m.group);
+  const ratioRows: Row[] = grouped ? [] : [{ key: null, label: title, kind: "group", indent: 0, values: [] }];
+  let last: string | null | undefined;
+  for (const m of ratios.metrics) {
+    if (grouped && m.group !== last) {
+      ratioRows.push({ key: null, label: m.group ? `${title} · ${m.group}` : title, kind: "group", indent: 0, values: [] });
+      last = m.group;
+    }
+    ratioRows.push({ key: m.code, label: m.label, kind: rowKind(m.format), indent: 0, values: at(own, m.values), ...(m.benchmark ? { benchmark: m.benchmark } : {}) });
+  }
   return { periods, rows: [...ratioRows, ...part.rows.map((r) => (r.kind === "group" ? r : { ...r, values: at(part.periods, r.values) }))] };
 }
 

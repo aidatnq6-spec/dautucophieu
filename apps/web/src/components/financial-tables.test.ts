@@ -233,3 +233,13 @@ it("a ratio past the owner's safety threshold is marked, a negative debt over EB
     metrics: [{ code: "CURRENT_RATIO_AQ", label: "Thanh toán hiện thời", format: "times", values: ["0.9"], benchmark: min }] });
   expect(out.rows[1].benchmark).toEqual(min);
 });
+
+it("a general company's ratios come under the lesson's groups, each a heading of its own (5 nhóm chỉ số, 22/12/2026)", async () => {
+  const { withRatios } = await import("./financial-tables");
+  const out = withRatios({ periods: ["2026-Q3"], rows: [] }, { kind: "general", quarters: [{ date: "2026-09-30", label: "Q3/2026" }],
+    metrics: [{ code: "CURRENT_RATIO_AQ", label: "Thanh toán hiện thời", format: "times", values: ["1.2"], group: "Khả năng thanh toán" },
+      { code: "APP_QUICK_RATIO", label: "Thanh toán nhanh", format: "times", values: ["0.8"], group: "Khả năng thanh toán" },
+      { code: "ROAE_TR_AVG4Q", label: "ROAE", format: "pct1", values: ["0.1"], group: "Sinh lợi" }] });
+  expect(out.rows.map((r) => r.kind === "group" ? r.label : r.key)).toEqual([
+    "Chỉ số tài chính (VNDirect) · Khả năng thanh toán", "CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "Chỉ số tài chính (VNDirect) · Sinh lợi", "ROAE_TR_AVG4Q"]);
+});

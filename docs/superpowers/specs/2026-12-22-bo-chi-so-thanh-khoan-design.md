@@ -17,3 +17,8 @@ Bài: phần 2, IV.1 "Bộ chỉ số thanh khoản – Khả năng thanh toán 
   (chủ sở hữu chọn: mốc 1 của bài chỉ 1–3/42 mã đạt). Các mã cùng ngành không có báo cáo trong kho nên trung vị để trống.
 - `chi_so_tai_chinh` doanh nghiệp thường thêm chi_so_ung_dung: thanh toán nhanh và thanh toán bằng tiền theo các quý của công cụ;
   nhom_chi_so vẫn chỉ gồm mã VNDirect.
+
+## Bước 2. Đọng vốn trên 4 lần
+- Thanh toán hiện thời (VNDirect CURRENT_RATIO_AQ) trên 4 lần được đánh dấu riêng "Đọng vốn" (chữ màu vàng sẫm, gạch chấm), không
+  phải vượt ngưỡng an toàn; mốc dưới 1 giữ nguyên. Hiện 6/42 mã trên 4.
+- `rule_of` thêm upper "4" và upper_text; `so_sanh_nganh.quy_uoc_chuan` dòng thanh toán hiện thời thêm dong_von và nguong_tren.

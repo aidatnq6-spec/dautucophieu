@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, QUICK, breach, cash_ratios, mark, quick_ratios
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, QUICK, breach, cash_ratios, idle, mark, quick_ratios, rule_of
 
 
 def test_the_owner_minimum_safety_thresholds_owner_22_12_2026():
@@ -35,3 +35,14 @@ def test_cash_ratio_from_the_statements_without_a_threshold_owner_22_12_2026():
                 "2026-Q1": {"cash": "50", "current_liabilities": "0"}}
     assert cash_ratios(quarters) == {"2026-06-30": "0.13", "2026-09-30": None, "2026-03-31": None}
     assert CASH not in BENCHMARKS and breach(CASH, "0.01") is None
+
+
+def test_current_ratio_over_four_is_idle_money_apart_from_the_floor_owner_22_12_2026():
+    # Bài Bộ chỉ số thanh khoản: trên 4 lần là đọng vốn; a separate mark from the safety floor, not a breach
+    assert idle("CURRENT_RATIO_AQ", "4.01") is True and idle("CURRENT_RATIO_AQ", "4") is False and idle("CURRENT_RATIO_AQ", None) is None
+    assert idle(QUICK, "9") is None and breach("CURRENT_RATIO_AQ", "5") is False
+    m = mark("CURRENT_RATIO_AQ", "5")
+    assert m["vuot"] is False and m["dong_von"] is True and m["nguong_tren"].startswith("trên 4 lần")
+    assert "dong_von" not in mark("DEBT_EBITDA", "5")
+    r = rule_of("CURRENT_RATIO_AQ")
+    assert r["side"] == "min" and r["upper"] == "4" and r["upper_text"].startswith("trên 4 lần") and "upper" not in rule_of(QUICK)

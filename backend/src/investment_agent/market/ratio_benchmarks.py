@@ -22,9 +22,13 @@ BENCHMARKS = {
     "INTEREST_COVERAGE_TR": ("min", Decimal("1.5"), "khả năng trả lãi vay 4 quý từ 1,5 lần"),
     "DEBT_EBITDA": ("max", Decimal(4), "nợ vay ÷ EBITDA 4 quý từ 4 lần trở xuống (EBITDA âm là vượt)"),
 }
+# Bài Bộ chỉ số thanh khoản (owner, 22/12/2026): a current ratio over 4 lần is money idle in current assets; its own mark, apart
+# from the safety floor above, and never a breach of it
+IDLE = {"CURRENT_RATIO_AQ": (Decimal(4), "trên 4 lần: vốn ngắn hạn có thể đang đọng (tiền, phải thu, tồn kho nhiều so với nợ ngắn hạn)")}
 NOTE = ("Quy ước an toàn tối thiểu (chủ sở hữu chọn, 22/12/2026): thanh toán hiện thời từ 1 lần, thanh toán nhanh từ 0,5 lần, nợ vay ÷ vốn chủ "
         "từ 1 lần trở xuống, khả năng trả lãi vay từ 1,5 lần, nợ vay ÷ EBITDA từ 4 lần trở xuống. Ngưỡng quy ước chung, không tính theo ngành: "
-        "đọc cùng trung vị ngành; ô vượt ngưỡng chỉ là điểm cần xem, không phải kết luận.")
+        "đọc cùng trung vị ngành; ô vượt ngưỡng chỉ là điểm cần xem, không phải kết luận. Thanh toán hiện thời trên 4 lần được đánh dấu đọng vốn "
+        "riêng (bài Bộ chỉ số thanh khoản), không tính là vượt ngưỡng an toàn.")
 
 
 def _num(v) -> Decimal | None:
@@ -46,16 +50,29 @@ def breach(code: str, value) -> bool | None:
     return v < threshold if side == "min" else v > threshold
 
 
+def idle(code: str, value) -> bool | None:
+    """Whether a ratio is over its idle-money mark; None for a ratio without one or without a value."""
+    rule, v = IDLE.get(code), _num(value) if value is not None else None
+    return None if rule is None or v is None else v > rule[0]
+
+
 def mark(code: str, value) -> dict | None:
-    """The rule in words and whether the value breaks it (vuot None without a value); None for a ratio without a threshold."""
+    """The rule in words and whether the value breaks it (vuot None without a value), with the idle-money mark where there is one;
+    None for a ratio without a threshold."""
     rule = BENCHMARKS.get(code)
-    return None if rule is None else {"nguong": rule[2], "vuot": breach(code, value)}
+    if rule is None:
+        return None
+    upper = {"dong_von": idle(code, value), "nguong_tren": IDLE[code][1]} if code in IDLE else {}
+    return {"nguong": rule[2], "vuot": breach(code, value), **upper}
 
 
 def rule_of(code: str) -> dict | None:
-    """The threshold as the web reads it: side ("min"/"max"), value and words."""
+    """The threshold as the web reads it: side ("min"/"max"), value and words, and the idle-money mark (upper) where there is one."""
     rule = BENCHMARKS.get(code)
-    return None if rule is None else {"side": rule[0], "value": str(rule[1]), "text": rule[2]}
+    if rule is None:
+        return None
+    upper = {"upper": str(IDLE[code][0]), "upper_text": IDLE[code][1]} if code in IDLE else {}
+    return {"side": rule[0], "value": str(rule[1]), "text": rule[2], **upper}
 
 
 def _quarter_end(period: str) -> str:

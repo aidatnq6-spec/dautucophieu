@@ -527,7 +527,8 @@ def test_general_ratios_carry_the_owner_safety_thresholds_and_the_app_quick_rati
     assert by["APP_CASH_RATIO"]["values"] == [None, "0.10"] and by["APP_CASH_RATIO"]["group"] == "Khả năng thanh toán"
     assert "benchmark" not in by["APP_CASH_RATIO"]  # bài Bộ chỉ số thanh khoản: shown without a mark (owner, 22/12/2026)
     assert by["APP_QUICK_RATIO"]["values"] == [None, "0.25"] and by["APP_QUICK_RATIO"]["format"] == "times"
-    assert by["CURRENT_RATIO_AQ"]["benchmark"] == {"side": "min", "value": "1", "text": "thanh toán hiện thời từ 1 lần"}
+    assert {k: by["CURRENT_RATIO_AQ"]["benchmark"][k] for k in ("side", "value", "text", "upper")} == {
+        "side": "min", "value": "1", "text": "thanh toán hiện thời từ 1 lần", "upper": "4"}
     assert by["DEBT_EBITDA"]["benchmark"]["side"] == "max" and "benchmark" not in by["ROAE_TR_AVG4Q"]
     assert "An toàn tối thiểu" not in body["benchmark_note"] and "Quy ước an toàn tối thiểu" in body["benchmark_note"]
 

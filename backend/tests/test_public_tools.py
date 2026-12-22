@@ -1289,7 +1289,9 @@ def test_sector_comparison_adds_the_owner_safety_thresholds_apart_owner_22_12_20
     by = {c["ma_chi_so"]: c for c in q["chi_so"]}
     assert list(by) == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR", "DEBT_EBITDA"]
     assert by["CURRENT_RATIO_AQ"] == {"ma_chi_so": "CURRENT_RATIO_AQ", "ten": "Thanh toán hiện thời", "gia_tri": "0.8",
-                                      "nguong": "thanh toán hiện thời từ 1 lần", "vuot": True}
+                                      "nguong": "thanh toán hiện thời từ 1 lần", "vuot": True, "dong_von": False,
+                                      "nguong_tren": by["CURRENT_RATIO_AQ"]["nguong_tren"]}
+    assert by["CURRENT_RATIO_AQ"]["nguong_tren"].startswith("trên 4 lần") and "dong_von" not in by["DEBT_TO_EQUITY_AQ"]
     assert by["APP_QUICK_RATIO"]["gia_tri"] == "0.25" and by["APP_QUICK_RATIO"]["vuot"] is True
     assert by["DEBT_TO_EQUITY_AQ"]["vuot"] is False and by["DEBT_EBITDA"]["gia_tri"] is None and by["DEBT_EBITDA"]["vuot"] is None
     assert q["quy"] == "2026-09-30" and "Quy ước an toàn tối thiểu" in q["luu_y"]

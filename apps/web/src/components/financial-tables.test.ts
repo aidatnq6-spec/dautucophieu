@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bcgCashText, bcgLine, capitalLine, cell, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, capitalLine, cashCycle, cell, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -278,5 +278,24 @@ describe("dupontTree (Cây DuPont, bài Chỉ số sinh lợi HPG, 22/12/2026)",
     expect(first.before).toBeNull();
     expect(first.nodes[0].then).toBeNull();
     expect(first.nodes[0].move).toBeNull();
+  });
+});
+
+describe("cashCycle (Biểu đồ chu kỳ tiền, bài Chỉ số hoạt động HPG, 22/12/2026)", () => {
+  const row = (key: string, values: (string | null)[]) => ({ key, label: key, kind: "days" as const, indent: 1, values });
+  const part = { periods: ["2022", "2023", "2024", "2025"], rows: [row("dio", [null, "115.0", "100.0", "120.5"]), row("dso", [null, "10.9", "12.0", "15.0"]),
+    row("dpo", [null, "58.2", "40.0", "80.0"]), row("ccc", [null, "67.7", "72.0", "55.5"])] };
+  it("gives each shown year its days as numbers and names the years without them", () => {
+    const c = cashCycle(part, [0, 1, 2, 3])!;
+    expect(c.years.map((y) => [y.year, y.dio, y.dso, y.dpo, y.ccc])).toEqual([["2022", null, null, null, null], ["2023", 115, 10.9, 58.2, 67.7],
+      ["2024", 100, 12, 40, 72], ["2025", 120.5, 15, 80, 55.5]]);
+    expect(c.missing).toEqual(["2022"]);
+    expect(c.top).toBe(135.5);    // the tallest tồn kho + thu tiền
+    expect(c.bottom).toBe(80);    // the longest trả người bán
+  });
+  it("keeps only the shown years and has nothing when no year has the four", () => {
+    expect(cashCycle(part, [2, 3])!.years.map((y) => y.year)).toEqual(["2024", "2025"]);
+    expect(cashCycle(part, [0])).toBeNull();
+    expect(cashCycle({ periods: ["2025"], rows: [] }, [0])).toBeNull();
   });
 });

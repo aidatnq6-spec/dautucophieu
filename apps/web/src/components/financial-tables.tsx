@@ -242,6 +242,56 @@ export function DupontTree({ part }: { part: Part }) {
   </figure>;
 }
 
+export type CycleYear = { year: string; dio: number | null; dso: number | null; dpo: number | null; ccc: number | null };
+
+/** Biểu đồ chu kỳ tiền (bài Chỉ số hoạt động HPG, owner 22/12/2026): the shown years' tồn kho, thu tiền, trả người bán and CCC as
+ * Bảng số tài chính gives them; a year without all four is named in `missing` and left blank; null when no shown year has them. */
+export function cashCycle(part: Part, cols: number[]): { years: CycleYear[]; missing: string[]; top: number; bottom: number } | null {
+  const of = (key: string) => part.rows.find((r) => r.key === key)?.values ?? [];
+  const num = (v: string | null | undefined) => (v === null || v === undefined || v === "" ? null : Number(v));
+  const years = cols.map((i) => {
+    const [dio, dso, dpo, ccc] = ["dio", "dso", "dpo", "ccc"].map((k) => num(of(k)[i]));
+    return dio === null || dso === null || dpo === null || ccc === null ? { year: part.periods[i], dio: null, dso: null, dpo: null, ccc: null }
+      : { year: part.periods[i], dio, dso, dpo, ccc };
+  });
+  const full = years.filter((y) => y.ccc !== null);
+  if (full.length === 0) return null;
+  return { years, missing: years.filter((y) => y.ccc === null).map((y) => y.year),
+    top: Math.max(...full.map((y) => y.dio! + y.dso!)), bottom: Math.max(...full.map((y) => y.dpo!)) };
+}
+
+const days = (n: number) => `${n.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ngày`;
+
+/** Each year a column: tồn kho and thu tiền stacked above the zero line, trả người bán below it, the CCC as a dot with its number. */
+export function CashCycleChart({ part, cols }: { part: Part; cols: number[] }) {
+  const c = cashCycle(part, cols);
+  if (!c) return null;
+  const W = 640, H = 240, pad = 22, slot = (W - 2 * pad) / c.years.length, bar = Math.min(48, slot * 0.5);
+  const span = c.top + c.bottom || 1, unit = (H - 2 * pad) / span, zero = pad + c.top * unit;
+  const shown = c.years.filter((y) => y.ccc !== null);
+  return <figure className="cash-cycle" aria-label={`Chu kỳ tiền ${shown[0].year}–${shown.at(-1)!.year}`}>
+    <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={shown.map((y) => `${y.year}: tồn kho ${days(y.dio!)}, thu tiền ${days(y.dso!)}, trả người bán ${days(y.dpo!)}, chu kỳ ${days(y.ccc!)}`).join("; ")}>
+      <line x1={pad} x2={W - pad} y1={zero} y2={zero} className="cc-zero" />
+      {c.years.map((y, i) => {
+        const x = pad + slot * i + (slot - bar) / 2, mid = x + bar / 2;
+        return <g key={y.year} data-testid={`cc-${y.year}`}>
+          {y.ccc !== null && <>
+            <rect x={x} width={bar} y={zero - y.dio! * unit} height={y.dio! * unit} className="cc-dio" />
+            <rect x={x} width={bar} y={zero - (y.dio! + y.dso!) * unit} height={y.dso! * unit} className="cc-dso" />
+            <rect x={x} width={bar} y={zero} height={y.dpo! * unit} className="cc-dpo" />
+            <circle cx={mid} cy={zero - y.ccc * unit} r={4} className="cc-ccc" />
+            <text x={mid + 7} y={zero - y.ccc * unit + 4} className="cc-value">{Math.round(y.ccc).toLocaleString("vi-VN")}</text>
+          </>}
+          <text x={mid} y={H + 12} textAnchor="middle" className="cc-year">{y.year}</text>
+        </g>;
+      })}
+    </svg>
+    <p className="pb-legend"><span><i className="cc-dio" />tồn kho</span> <span><i className="cc-dso" />thu tiền</span> <span><i className="cc-dpo" />trả người bán (phía âm)</span> <span><i className="cc-ccc" />chu kỳ chuyển đổi tiền mặt (ngày)</span></p>
+    <figcaption className="caption">Chu kỳ tiền theo năm: số ngày tồn kho + thu tiền − trả người bán = chu kỳ chuyển đổi tiền mặt, số như nhóm Chỉ số hoạt động của
+      bảng; chấm nằm dưới đường 0 là người bán tài trợ cả vòng tiền.{c.missing.length > 0 && ` Để trống ${c.missing.join(", ")}: thiếu số ngày tồn kho, thu tiền hoặc trả người bán (cần số dư cuối năm trước và giá vốn, doanh thu).`}</figcaption>
+  </figure>;
+}
+
 export function periodLabel(p: string): string {
   return p.includes("-Q") ? `Q${p.slice(-1)}/${p.slice(2, 4)}` : p;
 }
@@ -459,6 +509,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
           {view === "quarters" && ratios?.kind === "general" && sectorBetaLine(ratios.sector?.beta) &&
             <p data-testid="sector-beta">{sectorBetaLine(ratios.sector?.beta)}{" "}<span className="caption">{ratios.sector?.beta?.luu_y}</span></p>}
           {view === "years" && !financial && <DupontTree part={part} />}
+          {view === "years" && !financial && <CashCycleChart part={part} cols={cols} />}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

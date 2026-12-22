@@ -612,3 +612,8 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .dupont-tree .dt-left{justify-content:flex-start}
 .dupont-tree .dt-node{display:flex;flex-direction:column;align-items:center;min-width:120px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
 .dupont-tree .dt-op{color:var(--muted);font-weight:600}
+/* Biểu đồ chu kỳ tiền (bài Chỉ số hoạt động HPG, 22/12/2026) */
+.cash-cycle{margin:0 0 14px}.cash-cycle svg{display:block;width:100%;max-width:640px;height:auto}
+.cc-zero{stroke:var(--ink);stroke-width:1;opacity:.5}.cc-dio{fill:var(--op1);background:var(--op1)}.cc-dso{fill:var(--op2);background:var(--op2)}
+.cc-dpo{fill:var(--op3);background:var(--op3)}.cc-ccc{fill:var(--ink);stroke:var(--paper);stroke-width:1.5;background:var(--ink)}
+.cc-value,.cc-year{font-size:12px;fill:var(--muted)}.cash-cycle .pb-legend i.cc-ccc{border-radius:50%;width:10px}

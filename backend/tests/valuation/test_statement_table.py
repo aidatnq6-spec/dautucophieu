@@ -802,3 +802,28 @@ def test_dupont_two_factors_roa_times_leverage_gives_roe_owner_22_12_2026():
     assert labels["dupont_roa"].startswith("ROA") and labels["dupont_roe"].startswith("ROE = ROA × đòn bẩy")
     tq = statement_table(RECORD, closes=CLOSES, vnstock=None)
     assert {r["key"]: r["label"] for r in tq["quarters"]["rows"]}["dupont_roa"].endswith("(4 quý)")
+
+
+def test_pretax_margin_and_the_gross_profit_cushion_owner_22_12_2026():
+    # Bài Bộ chỉ số sinh lợi: lợi nhuận biên = LNTT ÷ doanh thu; lãi gộp là nguồn trả chi phí bán hàng, quản lý
+    years = {"2024": q(1000, 84), "2025": q(2000, 164, gross_profit=20)}  # 2025: selling 10 + admin 5 eat 75% of a gross profit of 20
+    t = statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("pbt_margin") == keys.index("pbt") + 1
+    assert keys.index("sga_to_gross") == keys.index("core_margin") + 1
+    r = rows(t, "years")
+    assert r["pbt_margin"] == ["0.1050", "0.1025"]  # 105 / 1000; 205 / 2000
+    assert r["sga_to_gross"] == ["0.0750", "0.7500"]  # 15 / 200; 15 / 20
+    labels = {row["key"]: row["label"] for row in t["years"]["rows"]}
+    assert labels["pbt_margin"].startswith("Biên LNTT") and "đệm lãi gộp" in labels["sga_to_gross"]
+    no_gross = rows(statement_table({**RECORD, "years": {"2025": q(2000, 164, gross_profit=-5)}}, closes=CLOSES, vnstock=None), "years")
+    assert no_gross["sga_to_gross"] == [None]  # a gross loss leaves no cushion to measure
+
+
+def test_a_thin_gross_profit_cushion_carries_the_owner_threshold_owner_22_12_2026():
+    t = statement_table(RECORD, closes=CLOSES, vnstock=None)
+    for part in ("years", "quarters"):
+        row = next(r for r in t[part]["rows"] if r["key"] == "sga_to_gross")
+        assert row["benchmark"] == {"side": "ceil", "value": "0.8",
+                                    "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"}
+    assert "benchmark" not in next(r for r in t["years"]["rows"] if r["key"] == "pbt_margin")

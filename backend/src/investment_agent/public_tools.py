@@ -619,13 +619,16 @@ class PublicData:
         if out.get("thieu"):
             return {"ma": symbol, **out}
         return {"ma": symbol, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **out,
-                "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5)), "ghi_chu_nguon_su_dung": uses_note(record),
+                "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5), events=(self._json("events", f"{symbol}.json") or {}).get("events")),
+                "ghi_chu_nguon_su_dung": uses_note(record),
                 "luu_y": "Số cuối năm VNDirect (đồng). mau: chung, ngan_hang (mẫu TT49, không chia ngắn hạn, dài hạn) hoặc chung_khoan (mẫu TT334). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
                          "thay_doi_pt: so với cuối năm trước. Dòng khác là phần còn lại của khối, null khi thiếu một dòng con. lech: năm tổng tài sản "
                          "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa. nguon_su_dung: mỗi năm so cuối năm trước, su_dung là "
                          "tài sản tăng hay nợ giảm, nguon là tài sản giảm hay nợ, vốn chủ tăng; tong_hop: thay đổi vốn lưu động, công suất (tài sản "
                          "dài hạn), nợ vay, chiếm dụng (phải trả người bán, người mua trả trước), lợi nhuận giữ lại, góp vốn; thieu: dòng không có số "
-                         "ở một trong hai năm (khi đó không có tổng)."}
+                         "ở một trong hai năm (khi đó không có tổng). co_phieu_tu_von_chu: cổ tức, thưởng bằng cổ phiếu trong năm (sự kiện VNDirect); "
+                         "khop=true khi vốn góp tăng đúng tỷ lệ (sai lệch tới 1%), khi đó tong_hop đã trừ phần này khỏi góp vốn (cổ tức thì cộng lại vào "
+                         "lợi nhuận giữ lại); khop=false thì giữ nguyên số, ghi_chu nói vì sao."}
 
     def chi_so_tai_chinh(self, ma, so_ky=8) -> dict:
         record, missing = self._per_symbol("financial-ratios", ma, "chỉ số tài chính")

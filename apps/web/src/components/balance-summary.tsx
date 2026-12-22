@@ -7,7 +7,8 @@ export type BalanceRow = { ben: "tai_san" | "nguon_von"; khoa: string; nhan: str
   thay_doi: (number | null)[]; thay_doi_pt: (number | null)[] };
 type UseItem = { khoa: string; nhom: string; nhan: string; so: number; ty_trong: number | null };
 export type UsesYear = { nam: string; so_voi: string; su_dung: UseItem[]; nguon: UseItem[]; tong_su_dung: number | null; tong_nguon: number | null;
-  thieu: string[]; tong_hop: Record<string, number | null>; tong_hop_nhan?: [string, string, "dung" | "tai_tro"][] };
+  thieu: string[]; tong_hop: Record<string, number | null>; tong_hop_nhan?: [string, string, "dung" | "tai_tro"][];
+  co_phieu_tu_von_chu?: { khop: boolean; ghi_chu: string } | null };
 type View =
   | { ma: string; thieu: true; ly_do: string }
   | { ma: string; thieu: false; nguon?: string | null; nam: string[]; dong: BalanceRow[]; lech: { nam: string; so: number }[]; ghi_chu: string;
@@ -92,6 +93,7 @@ export function BalanceSummary({ symbol }: { symbol: string }) {
                 )}</tbody>
               </table>
               {y.thieu.length > 0 && <p className="caption">Thiếu số ở một trong hai năm, không tính tổng: {y.thieu.join(", ")}.</p>}
+              {y.co_phieu_tu_von_chu && <p className="caption" data-testid="shares-from-equity">{y.co_phieu_tu_von_chu.ghi_chu}</p>}
             </div>
           ))}
           {view.ghi_chu_nguon_su_dung && (view.nguon_su_dung ?? []).length > 0 && <p className="caption">{view.ghi_chu_nguon_su_dung}</p>}

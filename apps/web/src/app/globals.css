@@ -601,3 +601,8 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .yr-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.yr-part h3{margin:0 0 6px}.yr-dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:0}.yr-dl dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.yr-layers{margin:6px 0 0;padding-left:18px}
 /* Quy ước chuẩn (22/12/2026): a ratio past the owner's safety threshold, shape as well as colour */
 .ft-table td.ft-breach{color:var(--bad);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
+/* Tabs of a ticker's page: the bar scrolls sideways on its own on a narrow screen; a tab's blocks take the tab's order */
+.stock-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.tab-panel{display:flex;flex-direction:column}
+.tab-part{min-width:0}
+.tab-empty{order:-1}

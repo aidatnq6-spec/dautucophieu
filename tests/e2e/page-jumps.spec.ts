@@ -42,7 +42,7 @@ test("on a phone the shortcut lands below the sticky menu bar, with no horizonta
 
 test("on a computer the strip stays at the top of a long page and marks the section being read", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const strip = jumps(page);
   await expect(strip.getByRole("button", { name: "Bảng số tài chính" })).toBeVisible();
   await strip.getByRole("button", { name: "Sự kiện" }).click();
@@ -53,7 +53,7 @@ test("on a computer the strip stays at the top of a long page and marks the sect
 
 test("a shortcut still lands on its section when a part above it finishes loading during the scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const strip = jumps(page);
   await expect(strip.getByRole("button", { name: "Bảng số tài chính" })).toBeVisible();
   await strip.getByRole("button", { name: "Sự kiện" }).click();
@@ -67,7 +67,7 @@ test("a shortcut still lands on its section when a part above it finishes loadin
 
 test("a shortcut goes to the section it names even when a heading has just appeared above it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const strip = jumps(page);
   await expect(strip.getByRole("button", { name: "Sự kiện" })).toBeVisible();
   await page.evaluate(() => {  // sections that load above, their headings on the page before the strip has caught up with it

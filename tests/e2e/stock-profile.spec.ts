@@ -5,7 +5,7 @@ import { call, signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 test("a ticker's profile gathers quick facts, valuation, events and sector insights", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const facts = page.getByRole("region", { name: "Thông tin nhanh" });
   await expect(facts).toContainText("Vốn hoá");
   await expect(facts).toContainText("Cao / thấp 52 tuần");
@@ -26,21 +26,21 @@ test("ticker symbols on Định giá open the profile", async ({ page }) => {
 });
 
 test("a ticker without statements says what is missing", async ({ page }) => {
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   await expect(page.getByRole("region", { name: "Định giá tham khảo" })).toContainText("Chưa có báo cáo tài chính");
   await expect(page.getByRole("region", { name: "Thông tin nhanh" })).toContainText("—");
 });
 
 test("no horizontal scroll on a profile at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("figure", { name: "P/E lịch sử FPT" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("a watched bank's page takes quarterly loan groups, deposits and CAR, and shows NPL and CASA", async ({ page }) => {
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   const box = page.getByRole("region", { name: "Số liệu ngân hàng" });
   await expect(box.getByLabel("Quý")).toBeEnabled();
   const quarter = `20${10 + (Date.now() % 15)}-Q${1 + (Date.now() % 4)}`;  // the e2e store persists between runs: a fresh quarter each time
@@ -61,13 +61,13 @@ test("a watched bank's page takes quarterly loan groups, deposits and CAR, and s
 });
 
 test("a ticker that is not a bank has no bank figures section", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("region", { name: "Định giá tham khảo" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Số liệu ngân hàng" })).toHaveCount(0);
 });
 
 test("a growth scenario prices forward EPS on the ticker's own P/E and P/B bands, with ±2 and ±3 SD on the charts", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Định giá dự phóng" });
   await expect(box).toContainText("Năm gốc 2025: EPS 1.000 đ");  // fixture: profit 1 tỷ, EPS 1.000 every year
   await box.getByLabel("Tăng trưởng lợi nhuận năm 1").fill("10");
@@ -89,7 +89,7 @@ test("a growth scenario prices forward EPS on the ticker's own P/E and P/B bands
 });
 
 test("So sánh cùng ngành sets a sector's tickers side by side: best and worst marked, sorted, another quarter, a chart", async ({ page }) => {
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   const box = page.getByRole("region", { name: "So sánh cùng ngành" });
   const table = box.getByRole("table", { name: "So sánh ngành Ngân hàng, Q3/2026" });  // the latest quarter both banks have: VCB has a Q4, ACB does not
   const cell = (symbol: string, column: string) => table.getByRole("row", { name: new RegExp(`^${symbol}`) }).locator(`td[data-label="${column}"]`);
@@ -135,7 +135,7 @@ test("So sánh cùng ngành sets a sector's tickers side by side: best and worst
   await q2.getByRole("row", { name: /^ACB/ }).getByRole("link", { name: "ACB" }).click();
   await expect(page).toHaveURL(/\/research\/ACB$/);
   // A sector with one watched ticker says why there is no table.
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("region", { name: "So sánh cùng ngành" })).toContainText("Chỉ có 1 mã ngành Công nghệ Thông tin trong danh sách theo dõi");
   // From Định giá, the chosen sector opens the comparison.
   await page.goto("/fair-value");
@@ -146,7 +146,7 @@ test("So sánh cùng ngành sets a sector's tickers side by side: best and worst
 });
 
 test("a bank's Bảng số tài chính holds its sector ratios with its valuation under one chart, and every watched ticker its dividend history", async ({ page }) => {
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   // One block as for a company: chart on top, period buttons, then the sector ratios and the scale and valuation group in one table.
   const box = page.getByRole("region", { name: "Bảng số tài chính" });
   const table = box.getByRole("table", { name: /quý, cũ bên trái/ });
@@ -163,7 +163,7 @@ test("a bank's Bảng số tài chính holds its sector ratios with its valuatio
   await expect(box.getByRole("button", { name: "Vẽ biểu đồ: P/B" })).toHaveAttribute("aria-pressed", "false");  // the earliest makes room
   await box.getByRole("radio", { name: "Năm" }).click();
   await expect(box).toContainText("Chỉ số ngân hàng chỉ có theo quý");
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("region", { name: "Bảng số tài chính" })).not.toContainText("Chỉ số ngân hàng");
   const div = page.getByRole("region", { name: "Lịch sử cổ tức" });
   await expect(div).toContainText("Cổ tức tiền (đ/cp)");
@@ -179,14 +179,14 @@ test("the CAPM hint starts from Damodaran's premium for Vietnam, takes the owner
   await box.getByLabel("Phần bù rủi ro vốn cổ phần, ERP (%)").fill("7,8");
   await box.getByRole("button", { name: "Lưu ERP" }).click();
   await expect(box).toContainText("Chi phí vốn chủ theo CAPM: 12,29%");  // 4,49% + 1 × 7,8%
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("group", { name: "CAPM FPT" })).toContainText("Chi phí vốn chủ theo CAPM: 10,18%");  // 4,49% + 0,73 × 7,8%
   await expect(page.getByTestId("beta-khung")).toContainText("Beta theo khung");  // Beta theo nhiều khung (CGBA buổi 6, 19/12/2026): each window or its reason
   await expect(page.getByTestId("beta-khung")).toContainText("R² 250 phiên");
   await page.goto("/settings");
   await box.getByRole("button", { name: "Dùng số Damodaran" }).click();
   await expect(box).toContainText("Chi phí vốn chủ theo CAPM: 12,62%");
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const people = page.getByRole("region", { name: "Cổ đông lớn và ban lãnh đạo" });
   const holders = people.getByRole("table", { name: "Cổ đông lớn FPT" });
   await expect(holders.getByRole("row", { name: /Trương Gia Bình/ })).toContainText("Chủ tịch Hội đồng Quản trị");  // the officer's role beside the stake
@@ -206,7 +206,7 @@ test("the CAPM hint starts from Damodaran's premium for Vietnam, takes the owner
 });
 
 test("Bảng số tài chính gives quarters and years with EBITDA, valuation and checks, and gives a bank its ratios and valuation in the same block", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Bảng số tài chính" });
   const table = box.getByRole("table");
   await expect(table).toContainText("Doanh thu thuần");
@@ -219,12 +219,12 @@ test("Bảng số tài chính gives quarters and years with EBITDA, valuation an
   await expect(box.getByRole("table")).toContainText("2025");
   await expect(box).toContainText("Kiểm tra chéo");  // the synthetic quarters do not add up to the years
   await expect(box).toContainText("không ước lượng");
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   await expect(page.getByRole("region", { name: "Bảng số tài chính" })).toContainText("Chỉ số ngân hàng");
 });
 
 test("Bảng số tài chính draws picked rows: revenue with gross margin first, a third row replaces the earliest, numbers behind it", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Bảng số tài chính" });
   const legend = box.getByLabel("Dòng đang vẽ");
   await expect(legend.getByRole("button")).toHaveText([/Doanh thu thuần/, /Biên gộp/]);
@@ -241,14 +241,14 @@ test("Bảng số tài chính draws picked rows: revenue with gross margin first
 
 test("no horizontal page scroll with the statement table at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByRole("region", { name: "Bảng số tài chính" }).getByRole("table")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("the owner enters a year's plan with its source and sees the year-to-date share of it", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Bảng số tài chính" });
   await box.getByText(/Kế hoạch năm \(ĐHCĐ\)/).click();
   const form = box.getByRole("form", { name: "Nhập kế hoạch năm" });
@@ -268,7 +268,7 @@ test("the owner enters a year's plan with its source and sees the year-to-date s
 });
 
 test("the owner's assumptions for the next quarter add a yellow F column, and blank ones leave their lines blank", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Bảng số tài chính" });
   const form = box.getByRole("form", { name: "Giả định dự phóng quý tới" });
   await expect(box).toContainText("Dự phóng Q1/2026 (giả định của bạn) · chưa nhập");
@@ -283,7 +283,7 @@ test("the owner's assumptions for the next quarter add a yellow F column, and bl
 });
 
 test("the owner defines an operating group, enters periods with sources and sees totals, shares and growth", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Số liệu vận hành" });
   const add = box.getByRole("form", { name: "Thêm nhóm số liệu vận hành" });
   await add.getByLabel("Tên nhóm").fill("Sản lượng bán");
@@ -310,7 +310,7 @@ test("the owner defines an operating group, enters periods with sources and sees
 });
 
 test("a public PDF bulletin proposes each line's figure with its page and text, and nothing is kept until the owner saves", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Số liệu vận hành" });
   await expect(box).toContainText("ô “Đọc từ PDF công khai” sẽ hiện trong nhóm vừa tạo");  // where to find it before any group exists
   const add = box.getByRole("form", { name: "Thêm nhóm số liệu vận hành" });
@@ -335,7 +335,7 @@ test("a public PDF bulletin proposes each line's figure with its page and text, 
 });
 
 test("Bảng đèn chỉ báo sớm colours an indicator against thresholds the owner sets, in either direction", async ({ page }) => {
-  await page.goto("/research/ACB");
+  await page.goto("/research/ACB#tat-ca");
   const box = page.getByRole("region", { name: "Bảng đèn chỉ báo sớm" });
   const form = box.getByRole("form", { name: "Thêm chỉ báo" });
   await form.getByLabel("Chỉ báo").selectOption("macro:wti");  // the fixture's oil ends at 66
@@ -370,7 +370,7 @@ test("a bank's asset quality names the warning signs of its latest quarter", asy
     const r = await (await call(page, "PUT", `bank-figures/VCB/${quarter}`, { values, source: { kind: "manual" }, expected_version: version, request_id: `bq-${quarter}-${Date.now()}` })).json();
     version = r.version;
   }
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   const quality = page.getByRole("region", { name: "Số liệu ngân hàng" }).getByTestId("bank-quality");
   await expect(quality).toContainText("Nợ nhóm 2 tăng 70,0%");
   await expect(quality).toContainText("có thể đã dùng dự phòng để xử lý (xóa) nợ");
@@ -382,7 +382,7 @@ test("a bank's asset quality names the warning signs of its latest quarter", asy
 });
 
 test("a bank's asset quality runs on Vietcap's and VNDirect's figures with nothing entered, naming each source", async ({ page }) => {
-  await page.goto("/research/ACB");
+  await page.goto("/research/ACB#tat-ca");
   const quality = page.getByRole("region", { name: "Số liệu ngân hàng" }).getByTestId("bank-quality");
   await expect(quality).toContainText("Chất lượng tài sản 2026-Q3");
   await expect(quality).toContainText("bao phủ nợ xấu 120,0%");  // 6 / (2 + 1 + 2)
@@ -404,14 +404,14 @@ test("a bank with no saved quarter explains the asset quality block and fills in
       await route.fulfill({ response, json: { ...(await response.json()), quarters: [], quality: null } });  // the e2e store persists: shown as if none were saved
     } catch { /* the page moved on */ }
   });
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   const box = page.getByRole("region", { name: "Số liệu ngân hàng" });
   await expect(box.getByTestId("bank-quality")).toContainText("Chưa có quý nào");
   await expect(box.getByLabel("Quý")).toHaveValue(/^\d{4}-Q[1-4]$/);
 });
 
 test("a non-financial ticker shows its net debt by quarter, and a bank does not", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Nợ vay ròng" });
   await expect(box.getByRole("table", { name: "Nợ vay ròng FPT" })).toBeVisible();
   await expect(box.getByRole("table", { name: "Nợ vay ròng FPT" }).getByRole("row").nth(1)).toContainText("tỷ");  // newest quarter first
@@ -426,7 +426,7 @@ test("a non-financial ticker shows its net debt by quarter, and a bank does not"
 });
 
 test("the owner copies related-party receivables year by year and sees a named party vanish into a group", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Phải thu bên liên quan" });
   const form = box.getByRole("form", { name: "Nhập phải thu bên liên quan" });
   const year = async (y: string, source: string, name: string, amount: string, grouped: boolean) => {
@@ -443,14 +443,14 @@ test("the owner copies related-party receivables year by year and sees a named p
   await expect(box.getByTestId("rr-findings")).toContainText("Công ty Alpha (2.820 tỷ năm 2019) không còn được nêu tên năm 2020");
   for (const y of ["2020", "2019"]) await box.getByRole("button", { name: `Xóa năm ${y}` }).click();  // the suite shares one store
   await expect(box.getByRole("table")).toHaveCount(0);
-  await page.goto("/research/VCB");
+  await page.goto("/research/VCB#tat-ca");
   await expect(page.getByRole("region", { name: "Số liệu ngân hàng" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Nợ vay ròng" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Tiền và chênh lệch lãi suất" })).toHaveCount(0);  // borrowing is a bank's trade
 });
 
 test("a ticker shows how its price moved after each report, and projects only for a property developer", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Phản ứng giá sau báo cáo" });
   await expect(box.getByRole("table", { name: "Phản ứng giá sau báo cáo FPT" })).toBeVisible();
   await expect(box).toContainText("Không phải khuyến nghị");
@@ -458,7 +458,7 @@ test("a ticker shows how its price moved after each report, and projects only fo
 });
 
 test("a question to the AI carrying an amount is blocked before anything is fetched or sent", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   const box = page.getByRole("region", { name: "Hỏi AI về tài liệu" });
   await box.getByLabel("Link tài liệu").fill("https://example.vn/fpt-bctc-2025.pdf");
   await box.getByLabel("Câu hỏi", { exact: true }).fill("Phải thu 2.953 tỷ có thật không?");

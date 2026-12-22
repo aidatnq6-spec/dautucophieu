@@ -35,6 +35,7 @@ import { ProfitBridge } from "./profit-bridge";
 import { ThesisModel } from "./thesis-model";
 import { PropertyProjects } from "./property-projects";
 import { sharesNote, type SharesBasis } from "../lib/shares";
+import { StockTabs, TabPart } from "./stock-tabs";
 
 type Facts = { price: string | null; price_date: string | null; change_pct: string | null; high_52w: string | null; low_52w: string | null;
   shares: number | null; shares_basis?: SharesBasis | null; market_cap: string | null; avg_volume: number | null; avg_volume_sessions: number };
@@ -53,21 +54,18 @@ function Fact({ label, children, note }: { label: string; children: React.ReactN
 }
 
 /** Quick facts, reference valuation, events and sector insights of one ticker, from data the other pages already keep. */
-export function StockProfile({ symbol }: { symbol: string }) {
+export function StockProfile({ symbol, after }: { symbol: string; after?: React.ReactNode }) {
   const [p, setP] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [insider, setInsider] = useState(false);
   useEffect(() => {
     api<Profile>(`stock/${encodeURIComponent(symbol)}`).then(setP, (e) => setError(e instanceof ApiError ? e.failure.message : "Không tải được hồ sơ."));
   }, [symbol]);
-  if (error) return <p className="errors" role="alert">{error}</p>;
+  if (error) return <><p className="errors" role="alert">{error}</p>{after}</>;
   if (!p) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   const f = p.facts, v = p.valuation, s = p.insights.sector;
   return (
     <>
-      {p.watched && <nav className="sp-thesis" aria-label="Luận điểm của mã">
-        <Link className="btn" href={`/thesis/${p.symbol}`}>Trang luận điểm 1 trang để in</Link>
-        <a className="btn" href="#kich-ban-chi-bao">Kịch bản, chỉ báo, 6 câu hỏi</a></nav>}
       <section className="surface" aria-label="Thông tin nhanh">
         <div className="kpi-row">
           <Fact label="Giá" note={f.price_date ? `phiên ${day(f.price_date)}` : undefined}>{formatVnd(f.price)}</Fact>
@@ -80,8 +78,11 @@ export function StockProfile({ symbol }: { symbol: string }) {
           <Fact label={`KLGD TB ${f.avg_volume_sessions || 20} phiên`}>{f.avg_volume !== null ? count(f.avg_volume) : "—"}</Fact>
         </div>
       </section>
-
-      <section className="surface" aria-label="Định giá tham khảo">
+      <StockTabs symbol={p.symbol}>
+        {p.watched && <TabPart block="thesis-nav"><nav className="sp-thesis" aria-label="Luận điểm của mã">
+        <Link className="btn" href={`/thesis/${p.symbol}`}>Trang luận điểm 1 trang để in</Link>
+        <a className="btn" href="#kich-ban-chi-bao">Kịch bản, chỉ báo, 6 câu hỏi</a></nav></TabPart>}
+        <TabPart block="reference-valuation"><section className="surface" aria-label="Định giá tham khảo">
         <h2>Định giá tham khảo</h2>
         {!p.watched ? <p className="muted">Chỉ định giá các mã trong danh sách theo dõi (data\market-symbols.txt).</p> : !v ? <p className="muted">Chưa có định giá.</p> : <>
           <p><span className={`pill ${VERDICT[v.verdict].tone}`}>{VERDICT[v.verdict].label}</span>{" "}
@@ -94,59 +95,45 @@ export function StockProfile({ symbol }: { symbol: string }) {
           <MultipleCharts symbol={p.symbol} />
           <p className="caption"><Link href="/fair-value">So sánh với các mã khác ở Định giá</Link></p>
         </>}
-      </section>
-
-      {p.watched && <section className="surface" aria-label="Bảng số tài chính">
+      </section></TabPart>
+        {p.watched && <TabPart block="tables"><section className="surface" aria-label="Bảng số tài chính">
         <h2>Bảng số tài chính</h2>
         <AnnualPlans symbol={p.symbol} />
         <FinancialTables symbol={p.symbol} />
-      </section>}
-
-      {p.watched && <FixedAssetNotes symbol={p.symbol} />}
-
-      {p.watched && <BalanceSummary symbol={p.symbol} />}
-      {p.watched && <BalanceWatch symbol={p.symbol} />}
-      {p.watched && <RelatedReceivables symbol={p.symbol} />}
-      {p.watched && <EsopBook symbol={p.symbol} />}
-      {p.watched && <FiveForces symbol={p.symbol} />}
-      {p.watched && <SegmentNote symbol={p.symbol} />}
-      {p.watched && <IndirectNotes symbol={p.symbol} />}
-      {p.watched && <CommitmentBook symbol={p.symbol} />}
-      {p.watched && <DocAsk symbol={p.symbol} />}
-
-      {p.watched && <PropertyProjects symbol={p.symbol} />}
-
-      {p.watched && <ThesisModel symbol={p.symbol} />}
-      {p.watched && <ProfitBridge symbol={p.symbol} />}
-      {p.watched && <ReportReaction symbol={p.symbol} />}
-
-      {p.watched && <section className="surface" aria-label="Bảng đèn chỉ báo sớm">
+      </section></TabPart>}
+        {p.watched && <TabPart block="fixed-assets"><FixedAssetNotes symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="balance-summary"><BalanceSummary symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="balance-watch"><BalanceWatch symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="related-receivables"><RelatedReceivables symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="esop"><EsopBook symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="five-forces"><FiveForces symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="segments"><SegmentNote symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="indirect-notes"><IndirectNotes symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="commitments"><CommitmentBook symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="doc-ask"><DocAsk symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="projects"><PropertyProjects symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="thesis-model"><ThesisModel symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="profit-bridge"><ProfitBridge symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="report-reaction"><ReportReaction symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="early-lights"><section className="surface" aria-label="Bảng đèn chỉ báo sớm">
         <h2>Bảng đèn chỉ báo sớm</h2>
         <EarlyLights symbol={p.symbol} />
-      </section>}
-
-      {p.watched && <section className="surface" id="so-sanh-cung-nganh" aria-label="So sánh cùng ngành">
+      </section></TabPart>}
+        {p.watched && <TabPart block="peers"><section className="surface" id="so-sanh-cung-nganh" aria-label="So sánh cùng ngành">
         <h2>So sánh cùng ngành{p.sector ? `: ${p.sector}` : ""}</h2>
         <PeerCompare symbol={p.symbol} />
-      </section>}
-
-      {p.watched && <section className="surface" aria-label="Số liệu vận hành">
+      </section></TabPart>}
+        {p.watched && <TabPart block="operating"><section className="surface" aria-label="Số liệu vận hành">
         <h2>Số liệu vận hành</h2>
         <OperatingFigures symbol={p.symbol} />
-      </section>}
-
-      {p.watched && <ForwardValuation symbol={p.symbol} />}
-
-
-      {p.watched && <BankFigures symbol={p.symbol} />}
-
-      {p.watched && <DividendHistory symbol={p.symbol} />}
-
-      {p.watched && <CompanyPeople symbol={p.symbol} />}
-      <FundsHoldingStock symbol={p.symbol} />
-      {p.watched && <InsiderDeals symbol={p.symbol} />}
-
-      <section className="surface" aria-label="Sự kiện">
+      </section></TabPart>}
+        {p.watched && <TabPart block="forward-valuation"><ForwardValuation symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="bank"><BankFigures symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="dividends"><DividendHistory symbol={p.symbol} /></TabPart>}
+        {p.watched && <TabPart block="people"><CompanyPeople symbol={p.symbol} /></TabPart>}
+        <TabPart block="funds"><FundsHoldingStock symbol={p.symbol} /></TabPart>
+        {p.watched && <TabPart block="insider"><InsiderDeals symbol={p.symbol} /></TabPart>}
+        <TabPart block="events"><section className="surface" aria-label="Sự kiện">
         <h2>Sự kiện</h2>
         <h3>Sắp tới</h3><EventTable label={`Sự kiện sắp tới của ${p.symbol}`} rows={p.events.upcoming} symbol={false} />
         <h3>12 tháng qua</h3><EventTable label={`Sự kiện đã qua của ${p.symbol}`} rows={p.events.past} symbol={false} />
@@ -155,9 +142,8 @@ export function StockProfile({ symbol }: { symbol: string }) {
           <button className="btn" aria-expanded={insider} onClick={() => setInsider(!insider)}>
             {insider ? "Ẩn" : "Xem"} giao dịch nội bộ 90 ngày qua ({p.events.insider.length})</button>
           {insider && <EventTable label={`Giao dịch nội bộ của ${p.symbol}`} rows={p.events.insider} symbol={false} />}</>}
-      </section>
-
-      <section className="surface" aria-label="Nhận định về ngành">
+      </section></TabPart>
+        <TabPart block="sector-views"><section className="surface" aria-label="Nhận định về ngành">
         <h2>Nhận định về ngành{p.sector ? `: ${p.sector}` : ""}</h2>
         {!s ? <p className="muted">Không có báo cáo nào trong {p.insights.window_days} ngày qua nói về ngành này.</p> : <>
           <p>{s.benefit} nhận định hưởng lợi, {s.harm} nhận định bất lợi trong {p.insights.window_days} ngày qua
@@ -168,7 +154,9 @@ export function StockProfile({ symbol }: { symbol: string }) {
           </ul>
           <p className="caption"><Link href="/insights">Xem toàn bộ ở Nhận định</Link></p>
         </>}
-      </section>
+      </section></TabPart>
+        {after}
+      </StockTabs>
     </>
   );
 }

@@ -31,7 +31,7 @@ test("overview puts the decision first, holdings below, and keeps holdings outsi
 });
 
 test("approving valuation assumptions creates a version and sources trace to evidence", async ({ page }) => {
-  await page.goto("/research/FPT");
+  await page.goto("/research/FPT#tat-ca");
   await expect(page.getByTestId("valuation")).toContainText("Bản nháp — chưa kích hoạt vùng giá");
   await page.getByRole("button", { name: "Duyệt giả định" }).click();
   await expect(page.getByTestId("valuation")).toContainText(/Đã duyệt · phiên bản \d+/);
@@ -56,7 +56,7 @@ test("universe approval creates a version; rejecting another proposal leaves it 
 });
 
 test("an issuer without data shows limits, not a buy action", async ({ page }) => {
-  await page.goto("/research/VNM");
+  await page.goto("/research/VNM#tat-ca");
   await expect(page.getByText("Chưa có giả định định giá")).toBeVisible();
   await expect(page.getByText("Chưa có tài liệu nguồn cho mã này")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Mua/ })).toHaveCount(0);

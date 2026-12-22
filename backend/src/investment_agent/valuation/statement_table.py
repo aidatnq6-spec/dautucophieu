@@ -133,6 +133,18 @@ PREPAID = [
 # money turning in the business cycle, and the revenue it turns (four quarters in the quarterly table); no turnover when it is not positive
 WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng (tài sản ngắn hạn − nợ ngắn hạn)", "money", 0),
            ("nwc_turnover", "Vòng quay vốn lưu động ròng (doanh thu thuần ÷ vốn lưu động ròng)", "x", 1)]
+# Bộ chỉ số hoạt động (owner, 22/12/2026; bài Vòng quay tài sản và chu kỳ tạo tiền): balances averaged over the period's end and a year
+# before (a flow over a balance), 365 days; DSO on customer receivables, DPO on short-term trade payables over cost of sales (the purchases
+# are not reported); CCC = DIO + DSO − DPO.
+ACTIVITY = [("g", "Chỉ số hoạt động (số dư bình quân, 365 ngày)"),
+            ("inventory_turnover", "Vòng quay hàng tồn kho (giá vốn ÷ tồn kho bình quân)", "x", 1),
+            ("dio", "Số ngày tồn kho (DIO = tồn kho bình quân ÷ giá vốn × 365)", "days", 1),
+            ("dso", "Số ngày thu tiền khách hàng (DSO = phải thu khách hàng bình quân ÷ doanh thu thuần × 365)", "days", 1),
+            ("dpo", "Số ngày trả người bán (DPO = phải trả người bán ngắn hạn bình quân ÷ giá vốn × 365)", "days", 1),
+            ("ccc", "Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO)", "days", 1)]
+ACTIVITY_KEYS = ("inventory_turnover", "dio", "dso", "dpo", "ccc")
+DAYS = Decimal(365)
+_Q1 = Decimal("0.1")
 # (net, at cost, accumulated depreciation, label) for the check net = cost + accumulated depreciation
 FIXED_BALANCES = (("ppe_net", "ppe_gross", "ppe_depreciation", "TSCĐ hữu hình"), ("intangible_net", "intangible_gross", "intangible_amortisation", "TSCĐ vô hình"),
                   ("property_net", "property_gross", "property_depreciation", "BĐS đầu tư"))
@@ -330,7 +342,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
-        if key in ("eps_same_growth", "eps_lag", "growth_chain"):
+        if key in ("eps_same_growth", "eps_lag", "growth_chain") or key in ACTIVITY_KEYS:
             return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
@@ -391,6 +403,24 @@ def _fixed(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> di
             "cip_to_ppe": _ratio(cip, net) if cip is not None and net is not None and net > 0 else None,
             "capex_to_depreciation": _ratio(abs(capex), depreciation, _Q2) if capex is not None and depreciation is not None and depreciation > 0 else None,
             "ppe_turnover": _ratio(revenue, average, _Q2) if revenue is not None and average is not None and average > 0 else None}
+
+
+def _average(f: dict, before: dict | None, key: str) -> Decimal | None:
+    now, then = _d(f.get(key)), _d((before or {}).get(key))
+    return None if now is None or then is None else (now + then) / 2
+
+
+def _activity(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dict:
+    """Bộ chỉ số hoạt động at a period's end: `flows` the revenue and cost of sales of the period (four quarters in the quarterly view),
+    `before` the balances a year before for the averages; blank without a balance or a positive flow."""
+    revenue, cogs = flows.get("revenue"), flows.get("cogs")
+    cogs = None if cogs is None else abs(cogs)
+    inventory, receivable, payable = (_average(f, before, k) for k in ("inventory", "ar_customers", "payables_st"))
+    days = lambda balance, flow: None if balance is None or flow is None or flow <= 0 else balance / flow * DAYS  # noqa: E731
+    dio, dso, dpo = days(inventory, cogs), days(receivable, revenue), days(payable, cogs)
+    q = lambda v: None if v is None else str(v.quantize(_Q1, ROUND_HALF_UP))  # noqa: E731
+    return {"inventory_turnover": _ratio(cogs, inventory, _Q2) if cogs is not None and inventory is not None and inventory > 0 else None,
+            "dio": q(dio), "dso": q(dso), "dpo": q(dpo), "ccc": q(None if None in (dio, dso, dpo) else dio + dso - dpo)}
 
 
 def _prepaid(f: dict, pbt: Decimal | None) -> dict:
@@ -528,6 +558,7 @@ def _years_back(period: str, n: int) -> str:
 
 def _fixed_years(years: dict) -> dict[str, dict]:
     return {y: _fixed(f, {k: _d(f.get(k)) for k in ("capex", "depreciation", "revenue")}, years.get(str(int(y) - 1))) | _prepaid(f, _d(f.get("pbt")))
+            | _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1)))
             | _debt(f, {k: _derived(f).get(k) for k in ("interest", "ebit")}, years.get(str(int(y) - 1)))
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
@@ -537,6 +568,7 @@ def _fixed_years(years: dict) -> dict[str, dict]:
 
 def _fixed_quarters(quarters: dict) -> dict[str, dict]:
     return {p: _fixed(f, _four(quarters, p, ("capex", "depreciation", "revenue")), quarters.get(_prior(p))) | _prepaid(f, _four(quarters, p, ("pbt",))["pbt"])
+            | _activity(f, _four(quarters, p, ("revenue", "cogs")), quarters.get(_prior(p)))
             | _debt(f, _four(quarters, p, ("interest", "ebit")), quarters.get(_prior(p)))
             | _equity(f, quarters.get(_previous_quarter(p)))
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
@@ -1093,15 +1125,15 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
                                                          {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years},
                                                          _chain_rows(years, eps_basis or {})),
-                      spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                      spec=P_AND_L + FIXED + PREPAID + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
                                                                   _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
-                         spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                         spec=P_AND_L + FIXED + PREPAID + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *ACTIVITY_KEYS, *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     _eps_notes(year_part, eps_basis or {})

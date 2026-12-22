@@ -66,6 +66,7 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("DEBT_EBITDA", "Nợ vay / EBITDA 4 quý", "times"),  # quy ước chuẩn (22/12/2026)
                    ("CURRENT_RATIO_AQ", "Thanh toán hiện thời", "times"), ("INTEREST_COVERAGE_TR", "Khả năng trả lãi vay 4 quý", "times"),
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
+                   ("DPO_TR_AVG5Q", "Số ngày phải trả", "days"),  # Bộ chỉ số hoạt động (22/12/2026): chu kỳ vận động vốn = DIO + DSO − DPO
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
                    ("NET_SALES_TR_GR3YR", "Tăng trưởng doanh thu 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
                    ("GROSS_PROFIT_TR_GR3YR", "Tăng trưởng lợi nhuận gộp 4 quý so cùng kỳ, trung bình 3 năm", "pct1"),
@@ -83,7 +84,7 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
 # nhanh is the app's own (market/ratio_benchmarks.py). P/E, P/B sit in Quy mô và định giá of Bảng số tài chính.
 RATIO_GROUPS = (
     ("Khả năng thanh toán", ("CURRENT_RATIO_AQ", "APP_QUICK_RATIO")),
-    ("Hoạt động", ("APP_ASSET_TURNOVER_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q")),
+    ("Hoạt động", ("APP_ASSET_TURNOVER_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "DPO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q")),
     ("Nợ và đòn bẩy", ("DEBT_TO_EQUITY_AQ", "DEBT_EBITDA", "INTEREST_COVERAGE_TR")),
     ("Sinh lợi", ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR")),
     ("Cổ tức và thị trường", ("DIVIDEND_PAYOUT_TR",)),

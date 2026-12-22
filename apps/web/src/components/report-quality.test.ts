@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { splitSigns, stepGroups, stepTally, type Quality } from "./report-quality";
+import { qualitySummary, splitSigns, stepGroups, stepTally, type Quality } from "./report-quality";
 
 const sign = (id: string, flag: boolean | null) => ({ id, label: id, flag, detail: "" });
 const step = (n: number, title: string, ids: string[], flagged: number, evaluated: number) =>
@@ -32,5 +32,22 @@ describe("splitSigns (Thu gọn dấu hiệu tắt, 13/12/2026)", () => {
     const { shown, off } = splitSigns([sign("a", false), sign("b", true), sign("c", null), sign("d", false)]);
     expect(shown.map((s) => s.id)).toEqual(["b", "c"]);
     expect(off.map((s) => s.id)).toEqual(["a", "d"]);
+  });
+});
+
+describe("qualitySummary (Tổng quan of a ticker's page, 22/12/2026)", () => {
+  const sign = (id: string, flag: boolean | null) => ({ id, label: id, flag, detail: "" });
+  const f = { year: "2025", score: 7, evaluated: 9, level: "strong" as const, criteria: [] };
+  it("gives the score, the level and the signs that are on", () => {
+    const q: Quality = { applicable: true, reason: null, signs: [sign("a", true), sign("b", false), sign("c", true), sign("d", null)], f_score: f };
+    expect(qualitySummary(q)).toBe("F-Score năm 2025: 7/9 tiêu chí đánh giá được · mức mạnh · 2 dấu hiệu cần xem kỹ");
+  });
+  it("names the sector health score and says when no sign is on", () => {
+    const q: Quality = { applicable: true, reason: null, signs: [sign("a", false)],
+      f_score: { ...f, kind: "health", title: "Sức khỏe ngân hàng", level: null, score: 3, evaluated: 4 } };
+    expect(qualitySummary(q)).toBe("Sức khỏe ngân hàng 2025: 3/4 tiêu chí đánh giá được · không dấu hiệu nào cần xem kỹ");
+  });
+  it("gives the reason when there is no score", () => {
+    expect(qualitySummary({ applicable: false, reason: "Chưa có báo cáo tài chính.", signs: [], f_score: null })).toBe("Chưa có báo cáo tài chính.");
   });
 });

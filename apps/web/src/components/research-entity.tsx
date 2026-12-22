@@ -28,7 +28,7 @@ export function ResearchEntity({ entityId }: { entityId: string }) {
         <TabPart block="assumptions"><h2>Giả định định giá và nguồn</h2>
           {data.valuation ? <ValuationReview entityId={data.entity_id} view={data.valuation} onChanged={() => void load()} />
             : <p className="notice">Chưa có giả định định giá: chưa có vùng giá hay khuyến nghị mua cho mã này.</p>}</TabPart>
-        <TabPart block="evidence"><SourceEvidence items={data.evidence} /></TabPart></>} />
+        <TabPart block="evidence" eager><SourceEvidence items={data.evidence} /></TabPart></>} />
     </>
   );
 }

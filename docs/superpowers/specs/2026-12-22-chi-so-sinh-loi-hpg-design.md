@@ -18,8 +18,10 @@ tăng trưởng % so cùng kỳ và kép 3 năm của doanh thu, lợi nhuận g
   trang báo cáo kết quả kinh doanh đã kiểm toán mà Ý kiến kiểm toán đã giữ (`data/audit-opinions/`, `kqkd`).
 - Chỉ đọc dòng lãi cơ bản (không đọc dòng suy giảm), hai số cuối sau nhãn (trên dòng, hoặc dòng sau khi nhãn đứng riêng); số ngăn nghìn
   bằng dấu chấm, lỗ trong ngoặc.
-- Chỉ nhận khi EPS năm nay đọc được bằng EPS VNDirect của năm (chặn chữ OCR mờ). Ô trống ghi lý do: chưa giữ trang, không thấy dòng, không
-  đọc được hai số, khác EPS VNDirect, chưa có EPS VNDirect, năm trước lỗ.
+- Chỉ nhận khi EPS năm nay đọc được bằng EPS VNDirect của năm, và EPS năm trước trên trang nằm trong khoảng 1/3 đến 3 lần EPS VNDirect năm
+  trước (điều chỉnh vì thưởng cổ phiếu làm số năm trước nhỏ đi nhưng không tới 3 lần; OCR từng đọc "1"), như ngưỡng canh_bao_eps. Ô trống
+  ghi lý do: chưa giữ trang, không thấy dòng, không đọc được hai số, khác EPS VNDirect, chưa có EPS VNDirect, năm trước lỗ, năm trước lệch
+  quá 3 lần.
 - Đếm 22/12/2026: 82/177 năm đã giữ trang có số; 53 năm khác EPS VNDirect (20 năm số trên trang cao hơn 3–150%, có thể VNDirect đã điều
   chỉnh EPS năm đó theo đợt thưởng sau; 29 năm chữ mờ; 4 năm lệch dưới 3%).
 

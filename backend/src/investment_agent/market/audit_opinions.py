@@ -365,6 +365,7 @@ def _profit_row(y: dict) -> dict | None:
 # around a bonus issue do not compare; the audited income statement prints this year's basic EPS beside the year before as the company
 # restated it. The basic line only (OCR has been seen to misread the diluted one); this year's figure must be VNDirect's of the year.
 _EPS_BASIC = re.compile(r"lai co ban tren (?:moi )?co phieu")
+EPS_SPREAD = 3  # as canh_bao_eps of eps_co_tuc
 _EPS_FIGURE = re.compile(r"(?<![\w.,])(\(\d{1,3}(?:\.\d{3})*\)|-?\d{1,3}(?:\.\d{3})*)(?![\w.,])")
 
 
@@ -428,6 +429,15 @@ def eps_same_basis(record: dict | None, eps_by_year: dict[str, str]) -> dict[str
         row.update(eps=found["now"], eps_before=found["before"])
         if found["before"] <= 0:
             row["missing"] = f"Năm trước lỗ hoặc bằng 0 ({_dots(found['before'])} đ): không tính tăng trưởng"
+            continue
+        prior = eps_by_year.get(str(int(year) - 1))
+        if prior is None:
+            row["missing"] = f"Chưa có EPS VNDirect của năm {int(year) - 1} để đối chiếu"
+            continue
+        prior = Decimal(str(prior))
+        if prior <= 0 or not prior / EPS_SPREAD <= found["before"] <= prior * EPS_SPREAD:  # a restatement for a bonus issue is never threefold
+            row["missing"] = (f"EPS năm trước trên trang {page} ({_dots(found['before'])} đ) lệch EPS VNDirect năm {int(year) - 1} "
+                              f"({_dots(int(prior))} đ) quá 3 lần: có thể chữ OCR mờ, không dùng")
             continue
         row["growth"] = str(((Decimal(found["now"]) - found["before"]) / found["before"]).quantize(Decimal("0.0001"), ROUND_HALF_UP))
     return out

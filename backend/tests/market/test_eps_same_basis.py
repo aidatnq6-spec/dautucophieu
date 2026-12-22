@@ -38,7 +38,7 @@ def record(year: str, pages: list[str] | None, trang=(5,)):
 
 
 def test_gives_the_growth_on_the_company_s_own_basis_when_this_year_matches_vndirect():
-    out = eps_same_basis(record("2025", [PAGE]), {"2025": "1187"})
+    out = eps_same_basis(record("2025", [PAGE]), {"2025": "1187", "2024": "1500"})
     assert out["2025"] == {"eps": 1187, "eps_before": 1428, "growth": "-0.1688", "page": 5,
                            "line": "70 | 19. Lãi cơ bản trên cổ phiếu 37 1.187 1.428", "missing": None}
 
@@ -58,5 +58,15 @@ def test_says_why_for_each_other_gap():
     assert note["growth"] is None and note["missing"].startswith("EPS đọc trên trang 5 (29 đ) khác EPS VNDirect")
     assert eps_same_basis(record("2025", [PAGE]), {})["2025"]["missing"] == "Chưa có EPS VNDirect của năm 2025 để đối chiếu"
     loss = PAGE.replace("1.187 1.428", "1.187 (40)")
-    assert eps_same_basis(record("2025", [loss]), {"2025": "1187"})["2025"]["missing"] == "Năm trước lỗ hoặc bằng 0 (−40 đ): không tính tăng trưởng"
+    assert eps_same_basis(record("2025", [loss]), {"2025": "1187", "2024": "-40"})["2025"]["missing"] == "Năm trước lỗ hoặc bằng 0 (−40 đ): không tính tăng trưởng"
     assert eps_same_basis(None, {"2025": "1"}) == {}
+
+
+def test_the_year_before_on_the_page_must_be_within_three_times_vndirect_s_eps_of_that_year():
+    """A bonus issue restates the year before lower, never threefold; OCR has been seen to read it as "1" (22/12/2026)."""
+    junk = PAGE.replace("1.187 1.428", "1.187 1")
+    row = eps_same_basis(record("2025", [junk]), {"2025": "1187", "2024": "931"})["2025"]
+    assert row["growth"] is None
+    assert row["missing"] == "EPS năm trước trên trang 5 (1 đ) lệch EPS VNDirect năm 2024 (931 đ) quá 3 lần: có thể chữ OCR mờ, không dùng"
+    assert eps_same_basis(record("2025", [PAGE]), {"2025": "1187", "2024": "2000"})["2025"]["growth"] == "-0.1688"  # restated lower: kept
+    assert eps_same_basis(record("2025", [PAGE]), {"2025": "1187"})["2025"]["missing"] == "Chưa có EPS VNDirect của năm 2024 để đối chiếu"

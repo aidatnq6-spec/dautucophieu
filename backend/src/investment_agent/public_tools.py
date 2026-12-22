@@ -24,6 +24,7 @@ from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.valuation.statement_table import cash_pattern
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -422,12 +423,25 @@ class PublicData:
         bcg = (out.get("thi_phan") or {}).get("bcg")
         if bcg:  # Ma trận BCG with Dòng tiền khớp ô BCG, as on Định giá (owner, 15/12/2026)
             bcg["dong_tien"] = bcg_cash(bcg, (self._json("statements", f"{symbol}.json") or {}).get("quarters") or {})
+        if "dinh_vi" in out:  # a general company: Quy ước chuẩn apart from the sector (owner, 22/12/2026)
+            out["quy_uoc_chuan"] = self._benchmarks(symbol, out)
         trend = sector_trend(self.root, symbol, _count(so_quy, 4, 8))  # theo quý (owner, 27/11/2026)
         if trend:
             out["theo_quy"] = trend
             out["luu_y"] += (" theo_quy: giá trị của mã và trung vị ngành từng quý (các mã cùng nhóm có số ở đúng quý đó, không gồm mã này, "
                              "cần ít nhất 3, không thì null); thứ hạng và tứ phân vị chỉ có ở quý mới nhất.")
         return out
+
+    def _benchmarks(self, symbol: str, out: dict) -> dict:
+        """The owner's safety thresholds at the comparison's quarter: VNDirect's ratios, and the app's quick ratio from the statements."""
+        own = {c["ma_chi_so"]: c for c in out["chi_so"]}
+        quick = quick_ratios((self._json("statements", f"{symbol}.json") or {}).get("quarters") or {}).get(out["quy"])
+        rows = []
+        for code in BENCHMARKS:
+            value = quick if code == QUICK else (own.get(code) or {}).get("gia_tri")
+            name = QUICK_LABEL if code == QUICK else (own.get(code) or {}).get("ten", code)
+            rows.append({"ma_chi_so": code, "ten": name, "gia_tri": value, **mark(code, value)})
+        return {"quy": out["quy"], "chi_so": rows, "luu_y": BENCHMARK_NOTE}
 
     def dinh_gia_lich_su(self, ma) -> dict:
         symbol = self._symbol(ma)

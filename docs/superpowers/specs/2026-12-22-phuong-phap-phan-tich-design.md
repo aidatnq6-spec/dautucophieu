@@ -18,3 +18,14 @@ Kaizen từ bài "Các phương pháp phân tích BCTC" (Đọc BCTC, Phần II-
   doanh thu thuần của cùng kỳ; giá vốn, bán hàng, quản lý kèm "so cùng kỳ (điểm %)" (năm trước, hoặc cùng quý năm trước). Doanh thu thuần
   không dương hoặc thiếu dòng thì để trống.
 - Số thật 22/12/2026: giá vốn ÷ doanh thu năm gần nhất trong 0–100% ở 42/42 mã.
+
+## Bước 2: so với quy ước chuẩn
+- `market/ratio_benchmarks.py`, bộ "An toàn tối thiểu": thanh toán hiện thời dưới 1 lần, thanh toán nhanh (ứng dụng tính) dưới 0,5 lần, nợ
+  vay ÷ vốn chủ trên 1 lần, khả năng trả lãi vay 4 quý dưới 1,5 lần, nợ vay ÷ EBITDA 4 quý trên 4 lần hoặc âm (EBITDA âm). Chỉ là dấu
+  trên bảng, không vào điểm Chất lượng báo cáo; ngân hàng, chứng khoán, bảo hiểm không có.
+- Bảng số tài chính, nhóm Chỉ số tài chính (VNDirect): thêm Nợ vay / EBITDA 4 quý (VNDirect DEBT_EBITDA) và Thanh toán nhanh ngay sau
+  thanh toán hiện thời (từ kho BCTC theo quý; trung vị ngành để trống vì các mã cùng ngành không có kho BCTC). Ô vượt ngưỡng chữ đỏ đậm
+  gạch chấm, rê chuột thấy quy tắc; chú thích dưới bảng ghi bộ ngưỡng.
+- `so_sanh_nganh` (doanh nghiệp thường) thêm `quy_uoc_chuan` riêng: quý so, năm chỉ số với giá trị, ngưỡng, vuot; phần so ngành vẫn
+  không gắn nhãn tốt xấu.
+- Số thật quý gần nhất (42 mã): thanh toán hiện thời 1, thanh toán nhanh 2, nợ vay ÷ vốn chủ 8, trả lãi 2, nợ vay ÷ EBITDA 11.

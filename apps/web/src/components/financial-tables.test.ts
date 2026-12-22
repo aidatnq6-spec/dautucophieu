@@ -221,3 +221,15 @@ describe("Beta theo ngành (CGBA bài 3.2, 16/12/2026)", () => {
     expect(sectorBetaLine(null)).toBeNull();
   });
 });
+
+it("a ratio past the owner's safety threshold is marked, a negative debt over EBITDA too (quy ước chuẩn, 22/12/2026)", async () => {
+  const { breaches, withRatios } = await import("./financial-tables");
+  const min = { side: "min" as const, value: "1", text: "thanh toán hiện thời từ 1 lần" };
+  const max = { side: "max" as const, value: "4", text: "nợ vay ÷ EBITDA 4 quý từ 4 lần trở xuống (EBITDA âm là vượt)" };
+  expect([breaches("0.99", min, "CURRENT_RATIO_AQ"), breaches("1", min, "CURRENT_RATIO_AQ"), breaches(null, min, "CURRENT_RATIO_AQ")]).toEqual([true, false, false]);
+  expect([breaches("4.1", max, "DEBT_EBITDA"), breaches("4", max, "DEBT_EBITDA"), breaches("-3", max, "DEBT_EBITDA")]).toEqual([true, false, true]);
+  expect(breaches("0.5", undefined, "ROAE_TR_AVG4Q")).toBe(false);
+  const out = withRatios({ periods: ["2026-Q3"], rows: [] }, { kind: "general", quarters: [{ date: "2026-09-30", label: "Q3/2026" }],
+    metrics: [{ code: "CURRENT_RATIO_AQ", label: "Thanh toán hiện thời", format: "times", values: ["0.9"], benchmark: min }] });
+  expect(out.rows[1].benchmark).toEqual(min);
+});

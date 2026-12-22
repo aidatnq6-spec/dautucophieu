@@ -1,0 +1,29 @@
+from decimal import Decimal
+
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, QUICK, breach, mark, quick_ratios
+
+
+def test_the_owner_minimum_safety_thresholds_owner_22_12_2026():
+    # Bài Các phương pháp phân tích BCTC, so với quy ước chuẩn: the "An toàn tối thiểu" set the owner chose
+    assert set(BENCHMARKS) == {"CURRENT_RATIO_AQ", QUICK, "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR", "DEBT_EBITDA"}
+    assert breach("CURRENT_RATIO_AQ", "0.99") is True and breach("CURRENT_RATIO_AQ", "1") is False
+    assert breach(QUICK, "0.49") is True and breach(QUICK, "0.5") is False
+    assert breach("DEBT_TO_EQUITY_AQ", "1.01") is True and breach("DEBT_TO_EQUITY_AQ", "1") is False
+    assert breach("INTEREST_COVERAGE_TR", "1.49") is True and breach("INTEREST_COVERAGE_TR", "-2") is True
+    assert breach("DEBT_EBITDA", "4.1") is True and breach("DEBT_EBITDA", "4") is False
+    assert breach("DEBT_EBITDA", "-3") is True  # EBITDA below nought: the debt is never paid from operations
+    assert breach("ROAE_TR_AVG4Q", "0.01") is None and breach("CURRENT_RATIO_AQ", None) is None
+
+
+def test_mark_says_the_rule_in_words():
+    m = mark("DEBT_EBITDA", "5")
+    assert m == {"nguong": "nợ vay ÷ EBITDA 4 quý từ 4 lần trở xuống (EBITDA âm là vượt)", "vuot": True}
+    assert mark("ROAE_TR_AVG4Q", "1") is None
+
+
+def test_quick_ratio_from_the_statements_keyed_by_quarter_end():
+    quarters = {"2026-Q2": {"current_assets": "300", "inventory": "100", "current_liabilities": "400"},
+                "2026-Q3": {"current_assets": "300", "inventory": "100"},
+                "2026-Q1": {"current_assets": "300", "inventory": "100", "current_liabilities": "0"}}
+    assert quick_ratios(quarters) == {"2026-06-30": "0.50", "2026-09-30": None, "2026-03-31": None}
+    assert Decimal(quick_ratios(quarters)["2026-06-30"]) == Decimal("0.5")

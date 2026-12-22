@@ -63,6 +63,7 @@ TURNOVER, TURNOVER_NAME = "APP_ASSET_TURNOVER_TR", "Vòng quay tổng tài sản
 GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", "pct2"), ("ROIC_TR_AVG4Q", "ROIC", "pct1"),
                    ("GROSS_MARGIN_TR", "Biên lợi nhuận gộp 4 quý", "pct1"), ("NET_MARGIN_TR", "Biên lợi nhuận ròng 4 quý", "pct1"),
                    ("CFO_TO_SALES_TR", "Dòng tiền kinh doanh / doanh thu 4 quý", "pct1"), ("DEBT_TO_EQUITY_AQ", "Nợ vay / vốn chủ", "times"),
+                   ("DEBT_EBITDA", "Nợ vay / EBITDA 4 quý", "times"),  # quy ước chuẩn (22/12/2026)
                    ("CURRENT_RATIO_AQ", "Thanh toán hiện thời", "times"), ("INTEREST_COVERAGE_TR", "Khả năng trả lãi vay 4 quý", "times"),
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),

@@ -1273,3 +1273,23 @@ def test_statements_give_the_cash_flow_sign_pattern_of_each_period_owner_22_12_2
     assert out["mau_dau_dong_tien"] == {"2024": "+ − +: kinh doanh tạo tiền, đầu tư nhiều hơn nên vay hoặc phát hành thêm",
                                          "2025": "− − +: kinh doanh âm mà vẫn đầu tư, nhờ vay hoặc phát hành"}
     assert "mau_dau_dong_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_sector_comparison_adds_the_owner_safety_thresholds_apart_owner_22_12_2026(data):
+    write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": ["KKK", "PPA", "PPB", "PPC"],
+                                                                  "icb_codes": {s: "8600" for s in ("KKK", "PPA", "PPB", "PPC")},
+                                                                  "icb_names": {"8600": "Bất động sản"}}})
+    for sym in ("KKK", "PPA", "PPB", "PPC"):
+        write(data.root / "financial-ratios-general" / f"{sym}.json", {"symbol": sym, "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                                      "names": {"CURRENT_RATIO_AQ": "Thanh toán hiện thời"},
+                                                                      "quarters": {"2026-09-30": {"CURRENT_RATIO_AQ": "0.8", "DEBT_TO_EQUITY_AQ": "0.5"}}})
+    write(data.root / "statements" / "KKK.json", {"symbol": "KKK", "quarters": {"2026-Q3": {"current_assets": "300", "inventory": "200",
+                                                                                           "current_liabilities": "400"}}})
+    q = data.so_sanh_nganh("KKK")["quy_uoc_chuan"]
+    by = {c["ma_chi_so"]: c for c in q["chi_so"]}
+    assert list(by) == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR", "DEBT_EBITDA"]
+    assert by["CURRENT_RATIO_AQ"] == {"ma_chi_so": "CURRENT_RATIO_AQ", "ten": "Thanh toán hiện thời", "gia_tri": "0.8",
+                                      "nguong": "thanh toán hiện thời từ 1 lần", "vuot": True}
+    assert by["APP_QUICK_RATIO"]["gia_tri"] == "0.25" and by["APP_QUICK_RATIO"]["vuot"] is True
+    assert by["DEBT_TO_EQUITY_AQ"]["vuot"] is False and by["DEBT_EBITDA"]["gia_tri"] is None and by["DEBT_EBITDA"]["vuot"] is None
+    assert q["quy"] == "2026-09-30" and "Quy ước an toàn tối thiểu" in q["luu_y"]

@@ -139,8 +139,8 @@ WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng 
 ACTIVITY = [("g", "Chỉ số hoạt động (số dư bình quân, 365 ngày)"),
             ("inventory_turnover", "Vòng quay hàng tồn kho (giá vốn ÷ tồn kho bình quân)", "x", 1),
             ("dio", "Số ngày tồn kho (DIO = tồn kho bình quân ÷ giá vốn × 365)", "days", 1),
-            ("dso", "Số ngày thu tiền khách hàng (DSO = phải thu khách hàng bình quân ÷ doanh thu thuần × 365)", "days", 1),
-            ("dpo", "Số ngày trả người bán (DPO = phải trả người bán ngắn hạn bình quân ÷ giá vốn × 365)", "days", 1),
+            ("dso", "Số ngày thu tiền (DSO = phải thu khách hàng bình quân ÷ doanh thu × 365)", "days", 1),
+            ("dpo", "Số ngày trả người bán (DPO = phải trả bình quân ÷ giá vốn × 365)", "days", 1),
             ("ccc", "Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO)", "days", 1)]
 ACTIVITY_KEYS = ("inventory_turnover", "dio", "dso", "dpo", "ccc")
 DAYS = Decimal(365)

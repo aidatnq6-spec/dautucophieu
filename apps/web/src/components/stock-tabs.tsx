@@ -28,7 +28,8 @@ export function StockTabs({ symbol, children }: { symbol: string; children: Reac
       const hash = window.location.hash;
       const tab = tabFromHash(hash, holder, openRef.current);
       setOpen(tab);
-      const id = decodeURIComponent(hash.replace(/^#/, ""));
+      let id = "";
+      try { id = decodeURIComponent(hash.replace(/^#/, "")); } catch { /* a malformed hash names no block: Tổng quan */ }
       setTarget(id && !TABS.some(([t]) => t === id) && document.getElementById(id) ? id : null);
     };
     read();

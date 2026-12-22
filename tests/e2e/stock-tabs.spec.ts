@@ -41,6 +41,8 @@ test("an unknown hash opens Tổng quan", async ({ page }) => {
   await page.goto("/research/FPT#khong-co");
   await expect(tab(page, "Tổng quan")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("region", { name: "Định giá tham khảo" })).toBeVisible();
+  await page.goto("/research/FPT#%E1");  // malformed, not a crash
+  await expect(tab(page, "Tổng quan")).toHaveAttribute("aria-selected", "true");
 });
 
 test("arrow keys, Home and End move between tabs", async ({ page }) => {

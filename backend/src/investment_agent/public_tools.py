@@ -23,7 +23,7 @@ from investment_agent.market.insider_docs import DocStore, fill_from_docs
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
-from investment_agent.valuation.statement_table import cash_pattern
+from investment_agent.valuation.statement_table import cash_pattern, dupont_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
@@ -624,6 +624,9 @@ class PublicData:
         patterns = {p: text for p, row in kept.items() if (text := cash_pattern(row))}
         if patterns:
             out["mau_dau_dong_tien"] = patterns
+        if ky == "nam" and record.get("kind") is None:  # Phân tích DuPont (owner, 22/12/2026): as in Bảng số tài chính
+            dupont = dupont_by_year(record.get("years") or {})
+            out["dupont"] = {y: dupont[y] for y in kept if y in dupont}
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

@@ -22,3 +22,7 @@ cao hơn ngành chủ yếu nhờ đòn bẩy (22/12/2026).
   đòn bẩy thì gắn nhãn vàng (chủ sở hữu chọn), chỉ là nhãn, không vào điểm. Mã hoặc trung vị lỗ thì không tách, ghi lý do.
 - Số thật 22/12/2026 (42 mã): cao hơn trung vị 30 (biên 21, vòng quay 6, đòn bẩy 3 có nhãn vàng), thấp hơn 12 (vòng quay 6, biên 3,
   đòn bẩy 3).
+
+## Bước 3: DuPont cho Claude
+- `bao_cao_tai_chinh` ky nam (doanh nghiệp thường) thêm `dupont` {năm: bien_rong, vong_quay, don_bay, roa, roe, don_bay_them, nhan_to_doi},
+  cùng hàm với Bảng số tài chính. /dautu-ma: bảng Phân rã ROE 5 năm và câu DuPont so với ngành từ `so_sanh_nganh` (plugin 0.86.0).

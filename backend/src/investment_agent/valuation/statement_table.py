@@ -586,6 +586,13 @@ def _dupont_years(years: dict) -> dict[str, dict]:
     return _dupont(years, lambda y: {k: _derived(years[y]).get(k) for k in ("revenue", "npat_parent")}, lambda y: str(int(y) - 1))
 
 
+def dupont_by_year(years: dict) -> dict[str, dict]:
+    """The DuPont lines of every year as bao_cao_tai_chinh gives them (bài Phân tích DuPont, owner 22/12/2026)."""
+    names = {"dupont_margin": "bien_rong", "asset_turnover": "vong_quay", "equity_multiplier": "don_bay", "dupont_roa": "roa",
+             "dupont_roe": "roe", "dupont_lift": "don_bay_them", "dupont_driver": "nhan_to_doi"}
+    return {y: {v: x.get(k) for k, v in names.items()} for y, x in _dupont_years(years).items()}
+
+
 def _dupont_quarters(quarters: dict) -> dict[str, dict]:
     return _dupont(quarters, lambda p: _four(quarters, p, ("revenue", "npat_parent")), _prior)
 

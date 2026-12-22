@@ -32,3 +32,8 @@ cao hơn ngành chủ yếu nhờ đòn bẩy (22/12/2026).
   vay chịu lãi. Khối `dupont` thêm `vay_tren_no` và trung vị ngành: nợ vay ÷ vốn chủ chia (tổng tài sản ÷ vốn chủ − 1), số VNDirect, khớp số
   tính thẳng từ BCTC trong 2 điểm % ở 41/42 mã. Khi nhân tố chính là đòn bẩy, câu nối thêm "vay chịu lãi chiếm X% nợ phải trả (ngành Y%),
   phần còn lại là nợ không chịu lãi như người mua trả trước, phải trả người bán"; thiếu nợ vay ÷ vốn chủ thì ghi chưa tách được.
+
+## Tiếp theo 2: nhãn vàng khi đòn bẩy nghiêng về nợ không chịu lãi
+- Chủ sở hữu chọn (22/12/2026): ROE cao hơn ngành chủ yếu nhờ đòn bẩy mà vay chịu lãi trên nợ phải trả thấp hơn trung vị ngành thì nhãn vẫn
+  vàng nhưng ghi "ROE nhờ đòn bẩy, nghiêng về nợ không chịu lãi (người mua trả trước, phải trả người bán): đọc thuyết minh hai khoản này và
+  doanh thu chưa thực hiện"; thiếu tỷ trọng thì giữ nhãn cũ. Số thật: 1 trong 3 mã nhãn vàng.

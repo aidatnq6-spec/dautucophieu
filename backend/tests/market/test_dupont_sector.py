@@ -24,7 +24,7 @@ def test_roe_above_the_sector_mainly_on_leverage_gets_the_yellow_label_owner_22_
     assert out["vay_tren_no"] == "0.5" and out["vay_tren_no_trung_vi"] == "0.8"
     assert out["cau"] == ("ROE 4 quý 25% cao hơn trung vị ngành 10% chủ yếu nhờ đòn bẩy (5 lần, ngành 2 lần); vay chịu lãi chiếm 50% nợ phải trả "
                           "(ngành 80%), phần còn lại là nợ không chịu lãi như người mua trả trước, phải trả người bán.")
-    assert "khả năng trả lãi" in out["nhan"]
+    assert out["nhan"].startswith("ROE nhờ đòn bẩy, nghiêng về nợ không chịu lãi")  # 50% of liabilities borrowed, the sector 80%
 
 
 def test_roe_above_on_margin_has_no_label_and_below_names_the_weakest_factor():
@@ -50,3 +50,14 @@ def test_the_debt_share_is_blank_without_debt_to_equity_and_left_out_of_a_margin
     assert no_de["vay_tren_no"] is None and no_de["cau"].endswith("(5 lần, ngành 2 lần); chưa có nợ vay ÷ vốn chủ để tách phần vay chịu lãi.")
     margin_led = dupont_vs_sector("KKK", Q, row("0.20", "0.20", "0.5", "0.5"), PEERS)
     assert margin_led["vay_tren_no"] == "0.8" and "vay chịu lãi" not in margin_led["cau"]
+
+
+def test_a_leverage_lead_mostly_on_non_interest_liabilities_gets_its_own_words_owner_22_12_2026():
+    # debt 0.8 of 4 in liabilities per unit of equity: 20% interest-bearing, the sector 80%
+    out = dupont_vs_sector("KKK", Q, row("0.25", "0.10", "0.5", "0.2", "0.8"), PEERS)
+    assert out["canh_bao"] is True and out["nhan"].startswith("ROE nhờ đòn bẩy, nghiêng về nợ không chịu lãi")
+    assert "người mua trả trước" in out["nhan"] and "doanh thu chưa thực hiện" in out["nhan"]
+    borrowed = dupont_vs_sector("KKK", Q, row("0.25", "0.10", "0.5", "0.2", "3.6"), PEERS)  # 90% against 80%
+    assert borrowed["nhan"].startswith("ROE nhờ đòn bẩy: vay nhiều hơn ngành")
+    unknown = dupont_vs_sector("KKK", Q, {**row("0.25", "0.10", "0.5", "0.2"), "DEBT_TO_EQUITY_AQ": None}, PEERS)
+    assert unknown["nhan"].startswith("ROE nhờ đòn bẩy: vay nhiều hơn ngành")  # no share to tell: the label as before

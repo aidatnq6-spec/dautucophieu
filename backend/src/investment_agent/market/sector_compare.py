@@ -261,6 +261,10 @@ DUPONT_NOTE = ("DuPont so với ngành: ROE 4 quý = biên ròng 4 quý × vòng
                "trung vị nhiều nhất (theo tỷ lệ) theo chiều ROE lệch. Số VNDirect dùng bình quân khác nhau nên tích ba nhân tố có thể lệch ROAE vài "
                "điểm %. Chỉ là gợi ý đọc.")
 DUPONT_LABEL = "ROE nhờ đòn bẩy: vay nhiều hơn ngành chứ không phải kinh doanh hiệu quả hơn; đọc cùng khả năng trả lãi và cấu trúc vốn"
+# owner, 22/12/2026: a lead on leverage whose interest-bearing share of liabilities is below the sector's leans on customers' and
+# suppliers' money rather than loans
+DUPONT_LABEL_NON_INTEREST = ("ROE nhờ đòn bẩy, nghiêng về nợ không chịu lãi (người mua trả trước, phải trả người bán): đọc thuyết minh hai "
+                             "khoản này và doanh thu chưa thực hiện")
 
 
 def _factor(row: dict, code: str) -> Decimal | None:
@@ -310,7 +314,8 @@ def dupont_vs_sector(symbol: str, quarter: str, mine: dict, rows: dict[str, dict
     main = max(logs, key=logs.get) if above else min(logs, key=logs.get)
     shown = (lambda d: _pct(d)) if main == "biên ròng" else (lambda d: f"{_vn(d, 2)} lần")
     lever = above and main == "đòn bẩy"
-    return {**out, "chu_yeu": main, "canh_bao": lever, "nhan": DUPONT_LABEL if lever else None,
+    label = (DUPONT_LABEL_NON_INTEREST if own_debt is not None and mid_debt is not None and own_debt < mid_debt else DUPONT_LABEL) if lever else None
+    return {**out, "chu_yeu": main, "canh_bao": lever, "nhan": label,
             "cau": f"ROE 4 quý {_pct(roe)} {'cao' if above else 'thấp'} hơn trung vị ngành {_pct(mid_roe)} chủ yếu {'nhờ' if above else 'do'} "
                    f"{main} ({shown(own[main])}, ngành {shown(mids[main])})" + (_debt_words(own_debt, mid_debt) if main == "đòn bẩy" else "") + "."}
 

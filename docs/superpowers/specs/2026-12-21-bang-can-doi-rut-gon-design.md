@@ -78,5 +78,10 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
 - Thử trên kho (22/12/2026): 25 năm có sự kiện trong các mã có tệp sự kiện, 16 khớp và tách (1 năm có cả hai loại, thưởng từ quỹ 4, từ thặng
   dư 1), 9 không khớp. Trang mã hiện ghi chú dưới bảng năm đó; công cụ `can_doi_ke_toan` trả cùng trường.
 
+## Các quỹ của ngân hàng trong lợi nhuận giữ lại (chủ sở hữu yêu cầu, 22/12/2026)
+- Các quỹ (dự trữ bổ sung vốn, dự phòng tài chính, đầu tư phát triển) trích từ lợi nhuận: nhóm tóm tắt "lợi nhuận giữ lại (gồm các quỹ)" của
+  ngân hàng gồm Các quỹ và LNST chưa phân phối; dòng Các quỹ trong danh sách nguồn, sử dụng mang nhóm `loi_nhuan_giu_lai`. Thưởng cổ phiếu từ
+  quỹ hoặc LNST của ngân hàng thì cộng lại vào nhóm này. VCB 2025: lợi nhuận giữ lại 17.185 tỷ thành 28.354 tỷ.
+
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

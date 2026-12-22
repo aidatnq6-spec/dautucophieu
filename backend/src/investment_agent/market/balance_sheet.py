@@ -230,13 +230,14 @@ SUMMARY = (("von_luu_dong", "vốn lưu động", "dung", ("current_assets",)), 
 BANK_PARTS = {"bank_cash": "thanh_khoan", "sbv_deposits": "thanh_khoan", "interbank_assets": "thanh_khoan", "securities": "chung_khoan",
               "loans_net": "cho_vay", "bank_long": "tai_san_khac", "bank_other_all": "tai_san_khac", "gov_sbv_debt": "lien_ngan_hang",
               "interbank_liabilities": "lien_ngan_hang", "customer_deposits": "tien_gui", "valuable_papers": "giay_to_co_gia",
-              "bank_other_liab_all": "no_khac", "charter_capital": "gop_von", "share_premium": "gop_von", "bank_funds": "von_chu_khac",
+              "bank_other_liab_all": "no_khac", "charter_capital": "gop_von", "share_premium": "gop_von", "bank_funds": "loi_nhuan_giu_lai",
               "retained": "loi_nhuan_giu_lai", "minority": "von_chu_khac", "other_equity": "von_chu_khac"}
 BANK_SUMMARY = (("cho_vay", "cho vay khách hàng", "dung", ("loans_net",)), ("chung_khoan", "chứng khoán", "dung", ("securities",)),
                 ("tien_gui", "tiền gửi khách hàng", "tai_tro", ("customer_deposits",)),
                 ("lien_ngan_hang", "tiền gửi và vay của NHNN, TCTD khác", "tai_tro", ("gov_sbv_debt", "interbank_liabilities")),
                 ("giay_to_co_gia", "giấy tờ có giá", "tai_tro", ("valuable_papers",)),
-                ("loi_nhuan_giu_lai", "lợi nhuận giữ lại", "tai_tro", ("retained",)),
+                # các quỹ of a bank (dự trữ bổ sung vốn, dự phòng tài chính, đầu tư phát triển) are set aside from its profit (owner, 22/12/2026)
+                ("loi_nhuan_giu_lai", "lợi nhuận giữ lại (gồm các quỹ)", "tai_tro", ("bank_funds", "retained")),
                 ("gop_von", "góp vốn và thặng dư", "tai_tro", ("charter_capital", "share_premium")))
 USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
              "Thay đổi số dư cuối năm, không phải dòng tiền: TSCĐ tăng là sau khấu hao; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa phân phối "
@@ -256,7 +257,7 @@ SEC_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản 
                  "Thay đổi số dư cuối năm, không phải dòng tiền: FVTPL đổi cả vì giá thị trường (phần chưa thực hiện ở vốn chủ), không chỉ vì mua bán.")
 BANK_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản giảm, nợ hay vốn chủ tăng là nguồn tiền; hai bên bằng nhau khi bảng cân đối cân. "
                   "Thay đổi số dư cuối năm, không phải dòng tiền: cho vay khách hàng là sau dự phòng; cổ tức bằng cổ phiếu chỉ chuyển LNST chưa "
-                  "phân phối sang vốn góp.")
+                  "phân phối sang vốn góp. Lợi nhuận giữ lại ở phần tóm tắt gồm các quỹ (trích từ lợi nhuận).")
 
 
 _FROM_EQUITY = re.compile(r"cổ tức bằng cổ phiếu|thưởng cổ phiếu|cổ phiếu thưởng", re.I)
@@ -267,7 +268,7 @@ def _billions(value) -> str:
     return f"{int(round(Decimal(value) / 10**9)):,}".replace(",", ".")
 
 
-def _shares_from_equity(events: list[dict] | None, y: str, now: dict, then: dict) -> dict | None:
+def _shares_from_equity(events: list[dict] | None, y: str, now: dict, then: dict, funds_in_profit: bool = False) -> dict | None:
     """Stock dividends and bonus shares of year y (VNDirect corporate events, ex-right date in the year), owner 22/12/2026: when vốn góp rose
     by their ratio, the rise is equity moved into shares, not a contribution; otherwise left as it is and said why."""
     found = [e for e in events or [] if isinstance(e, dict) and e.get("kind") == "issue" and _FROM_EQUITY.search(e.get("title") or "")
@@ -303,7 +304,8 @@ def _shares_from_equity(events: list[dict] | None, y: str, now: dict, then: dict
         said.append(f"cổ tức bằng cổ phiếu {_billions(dividend)} tỷ (chuyển từ LNST, không phải tiền góp mới: tính lại vào lợi nhuận giữ lại)")
     if bonus:
         said.append(f"thưởng cổ phiếu {_billions(bonus)} tỷ " + ("(từ thặng dư vốn: chuyển trong cùng nhóm góp vốn và thặng dư, không đổi)" if from_premium
-                                                                else "(từ quỹ hoặc LNST, BCTC không tách nguồn: không tính là góp vốn)"))
+                                                                else "(từ quỹ hoặc LNST, BCTC không tách nguồn: không tính là góp vốn"
+                                                                + (", tính lại vào lợi nhuận giữ lại)" if funds_in_profit else ")")))
     return {**empty, "so": int(rise), "co_tuc": dividend, "thuong": bonus, "thuong_tu": ("thang_du" if from_premium else "quy") if bonus else None,
             "khop": True, "ghi_chu": f"Vốn góp tăng {_billions(rise)} tỷ là " + " và ".join(said) + "."}
 
@@ -347,11 +349,12 @@ def sources_uses(record: dict | None, so_nam: int = 3, events: list[dict] | None
         for name, _, _, keys in layout["summary"]:
             parts = [(now[k], then[k]) for k in keys]
             summary[name] = None if any(a is None or b is None for a, b in parts) else int(sum(a - b for a, b in parts))
-        moved = _shares_from_equity(events, y, now, then)
+        moved = _shares_from_equity(events, y, now, then, funds_in_profit=layout["rows"] is BANK_ROWS)
         if moved and moved["khop"] and summary.get("gop_von") is not None:
             summary["gop_von"] -= moved["co_tuc"] + (moved["thuong"] if moved["thuong_tu"] == "quy" else 0)
-            if summary.get("loi_nhuan_giu_lai") is not None:
-                summary["loi_nhuan_giu_lai"] += moved["co_tuc"]
+            if summary.get("loi_nhuan_giu_lai") is not None:  # a bank's funds are in it, so bonus shares from them go back too
+                funds = moved["thuong_tu"] == "quy" and layout["rows"] is BANK_ROWS
+                summary["loi_nhuan_giu_lai"] += moved["co_tuc"] + (moved["thuong"] if funds else 0)
         out.append({"nam": y, "so_voi": before, "su_dung": uses, "nguon": sources, "tong_su_dung": total_uses, "tong_nguon": total_sources,
                     "thieu": missing, "tong_hop": summary, "tong_hop_nhan": [[k, n, g] for k, n, g, _ in layout["summary"]],
                     "co_phieu_tu_von_chu": moved})

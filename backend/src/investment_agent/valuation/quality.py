@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -666,6 +666,36 @@ def _supplier_stretch_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "detail": f"Năm {y}: số ngày trả người bán {_num(now, 0)} ngày (năm {y - 1}: {_num(then, 0)} ngày, "
                       f"{'tăng' if now >= then else 'giảm'} {_num(abs(now - then), 0)} ngày); dòng tiền kinh doanh {_bn(cur['cfo'])}; "
                       f"tiền và đầu tư ngắn hạn {_bn(liquid)} {'dưới' if liquid < cur['st_debt'] else 'không dưới'} vay ngắn hạn {_bn(cur['st_debt'])}"}
+
+
+PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
+
+
+def _inventory_days(a: dict[int, dict[str, Decimal]], y: int) -> Decimal | None:
+    """Days in inventory of year y: inventory averaged over the year's end and the year before's, over cost of sales, 365 days."""
+    cur, prev = a.get(y, {}), a.get(y - 1, {})
+    if any(k not in r for r, k in ((cur, "cogs"), (cur, "inventory"), (prev, "inventory"))) or abs(cur["cogs"]) <= 0:
+        return None
+    return (cur["inventory"] + prev["inventory"]) / 2 / abs(cur["cogs"]) * 365
+
+
+def _inventory_piling_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Chỉ số hoạt động HPG (owner, 22/12/2026): days in inventory up PILING_DAYS or more on the year before while inventory grows
+    PILING_GAP or more faster than revenue: goods that do not sell, or costs kept in the stock instead of the cost of sales."""
+    label = "Tồn kho phình nhanh hơn doanh thu"
+    now, then = _inventory_days(a, y), _inventory_days(a, y - 1)
+    cur, prev = a.get(y, {}), a.get(y - 1, {})
+    if now is None or then is None or not all(r.get(k, 0) > 0 for r in (cur, prev) for k in ("inventory", "revenue")):
+        return {"id": "inventory_piling", "label": label, "flag": None,
+                "detail": f"Cần giá vốn và hàng tồn kho {y - 2}–{y}, doanh thu {y - 1}–{y}"}
+    inv, rev = cur["inventory"] / prev["inventory"] - 1, cur["revenue"] / prev["revenue"] - 1
+    return {"id": "inventory_piling", "label": label, "flag": now - then >= PILING_DAYS and inv - rev >= PILING_GAP,
+            "rule": f"số ngày tồn kho tăng từ {_num(PILING_DAYS, 0)} ngày so với năm trước và tồn kho tăng nhanh hơn doanh thu từ "
+                    f"{_num(PILING_GAP * 100, 0)} điểm %: hàng khó bán, hoặc chi phí được giữ lại trong tồn kho thay vì vào giá vốn; đọc thuyết minh "
+                    "hàng tồn kho (thành phẩm, hàng gửi bán, dự phòng giảm giá)",
+            "detail": f"Năm {y}: số ngày tồn kho {_num(now, 0)} ngày (năm {y - 1}: {_num(then, 0)} ngày, "
+                      f"{'tăng' if now >= then else 'giảm'} {_num(abs(now - then), 0)} ngày); tồn kho {'+' if inv >= 0 else ''}{_pct(inv)}, "
+                      f"doanh thu {'+' if rev >= 0 else ''}{_pct(rev)}"}
 
 
 def _deferred_sign(cur: dict, y: int) -> dict:
@@ -2213,7 +2243,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
-          ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
+          ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "inventory_piling", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "quarter_spike", "divest_gain_no_cash", "one_off_investment_gain", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
            "progress_receivable", "gross_margin_swing", "low_tax_rate", "minority_profit", "minority_profit_shift", "deferred_tax_profit", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",

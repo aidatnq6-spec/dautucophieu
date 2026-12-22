@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 29 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 30 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2217,3 +2217,23 @@ def test_paying_suppliers_later_while_short_of_cash_is_a_sign_owner_22_12_2026()
     assert sign(report_quality({**STRONG, "annual": out}, "x"), "supplier_stretch")["flag"] is False
     missing = sign(report_quality(STRONG, "x"), "supplier_stretch")
     assert missing["flag"] is None and missing["detail"] == "Cần giá vốn và phải trả người bán ngắn hạn 2023–2025 (có sau lần cập nhật báo cáo tới)"
+
+
+def test_inventory_piling_up_faster_than_sales_is_a_sign_owner_22_12_2026():
+    """Bài Chỉ số hoạt động HPG (22/12/2026): days in inventory up 30 or more on the year before, with inventory growing at least 20 share
+    points faster than revenue: goods not selling, or costs held in the stock; a point to read the inventory note, no verdict."""
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    for y, (cogs, inv) in {"2023": (64, 10), "2024": (71, 10), "2025": (85, 30)}.items():
+        out[y].update(cogs=str(-cogs * BN), inventory=str(inv * BN))
+    s = sign(report_quality({**STRONG, "annual": out}, "x"), "inventory_piling")
+    # DIO 2024: 10 / 71 × 365 = 51 days; 2025: 20 / 85 × 365 = 86 days (85,9 − 51,4 = 34,5, rounded 34); inventory +200%, revenue +22,2%
+    assert s["label"] == "Tồn kho phình nhanh hơn doanh thu" and s["flag"] is True
+    assert s["detail"] == "Năm 2025: số ngày tồn kho 86 ngày (năm 2024: 51 ngày, tăng 34 ngày); tồn kho +200,0%, doanh thu +22,2%"
+    assert "30 ngày" in s["rule"] and "20 điểm %" in s["rule"]
+    assert STEP_OF["inventory_piling"] == 3
+    out["2025"].update(revenue=str(300 * BN))  # sales grew with the stock: not a sign
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "inventory_piling")["flag"] is False
+    out["2025"].update(revenue=str(110 * BN), inventory=str(16 * BN))  # DIO 2025: 13 / 85 × 365 = 56 days, up 5: not a sign
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "inventory_piling")["flag"] is False
+    missing = sign(report_quality(STRONG, "x"), "inventory_piling")
+    assert missing["flag"] is None and missing["detail"] == "Cần giá vốn và hàng tồn kho 2023–2025, doanh thu 2024–2025"

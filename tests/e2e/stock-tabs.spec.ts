@@ -150,3 +150,27 @@ test("the year view of Bảng số tài chính draws the DuPont tree, ROE at the
   await box.getByRole("radio", { name: "Quý" }).click();
   await expect(tree).toHaveCount(0);
 });
+
+test("the year view draws the cash cycle: tồn kho and thu tiền above zero, trả người bán below, the CCC dot", async ({ page }) => {
+  // Bài Chỉ số hoạt động HPG (22/12/2026): the fixture's years have no inventory, so the four day lines of the last two years are put in here.
+  const lines: Record<string, [string | null, string]> = { dio: [null, "115.0"], dso: [null, "10.9"], dpo: [null, "58.2"], ccc: [null, "67.7"] };
+  await page.route("**/api/internal/fairvalue/statements/FPT", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const row of body.years.rows) {
+      if (row.key in lines) row.values = row.values.map((v: string | null, i: number, all: unknown[]) => (i >= all.length - 2 ? lines[row.key][i - all.length + 2] : v));
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/research/FPT#tai-chinh");
+  const box = page.getByRole("region", { name: "Bảng số tài chính" });
+  await box.getByRole("radio", { name: "Năm" }).click();
+  const chart = box.getByRole("figure", { name: /^Chu kỳ tiền/ });
+  await expect(chart).toBeVisible();
+  await expect(chart.getByRole("img")).toHaveAttribute("aria-label", /tồn kho 115 ngày, thu tiền 10,9 ngày, trả người bán 58,2 ngày, chu kỳ 67,7 ngày/);
+  await expect(chart).toContainText("Để trống");  // the year before has no days
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+  await box.getByRole("radio", { name: "Quý" }).click();
+  await expect(chart).toHaveCount(0);
+});

@@ -50,7 +50,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def bao_cao_tai_chinh(ma: str, ky: str = "quy", so_ky: int = 8) -> dict:
         """Các dòng BCTC (kết quả kinh doanh, cân đối kế toán, lưu chuyển tiền tệ) theo kỳ quy hoặc nam, đơn vị đồng, các kỳ mới nhất;
-        ten_dong là tên VNDirect của từng dòng, pham_vi nói dòng nào gồm cổ đông không kiểm soát."""
+        ten_dong là tên VNDirect của từng dòng, pham_vi nói dòng nào gồm cổ đông không kiểm soát; mau_dau_dong_tien là mẫu dấu CFO · CFI · CFF kèm ý nghĩa của từng kỳ đủ ba dòng."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool

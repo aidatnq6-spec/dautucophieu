@@ -30,3 +30,7 @@ CFF 34000 đã có). VJC 2018 khớp bài: doanh thu 53.577 tỷ; 4.429 − 178 
 ## Bước 3: /dautu-ma trình bày cấu trúc dòng tiền
 - Bảng 5 năm CFO, CFI, CFF, lưu chuyển thuần, tiền cuối kỳ kèm mẫu dấu; trả lời kinh doanh có đủ tiền cho đầu tư không và có dựa vào vay,
   phát hành không; dẫn sang dấu hiệu Sống nhờ tài trợ bên ngoài khi bật; tự đối chiếu tiền cuối kỳ. Plugin 0.82.0.
+
+## Tiếp theo 1: mẫu dấu trong công cụ bao_cao_tai_chinh
+- Kết quả có thêm `mau_dau_dong_tien` {kỳ: "+ − +: ý nghĩa"} cho các kỳ đủ CFO, CFI, CFF, cùng hàm với Bảng số tài chính; không kỳ nào đủ
+  thì không có khóa. /dautu-ma dùng nguyên văn thay vì tự đọc dấu (plugin 0.83.0).

@@ -452,12 +452,17 @@ CASH_PATTERNS = {"+−−": "kinh doanh tạo tiền đủ đầu tư và trả 
                  "−+−": "kinh doanh âm, bán tài sản để trả nợ", "−−−": "cả ba dòng đều ra: tiêu tiền có sẵn"}
 
 
-def _cash_pattern(f: dict) -> dict:
+def cash_pattern(f: dict) -> str | None:
+    """The sign pattern with its meaning, or None when a flow is missing (also bao_cao_tai_chinh's mau_dau_dong_tien)."""
     flows = [_d(f.get(k)) for k in ("cfo", "cfi", "cff")]
     if None in flows:
-        return {"cash_pattern": None}
+        return None
     signs = "".join("+" if v >= 0 else "−" for v in flows)
-    return {"cash_pattern": f"{' '.join(signs)}: {CASH_PATTERNS[signs]}"}
+    return f"{' '.join(signs)}: {CASH_PATTERNS[signs]}"
+
+
+def _cash_pattern(f: dict) -> dict:
+    return {"cash_pattern": cash_pattern(f)}
 
 
 def _years_back(period: str, n: int) -> str:

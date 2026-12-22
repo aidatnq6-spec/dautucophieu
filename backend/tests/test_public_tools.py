@@ -212,6 +212,7 @@ def test_server_code_never_imports_personal_data(module):
     pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.macro_shock", "investment_agent.domain.investment_clock", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.fiscal_stance", "investment_agent.domain.public_debt", "investment_agent.domain.rate_corridor", "investment_agent.domain.fx_pressure", "investment_agent.domain.inflation_gap", "investment_agent.domain.liquidity", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
             "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml",
             "investment_agent.domain.customs_table",  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
+            "investment_agent.valuation.statement_table",  # the cash flow sign pattern of mau_dau_dong_tien, arithmetic only (22/12/2026)
             "investment_agent.valuation.reference")  # the year-end P/B of Định giá, from public closes and fundamentals (21/12/2026)
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
                            for m in project), project
@@ -1261,3 +1262,14 @@ def test_report_quality_gives_the_restated_sign_the_year_end_pb_like_the_board(t
     write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "x", "source": "vndirect:finfo", "annual": {}, "years": {}, "quarters": {}})
     PublicData(tmp_path).chat_luong_bao_cao("CCC")
     assert seen["pb"] == {}  # no year with a price and equity: an empty history, never a guess
+
+
+def test_statements_give_the_cash_flow_sign_pattern_of_each_period_owner_22_12_2026(tmp_path):
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2024": {"cfo": "100", "cfi": "-150", "cff": "60"}, "2025": {"cfo": "-5", "cfi": "-10", "cff": "0"}, "2023": {"cfo": "1", "cfi": "2"}}}),
+        encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=3)
+    assert out["mau_dau_dong_tien"] == {"2024": "+ − +: kinh doanh tạo tiền, đầu tư nhiều hơn nên vay hoặc phát hành thêm",
+                                         "2025": "− − +: kinh doanh âm mà vẫn đầu tư, nhờ vay hoặc phát hành"}
+    assert "mau_dau_dong_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

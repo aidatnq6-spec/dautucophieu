@@ -23,6 +23,7 @@ from investment_agent.market.insider_docs import DocStore, fill_from_docs
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
+from investment_agent.valuation.statement_table import cash_pattern
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -602,6 +603,10 @@ class PublicData:
         lines = {line for row in kept.values() for line in row}
         out = {"ma": symbol, "loai": record.get("kind"), "nguon": record.get("source"), "lay_luc": record.get("fetched_at"),
                "don_vi": "đồng", "pham_vi": SCOPE, "ten_dong": {k: names[k] for k in sorted(lines) if k in names}, "ky": kept}
+        # Bài Báo cáo lưu chuyển tiền tệ (owner, 22/12/2026): the CFO · CFI · CFF sign pattern of Bảng số tài chính, so Claude need not read it
+        patterns = {p: text for p, row in kept.items() if (text := cash_pattern(row))}
+        if patterns:
+            out["mau_dau_dong_tien"] = patterns
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

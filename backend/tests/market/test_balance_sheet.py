@@ -224,3 +224,18 @@ def test_a_dividend_and_a_bonus_on_the_same_day_are_on_the_same_base_and_split_b
     record = {"years": {"2024": year(), "2025": year(charter_capital=300, retained=50)}}  # 200 x 1.25 x 1.2 = 300
     (y,) = sources_uses(record, events=later)
     assert y["co_phieu_tu_von_chu"]["co_tuc"] == 100 * BN and y["tong_hop"]["gop_von"] == 0
+
+
+def test_a_bank_s_funds_count_with_its_retained_profit_in_the_summary_owner_22_12_2026():
+    """Các quỹ of a bank are set aside from its profit: the summary's retained profit takes them in, and bonus shares from them move back."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"kind": "bank", "years": {"2024": bank_year(), "2025": bank_year(total_assets=2220, loans_net=1520, customer_deposits=1580,
+                                                                               liabilities=1980, bank_funds=47, retained=128, equity=240)}}
+    (y,) = sources_uses(record)
+    assert y["tong_hop"]["loi_nhuan_giu_lai"] == 40 * BN
+    assert ["loi_nhuan_giu_lai", "lợi nhuận giữ lại (gồm các quỹ)", "tai_tro"] in y["tong_hop_nhan"]
+    assert next(i for i in y["nguon"] if i["khoa"] == "bank_funds")["nhom"] == "loi_nhuan_giu_lai"
+    bonus = {"kind": "bank", "years": {"2024": bank_year(), "2025": bank_year(charter_capital=70, bank_funds=23)}}
+    (y,) = sources_uses(bonus, events=[stock_event("Thưởng cổ phiếu - Tỷ lệ 100:25", 0.25, code="KINDDIV")])
+    assert y["tong_hop"]["gop_von"] == 0 and y["tong_hop"]["loi_nhuan_giu_lai"] == 0  # 14 from the funds, back where it came from
+    assert y["co_phieu_tu_von_chu"]["ghi_chu"].endswith("không tính là góp vốn, tính lại vào lợi nhuận giữ lại).")

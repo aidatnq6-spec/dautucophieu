@@ -43,6 +43,7 @@ EQUITY_OUTSIDE = Decimal("0.10")  # equity's change outside profit and sharehold
 MARGIN_SWING = Decimal("0.10")  # the latest gross margin away from the four years before's average, in points (owner, 25/11/2026)
 LOW_TAX_RATE = Decimal("0.10")  # tax expense against profit before tax, a profitable year (owner, 25/11/2026)
 MINORITY_SHARE = Decimal("0.20")  # profit to non-controlling shareholders against the consolidated profit (owner, 22/12/2026)
+MINORITY_SHIFT = Decimal("0.10")  # that share up on three years before, in points (owner, 22/12/2026)
 DEFERRED_SHARE = Decimal("0.10")  # deferred tax income against the profit after tax (owner, 22/12/2026)
 # Doanh thu tăng vọt, chi phí bán hàng không theo (owner, 13/12/2026; Behind the Numbers buổi 3, SRA 2018): revenue growth from this, and
 # selling plus admin costs against revenue at this share of the year before or less
@@ -297,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _deferred_sign(cur, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -597,6 +598,25 @@ def _minority_sign(cur: dict, y: int) -> dict:
             "rule": f"từ {_num(MINORITY_SHARE * 100, 0)}% LNST hợp nhất thuộc cổ đông không kiểm soát: lãi của cổ đông công ty mẹ (căn cứ EPS) thấp hơn "
                     "con số hợp nhất; xem công ty con nào lãi nhiều mà công ty mẹ sở hữu ít",
             "detail": f"Năm {y}: LNST hợp nhất {_bn(cur['profit'])}, trong đó cổ đông không kiểm soát {_bn(cur['minority_profit'])} ({_pct(share)}){parent}"}
+
+
+def _minority_share(row: dict) -> Decimal | None:
+    return row["minority_profit"] / row["profit"] if "minority_profit" in row and row.get("profit", Decimal(0)) > 0 else None
+
+
+def _minority_shift_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """The share of the consolidated profit to non-controlling shareholders up ten points or more on three years before, whatever its level:
+    the profit moving to subsidiaries the parent owns less of (owner, 22/12/2026; read on the store: one from about 2% to 36% in a year)."""
+    label = "Lãi dịch dần sang cổ đông thiểu số"
+    now, then = _minority_share(a.get(y, {})), _minority_share(a.get(y - 3, {}))
+    if now is None or then is None:
+        return {"id": "minority_profit_shift", "label": label, "flag": None,
+                "detail": f"Cần LNST hợp nhất dương và phần của cổ đông không kiểm soát năm {y - 3} và {y} (có sau lần cập nhật báo cáo tới)"}
+    rise = now - then
+    return {"id": "minority_profit_shift", "label": label, "flag": rise >= MINORITY_SHIFT,
+            "rule": f"tỷ trọng LNST hợp nhất thuộc cổ đông không kiểm soát tăng từ {_num(MINORITY_SHIFT * 100, 0)} điểm % so với 3 năm trước: lãi dịch "
+                    "sang công ty con mà công ty mẹ sở hữu ít; xem thuyết minh công ty con (tỷ lệ sở hữu, lợi nhuận từng công ty)",
+            "detail": f"Năm {y}: {_pct(now)} LNST hợp nhất thuộc cổ đông không kiểm soát; năm {y - 3}: {_pct(then)} (tăng {_num(rise * 100, 1)} điểm)"}
 
 
 def _deferred_sign(cur: dict, y: int) -> dict:
@@ -2146,7 +2166,7 @@ STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay 
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
           ("profit_without_cash", "accruals", "paper_income", "financial_profit", "receivables_outpace_revenue", "revenue_jump_costs", "q4_revenue",
            "q4_rescue", "quarter_spike", "divest_gain_no_cash", "one_off_investment_gain", "other_income_large", "fvtpl_reval_profit", "afs_hidden_loss",
-           "progress_receivable", "gross_margin_swing", "low_tax_rate", "minority_profit", "deferred_tax_profit", "m_score", "dechow_f")),
+           "progress_receivable", "gross_margin_swing", "low_tax_rate", "minority_profit", "minority_profit_shift", "deferred_tax_profit", "m_score", "dechow_f")),
          (4, "Biến đổi tài sản", "Phải thu có bị chuyển thành khoản khác: phải thu khác, trả trước, chi phí trả trước, lợi thế thương mại, dở dang?",
           ("other_receivables", "prepay_suppliers", "accrual_shift", "prepaid_outpace_revenue", "goodwill_large", "cip_growth", "cip_transfer", "long_assets_outpace_revenue", "interest_capitalised", "cash_on_hand", "year_end_dressing",
            "idle_cash", "equity_outside_profit")),

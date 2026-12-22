@@ -1350,3 +1350,16 @@ def test_yearly_statements_give_the_growth_chain_with_eps_on_the_company_s_own_b
         == ("0.5000", "1.0000", "0.5000", "0.5000", True)
     assert "2024" not in out["chuoi_tang_truong"]  # no year before it in the store
     assert "chuoi_tang_truong" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_yearly_statements_give_the_cash_cycle_of_each_year_owner_22_12_2026(tmp_path):
+    """Bộ chỉ số hoạt động: the days of Bảng số tài chính, on average balances and 365 days."""
+    (tmp_path / "statements").mkdir()
+    year = lambda inv, ar, pay: {"revenue": "2000", "cogs": "1600", "inventory": str(inv), "ar_customers": str(ar), "payables_st": str(pay)}  # noqa: E731
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2024": year(100, 50, 60), "2025": year(300, 150, 100)}}), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    assert out["chu_ky_tien"]["2025"] == {"vong_quay_ton_kho": "8.00", "so_ngay_ton_kho": "45.6", "so_ngay_thu_tien": "18.3",
+                                          "so_ngay_tra_nguoi_ban": "18.3", "chu_ky_tien_mat": "45.6"}
+    assert out["chu_ky_tien"]["2024"]["so_ngay_ton_kho"] is None  # no year before for the averages
+    assert "chu_ky_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

@@ -423,6 +423,17 @@ def _activity(f: dict, flows: dict[str, Decimal | None], before: dict | None) ->
             "dio": q(dio), "dso": q(dso), "dpo": q(dpo), "ccc": q(None if None in (dio, dso, dpo) else dio + dso - dpo)}
 
 
+def activity_by_year(years: dict) -> dict[str, dict]:
+    """Bộ chỉ số hoạt động of every year as bao_cao_tai_chinh gives them (owner, 22/12/2026), as in Bảng số tài chính."""
+    names = {"inventory_turnover": "vong_quay_ton_kho", "dio": "so_ngay_ton_kho", "dso": "so_ngay_thu_tien", "dpo": "so_ngay_tra_nguoi_ban",
+             "ccc": "chu_ky_tien_mat"}
+    out = {}
+    for y, f in years.items():
+        x = _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1)))
+        out[y] = {v: x[k] for k, v in names.items()}
+    return out
+
+
 def _prepaid(f: dict, pbt: Decimal | None) -> dict:
     """Prepaid expenses at a period's end against total assets and the profit before tax of `pbt` (the period's, or four quarters')."""
     total, assets = _sum(_d(f.get("prepaid_st")), _d(f.get("prepaid_lt"))), _d(f.get("total_assets"))

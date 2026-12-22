@@ -34,3 +34,8 @@ CFF 34000 đã có). VJC 2018 khớp bài: doanh thu 53.577 tỷ; 4.429 − 178 
 ## Tiếp theo 1: mẫu dấu trong công cụ bao_cao_tai_chinh
 - Kết quả có thêm `mau_dau_dong_tien` {kỳ: "+ − +: ý nghĩa"} cho các kỳ đủ CFO, CFI, CFF, cùng hàm với Bảng số tài chính; không kỳ nào đủ
   thì không có khóa. /dautu-ma dùng nguyên văn thay vì tự đọc dấu (plugin 0.83.0).
+
+## Tiếp theo 2: /dautu-sosanh đặt dấu hiệu cạnh nhau
+- Mỗi mã gọi thêm `chat_luong_bao_cao`, chỉ dùng dấu hiệu outside_funding; bảng chung thêm dòng mẫu dấu 3 năm (mau_dau_dong_tien) và dòng
+  Sống nhờ tài trợ bên ngoài; mã bật thì Khác biệt chính nêu CFO, CFI, CFF từng năm. Ngân hàng, chứng khoán, bảo hiểm ghi không áp dụng.
+  Plugin 0.84.0.

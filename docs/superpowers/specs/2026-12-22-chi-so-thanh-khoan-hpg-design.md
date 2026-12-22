@@ -18,3 +18,8 @@ Bài: phần 2, IV.2 "Chỉ số thanh khoản HPG". Chủ sở hữu chọn c�
 - Bảng số tài chính có nhóm "Khả năng thanh toán" ngay trước Vốn lưu động ròng, ở cả chế độ năm và quý (số dư cuối kỳ, không "(4 quý)"):
   thanh toán hiện hành, nhanh, bằng tiền, tức thời, hai số lẻ; nợ ngắn hạn không dương hoặc thiếu dòng thì để trống.
 - `bao_cao_tai_chinh` (ky nam) thêm thanh_khoan từng năm: hien_hanh, nhanh, bang_tien, tuc_thoi.
+
+## Bước 3. Khả năng thanh toán giảm 3 năm liền
+- Nhãn liquidity_falling của Chất lượng báo cáo, bước 1 (Động cơ): từ hai trong ba hệ số hiện hành, nhanh, tức thời (tiền + đầu tư
+  ngắn hạn) giảm cả 3 năm gần nhất (số cuối năm, 4 năm số liệu). Hệ số thiếu dòng thì không tính là giảm; thiếu tài sản ngắn hạn hay nợ
+  ngắn hạn năm nào thì không đánh giá. Chi tiết nêu chuỗi 4 năm của từng hệ số và các hệ số giảm cả 3 năm.

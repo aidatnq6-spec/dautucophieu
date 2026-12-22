@@ -29,7 +29,7 @@ type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string 
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
 export type Sector = { name: string; level?: 2 | 3 | 4; quarter: string; peers: number; medians: Record<string, string | null>; counts: Record<string, number>;
   history?: Record<string, (string | null)[]>; positioning?: Positioning | null; share?: MarketShare | null;
-  capital?: Capital | null; beta?: SectorBeta | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
+  capital?: Capital | null; beta?: SectorBeta | null; dupont?: DupontSector | null };  // a bank's group-2 share and CASA: quarters left blank or entered differently
 /** Định vị chiến lược (CGBA buổi 2, 15/12/2026): gross margin and asset turnover against the sector's medians, a hint at Porter's group. */
 export type Positioning = { nhom: string | null; ly_do: string | null; luu_y: string; canh_bao?: string | null; bien_gop?: string; vong_quay?: string;
   bien_gop_gia_tri?: string; bien_gop_trung_vi?: string; vong_quay_gia_tri?: string; vong_quay_trung_vi?: string };
@@ -74,6 +74,17 @@ export type Capital = { quy: string; ty_le_no: string | null; trung_vi_nganh: st
   cau: string | null; canh_bao: boolean; ly_do: string | null; luu_y: string };
 
 /** One line for Cấu trúc vốn, or null without one. */
+/** DuPont so với ngành (bài Phân tích DuPont, 22/12/2026): the factor that makes most of the ROE gap to the sector's median. */
+export type DupontSector = { quy: string; roe: string | null; roe_trung_vi: string | null; so_doanh_nghiep: number;
+  nhan_to: { nhan_to: string; gia_tri: string; trung_vi: string }[]; chu_yeu: string | null; cau: string | null; canh_bao: boolean;
+  nhan: string | null; luu_y: string; ly_do: string | null };
+
+export function dupontLine(d: DupontSector | null | undefined): string | null {
+  if (!d) return null;
+  if (!d.cau) return `DuPont so với ngành: chưa tách được (${d.ly_do ?? "thiếu số"}).`;
+  return `DuPont so với ngành ${quarterName(d.quy)} (${d.so_doanh_nghiep} mã): ${d.cau}`;
+}
+
 export function capitalLine(c: Capital | null | undefined): string | null {
   if (!c) return null;
   if (!c.nhom || !c.ty_le_no || !c.trung_vi_nganh) return `Cấu trúc vốn: chưa xếp được (${c.ly_do ?? "thiếu số"}).`;
@@ -394,6 +405,10 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {bcgCashText(ratios.sector?.share?.bcg?.dong_tien) && <>{" "}<span className={ratios.sector?.share?.bcg?.dong_tien?.canh_bao ? "pill warn" : undefined}
                 data-testid="bcg-cash">{bcgCashText(ratios.sector?.share?.bcg?.dong_tien)}</span></>}
               {" "}<span className="caption">{ratios.sector?.share?.bcg?.luu_y}</span></p>}
+          {view === "quarters" && ratios?.kind === "general" && dupontLine(ratios.sector?.dupont) &&
+            <p data-testid="dupont-sector">{dupontLine(ratios.sector?.dupont)}
+              {ratios.sector?.dupont?.nhan && <>{" "}<span className="pill warn" data-testid="dupont-warning">{ratios.sector.dupont.nhan}</span></>}
+              {" "}<span className="caption">{ratios.sector?.dupont?.luu_y}</span></p>}
           {view === "quarters" && ratios?.kind === "general" && capitalLine(ratios.sector?.capital) &&
             <p data-testid="capital">{capitalLine(ratios.sector?.capital)}
               {ratios.sector?.capital?.cau && <>{" "}<span className={ratios.sector.capital.canh_bao ? "pill warn" : undefined}

@@ -243,3 +243,13 @@ it("a general company's ratios come under the lesson's groups, each a heading of
   expect(out.rows.map((r) => r.kind === "group" ? r.label : r.key)).toEqual([
     "Chỉ số tài chính (VNDirect) · Khả năng thanh toán", "CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "Chỉ số tài chính (VNDirect) · Sinh lợi", "ROAE_TR_AVG4Q"]);
 });
+
+it("dupontLine says which factor makes the ROE gap to the sector, or why none (DuPont so với ngành, 22/12/2026)", async () => {
+  const { dupontLine } = await import("./financial-tables");
+  const base = { quy: "2026-09-30", roe: "0.25", roe_trung_vi: "0.1", so_doanh_nghiep: 12, nhan_to: [], canh_bao: true, nhan: "ROE nhờ đòn bẩy: …", luu_y: "", ly_do: null };
+  expect(dupontLine({ ...base, chu_yeu: "đòn bẩy", cau: "ROE 4 quý 25% cao hơn trung vị ngành 10% chủ yếu nhờ đòn bẩy (5 lần, ngành 2 lần)." }))
+    .toBe("DuPont so với ngành Q3/2026 (12 mã): ROE 4 quý 25% cao hơn trung vị ngành 10% chủ yếu nhờ đòn bẩy (5 lần, ngành 2 lần).");
+  expect(dupontLine({ ...base, chu_yeu: null, cau: null, canh_bao: false, nhan: null, ly_do: "Mã hoặc trung vị ngành đang lỗ" }))
+    .toBe("DuPont so với ngành: chưa tách được (Mã hoặc trung vị ngành đang lỗ).");
+  expect(dupontLine(null)).toBeNull();
+});

@@ -1309,3 +1309,15 @@ def test_ratio_tools_name_the_lesson_group_of_each_general_ratio_owner_22_12_202
                                                                       "names": {}, "quarters": {"2026-09-30": {"ROAE_TR_AVG4Q": "0.1"}}})
     by = {c["ma_chi_so"]: c for c in data.so_sanh_nganh("KKK")["chi_so"]}
     assert by["ROAE_TR_AVG4Q"]["nhom"] == "Sinh lợi" and by["DEBT_EBITDA"]["nhom"] == "Nợ và đòn bẩy"
+
+
+def test_yearly_statements_give_the_dupont_factors_of_each_year_owner_22_12_2026(tmp_path):
+    (tmp_path / "statements").mkdir()
+    year = lambda rev, npat, eq: {"revenue": str(rev), "npat_parent": str(npat), "total_assets": "2000", "equity": str(eq), "minority_equity": "10"}  # noqa: E731
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2023": year(1000, 50, 1000), "2024": year(1000, 100, 1010)}}), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    assert out["dupont"]["2024"] == {"bien_rong": "0.1000", "vong_quay": "0.50", "don_bay": "2.01", "roa": "0.0500", "roe": "0.1005",
+                                     "don_bay_them": "0.0505", "nhan_to_doi": None}  # 2023 has no factors to change from
+    assert out["dupont"]["2023"]["roe"] is None  # no year before for the averages
+    assert "dupont" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

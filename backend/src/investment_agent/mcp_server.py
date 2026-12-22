@@ -50,7 +50,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def bao_cao_tai_chinh(ma: str, ky: str = "quy", so_ky: int = 8) -> dict:
         """Các dòng BCTC (kết quả kinh doanh, cân đối kế toán, lưu chuyển tiền tệ) theo kỳ quy hoặc nam, đơn vị đồng, các kỳ mới nhất;
-        ten_dong là tên VNDirect của từng dòng, pham_vi nói dòng nào gồm cổ đông không kiểm soát; mau_dau_dong_tien là mẫu dấu CFO · CFI · CFF kèm ý nghĩa của từng kỳ đủ ba dòng."""
+        ten_dong là tên VNDirect của từng dòng, pham_vi nói dòng nào gồm cổ đông không kiểm soát; mau_dau_dong_tien là mẫu dấu CFO · CFI · CFF kèm ý nghĩa của từng kỳ đủ ba dòng; ky nam của doanh nghiệp thường có dupont từng năm
+        (biên ròng, vòng quay tổng tài sản, đòn bẩy trên số bình quân, ROA, ROE = ROA × đòn bẩy, phần ROE do đòn bẩy thêm, nhân tố đổi nhiều nhất)."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool
@@ -102,7 +103,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         vốn chủ/tài sản, ROAA, ROAE); công ty chứng khoán so với các mã HOSE thuộc ICB cấp 4 Dịch vụ đầu tư trên 5 chỉ số (ROAA, ROAE, biên
         lợi nhuận ròng, cho vay/vốn chủ, vốn chủ/tài sản); bảo hiểm so với các mã bảo hiểm HOSE (gồm cả nhân thọ) trên 5 chỉ số. dinh_vi (doanh nghiệp thường): biên gộp và vòng quay tổng tài sản so với trung vị ngành, gợi ý nhóm chiến lược Porter (khác biệt hóa, chi phí thấp, vượt trội, kẹt ở giữa), chỉ là gợi ý; canh_bao khi mã nằm xa ngoài khoảng của ngành (rào Tukey), nhóm so sánh có thể khác mô hình kinh doanh. thi_phan (doanh nghiệp thường): doanh thu 4 quý của mã trên tổng doanh thu 4 quý của mọi mã HOSE cùng nhóm ngành (không phải thị phần cả thị trường), vùng PIMS (khởi đầu dưới 10%, tăng tốc 10–20%, nguy hiểm 20–35%, chuyển tiếp 35–40%, chi phối từ 40%), một và hai năm trước; chỉ tính ở quý mọi mã cùng ngành đều có số (thieu_quy_moi nêu mã thiếu ở quý mới hơn); trong_tam cùng quý (doanh thu 4 quý tăng từ 10%: quy mô, biên gộp tăng từ 1 điểm %: hiệu quả) và nhac khi ở vùng nguy hiểm mà doanh thu vẫn tăng từ 10% (lợi nhuận dễ chững theo PIMS); thi_phan.bcg: ô ma trận BCG (thị phần tương đối so với mã lớn nhất còn lại, cao từ 1 lần; tăng trưởng doanh thu 4 quý cả ngành, cao từ 10%: Ngôi sao, Dấu hỏi, Bò sữa, Con chó) kèm câu chiến lược và dong_tien (4 quý từ báo cáo tài chính: Ngôi sao cần capex lớn hơn khấu hao, Bò sữa cần tiền kinh doanh dương và trả cổ tức tiền; canh_bao khi không khớp). cau_truc_von (doanh nghiệp thường): tỷ lệ nợ vay ÷ (vay + vốn chủ) so với trung vị ngành cùng quý; vay quá mức từ 15 điểm % trên trung vị (có nguy cơ phá sản khi khả năng trả lãi 4 quý dưới 1,5 lần hoặc âm), còn dư địa khi từ nửa trung vị trở xuống, kèm câu nhắc theo khung cấu trúc vốn tối ưu (CGBA buổi 4). beta_nganh (doanh nghiệp thường, CGBA bài 3.2): beta VNDirect của các mã cùng nhóm bỏ đòn bẩy theo vay ÷ vốn chủ (T = 20%), bình quân theo vốn hóa (beta_khong_no_nganh), rồi tái đòn bẩy theo vay ÷ vốn chủ của mã (beta_theo_nganh), cạnh beta_rieng; chỉ là tham khảo khi beta riêng không đáng tin. mỗi chỉ số của doanh nghiệp thường có nhom (5 nhóm của bài phân tích BCTC, cùng dòng tiền, tăng trưởng). quy_uoc_chuan (doanh nghiệp thường):
         thanh toán hiện thời, thanh toán nhanh (ứng dụng tính từ BCTC), nợ vay ÷ vốn chủ, khả năng trả lãi, nợ vay ÷ EBITDA so với ngưỡng an toàn tối thiểu
-        chủ sở hữu chọn (nguong, vuot), riêng với phần so ngành. theo_quy: so_quy quý gần nhất (1–8), giá trị của mã
+        chủ sở hữu chọn (nguong, vuot), riêng với phần so ngành. dupont (doanh nghiệp thường): biên ròng, vòng quay tài sản, đòn bẩy của mã cạnh trung vị ngành, nhân tố
+        chính của khoảng lệch ROE (chu_yeu, cau) và nhan cảnh báo khi ROE cao hơn ngành chủ yếu nhờ đòn bẩy. theo_quy: so_quy quý gần nhất (1–8), giá trị của mã
         cạnh trung vị ngành từng quý."""
         return vn_times(data.so_sanh_nganh(ma, so_quy))
 

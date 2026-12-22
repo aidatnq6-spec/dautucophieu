@@ -50,3 +50,12 @@ không đồng bộ lại. VNM 2019 khớp bài: EPS 5.478 đ; LNST công ty m�
   có số dư quỹ (14310), không có số trích trong năm: dòng `eps_gap` của Bảng số tài chính (năm) = LNST công ty mẹ − EPS × cổ phiếu cuối kỳ,
   nhãn nói rõ gồm cả quỹ và chênh do cổ phiếu bình quân, không tách. VNM: 1.040 tỷ (9,8%) năm 2019, khoảng 10,5% các năm 2023–2025.
 - /dautu-ma giải thích phần chênh này ở mục EPS (plugin 0.80.0).
+
+## Theo sau 4: dấu hiệu LNST công ty mẹ ngoài EPS bất thường — không làm (chủ sở hữu chọn, 22/12/2026)
+Đếm trên 42 mã: phần chênh chủ yếu do cổ phiếu bình quân (27 mã vốn góp đổi trong năm gần nhất; 12 mã chênh âm, 4 trong đó vốn góp không
+đổi: cổ phiếu quỹ, EPS điều chỉnh hồi tố). Chỉ xét năm vốn góp không đổi 4 năm liền: 8 mã đủ, 0 bật ở 5 và 10 điểm trên trung bình 3 năm.
+Dấu hiệu sẽ chủ yếu bắt năm phát hành (đã có cờ riêng); giữ dòng trong Bảng số tài chính.
+
+## Theo sau 5: /dautu-ma bảng lợi nhuận và dòng tiền 5 năm (chủ sở hữu chọn)
+Nguyên tắc 5 của bài: so LNST với CFO. Skill lấy `bao_cao_tai_chinh` năm 5 kỳ (trước 3) và trình bày LNST hợp nhất, CFO, CFO ÷ LNST từng
+năm (năm lỗ không tính), cộng dồn 5 năm; dẫn sang dấu hiệu lãi không có tiền, dồn tích khi bật. Plugin 0.81.0.

@@ -1046,7 +1046,7 @@ def growth_chain(years: dict, eps_basis: dict[str, dict]) -> dict[str, dict]:
             words.append(": biên ròng mở rộng" if npat > rev else ": biên ròng thu hẹp" if npat < rev else ": biên ròng giữ nguyên")
         if lag is not None:
             words.append(f"; EPS chậm hơn LNST {_pct(lag, False)} điểm %, lợi nhuận không về tới từng cổ phiếu (phát hành thêm, ESOP, chuyển đổi)"
-                         if lag >= EPS_LAG else f"; EPS tăng nhanh hơn LNST {_pct(-lag, False)} điểm % (mua lại cổ phiếu hoặc số cổ phiếu bình quân giảm)"
+                         if lag >= EPS_LAG else f"; EPS tăng nhanh hơn LNST {_pct(-lag, False)} điểm % (mua lại cổ phiếu, số cổ phiếu bình quân giảm, hoặc trích quỹ khen thưởng phúc lợi ít đi)"
                          if lag <= -EPS_LAG else f"; EPS theo kịp LNST (chậm hơn {_pct(lag, False)} điểm %)" if lag >= 0
                          else f"; EPS theo kịp LNST (nhanh hơn {_pct(-lag, False)} điểm %)")
         elif words:

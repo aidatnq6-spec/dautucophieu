@@ -862,7 +862,7 @@ def test_growth_chain_reads_revenue_profit_and_eps_growth_of_each_year():
     near = growth_chain(years, {"2024": {"growth": "0.9500", "missing": None}})["2024"]
     assert near["khong_ve_co_phieu"] is False and near["doc"].endswith("EPS theo kịp LNST (chậm hơn 5,0 điểm %)")
     fast = growth_chain(years, {"2024": {"growth": "1.2000", "missing": None}})["2024"]
-    assert fast["doc"].endswith("EPS tăng nhanh hơn LNST 20,0 điểm % (mua lại cổ phiếu hoặc số cổ phiếu bình quân giảm)")
+    assert fast["doc"].endswith("EPS tăng nhanh hơn LNST 20,0 điểm % (mua lại cổ phiếu, số cổ phiếu bình quân giảm, hoặc trích quỹ khen thưởng phúc lợi ít đi)")
 
 
 def test_the_table_marks_eps_lagging_profit_from_10_points_and_gives_a_short_reading():

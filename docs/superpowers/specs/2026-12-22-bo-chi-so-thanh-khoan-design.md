@@ -22,3 +22,9 @@ Bài: phần 2, IV.1 "Bộ chỉ số thanh khoản – Khả năng thanh toán 
 - Thanh toán hiện thời (VNDirect CURRENT_RATIO_AQ) trên 4 lần được đánh dấu riêng "Đọng vốn" (chữ màu vàng sẫm, gạch chấm), không
   phải vượt ngưỡng an toàn; mốc dưới 1 giữ nguyên. Hiện 6/42 mã trên 4.
 - `rule_of` thêm upper "4" và upper_text; `so_sanh_nganh.quy_uoc_chuan` dòng thanh toán hiện thời thêm dong_von và nguong_tren.
+
+## Bước 3. Thanh toán bằng tiền trong hai nhãn nợ
+- Chất lượng báo cáo không thêm nhãn mới (nhãn "nợ ngắn hạn vượt tài sản ngắn hạn" đã là Vốn ngắn hạn tài trợ tài sản dài hạn).
+- Chi tiết "Nợ vay đến hạn trong 12 tháng lớn" (khi vay từ 5% tổng tài sản) thêm "thanh toán bằng tiền (tiền ÷ nợ ngắn hạn …) x lần";
+  chi tiết "Vốn ngắn hạn tài trợ tài sản dài hạn" thêm "thanh toán bằng tiền x lần" sau hệ số thanh toán hiện hành. Không đổi điều kiện
+  bật nhãn; quý thiếu tiền hoặc nợ ngắn hạn thì giữ chi tiết như cũ.

@@ -1822,6 +1822,12 @@ DUE_FLOOR = Decimal("0.05")  # borrowings due from 5% of total assets
 DUE_LINES = (("st_debt", "vay ngắn hạn"), ("cash", "tiền"), ("st_investments", "đầu tư ngắn hạn"), ("total_assets", "tổng tài sản"))
 
 
+def _cash_ratio_note(cash: Decimal | None, cl: Decimal | None) -> str:
+    """Thanh toán bằng tiền (bài Bộ chỉ số thanh khoản, owner 22/12/2026) beside a debt sign's own figures; no threshold, and nothing
+    when the quarter lacks either line."""
+    return "" if cash is None or cl is None or cl <= 0 else f"; thanh toán bằng tiền (tiền ÷ nợ ngắn hạn {_bn(cl)}) {_ratio(cash / cl)} lần"
+
+
 def _due_sign(record: dict) -> dict:
     """Nợ vay đến hạn trong 12 tháng lớn (owner, 14/12/2026, after reading KDH's loan note): at the latest quarter, short-term borrowings,
     long-term debt due within 12 months included, against cash and short-term investments. Debt the balance sheet still holds as long-term
@@ -1845,7 +1851,7 @@ def _due_sign(record: dict) -> dict:
                 "detail": f"{where}: vay ngắn hạn {_bn(debt)}, dưới {_num(DUE_FLOOR * 100, 0)}% tổng tài sản {_bn(assets)}"}
     liquid = cash + invest
     head = f"{where}: vay ngắn hạn (gồm vay dài hạn đến hạn trả) {_bn(debt)}, "
-    tail = f"; bằng {_pct(debt / assets)} tổng tài sản {_bn(assets)}"
+    tail = f"; bằng {_pct(debt / assets)} tổng tài sản {_bn(assets)}" + _cash_ratio_note(cash, _q(quarters, latest, "current_liabilities"))
     if liquid <= 0:
         return {"id": id_, "label": label, "flag": True, "rule": rule,
                 "detail": head + f"không có tiền và đầu tư ngắn hạn (tiền {_bn(cash)}, đầu tư ngắn hạn {_bn(invest)})" + tail}
@@ -1881,7 +1887,9 @@ def _funding_sign(record: dict, sector: str | None) -> dict:
     no_debt = [_qname(k) for k, (ca, cl, debt) in zip(keys, rows) if ca < cl and debt <= 0]
     ca, cl, debt = rows[-1]
     where = _qname(latest)
-    ratio = f"hệ số thanh toán hiện hành {_ratio(ca / cl)} lần" if cl > 0 else "không có nợ ngắn hạn"
+    cash = _q(quarters, latest, "cash")
+    ratio = (f"hệ số thanh toán hiện hành {_ratio(ca / cl)} lần" + (f", thanh toán bằng tiền {_ratio(cash / cl)} lần" if cash is not None else "")
+             if cl > 0 else "không có nợ ngắn hạn")
     if ca < cl:
         detail = (f"{where}: nợ ngắn hạn {_bn(cl)} vượt tài sản ngắn hạn {_bn(ca)} {_bn(cl - ca)} ({ratio}), vay ngắn hạn {_bn(debt)}; "
                   f"nợ ngắn hạn vượt tài sản ngắn hạn {sum(short)}/{FUNDING_QUARTERS} quý gần nhất")

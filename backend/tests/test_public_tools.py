@@ -1377,4 +1377,15 @@ def test_ratio_tool_adds_the_app_quick_and_cash_ratios_by_quarter_owner_22_12_20
         "2026-Q2": {"current_assets": "300", "inventory": "100", "current_liabilities": "400"}}})
     own = data.chi_so_tai_chinh("BBB")["chi_so_ung_dung"]
     assert own["APP_QUICK_RATIO"]["ky"] == {"2026-09-30": "0.50"} and own["APP_CASH_RATIO"]["ky"] == {"2026-09-30": "0.15"}
+    assert own["APP_IMMEDIATE_RATIO"]["ky"] == {}  # no short-term investments line: blank, not cash alone
     assert own["APP_CASH_RATIO"]["ten"].startswith("Thanh toán bằng tiền") and own["APP_QUICK_RATIO"]["nhom"] == "Khả năng thanh toán"
+
+
+def test_yearly_statements_give_the_liquidity_ratios_of_each_year_owner_22_12_2026(tmp_path):
+    """Bài Chỉ số thanh khoản HPG: the four liquidity ratios of Bảng số tài chính, by year."""
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2025": {"current_assets": "300", "inventory": "100", "cash": "40", "st_investments": "60", "current_liabilities": "200"}}}), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    assert out["thanh_khoan"]["2025"] == {"hien_hanh": "1.50", "nhanh": "1.00", "bang_tien": "0.20", "tuc_thoi": "0.50"}
+    assert "thanh_khoan" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 30 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 31 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
@@ -2250,3 +2250,32 @@ def test_debt_signs_name_the_cash_ratio_when_the_quarter_has_it_owner_22_12_2026
     funding = q4("short_funds_long", quarters=funding_quarters(cash=50))
     assert "(hệ số thanh toán hiện hành 0,80 lần, thanh toán bằng tiền 0,05 lần)" in funding["detail"]
     assert "thanh toán bằng tiền" not in q4("short_funds_long", quarters=funding_quarters())["detail"]
+
+
+def liquidity_years(rows: dict) -> dict:
+    """Four years in tỷ of current assets, inventory, cash, short-term investments, current liabilities."""
+    keys = ("current_assets", "inventory", "cash", "st_investments", "current_liabilities")
+    out = {y: dict(r) for y, r in STRONG["annual"].items()} | {"2022": year(70, 14, 3, 95, 45, 40, 30, 9, 4)}
+    for y, r in rows.items():
+        out[y] = {k: v for k, v in out[y].items() if k not in keys} | {k: str(v * BN) for k, v in zip(keys, r) if v is not None}
+    return {**STRONG, "annual": {y: r for y, r in out.items() if y in rows or y == "2025"}}
+
+
+def test_liquidity_falling_three_years_in_two_ratios_owner_22_12_2026():
+    """Bài Chỉ số thanh khoản HPG (owner, 22/12/2026): read the ratios as a time series; at least two of hiện hành, nhanh, tức thời falling
+    each of the last three years is a sign (HPG tức thời 0,55 → 0,48 → 0,34 → 0,30 in 2022–2025)."""
+    falling = liquidity_years({"2022": (129, 55, 8, 26, 100), "2023": (116, 48, 12, 22, 100), "2024": (115, 61, 7, 19, 100),
+                               "2025": (110, 56, 8, 19, 100)})
+    s = sign(report_quality(falling, "x"), "liquidity_falling")
+    assert s["label"] == "Khả năng thanh toán giảm 3 năm liền" and s["flag"] is False  # only one ratio falls each year
+    assert s["detail"] == ("Năm 2022–2025: thanh toán hiện hành 1,29 → 1,16 → 1,15 → 1,10; nhanh 0,74 → 0,68 → 0,54 → 0,54; "
+                           "tức thời 0,34 → 0,34 → 0,26 → 0,27; giảm cả 3 năm: hiện hành")
+    from investment_agent.valuation.quality import STEP_OF
+    assert STEP_OF["liquidity_falling"] == 1 and "hai trong ba" in s["rule"]
+    two = liquidity_years({"2022": (129, 55, 40, 26, 100), "2023": (116, 48, 30, 22, 100), "2024": (115, 50, 20, 19, 100),
+                           "2025": (110, 40, 10, 19, 100)})
+    s = sign(report_quality(two, "x"), "liquidity_falling")
+    assert s["flag"] is True and s["detail"].endswith("giảm cả 3 năm: hiện hành, tức thời")
+    short = sign(report_quality(liquidity_years({"2023": (1, 0, 0, 0, 1), "2024": (1, 0, 0, 0, 1), "2025": (1, 0, 0, 0, 1)}), "x"),
+                 "liquidity_falling")
+    assert short["flag"] is None and short["detail"] == "Cần tài sản ngắn hạn và nợ ngắn hạn 2022–2025"

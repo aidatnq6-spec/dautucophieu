@@ -54,7 +54,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         (biên ròng, vòng quay tổng tài sản, đòn bẩy trên số bình quân, ROA, ROE = ROA × đòn bẩy, phần ROE do đòn bẩy thêm, nhân tố đổi nhiều nhất) và sinh_loi từng năm (biên gộp, biên LNTT, biên ròng trên doanh thu thuần, đệm lãi gộp =
         chi phí bán hàng + quản lý ÷ lợi nhuận gộp, lai_gop_mong khi từ 80%); chuoi_tang_truong từng năm (tăng trưởng doanh thu, LNST công ty mẹ,
         EPS cùng cơ sở cổ phiếu đọc từ báo cáo kết quả kinh doanh đã kiểm toán, lnst_hon_eps, khong_ve_co_phieu khi EPS chậm hơn LNST từ
-        10 điểm %, eps_thieu lý do thiếu, câu đọc doc); chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
+        10 điểm %, eps_thieu lý do thiếu, câu đọc doc); thanh_khoan từng năm (hệ số thanh toán hiện hành, nhanh, bằng tiền, tức thời cuối năm), chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
         trả người bán, chu kỳ chuyển đổi tiền mặt = tồn kho + thu tiền − trả người bán; số dư bình quân, 365 ngày)."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
@@ -74,7 +74,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Chỉ số tài chính theo quý do VNDirect tính: bộ ngành cho ngân hàng, chứng khoán, bảo hiểm; với doanh nghiệp thường là ROAE, ROIC,
         các biên lợi nhuận, nợ vay/vốn chủ, khả năng trả lãi, số ngày phải thu, tồn kho, phải trả… kèm ten_chi_so là tên VNDirect; doanh nghiệp thường có nhom_chi_so xếp các mã chỉ số theo 5 nhóm của bài phân tích BCTC (thanh toán,
         hoạt động, nợ và đòn bẩy, sinh lợi, cổ tức và thị trường) cùng dòng tiền và tăng trưởng, và chi_so_ung_dung là thanh toán nhanh, thanh toán bằng tiền
-        ((tiền + tương đương tiền) ÷ nợ ngắn hạn) ứng dụng tự tính từ báo cáo tài chính theo từng quý."""
+        ((tiền + tương đương tiền) ÷ nợ ngắn hạn), thanh toán tức thời ((tiền + đầu tư tài chính ngắn hạn) ÷ nợ ngắn hạn) ứng dụng tự tính từ báo cáo tài chính theo từng quý."""
         return vn_times(data.chi_so_tai_chinh(ma, so_ky))
 
     @tool

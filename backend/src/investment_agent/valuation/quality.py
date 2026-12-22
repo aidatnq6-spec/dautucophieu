@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -666,6 +666,30 @@ def _supplier_stretch_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "detail": f"Năm {y}: số ngày trả người bán {_num(now, 0)} ngày (năm {y - 1}: {_num(then, 0)} ngày, "
                       f"{'tăng' if now >= then else 'giảm'} {_num(abs(now - then), 0)} ngày); dòng tiền kinh doanh {_bn(cur['cfo'])}; "
                       f"tiền và đầu tư ngắn hạn {_bn(liquid)} {'dưới' if liquid < cur['st_debt'] else 'không dưới'} vay ngắn hạn {_bn(cur['st_debt'])}"}
+
+
+LIQUIDITY_YEARS, LIQUIDITY_MIN = 3, 2  # Khả năng thanh toán giảm 3 năm liền (owner, 22/12/2026)
+
+
+def _liquidity_falling_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Chỉ số thanh khoản HPG (owner, 22/12/2026): the lesson reads the liquidity ratios as a time series; at least LIQUIDITY_MIN of
+    hiện hành, nhanh, tức thời falling in each of the last LIQUIDITY_YEARS years is a sign. A ratio without its lines does not fall."""
+    id_, label = "liquidity_falling", "Khả năng thanh toán giảm 3 năm liền"
+    years = list(range(y - LIQUIDITY_YEARS, y + 1))
+    rows = [a.get(t, {}) for t in years]
+    if not all("current_assets" in r and r.get("current_liabilities", 0) > 0 for r in rows):
+        return {"id": id_, "label": label, "flag": None, "detail": f"Cần tài sản ngắn hạn và nợ ngắn hạn {years[0]}–{y}"}
+    series = {"hiện hành": [r["current_assets"] / r["current_liabilities"] for r in rows],
+              "nhanh": [(r["current_assets"] - r["inventory"]) / r["current_liabilities"] if "inventory" in r else None for r in rows],
+              "tức thời": [(r["cash"] + r["st_investments"]) / r["current_liabilities"] if "cash" in r and "st_investments" in r else None
+                           for r in rows]}
+    falling = [n for n, s in series.items() if None not in s and all(b < a_ for a_, b in zip(s, s[1:]))]
+    shown = "; ".join(("thanh toán " if n == "hiện hành" else "") + f"{n} " + " → ".join(_ratio(v) for v in s)
+                      for n, s in series.items() if None not in s)
+    return {"id": id_, "label": label, "flag": len(falling) >= LIQUIDITY_MIN,
+            "rule": f"ít nhất hai trong ba hệ số thanh toán hiện hành, nhanh, tức thời (tiền + đầu tư ngắn hạn) cùng giảm cả {LIQUIDITY_YEARS} năm "
+                    "gần nhất: khả năng trả nợ ngắn hạn yếu dần, áp lực vay mới hoặc giãn nợ; đọc thuyết minh vay và kế hoạch đầu tư",
+            "detail": f"Năm {years[0]}–{y}: {shown}" + (f"; giảm cả {LIQUIDITY_YEARS} năm: {', '.join(falling)}" if falling else "")}
 
 
 PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
@@ -2246,7 +2270,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),

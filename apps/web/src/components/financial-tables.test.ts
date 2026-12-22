@@ -253,3 +253,9 @@ it("dupontLine says which factor makes the ROE gap to the sector, or why none (D
     .toBe("DuPont so với ngành: chưa tách được (Mã hoặc trung vị ngành đang lỗ).");
   expect(dupontLine(null)).toBeNull();
 });
+
+it("a thin gross profit cushion is marked from the threshold itself (lãi gộp mỏng, 22/12/2026)", async () => {
+  const { breaches } = await import("./financial-tables");
+  const ceil = { side: "ceil" as const, value: "0.8", text: "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)" };
+  expect([breaches("0.8", ceil, "sga_to_gross"), breaches("0.7999", ceil, "sga_to_gross"), breaches("1.2", ceil, "sga_to_gross")]).toEqual([true, false, true]);
+});

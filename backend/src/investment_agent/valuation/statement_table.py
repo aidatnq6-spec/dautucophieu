@@ -62,7 +62,8 @@ P_AND_L = [
     ("associates", "LN liên doanh, liên kết", "money", 1), ("other_profit", "LN khác", "money", 1),
     ("other_income", "trong đó: thu nhập khác", "money", 1), ("other_expense", "chi phí khác", "money", 1),
     ("other_income_share", "Thu nhập khác ÷ lợi nhuận trước thuế", "pct", 1),
-    ("pbt", "Lợi nhuận trước thuế", "money", 0), ("npat", "LNST hợp nhất (cả cổ đông không kiểm soát)", "money", 1),
+    ("pbt", "Lợi nhuận trước thuế", "money", 0), ("pbt_margin", "Biên LNTT (lợi nhuận trước thuế ÷ doanh thu thuần)", "pct", 1),
+    ("npat", "LNST hợp nhất (cả cổ đông không kiểm soát)", "money", 1),
     ("minority_profit", "trong đó: cổ đông không kiểm soát", "money", 1), ("minority_profit_share", "Phần LNST thuộc cổ đông không kiểm soát", "pct", 1),
     ("npat_parent", "LNST công ty mẹ", "money", 0), ("npat_parent_yoy", "% so cùng kỳ", "pct", 1),
     ("npat_parent_cagr3", "Tăng trưởng kép 3 năm (CAGR)", "pct", 1),
@@ -77,6 +78,7 @@ P_AND_L = [
     ("selling_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("admin_share", "Chi phí quản lý doanh nghiệp ÷ doanh thu thuần", "pct", 1),
     ("admin_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("interest_share", "Chi phí lãi vay ÷ doanh thu thuần", "pct", 1),
     ("fin_other_share", "Chi phí tài chính ngoài lãi vay ÷ doanh thu thuần", "pct", 1), ("core_margin", "LN HĐKD lõi ÷ doanh thu thuần", "pct", 1),
+    ("sga_to_gross", "Chi phí bán hàng + quản lý ÷ lợi nhuận gộp (đệm lãi gộp)", "pct", 1),
     ("g", "Dòng tiền"), ("cfo", "Lưu chuyển tiền từ HĐKD", "money", 0), ("cfi", "Lưu chuyển tiền từ hoạt động đầu tư", "money", 0),
     ("cff", "Lưu chuyển tiền từ hoạt động tài chính", "money", 0), ("net_cash_flow", "Lưu chuyển tiền thuần trong kỳ", "money", 1),
     ("cash_begin", "Tiền và tương đương tiền đầu kỳ", "money", 1), ("cash_fx", "Ảnh hưởng của thay đổi tỷ giá", "money", 1),
@@ -272,6 +274,22 @@ COST_SHARES = {"cogs_share": "cogs", "selling_share": "selling", "admin_share": 
                "fin_other_share": None, "core_margin": "core_profit"}
 
 
+# Bài Bộ chỉ số sinh lợi (owner, 22/12/2026): the gross profit pays the selling and administrative costs; from 80% of it eaten the
+# cushion is thin, a small rise in costs makes an operating loss. Only a mark on the row, not a sign of Chất lượng báo cáo.
+THIN_GROSS = Decimal("0.8")
+ROW_BENCHMARKS = {"sga_to_gross": {"side": "ceil", "value": str(THIN_GROSS),
+                                   "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"}}
+
+
+def _profit_shares(d: dict, key: str) -> str | None:
+    """Biên LNTT over net revenue, and the selling and administrative costs over a positive gross profit."""
+    if key == "pbt_margin":
+        revenue = d.get("revenue")
+        return _ratio(d.get("pbt"), revenue) if revenue is not None and revenue > 0 else None
+    gp, sell, adm = d.get("gross_profit"), d.get("selling"), d.get("admin")
+    return None if None in (gp, sell, adm) or gp <= 0 else _ratio(sell + adm, gp)
+
+
 def _cost_share(d: dict, key: str) -> Decimal | None:
     """A cost line (VNDirect gives costs positive) or the core profit over net revenue; none without both or a positive revenue."""
     revenue = d.get("revenue")
@@ -296,6 +314,8 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             before = d.get(_prior(p)) or (_derived(periods[_prior(p)]) if _prior(p) in periods else None)
             a, b = cur.get(base), (before or {}).get(base)
             return None if a is None or b is None or b <= 0 else str(((a - b) / b).quantize(_Q4, ROUND_HALF_UP))
+        if key in ("pbt_margin", "sga_to_gross"):
+            return _profit_shares(cur, key)
         if key in COST_SHARES:
             v = _cost_share(cur, key)
             return None if v is None else str(v.quantize(_Q4, ROUND_HALF_UP))
@@ -319,7 +339,8 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             rows.append({"key": None, "label": item[1], "kind": "group", "indent": 0, "values": []})
         else:
             key, label, kind, indent = item
-            rows.append({"key": key, "label": label, "kind": kind, "indent": indent, "values": [value(key, p) for p in keys]})
+            rows.append({"key": key, "label": label, "kind": kind, "indent": indent, "values": [value(key, p) for p in keys],
+                         **({"benchmark": ROW_BENCHMARKS[key]} if key in ROW_BENCHMARKS else {})})
     return {"periods": keys, "rows": rows}
 
 
@@ -584,6 +605,21 @@ def _focus_quarters(quarters: dict) -> dict[str, dict]:
 
 def _dupont_years(years: dict) -> dict[str, dict]:
     return _dupont(years, lambda y: {k: _derived(years[y]).get(k) for k in ("revenue", "npat_parent")}, lambda y: str(int(y) - 1))
+
+
+def profitability_by_year(years: dict) -> dict[str, dict]:
+    """Bộ chỉ số sinh lợi of every year as bao_cao_tai_chinh gives them (owner, 22/12/2026): gross, pre-tax and net margins over net revenue,
+    and the gross profit cushion with the 80% mark; blank without a part or a positive divisor."""
+    out = {}
+    for y, f in years.items():
+        d = _derived(f)
+        revenue = d.get("revenue")
+        cushion = _profit_shares(d, "sga_to_gross")
+        out[y] = {"bien_gop": _ratio(d.get("gross_profit"), revenue) if revenue and revenue > 0 else None,
+                  "bien_lntt": _profit_shares(d, "pbt_margin"),
+                  "bien_rong": _ratio(d.get("npat_parent"), revenue) if revenue and revenue > 0 else None,
+                  "dem_lai_gop": cushion, "lai_gop_mong": None if cushion is None else Decimal(cushion) >= THIN_GROSS}
+    return out
 
 
 def dupont_by_year(years: dict) -> dict[str, dict]:

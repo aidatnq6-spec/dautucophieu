@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 28 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows (22/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 29 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2195,3 +2195,25 @@ def test_living_on_outside_money_three_years_running_is_a_sign_owner_22_12_2026(
     assert sign(report_quality({**STRONG, "annual": out}, "x"), "outside_funding")["flag"] is False
     assert sign(report_quality(STRONG, "x"), "outside_funding")["flag"] is None
     assert STEP_OF["outside_funding"] == 1
+
+
+def test_paying_suppliers_later_while_short_of_cash_is_a_sign_owner_22_12_2026():
+    """Bộ chỉ số hoạt động (bài Vòng quay tài sản và chu kỳ tạo tiền), the bad side of DPO: days payable up 30 or more on the year before,
+    in a year with operating cash flow below nought and cash with short-term investments under short-term borrowings."""
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    for y, (cogs, pay) in {"2023": (64, 10), "2024": (71, 10), "2025": (85, 40)}.items():
+        out[y].update(cogs=str(cogs * BN), payables_st=str(pay * BN), cash=str(5 * BN), st_investments=str(2 * BN), st_debt=str(20 * BN))
+    out["2025"].update(cfo=str(-3 * BN))
+    s = sign(report_quality({**STRONG, "annual": out}, "x"), "supplier_stretch")
+    # DPO 2024: 10 / 71 × 365 = 51 days; 2025: 25 / 85 × 365 = 107 days
+    assert s["label"] == "Kéo dài trả người bán khi thiếu tiền" and s["flag"] is True
+    assert s["detail"] == ("Năm 2025: số ngày trả người bán 107 ngày (năm 2024: 51 ngày, tăng 56 ngày); dòng tiền kinh doanh −3 tỷ; "
+                           "tiền và đầu tư ngắn hạn 7 tỷ dưới vay ngắn hạn 20 tỷ")
+    assert "30 ngày" in s["rule"]
+    assert STEP_OF["supplier_stretch"] == 1
+    out["2025"].update(cfo=str(3 * BN))  # cash from operations: a stronger hand with suppliers, not a sign
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "supplier_stretch")["flag"] is False
+    out["2025"].update(cfo=str(-3 * BN), cash=str(30 * BN))  # cash covers the short-term borrowings
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "supplier_stretch")["flag"] is False
+    missing = sign(report_quality(STRONG, "x"), "supplier_stretch")
+    assert missing["flag"] is None and missing["detail"] == "Cần giá vốn và phải trả người bán ngắn hạn 2023–2025 (có sau lần cập nhật báo cáo tới)"

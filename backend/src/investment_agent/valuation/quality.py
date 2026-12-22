@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -632,6 +632,40 @@ def _outside_funding_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": "cả 3 năm gần nhất dòng tiền kinh doanh không đủ cho đầu tư (CFO + CFI âm) và vay, phát hành bù vào (CFF dương): "
                     "phải huy động liên tục, dễ là động cơ làm đẹp số; đọc thuyết minh vay và kế hoạch phát hành",
             "detail": " · ".join(f"{yr}: CFO {_bn(a[yr]['cfo'])}, CFI {_bn(a[yr]['cfi'])}, CFF {_bn(a[yr]['cff'])}" for yr in years)}
+
+
+STRETCH_DAYS = Decimal(30)  # Kéo dài trả người bán khi thiếu tiền (owner, 22/12/2026)
+
+
+def _payable_days(a: dict[int, dict[str, Decimal]], y: int) -> Decimal | None:
+    """Days payable of year y: short-term trade payables averaged over the year's end and the year before's, over cost of sales, 365 days."""
+    cur, prev = a.get(y, {}), a.get(y - 1, {})
+    if any(k not in r for r, k in ((cur, "cogs"), (cur, "payables_st"), (prev, "payables_st"))) or abs(cur["cogs"]) <= 0:
+        return None
+    return (cur["payables_st"] + prev["payables_st"]) / 2 / abs(cur["cogs"]) * 365
+
+
+def _supplier_stretch_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Vòng quay tài sản và chu kỳ tạo tiền (owner, 22/12/2026), the bad side of days payable: suppliers paid much later than a year
+    before in a year when operations brought no cash and cash with short-term investments falls short of short-term borrowings."""
+    label = "Kéo dài trả người bán khi thiếu tiền"
+    now, then = _payable_days(a, y), _payable_days(a, y - 1)
+    cur = a.get(y, {})
+    if now is None or then is None:
+        return {"id": "supplier_stretch", "label": label, "flag": None,
+                "detail": f"Cần giá vốn và phải trả người bán ngắn hạn {y - 2}–{y} (có sau lần cập nhật báo cáo tới)"}
+    if any(k not in cur for k in ("cfo", "cash", "st_debt")):
+        return {"id": "supplier_stretch", "label": label, "flag": None,
+                "detail": f"Thiếu dòng tiền kinh doanh, tiền hoặc vay ngắn hạn năm {y} (có sau lần cập nhật báo cáo tới)"}
+    liquid = cur["cash"] + cur.get("st_investments", Decimal(0))
+    short = cur["cfo"] < 0 and liquid < cur["st_debt"]
+    return {"id": "supplier_stretch", "label": label, "flag": now - then >= STRETCH_DAYS and short,
+            "rule": f"số ngày trả người bán tăng từ {_num(STRETCH_DAYS, 0)} ngày so với năm trước trong năm dòng tiền kinh doanh âm và tiền cùng "
+                    "đầu tư ngắn hạn dưới vay ngắn hạn: kéo dài trả nợ vì cạn tiền chứ không phải nhờ thế mạnh đàm phán; đọc thuyết minh phải "
+                    "trả người bán quá hạn và vay đến hạn",
+            "detail": f"Năm {y}: số ngày trả người bán {_num(now, 0)} ngày (năm {y - 1}: {_num(then, 0)} ngày, "
+                      f"{'tăng' if now >= then else 'giảm'} {_num(abs(now - then), 0)} ngày); dòng tiền kinh doanh {_bn(cur['cfo'])}; "
+                      f"tiền và đầu tư ngắn hạn {_bn(liquid)} {'dưới' if liquid < cur['st_debt'] else 'không dưới'} vay ngắn hạn {_bn(cur['st_debt'])}"}
 
 
 def _deferred_sign(cur: dict, y: int) -> dict:
@@ -2173,7 +2207,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding",
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",

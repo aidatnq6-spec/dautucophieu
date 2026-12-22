@@ -873,3 +873,29 @@ def test_the_table_marks_eps_lagging_profit_from_10_points_and_gives_a_short_rea
     assert r["eps_lag"]["benchmark"] == {"side": "ceil", "value": "0.1",
                                              "text": "EPS cùng cơ sở tăng chậm hơn LNST công ty mẹ dưới 10 điểm % (từ 10 điểm: lợi nhuận không về tới cổ phiếu)"}
     assert r["growth_chain"]["values"] == [None, "biên ròng thu hẹp · EPS chậm hơn"]
+
+
+def test_activity_ratios_run_on_average_balances_and_365_days_owner_22_12_2026():
+    """Bộ chỉ số hoạt động (bài Vòng quay tài sản và chu kỳ tạo tiền): inventory turnover, DIO, DSO on customer receivables, DPO on
+    short-term trade payables over cost of sales, CCC = DIO + DSO − DPO; years over the average of the year's end and the year before's."""
+    years = {"2024": q(1000, 84, inventory=100, ar_customers=50, payables_st=60),
+             "2025": q(2000, 164, inventory=300, ar_customers=150, payables_st=100)}
+    record = {**RECORD, "years": years}
+    r = rows(statement_table(record, closes=CLOSES, vnstock=None), "years")
+    # 2025: cost of sales 1600, average inventory 200, receivables 100, payables 80, revenue 2000
+    assert r["inventory_turnover"] == [None, "8.00"]
+    assert r["dio"] == [None, "45.6"]       # 200 / 1600 × 365
+    assert r["dso"] == [None, "18.3"]       # 100 / 2000 × 365
+    assert r["dpo"] == [None, "18.3"]       # 80 / 1600 × 365
+    assert r["ccc"] == [None, "45.6"]       # 45.625 + 18.25 − 18.25
+    table = statement_table(record, closes=CLOSES, vnstock=None)
+    labels = {x["key"]: x["label"] for x in table["years"]["rows"]}
+    assert labels["ccc"] == "Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO)"
+    assert next(x for x in table["quarters"]["rows"] if x["key"] == "dio")["label"].endswith("(4 quý)")
+
+
+def test_activity_ratios_are_blank_without_a_balance_or_a_positive_flow():
+    years = {"2024": q(1000, 84, inventory=100, ar_customers=50), "2025": q(2000, 164, inventory=300, ar_customers=150, payables_st=100)}
+    r = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
+    assert r["dpo"] == [None, None] and r["ccc"] == [None, None]  # no payables the year before
+    assert r["dio"][1] == "45.6"

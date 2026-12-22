@@ -13,3 +13,8 @@ Bài: phần 2, IV.2 "Chỉ số thanh khoản HPG". Chủ sở hữu chọn c�
 - APP_IMMEDIATE_RATIO "Thanh toán tức thời ((tiền + đầu tư tài chính ngắn hạn) ÷ nợ ngắn hạn, ứng dụng tính)" từng quý từ kho báo cáo,
   sau Thanh toán bằng tiền trong nhóm Khả năng thanh toán; không có mốc; thiếu dòng đầu tư ngắn hạn thì để trống (không lấy tiền một mình).
 - chi_so_ung_dung của chi_so_tai_chinh có thêm chỉ số này.
+
+## Bước 2. Khả năng thanh toán theo năm
+- Bảng số tài chính có nhóm "Khả năng thanh toán" ngay trước Vốn lưu động ròng, ở cả chế độ năm và quý (số dư cuối kỳ, không "(4 quý)"):
+  thanh toán hiện hành, nhanh, bằng tiền, tức thời, hai số lẻ; nợ ngắn hạn không dương hoặc thiếu dòng thì để trống.
+- `bao_cao_tai_chinh` (ky nam) thêm thanh_khoan từng năm: hien_hanh, nhanh, bang_tien, tuc_thoi.

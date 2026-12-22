@@ -129,6 +129,15 @@ PREPAID = [
     ("prepaid_total", "Tổng chi phí trả trước", "money", 0), ("prepaid_to_assets", "Chi phí trả trước ÷ tổng tài sản", "pct", 1),
     ("prepaid_to_pbt", "Chi phí trả trước ÷ LNTT", "x", 1), ("prepaid_change", "Tăng, giảm chi phí trả trước (dòng tiền)", "money", 1),
 ]
+# Khả năng thanh toán (owner, 22/12/2026; bài Chỉ số thanh khoản HPG): the four liquidity ratios at the period's end, a time series in
+# the yearly view as the lesson reads it; the quarterly Chỉ số tài chính (VNDirect) table keeps its own. Blank without a line or a
+# positive current liabilities.
+LIQUIDITY = [("g", "Khả năng thanh toán"),
+             ("current_ratio", "Thanh toán hiện hành (tài sản ngắn hạn ÷ nợ ngắn hạn)", "x", 1),
+             ("quick_ratio", "Thanh toán nhanh ((tài sản ngắn hạn − tồn kho) ÷ nợ ngắn hạn)", "x", 1),
+             ("cash_ratio", "Thanh toán bằng tiền (tiền ÷ nợ ngắn hạn)", "x", 1),
+             ("immediate_ratio", "Thanh toán tức thời ((tiền + đầu tư ngắn hạn) ÷ nợ ngắn hạn)", "x", 1)]
+LIQUIDITY_KEYS = ("current_ratio", "quick_ratio", "cash_ratio", "immediate_ratio")
 # Vốn lưu động ròng (owner, 22/12/2026; bài Báo cáo kết quả kinh doanh): current assets less current liabilities at the period's end, the
 # money turning in the business cycle, and the revenue it turns (four quarters in the quarterly table); no turnover when it is not positive
 WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng (tài sản ngắn hạn − nợ ngắn hạn)", "money", 0),
@@ -344,7 +353,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
-        if key in ("eps_same_growth", "eps_lag", "growth_chain") or key in ACTIVITY_KEYS:
+        if key in ("eps_same_growth", "eps_lag", "growth_chain") or key in ACTIVITY_KEYS or key in LIQUIDITY_KEYS:
             return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
@@ -425,6 +434,22 @@ def _activity(f: dict, flows: dict[str, Decimal | None], before: dict | None) ->
     return {"inventory_turnover": _ratio(cogs, inventory, _Q2) if cogs is not None and inventory is not None and inventory > 0 else None,
             "receivables_turnover": turn(revenue, receivable), "payables_turnover": turn(cogs, payable),
             "dio": q(dio), "dso": q(dso), "dpo": q(dpo), "ccc": q(None if None in (dio, dso, dpo) else dio + dso - dpo)}
+
+
+def _liquidity(f: dict) -> dict:
+    """Khả năng thanh toán at a period's end (bài Chỉ số thanh khoản HPG, owner 22/12/2026)."""
+    ca, inv, cash, sti, cl = (_d(f.get(k)) for k in ("current_assets", "inventory", "cash", "st_investments", "current_liabilities"))
+    if cl is None or cl <= 0:
+        return dict.fromkeys(LIQUIDITY_KEYS)
+    of = lambda *parts: None if None in parts else _ratio(sum(parts, Decimal(0)), cl, _Q2)  # noqa: E731
+    return {"current_ratio": of(ca), "quick_ratio": None if None in (ca, inv) else _ratio(ca - inv, cl, _Q2),
+            "cash_ratio": of(cash), "immediate_ratio": of(cash, sti)}
+
+
+def liquidity_by_year(years: dict) -> dict[str, dict]:
+    """Khả năng thanh toán of every year as bao_cao_tai_chinh gives them, as in Bảng số tài chính."""
+    names = {"current_ratio": "hien_hanh", "quick_ratio": "nhanh", "cash_ratio": "bang_tien", "immediate_ratio": "tuc_thoi"}
+    return {y: {v: x[k] for k, v in names.items()} for y, x in ((y, _liquidity(f)) for y, f in years.items())}
 
 
 def activity_by_year(years: dict) -> dict[str, dict]:
@@ -573,7 +598,7 @@ def _years_back(period: str, n: int) -> str:
 
 def _fixed_years(years: dict) -> dict[str, dict]:
     return {y: _fixed(f, {k: _d(f.get(k)) for k in ("capex", "depreciation", "revenue")}, years.get(str(int(y) - 1))) | _prepaid(f, _d(f.get("pbt")))
-            | _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1)))
+            | _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1))) | _liquidity(f)
             | _debt(f, {k: _derived(f).get(k) for k in ("interest", "ebit")}, years.get(str(int(y) - 1)))
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
@@ -583,7 +608,7 @@ def _fixed_years(years: dict) -> dict[str, dict]:
 
 def _fixed_quarters(quarters: dict) -> dict[str, dict]:
     return {p: _fixed(f, _four(quarters, p, ("capex", "depreciation", "revenue")), quarters.get(_prior(p))) | _prepaid(f, _four(quarters, p, ("pbt",))["pbt"])
-            | _activity(f, _four(quarters, p, ("revenue", "cogs")), quarters.get(_prior(p)))
+            | _activity(f, _four(quarters, p, ("revenue", "cogs")), quarters.get(_prior(p))) | _liquidity(f)
             | _debt(f, _four(quarters, p, ("interest", "ebit")), quarters.get(_prior(p)))
             | _equity(f, quarters.get(_previous_quarter(p)))
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
@@ -1140,12 +1165,12 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
                                                          {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years},
                                                          _chain_rows(years, eps_basis or {})),
-                      spec=P_AND_L + FIXED + PREPAID + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                      spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
                                                                   _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
-                         spec=P_AND_L + FIXED + PREPAID + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                         spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
                           "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *ACTIVITY_KEYS, *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):

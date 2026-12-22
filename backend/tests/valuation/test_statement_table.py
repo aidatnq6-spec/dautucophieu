@@ -902,3 +902,19 @@ def test_activity_ratios_are_blank_without_a_balance_or_a_positive_flow():
     assert r["dpo"] == [None, None] and r["ccc"] == [None, None]  # no payables the year before
     assert r["payables_turnover"] == [None, None] and r["receivables_turnover"][1] == "20.00"
     assert r["dio"][1] == "45.6"
+
+
+def test_liquidity_ratios_at_each_period_end_owner_22_12_2026():
+    """Bài Chỉ số thanh khoản HPG: hiện hành, nhanh, bằng tiền, tức thời at the period's end, years and quarters alike, as a time series;
+    HPG 2021 1,28 / 0,71 / 0,31 / 0,55."""
+    hpg = {"current_assets": "94155", "inventory": "42134", "cash": "22471", "st_investments": "18236", "current_liabilities": "73459"}
+    record = {**RECORD, "years": {"2021": hpg, "2020": {"current_assets": "1", "current_liabilities": "0"}}, "quarters": {"2021-Q4": hpg}}
+    table = statement_table(record, closes=CLOSES, vnstock=None)
+    r = rows(table, "years")
+    assert [r[k] for k in ("current_ratio", "quick_ratio", "cash_ratio", "immediate_ratio")] == [
+        [None, "1.28"], [None, "0.71"], [None, "0.31"], [None, "0.55"]]  # 2020: no positive current liabilities
+    assert rows(table, "quarters")["immediate_ratio"] == ["0.55"]
+    labels = {x["key"]: x["label"] for x in table["quarters"]["rows"]}
+    assert labels["immediate_ratio"] == "Thanh toán tức thời ((tiền + đầu tư ngắn hạn) ÷ nợ ngắn hạn)"  # a balance at the end: no (4 quý)
+    groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
+    assert groups.index("Khả năng thanh toán") == groups.index("Vốn lưu động ròng") - 1

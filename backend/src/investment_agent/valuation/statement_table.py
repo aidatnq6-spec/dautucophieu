@@ -120,7 +120,7 @@ PREPAID = [
 # Vốn lưu động ròng (owner, 22/12/2026; bài Báo cáo kết quả kinh doanh): current assets less current liabilities at the period's end, the
 # money turning in the business cycle, and the revenue it turns (four quarters in the quarterly table); no turnover when it is not positive
 WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng (tài sản ngắn hạn − nợ ngắn hạn)", "money", 0),
-           ("nwc_turnover", "Doanh thu thuần ÷ vốn lưu động ròng", "x", 1)]
+           ("nwc_turnover", "Vòng quay vốn lưu động ròng (doanh thu thuần ÷ vốn lưu động ròng)", "x", 1)]
 # (net, at cost, accumulated depreciation, label) for the check net = cost + accumulated depreciation
 FIXED_BALANCES = (("ppe_net", "ppe_gross", "ppe_depreciation", "TSCĐ hữu hình"), ("intangible_net", "intangible_gross", "intangible_amortisation", "TSCĐ vô hình"),
                   ("property_net", "property_gross", "property_depreciation", "BĐS đầu tư"))

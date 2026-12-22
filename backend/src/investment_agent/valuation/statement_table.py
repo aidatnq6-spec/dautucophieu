@@ -62,7 +62,9 @@ P_AND_L = [
     ("associates", "LN liên doanh, liên kết", "money", 1), ("other_profit", "LN khác", "money", 1),
     ("other_income", "trong đó: thu nhập khác", "money", 1), ("other_expense", "chi phí khác", "money", 1),
     ("other_income_share", "Thu nhập khác ÷ lợi nhuận trước thuế", "pct", 1),
-    ("pbt", "Lợi nhuận trước thuế", "money", 0), ("npat_parent", "LNST công ty mẹ", "money", 0), ("npat_parent_yoy", "% so cùng kỳ", "pct", 1),
+    ("pbt", "Lợi nhuận trước thuế", "money", 0), ("npat", "LNST hợp nhất (cả cổ đông không kiểm soát)", "money", 1),
+    ("minority_profit", "trong đó: cổ đông không kiểm soát", "money", 1), ("minority_profit_share", "Phần LNST thuộc cổ đông không kiểm soát", "pct", 1),
+    ("npat_parent", "LNST công ty mẹ", "money", 0), ("npat_parent_yoy", "% so cùng kỳ", "pct", 1),
     ("npat_parent_cagr3", "Tăng trưởng kép 3 năm (CAGR)", "pct", 1),
     ("net_margin", "Biên ròng", "pct", 1),
     ("g", "EBIT · EBITDA"), ("ebit", "EBIT", "money", 0), ("ebit_margin", "Biên EBIT", "pct", 1), ("depreciation", "Khấu hao", "money", 1),
@@ -83,14 +85,15 @@ FIXED = [
 ]
 FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover", "prepaid_to_assets", "prepaid_to_pbt", "goodwill_to_equity",
                 "st_debt_share", "avg_rate", "icr", "cash_to_st_debt", "parent_to_capital", "nci_share", "gross_margin_vs_avg", "deductions_share",
-                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share")
+                "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share",
+                "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover")
 PER_SHARE = [
     ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
-    ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
+    ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1), ("eps_to_par", "EPS ÷ mệnh giá 10.000 đ", "pct", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
 ]
 TAX = [
     ("g", "Thuế TNDN"), ("tax_current", "Thuế TNDN hiện hành", "money", 1), ("tax_deferred", "Thuế TNDN hoãn lại", "money", 1),
-    ("etr", "Thuế suất thực tế", "pct", 1), ("tax_paid_share", "Thuế đã nộp ÷ chi phí thuế", "pct", 1),
+    ("deferred_tax_share", "Thu nhập thuế hoãn lại ÷ LNST (âm: chi phí)", "pct", 1), ("etr", "Thuế suất thực tế", "pct", 1), ("tax_paid_share", "Thuế đã nộp ÷ chi phí thuế", "pct", 1),
     ("deferred_tax_assets", "Tài sản thuế thu nhập hoãn lại", "money", 1), ("deferred_tax_liabilities", "Thuế thu nhập hoãn lại phải trả", "money", 1),
 ]
 EQUITY = [
@@ -114,6 +117,10 @@ PREPAID = [
     ("prepaid_total", "Tổng chi phí trả trước", "money", 0), ("prepaid_to_assets", "Chi phí trả trước ÷ tổng tài sản", "pct", 1),
     ("prepaid_to_pbt", "Chi phí trả trước ÷ LNTT", "x", 1), ("prepaid_change", "Tăng, giảm chi phí trả trước (dòng tiền)", "money", 1),
 ]
+# Vốn lưu động ròng (owner, 22/12/2026; bài Báo cáo kết quả kinh doanh): current assets less current liabilities at the period's end, the
+# money turning in the business cycle, and the revenue it turns (four quarters in the quarterly table); no turnover when it is not positive
+WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng (tài sản ngắn hạn − nợ ngắn hạn)", "money", 0),
+           ("nwc_turnover", "Doanh thu thuần ÷ vốn lưu động ròng", "x", 1)]
 # (net, at cost, accumulated depreciation, label) for the check net = cost + accumulated depreciation
 FIXED_BALANCES = (("ppe_net", "ppe_gross", "ppe_depreciation", "TSCĐ hữu hình"), ("intangible_net", "intangible_gross", "intangible_amortisation", "TSCĐ vô hình"),
                   ("property_net", "property_gross", "property_depreciation", "BĐS đầu tư"))
@@ -417,6 +424,18 @@ def _per_share(f: dict) -> dict:
     return {"eps_implied": implied, "eps_ratio": _ratio(eps, implied, _Q2) if eps is not None and implied is not None and implied > 0 else None}
 
 
+def _profit_parts(f: dict, revenue: Decimal | None) -> dict:
+    """Bài Báo cáo kết quả kinh doanh (owner, 22/12/2026): the part of the consolidated profit outside the parent, the deferred tax income in
+    it (negative: a deferred charge), the reported EPS on the 10.000 đ par, and net working capital with the revenue it turns."""
+    npat, minority, deferred, eps = (_d(f.get(k)) for k in ("npat", "minority_profit", "tax_deferred", "eps"))
+    assets, debts = _d(f.get("current_assets")), _d(f.get("current_liabilities"))
+    nwc = assets - debts if assets is not None and debts is not None else None
+    return {"minority_profit_share": _ratio(minority, npat) if minority is not None and npat is not None and npat > 0 else None,
+            "deferred_tax_share": _ratio(-deferred, npat) if deferred is not None and npat is not None and npat > 0 else None,
+            "eps_to_par": _ratio(eps, PAR) if eps is not None else None, "nwc": _money(nwc),
+            "nwc_turnover": _ratio(revenue, nwc, _Q2) if revenue is not None and nwc is not None and nwc > 0 else None}
+
+
 def _years_back(period: str, n: int) -> str:
     return f"{int(period[:4]) - n}{period[4:]}"
 
@@ -426,7 +445,8 @@ def _fixed_years(years: dict) -> dict[str, dict]:
             | _debt(f, {k: _derived(f).get(k) for k in ("interest", "ebit")}, years.get(str(int(y) - 1)))
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
-               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, {k: _d(f.get(k)) for k in ("tax", "pbt")}) | _per_share(f) for y, f in years.items()}
+               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, {k: _d(f.get(k)) for k in ("tax", "pbt")}) | _per_share(f)
+            | _profit_parts(f, _d(f.get("revenue"))) for y, f in years.items()}
 
 
 def _fixed_quarters(quarters: dict) -> dict[str, dict]:
@@ -435,7 +455,8 @@ def _fixed_quarters(quarters: dict) -> dict[str, dict]:
             | _equity(f, quarters.get(_previous_quarter(p)))
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
                                                   [_four(quarters, _years_back(p, k), ("revenue", "gross_profit")) for k in (1, 2, 3, 4)]),
-               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, _four(quarters, p, ("tax", "pbt"))) | _per_share(f) for p, f in quarters.items()}
+               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, _four(quarters, p, ("tax", "pbt"))) | _per_share(f)
+            | _profit_parts(f, _four(quarters, p, ("revenue",))["revenue"]) for p, f in quarters.items()}
 
 
 def _factors(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dict[str, Decimal | None]:
@@ -882,15 +903,15 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
     year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                          {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {}))),
-                      spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                      spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
                                                                   _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
-                         spec=P_AND_L + FIXED + PREPAID + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                         spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", "strategy_focus", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", "strategy_focus", "nwc_turnover", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

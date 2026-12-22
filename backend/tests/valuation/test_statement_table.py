@@ -709,3 +709,29 @@ def test_quarterly_z_scores_use_four_quarters_of_flows_and_the_quarter_end():
     assert r["z_taffler"][t["quarters"]["periods"].index("2017-Q3")] is None  # 2016 quarters are missing
     labels = {row["key"]: row["label"] for row in t["quarters"]["rows"]}
     assert labels["z_altman4"].endswith("(4 quý)")
+
+
+def test_profit_to_minority_deferred_tax_eps_on_par_and_net_working_capital_owner_22_12_2026():
+    """Báo cáo kết quả kinh doanh (Đọc BCTC, Long Phan): the consolidated profit and the part of it outside the parent, the deferred tax
+    in it, EPS on the 10.000 đ par (VNM: 5.478 đ, 54,78%), and net working capital (current assets − current liabilities) with the
+    revenue it turns."""
+    def with_npat(base, npat, **more):  # q() sets the consolidated profit to the parent's
+        return {**base, **{k: str(Decimal(str(v)) * B) for k, v in {"npat": npat, **more}.items()}}
+    years = {"2024": with_npat(q(1000, 80), 100, minority_profit=20, current_assets=700, current_liabilities=500),
+             "2025": {**with_npat(q(2000, 150), 200, minority_profit=50, tax_deferred=-30, current_assets=900, current_liabilities=500), "eps": "5478"}}
+    quarters = {p: with_npat(q(100, 10), 12, minority_profit=2, current_assets=900, current_liabilities=1000) for p in ("2025-Q1", "2025-Q2", "2025-Q3", "2025-Q4")}
+    t = statement_table({**RECORD, "years": years, "quarters": quarters, "lines_version": 14}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("pbt") < keys.index("npat") < keys.index("minority_profit") < keys.index("minority_profit_share") < keys.index("npat_parent")
+    assert keys.index("tax_deferred") < keys.index("deferred_tax_share") and keys.index("eps") < keys.index("eps_to_par")
+    r = rows(t, "years")
+    assert r["npat"][1] == "200000000000" and r["minority_profit"][1] == "50000000000" and r["minority_profit_share"][1] == "0.2500"
+    assert r["deferred_tax_share"][1] == "0.1500"  # a 30 tỷ deferred benefit in 200 tỷ of profit
+    assert r["deferred_tax_share"][0] is None  # no deferred line that year
+    assert r["eps_to_par"][1] == "0.5478"
+    assert r["nwc"][1] == "400000000000" and r["nwc_turnover"][1] == "5.00"  # 2000 / 400
+    rq = rows(t, "quarters")
+    assert rq["minority_profit_share"][-1] == "0.1667"  # 2 / 12
+    assert rq["nwc"][-1] == "-100000000000" and rq["nwc_turnover"][-1] is None  # negative: no turnover
+    loss = {"2025": with_npat(q(2000, -50), -40, minority_profit=10)}
+    assert rows(statement_table({**RECORD, "years": loss, "quarters": {}, "lines_version": 14}, closes=CLOSES, vnstock=None), "years")["minority_profit_share"][0] is None

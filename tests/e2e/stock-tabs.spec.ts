@@ -80,3 +80,47 @@ test("the tab bar scrolls inside itself on a phone, the page does not scroll sid
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a block of another tab asks for nothing until its tab opens, and loads again when reopened", async ({ page }) => {
+  const peers: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/api/internal/fairvalue/peers/FPT")) peers.push(r.url()); });
+  await page.goto("/research/FPT");
+  await expect(page.getByRole("region", { name: "Định giá tham khảo" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(peers).toEqual([]);
+  await tab(page, "Ngành").click();
+  await expect(page.getByRole("region", { name: "So sánh cùng ngành" })).toBeVisible();
+  await expect.poll(() => peers.length).toBe(1);
+  await tab(page, "Tổng quan").click();
+  await tab(page, "Ngành").click();
+  await expect.poll(() => peers.length).toBe(2);
+});
+
+test("Tổng quan sums up Chất lượng báo cáo and its link opens the full list", async ({ page }) => {
+  await page.goto("/research/FPT");
+  const line = page.getByTestId("quality-summary");
+  await expect(line).toContainText("F-Score năm");
+  await expect(page.getByRole("region", { name: "Chất lượng báo cáo FPT" })).toHaveCount(0);
+  await line.getByRole("link", { name: "Xem ở tab Thuyết minh & rủi ro" }).click();
+  await expect(tab(page, "Thuyết minh & rủi ro")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Chất lượng báo cáo FPT" })).toBeVisible();
+});
+
+test("CAPM and the multiples charts sit on the Định giá tab", async ({ page }) => {
+  await page.goto("/research/FPT");
+  await expect(page.getByRole("region", { name: "Định giá tham khảo" })).toBeVisible();
+  await expect(page.getByRole("figure", { name: "P/E lịch sử FPT" })).toHaveCount(0);
+  await tab(page, "Định giá").click();
+  const capital = page.getByRole("region", { name: "Chi phí vốn và bội số" });
+  await expect(capital.getByRole("figure", { name: "P/E lịch sử FPT" })).toBeVisible();
+  await expect(capital.getByRole("group", { name: "CAPM FPT" })).toBeVisible();
+});
+
+test("a link to a source on Tài liệu & AI opens that tab", async ({ page }) => {
+  await page.goto("/research/FPT#tat-ca");
+  const first = page.getByRole("heading", { level: 2, name: "Nguồn và bằng chứng" }).locator("xpath=following-sibling::*//li[@id]").first();
+  const id = await first.getAttribute("id");
+  test.skip(!id, "the fixture has no source for FPT");
+  await page.goto(`/research/FPT#${id}`);
+  await expect(tab(page, "Tài liệu & AI")).toHaveAttribute("aria-selected", "true");
+});

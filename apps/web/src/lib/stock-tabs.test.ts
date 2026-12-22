@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL, TABS, TAB_BLOCKS, placeOf, shownTabs, tabFromHash } from "./stock-tabs";
+import { ALL, TABS, TAB_BLOCKS, placeOf, rendersPart, shownTabs, tabFromHash } from "./stock-tabs";
 
 describe("stock page tabs", () => {
   it("lists the seven tabs and Tất cả last", () => {
@@ -12,6 +12,8 @@ describe("stock page tabs", () => {
     expect(new Set(all).size).toBe(all.length);
     expect(TAB_BLOCKS["tong-quan"]).toEqual(["thesis-nav", "reference-valuation", "thesis-model"]);
     expect(TAB_BLOCKS["tai-chinh"]).toEqual(["tables", "profit-bridge", "balance-summary", "segments", "operating", "bank", "projects", "fixed-assets"]);
+    expect(TAB_BLOCKS["rui-ro"][0]).toBe("quality");
+    expect(TAB_BLOCKS["dinh-gia"]).toEqual(["capital", "forward-valuation", "assumptions", "report-reaction", "dividends"]);
     expect(TAB_BLOCKS["nganh"]).toEqual(["peers", "five-forces", "sector-views"]);
     expect(TAB_BLOCKS["tai-lieu"]).toEqual(["doc-ask", "evidence"]);
     expect(placeOf("balance-summary")).toEqual({ tab: "tai-chinh", order: 2 });
@@ -37,5 +39,12 @@ describe("stock page tabs", () => {
   it("hides tabs with no block, but never the open one or Tất cả", () => {
     expect(shownTabs(new Set(["tong-quan", "nganh"]), "tong-quan")).toEqual(["tong-quan", "nganh", "tat-ca"]);
     expect(shownTabs(new Set(["tong-quan"]), "rui-ro")).toEqual(["tong-quan", "rui-ro", "tat-ca"]);
+  });
+
+  it("draws a block only while its tab or Tất cả is open, unless it loads nothing of its own", () => {
+    expect(rendersPart("tai-chinh", "tai-chinh")).toBe(true);
+    expect(rendersPart("tong-quan", "tai-chinh")).toBe(false);
+    expect(rendersPart(ALL, "tai-chinh")).toBe(true);
+    expect(rendersPart("tong-quan", "tai-lieu", true)).toBe(true);
   });
 });

@@ -11,9 +11,9 @@ const DEFAULT: TabId = "tong-quan";
 export const TAB_BLOCKS = {
   "tong-quan": ["thesis-nav", "reference-valuation", "thesis-model"],
   "tai-chinh": ["tables", "profit-bridge", "balance-summary", "segments", "operating", "bank", "projects", "fixed-assets"],
-  "rui-ro": ["early-lights", "balance-watch", "related-receivables", "indirect-notes", "commitments"],
+  "rui-ro": ["quality", "early-lights", "balance-watch", "related-receivables", "indirect-notes", "commitments"],
   "nganh": ["peers", "five-forces", "sector-views"],
-  "dinh-gia": ["forward-valuation", "assumptions", "report-reaction", "dividends"],
+  "dinh-gia": ["capital", "forward-valuation", "assumptions", "report-reaction", "dividends"],
   "co-dong": ["people", "insider", "esop", "funds", "events"],
   "tai-lieu": ["doc-ask", "evidence"],
 } as const satisfies Record<Exclude<TabId, typeof ALL>, readonly string[]>;
@@ -42,6 +42,13 @@ export function tabFromHash(hash: string, holder?: (id: string) => TabId | null,
   const tab = SECTION_TAB[id] ?? holder?.(id) ?? null;
   if (!tab) return DEFAULT;
   return current === ALL ? ALL : tab;
+}
+
+/** A block is drawn (and loads its numbers) only while its tab or Tất cả is open, so opening the page asks only for the open tab's
+ * numbers; leaving a tab drops its blocks and opening it again loads them anew. A block that loads nothing of its own (`eager`) is always
+ * drawn, so a link to something inside it finds it. */
+export function rendersPart(open: TabId, tab: TabId, eager = false): boolean {
+  return eager || open === ALL || open === tab;
 }
 
 /** Tabs shown in the bar: those with a block on the page, the open one, and Tất cả. */

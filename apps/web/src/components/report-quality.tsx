@@ -11,6 +11,16 @@ export type Quality = { applicable: boolean; reason: string | null; signs: Sign[
 
 const LEVEL = { strong: { label: "mạnh", tone: "good" }, medium: { label: "trung bình", tone: "" }, weak: { label: "yếu", tone: "bad" } } as const;
 
+/** One line of a ticker's Tổng quan: the score, its level and how many signs are on, or why there is no score; the list itself is on
+ * the Thuyết minh & rủi ro tab. */
+export function qualitySummary(q: Quality): string {
+  const f = q.f_score;
+  if (!q.applicable || !f) return q.reason ?? "Chưa có số liệu.";
+  const flags = q.signs.filter((s) => s.flag).length;
+  return [`${f.kind === "health" ? `${f.title} ${f.year}` : `F-Score năm ${f.year}`}: ${f.score}/${f.evaluated} tiêu chí đánh giá được`,
+    ...(f.level ? [`mức ${LEVEL[f.level].label}`] : []), flags > 0 ? `${flags} dấu hiệu cần xem kỹ` : "không dấu hiệu nào cần xem kỹ"].join(" · ");
+}
+
 /** Score in a table cell: F-Score or the sector health score over evaluated criteria, the level when there is one, or why there is none. */
 export function FScoreCell({ q }: { q: Quality | undefined }) {
   if (!q) return <>—</>;
@@ -69,14 +79,14 @@ const mark = (v: boolean | null, good: boolean) => v === null
   : v === good ? <Check size={14} aria-label="đạt" className="positive" /> : <X size={14} aria-label="không đạt" className="negative" />;
 
 /** The criteria with their figures, then (F-Score only) the warning signs with their numbers and the app's own rule. */
-export function QualityList({ symbol, q }: { symbol: string; q: Quality | undefined }) {
+export function QualityList({ symbol, q, heading = true }: { symbol: string; q: Quality | undefined; heading?: boolean }) {
   if (!q) return null;
   const f = q.f_score;
   const health = f?.kind === "health";
   const groups = stepGroups(q);
   return (
     <section aria-label={`Chất lượng báo cáo ${symbol}`}>
-      <h3>Chất lượng báo cáo</h3>
+      {heading && <h3>Chất lượng báo cáo</h3>}
       {!f ? <p className="muted">{q.reason}</p> : <>
         <p><strong>{health ? `${f.title} ${f.year}` : `F-Score năm ${f.year}`}: {f.score}/{f.evaluated} tiêu chí đánh giá được</strong>
           {f.level ? <> · <span className={`pill ${LEVEL[f.level].tone}`}>{LEVEL[f.level].label}</span></>

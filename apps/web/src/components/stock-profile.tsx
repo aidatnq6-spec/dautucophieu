@@ -7,7 +7,7 @@ import { EventTable, type Ev } from "./events-view";
 import { MethodList, VERDICT, type Row } from "./fair-value-view";
 import { SOURCE } from "./insights-view";
 import { MultipleCharts } from "./multiple-chart";
-import { QualityList } from "./report-quality";
+import { QualityList, qualitySummary } from "./report-quality";
 import { BankFigures } from "./bank-figures";
 import { ForwardValuation } from "./forward-valuation";
 import { DividendHistory } from "./dividend-history";
@@ -90,12 +90,21 @@ export function StockProfile({ symbol, after }: { symbol: string; after?: React.
               {v.gap && <>, giá hiện tại {v.gap.startsWith("-") ? "thấp hơn" : "cao hơn"} {formatRatio(v.gap.replace("-", ""), 1)}</>}</> : v.reason}
             {v.latest_quarter && <span className="caption"> · số liệu {v.latest_quarter}</span>}</p>
           <MethodList row={v} />
-          <QualityList symbol={p.symbol} q={v.quality} />
-          <CapmTicker symbol={p.symbol} />
-          <MultipleCharts symbol={p.symbol} />
+          {v.quality && <p data-testid="quality-summary"><strong>Chất lượng báo cáo:</strong> {qualitySummary(v.quality)}
+            {" "}<a href="#rui-ro">Xem ở tab Thuyết minh & rủi ro</a></p>}
           <p className="caption"><Link href="/fair-value">So sánh với các mã khác ở Định giá</Link></p>
         </>}
       </section></TabPart>
+        {p.watched && v && <TabPart block="quality"><section className="surface" aria-label="Chất lượng báo cáo">
+          <h2>Chất lượng báo cáo</h2>
+          <QualityList symbol={p.symbol} q={v.quality} heading={false} />
+          {!v.quality && <p className="muted">Chưa có kết quả chất lượng báo cáo cho mã này.</p>}
+        </section></TabPart>}
+        {p.watched && v && <TabPart block="capital"><section className="surface" aria-label="Chi phí vốn và bội số">
+          <h2>Chi phí vốn và bội số</h2>
+          <CapmTicker symbol={p.symbol} />
+          <MultipleCharts symbol={p.symbol} />
+        </section></TabPart>}
         {p.watched && <TabPart block="tables"><section className="surface" aria-label="Bảng số tài chính">
         <h2>Bảng số tài chính</h2>
         <AnnualPlans symbol={p.symbol} />

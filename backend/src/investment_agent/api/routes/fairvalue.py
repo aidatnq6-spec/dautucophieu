@@ -17,7 +17,7 @@ from investment_agent.market.company_people import PeopleStore, company_people
 from investment_agent.market.erp import ErpStore
 from investment_agent.market.financial_ratios import DISPLAY, FinancialRatioStore, kind_of
 from investment_agent.market.general_ratios import GENERAL_DISPLAY, RATIO_GROUPS, GeneralRatioStore, group_of
-from investment_agent.market.ratio_benchmarks import NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, quick_ratios, rule_of
+from investment_agent.market.ratio_benchmarks import NOTE as BENCHMARK_NOTE, app_ratios, rule_of
 from investment_agent.market.report_flags import eps_jumps, outside_sales_flag
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_history
 from investment_agent.market.valuation_history import history_summary
@@ -481,12 +481,12 @@ def sector_ratios(symbol: str, request: Request):
             return error(404, "not_a_financial", "Chưa có chỉ số tài chính VNDirect cho mã này.")
         quarters = sorted(general["quarters"])  # Chỉ số tài chính (VNDirect) of a general company (owner, 26/11/2026)
         # Quy ước chuẩn (owner, 22/12/2026): the app's own quick ratio after the current ratio, and each threshold with its ratio
-        quick = quick_ratios((StatementStore(data_dir / "statements").read(sym) or {}).get("quarters") or {})
+        # and Thanh toán bằng tiền (bài Bộ chỉ số thanh khoản), with no threshold
+        own = app_ratios((StatementStore(data_dir / "statements").read(sym) or {}).get("quarters") or {})
         rows = []
         for code, label, fmt in GENERAL_DISPLAY:
             rows.append((code, label, fmt, [general["quarters"][q].get(code) for q in quarters]))
-            if code == "CURRENT_RATIO_AQ":
-                rows.append((QUICK, QUICK_LABEL, "times", [quick.get(q) for q in quarters]))
+        rows += [(code, label, "times", [values.get(q) for q in quarters]) for code, (label, values) in own.items()]
         order = [c for _, codes in RATIO_GROUPS for c in codes]  # the lesson's groups (22/12/2026)
         rows.sort(key=lambda r: order.index(r[0]))
         return {"symbol": sym, "kind": "general", "fetched_at": general.get("fetched_at"),
@@ -495,7 +495,7 @@ def sector_ratios(symbol: str, request: Request):
                             for code, label, fmt, values in rows],
                 "benchmark_note": BENCHMARK_NOTE,
                 "notes": [], "notes_fetched_at": None,
-                # the quick ratio has no peers' figures (only the watched tickers keep statements): its median stays blank
+                # the app's own ratios have no peers' figures (only the watched tickers keep statements): its median stays blank
                 "sector": _sector_medians(data_dir, sym, [r[0] for r in rows], tuple(c for c, _, _ in GENERAL_DISPLAY), quarters)}
     data = {q: dict(v) for q, v in record["quarters"].items()}
     rows, notes, notes_fetched_at = list(DISPLAY[record["kind"]]), [], None

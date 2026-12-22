@@ -26,7 +26,7 @@ from investment_agent.market.sector_compare import bcg_cash, compare_sector, sec
 from investment_agent.market.audit_opinions import eps_same_basis
 from investment_agent.valuation.statement_table import activity_by_year, cash_pattern, dupont_by_year, growth_chain, profitability_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
-from investment_agent.market.ratio_benchmarks import BENCHMARKS, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, mark, quick_ratios
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, app_ratios, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -436,6 +436,12 @@ class PublicData:
                              "cần ít nhất 3, không thì null); thứ hạng và tứ phân vị chỉ có ở quý mới nhất.")
         return out
 
+    def _app_ratios(self, symbol: str, ky: dict) -> dict:
+        """Thanh toán nhanh and Thanh toán bằng tiền (owner, 22/12/2026), the app's own from the statements, at the tool's quarters."""
+        own = app_ratios((self._json("statements", f"{symbol}.json") or {}).get("quarters") or {})
+        return {code: {"ten": label, "nhom": group_of(code), "ky": {q: values[q] for q in ky if values.get(q) is not None}}
+                for code, (label, values) in own.items()}
+
     def _benchmarks(self, symbol: str, out: dict) -> dict:
         """The owner's safety thresholds at the comparison's quarter: VNDirect's ratios, and the app's quick ratio from the statements."""
         own = {c["ma_chi_so"]: c for c in out["chi_so"]}
@@ -671,11 +677,12 @@ class PublicData:
             general, _ = self._per_symbol("financial-ratios-general", ma, "chỉ số tài chính")
             if general is None:
                 return missing
+            ky = _newest(general.get("quarters"), _count(so_ky, 8, 80))
             return {"ma": general.get("symbol"), "loai": "general", "nguon": general.get("source"), "lay_luc": general.get("fetched_at"),
                     "ten_chi_so": general.get("names") or {}, "luu_y": GENERAL_RATIO_NOTE,
                     # the lesson's groups (Các phương pháp phân tích BCTC, 22/12/2026), VNDirect's codes only
-                    "nhom_chi_so": {g: [c for c in codes if c != QUICK] for g, codes in RATIO_GROUPS},
-                    "ky": _newest(general.get("quarters"), _count(so_ky, 8, 80))}
+                    "nhom_chi_so": {g: [c for c in codes if c not in (QUICK, CASH)] for g, codes in RATIO_GROUPS},
+                    "ky": ky, "chi_so_ung_dung": self._app_ratios(general.get("symbol"), ky)}
         return {"ma": record.get("symbol"), "loai": record.get("kind"), "nguon": record.get("source"), "lay_luc": record.get("fetched_at"),
                 "ky": _newest(record.get("quarters"), _count(so_ky, 8, 80))}
 

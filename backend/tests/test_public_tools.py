@@ -1301,6 +1301,7 @@ def test_ratio_tools_name_the_lesson_group_of_each_general_ratio_owner_22_12_202
     groups = data.chi_so_tai_chinh("BBB")["nhom_chi_so"]
     assert list(groups)[:2] == ["Khả năng thanh toán", "Hoạt động"] and "CURRENT_RATIO_AQ" in groups["Khả năng thanh toán"]
     assert "APP_QUICK_RATIO" not in groups["Khả năng thanh toán"]  # the app's own quick ratio is not in this tool's VNDirect figures
+    assert "APP_CASH_RATIO" not in groups["Khả năng thanh toán"]
     write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": ["KKK", "PPA", "PPB", "PPC"],
                                                                   "icb_codes": {s: "8600" for s in ("KKK", "PPA", "PPB", "PPC")},
                                                                   "icb_names": {"8600": "Bất động sản"}}})
@@ -1364,3 +1365,14 @@ def test_yearly_statements_give_the_cash_cycle_of_each_year_owner_22_12_2026(tmp
                                           "chu_ky_tien_mat": "45.6"}
     assert out["chu_ky_tien"]["2024"]["so_ngay_ton_kho"] is None  # no year before for the averages
     assert "chu_ky_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_ratio_tool_adds_the_app_quick_and_cash_ratios_by_quarter_owner_22_12_2026(data):
+    write(data.root / "financial-ratios-general" / "BBB.json", {"symbol": "BBB", "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                               "names": {}, "quarters": {"2026-09-30": {"CURRENT_RATIO_AQ": "1.2"}}})
+    write(data.root / "statements" / "BBB.json", {"symbol": "BBB", "quarters": {
+        "2026-Q3": {"current_assets": "300", "inventory": "100", "current_liabilities": "400", "cash": "60"},
+        "2026-Q2": {"current_assets": "300", "inventory": "100", "current_liabilities": "400"}}})
+    own = data.chi_so_tai_chinh("BBB")["chi_so_ung_dung"]
+    assert own["APP_QUICK_RATIO"]["ky"] == {"2026-09-30": "0.50"} and own["APP_CASH_RATIO"]["ky"] == {"2026-09-30": "0.15"}
+    assert own["APP_CASH_RATIO"]["ten"].startswith("Thanh toán bằng tiền") and own["APP_QUICK_RATIO"]["nhom"] == "Khả năng thanh toán"

@@ -3,13 +3,17 @@ thresholds the owner chose for a general company's liquidity and debt ratios. On
 Chất lượng báo cáo; banks, securities firms and insurers keep their own ratios and have none.
 
 The quick ratio is the app's own, (current assets − inventory) ÷ current liabilities from the statements store: VNDirect's
-QUICK_RATIO_AQ came out below nought for 32 of 42 watched tickers on 22/12/2026 and is not used."""
+QUICK_RATIO_AQ came out below nought for 32 of 42 watched tickers on 22/12/2026 and is not used. The cash ratio (bài Bộ chỉ số
+thanh khoản, owner 22/12/2026) is the app's own too, (tiền + tương đương tiền) ÷ nợ ngắn hạn, with no threshold: the lesson's 1 lần
+was met by 1 to 3 of 42 watched tickers, so the owner chose to show the figure only."""
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 QUICK = "APP_QUICK_RATIO"
 QUICK_LABEL = "Thanh toán nhanh ((tài sản ngắn hạn − hàng tồn kho) ÷ nợ ngắn hạn, ứng dụng tính)"
+CASH = "APP_CASH_RATIO"
+CASH_LABEL = "Thanh toán bằng tiền ((tiền + tương đương tiền) ÷ nợ ngắn hạn, ứng dụng tính)"
 # code: (direction, threshold, the rule in words); "min" breaches below the threshold, "max" above it
 BENCHMARKS = {
     "CURRENT_RATIO_AQ": ("min", Decimal(1), "thanh toán hiện thời từ 1 lần"),
@@ -59,12 +63,26 @@ def _quarter_end(period: str) -> str:
     return f"{year}-{('03-31', '06-30', '09-30', '12-31')[q - 1]}"
 
 
+def _by_quarter(quarters: dict[str, dict], keys: tuple[str, ...], value) -> dict[str, str | None]:
+    out = {}
+    for period, f in quarters.items():
+        nums = [_num(f.get(k)) if f.get(k) is not None else None for k in keys]
+        out[_quarter_end(period)] = (None if None in nums or nums[-1] <= 0
+                                     else str(value(*nums).quantize(Decimal("0.01"), ROUND_HALF_UP)))
+    return out
+
+
 def quick_ratios(quarters: dict[str, dict]) -> dict[str, str | None]:
     """The quick ratio of each stored quarter, keyed by its quarter end (the ratio store's keys); None without a line or a positive
     current liabilities."""
-    out = {}
-    for period, f in quarters.items():
-        ca, inv, cl = (_num(f.get(k)) if f.get(k) is not None else None for k in ("current_assets", "inventory", "current_liabilities"))
-        out[_quarter_end(period)] = (None if None in (ca, inv, cl) or cl <= 0
-                                     else str(((ca - inv) / cl).quantize(Decimal("0.01"), ROUND_HALF_UP)))
-    return out
+    return _by_quarter(quarters, ("current_assets", "inventory", "current_liabilities"), lambda ca, inv, cl: (ca - inv) / cl)
+
+
+def cash_ratios(quarters: dict[str, dict]) -> dict[str, str | None]:
+    """The cash ratio of each stored quarter, as quick_ratios."""
+    return _by_quarter(quarters, ("cash", "current_liabilities"), lambda cash, cl: cash / cl)
+
+
+def app_ratios(quarters: dict[str, dict]) -> dict[str, tuple[str, dict[str, str | None]]]:
+    """The app's own liquidity ratios in the table's order: code to (label, value by quarter end)."""
+    return {QUICK: (QUICK_LABEL, quick_ratios(quarters)), CASH: (CASH_LABEL, cash_ratios(quarters))}

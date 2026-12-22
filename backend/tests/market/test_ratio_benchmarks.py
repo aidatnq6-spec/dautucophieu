@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from investment_agent.market.ratio_benchmarks import BENCHMARKS, QUICK, breach, mark, quick_ratios
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, QUICK, breach, cash_ratios, mark, quick_ratios
 
 
 def test_the_owner_minimum_safety_thresholds_owner_22_12_2026():
@@ -27,3 +27,11 @@ def test_quick_ratio_from_the_statements_keyed_by_quarter_end():
                 "2026-Q1": {"current_assets": "300", "inventory": "100", "current_liabilities": "0"}}
     assert quick_ratios(quarters) == {"2026-06-30": "0.50", "2026-09-30": None, "2026-03-31": None}
     assert Decimal(quick_ratios(quarters)["2026-06-30"]) == Decimal("0.5")
+
+
+def test_cash_ratio_from_the_statements_without_a_threshold_owner_22_12_2026():
+    # Bài Bộ chỉ số thanh khoản: (tiền + tương đương tiền) ÷ nợ ngắn hạn, shown without a mark (owner chose none)
+    quarters = {"2026-Q2": {"cash": "50", "current_liabilities": "400"}, "2026-Q3": {"cash": "50"},
+                "2026-Q1": {"cash": "50", "current_liabilities": "0"}}
+    assert cash_ratios(quarters) == {"2026-06-30": "0.13", "2026-09-30": None, "2026-03-31": None}
+    assert CASH not in BENCHMARKS and breach(CASH, "0.01") is None

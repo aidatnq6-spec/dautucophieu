@@ -503,7 +503,7 @@ def test_a_general_company_gets_twenty_two_ratios_and_one_without_them_still_404
     by = {m["code"]: m for m in body["metrics"]}
     # 22, then Nợ vay / EBITDA, Thanh toán nhanh, Tỷ lệ chi trả cổ tức and Số ngày phải trả; in the lesson's groups, Khả năng thanh toán
     # first (22/12/2026)
-    assert len(body["metrics"]) == 26 and list(by)[:3] == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "APP_ASSET_TURNOVER_TR"]
+    assert len(body["metrics"]) == 27 and list(by)[:4] == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "APP_CASH_RATIO", "APP_ASSET_TURNOVER_TR"]
     assert by["CURRENT_RATIO_AQ"]["group"] == "Khả năng thanh toán" and by["ROAE_TR_AVG4Q"]["group"] == "Sinh lợi"
     assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"], "group": "Sinh lợi"}
     assert by["DSO_TR_AVG5Q"]["format"] == "days" and by["DSO_TR_AVG5Q"]["values"] == [None, "61.4"]  # a quarter the source lacks stays blank
@@ -518,12 +518,14 @@ def test_general_ratios_carry_the_owner_safety_thresholds_and_the_app_quick_rati
     GeneralRatioStore(tmp_path).save("FPT", {"symbol": "FPT", "kind": "general", "fetched_at": "t", "source": "vndirect:finfo", "names": {},
                                              "quarters": {"2026-09-30": {"CURRENT_RATIO_AQ": "0.9", "DEBT_EBITDA": "-2"}, "2026-06-30": {}}})
     StatementStore(tmp_path / "statements").save({"symbol": "FPT", "fetched_at": "t", "source": "vndirect:finfo", "years": {}, "quarters": {
-        "2026-Q3": {"current_assets": "300", "inventory": "200", "current_liabilities": "400"}}})
+        "2026-Q3": {"current_assets": "300", "inventory": "200", "current_liabilities": "400", "cash": "40"}}})
     c, clock = _app(tmp_path)
     body = call(c, clock, "GET", "/internal/fairvalue/ratios/FPT").json()
     by = {m["code"]: m for m in body["metrics"]}
     codes = list(by)
-    assert codes.index("APP_QUICK_RATIO") == codes.index("CURRENT_RATIO_AQ") + 1
+    assert codes.index("APP_QUICK_RATIO") == codes.index("CURRENT_RATIO_AQ") + 1 == codes.index("APP_CASH_RATIO") - 1
+    assert by["APP_CASH_RATIO"]["values"] == [None, "0.10"] and by["APP_CASH_RATIO"]["group"] == "Khả năng thanh toán"
+    assert "benchmark" not in by["APP_CASH_RATIO"]  # bài Bộ chỉ số thanh khoản: shown without a mark (owner, 22/12/2026)
     assert by["APP_QUICK_RATIO"]["values"] == [None, "0.25"] and by["APP_QUICK_RATIO"]["format"] == "times"
     assert by["CURRENT_RATIO_AQ"]["benchmark"] == {"side": "min", "value": "1", "text": "thanh toán hiện thời từ 1 lần"}
     assert by["DEBT_EBITDA"]["benchmark"]["side"] == "max" and "benchmark" not in by["ROAE_TR_AVG4Q"]

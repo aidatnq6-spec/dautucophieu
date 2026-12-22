@@ -14,3 +14,11 @@ cao hơn ngành chủ yếu nhờ đòn bẩy (22/12/2026).
 ## Bước 1: DuPont 2 nhân tố
 - Nhóm Phân rã ROE thêm ba dòng sau đòn bẩy: ROA (LNST công ty mẹ ÷ tổng tài sản bình quân = biên ròng × vòng quay), ROE = ROA × đòn bẩy, và
   phần ROE do đòn bẩy thêm vào (ROE − ROA, điểm %). Tính từ các nhân tố chưa làm tròn; thiếu một nhân tố thì để trống; quý tính trên 4 quý.
+
+## Bước 2: DuPont so với ngành
+- `sector_compare.dupont_vs_sector` (doanh nghiệp thường, khối `dupont` của `so_sanh_nganh` và phần so ngành trang Định giá): biên ròng 4 quý,
+  vòng quay tổng tài sản 4 quý, đòn bẩy = 1 ÷ vốn chủ trên tổng tài sản (VNDirect) của mã cạnh trung vị các mã cùng nhóm ngành có đủ ba
+  nhân tố ở cùng quý (ít nhất 3). Nhân tố chính: log(mã ÷ trung vị) lớn nhất theo chiều ROE lệch trung vị. Cao hơn trung vị chủ yếu nhờ
+  đòn bẩy thì gắn nhãn vàng (chủ sở hữu chọn), chỉ là nhãn, không vào điểm. Mã hoặc trung vị lỗ thì không tách, ghi lý do.
+- Số thật 22/12/2026 (42 mã): cao hơn trung vị 30 (biên 21, vòng quay 6, đòn bẩy 3 có nhãn vàng), thấp hơn 12 (vòng quay 6, biên 3,
+  đòn bẩy 3).

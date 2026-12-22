@@ -8,7 +8,7 @@ latest quarter count; another quarter never stands in. Medians and quartiles are
 import json
 import re
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median, quantiles
 
@@ -186,7 +186,8 @@ def _against(root: Path, symbol: str, kind, folder: str, codes, peers: list[str]
                     "so_doanh_nghiep": len(others), "thu_hang": f"{rank}/{len(others) + 1} (cao xuống thấp)"})
     note = NOTE.replace("ICB cấp 2", "ICB cấp 4 (Dịch vụ đầu tư)") if kind == "securities" else NOTE.replace("ICB cấp 2", f"ICB cấp {level}")
     extra = {"dinh_vi": positioning(out), "thi_phan": market_share(root, folder, symbol, peers),
-             "cau_truc_von": capital_structure(symbol, quarter, mine, rows), "beta_nganh": _beta_view(root, symbol, quarter, mine, rows)} if kind is None else {}
+             "cau_truc_von": capital_structure(symbol, quarter, mine, rows),
+             "dupont": dupont_vs_sector(symbol, quarter, mine, rows), "beta_nganh": _beta_view(root, symbol, quarter, mine, rows)} if kind is None else {}
     return {**extra, "ma": symbol, "nganh": sector, "ma_nganh": code, "cap_nganh": level, "quy": quarter, "nguon": own.get("source"), "lay_luc": own.get("fetched_at"),
             "so_doanh_nghiep_nganh": len(peers), "chua_co_quy_nay": no_quarter, "chua_co_chi_so": no_file, "chi_so": out, "luu_y": note}
 
@@ -248,6 +249,58 @@ def capital_structure(symbol: str, quarter: str, mine: dict, rows: dict[str, dic
                        "thì phát hành thêm cổ phần, không có thì trả bớt nợ gốc để kéo tỷ lệ nợ về mức tối ưu."}
     return {**out, "nhom": "Vay quá mức, không có nguy cơ phá sản",
             "cau": "Không chia cổ tức tiền mặt trong 4 quý: đúng hướng của bài (giữ lợi nhuận để trả nợ hay tài trợ dự án)."}
+
+
+# DuPont so với ngành (bài Phân tích DuPont, owner 22/12/2026): the ticker's three factors against the medians of its sector at the same
+# quarter, from VNDirect's four-quarter net margin and asset turnover and equity over assets (leverage = its inverse); the factor whose
+# log ratio to the median is largest in the direction of the ROE gap explains most of it. Above the median mainly on leverage gets a
+# yellow label: borrowing more than the sector, not running the business better.
+DUPONT_CODES = (("biên ròng", "NET_MARGIN_TR"), ("vòng quay tài sản", "APP_ASSET_TURNOVER_TR"), ("đòn bẩy", "EQUITY_TO_ASSET_AQ"))
+DUPONT_NOTE = ("DuPont so với ngành: ROE 4 quý = biên ròng 4 quý × vòng quay tổng tài sản 4 quý × đòn bẩy (tổng tài sản ÷ vốn chủ, nghịch đảo "
+               "vốn chủ trên tổng tài sản của VNDirect), mỗi nhân tố so với trung vị các mã cùng ngành ở cùng quý; nhân tố chính là nhân tố lệch "
+               "trung vị nhiều nhất (theo tỷ lệ) theo chiều ROE lệch. Số VNDirect dùng bình quân khác nhau nên tích ba nhân tố có thể lệch ROAE vài "
+               "điểm %. Chỉ là gợi ý đọc.")
+DUPONT_LABEL = "ROE nhờ đòn bẩy: vay nhiều hơn ngành chứ không phải kinh doanh hiệu quả hơn; đọc cùng khả năng trả lãi và cấu trúc vốn"
+
+
+def _factor(row: dict, code: str) -> Decimal | None:
+    v = _num(row.get(code))
+    if code == "EQUITY_TO_ASSET_AQ":
+        return None if v is None or v <= 0 else 1 / v
+    return v
+
+
+def _num_text(d: Decimal, places: int = 2) -> str:
+    return _plain(d.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))
+
+
+def dupont_vs_sector(symbol: str, quarter: str, mine: dict, rows: dict[str, dict]) -> dict:
+    out = {"quy": quarter, "roe": mine.get("ROAE_TR_AVG4Q"), "roe_trung_vi": None, "so_doanh_nghiep": 0, "nhan_to": [], "chu_yeu": None,
+           "cau": None, "canh_bao": False, "nhan": None, "luu_y": DUPONT_NOTE, "ly_do": None}
+    roe = _num(mine.get("ROAE_TR_AVG4Q"))
+    own = {name: _factor(mine, code) for name, code in DUPONT_CODES}
+    if roe is None or any(v is None for v in own.values()):
+        return {**out, "ly_do": f"{symbol} chưa có đủ ROAE, biên ròng, vòng quay và vốn chủ trên tổng tài sản quý {_dmy(quarter)}"}
+    peers = [r for r in rows.values() if _num(r.get("ROAE_TR_AVG4Q")) is not None and all(_factor(r, c) is not None for _, c in DUPONT_CODES)]
+    out["so_doanh_nghiep"] = len(peers)
+    if len(peers) < MIN_PEERS:
+        return {**out, "ly_do": f"Dưới {MIN_PEERS} doanh nghiệp cùng ngành có đủ ba nhân tố quý này"}
+    mid_roe = Decimal(median(_num(r["ROAE_TR_AVG4Q"]) for r in peers))
+    mids = {name: Decimal(median(_factor(r, code) for r in peers)) for name, code in DUPONT_CODES}
+    out.update(roe_trung_vi=_plain(mid_roe), nhan_to=[{"nhan_to": n, "gia_tri": _num_text(own[n]) if n != "biên ròng" else _plain(own[n]),
+                                                       "trung_vi": _num_text(mids[n]) if n != "biên ròng" else _plain(mids[n])} for n, _ in DUPONT_CODES])
+    if roe <= 0 or own["biên ròng"] <= 0 or mids["biên ròng"] <= 0 or mid_roe <= 0:
+        return {**out, "ly_do": "Mã hoặc trung vị ngành đang lỗ (ROE hay biên ròng không dương): không tách được theo tỷ lệ"}
+    if roe == mid_roe:
+        return {**out, "cau": f"ROE 4 quý {_pct(roe)} bằng trung vị ngành."}
+    above = roe > mid_roe
+    logs = {n: (own[n] / mids[n]).ln() for n in own}
+    main = max(logs, key=logs.get) if above else min(logs, key=logs.get)
+    shown = (lambda d: _pct(d)) if main == "biên ròng" else (lambda d: f"{_vn(d, 2)} lần")
+    lever = above and main == "đòn bẩy"
+    return {**out, "chu_yeu": main, "canh_bao": lever, "nhan": DUPONT_LABEL if lever else None,
+            "cau": f"ROE 4 quý {_pct(roe)} {'cao' if above else 'thấp'} hơn trung vị ngành {_pct(mid_roe)} chủ yếu {'nhờ' if above else 'do'} "
+                   f"{main} ({shown(own[main])}, ngành {shown(mids[main])})."}
 
 
 # Định vị chiến lược (owner, 15/12/2026; CGBA buổi 2, mục 7, Porter's three generic strategies): gross margin and asset turnover against

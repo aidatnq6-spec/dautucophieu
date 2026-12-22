@@ -1377,4 +1377,5 @@ def test_ratio_tool_adds_the_app_quick_and_cash_ratios_by_quarter_owner_22_12_20
         "2026-Q2": {"current_assets": "300", "inventory": "100", "current_liabilities": "400"}}})
     own = data.chi_so_tai_chinh("BBB")["chi_so_ung_dung"]
     assert own["APP_QUICK_RATIO"]["ky"] == {"2026-09-30": "0.50"} and own["APP_CASH_RATIO"]["ky"] == {"2026-09-30": "0.15"}
+    assert own["APP_IMMEDIATE_RATIO"]["ky"] == {}  # no short-term investments line: blank, not cash alone
     assert own["APP_CASH_RATIO"]["ten"].startswith("Thanh toán bằng tiền") and own["APP_QUICK_RATIO"]["nhom"] == "Khả năng thanh toán"

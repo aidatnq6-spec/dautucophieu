@@ -14,6 +14,9 @@ QUICK = "APP_QUICK_RATIO"
 QUICK_LABEL = "Thanh toán nhanh ((tài sản ngắn hạn − hàng tồn kho) ÷ nợ ngắn hạn, ứng dụng tính)"
 CASH = "APP_CASH_RATIO"
 CASH_LABEL = "Thanh toán bằng tiền ((tiền + tương đương tiền) ÷ nợ ngắn hạn, ứng dụng tính)"
+# Bài Chỉ số thanh khoản HPG (owner, 22/12/2026): the lesson's acid test adds short-term investments (bank deposits); no threshold
+IMMEDIATE = "APP_IMMEDIATE_RATIO"
+IMMEDIATE_LABEL = "Thanh toán tức thời ((tiền + đầu tư tài chính ngắn hạn) ÷ nợ ngắn hạn, ứng dụng tính)"
 # code: (direction, threshold, the rule in words); "min" breaches below the threshold, "max" above it
 BENCHMARKS = {
     "CURRENT_RATIO_AQ": ("min", Decimal(1), "thanh toán hiện thời từ 1 lần"),
@@ -100,6 +103,12 @@ def cash_ratios(quarters: dict[str, dict]) -> dict[str, str | None]:
     return _by_quarter(quarters, ("cash", "current_liabilities"), lambda cash, cl: cash / cl)
 
 
+def immediate_ratios(quarters: dict[str, dict]) -> dict[str, str | None]:
+    """The immediate ratio of each stored quarter, as quick_ratios; blank without the short-term investments line."""
+    return _by_quarter(quarters, ("cash", "st_investments", "current_liabilities"), lambda cash, sti, cl: (cash + sti) / cl)
+
+
 def app_ratios(quarters: dict[str, dict]) -> dict[str, tuple[str, dict[str, str | None]]]:
     """The app's own liquidity ratios in the table's order: code to (label, value by quarter end)."""
-    return {QUICK: (QUICK_LABEL, quick_ratios(quarters)), CASH: (CASH_LABEL, cash_ratios(quarters))}
+    return {QUICK: (QUICK_LABEL, quick_ratios(quarters)), CASH: (CASH_LABEL, cash_ratios(quarters)),
+            IMMEDIATE: (IMMEDIATE_LABEL, immediate_ratios(quarters))}

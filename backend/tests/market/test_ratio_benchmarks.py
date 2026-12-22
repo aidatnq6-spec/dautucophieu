@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, QUICK, breach, cash_ratios, idle, mark, quick_ratios, rule_of
+from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, IMMEDIATE, QUICK, app_ratios, immediate_ratios, breach, cash_ratios, idle, mark, quick_ratios, rule_of
 
 
 def test_the_owner_minimum_safety_thresholds_owner_22_12_2026():
@@ -46,3 +46,12 @@ def test_current_ratio_over_four_is_idle_money_apart_from_the_floor_owner_22_12_
     assert "dong_von" not in mark("DEBT_EBITDA", "5")
     r = rule_of("CURRENT_RATIO_AQ")
     assert r["side"] == "min" and r["upper"] == "4" and r["upper_text"].startswith("trên 4 lần") and "upper" not in rule_of(QUICK)
+
+
+def test_immediate_ratio_adds_short_term_investments_owner_22_12_2026():
+    # Bài Chỉ số thanh khoản HPG: (tiền + đầu tư tài chính ngắn hạn) ÷ nợ ngắn hạn; HPG 2021 (22.471 + 18.236) ÷ 73.459 = 0,55
+    quarters = {"2021-Q4": {"cash": "22471", "st_investments": "18236", "current_liabilities": "73459"},
+                "2021-Q3": {"cash": "1", "current_liabilities": "4"}}
+    assert immediate_ratios(quarters) == {"2021-12-31": "0.55", "2021-09-30": None}
+    assert list(app_ratios(quarters)) == [QUICK, CASH, IMMEDIATE] and IMMEDIATE not in BENCHMARKS
+    assert app_ratios(quarters)[IMMEDIATE][0].startswith("Thanh toán tức thời ((tiền + đầu tư tài chính ngắn hạn)")

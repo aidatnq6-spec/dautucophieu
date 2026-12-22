@@ -90,10 +90,11 @@ test("a block of another tab asks for nothing until its tab opens, and loads aga
   expect(peers).toEqual([]);
   await tab(page, "Ngành").click();
   await expect(page.getByRole("region", { name: "So sánh cùng ngành" })).toBeVisible();
-  await expect.poll(() => peers.length).toBe(1);
+  await expect.poll(() => peers.length).toBeGreaterThan(0);
+  const first = peers.length;  // next dev runs effects twice, so one opening can ask twice
   await tab(page, "Tổng quan").click();
   await tab(page, "Ngành").click();
-  await expect.poll(() => peers.length).toBe(2);
+  await expect.poll(() => peers.length).toBeGreaterThan(first);
 });
 
 test("Tổng quan sums up Chất lượng báo cáo and its link opens the full list", async ({ page }) => {
@@ -121,6 +122,7 @@ test("a link to a source on Tài liệu & AI opens that tab", async ({ page }) =
   const first = page.getByRole("heading", { level: 2, name: "Nguồn và bằng chứng" }).locator("xpath=following-sibling::*//li[@id]").first();
   const id = await first.getAttribute("id");
   test.skip(!id, "the fixture has no source for FPT");
+  await page.goto("/watchlist");  // a fresh visit: from Tất cả a link to a block keeps Tất cả open
   await page.goto(`/research/FPT#${id}`);
   await expect(tab(page, "Tài liệu & AI")).toHaveAttribute("aria-selected", "true");
 });

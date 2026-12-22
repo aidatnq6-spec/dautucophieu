@@ -126,3 +126,27 @@ test("a link to a source on Tài liệu & AI opens that tab", async ({ page }) =
   await page.goto(`/research/FPT#${id}`);
   await expect(tab(page, "Tài liệu & AI")).toHaveAttribute("aria-selected", "true");
 });
+
+test("the year view of Bảng số tài chính draws the DuPont tree, ROE at the top", async ({ page }) => {
+  // The fixture's years have no total assets, so no DuPont line: the five lines of the last two years are put into the answer here.
+  const lines: Record<string, [string, string]> = { dupont_roe: ["0.1500", "0.1200"], dupont_roa: ["0.0800", "0.0800"], equity_multiplier: ["1.88", "1.50"],
+    dupont_margin: ["0.1000", "0.1250"], asset_turnover: ["0.80", "0.64"] };
+  await page.route("**/api/internal/fairvalue/statements/FPT", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const row of body.years.rows) {
+      if (row.key in lines) row.values = row.values.map((v: string | null, i: number, all: unknown[]) => (i >= all.length - 2 ? lines[row.key][i - all.length + 2] : v));
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/research/FPT#tai-chinh");
+  const box = page.getByRole("region", { name: "Bảng số tài chính" });
+  await box.getByRole("radio", { name: "Năm" }).click();
+  const tree = box.getByRole("figure", { name: "Cây DuPont 2025" });
+  await expect(tree).toBeVisible();
+  await expect(tree.getByTestId("dt-dupont_roe")).toContainText("12,0%");
+  await expect(tree.getByTestId("dt-dupont_roe")).toContainText("2024: 15,0% ▼ giảm");
+  await expect(tree.getByTestId("dt-dupont_margin")).toContainText("2024: 10,0% ▲ tăng");
+  await box.getByRole("radio", { name: "Quý" }).click();
+  await expect(tree).toHaveCount(0);
+});

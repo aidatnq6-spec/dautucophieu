@@ -501,11 +501,32 @@ def test_a_general_company_gets_twenty_two_ratios_and_one_without_them_still_404
     body = call(c, clock, "GET", "/internal/fairvalue/ratios/FPT").json()
     assert body["kind"] == "general" and [q["label"] for q in body["quarters"]] == ["Q2/2026", "Q3/2026"]
     by = {m["code"]: m for m in body["metrics"]}
-    assert len(body["metrics"]) == 22 and list(by)[:3] == ["ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q"]
-    assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"]}
+    # 22, then Nợ vay / EBITDA, Thanh toán nhanh and Tỷ lệ chi trả cổ tức; in the lesson's groups, Khả năng thanh toán first (22/12/2026)
+    assert len(body["metrics"]) == 25 and list(by)[:3] == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "APP_ASSET_TURNOVER_TR"]
+    assert by["CURRENT_RATIO_AQ"]["group"] == "Khả năng thanh toán" and by["ROAE_TR_AVG4Q"]["group"] == "Sinh lợi"
+    assert by["ROAE_TR_AVG4Q"] == {"code": "ROAE_TR_AVG4Q", "label": "ROAE", "format": "pct1", "values": ["0.27", "0.28"], "group": "Sinh lợi"}
     assert by["DSO_TR_AVG5Q"]["format"] == "days" and by["DSO_TR_AVG5Q"]["values"] == [None, "61.4"]  # a quarter the source lacks stays blank
     assert by["DEBT_TO_EQUITY_AQ"]["format"] == "times" and body["fetched_at"] == "2026-11-26T13:00:00+00:00"
     assert call(c, clock, "GET", "/internal/fairvalue/ratios/HPG").status_code == 404
+
+
+def test_general_ratios_carry_the_owner_safety_thresholds_and_the_app_quick_ratio_owner_22_12_2026(tmp_path):
+    from investment_agent.market.general_ratios import GeneralRatioStore
+    from investment_agent.market.statements import StatementStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    GeneralRatioStore(tmp_path).save("FPT", {"symbol": "FPT", "kind": "general", "fetched_at": "t", "source": "vndirect:finfo", "names": {},
+                                             "quarters": {"2026-09-30": {"CURRENT_RATIO_AQ": "0.9", "DEBT_EBITDA": "-2"}, "2026-06-30": {}}})
+    StatementStore(tmp_path / "statements").save({"symbol": "FPT", "fetched_at": "t", "source": "vndirect:finfo", "years": {}, "quarters": {
+        "2026-Q3": {"current_assets": "300", "inventory": "200", "current_liabilities": "400"}}})
+    c, clock = _app(tmp_path)
+    body = call(c, clock, "GET", "/internal/fairvalue/ratios/FPT").json()
+    by = {m["code"]: m for m in body["metrics"]}
+    codes = list(by)
+    assert codes.index("APP_QUICK_RATIO") == codes.index("CURRENT_RATIO_AQ") + 1
+    assert by["APP_QUICK_RATIO"]["values"] == [None, "0.25"] and by["APP_QUICK_RATIO"]["format"] == "times"
+    assert by["CURRENT_RATIO_AQ"]["benchmark"] == {"side": "min", "value": "1", "text": "thanh toán hiện thời từ 1 lần"}
+    assert by["DEBT_EBITDA"]["benchmark"]["side"] == "max" and "benchmark" not in by["ROAE_TR_AVG4Q"]
+    assert "An toàn tối thiểu" not in body["benchmark_note"] and "Quy ước an toàn tối thiểu" in body["benchmark_note"]
 
 
 def test_statements_of_a_general_company_carry_the_outside_sales_and_eps_flags(tmp_path):

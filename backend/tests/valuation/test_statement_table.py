@@ -769,3 +769,21 @@ def test_the_cash_flow_group_has_the_three_flows_their_signs_and_the_cash_they_m
     cash = [c for c in t["checks"] if c["check"] == "cash_end"]
     assert cash == [{"period": "2019", "check": "cash_end", "label": "Tiền đầu kỳ + lưu chuyển thuần + ảnh hưởng tỷ giá ≠ tiền cuối kỳ",
                      "a": "5364000000000", "b": "6000000000000"}]
+
+
+def test_costs_and_core_profit_as_shares_of_net_revenue_with_the_change_on_a_year_before_owner_22_12_2026():
+    # Bài Các phương pháp phân tích BCTC, so sánh dọc: each cost line over net revenue, and the change in points on the same period a year before
+    years = {"2024": q(1000, 84, fin_expense=30, interest=24), "2025": q(2000, 164, fin_expense=30, interest=24)}
+    t = statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    shares = ["cogs_share", "cogs_share_pts", "selling_share", "selling_share_pts", "admin_share", "admin_share_pts", "interest_share",
+              "fin_other_share", "core_margin"]
+    assert keys[keys.index("cogs_share"):keys.index("cogs_share") + len(shares)] == shares
+    r = rows(t, "years")
+    assert [r[k][1] for k in shares] == ["0.8000", "0.0000", "0.0050", "-0.0050", "0.0025", "-0.0025", "0.0120", "0.0030", "0.1925"]
+    assert r["selling_share_pts"][0] is None  # 2024 has no year before it
+    labels = {row["key"]: row["label"] for row in t["years"]["rows"]}
+    assert labels["cogs_share"] == "Giá vốn ÷ doanh thu thuần" and labels["core_margin"] == "LN HĐKD lõi ÷ doanh thu thuần"
+    assert labels["selling_share_pts"] == "so cùng kỳ (điểm %)"
+    qr = rows(statement_table(RECORD, closes=CLOSES, vnstock=None), "quarters")
+    assert qr["selling_share"][-1] == "0.0417" and qr["selling_share_pts"][-1] == "-0.0298"  # 10 / 240 against 10 / 140

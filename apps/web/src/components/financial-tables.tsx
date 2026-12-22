@@ -6,7 +6,10 @@ import { formatDecimal } from "../lib/format";
 import { type Forecast, ForecastForm } from "./quarter-forecast";
 import { Spark, StatementChart, seriesName, toggleRow } from "./statement-chart";
 
-type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days" | "text"; indent: number; values: (string | null)[] };
+/** Quy ước chuẩn (owner, 22/12/2026): a conventional safety threshold of a ratio, "min" breached below it, "max" above it. */
+type Benchmark = { side: "min" | "max"; value: string; text: string };
+type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days" | "text"; indent: number; values: (string | null)[];
+  benchmark?: Benchmark };
 type Part = { periods: string[]; rows: Row[] };
 type Check = { period: string; check: string; label: string; a: string | null; b: string | null };
 type Conflict = { period: string; line: string; values: string[] };
@@ -19,7 +22,8 @@ type Tables = { symbol: string; kind?: "bank" | "securities" | "insurance" | nul
 type Kind = "bank" | "securities" | "insurance";
 // "general": VNDirect's ratios of a company outside banks, securities and insurance (Chỉ số tài chính (VNDirect), 26/11/2026)
 type Ratios = { kind: Kind | "general"; quarters: { date: string; label: string }[];
-  metrics: { code: string; label: string; format: "pct0" | "pct1" | "pct2" | "times" | "days"; values: (string | null)[] }[];
+  metrics: { code: string; label: string; format: "pct0" | "pct1" | "pct2" | "times" | "days"; values: (string | null)[]; benchmark?: Benchmark; group?: string | null }[];
+  benchmark_note?: string;
   fetched_at?: string | null; notes?: string[]; notes_fetched_at?: string | null; sector?: Sector | null };
 // Trung vị ngành (26/11/2026): peers of the same ICB sector on HOSE with figures for the ticker's own latest quarter; a general
 // company's level-4 group when it has 5 others with figures, else level 3, else level 2 (28/11/2026); `level` says which
@@ -211,6 +215,14 @@ export function checkLines(checks: Check[]): string[] {
     .map((c) => `${c.label} (${c.a === null ? "—" : cell(c.a, "money", null)} so với ${c.b === null ? "—" : cell(c.b, "money", null)} tỷ)`).join("; ")}`);
 }
 
+/** Whether a value is past its threshold, as the backend's ratio_benchmarks reads it; a debt over a negative EBITDA always is. */
+export function breaches(v: string | null, b: Benchmark | undefined, key: string | null): boolean {
+  if (v === null || !b) return false;
+  const n = Number(v), t = Number(b.value);
+  if (key === "DEBT_EBITDA" && n < 0) return true;
+  return b.side === "min" ? n < t : n > t;
+}
+
 const tone = (v: string | null, key: string | null) => (v !== null && key && SIGNED.has(key) ? (Number(v) > 0 ? "positive" : Number(v) < 0 ? "negative" : "") : "");
 const ty = (v: string | null) => (v === null ? "—" : `${cell(v, "money", null)} tỷ`);
 
@@ -261,7 +273,9 @@ function Table({ part, cols, caption, extra = null, sector = null, picked, onPic
               <button type="button" className="ft-pick" aria-pressed={picked.includes(r.key)} aria-label={`Vẽ biểu đồ: ${seriesName(part.rows, r.key)}`}
                 title="Vẽ dòng này trên biểu đồ" onClick={() => onPick(r.key!)}><ChartColumn size={13} aria-hidden="true" /></button>
             </> : r.label}</td>
-            {cols.map((i) => <td key={part.periods[i]} className={`num ${tone(r.values[i], r.key)}`}>{cell(r.values[i], r.kind, r.key)}</td>)}
+            {cols.map((i) => breaches(r.values[i], r.benchmark, r.key)
+              ? <td key={part.periods[i]} className="num ft-breach" title={`Vượt quy ước an toàn: ${r.benchmark!.text}`}>{cell(r.values[i], r.kind, r.key)}</td>
+              : <td key={part.periods[i]} className={`num ${tone(r.values[i], r.key)}`}>{cell(r.values[i], r.kind, r.key)}</td>)}
             {extra && <td className={`num ft-forecast ${tone(extra.values[r.key ?? ""] ?? null, r.key)}`}>{cell(extra.values[r.key ?? ""] ?? null, r.kind, r.key)}</td>}
             {sector && <td className="num">{r.key && r.key in sector.values ? cell(sector.values[r.key] ?? null, r.kind, r.key) : ""}</td>}
             <td className="ft-spark"><Spark row={r} cols={cols} /></td></tr>)}</tbody>
@@ -280,8 +294,17 @@ export function withRatios(part: Part, ratios: Ratios): Part {
   const at = (from: string[], values: (string | null)[]) => periods.map((p) => { const i = from.indexOf(p); return i < 0 ? null : values[i] ?? null; });
   const title = ratios.kind === "general" ? "Chỉ số tài chính (VNDirect)" : `Chỉ số ${TITLE[ratios.kind]}`;
   const rowKind = (f: Ratios["metrics"][number]["format"]) => (f === "times" ? "x" as const : f === "days" ? "days" as const : "pct" as const);
-  const ratioRows: Row[] = [{ key: null, label: title, kind: "group", indent: 0, values: [] },
-    ...ratios.metrics.map((m) => ({ key: m.code, label: m.label, kind: rowKind(m.format), indent: 0, values: at(own, m.values) }))];
+  // the lesson's groups (Các phương pháp phân tích BCTC, 22/12/2026): a heading whenever the group changes; ungrouped ratios under the title
+  const grouped = ratios.metrics.some((m) => m.group);
+  const ratioRows: Row[] = grouped ? [] : [{ key: null, label: title, kind: "group", indent: 0, values: [] }];
+  let last: string | null | undefined;
+  for (const m of ratios.metrics) {
+    if (grouped && m.group !== last) {
+      ratioRows.push({ key: null, label: m.group ? `${title} · ${m.group}` : title, kind: "group", indent: 0, values: [] });
+      last = m.group;
+    }
+    ratioRows.push({ key: m.code, label: m.label, kind: rowKind(m.format), indent: 0, values: at(own, m.values), ...(m.benchmark ? { benchmark: m.benchmark } : {}) });
+  }
   return { periods, rows: [...ratioRows, ...part.rows.map((r) => (r.kind === "group" ? r : { ...r, values: at(part.periods, r.values) }))] };
 }
 
@@ -422,7 +445,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         {ratios?.kind === "general" && <>Chỉ số tài chính (VNDirect): tỷ lệ VNDirect tính sẵn từ dữ liệu công khai{ratios.fetched_at ? `, đọc ${new Date(ratios.fetched_at).toLocaleDateString("vi-VN")}` : ""},
           chỉ có theo quý; ROAE, ROAA, ROIC, biên lợi nhuận, dòng tiền / doanh thu và khả năng trả lãi trên 4–5 quý gần nhất, các hệ số khác tại cuối quý; tăng trưởng doanh thu, lợi nhuận gộp, EBITDA hoạt động (VNDirect: LN HĐKD lõi + khấu hao, khác dòng EBITDA = EBIT + khấu hao ở trên), LNST công ty mẹ trung bình 3 năm = trung bình cộng 3 mức tăng của số 4 quý so với cùng kỳ (3 năm gần nhất, không phải tăng trưởng kép): một năm giảm sâu làm năm sau tăng vọt nên số trung bình có thể dương dù lợi nhuận vẫn thấp hơn 3 năm trước, đọc cùng lợi nhuận từng năm; tăng trưởng dòng tiền HĐKD trung bình 3 năm cùng cách tính, VNDirect để trống khi một trong 4 mốc dòng tiền âm; EPS 4 quý của VNDirect chưa điều chỉnh cổ phiếu thưởng, nên năm có chia thưởng kéo tăng trưởng EPS xuống dù lợi nhuận không giảm; tăng trưởng tiền cổ tức (ứng dụng tính) = cùng cách tính trên tiền cổ tức công ty mẹ trả 4 quý của VNDirect, chỉ cổ tức tiền (không gồm cổ tức cổ phiếu), để trống khi một trong 4 mốc trả dưới 1 tỷ đồng (coi như không trả cổ tức tiền); tăng trưởng vốn chủ sở hữu, tổng tài sản (ứng dụng tính) = cùng cách tính trên vốn chủ (cả cổ đông không kiểm soát), tổng tài sản cuối quý của VNDirect, có ở mọi quý vì số 3 năm của VNDirect chỉ có ở cuối năm;
           quý doanh thu rất nhỏ làm số ngày và biên lệch xa, giữ nguyên như nguồn; có thể lệch ROE 4 quý và ROIC vận hành ở trên vì ứng dụng tự tính từ
-          báo cáo tài chính; ô — là quý nguồn chưa có số. </>}
+          báo cáo tài chính; ô — là quý nguồn chưa có số. {ratios.benchmark_note && <span data-testid="benchmark-note">Ô chữ đỏ gạch chấm: {ratios.benchmark_note} </span>}</>}
         {ratios && sectorNote(ratios) && <>{sectorNote(ratios)} </>}
         Nguồn: báo cáo tài chính trên API công khai của VNDirect{data.fetched_at ? `, đọc ${new Date(data.fetched_at).toLocaleDateString("vi-VN")}` : ""}; số từng quý (không lũy kế),
         chi phí ghi số âm. LN HĐKD lõi = lãi gộp − chi phí bán hàng − quản lý. EBIT = LNTT + lãi vay; EBITDA = EBIT + khấu hao. FCFF = lưu chuyển tiền

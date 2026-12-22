@@ -63,6 +63,7 @@ TURNOVER, TURNOVER_NAME = "APP_ASSET_TURNOVER_TR", "Vòng quay tổng tài sản
 GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", "pct2"), ("ROIC_TR_AVG4Q", "ROIC", "pct1"),
                    ("GROSS_MARGIN_TR", "Biên lợi nhuận gộp 4 quý", "pct1"), ("NET_MARGIN_TR", "Biên lợi nhuận ròng 4 quý", "pct1"),
                    ("CFO_TO_SALES_TR", "Dòng tiền kinh doanh / doanh thu 4 quý", "pct1"), ("DEBT_TO_EQUITY_AQ", "Nợ vay / vốn chủ", "times"),
+                   ("DEBT_EBITDA", "Nợ vay / EBITDA 4 quý", "times"),  # quy ước chuẩn (22/12/2026)
                    ("CURRENT_RATIO_AQ", "Thanh toán hiện thời", "times"), ("INTEREST_COVERAGE_TR", "Khả năng trả lãi vay 4 quý", "times"),
                    ("DSO_TR_AVG5Q", "Số ngày phải thu", "days"), ("DIO_TR_AVG5Q", "Số ngày tồn kho", "days"),
                    ("CASH_CONVERSION_CYCLE_TR_AVG5Q", "Chu kỳ vận động vốn", "days"),
@@ -76,7 +77,28 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("APP_DIVIDEND_PAID_TR_GR3YR", "Tăng trưởng tiền cổ tức công ty mẹ trả 4 quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"),
                    ("APP_OWNERS_EQUITY_AQ_GR3YR", "Tăng trưởng vốn chủ sở hữu cuối quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"),
                    ("APP_TOTAL_ASSETS_AQ_GR3YR", "Tăng trưởng tổng tài sản cuối quý so cùng kỳ, trung bình 3 năm (ứng dụng tính)", "pct1"),
-                   ("APP_ASSET_TURNOVER_TR", "Vòng quay tổng tài sản 4 quý (doanh thu thuần ÷ tổng tài sản bình quân, ứng dụng tính)", "times"))
+                   ("APP_ASSET_TURNOVER_TR", "Vòng quay tổng tài sản 4 quý (doanh thu thuần ÷ tổng tài sản bình quân, ứng dụng tính)", "times"),
+                   ("DIVIDEND_PAYOUT_TR", "Tỷ lệ chi trả cổ tức tiền 4 quý (VNDirect)", "pct1"))  # Cổ tức và thị trường (22/12/2026)
+# Bài Các phương pháp phân tích BCTC (owner, 22/12/2026): the lesson's five groups in its order, then cash and growth; Thanh toán
+# nhanh is the app's own (market/ratio_benchmarks.py). P/E, P/B sit in Quy mô và định giá of Bảng số tài chính.
+RATIO_GROUPS = (
+    ("Khả năng thanh toán", ("CURRENT_RATIO_AQ", "APP_QUICK_RATIO")),
+    ("Hoạt động", ("APP_ASSET_TURNOVER_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q")),
+    ("Nợ và đòn bẩy", ("DEBT_TO_EQUITY_AQ", "DEBT_EBITDA", "INTEREST_COVERAGE_TR")),
+    ("Sinh lợi", ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR")),
+    ("Cổ tức và thị trường", ("DIVIDEND_PAYOUT_TR",)),
+    ("Dòng tiền", ("CFO_TO_SALES_TR",)),
+    ("Tăng trưởng", ("NET_SALES_TR_GR3YR", "GROSS_PROFIT_TR_GR3YR", "OPERATING_EBITDA_TR_GR3YR", "NET_PROFIT_TR_GR3YR", "EPS_TR_GR3YR",
+                     "CFO_TR_GR3YR", "APP_DIVIDEND_PAID_TR_GR3YR", "APP_OWNERS_EQUITY_AQ_GR3YR", "APP_TOTAL_ASSETS_AQ_GR3YR")),
+)
+_GROUP_OF = {c: g for g, codes in RATIO_GROUPS for c in codes}
+# so_sanh_nganh compares a few more VNDirect ratios than the table shows: one-year growths
+_GROUP_OF.update({"NET_SALES_TR_GRYOY": "Tăng trưởng", "NET_PROFIT_TR_GRYOY": "Tăng trưởng"})
+
+
+def group_of(code: str) -> str | None:
+    """The lesson group of a general company's ratio, None for one outside them."""
+    return _GROUP_OF.get(code)
 URL = "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:{symbol}~ratioCode:{codes}~reportDate:gte:{start}&sort=reportDate:desc&size=2000"
 SOURCE = "vndirect:finfo"
 STALE = timedelta(days=7)

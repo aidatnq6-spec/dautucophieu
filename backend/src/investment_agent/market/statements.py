@@ -34,7 +34,7 @@ PRICE_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:
 FIRST_START, REFRESH_DAYS, MAX_AGE_DAYS, PACE_SECONDS = "2010-01-01", 730, 7, 1.0
 # Raised when LINES gains lines: a non-financial ticker kept with an older version is due and takes its whole history once, so the new
 # lines reach back as far as the old ones. 2: customer advances and inventory.
-LINES_VERSION = 22  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
+LINES_VERSION = 23  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
 # 6: inventory at cost and its provision (Khối Tồn kho, 22/11/2026); 7: no new line, the whole history read once for the update days of
 # years before the 2-year refresh (Dự phòng chốt khi kiểm toán, review 23/11/2026)
 # 8: fixed assets, investment property and construction in progress (Tài sản cố định, 25/11/2026); 9: prepaid expenses (Chi phí trả trước);
@@ -47,6 +47,7 @@ LINES_VERSION = 22  # 3: current assets, receivables, current and long-term liab
 # 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
 # 21: preferred shares as a liability and inside equity (Nợ chịu lãi, CGBA buổi 5, 18/12/2026)
 # 22: trade payables short and long term (Bảng cân đối rút gọn, Nguồn và sử dụng vốn, 21/12/2026)
+# 23: net cash flow, cash at the start and the end, the exchange effect (Báo cáo lưu chuyển tiền tệ, 22/12/2026)
 FIN_LINES_VERSION = 7  # 7: the securities firm's balance-sheet blocks (Bảng cân đối rút gọn công ty chứng khoán, 21/12/2026); 6: the bank's balance-sheet blocks (Bảng cân đối rút gọn ngân hàng, 21/12/2026); 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
 # (model, item code) → line. Model 1 balance sheet, 2 income statement, 3 cash flow (indirect); the general layout (TT200).
@@ -116,6 +117,8 @@ LINES = {
     # (Bảng cân đối rút gọn, Nguồn và sử dụng vốn; VNM 2024 short term 3.874 tỷ)
     (1, 13120): "payables_st", (1, 13310): "payables_lt",
     (3, 22230): "depreciation", (3, 32000): "cfo", (3, 32100): "capex", (3, 33000): "cfi", (3, 34000): "cff", (3, 33600): "dividends_paid",
+    # the cash the three flows move, from the start to the end of the period (Báo cáo lưu chuyển tiền tệ, 22/12/2026; VJC 2018: 6.862 + 237 + 67 = 7.165 tỷ)
+    (3, 35000): "net_cash_flow", (3, 36000): "cash_begin", (3, 36100): "cash_fx", (3, 37000): "cash_end",
 }
 # Banks (TT49 layout: models 101 balance sheet, 102 income statement) and securities firms (TT334: 89, 90): only what their scale
 # and valuation block needs. Equity includes non-controlling interests in both, as in the general layout.

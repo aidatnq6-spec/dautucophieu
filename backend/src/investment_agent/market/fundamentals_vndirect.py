@@ -39,6 +39,7 @@ ANNUAL = {"revenue": "revenue", "gross_profit": "gross_profit", "selling": "sell
           "charter_capital": "charter_capital", "retained": "retained", "issue_cash": "issue_cash", "buyback_cash": "buyback_cash",
           "dividends_paid": "dividends_paid",
           "tax": "tax", "tax_current": "tax_current", "tax_deferred": "tax_deferred",  # Thuế suất thực tế thấp (25/11/2026)
+          "minority_profit": "minority_profit",  # Lãi hợp nhất chảy nhiều cho cổ đông thiểu số (22/12/2026)
           "convertible_bonds": "convertible_bonds", "conversion_option": "conversion_option",  # Có thể bị pha loãng (25/11/2026)
           "preferred_equity": "preferred_equity", "redeemable_preferred": "redeemable_preferred",  # Cổ phiếu ưu đãi trong vốn chủ (18/12/2026)
           "ar_customers": "ar_customers", "lt_investments": "lt_investments",  # Beneish M-Score (12/12/2026)

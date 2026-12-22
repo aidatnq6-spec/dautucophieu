@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from investment_agent.market.bank_notes import bank_ratio_rows
-from investment_agent.valuation.quality import report_quality
+from investment_agent.valuation.quality import STEP_OF, report_quality
 
 BN = 1_000_000_000
 
@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 24 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 26 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit, no deferred tax line (22/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2129,3 +2129,35 @@ def test_long_term_assets_up_half_in_three_years_while_revenue_lags_30_points_is
 def test_long_term_assets_without_the_year_three_years_back_are_not_read():
     s = sign(report_quality(STRONG, "Công nghệ Thông tin"), "long_assets_outpace_revenue")
     assert s["flag"] is None and "2022" in s["detail"]
+
+
+def profit_years(profit, minority=None, parent=None, deferred=None):
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    out["2025"].update(profit=str(profit * BN))
+    for key, v in (("minority_profit", minority), ("npat_parent", parent), ("tax_deferred", deferred)):
+        if v is not None:
+            out["2025"][key] = str(v * BN)
+    return {**STRONG, "annual": out}
+
+
+def test_most_of_the_consolidated_profit_going_to_minority_shareholders_is_a_sign_owner_22_12_2026():
+    """Báo cáo kết quả kinh doanh (Đọc BCTC, Long Phan): the parent's profit is what the shareholders own; from a fifth of the profit to
+    non-controlling shareholders the consolidated figure looks better than theirs."""
+    s = sign(report_quality(profit_years(200, minority=50, parent=150), "x"), "minority_profit")
+    assert s["label"] == "Lãi hợp nhất chảy nhiều cho cổ đông thiểu số" and s["flag"] is True and "20%" in s["rule"]
+    assert s["detail"] == "Năm 2025: LNST hợp nhất 200 tỷ, trong đó cổ đông không kiểm soát 50 tỷ (25,0%); LNST công ty mẹ 150 tỷ"
+    assert sign(report_quality(profit_years(200, minority=30, parent=170), "x"), "minority_profit")["flag"] is False  # 15%
+    assert sign(report_quality(profit_years(-20, minority=10, parent=-30), "x"), "minority_profit")["flag"] is None  # a loss
+    missing = sign(report_quality(profit_years(200), "x"), "minority_profit")
+    assert missing["flag"] is None and "lần cập nhật báo cáo tới" in missing["detail"]
+    assert STEP_OF["minority_profit"] == STEP_OF["deferred_tax_profit"] == 3
+
+
+def test_profit_propped_up_by_deferred_tax_income_is_a_sign_owner_22_12_2026():
+    """A deferred tax benefit lowers the tax charge without cash: from a tenth of the profit after tax."""
+    s = sign(report_quality(profit_years(200, deferred=-30), "x"), "deferred_tax_profit")
+    assert s["label"] == "Lợi nhuận nhờ thuế hoãn lại" and s["flag"] is True and "10%" in s["rule"]
+    assert s["detail"] == "Năm 2025: thu nhập thuế hoãn lại 30 tỷ (chi phí thuế TNDN hoãn lại −30 tỷ) trên LNST 200 tỷ: 15,0%"
+    assert sign(report_quality(profit_years(200, deferred=-10), "x"), "deferred_tax_profit")["flag"] is False  # 5%
+    assert sign(report_quality(profit_years(200, deferred=30), "x"), "deferred_tax_profit")["flag"] is False  # a deferred charge
+    assert sign(report_quality(profit_years(-20, deferred=-30), "x"), "deferred_tax_profit")["flag"] is None

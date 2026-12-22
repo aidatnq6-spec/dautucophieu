@@ -17,10 +17,12 @@ Với từng mã:
 4. `eps_co_tuc` với so_ky 4.
 5. `chi_so_tai_chinh` với so_ky 4.
 6. `dinh_gia_ma`.
+7. `chat_luong_bao_cao` (chỉ dùng dấu hiệu Sống nhờ tài trợ bên ngoài).
 
 ## Trình bày
 
 1. **Một bảng chung**, mỗi mã một cột: ngành, nhóm chỉ số, giá đóng phiên mới nhất (kèm ngày), thay đổi 60 phiên, doanh thu và lợi nhuận 3 năm, EPS gần nhất, cổ tức gần nhất, số cổ phiếu lưu hành, vốn hoá, P/E, P/B do VNDirect công bố (kèm ngày).
+   **Dòng tiền**: thêm vào bảng chung một dòng mẫu dấu CFO · CFI · CFF của 3 năm (mau_dau_dong_tien của `bao_cao_tai_chinh` năm, nguyên văn phần dấu, ví dụ 2023 + − + · 2024 + − −) và một dòng Sống nhờ tài trợ bên ngoài (dấu hiệu outside_funding của `chat_luong_bao_cao`): bật, không bật, hoặc chưa đánh giá được kèm lý do trong detail. Mã nào bật thì ở Khác biệt chính nêu CFO, CFI, CFF từng năm trong detail: kinh doanh không đủ tiền cho đầu tư và phải vay, phát hành bù vào cả 3 năm. Đây là điểm cần đọc kỹ báo cáo, không kết luận xấu; ngân hàng, chứng khoán, bảo hiểm không có dấu hiệu này thì ghi không áp dụng.
 2. **Chỉ số tài chính**: chỉ đặt cạnh nhau những chỉ số mà mọi mã đều có. Ngân hàng, chứng khoán, bảo hiểm có bộ chỉ số khác doanh nghiệp thường; khác loại thì tách bảng và nói rõ là không so trực tiếp được.
 3. **Khác biệt chính**: 3 đến 5 gạch đầu dòng, chỉ nêu điều số trong bảng cho thấy.
 4. **Thiếu**: mục nào trả `thieu` thì ghi mã, mục và lý do nguyên văn; ô thiếu trong bảng để "thiếu", không để trống.

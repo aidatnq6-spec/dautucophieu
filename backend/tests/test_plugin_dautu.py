@@ -145,3 +145,10 @@ def test_loan_repayment_start_is_read_by_claude_owner_14_12_2026():
         assert "không tính số tiền đến hạn" in text, where
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     assert tuple(int(x) for x in version.split(".")) >= (0, 40, 0)
+
+
+def test_dautu_sosanh_sets_the_outside_funding_sign_side_by_side_owner_22_12_2026():
+    text = (PLUGIN / "skills" / "dautu-sosanh" / "SKILL.md").read_text(encoding="utf-8")
+    fetch, show = text.split("## Trình bày", 1)
+    assert "`chat_luong_bao_cao`" in fetch
+    assert "outside_funding" in show and "Sống nhờ tài trợ bên ngoài" in show and "mau_dau_dong_tien" in show

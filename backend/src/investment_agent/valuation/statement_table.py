@@ -99,7 +99,7 @@ FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover
                 "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share",
                 "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover", "eps_gap", "cash_pattern")
 PER_SHARE = [
-    ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_same_growth", "EPS % so cùng kỳ (cùng cơ sở cổ phiếu, BCTC kiểm toán)", "pct", 1), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
+    ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_same_growth", "EPS % so cùng kỳ (cùng cơ sở cổ phiếu, BCTC kiểm toán)", "pct", 1), ("eps_lag", "LNST công ty mẹ tăng nhanh hơn EPS cùng cơ sở (điểm %)", "pct", 1), ("growth_chain", "Chuỗi doanh thu → LNST → EPS", "text", 1), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
     ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1),
     ("eps_gap", "LNST công ty mẹ ngoài EPS (quỹ khen thưởng, phúc lợi; chênh do cổ phiếu bình quân)", "money", 1), ("eps_to_par", "EPS ÷ mệnh giá 10.000 đ", "pct", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
 ]
@@ -277,8 +277,11 @@ COST_SHARES = {"cogs_share": "cogs", "selling_share": "selling", "admin_share": 
 # Bài Bộ chỉ số sinh lợi (owner, 22/12/2026): the gross profit pays the selling and administrative costs; from 80% of it eaten the
 # cushion is thin, a small rise in costs makes an operating loss. Only a mark on the row, not a sign of Chất lượng báo cáo.
 THIN_GROSS = Decimal("0.8")
+EPS_LAG = Decimal("0.1")  # Chuỗi tăng trưởng (owner, 22/12/2026): from 10 points, profit has not reached each share
 ROW_BENCHMARKS = {"sga_to_gross": {"side": "ceil", "value": str(THIN_GROSS),
-                                   "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"}}
+                                   "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"},
+                  "eps_lag": {"side": "ceil", "value": str(EPS_LAG),
+                                  "text": "EPS cùng cơ sở tăng chậm hơn LNST công ty mẹ dưới 10 điểm % (từ 10 điểm: lợi nhuận không về tới cổ phiếu)"}}
 
 
 def _profit_shares(d: dict, key: str) -> str | None:
@@ -327,7 +330,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
-        if key == "eps_same_growth":
+        if key in ("eps_same_growth", "eps_lag", "growth_chain"):
             return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
@@ -1014,6 +1017,59 @@ def _with_leases(part: dict, years: dict, leases: dict[str, str]) -> None:
         {"key": "lease_debt_to_equity", "label": "Vay + tiền thuê phải trả / vốn chủ (chưa chiết khấu)", "kind": "x", "indent": 1, "values": ratio}]
 
 
+def _pct(v: Decimal, sign: bool = True) -> str:
+    text = f"{abs(v) * 100:.1f}".replace(".", ",")
+    return (("+" if v >= 0 else "−") if sign else "") + text + ("%" if sign else "")
+
+
+def _growth(now: Decimal | None, before: Decimal | None) -> Decimal | None:
+    return None if now is None or before is None or before <= 0 else ((now - before) / before).quantize(_Q4, ROUND_HALF_UP)
+
+
+def growth_chain(years: dict, eps_basis: dict[str, dict]) -> dict[str, dict]:
+    """Chuỗi tăng trưởng (bài Chỉ số sinh lợi HPG, owner 22/12/2026), each year with a year before it: revenue and parent profit growth,
+    EPS growth on the company's own share basis (market/audit_opinions), profit growth less EPS growth in points, marked from 10 points
+    (profit not reaching each share), and the reading in words; blank without a part or a positive year before."""
+    out = {}
+    for y in sorted(years):
+        before = years.get(str(int(y) - 1))
+        if before is None:
+            continue
+        d, b = _derived(years[y]), _derived(before)
+        rev, npat = _growth(d.get("revenue"), b.get("revenue")), _growth(d.get("npat_parent"), b.get("npat_parent"))
+        basis = eps_basis.get(y) or {}
+        eps = None if basis.get("growth") is None else Decimal(basis["growth"])
+        lag = None if npat is None or eps is None else npat - eps
+        words = []
+        if rev is not None and npat is not None:
+            words.append(f"Doanh thu {_pct(rev)} → LNST công ty mẹ {_pct(npat)}" + (f" → EPS {_pct(eps)}" if eps is not None else ""))
+            words.append(": biên ròng mở rộng" if npat > rev else ": biên ròng thu hẹp" if npat < rev else ": biên ròng giữ nguyên")
+        if lag is not None:
+            words.append(f"; EPS chậm hơn LNST {_pct(lag, False)} điểm %, lợi nhuận không về tới từng cổ phiếu (phát hành thêm, ESOP, chuyển đổi)"
+                         if lag >= EPS_LAG else f"; EPS tăng nhanh hơn LNST {_pct(-lag, False)} điểm % (mua lại cổ phiếu hoặc số cổ phiếu bình quân giảm)"
+                         if lag <= -EPS_LAG else f"; EPS theo kịp LNST (chậm hơn {_pct(lag, False)} điểm %)" if lag >= 0
+                         else f"; EPS theo kịp LNST (nhanh hơn {_pct(-lag, False)} điểm %)")
+        elif words:
+            words.append(f"; chưa có EPS cùng cơ sở ({basis.get('missing') or EPS_UNREAD})")
+        out[y] = {"doanh_thu": None if rev is None else str(rev), "lnst_cong_ty_me": None if npat is None else str(npat),
+                  "eps_cung_co_so": None if eps is None else str(eps.quantize(_Q4)), "lnst_hon_eps": None if lag is None else str(lag),
+                  "khong_ve_co_phieu": None if lag is None else lag >= EPS_LAG, "eps_thieu": None if eps is not None else basis.get("missing") or EPS_UNREAD,
+                  "doc": "".join(words) or None}
+    return out
+
+
+def _chain_rows(years: dict, eps_basis: dict[str, dict]) -> dict[str, dict]:
+    """The chain's rows of Bảng số tài chính: the points, and the reading in short."""
+    rows = {}
+    for y, c in growth_chain(years, eps_basis).items():
+        rev, npat, lag = (None if c[k] is None else Decimal(c[k]) for k in ("doanh_thu", "lnst_cong_ty_me", "lnst_hon_eps"))
+        short = [] if rev is None or npat is None else ["biên ròng mở rộng" if npat > rev else "biên ròng thu hẹp" if npat < rev else "biên ròng giữ nguyên"]
+        if lag is not None:
+            short.append("EPS chậm hơn" if lag >= EPS_LAG else "EPS nhanh hơn" if lag <= -EPS_LAG else "EPS theo kịp")
+        rows[y] = {"eps_lag": c["lnst_hon_eps"], "growth_chain": " · ".join(short) or None}
+    return rows
+
+
 EPS_UNREAD = "Chưa đọc trang báo cáo kết quả kinh doanh đã kiểm toán của năm này"
 
 
@@ -1035,7 +1091,8 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
     year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                          {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
-                                                         {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years}),
+                                                         {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years},
+                                                         _chain_rows(years, eps_basis or {})),
                       spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),

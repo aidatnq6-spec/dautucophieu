@@ -23,7 +23,8 @@ from investment_agent.market.insider_docs import DocStore, fill_from_docs
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
-from investment_agent.valuation.statement_table import cash_pattern, dupont_by_year, profitability_by_year
+from investment_agent.market.audit_opinions import eps_same_basis
+from investment_agent.valuation.statement_table import cash_pattern, dupont_by_year, growth_chain, profitability_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
@@ -629,6 +630,11 @@ class PublicData:
             out["dupont"] = {y: dupont[y] for y in kept if y in dupont}
             ladder = profitability_by_year({y: record["years"][y] for y in kept})  # Bộ chỉ số sinh lợi (owner, 22/12/2026)
             out["sinh_loi"] = ladder
+            # Chuỗi tăng trưởng (owner, 22/12/2026): revenue → LNST → EPS on the company's own share basis from the audited income statement
+            years = record.get("years") or {}
+            eps = {y: f["eps"] for y, f in years.items() if f.get("eps") is not None}
+            chain = growth_chain(years, eps_same_basis(self._json("audit-opinions", f"{symbol}.json"), eps))
+            out["chuoi_tang_truong"] = {y: chain[y] for y in kept if y in chain}
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

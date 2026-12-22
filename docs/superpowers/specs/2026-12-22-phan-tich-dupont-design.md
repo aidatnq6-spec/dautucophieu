@@ -26,3 +26,9 @@ cao hơn ngành chủ yếu nhờ đòn bẩy (22/12/2026).
 ## Bước 3: DuPont cho Claude
 - `bao_cao_tai_chinh` ky nam (doanh nghiệp thường) thêm `dupont` {năm: bien_rong, vong_quay, don_bay, roa, roe, don_bay_them, nhan_to_doi},
   cùng hàm với Bảng số tài chính. /dautu-ma: bảng Phân rã ROE 5 năm và câu DuPont so với ngành từ `so_sanh_nganh` (plugin 0.86.0).
+
+## Tiếp theo 1: vay chịu lãi trong nợ phải trả
+- Chủ sở hữu đồng ý (22/12/2026): ba mã có nhãn vàng không vượt ngưỡng nợ vay ÷ EBITDA hay trả lãi, và chỉ 46–64% nợ phải trả của chúng là
+  vay chịu lãi. Khối `dupont` thêm `vay_tren_no` và trung vị ngành: nợ vay ÷ vốn chủ chia (tổng tài sản ÷ vốn chủ − 1), số VNDirect, khớp số
+  tính thẳng từ BCTC trong 2 điểm % ở 41/42 mã. Khi nhân tố chính là đòn bẩy, câu nối thêm "vay chịu lãi chiếm X% nợ phải trả (ngành Y%),
+  phần còn lại là nợ không chịu lãi như người mua trả trước, phải trả người bán"; thiếu nợ vay ÷ vốn chủ thì ghi chưa tách được.

@@ -270,13 +270,22 @@ def _factor(row: dict, code: str) -> Decimal | None:
     return v
 
 
+def _debt_share(row: dict) -> Decimal | None:
+    """Interest-bearing debt over liabilities (owner, 22/12/2026): debt ÷ equity over liabilities ÷ equity, which is assets ÷ equity − 1;
+    tells borrowed leverage from customers' prepayments and suppliers' credit. None without both ratios or with no liabilities."""
+    de, ea = _num(row.get("DEBT_TO_EQUITY_AQ")), _num(row.get("EQUITY_TO_ASSET_AQ"))
+    if de is None or ea is None or ea <= 0 or de < 0 or 1 / ea - 1 <= 0:
+        return None
+    return (de / (1 / ea - 1)).quantize(Decimal("0.0001"), ROUND_HALF_UP)
+
+
 def _num_text(d: Decimal, places: int = 2) -> str:
     return _plain(d.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))
 
 
 def dupont_vs_sector(symbol: str, quarter: str, mine: dict, rows: dict[str, dict]) -> dict:
     out = {"quy": quarter, "roe": mine.get("ROAE_TR_AVG4Q"), "roe_trung_vi": None, "so_doanh_nghiep": 0, "nhan_to": [], "chu_yeu": None,
-           "cau": None, "canh_bao": False, "nhan": None, "luu_y": DUPONT_NOTE, "ly_do": None}
+           "vay_tren_no": None, "vay_tren_no_trung_vi": None, "cau": None, "canh_bao": False, "nhan": None, "luu_y": DUPONT_NOTE, "ly_do": None}
     roe = _num(mine.get("ROAE_TR_AVG4Q"))
     own = {name: _factor(mine, code) for name, code in DUPONT_CODES}
     if roe is None or any(v is None for v in own.values()):
@@ -287,6 +296,9 @@ def dupont_vs_sector(symbol: str, quarter: str, mine: dict, rows: dict[str, dict
         return {**out, "ly_do": f"Dưới {MIN_PEERS} doanh nghiệp cùng ngành có đủ ba nhân tố quý này"}
     mid_roe = Decimal(median(_num(r["ROAE_TR_AVG4Q"]) for r in peers))
     mids = {name: Decimal(median(_factor(r, code) for r in peers)) for name, code in DUPONT_CODES}
+    own_debt, peer_debt = _debt_share(mine), [d for d in (_debt_share(r) for r in peers) if d is not None]
+    mid_debt = Decimal(median(peer_debt)) if len(peer_debt) >= MIN_PEERS else None
+    out.update(vay_tren_no=None if own_debt is None else _plain(own_debt), vay_tren_no_trung_vi=None if mid_debt is None else _plain(mid_debt))
     out.update(roe_trung_vi=_plain(mid_roe), nhan_to=[{"nhan_to": n, "gia_tri": _num_text(own[n]) if n != "biên ròng" else _plain(own[n]),
                                                        "trung_vi": _num_text(mids[n]) if n != "biên ròng" else _plain(mids[n])} for n, _ in DUPONT_CODES])
     if roe <= 0 or own["biên ròng"] <= 0 or mids["biên ròng"] <= 0 or mid_roe <= 0:
@@ -300,7 +312,14 @@ def dupont_vs_sector(symbol: str, quarter: str, mine: dict, rows: dict[str, dict
     lever = above and main == "đòn bẩy"
     return {**out, "chu_yeu": main, "canh_bao": lever, "nhan": DUPONT_LABEL if lever else None,
             "cau": f"ROE 4 quý {_pct(roe)} {'cao' if above else 'thấp'} hơn trung vị ngành {_pct(mid_roe)} chủ yếu {'nhờ' if above else 'do'} "
-                   f"{main} ({shown(own[main])}, ngành {shown(mids[main])})."}
+                   f"{main} ({shown(own[main])}, ngành {shown(mids[main])})" + (_debt_words(own_debt, mid_debt) if main == "đòn bẩy" else "") + "."}
+
+
+def _debt_words(own: Decimal | None, mid: Decimal | None) -> str:
+    if own is None:
+        return "; chưa có nợ vay ÷ vốn chủ để tách phần vay chịu lãi"
+    sector = f" (ngành {_pct(mid)})" if mid is not None else ""
+    return f"; vay chịu lãi chiếm {_pct(own)} nợ phải trả{sector}, phần còn lại là nợ không chịu lãi như người mua trả trước, phải trả người bán"
 
 
 # Định vị chiến lược (owner, 15/12/2026; CGBA buổi 2, mục 7, Porter's three generic strategies): gross margin and asset turnover against

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bcgCashText, bcgLine, capitalLine, cell, checkLines, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, capitalLine, cell, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -258,4 +258,25 @@ it("a thin gross profit cushion is marked from the threshold itself (lãi gộp 
   const { breaches } = await import("./financial-tables");
   const ceil = { side: "ceil" as const, value: "0.8", text: "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)" };
   expect([breaches("0.8", ceil, "sga_to_gross"), breaches("0.7999", ceil, "sga_to_gross"), breaches("1.2", ceil, "sga_to_gross")]).toEqual([true, false, true]);
+});
+
+describe("dupontTree (Cây DuPont, bài Chỉ số sinh lợi HPG, 22/12/2026)", () => {
+  const row = (key: string, values: (string | null)[]) => ({ key, label: key, kind: "pct" as const, indent: 1, values });
+  const part = { periods: ["2023", "2024", "2025"], rows: [row("dupont_roe", [null, "0.1500", "0.1200"]), row("dupont_roa", [null, "0.0800", "0.0800"]),
+    row("equity_multiplier", [null, "1.88", "1.50"]), row("dupont_margin", [null, "0.1000", "0.1250"]), row("asset_turnover", [null, "0.80", "0.64"])] };
+  it("puts the latest year with an ROE at the top, beside the year before, with the way each part moved", () => {
+    const t = dupontTree(part)!;
+    expect(t.year).toBe("2025");
+    expect(t.before).toBe("2024");
+    expect(t.nodes.map((n) => [n.key, n.now, n.then, n.move])).toEqual([
+      ["dupont_roe", "12,0%", "15,0%", "down"], ["dupont_roa", "8,0%", "8,0%", "flat"], ["equity_multiplier", "1,50x", "1,88x", "down"],
+      ["dupont_margin", "12,5%", "10,0%", "up"], ["asset_turnover", "0,64x", "0,80x", "down"]]);
+  });
+  it("has nothing without an ROE, and no year before when that year has none", () => {
+    expect(dupontTree({ periods: ["2025"], rows: [row("dupont_roe", [null])] })).toBeNull();
+    const first = dupontTree({ ...part, rows: part.rows.map((r) => ({ ...r, values: [null, null, r.values[2]] })) })!;
+    expect(first.before).toBeNull();
+    expect(first.nodes[0].then).toBeNull();
+    expect(first.nodes[0].move).toBeNull();
+  });
 });

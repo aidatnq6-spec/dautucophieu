@@ -1333,3 +1333,20 @@ def test_yearly_statements_give_the_profitability_ladder_of_each_year_owner_22_1
                                        "lai_gop_mong": False}
     assert out["sinh_loi"]["2025"]["dem_lai_gop"] == "0.8889" and out["sinh_loi"]["2025"]["lai_gop_mong"] is True  # 80 of 90
     assert "sinh_loi" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_yearly_statements_give_the_growth_chain_with_eps_on_the_company_s_own_basis_owner_22_12_2026(tmp_path):
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "audit-opinions").mkdir()
+    year = lambda rev, npat, eps: {"revenue": str(rev), "npat_parent": str(npat), "eps": str(eps)}  # noqa: E731
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2024": year(1000, 100, 1000), "2025": year(1500, 200, 1500)}}), encoding="utf-8")
+    page = "BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH\n70 Lãi cơ bản trên cổ phiếu 30 1.500 1.000"
+    (tmp_path / "audit-opinions" / "CCC.json").write_text(json.dumps({"ma": "CCC", "years": {
+        "2025": {"so_trang_doc": 20, "kqkd": {"trang": [8], "van_ban": [page]}}}}), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    chain = out["chuoi_tang_truong"]["2025"]
+    assert (chain["doanh_thu"], chain["lnst_cong_ty_me"], chain["eps_cung_co_so"], chain["lnst_hon_eps"], chain["khong_ve_co_phieu"]) \
+        == ("0.5000", "1.0000", "0.5000", "0.5000", True)
+    assert "2024" not in out["chuoi_tang_truong"]  # no year before it in the store
+    assert "chuoi_tang_truong" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

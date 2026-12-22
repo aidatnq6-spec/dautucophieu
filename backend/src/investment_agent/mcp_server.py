@@ -52,7 +52,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         """Các dòng BCTC (kết quả kinh doanh, cân đối kế toán, lưu chuyển tiền tệ) theo kỳ quy hoặc nam, đơn vị đồng, các kỳ mới nhất;
         ten_dong là tên VNDirect của từng dòng, pham_vi nói dòng nào gồm cổ đông không kiểm soát; mau_dau_dong_tien là mẫu dấu CFO · CFI · CFF kèm ý nghĩa của từng kỳ đủ ba dòng; ky nam của doanh nghiệp thường có dupont từng năm
         (biên ròng, vòng quay tổng tài sản, đòn bẩy trên số bình quân, ROA, ROE = ROA × đòn bẩy, phần ROE do đòn bẩy thêm, nhân tố đổi nhiều nhất) và sinh_loi từng năm (biên gộp, biên LNTT, biên ròng trên doanh thu thuần, đệm lãi gộp =
-        chi phí bán hàng + quản lý ÷ lợi nhuận gộp, lai_gop_mong khi từ 80%)."""
+        chi phí bán hàng + quản lý ÷ lợi nhuận gộp, lai_gop_mong khi từ 80%); chuoi_tang_truong từng năm (tăng trưởng doanh thu, LNST công ty mẹ,
+        EPS cùng cơ sở cổ phiếu đọc từ báo cáo kết quả kinh doanh đã kiểm toán, lnst_hon_eps, khong_ve_co_phieu khi EPS chậm hơn LNST từ
+        10 điểm %, eps_thieu lý do thiếu, câu đọc doc)."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool

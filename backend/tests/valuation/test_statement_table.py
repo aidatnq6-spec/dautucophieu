@@ -827,3 +827,49 @@ def test_a_thin_gross_profit_cushion_carries_the_owner_threshold_owner_22_12_202
         assert row["benchmark"] == {"side": "ceil", "value": "0.8",
                                     "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"}
     assert "benchmark" not in next(r for r in t["years"]["rows"] if r["key"] == "pbt_margin")
+
+
+def test_years_carry_eps_growth_on_the_company_s_own_basis_with_the_reason_of_each_blank_year():
+    """EPS cùng cơ sở (bài Chỉ số sinh lợi HPG, owner 22/12/2026): from the audited income statement, as market/audit_opinions reads it."""
+    basis = {"2025": {"growth": "0.2500", "missing": None}, "2024": {"growth": None, "missing": "Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)"}}
+    table = statement_table(RECORD, closes=CLOSES, vnstock=None, eps_basis=basis)
+    row = next(r for r in table["years"]["rows"] if r["key"] == "eps_same_growth")
+    assert row["label"] == "EPS % so cùng kỳ (cùng cơ sở cổ phiếu, BCTC kiểm toán)"
+    assert row["values"] == [None, "0.2500"]
+    assert row["notes"] == ["Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)", None]
+    quarter = next(r for r in table["quarters"]["rows"] if r["key"] == "eps_same_growth")
+    assert set(quarter["values"]) == {None} and "notes" not in quarter
+    plain = next(r for r in statement_table(RECORD, closes=CLOSES, vnstock=None)["years"]["rows"] if r["key"] == "eps_same_growth")
+    assert plain["values"] == [None, None] and plain["notes"] == ["Chưa đọc trang báo cáo kết quả kinh doanh đã kiểm toán của năm này"] * 2
+
+
+def test_growth_chain_reads_revenue_profit_and_eps_growth_of_each_year():
+    """Chuỗi tăng trưởng (bài Chỉ số sinh lợi HPG, owner 22/12/2026): LNST công ty mẹ against revenue (net margin wider or narrower), EPS on
+    its own basis against LNST, marked from 10 points slower (profit not reaching each share)."""
+    from investment_agent.valuation.statement_table import growth_chain
+    years = {"2023": {"revenue": "100", "npat_parent": "10"}, "2024": {"revenue": "150", "npat_parent": "20"},
+             "2025": {"revenue": "120", "npat_parent": "21"}}
+    basis = {"2024": {"growth": "0.7500", "missing": None}, "2025": {"growth": None, "missing": "Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)"}}
+    chain = growth_chain(years, basis)
+    assert chain["2024"] == {"doanh_thu": "0.5000", "lnst_cong_ty_me": "1.0000", "eps_cung_co_so": "0.7500", "lnst_hon_eps": "0.2500",
+                             "khong_ve_co_phieu": True, "eps_thieu": None,
+                             "doc": "Doanh thu +50,0% → LNST công ty mẹ +100,0% → EPS +75,0%: biên ròng mở rộng; "
+                                    "EPS chậm hơn LNST 25,0 điểm %, lợi nhuận không về tới từng cổ phiếu (phát hành thêm, ESOP, chuyển đổi)"}
+    assert chain["2025"]["doc"] == ("Doanh thu −20,0% → LNST công ty mẹ +5,0%: biên ròng mở rộng; "
+                                    "chưa có EPS cùng cơ sở (Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9))")
+    assert chain["2025"]["khong_ve_co_phieu"] is None and chain["2025"]["eps_thieu"] == "Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)"
+    assert "2023" not in chain  # no year before it
+    near = growth_chain(years, {"2024": {"growth": "0.9500", "missing": None}})["2024"]
+    assert near["khong_ve_co_phieu"] is False and near["doc"].endswith("EPS theo kịp LNST (chậm hơn 5,0 điểm %)")
+    fast = growth_chain(years, {"2024": {"growth": "1.2000", "missing": None}})["2024"]
+    assert fast["doc"].endswith("EPS tăng nhanh hơn LNST 20,0 điểm % (mua lại cổ phiếu, số cổ phiếu bình quân giảm, hoặc trích quỹ khen thưởng phúc lợi ít đi)")
+
+
+def test_the_table_marks_eps_lagging_profit_from_10_points_and_gives_a_short_reading():
+    basis = {"2025": {"growth": "0.5000", "missing": None}}
+    table = statement_table(RECORD, closes=CLOSES, vnstock=None, eps_basis=basis)
+    r = {x["key"]: x for x in table["years"]["rows"]}
+    assert r["eps_lag"]["values"][1] == str((Decimal(164) / 84 - 1 - Decimal("0.5")).quantize(Decimal("0.0001")))
+    assert r["eps_lag"]["benchmark"] == {"side": "ceil", "value": "0.1",
+                                             "text": "EPS cùng cơ sở tăng chậm hơn LNST công ty mẹ dưới 10 điểm % (từ 10 điểm: lợi nhuận không về tới cổ phiếu)"}
+    assert r["growth_chain"]["values"] == [None, "biên ròng thu hẹp · EPS chậm hơn"]

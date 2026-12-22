@@ -254,3 +254,24 @@ def test_a_two_column_block_without_a_title_is_named_by_its_kind_and_lines_named
     assert s["ten"] == "LNTT theo mảng" and s["don_vi"] == "VND" and [p["ky"] for p in s["ky"]] == ["2025", "2024"]
     assert s["ky"][0] == {"ky": "2025", "values": {"Miền Bắc": "3", "Miền Nam": "2"}, "tong": "5",
                           "nguon": "BCTC năm 2025, thuyết minh Báo cáo bộ phận, trang 4"}
+
+
+def test_a_table_without_a_period_line_takes_the_one_its_asset_and_liability_rows_name_owner_22_12_2026(tmp_path):
+    """Read on the store (22/12/2026): the period above the header OCR'd as "Năm202s", the rows saying "tại ngày cuối năm" themselves."""
+    note = ("46 BÁO CÁO BỘ PHẬN\nBáo cáo bộ phận theo khu vực địa lý\n_-..  Năm202s  ^é~“c~>= cc\n"
+            "Trong nước Nước ngoài Điều chỉnh hợp nhất Tổng cộng\nTriệu VND Triệu VND Triệu VND Triệu VND\n"
+            "Kết quả kinh doanh bộ phận 300 20 (20) 300\n"
+            "Tổng tài sản tại ngày cuối năm 4.000 500 (100) 4.400\nTổng nợ phải trả tại ngày cuối năm 3.000 400 (100) 3.300\n")
+    store(tmp_path, [note])
+    out = segment_view(tmp_path, "PVT")
+    (table,) = out["bang"]
+    assert table["ky"] == "nay" and table["tai_san_thuan"] == [1000, 100, 0, 1100]
+    assert out["ty_suat"]["phan_tram"] == [30.0, 20.0] and out["ty_suat"]["lntt"] == [300, 20]
+
+
+def test_rows_naming_different_periods_or_none_leave_the_table_without_one():
+    from investment_agent.market.segments import _row_period
+    assert _row_period(["Tổng tài sản tại ngày cuối năm", "Tổng nợ phải trả tại ngày 31 tháng 12 năm 2025"], 2025) == "nay"
+    assert _row_period(["Tổng tài sản đầu năm"], 2025) == "truoc"
+    assert _row_period(["Tổng tài sản tại ngày cuối năm", "Tổng nợ phải trả đầu năm"], 2025) is None
+    assert _row_period(["Tổng tài sản", "Tổng nợ phải trả"], 2025) is None

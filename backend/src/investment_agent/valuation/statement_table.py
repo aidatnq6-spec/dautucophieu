@@ -71,6 +71,12 @@ P_AND_L = [
     ("ebitda", "EBITDA", "money", 0), ("ebitda_yoy", "% so cùng kỳ", "pct", 1), ("ebitda_margin", "Biên EBITDA", "pct", 1),
     ("g", "Phân bổ EBIT: lãi vay + thuế TNDN + LNST = EBIT"), ("interest_to_ebit", "Lãi vay ÷ EBIT", "pct", 1),
     ("tax_to_ebit", "Thuế TNDN ÷ EBIT", "pct", 1), ("npat_to_ebit", "LNST (cả cổ đông không kiểm soát) ÷ EBIT", "pct", 1),
+    # Bài Các phương pháp phân tích BCTC (owner, 22/12/2026), so sánh dọc: each cost over net revenue, and its change on a year before
+    ("g", "Kết cấu theo doanh thu thuần (so sánh dọc)"), ("cogs_share", "Giá vốn ÷ doanh thu thuần", "pct", 1),
+    ("cogs_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("selling_share", "Chi phí bán hàng ÷ doanh thu thuần", "pct", 1),
+    ("selling_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("admin_share", "Chi phí quản lý doanh nghiệp ÷ doanh thu thuần", "pct", 1),
+    ("admin_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("interest_share", "Chi phí lãi vay ÷ doanh thu thuần", "pct", 1),
+    ("fin_other_share", "Chi phí tài chính ngoài lãi vay ÷ doanh thu thuần", "pct", 1), ("core_margin", "LN HĐKD lõi ÷ doanh thu thuần", "pct", 1),
     ("g", "Dòng tiền"), ("cfo", "Lưu chuyển tiền từ HĐKD", "money", 0), ("cfi", "Lưu chuyển tiền từ hoạt động đầu tư", "money", 0),
     ("cff", "Lưu chuyển tiền từ hoạt động tài chính", "money", 0), ("net_cash_flow", "Lưu chuyển tiền thuần trong kỳ", "money", 1),
     ("cash_begin", "Tiền và tương đương tiền đầu kỳ", "money", 1), ("cash_fx", "Ảnh hưởng của thay đổi tỷ giá", "money", 1),
@@ -259,6 +265,21 @@ def fvtpl_reval_net(f: dict) -> Decimal | None:
     return None if up is None or down is None else up - down
 
 
+COST_SHARES = {"cogs_share": "cogs", "selling_share": "selling", "admin_share": "admin", "interest_share": "interest",
+               "fin_other_share": None, "core_margin": "core_profit"}
+
+
+def _cost_share(d: dict, key: str) -> Decimal | None:
+    """A cost line (VNDirect gives costs positive) or the core profit over net revenue; none without both or a positive revenue."""
+    revenue = d.get("revenue")
+    if key == "fin_other_share":
+        expense, interest = d.get("fin_expense"), d.get("interest")
+        part = None if expense is None or interest is None else expense - interest
+    else:
+        part = d.get(COST_SHARES[key])
+    return None if part is None or revenue is None or revenue <= 0 else part / revenue
+
+
 def _prior(period: str) -> str:
     return f"{int(period[:4]) - 1}{period[4:]}"
 
@@ -272,6 +293,13 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             before = d.get(_prior(p)) or (_derived(periods[_prior(p)]) if _prior(p) in periods else None)
             a, b = cur.get(base), (before or {}).get(base)
             return None if a is None or b is None or b <= 0 else str(((a - b) / b).quantize(_Q4, ROUND_HALF_UP))
+        if key in COST_SHARES:
+            v = _cost_share(cur, key)
+            return None if v is None else str(v.quantize(_Q4, ROUND_HALF_UP))
+        if key.endswith("_pts"):
+            before = d.get(_prior(p)) or (_derived(periods[_prior(p)]) if _prior(p) in periods else None)
+            a, b = _cost_share(cur, key[:-4]), _cost_share(before, key[:-4]) if before else None
+            return None if a is None or b is None else str((a - b).quantize(_Q4, ROUND_HALF_UP))
         if key == "gross_margin":
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):

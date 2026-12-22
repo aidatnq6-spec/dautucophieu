@@ -86,10 +86,11 @@ FIXED = [
 FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover", "prepaid_to_assets", "prepaid_to_pbt", "goodwill_to_equity",
                 "st_debt_share", "avg_rate", "icr", "cash_to_st_debt", "parent_to_capital", "nci_share", "gross_margin_vs_avg", "deductions_share",
                 "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share",
-                "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover")
+                "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover", "eps_gap")
 PER_SHARE = [
     ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
-    ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1), ("eps_to_par", "EPS ÷ mệnh giá 10.000 đ", "pct", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
+    ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1),
+    ("eps_gap", "LNST công ty mẹ ngoài EPS (quỹ khen thưởng, phúc lợi; chênh do cổ phiếu bình quân)", "money", 1), ("eps_to_par", "EPS ÷ mệnh giá 10.000 đ", "pct", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
 ]
 TAX = [
     ("g", "Thuế TNDN"), ("tax_current", "Thuế TNDN hiện hành", "money", 1), ("tax_deferred", "Thuế TNDN hoãn lại", "money", 1),
@@ -416,12 +417,16 @@ def _tax(f: dict, flows: dict) -> dict:
             "tax_paid_share": _ratio(abs(paid), charge) if paid is not None and charge is not None and charge > 0 else None}
 
 
-def _per_share(f: dict) -> dict:
+def _per_share(f: dict, year: bool = False) -> dict:
     """Parent profit of the period over its end's shares (charter capital ÷ 10.000 đ par), and the reported basic EPS against it: lower when
     the bonus and welfare fund is taken off or shares were issued in the period (a weighted average), higher when shares rose after."""
     npat, capital, eps = _d(f.get("npat_parent")), _d(f.get("charter_capital")), _d(f.get("eps"))
     implied = npat / (capital / PAR) if npat is not None and capital is not None and capital > 0 else None
-    return {"eps_implied": implied, "eps_ratio": _ratio(eps, implied, _Q2) if eps is not None and implied is not None and implied > 0 else None}
+    # the year's parent profit not in basic EPS (owner, 22/12/2026): VNDirect gives the bonus and welfare fund's balance only, so the
+    # appropriation and the weighting of shares are shown together, never split
+    gap = npat - eps * (capital / PAR) if year and None not in (npat, eps, capital) and capital > 0 else None
+    return {"eps_implied": implied, "eps_ratio": _ratio(eps, implied, _Q2) if eps is not None and implied is not None and implied > 0 else None,
+            "eps_gap": _money(gap)}
 
 
 def _profit_parts(f: dict, revenue: Decimal | None) -> dict:
@@ -445,7 +450,7 @@ def _fixed_years(years: dict) -> dict[str, dict]:
             | _debt(f, {k: _derived(f).get(k) for k in ("interest", "ebit")}, years.get(str(int(y) - 1)))
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
-               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, {k: _d(f.get(k)) for k in ("tax", "pbt")}) | _per_share(f)
+               "deductions_share": _deductions(f)} | _financial(f) | _tax(f, {k: _d(f.get(k)) for k in ("tax", "pbt")}) | _per_share(f, year=True)
             | _profit_parts(f, _d(f.get("revenue"))) for y, f in years.items()}
 
 

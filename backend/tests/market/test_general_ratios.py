@@ -228,3 +228,12 @@ def test_every_shown_ratio_sits_in_one_of_the_lesson_groups_in_the_lesson_order_
     assert group_of("CURRENT_RATIO_AQ") == "Khả năng thanh toán" and group_of(QUICK) == "Khả năng thanh toán"
     assert group_of("DEBT_EBITDA") == "Nợ và đòn bẩy" and group_of("DIVIDEND_PAYOUT_TR") == "Cổ tức và thị trường"
     assert group_of("NET_SALES_TR_GR3YR") == "Tăng trưởng" and group_of("XYZ") is None
+
+
+def test_payable_days_are_compared_with_the_sector_after_inventory_days_owner_22_12_2026():
+    """Bài Chỉ số hoạt động HPG (22/12/2026): số ngày trả người bán so với ngành, beside the receivable and inventory days and before the
+    cash conversion cycle = DIO + DSO − DPO; VNDirect's DPO_TR_AVG5Q, fetched for every HOSE ticker from the first set of codes."""
+    from investment_agent.market.sector_compare import SECTOR_CODES
+    assert "DPO_TR_AVG5Q" in CODES
+    assert SECTOR_CODES.index("DPO_TR_AVG5Q") == SECTOR_CODES.index("DIO_TR_AVG5Q") + 1
+    assert SECTOR_CODES.index("CASH_CONVERSION_CYCLE_TR_AVG5Q") == SECTOR_CODES.index("DPO_TR_AVG5Q") + 1

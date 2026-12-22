@@ -15,9 +15,9 @@ from statistics import median, quantiles
 from .beta import BetaStore
 from .financial_ratios import DISPLAY, INVESTMENT_SERVICES, kind_of
 
-# The ratios the owner chose, in this order (three-year growths added 14/12/2026)
+# The ratios the owner chose, in this order (three-year growths added 14/12/2026; payable days 22/12/2026, bài Chỉ số hoạt động HPG)
 SECTOR_CODES = ("ROAE_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR", "APP_ASSET_TURNOVER_TR", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR",
-                "CURRENT_RATIO_AQ", "DEBT_EBITDA", "CFO_TO_SALES_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q",
+                "CURRENT_RATIO_AQ", "DEBT_EBITDA", "CFO_TO_SALES_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "DPO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q",
                 "NET_SALES_TR_GRYOY", "NET_SALES_TR_GR3YR", "GROSS_PROFIT_TR_GR3YR", "OPERATING_EBITDA_TR_GR3YR", "NET_PROFIT_TR_GRYOY", "NET_PROFIT_TR_GR3YR", "EPS_TR_GR3YR", "CFO_TR_GR3YR", "APP_DIVIDEND_PAID_TR_GR3YR", "APP_OWNERS_EQUITY_AQ_GR3YR", "APP_TOTAL_ASSETS_AQ_GR3YR", "DIVIDEND_PAYOUT_TR")
 # Trung vị ngành cho ngân hàng (owner, 27/11/2026): a bank against the other HOSE banks on VNDirect's bank rows of Bảng số tài chính
 BANK_CODES = tuple(code for code, _, _ in DISPLAY["bank"])
@@ -35,7 +35,7 @@ MIN_PEERS = 3
 MIN_NARROW_PEERS = 5
 NOTE = ("So với các doanh nghiệp cùng ngành ICB cấp 2 trên HOSE có số ở đúng quý này; trung vị và tứ phân vị là phép tính thống kê "
         "trên số VNDirect, không gồm mã đang xem. Không gắn nhãn tốt hay xấu: cao hơn không phải lúc nào cũng tốt (nợ vay, số "
-        "ngày phải thu, tồn kho). Tỷ lệ ở dạng thập phân (0,08 là 8%); số ngày là ngày; hệ số là lần.")
+        "ngày phải thu, tồn kho, phải trả). Tỷ lệ ở dạng thập phân (0,08 là 8%); số ngày là ngày; hệ số là lần.")
 _SYMBOL = re.compile(r"^[A-Z0-9]{3,10}$")
 
 

@@ -135,14 +135,16 @@ WORKING = [("g", "Vốn lưu động ròng"), ("nwc", "Vốn lưu động ròng 
            ("nwc_turnover", "Vòng quay vốn lưu động ròng (doanh thu thuần ÷ vốn lưu động ròng)", "x", 1)]
 # Bộ chỉ số hoạt động (owner, 22/12/2026; bài Vòng quay tài sản và chu kỳ tạo tiền): balances averaged over the period's end and a year
 # before (a flow over a balance), 365 days; DSO on customer receivables, DPO on short-term trade payables over cost of sales (the purchases
-# are not reported); CCC = DIO + DSO − DPO.
+# are not reported); CCC = DIO + DSO − DPO. Vòng quay phải thu, phải trả (bài Chỉ số hoạt động HPG, 22/12/2026): times a year, 365 ÷ the days.
 ACTIVITY = [("g", "Chỉ số hoạt động (số dư bình quân, 365 ngày)"),
             ("inventory_turnover", "Vòng quay hàng tồn kho (giá vốn ÷ tồn kho bình quân)", "x", 1),
+            ("receivables_turnover", "Vòng quay phải thu (doanh thu ÷ phải thu khách hàng bình quân)", "x", 1),
+            ("payables_turnover", "Vòng quay phải trả (giá vốn ÷ phải trả bình quân)", "x", 1),
             ("dio", "Số ngày tồn kho (DIO = tồn kho bình quân ÷ giá vốn × 365)", "days", 1),
             ("dso", "Số ngày thu tiền (DSO = phải thu khách hàng bình quân ÷ doanh thu × 365)", "days", 1),
             ("dpo", "Số ngày trả người bán (DPO = phải trả bình quân ÷ giá vốn × 365)", "days", 1),
             ("ccc", "Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO)", "days", 1)]
-ACTIVITY_KEYS = ("inventory_turnover", "dio", "dso", "dpo", "ccc")
+ACTIVITY_KEYS = ("inventory_turnover", "receivables_turnover", "payables_turnover", "dio", "dso", "dpo", "ccc")
 DAYS = Decimal(365)
 _Q1 = Decimal("0.1")
 # (net, at cost, accumulated depreciation, label) for the check net = cost + accumulated depreciation
@@ -419,13 +421,15 @@ def _activity(f: dict, flows: dict[str, Decimal | None], before: dict | None) ->
     days = lambda balance, flow: None if balance is None or flow is None or flow <= 0 else balance / flow * DAYS  # noqa: E731
     dio, dso, dpo = days(inventory, cogs), days(receivable, revenue), days(payable, cogs)
     q = lambda v: None if v is None else str(v.quantize(_Q1, ROUND_HALF_UP))  # noqa: E731
+    turn = lambda flow, balance: _ratio(flow, balance, _Q2) if flow is not None and flow > 0 and balance is not None and balance > 0 else None  # noqa: E731
     return {"inventory_turnover": _ratio(cogs, inventory, _Q2) if cogs is not None and inventory is not None and inventory > 0 else None,
+            "receivables_turnover": turn(revenue, receivable), "payables_turnover": turn(cogs, payable),
             "dio": q(dio), "dso": q(dso), "dpo": q(dpo), "ccc": q(None if None in (dio, dso, dpo) else dio + dso - dpo)}
 
 
 def activity_by_year(years: dict) -> dict[str, dict]:
     """Bộ chỉ số hoạt động of every year as bao_cao_tai_chinh gives them (owner, 22/12/2026), as in Bảng số tài chính."""
-    names = {"inventory_turnover": "vong_quay_ton_kho", "dio": "so_ngay_ton_kho", "dso": "so_ngay_thu_tien", "dpo": "so_ngay_tra_nguoi_ban",
+    names = {"inventory_turnover": "vong_quay_ton_kho", "receivables_turnover": "vong_quay_phai_thu", "payables_turnover": "vong_quay_phai_tra", "dio": "so_ngay_ton_kho", "dso": "so_ngay_thu_tien", "dpo": "so_ngay_tra_nguoi_ban",
              "ccc": "chu_ky_tien_mat"}
     out = {}
     for y, f in years.items():

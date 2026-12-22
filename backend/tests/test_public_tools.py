@@ -1359,7 +1359,8 @@ def test_yearly_statements_give_the_cash_cycle_of_each_year_owner_22_12_2026(tmp
     (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
         "2024": year(100, 50, 60), "2025": year(300, 150, 100)}}), encoding="utf-8")
     out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
-    assert out["chu_ky_tien"]["2025"] == {"vong_quay_ton_kho": "8.00", "so_ngay_ton_kho": "45.6", "so_ngay_thu_tien": "18.3",
-                                          "so_ngay_tra_nguoi_ban": "18.3", "chu_ky_tien_mat": "45.6"}
+    assert out["chu_ky_tien"]["2025"] == {"vong_quay_ton_kho": "8.00", "vong_quay_phai_thu": "20.00", "vong_quay_phai_tra": "20.00",
+                                          "so_ngay_ton_kho": "45.6", "so_ngay_thu_tien": "18.3", "so_ngay_tra_nguoi_ban": "18.3",
+                                          "chu_ky_tien_mat": "45.6"}
     assert out["chu_ky_tien"]["2024"]["so_ngay_ton_kho"] is None  # no year before for the averages
     assert "chu_ky_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

@@ -884,6 +884,8 @@ def test_activity_ratios_run_on_average_balances_and_365_days_owner_22_12_2026()
     r = rows(statement_table(record, closes=CLOSES, vnstock=None), "years")
     # 2025: cost of sales 1600, average inventory 200, receivables 100, payables 80, revenue 2000
     assert r["inventory_turnover"] == [None, "8.00"]
+    assert r["receivables_turnover"] == [None, "20.00"]  # 2000 / 100 (bài Chỉ số hoạt động HPG: vòng quay phải thu, lần/năm)
+    assert r["payables_turnover"] == [None, "20.00"]     # 1600 / 80
     assert r["dio"] == [None, "45.6"]       # 200 / 1600 × 365
     assert r["dso"] == [None, "18.3"]       # 100 / 2000 × 365
     assert r["dpo"] == [None, "18.3"]       # 80 / 1600 × 365
@@ -898,4 +900,5 @@ def test_activity_ratios_are_blank_without_a_balance_or_a_positive_flow():
     years = {"2024": q(1000, 84, inventory=100, ar_customers=50), "2025": q(2000, 164, inventory=300, ar_customers=150, payables_st=100)}
     r = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
     assert r["dpo"] == [None, None] and r["ccc"] == [None, None]  # no payables the year before
+    assert r["payables_turnover"] == [None, None] and r["receivables_turnover"][1] == "20.00"
     assert r["dio"][1] == "45.6"

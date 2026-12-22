@@ -9,7 +9,7 @@ import { Spark, StatementChart, seriesName, toggleRow } from "./statement-chart"
 /** Quy ước chuẩn (owner, 22/12/2026): a conventional safety threshold of a ratio, "min" breached below it, "max" above it. */
 type Benchmark = { side: "min" | "max" | "ceil"; value: string; text: string };  // ceil: breached from the value itself
 type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days" | "text"; indent: number; values: (string | null)[];
-  benchmark?: Benchmark };
+  benchmark?: Benchmark; notes?: (string | null)[] };  // notes: why a cell is blank (EPS cùng cơ sở, 22/12/2026)
 type Part = { periods: string[]; rows: Row[] };
 type Check = { period: string; check: string; label: string; a: string | null; b: string | null };
 type Conflict = { period: string; line: string; values: string[] };
@@ -287,7 +287,7 @@ function Table({ part, cols, caption, extra = null, sector = null, picked, onPic
             </> : r.label}</td>
             {cols.map((i) => breaches(r.values[i], r.benchmark, r.key)
               ? <td key={part.periods[i]} className="num ft-breach" title={`Vượt quy ước an toàn: ${r.benchmark!.text}`}>{cell(r.values[i], r.kind, r.key)}</td>
-              : <td key={part.periods[i]} className={`num ${tone(r.values[i], r.key)}`}>{cell(r.values[i], r.kind, r.key)}</td>)}
+              : <td key={part.periods[i]} className={`num ${tone(r.values[i], r.key)}`} title={r.notes?.[i] ?? undefined}>{cell(r.values[i], r.kind, r.key)}</td>)}
             {extra && <td className={`num ft-forecast ${tone(extra.values[r.key ?? ""] ?? null, r.key)}`}>{cell(extra.values[r.key ?? ""] ?? null, r.kind, r.key)}</td>}
             {sector && <td className="num">{r.key && r.key in sector.values ? cell(sector.values[r.key] ?? null, r.kind, r.key) : ""}</td>}
             <td className="ft-spark"><Spark row={r} cols={cols} /></td></tr>)}</tbody>
@@ -464,7 +464,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
           báo cáo tài chính; ô — là quý nguồn chưa có số. {ratios.benchmark_note && <span data-testid="benchmark-note">Ô chữ đỏ gạch chấm: {ratios.benchmark_note} </span>}</>}
         {ratios && sectorNote(ratios) && <>{sectorNote(ratios)} </>}
         Nguồn: báo cáo tài chính trên API công khai của VNDirect{data.fetched_at ? `, đọc ${new Date(data.fetched_at).toLocaleDateString("vi-VN")}` : ""}; số từng quý (không lũy kế),
-        chi phí ghi số âm. LN HĐKD lõi = lãi gộp − chi phí bán hàng − quản lý. Đệm lãi gộp = (chi phí bán hàng + quản lý) ÷ lợi nhuận gộp; ô chữ đỏ gạch chấm khi từ 80% (lãi gộp mỏng: chi phí nhích lên là lỗ hoạt động lõi), chỉ là điểm cần xem. EBIT = LNTT + lãi vay; EBITDA = EBIT + khấu hao. FCFF = lưu chuyển tiền
+        chi phí ghi số âm. LN HĐKD lõi = lãi gộp − chi phí bán hàng − quản lý. Đệm lãi gộp = (chi phí bán hàng + quản lý) ÷ lợi nhuận gộp; ô chữ đỏ gạch chấm khi từ 80% (lãi gộp mỏng: chi phí nhích lên là lỗ hoạt động lõi), chỉ là điểm cần xem. EPS % so cùng kỳ (cùng cơ sở) = EPS năm nay ÷ EPS năm trước mà chính công ty trình bày lại trên báo cáo kết quả kinh doanh đã kiểm toán, chỉ nhận khi EPS năm nay đọc được bằng EPS VNDirect của năm; ô trống ghi lý do khi đưa chuột vào (EPS VNDirect các năm không cùng số cổ phiếu khi có thưởng cổ phiếu nên không tính thẳng). EBIT = LNTT + lãi vay; EBITDA = EBIT + khấu hao. FCFF = lưu chuyển tiền
         HĐKD + lãi vay × (1 − thuế ÷ LNTT) + capex; kỳ LNTT ≤ 0 lấy thuế suất 0% (lỗ thì không nộp thuế, lãi vay không có lá chắn thuế). Vốn hoá năm = giá đóng cửa thực (chưa điều chỉnh) phiên cuối năm × số cổ
         phiếu cuối năm (vốn góp ÷ 10.000 đ); giá thực có từ 2013, năm trước đó để trống; vốn hoá quý tương tự theo phiên cuối quý và số cổ
         phiếu cuối quý, còn P/E, EV/EBITDA, EV/doanh thu, lợi suất FCFF và ROE của quý tính trên 4 quý tới quý đó (thiếu một quý thì để trống); vốn hoá ở thẻ 4 quý theo giá gần nhất × số cổ phiếu hiện tại; nợ ròng = nợ vay

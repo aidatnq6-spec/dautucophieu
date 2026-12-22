@@ -827,3 +827,17 @@ def test_a_thin_gross_profit_cushion_carries_the_owner_threshold_owner_22_12_202
         assert row["benchmark"] == {"side": "ceil", "value": "0.8",
                                     "text": "chi phí bán hàng + quản lý dưới 80% lợi nhuận gộp (từ 80% là lãi gộp mỏng)"}
     assert "benchmark" not in next(r for r in t["years"]["rows"] if r["key"] == "pbt_margin")
+
+
+def test_years_carry_eps_growth_on_the_company_s_own_basis_with_the_reason_of_each_blank_year():
+    """EPS cùng cơ sở (bài Chỉ số sinh lợi HPG, owner 22/12/2026): from the audited income statement, as market/audit_opinions reads it."""
+    basis = {"2025": {"growth": "0.2500", "missing": None}, "2024": {"growth": None, "missing": "Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)"}}
+    table = statement_table(RECORD, closes=CLOSES, vnstock=None, eps_basis=basis)
+    row = next(r for r in table["years"]["rows"] if r["key"] == "eps_same_growth")
+    assert row["label"] == "EPS % so cùng kỳ (cùng cơ sở cổ phiếu, BCTC kiểm toán)"
+    assert row["values"] == [None, "0.2500"]
+    assert row["notes"] == ["Không thấy dòng lãi cơ bản trên cổ phiếu (trang 9)", None]
+    quarter = next(r for r in table["quarters"]["rows"] if r["key"] == "eps_same_growth")
+    assert set(quarter["values"]) == {None} and "notes" not in quarter
+    plain = next(r for r in statement_table(RECORD, closes=CLOSES, vnstock=None)["years"]["rows"] if r["key"] == "eps_same_growth")
+    assert plain["values"] == [None, None] and plain["notes"] == ["Chưa đọc trang báo cáo kết quả kinh doanh đã kiểm toán của năm này"] * 2

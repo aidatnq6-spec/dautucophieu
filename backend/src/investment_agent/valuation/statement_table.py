@@ -99,7 +99,7 @@ FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover
                 "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share",
                 "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover", "eps_gap", "cash_pattern")
 PER_SHARE = [
-    ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
+    ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_same_growth", "EPS % so cùng kỳ (cùng cơ sở cổ phiếu, BCTC kiểm toán)", "pct", 1), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
     ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1),
     ("eps_gap", "LNST công ty mẹ ngoài EPS (quỹ khen thưởng, phúc lợi; chênh do cổ phiếu bình quân)", "money", 1), ("eps_to_par", "EPS ÷ mệnh giá 10.000 đ", "pct", 1), ("convertible_bonds", "Trái phiếu chuyển đổi", "money", 1),
 ]
@@ -327,6 +327,8 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
+        if key == "eps_same_growth":
+            return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
         if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in CAGR_KEYS or key in Z_KEYS:
@@ -1012,16 +1014,28 @@ def _with_leases(part: dict, years: dict, leases: dict[str, str]) -> None:
         {"key": "lease_debt_to_equity", "label": "Vay + tiền thuê phải trả / vốn chủ (chưa chiết khấu)", "kind": "x", "indent": 1, "values": ratio}]
 
 
+EPS_UNREAD = "Chưa đọc trang báo cáo kết quả kinh doanh đã kiểm toán của năm này"
+
+
+def _eps_notes(part: dict, basis: dict[str, dict]) -> None:
+    """Why a year has no EPS growth on its own basis, beside the blank cell; nothing is filled in from VNDirect's EPS of each year."""
+    row = next((r for r in part["rows"] if r["key"] == "eps_same_growth"), None)
+    if row is not None:
+        row["notes"] = [None if v is not None else (basis.get(p) or {}).get("missing") or EPS_UNREAD for p, v in zip(part["periods"], row["values"])]
+
+
 def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | None = None, check: dict | None = None,
-                    leases: dict[str, str] | None = None) -> dict:
-    """leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines."""
+                    leases: dict[str, str] | None = None, eps_basis: dict[str, dict] | None = None) -> dict:
+    """leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines.
+    eps_basis: each year's EPS growth on the company's own share basis, or why not (market/audit_opinions.eps_same_basis)."""
     if kind in FIN_SCALE:
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
     year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                          {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
-                                                         _cagr_years(years), _z_years(years, record.get("year_end_close", {}))),
+                                                         _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
+                                                         {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years}),
                       spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
@@ -1033,6 +1047,7 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                           "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
+    _eps_notes(year_part, eps_basis or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals
         if row["kind"] == "money":
             row["values"] = [_money(v) if isinstance(v, Decimal) else v for v in row["values"]]

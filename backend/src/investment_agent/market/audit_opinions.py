@@ -11,7 +11,7 @@ longer qualified") and denials ("although we do not qualify our conclusion") are
 import json
 import re
 import unicodedata
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from .filings import MAX_BYTES, ROBOTS_NO, _folded_with_map, _robots, is_parent_only, plain
@@ -359,6 +359,78 @@ def _profit_row(y: dict) -> dict | None:
         return {"value": None, "unit": None, "page": None, "line": None,
                 "missing": f"Không nhận ra dòng lợi nhuận sau thuế (trang {kept['trang'][0]}, chữ đọc bằng OCR có thể mờ)"}
     return {"value": found["value"], "unit": found["unit"], "page": kept["trang"][found["page"]], "line": found["line"], "missing": None}
+
+
+# EPS cùng cơ sở (bài Chỉ số sinh lợi HPG, owner 22/12/2026): VNDirect's EPS of each year is on that year's share count, so two years
+# around a bonus issue do not compare; the audited income statement prints this year's basic EPS beside the year before as the company
+# restated it. The basic line only (OCR has been seen to misread the diluted one); this year's figure must be VNDirect's of the year.
+_EPS_BASIC = re.compile(r"lai co ban tren (?:moi )?co phieu")
+_EPS_FIGURE = re.compile(r"(?<![\w.,])(\(\d{1,3}(?:\.\d{3})*\)|-?\d{1,3}(?:\.\d{3})*)(?![\w.,])")
+
+
+def _eps_figures(text: str) -> list[int]:
+    return [int(-int(re.sub(r"\D", "", t)) if t.startswith(("(", "-")) else int(re.sub(r"\D", "", t))) for t in _EPS_FIGURE.findall(text)]
+
+
+def audited_eps(texts: list[str]) -> dict:
+    """The last two figures after the basic EPS label (on its line, or the next when the label stands alone): this year and the year
+    before; thousands with a point, a loss in brackets; the page (0-based) and the line read. None when fewer than two figures."""
+    for k, text in enumerate(texts):
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            label = _EPS_BASIC.search(plain(line))
+            if not label:
+                continue
+            shown = " ".join(line.split())
+            figures = _eps_figures(_after_label(line))
+            if not figures and i + 1 < len(lines):
+                figures, shown = _eps_figures(lines[i + 1]), f"{shown} {' '.join(lines[i + 1].split())}"
+            if len(figures) >= 2:
+                return {"now": figures[-2], "before": figures[-1], "page": k, "line": shown}
+            return {"now": None, "before": None, "page": k, "line": shown}
+    return {"now": None, "before": None, "page": None, "line": None}
+
+
+def _after_label(line: str) -> str:
+    """The part of a printed line after the basic EPS label; the label is found on the folded line, which keeps the letters' places."""
+    folded = plain(line)
+    label = _EPS_BASIC.search(folded)
+    return line[label.end():] if label and len(folded) == len(line) else re.split(r"(?i)phi\S*u", line, maxsplit=1)[-1]
+
+
+def eps_same_basis(record: dict | None, eps_by_year: dict[str, str]) -> dict[str, dict]:
+    """Each kept year's basic EPS growth on the company's own share basis, or why not; years read before their income statement pages
+    were kept are left out (the next 20:00 run reads them)."""
+    out = {}
+    for year, y in ((record or {}).get("years") or {}).items():
+        if "kqkd" not in y:
+            continue
+        kept, row = y["kqkd"], {"eps": None, "eps_before": None, "growth": None, "page": None, "line": None, "missing": None}
+        out[year] = row
+        if not kept.get("van_ban"):
+            row["missing"] = f"Không thấy trang báo cáo kết quả kinh doanh trong {y.get('so_trang_doc') or 0} trang đầu"
+            continue
+        found = audited_eps(kept["van_ban"])
+        page = kept["trang"][found["page"]] if found["page"] is not None and found["page"] < len(kept.get("trang") or []) else None
+        row.update(page=page, line=found["line"])
+        if found["now"] is None:
+            row["missing"] = (f"Không đọc được hai số của dòng lãi cơ bản trên cổ phiếu (trang {page})" if found["line"]
+                              else f"Không thấy dòng lãi cơ bản trên cổ phiếu (trang {kept['trang'][0] if kept.get('trang') else '?'})")
+            continue
+        vndirect = eps_by_year.get(year)
+        if vndirect is None:
+            row["missing"] = f"Chưa có EPS VNDirect của năm {year} để đối chiếu"
+            continue
+        if Decimal(str(vndirect)) != found["now"]:
+            row["missing"] = (f"EPS đọc trên trang {page} ({_dots(found['now'])} đ) khác EPS VNDirect của năm ({_dots(int(Decimal(str(vndirect))))} đ): "
+                              "có thể chữ OCR mờ, không dùng")
+            continue
+        row.update(eps=found["now"], eps_before=found["before"])
+        if found["before"] <= 0:
+            row["missing"] = f"Năm trước lỗ hoặc bằng 0 ({_dots(found['before'])} đ): không tính tăng trưởng"
+            continue
+        row["growth"] = str(((Decimal(found["now"]) - found["before"]) / found["before"]).quantize(Decimal("0.0001"), ROUND_HALF_UP))
+    return out
 
 
 def restated(y: dict) -> dict | None:

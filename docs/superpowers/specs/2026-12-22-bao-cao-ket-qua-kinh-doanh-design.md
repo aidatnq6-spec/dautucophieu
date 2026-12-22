@@ -31,3 +31,8 @@ không đồng bộ lại. VNM 2019 khớp bài: EPS 5.478 đ; LNST công ty m�
 - `deferred_tax_profit`: năm gần nhất, LNST dương, thu nhập thuế hoãn lại (chi phí hoãn lại âm) từ 10% LNST (chủ sở hữu chọn; 5%: 6/42,
   10%: 2, 20%: 0). Chi phí hoãn lại dương không bật.
 - Thử trên kho (lãi thiểu số ghép từ kho báo cáo trong bộ nhớ): bật 10 và 2 trên 42 mã, khớp số đếm lúc chọn ngưỡng.
+
+## Bước 4: /dautu-ma trình bày kết quả kinh doanh tầng nấc
+- Mục Kết quả kinh doanh của skill: năm gần nhất từ doanh thu thuần, lợi nhuận gộp, EBITDA, EBIT, LNTT, thuế (hiện hành, hoãn lại), LNST
+  hợp nhất, phần cổ đông không kiểm soát (% LNST), LNST công ty mẹ; EBIT, EBITDA tự tính từ dòng của `bao_cao_tai_chinh` và ghi công thức;
+  EPS kèm EPS ÷ mệnh giá. Mục Chất lượng báo cáo nêu thêm hai dấu hiệu mới. Plugin 0.79.0.

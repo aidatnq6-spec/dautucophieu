@@ -75,7 +75,7 @@ export function StockTabs({ symbol, children }: { symbol: string; children: Reac
   }
   return (
     <>
-      <div className="tabs stock-tabs" role="tablist" aria-label={`Các phần của trang ${symbol}`} onKeyDown={onKey}>
+      <div className="tabs stock-tabs" data-sideways-ok role="tablist" aria-label={`Các phần của trang ${symbol}`} onKeyDown={onKey}>
         {shown.map((id) => <button key={id} type="button" role="tab" id={`stock-tab-${id}`} aria-controls="stock-tab-panel"
           aria-selected={open === id} tabIndex={open === id ? 0 : -1} onClick={() => go(id)}>{label(id)}</button>)}
       </div>

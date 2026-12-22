@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 
 from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
+from investment_agent.market.corporate_events import EventStore
 from investment_agent.market.watchlist import load_watchlist
 
 from ..auth import require_owner
@@ -36,4 +37,5 @@ def get_balance_sheet(symbol: str, request: Request):
     if view.get("thieu"):
         return {"ma": sym, **view}
     return {"ma": sym, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **view,
-            "nguon_su_dung": sources_uses(record), "ghi_chu_nguon_su_dung": uses_note(record)}  # Nguồn và sử dụng vốn (21/12/2026)
+            "nguon_su_dung": sources_uses(record, events=(EventStore(Path(data_dir)).read(sym) or {}).get("events")),
+            "ghi_chu_nguon_su_dung": uses_note(record)}  # Nguồn và sử dụng vốn (21/12/2026)

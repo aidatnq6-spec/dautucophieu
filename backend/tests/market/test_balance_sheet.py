@@ -168,3 +168,59 @@ def test_a_securities_firm_has_its_own_layout_owner_21_12_2026():
     assert [(i["khoa"], i["so"]) for i in y["su_dung"]] == [("sec_loans", 100 * BN)]
     assert [(i["khoa"], i["so"]) for i in y["nguon"]] == [("st_debt", 100 * BN)]
     assert y["tong_hop"]["cho_vay"] == 100 * BN and y["tong_hop"]["no_vay"] == 100 * BN
+
+
+def stock_event(title, ratio, day="2025-06-10", code="STOCKDIV"):
+    return {"code": code, "kind": "issue", "title": title, "exright": day, "key_date": day, "ratio": ratio}
+
+
+def test_a_stock_dividend_is_not_new_money_it_moves_back_to_retained_profit_owner_22_12_2026():
+    """Vốn góp up exactly by the dividend's ratio (within 1%): the rise is retained profit turned into shares, not a contribution."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"years": {"2024": year(), "2025": year(charter_capital=300, retained=80, equity=480, total_assets=1030, cash=130, current_assets=630)}}
+    events = [stock_event("Cổ tức bằng cổ phiếu - Trả cổ tức năm 2024, tỷ lệ 100:50", 0.5), stock_event("Cổ tức bằng tiền", None, code="DIVIDEND")]
+    (y,) = sources_uses(record, events=events)
+    assert y["tong_hop"]["gop_von"] == 0 and y["tong_hop"]["loi_nhuan_giu_lai"] == 30 * BN
+    assert y["co_phieu_tu_von_chu"] == {"so": 100 * BN, "co_tuc": 100 * BN, "thuong": 0, "thuong_tu": None, "khop": True,
+                                        "su_kien": [{"ten": "Cổ tức bằng cổ phiếu - Trả cổ tức năm 2024, tỷ lệ 100:50", "ngay": "2025-06-10", "ty_le": 0.5}],
+                                        "ghi_chu": "Vốn góp tăng 100 tỷ là cổ tức bằng cổ phiếu 100 tỷ (chuyển từ LNST, không phải tiền góp mới: "
+                                                   "tính lại vào lợi nhuận giữ lại)."}
+    (plain,) = sources_uses(record)  # no events: the figures as the balance sheet gives them
+    assert plain["tong_hop"]["gop_von"] == 100 * BN and plain["tong_hop"]["loi_nhuan_giu_lai"] == -70 * BN and plain["co_phieu_tu_von_chu"] is None
+
+
+def test_bonus_shares_from_share_premium_already_net_out_and_from_funds_only_leave_the_contributions():
+    from investment_agent.market.balance_sheet import sources_uses
+    bonus = [stock_event("Thưởng cổ phiếu - Tỷ lệ 100:25", 0.25, code="KINDDIV")]
+    premium = {"years": {"2024": year(), "2025": year(charter_capital=250, share_premium=0)}}
+    (y,) = sources_uses(premium, events=bonus)
+    assert y["tong_hop"]["gop_von"] == 0 and y["co_phieu_tu_von_chu"]["thuong_tu"] == "thang_du"
+    assert "trong cùng nhóm góp vốn và thặng dư" in y["co_phieu_tu_von_chu"]["ghi_chu"]
+    funds = {"years": {"2024": year(), "2025": year(charter_capital=250)}}  # the other equity (quỹ) down by as much
+    (y,) = sources_uses(funds, events=bonus)
+    assert y["tong_hop"]["gop_von"] == 0 and y["tong_hop"]["loi_nhuan_giu_lai"] == 0 and y["co_phieu_tu_von_chu"]["thuong_tu"] == "quy"
+
+
+def test_a_rise_that_does_not_match_the_ratio_is_left_as_it_is_and_said_why():
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"years": {"2024": year(), "2025": year(charter_capital=350, share_premium=100, retained=80)}}
+    (y,) = sources_uses(record, events=[stock_event("Cổ tức bằng cổ phiếu - tỷ lệ 100:50", 0.5)])
+    assert y["tong_hop"]["gop_von"] == 200 * BN and y["co_phieu_tu_von_chu"]["khop"] is False and y["co_phieu_tu_von_chu"]["so"] is None
+    assert y["co_phieu_tu_von_chu"]["ghi_chu"].startswith("Vốn góp tăng 150 tỷ, khác tỷ lệ 50% của cổ tức, thưởng bằng cổ phiếu trong năm")
+    other_year = [stock_event("Cổ tức bằng cổ phiếu - tỷ lệ 100:50", 0.5, day="2024-06-10")]
+    assert sources_uses(record, events=other_year)[0]["co_phieu_tu_von_chu"] is None
+
+
+def test_a_dividend_and_a_bonus_on_the_same_day_are_on_the_same_base_and_split_by_their_ratios():
+    """Read on the store (22/12/2026): a 30% dividend and a 31.5% bonus the same day raise vốn góp by 61.5%, not 1.3 x 1.315."""
+    from investment_agent.market.balance_sheet import sources_uses
+    record = {"years": {"2024": year(), "2025": year(charter_capital=300, share_premium=10, retained=100)}}
+    events = [stock_event("Cổ tức bằng cổ phiếu - tỷ lệ 100:30", 0.3), stock_event("Thưởng cổ phiếu - Tỷ lệ 100:20", 0.2, code="KINDDIV")]
+    (y,) = sources_uses(record, events=events)
+    moved = y["co_phieu_tu_von_chu"]
+    assert (moved["so"], moved["co_tuc"], moved["thuong"], moved["thuong_tu"]) == (100 * BN, 60 * BN, 40 * BN, "thang_du")
+    assert y["tong_hop"]["gop_von"] == 0 and y["tong_hop"]["loi_nhuan_giu_lai"] == 10 * BN
+    later = [stock_event("Cổ tức bằng cổ phiếu - tỷ lệ 100:25", 0.25, day="2025-03-01"), stock_event("Cổ tức bằng cổ phiếu - tỷ lệ 100:20", 0.2)]
+    record = {"years": {"2024": year(), "2025": year(charter_capital=300, retained=50)}}  # 200 x 1.25 x 1.2 = 300
+    (y,) = sources_uses(record, events=later)
+    assert y["co_phieu_tu_von_chu"]["co_tuc"] == 100 * BN and y["tong_hop"]["gop_von"] == 0

@@ -3,6 +3,7 @@ year-end balance sheet in the four blocks of the lesson "Bảng cân đối kế
 OPEX), long-term assets (công suất, from CAPEX), liabilities (D) and equity (E), each line with its share of total assets and its change
 on the year before. A block's "khác" line is what is left of it, only when every part is there; nothing is estimated."""
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 NOTE = ("Bài Bảng cân đối kế toán (Đọc BCTC, Long Phan): tài sản ngắn hạn là vốn lưu động quay vòng cho vận hành (OPEX), tài sản dài hạn là "
@@ -258,11 +259,60 @@ BANK_USES_NOTE = ("Tài sản tăng hay nợ giảm là dùng tiền; tài sản
                   "phân phối sang vốn góp.")
 
 
+_FROM_EQUITY = re.compile(r"cổ tức bằng cổ phiếu|thưởng cổ phiếu|cổ phiếu thưởng", re.I)
+MATCH = Decimal("0.01")  # vốn góp up by the events' ratio within 1% (treasury shares, odd lots)
+
+
+def _billions(value) -> str:
+    return f"{int(round(Decimal(value) / 10**9)):,}".replace(",", ".")
+
+
+def _shares_from_equity(events: list[dict] | None, y: str, now: dict, then: dict) -> dict | None:
+    """Stock dividends and bonus shares of year y (VNDirect corporate events, ex-right date in the year), owner 22/12/2026: when vốn góp rose
+    by their ratio, the rise is equity moved into shares, not a contribution; otherwise left as it is and said why."""
+    found = [e for e in events or [] if isinstance(e, dict) and e.get("kind") == "issue" and _FROM_EQUITY.search(e.get("title") or "")
+             and e.get("ratio") and str(e.get("exright") or e.get("key_date") or "")[:4] == y]
+    if not found:
+        return None
+    found.sort(key=lambda e: e.get("exright") or e.get("key_date"))
+    listed = [{"ten": e["title"], "ngay": e.get("exright") or e.get("key_date"), "ty_le": e["ratio"]} for e in found]
+    base, rise_now = then.get("charter_capital"), now.get("charter_capital")
+    if base is None or rise_now is None or base <= 0:
+        return {"so": None, "co_tuc": None, "thuong": None, "thuong_tu": None, "khop": False, "su_kien": listed,
+                "ghi_chu": "Thiếu vốn góp của một trong hai năm: không tách cổ phiếu từ vốn chủ."}
+    # issues of one day are on the same base (a 30% dividend and a 31.5% bonus: 61.5%); days apart, the later one on the grown base
+    shares, parts = base, {True: Decimal(0), False: Decimal(0)}  # True: cổ tức, False: thưởng
+    for day in sorted({e["ngay"] for e in listed}):
+        grown = Decimal(0)
+        for e in (e for e in found if (e.get("exright") or e.get("key_date")) == day):
+            part = shares * Decimal(str(e["ratio"]))
+            parts["cổ tức" in e["title"].lower()] += part
+            grown += part
+        shares += grown
+    expected, rise = shares - base, rise_now - base
+    empty = {"so": None, "co_tuc": None, "thuong": None, "thuong_tu": None, "khop": False, "su_kien": listed}
+    if abs(rise / expected - 1) > MATCH:
+        return {**empty, "ghi_chu": f"Vốn góp tăng {_billions(rise)} tỷ, khác tỷ lệ {float(expected / base * 100):.4g}% của cổ tức, thưởng bằng cổ phiếu "
+                                    "trong năm (cùng năm có đợt phát hành khác hoặc đợt chưa ghi vào vốn góp): giữ nguyên, không tách."}
+    dividend = int(rise * parts[True] / expected)  # the real rise, split by each issue's share of what the ratios give
+    bonus = int(rise) - dividend
+    from_premium = bonus > 0 and then.get("share_premium") is not None and now.get("share_premium") is not None and \
+        then["share_premium"] - now["share_premium"] >= bonus * (1 - MATCH)
+    said = []
+    if dividend:
+        said.append(f"cổ tức bằng cổ phiếu {_billions(dividend)} tỷ (chuyển từ LNST, không phải tiền góp mới: tính lại vào lợi nhuận giữ lại)")
+    if bonus:
+        said.append(f"thưởng cổ phiếu {_billions(bonus)} tỷ " + ("(từ thặng dư vốn: chuyển trong cùng nhóm góp vốn và thặng dư, không đổi)" if from_premium
+                                                                else "(từ quỹ hoặc LNST, BCTC không tách nguồn: không tính là góp vốn)"))
+    return {**empty, "so": int(rise), "co_tuc": dividend, "thuong": bonus, "thuong_tu": ("thang_du" if from_premium else "quy") if bonus else None,
+            "khop": True, "ghi_chu": f"Vốn góp tăng {_billions(rise)} tỷ là " + " và ".join(said) + "."}
+
+
 def uses_note(record: dict | None) -> str:
     return _layout(record)["uses_note"]
 
 
-def sources_uses(record: dict | None, so_nam: int = 3) -> list[dict]:
+def sources_uses(record: dict | None, so_nam: int = 3, events: list[dict] | None = None) -> list[dict]:
     """For each of the latest `so_nam` years with the year before: the change of every part, as a use (an asset up, a liability or
     equity down) or a source (the other way round), largest first, with its share of its side; the totals only when no part is missing."""
     layout = _layout(record)
@@ -297,6 +347,12 @@ def sources_uses(record: dict | None, so_nam: int = 3) -> list[dict]:
         for name, _, _, keys in layout["summary"]:
             parts = [(now[k], then[k]) for k in keys]
             summary[name] = None if any(a is None or b is None for a, b in parts) else int(sum(a - b for a, b in parts))
+        moved = _shares_from_equity(events, y, now, then)
+        if moved and moved["khop"] and summary.get("gop_von") is not None:
+            summary["gop_von"] -= moved["co_tuc"] + (moved["thuong"] if moved["thuong_tu"] == "quy" else 0)
+            if summary.get("loi_nhuan_giu_lai") is not None:
+                summary["loi_nhuan_giu_lai"] += moved["co_tuc"]
         out.append({"nam": y, "so_voi": before, "su_dung": uses, "nguon": sources, "tong_su_dung": total_uses, "tong_nguon": total_sources,
-                    "thieu": missing, "tong_hop": summary, "tong_hop_nhan": [[k, n, g] for k, n, g, _ in layout["summary"]]})
+                    "thieu": missing, "tong_hop": summary, "tong_hop_nhan": [[k, n, g] for k, n, g, _ in layout["summary"]],
+                    "co_phieu_tu_von_chu": moved})
     return out

@@ -64,5 +64,19 @@ biến động, chưa trả lời "tài sản tăng thêm được tài trợ b�
 - Nguồn và sử dụng vốn: tài sản tài chính, cho vay (sử dụng); nợ vay, lợi nhuận giữ lại, góp vốn (tài trợ); ghi FVTPL đổi cả vì giá thị trường.
   Năm chưa có dòng cho vay (trước 2016 hay trước lần đọc lại) thì không đưa vào.
 
+## Cổ phiếu từ vốn chủ trong Nguồn và sử dụng vốn (chủ sở hữu yêu cầu, 22/12/2026)
+- Vì sao: VCB 2025 hiện "góp vốn +27.666 tỷ, lợi nhuận giữ lại −10.480 tỷ" trong khi vốn góp tăng đúng 49,5% là cổ tức bằng cổ phiếu, không có
+  tiền góp mới.
+- `sources_uses(record, so_nam, events)`: sự kiện doanh nghiệp VNDirect đã lưu (`data/events/<MÃ>.json`) loại phát hành có tiêu đề cổ tức bằng
+  cổ phiếu, thưởng cổ phiếu, ngày không hưởng quyền trong năm. Các đợt cùng ngày tính trên cùng nền vốn góp (cộng tỷ lệ), khác ngày thì nhân
+  dồn. Chỉ tách khi vốn góp cuối năm tăng đúng tỷ lệ đó (sai lệch tới 1%, cổ phiếu quỹ, cổ phiếu lẻ); số tách là phần tăng thật, chia cổ tức
+  và thưởng theo phần mỗi đợt.
+- Cổ tức: trừ khỏi góp vốn, cộng lại vào lợi nhuận giữ lại. Thưởng: thặng dư giảm ít nhất bằng phần thưởng thì đã tự trừ trong nhóm góp vốn
+  và thặng dư, không đổi; không thì từ quỹ hoặc LNST (BCTC không tách) nên chỉ trừ khỏi góp vốn. Danh sách dùng, nguồn từng dòng giữ nguyên.
+- Không khớp (cùng năm có đợt phát hành khác, đợt chưa ghi vào vốn góp) hay thiếu vốn góp: giữ nguyên số, `co_phieu_tu_von_chu.ghi_chu` nói
+  vì sao. Mã chưa có tệp sự kiện, năm sự kiện không còn trong kho: không có ghi chú, số như trước.
+- Thử trên kho (22/12/2026): 25 năm có sự kiện trong các mã có tệp sự kiện, 16 khớp và tách (1 năm có cả hai loại, thưởng từ quỹ 4, từ thặng
+  dư 1), 9 không khớp. Trang mã hiện ghi chú dưới bảng năm đó; công cụ `can_doi_ke_toan` trả cùng trường.
+
 ## Không làm
 Không sửa số nguồn, không ước lượng dòng thiếu, không chấm điểm cấu trúc vốn (đã có cơ cấu vốn tối ưu và so ngành).

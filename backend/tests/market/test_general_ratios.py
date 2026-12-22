@@ -220,11 +220,11 @@ def test_asset_turnover_is_worked_out_from_four_quarter_revenue_over_average_tot
 def test_every_shown_ratio_sits_in_one_of_the_lesson_groups_in_the_lesson_order_owner_22_12_2026():
     # Bài Các phương pháp phân tích BCTC: thanh toán, hoạt động, nợ và đòn bẩy, sinh lợi, cổ tức và thị trường; then cash and growth
     from investment_agent.market.general_ratios import GENERAL_DISPLAY, RATIO_GROUPS, group_of
-    from investment_agent.market.ratio_benchmarks import QUICK
+    from investment_agent.market.ratio_benchmarks import CASH, QUICK
     names = [g for g, _ in RATIO_GROUPS]
     assert names == ["Khả năng thanh toán", "Hoạt động", "Nợ và đòn bẩy", "Sinh lợi", "Cổ tức và thị trường", "Dòng tiền", "Tăng trưởng"]
     codes = [c for _, cs in RATIO_GROUPS for c in cs]
-    assert len(codes) == len(set(codes)) and {c for c, _, _ in GENERAL_DISPLAY} | {QUICK} == set(codes)
+    assert len(codes) == len(set(codes)) and {c for c, _, _ in GENERAL_DISPLAY} | {QUICK, CASH} == set(codes)
     assert group_of("CURRENT_RATIO_AQ") == "Khả năng thanh toán" and group_of(QUICK) == "Khả năng thanh toán"
     assert group_of("DEBT_EBITDA") == "Nợ và đòn bẩy" and group_of("DIVIDEND_PAYOUT_TR") == "Cổ tức và thị trường"
     assert group_of("NET_SALES_TR_GR3YR") == "Tăng trưởng" and group_of("XYZ") is None

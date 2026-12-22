@@ -7,7 +7,8 @@ import { type Forecast, ForecastForm } from "./quarter-forecast";
 import { Spark, StatementChart, seriesName, toggleRow } from "./statement-chart";
 
 /** Quy ước chuẩn (owner, 22/12/2026): a conventional safety threshold of a ratio, "min" breached below it, "max" above it. */
-type Benchmark = { side: "min" | "max" | "ceil"; value: string; text: string };  // ceil: breached from the value itself
+// ceil: breached from the value itself; upper: an idle-money mark over it, not a breach (thanh toán hiện thời trên 4, 22/12/2026)
+type Benchmark = { side: "min" | "max" | "ceil"; value: string; text: string; upper?: string; upper_text?: string };
 type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" | "x" | "vnd" | "days" | "text"; indent: number; values: (string | null)[];
   benchmark?: Benchmark; notes?: (string | null)[] };  // notes: why a cell is blank (EPS cùng cơ sở, 22/12/2026)
 type Part = { periods: string[]; rows: Row[] };
@@ -326,6 +327,11 @@ export function breaches(v: string | null, b: Benchmark | undefined, key: string
   return b.side === "min" ? n < t : b.side === "ceil" ? n >= t : n > t;
 }
 
+/** Whether a value is over its benchmark's idle-money mark (Bộ chỉ số thanh khoản: thanh toán hiện thời trên 4 lần). */
+export function idles(v: string | null, b: Benchmark | undefined): boolean {
+  return v !== null && b?.upper !== undefined && Number(v) > Number(b.upper);
+}
+
 const tone = (v: string | null, key: string | null) => (v !== null && key && SIGNED.has(key) ? (Number(v) > 0 ? "positive" : Number(v) < 0 ? "negative" : "") : "");
 const ty = (v: string | null) => (v === null ? "—" : `${cell(v, "money", null)} tỷ`);
 
@@ -378,6 +384,8 @@ function Table({ part, cols, caption, extra = null, sector = null, picked, onPic
             </> : r.label}</td>
             {cols.map((i) => breaches(r.values[i], r.benchmark, r.key)
               ? <td key={part.periods[i]} className="num ft-breach" title={`Vượt quy ước an toàn: ${r.benchmark!.text}`}>{cell(r.values[i], r.kind, r.key)}</td>
+              : idles(r.values[i], r.benchmark)
+              ? <td key={part.periods[i]} className="num ft-idle" title={`Đọng vốn: ${r.benchmark!.upper_text}`}>{cell(r.values[i], r.kind, r.key)}</td>
               : <td key={part.periods[i]} className={`num ${tone(r.values[i], r.key)}`} title={r.notes?.[i] ?? undefined}>{cell(r.values[i], r.kind, r.key)}</td>)}
             {extra && <td className={`num ft-forecast ${tone(extra.values[r.key ?? ""] ?? null, r.key)}`}>{cell(extra.values[r.key ?? ""] ?? null, r.kind, r.key)}</td>}
             {sector && <td className="num">{r.key && r.key in sector.values ? cell(sector.values[r.key] ?? null, r.kind, r.key) : ""}</td>}

@@ -73,7 +73,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     def chi_so_tai_chinh(ma: str, so_ky: int = 8) -> dict:
         """Chỉ số tài chính theo quý do VNDirect tính: bộ ngành cho ngân hàng, chứng khoán, bảo hiểm; với doanh nghiệp thường là ROAE, ROIC,
         các biên lợi nhuận, nợ vay/vốn chủ, khả năng trả lãi, số ngày phải thu, tồn kho, phải trả… kèm ten_chi_so là tên VNDirect; doanh nghiệp thường có nhom_chi_so xếp các mã chỉ số theo 5 nhóm của bài phân tích BCTC (thanh toán,
-        hoạt động, nợ và đòn bẩy, sinh lợi, cổ tức và thị trường) cùng dòng tiền và tăng trưởng."""
+        hoạt động, nợ và đòn bẩy, sinh lợi, cổ tức và thị trường) cùng dòng tiền và tăng trưởng, và chi_so_ung_dung là thanh toán nhanh, thanh toán bằng tiền
+        ((tiền + tương đương tiền) ÷ nợ ngắn hạn) ứng dụng tự tính từ báo cáo tài chính theo từng quý."""
         return vn_times(data.chi_so_tai_chinh(ma, so_ky))
 
     @tool

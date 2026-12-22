@@ -1289,7 +1289,9 @@ def test_sector_comparison_adds_the_owner_safety_thresholds_apart_owner_22_12_20
     by = {c["ma_chi_so"]: c for c in q["chi_so"]}
     assert list(by) == ["CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "DEBT_TO_EQUITY_AQ", "INTEREST_COVERAGE_TR", "DEBT_EBITDA"]
     assert by["CURRENT_RATIO_AQ"] == {"ma_chi_so": "CURRENT_RATIO_AQ", "ten": "Thanh toán hiện thời", "gia_tri": "0.8",
-                                      "nguong": "thanh toán hiện thời từ 1 lần", "vuot": True}
+                                      "nguong": "thanh toán hiện thời từ 1 lần", "vuot": True, "dong_von": False,
+                                      "nguong_tren": by["CURRENT_RATIO_AQ"]["nguong_tren"]}
+    assert by["CURRENT_RATIO_AQ"]["nguong_tren"].startswith("trên 4 lần") and "dong_von" not in by["DEBT_TO_EQUITY_AQ"]
     assert by["APP_QUICK_RATIO"]["gia_tri"] == "0.25" and by["APP_QUICK_RATIO"]["vuot"] is True
     assert by["DEBT_TO_EQUITY_AQ"]["vuot"] is False and by["DEBT_EBITDA"]["gia_tri"] is None and by["DEBT_EBITDA"]["vuot"] is None
     assert q["quy"] == "2026-09-30" and "Quy ước an toàn tối thiểu" in q["luu_y"]
@@ -1301,6 +1303,7 @@ def test_ratio_tools_name_the_lesson_group_of_each_general_ratio_owner_22_12_202
     groups = data.chi_so_tai_chinh("BBB")["nhom_chi_so"]
     assert list(groups)[:2] == ["Khả năng thanh toán", "Hoạt động"] and "CURRENT_RATIO_AQ" in groups["Khả năng thanh toán"]
     assert "APP_QUICK_RATIO" not in groups["Khả năng thanh toán"]  # the app's own quick ratio is not in this tool's VNDirect figures
+    assert "APP_CASH_RATIO" not in groups["Khả năng thanh toán"]
     write(data.root / "hose-listing.json", {"at": "t", "listing": {"symbols": ["KKK", "PPA", "PPB", "PPC"],
                                                                   "icb_codes": {s: "8600" for s in ("KKK", "PPA", "PPB", "PPC")},
                                                                   "icb_names": {"8600": "Bất động sản"}}})
@@ -1364,3 +1367,14 @@ def test_yearly_statements_give_the_cash_cycle_of_each_year_owner_22_12_2026(tmp
                                           "chu_ky_tien_mat": "45.6"}
     assert out["chu_ky_tien"]["2024"]["so_ngay_ton_kho"] is None  # no year before for the averages
     assert "chu_ky_tien" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_ratio_tool_adds_the_app_quick_and_cash_ratios_by_quarter_owner_22_12_2026(data):
+    write(data.root / "financial-ratios-general" / "BBB.json", {"symbol": "BBB", "kind": "general", "fetched_at": "t", "source": "vndirect:finfo",
+                                                               "names": {}, "quarters": {"2026-09-30": {"CURRENT_RATIO_AQ": "1.2"}}})
+    write(data.root / "statements" / "BBB.json", {"symbol": "BBB", "quarters": {
+        "2026-Q3": {"current_assets": "300", "inventory": "100", "current_liabilities": "400", "cash": "60"},
+        "2026-Q2": {"current_assets": "300", "inventory": "100", "current_liabilities": "400"}}})
+    own = data.chi_so_tai_chinh("BBB")["chi_so_ung_dung"]
+    assert own["APP_QUICK_RATIO"]["ky"] == {"2026-09-30": "0.50"} and own["APP_CASH_RATIO"]["ky"] == {"2026-09-30": "0.15"}
+    assert own["APP_CASH_RATIO"]["ten"].startswith("Thanh toán bằng tiền") and own["APP_QUICK_RATIO"]["nhom"] == "Khả năng thanh toán"

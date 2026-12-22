@@ -299,3 +299,10 @@ describe("cashCycle (Biểu đồ chu kỳ tiền, bài Chỉ số hoạt độn
     expect(cashCycle({ periods: ["2025"], rows: [] }, [0])).toBeNull();
   });
 });
+
+it("a current ratio over four is marked as idle money apart from the safety floor (Bộ chỉ số thanh khoản, 22/12/2026)", async () => {
+  const { breaches, idles } = await import("./financial-tables");
+  const band = { side: "min" as const, value: "1", text: "thanh toán hiện thời từ 1 lần", upper: "4", upper_text: "trên 4 lần: vốn ngắn hạn có thể đang đọng" };
+  expect([idles("4.01", band), idles("4", band), idles(null, band), idles("9", { side: "min", value: "1", text: "x" })]).toEqual([true, false, false, false]);
+  expect([breaches("4.01", band, "CURRENT_RATIO_AQ"), breaches("0.9", band, "CURRENT_RATIO_AQ")]).toEqual([false, true]);
+});

@@ -81,9 +81,9 @@ GENERAL_DISPLAY = (("ROAE_TR_AVG4Q", "ROAE", "pct1"), ("ROAA_TR_AVG4Q", "ROAA", 
                    ("APP_ASSET_TURNOVER_TR", "Vòng quay tổng tài sản 4 quý (doanh thu thuần ÷ tổng tài sản bình quân, ứng dụng tính)", "times"),
                    ("DIVIDEND_PAYOUT_TR", "Tỷ lệ chi trả cổ tức tiền 4 quý (VNDirect)", "pct1"))  # Cổ tức và thị trường (22/12/2026)
 # Bài Các phương pháp phân tích BCTC (owner, 22/12/2026): the lesson's five groups in its order, then cash and growth; Thanh toán
-# nhanh is the app's own (market/ratio_benchmarks.py). P/E, P/B sit in Quy mô và định giá of Bảng số tài chính.
+# nhanh and Thanh toán bằng tiền (bài Bộ chỉ số thanh khoản) are the app's own (market/ratio_benchmarks.py). P/E, P/B sit in Quy mô và định giá of Bảng số tài chính.
 RATIO_GROUPS = (
-    ("Khả năng thanh toán", ("CURRENT_RATIO_AQ", "APP_QUICK_RATIO")),
+    ("Khả năng thanh toán", ("CURRENT_RATIO_AQ", "APP_QUICK_RATIO", "APP_CASH_RATIO")),
     ("Hoạt động", ("APP_ASSET_TURNOVER_TR", "DSO_TR_AVG5Q", "DIO_TR_AVG5Q", "DPO_TR_AVG5Q", "CASH_CONVERSION_CYCLE_TR_AVG5Q")),
     ("Nợ và đòn bẩy", ("DEBT_TO_EQUITY_AQ", "DEBT_EBITDA", "INTEREST_COVERAGE_TR")),
     ("Sinh lợi", ("ROAE_TR_AVG4Q", "ROAA_TR_AVG4Q", "ROIC_TR_AVG4Q", "GROSS_MARGIN_TR", "NET_MARGIN_TR")),

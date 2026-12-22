@@ -2237,3 +2237,16 @@ def test_inventory_piling_up_faster_than_sales_is_a_sign_owner_22_12_2026():
     assert sign(report_quality({**STRONG, "annual": out}, "x"), "inventory_piling")["flag"] is False
     missing = sign(report_quality(STRONG, "x"), "inventory_piling")
     assert missing["flag"] is None and missing["detail"] == "Cần giá vốn và hàng tồn kho 2023–2025, doanh thu 2024–2025"
+
+
+def test_debt_signs_name_the_cash_ratio_when_the_quarter_has_it_owner_22_12_2026():
+    """Bài Bộ chỉ số thanh khoản (owner, 22/12/2026): both debt signs say (tiền + tương đương tiền) ÷ nợ ngắn hạn beside their own figures,
+    with no threshold; a quarter without the lines keeps the detail as it was."""
+    due = q4("debt_due_large", quarters=due_quarters(current_liabilities=2000))
+    assert due["detail"].endswith("; bằng 15,0% tổng tài sản 6.000 tỷ; thanh toán bằng tiền (tiền ÷ nợ ngắn hạn 2.000 tỷ) 0,20 lần")
+    dry = q4("debt_due_large", quarters=due_quarters(cash=0, st_investments=0, current_liabilities=2000))
+    assert dry["detail"].endswith("thanh toán bằng tiền (tiền ÷ nợ ngắn hạn 2.000 tỷ) 0,00 lần")
+    assert "thanh toán bằng tiền" not in q4("debt_due_large", quarters=due_quarters(st_debt=250, current_liabilities=2000))["detail"]
+    funding = q4("short_funds_long", quarters=funding_quarters(cash=50))
+    assert "(hệ số thanh toán hiện hành 0,80 lần, thanh toán bằng tiền 0,05 lần)" in funding["detail"]
+    assert "thanh toán bằng tiền" not in q4("short_funds_long", quarters=funding_quarters())["detail"]

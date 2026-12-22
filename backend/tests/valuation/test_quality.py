@@ -25,8 +25,8 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 26 + [False]  # financial income and its cash,
-    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit, no deferred tax line (22/12/2026);
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 27 + [False]  # financial income and its cash,
+    # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line (22/12/2026);
     # profitable every year: no loss streak
 
 
@@ -2161,3 +2161,21 @@ def test_profit_propped_up_by_deferred_tax_income_is_a_sign_owner_22_12_2026():
     assert sign(report_quality(profit_years(200, deferred=-10), "x"), "deferred_tax_profit")["flag"] is False  # 5%
     assert sign(report_quality(profit_years(200, deferred=30), "x"), "deferred_tax_profit")["flag"] is False  # a deferred charge
     assert sign(report_quality(profit_years(-20, deferred=-30), "x"), "deferred_tax_profit")["flag"] is None
+
+
+def test_a_share_of_profit_shifting_to_minority_shareholders_over_three_years_is_a_sign_owner_22_12_2026():
+    """Lãi dịch dần sang cổ đông thiểu số: the share to non-controlling shareholders up ten points or more on three years before (both
+    profitable), whatever its level; read on the store 22/12/2026: one ticker from about 2% to 36% in a year, five rose that much."""
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    out["2022"] = {**out["2023"], "profit": str(100 * BN), "minority_profit": str(2 * BN)}
+    out["2025"].update(profit=str(200 * BN), minority_profit=str(30 * BN))
+    record = {**STRONG, "annual": out}
+    s = sign(report_quality(record, "x"), "minority_profit_shift")
+    assert s["label"] == "Lãi dịch dần sang cổ đông thiểu số" and s["flag"] is True and "10 điểm" in s["rule"]
+    assert s["detail"] == "Năm 2025: 15,0% LNST hợp nhất thuộc cổ đông không kiểm soát; năm 2022: 2,0% (tăng 13,0 điểm)"
+    assert sign(report_quality(record, "x"), "minority_profit")["flag"] is False  # 15%: under the level, still shifting
+    out["2022"]["minority_profit"] = str(6 * BN)
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "minority_profit_shift")["flag"] is False  # 9 points
+    out["2022"]["profit"] = str(-10 * BN)
+    assert sign(report_quality({**STRONG, "annual": out}, "x"), "minority_profit_shift")["flag"] is None  # a loss three years before
+    assert STEP_OF["minority_profit_shift"] == 3

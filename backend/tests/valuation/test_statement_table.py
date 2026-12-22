@@ -735,3 +735,15 @@ def test_profit_to_minority_deferred_tax_eps_on_par_and_net_working_capital_owne
     assert rq["nwc"][-1] == "-100000000000" and rq["nwc_turnover"][-1] is None  # negative: no turnover
     loss = {"2025": with_npat(q(2000, -50), -40, minority_profit=10)}
     assert rows(statement_table({**RECORD, "years": loss, "quarters": {}, "lines_version": 14}, closes=CLOSES, vnstock=None), "years")["minority_profit_share"][0] is None
+
+
+def test_the_parent_profit_left_out_of_eps_is_shown_for_years_owner_22_12_2026():
+    """In Vietnam basic EPS takes the bonus and welfare fund off the parent's profit and divides by the weighted shares: VNM 2019, 10.581 tỷ
+    against 5.478 đ × 1.741,4 million shares (9.540 tỷ). VNDirect gives the fund's balance only, so the gap is shown whole, not split."""
+    years = {"2025": {**q(2000, 164, charter_capital=1000), "eps": "1500"}}  # 100 million shares
+    quarters = {"2025-Q4": {**q(100, 10, charter_capital=1000), "eps": "1500"}}
+    t = statement_table({**RECORD, "years": years, "quarters": quarters, "lines_version": 14}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("eps_ratio") < keys.index("eps_gap") < keys.index("eps_to_par")
+    assert rows(t, "years")["eps_gap"][0] == "14000000000"  # 164 tỷ − 1.500 đ × 100 million shares
+    assert rows(t, "quarters")["eps_gap"][0] is None  # years only: the fund is set aside from the year's profit

@@ -36,3 +36,17 @@ không đồng bộ lại. VNM 2019 khớp bài: EPS 5.478 đ; LNST công ty m�
 - Mục Kết quả kinh doanh của skill: năm gần nhất từ doanh thu thuần, lợi nhuận gộp, EBITDA, EBIT, LNTT, thuế (hiện hành, hoãn lại), LNST
   hợp nhất, phần cổ đông không kiểm soát (% LNST), LNST công ty mẹ; EBIT, EBITDA tự tính từ dòng của `bao_cao_tai_chinh` và ghi công thức;
   EPS kèm EPS ÷ mệnh giá. Mục Chất lượng báo cáo nêu thêm hai dấu hiệu mới. Plugin 0.79.0.
+
+## Theo sau 1: 10 mã bật cờ lãi thiểu số (22/12/2026, chỉ đếm)
+7 mã tỷ trọng cao ổn định (từ 20% ít nhất 4/5 năm: cấu trúc tập đoàn), 2 mã vừa tăng (một mã từ khoảng 2% lên 36% trong năm gần nhất),
+1 mã dao động 15–24%.
+
+## Theo sau 2: Lãi dịch dần sang cổ đông thiểu số (chủ sở hữu chọn)
+- `minority_profit_shift` (bước Dồn tích): tỷ trọng LNST hợp nhất thuộc cổ đông không kiểm soát năm gần nhất cao hơn 3 năm trước từ 10 điểm %,
+  cả hai năm LNST dương, không xét mức. Bật 5/42 mã (3 trùng cờ từ 20%, 2 chỉ cờ này), 3 mã chưa xét được (năm lỗ).
+
+## Theo sau 3: LNST công ty mẹ ngoài EPS (chủ sở hữu chọn)
+- Bài tính EPS trên LNST công ty mẹ (dòng 20); ở Việt Nam EPS cơ bản còn trừ quỹ khen thưởng, phúc lợi và chia cổ phiếu bình quân. VNDirect chỉ
+  có số dư quỹ (14310), không có số trích trong năm: dòng `eps_gap` của Bảng số tài chính (năm) = LNST công ty mẹ − EPS × cổ phiếu cuối kỳ,
+  nhãn nói rõ gồm cả quỹ và chênh do cổ phiếu bình quân, không tách. VNM: 1.040 tỷ (9,8%) năm 2019, khoảng 10,5% các năm 2023–2025.
+- /dautu-ma giải thích phần chênh này ở mục EPS (plugin 0.80.0).

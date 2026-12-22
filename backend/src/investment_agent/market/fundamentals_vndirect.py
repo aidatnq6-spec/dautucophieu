@@ -25,7 +25,8 @@ from .statements import StatementStore
 SHARES_URL = BASE + "ratios/latest?filter=itemCode:51004&where=code:{symbol}&order=reportDate&fields=itemCode,value,reportDate"
 ANNUAL = {"revenue": "revenue", "gross_profit": "gross_profit", "selling": "selling", "admin": "admin", "npat": "profit", "total_assets": "total_assets",
           "current_assets": "current_assets", "current_liabilities": "current_liabilities", "long_liabilities": "long_liabilities",
-          "receivables": "receivables", "cfo": "cfo", "fin_income": "fin_income", "fin_expense": "fin_expense", "pbt": "pbt",
+          "receivables": "receivables", "cfo": "cfo", "cfi": "cfi", "cff": "cff",  # cfi, cff: Sống nhờ tài trợ bên ngoài (22/12/2026)
+           "fin_income": "fin_income", "fin_expense": "fin_expense", "pbt": "pbt",
           "other_receivables": "other_receivables", "other_receivables_lt": "other_receivables_lt",
           "prepay_suppliers": "prepay_suppliers", "st_loans_receivable": "st_loans_receivable", "lt_loans_receivable": "lt_loans_receivable",
           "interest_received": "interest_received",

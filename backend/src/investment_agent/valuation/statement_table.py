@@ -71,7 +71,10 @@ P_AND_L = [
     ("ebitda", "EBITDA", "money", 0), ("ebitda_yoy", "% so cùng kỳ", "pct", 1), ("ebitda_margin", "Biên EBITDA", "pct", 1),
     ("g", "Phân bổ EBIT: lãi vay + thuế TNDN + LNST = EBIT"), ("interest_to_ebit", "Lãi vay ÷ EBIT", "pct", 1),
     ("tax_to_ebit", "Thuế TNDN ÷ EBIT", "pct", 1), ("npat_to_ebit", "LNST (cả cổ đông không kiểm soát) ÷ EBIT", "pct", 1),
-    ("g", "Dòng tiền"), ("cfo", "Lưu chuyển tiền từ HĐKD", "money", 0), ("capex", "Mua sắm TSCĐ (capex)", "money", 1),
+    ("g", "Dòng tiền"), ("cfo", "Lưu chuyển tiền từ HĐKD", "money", 0), ("cfi", "Lưu chuyển tiền từ hoạt động đầu tư", "money", 0),
+    ("cff", "Lưu chuyển tiền từ hoạt động tài chính", "money", 0), ("net_cash_flow", "Lưu chuyển tiền thuần trong kỳ", "money", 1),
+    ("cash_begin", "Tiền và tương đương tiền đầu kỳ", "money", 1), ("cash_fx", "Ảnh hưởng của thay đổi tỷ giá", "money", 1),
+    ("cash_end", "Tiền và tương đương tiền cuối kỳ", "money", 1), ("cash_pattern", "Mẫu dấu CFO · CFI · CFF", "text", 1), ("capex", "Mua sắm TSCĐ (capex)", "money", 1),
     ("fcff", "FCFF", "money", 0),
 ]
 FIXED = [
@@ -86,7 +89,7 @@ FIXED = [
 FIXED_RATIOS = ("ppe_wear", "cip_to_ppe", "capex_to_depreciation", "ppe_turnover", "prepaid_to_assets", "prepaid_to_pbt", "goodwill_to_equity",
                 "st_debt_share", "avg_rate", "icr", "cash_to_st_debt", "parent_to_capital", "nci_share", "gross_margin_vs_avg", "deductions_share",
                 "fin_cash_share", "etr", "tax_paid_share", "eps_ratio", "interest_paid_share", "other_income_share",
-                "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover", "eps_gap")
+                "minority_profit_share", "deferred_tax_share", "eps_to_par", "nwc", "nwc_turnover", "eps_gap", "cash_pattern")
 PER_SHARE = [
     ("g", "Trên mỗi cổ phiếu"), ("eps", "EPS cơ bản (báo cáo)", "vnd", 0), ("eps_implied", "LNST công ty mẹ ÷ cổ phiếu cuối kỳ", "vnd", 1),
     ("eps_ratio", "EPS báo cáo ÷ phần tự tính", "x", 1),
@@ -441,6 +444,22 @@ def _profit_parts(f: dict, revenue: Decimal | None) -> dict:
             "nwc_turnover": _ratio(revenue, nwc, _Q2) if revenue is not None and nwc is not None and nwc > 0 else None}
 
 
+# Bài Báo cáo lưu chuyển tiền tệ (owner, 22/12/2026): the signs of the three flows answer whether operations pay for the investing and
+# whether outside money fills the gap; a flow of nought counts as +
+CASH_PATTERNS = {"+−−": "kinh doanh tạo tiền đủ đầu tư và trả nợ, cổ tức", "+−+": "kinh doanh tạo tiền, đầu tư nhiều hơn nên vay hoặc phát hành thêm",
+                 "++−": "kinh doanh tạo tiền, thu hồi đầu tư, trả nợ hoặc cổ tức", "+++": "cả ba dòng đều vào: tích tiền",
+                 "−−+": "kinh doanh âm mà vẫn đầu tư, nhờ vay hoặc phát hành", "−++": "kinh doanh âm, bán tài sản và vay để bù",
+                 "−+−": "kinh doanh âm, bán tài sản để trả nợ", "−−−": "cả ba dòng đều ra: tiêu tiền có sẵn"}
+
+
+def _cash_pattern(f: dict) -> dict:
+    flows = [_d(f.get(k)) for k in ("cfo", "cfi", "cff")]
+    if None in flows:
+        return {"cash_pattern": None}
+    signs = "".join("+" if v >= 0 else "−" for v in flows)
+    return {"cash_pattern": f"{' '.join(signs)}: {CASH_PATTERNS[signs]}"}
+
+
 def _years_back(period: str, n: int) -> str:
     return f"{int(period[:4]) - n}{period[4:]}"
 
@@ -451,7 +470,7 @@ def _fixed_years(years: dict) -> dict[str, dict]:
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
                "deductions_share": _deductions(f)} | _financial(f) | _tax(f, {k: _d(f.get(k)) for k in ("tax", "pbt")}) | _per_share(f, year=True)
-            | _profit_parts(f, _d(f.get("revenue"))) for y, f in years.items()}
+            | _profit_parts(f, _d(f.get("revenue"))) | _cash_pattern(f) for y, f in years.items()}
 
 
 def _fixed_quarters(quarters: dict) -> dict[str, dict]:
@@ -461,7 +480,7 @@ def _fixed_quarters(quarters: dict) -> dict[str, dict]:
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
                                                   [_four(quarters, _years_back(p, k), ("revenue", "gross_profit")) for k in (1, 2, 3, 4)]),
                "deductions_share": _deductions(f)} | _financial(f) | _tax(f, _four(quarters, p, ("tax", "pbt"))) | _per_share(f)
-            | _profit_parts(f, _four(quarters, p, ("revenue",))["revenue"]) for p, f in quarters.items()}
+            | _profit_parts(f, _four(quarters, p, ("revenue",))["revenue"]) | _cash_pattern(f) for p, f in quarters.items()}
 
 
 def _factors(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dict[str, Decimal | None]:
@@ -819,6 +838,12 @@ def _checks(quarters: dict, years: dict, vnstock: dict | None) -> list[dict]:
                 if None not in (net, gross, dep) and _off(net, gross + dep, gross):
                     out.append({"period": p, "check": net_key, "label": f"{label}: giá trị còn lại ≠ nguyên giá + hao mòn lũy kế",
                                 "a": _money(net), "b": _money(gross + dep)})
+    for periods in (quarters, years):  # Báo cáo lưu chuyển tiền tệ (owner, 22/12/2026): the cash the flows move ends where the balance sheet does
+        for p, f in periods.items():
+            begin, net, fx, end = (_d(f.get(k)) for k in ("cash_begin", "net_cash_flow", "cash_fx", "cash_end"))
+            if None not in (begin, net, end) and _off(begin + net + (fx or Decimal(0)), end, max(abs(end), abs(begin), Decimal(1))):
+                out.append({"period": p, "check": "cash_end", "label": "Tiền đầu kỳ + lưu chuyển thuần + ảnh hưởng tỷ giá ≠ tiền cuối kỳ",
+                            "a": _money(begin + net + (fx or Decimal(0))), "b": _money(end)})
     for y, f in years.items():
         for key, label in SUMMED:
             parts = [_d(quarters.get(f"{y}-Q{k}", {}).get(key)) for k in (1, 2, 3, 4)]

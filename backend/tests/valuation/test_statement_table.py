@@ -747,3 +747,25 @@ def test_the_parent_profit_left_out_of_eps_is_shown_for_years_owner_22_12_2026()
     assert keys.index("eps_ratio") < keys.index("eps_gap") < keys.index("eps_to_par")
     assert rows(t, "years")["eps_gap"][0] == "14000000000"  # 164 tỷ − 1.500 đ × 100 million shares
     assert rows(t, "quarters")["eps_gap"][0] is None  # years only: the fund is set aside from the year's profit
+
+
+def test_the_cash_flow_group_has_the_three_flows_their_signs_and_the_cash_they_move_owner_22_12_2026():
+    """Báo cáo lưu chuyển tiền tệ (Đọc BCTC, Long Phan): CFO, CFI, CFF and the cash at the start, the exchange effect and the end; VJC 2018:
+    6.862 + 237 + 67 = 7.165 tỷ (one tỷ of rounding is within the check). 2019: operations −2.027, investing −3.101, financing +3.400."""
+    vjc = {"2018": {**q(53577, 5000), "cfo": "4429", "cfi": "-178", "cff": "-4015", "net_cash_flow": "237", "cash_begin": "6862",
+                    "cash_fx": "67", "cash_end": "7165"},
+           "2019": {**q(50603, 3800), "cfo": "-2027", "cfi": "-3101", "cff": "3400", "net_cash_flow": "-1728", "cash_begin": "7165",
+                    "cash_fx": "-73", "cash_end": "6000"}}  # 7.165 − 1.728 − 73 = 5.364, not 6.000: a check
+    years = {y: {k: (str(Decimal(v) * B) if k in ("cfo", "cfi", "cff", "net_cash_flow", "cash_begin", "cash_fx", "cash_end") else v)
+                 for k, v in f.items()} for y, f in vjc.items()}
+    t = statement_table({**RECORD, "years": years, "quarters": {}, "lines_version": 23}, closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys.index("cfo") < keys.index("cfi") < keys.index("cff") < keys.index("net_cash_flow") < keys.index("cash_begin") \
+        < keys.index("cash_fx") < keys.index("cash_end") < keys.index("cash_pattern") < keys.index("capex")
+    r = rows(t, "years")
+    assert r["cfi"] == ["-178000000000", "-3101000000000"] and r["cash_end"][0] == "7165000000000"
+    assert r["cash_pattern"] == ["+ − −: kinh doanh tạo tiền đủ đầu tư và trả nợ, cổ tức",
+                                 "− − +: kinh doanh âm mà vẫn đầu tư, nhờ vay hoặc phát hành"]
+    cash = [c for c in t["checks"] if c["check"] == "cash_end"]
+    assert cash == [{"period": "2019", "check": "cash_end", "label": "Tiền đầu kỳ + lưu chuyển thuần + ảnh hưởng tỷ giá ≠ tiền cuối kỳ",
+                     "a": "5364000000000", "b": "6000000000000"}]

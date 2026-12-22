@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -617,6 +617,21 @@ def _minority_shift_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": f"tỷ trọng LNST hợp nhất thuộc cổ đông không kiểm soát tăng từ {_num(MINORITY_SHIFT * 100, 0)} điểm % so với 3 năm trước: lãi dịch "
                     "sang công ty con mà công ty mẹ sở hữu ít; xem thuyết minh công ty con (tỷ lệ sở hữu, lợi nhuận từng công ty)",
             "detail": f"Năm {y}: {_pct(now)} LNST hợp nhất thuộc cổ đông không kiểm soát; năm {y - 3}: {_pct(then)} (tăng {_num(rise * 100, 1)} điểm)"}
+
+
+def _outside_funding_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Báo cáo lưu chuyển tiền tệ (owner, 22/12/2026): operations not paying for the investing (CFO + CFI below nought) and borrowing or
+    issuing filling the gap (CFF above nought), each of the three latest years: a need to keep raising money."""
+    label = "Sống nhờ tài trợ bên ngoài"
+    years = [y - 2, y - 1, y]
+    if any(k not in a.get(yr, {}) for yr in years for k in ("cfo", "cfi", "cff")):
+        return {"id": "outside_funding", "label": label, "flag": None,
+                "detail": f"Cần dòng tiền kinh doanh, đầu tư và tài chính {y - 2}–{y} (có sau lần cập nhật báo cáo tới)"}
+    hits = [yr for yr in years if a[yr]["cfo"] + a[yr]["cfi"] < 0 and a[yr]["cff"] > 0]
+    return {"id": "outside_funding", "label": label, "flag": len(hits) == 3,
+            "rule": "cả 3 năm gần nhất dòng tiền kinh doanh không đủ cho đầu tư (CFO + CFI âm) và vay, phát hành bù vào (CFF dương): "
+                    "phải huy động liên tục, dễ là động cơ làm đẹp số; đọc thuyết minh vay và kế hoạch phát hành",
+            "detail": " · ".join(f"{yr}: CFO {_bn(a[yr]['cfo'])}, CFI {_bn(a[yr]['cfi'])}, CFF {_bn(a[yr]['cff'])}" for yr in years)}
 
 
 def _deferred_sign(cur: dict, y: int) -> dict:
@@ -2158,7 +2173,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
-          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow",
+          ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding",
            "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",

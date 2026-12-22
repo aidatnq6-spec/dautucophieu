@@ -787,3 +787,18 @@ def test_costs_and_core_profit_as_shares_of_net_revenue_with_the_change_on_a_yea
     assert labels["selling_share_pts"] == "so cùng kỳ (điểm %)"
     qr = rows(statement_table(RECORD, closes=CLOSES, vnstock=None), "quarters")
     assert qr["selling_share"][-1] == "0.0417" and qr["selling_share_pts"][-1] == "-0.0298"  # 10 / 240 against 10 / 140
+
+
+def test_dupont_two_factors_roa_times_leverage_gives_roe_owner_22_12_2026():
+    # Bài Phân tích DuPont: ROE = ROA × đòn bẩy; ROA = biên ròng × vòng quay; the leverage adds ROE − ROA
+    t = statement_table(_dupont_record({"2023": (1000, 50, 1000), "2024": (1000, 100, 1010)}), closes=CLOSES, vnstock=None)
+    keys = [r["key"] for r in t["years"]["rows"]]
+    assert keys[keys.index("equity_multiplier") + 1:keys.index("equity_multiplier") + 4] == ["dupont_roa", "dupont_roe", "dupont_lift"]
+    r = rows(t, "years")
+    assert r["dupont_roa"] == [None, "0.0500"]  # 0.1 × 0.5
+    assert r["dupont_roe"] == [None, "0.1005"] and r["dupont_roe"][1] == r["roe"][1]  # 0.05 × 2000 / 995
+    assert r["dupont_lift"] == [None, "0.0505"]
+    labels = {row["key"]: row["label"] for row in t["years"]["rows"]}
+    assert labels["dupont_roa"].startswith("ROA") and labels["dupont_roe"].startswith("ROE = ROA × đòn bẩy")
+    tq = statement_table(RECORD, closes=CLOSES, vnstock=None)
+    assert {r["key"]: r["label"] for r in tq["quarters"]["rows"]}["dupont_roa"].endswith("(4 quý)")

@@ -147,6 +147,9 @@ DUPONT = [
     ("dupont_margin", "Biên ròng (LNST công ty mẹ ÷ doanh thu thuần)", "pct", 1),
     ("asset_turnover", "Vòng quay tổng tài sản (doanh thu thuần ÷ tổng tài sản bình quân)", "x", 1),
     ("equity_multiplier", "Đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân)", "x", 1),
+    # DuPont 2 nhân tố (bài Phân tích DuPont, owner 22/12/2026): ROE = ROA × đòn bẩy, and how much the leverage adds
+    ("dupont_roa", "ROA (LNST công ty mẹ ÷ tổng tài sản bình quân = biên ròng × vòng quay)", "pct", 1),
+    ("dupont_roe", "ROE = ROA × đòn bẩy", "pct", 1), ("dupont_lift", "Phần ROE do đòn bẩy thêm vào (ROE − ROA, điểm %)", "pct", 1),
     ("dupont_driver", "Nhân tố đổi nhiều nhất so với một năm trước", "text", 1),
     ("strategy_focus", "Trọng tâm (doanh thu +10%: quy mô; biên gộp +1 điểm %: hiệu quả)", "text", 1),
 ]
@@ -174,7 +177,7 @@ Z_ZONES = {"z_altman4": ((Decimal("1.1"), DISTRESS), (Decimal("2.6"), GREY, True
 Z_FLOWS = ("revenue", "pbt", "interest")
 CAGR_KEYS = ("revenue_cagr3", "npat_parent_cagr3")
 EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
-DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_driver", "strategy_focus")
+DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "dupont_driver", "strategy_focus")
 DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
              ("bvps", "Giá trị sổ sách / cổ phiếu", "vnd", 0), ("pb", "P/B", "x", 0), ("pe", "P/E", "x", 0), ("roe", "ROE", "pct", 0)]
@@ -540,6 +543,15 @@ def _driver(now: dict, then: dict | None) -> str | None:
     return f"{DUPONT_NAMES[key]} {'↑' if a > b else '↓' if a < b else '='}"
 
 
+def _two_factors(x: dict) -> dict[str, str | None]:
+    """ROA = margin × turnover and ROE = ROA × leverage from the unrounded factors, and ROE − ROA; blank without a factor."""
+    m, a, e = (x.get(k) for k in DUPONT_NAMES)
+    if None in (m, a, e):
+        return dict.fromkeys(("dupont_roa", "dupont_roe", "dupont_lift"))
+    roa, roe = m * a, m * a * e
+    return {k: str(v.quantize(_Q4, ROUND_HALF_UP)) for k, v in (("dupont_roa", roa), ("dupont_roe", roe), ("dupont_lift", roe - roa))}
+
+
 def _dupont(periods: dict, flows_of, before_of) -> dict[str, dict]:
     """The DuPont lines of every period: `flows_of(p)` its revenue and parent profit, `before_of(p)` the period a year before."""
     raw = {p: _factors(f, flows_of(p), periods.get(before_of(p))) for p, f in periods.items()}
@@ -547,6 +559,7 @@ def _dupont(periods: dict, flows_of, before_of) -> dict[str, dict]:
     for p, x in raw.items():
         out[p] = {"dupont_margin": None if x["dupont_margin"] is None else str(x["dupont_margin"].quantize(_Q4, ROUND_HALF_UP)),
                   **{k: None if x[k] is None else str(x[k].quantize(_Q2, ROUND_HALF_UP)) for k in ("asset_turnover", "equity_multiplier")},
+                  **_two_factors(x),
                   "dupont_driver": _driver(x, raw.get(before_of(p)))}
     return out
 
@@ -974,7 +987,7 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                          spec=P_AND_L + FIXED + PREPAID + WORKING + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", "strategy_focus", "nwc_turnover", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     for row in year_part["rows"] + quarter_part["rows"]:  # money lines of the valuation block arrive as Decimals

@@ -135,6 +135,12 @@ def _period(texts: list[str], nam: int | None) -> str | None:
     return None
 
 
+def _row_period(labels: list[str], nam: int | None) -> str | None:
+    """The period the asset and liability rows name themselves ("Tổng tài sản tại ngày cuối năm"), when they all name the same one."""
+    found = {_period([label], nam) for label in labels}
+    return found.pop() if len(found) == 1 else None
+
+
 def _pct(part: int, whole: int) -> float | None:
     return round(part / whole * 100, 1) if whole else None
 
@@ -196,6 +202,8 @@ def _tables(section: dict, nam: int | None) -> tuple[list[dict], list[dict]]:
         cols = t.pop("_cols")
         t["cot"] = cols if len(cols) == width else None
         t.pop("n"), t.pop("w")
+        if t["ky"] is None:  # no period line above the header: the one the balance rows name (owner, 22/12/2026)
+            t["ky"] = _row_period([d["nhan"] for d in t["dong"] if d["khoa"] in ("tai_san", "no_phai_tra")], nam)
         rows = {d["khoa"]: d["so"] for d in t["dong"] if d["khoa"]}
         a, d = rows.get("tai_san"), rows.get("no_phai_tra")
         t["tai_san_thuan"] = [x - y for x, y in zip(a, d)] if a and d and len(a) == len(d) else None

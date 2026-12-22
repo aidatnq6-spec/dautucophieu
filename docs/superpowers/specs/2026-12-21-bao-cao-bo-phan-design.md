@@ -48,6 +48,12 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
 ## Bước 3 (21/12/2026)
 Chủ sở hữu chọn "Chờ kho đọc xong": trên 9 bản chưa bản nào tính được LNTT trên tài sản thuần, nên đếm lại khi kho đã đọc hết các mã rồi mới chọn ngưỡng.
 
+Đếm lại 22/12/2026 (38 bản, còn 21 chờ đọc): 29 có mục, 8 nói một bộ phận, 13 có bảng, 4 có tài sản thuần theo mảng, 0 tính được. Hai bản không
+rõ kỳ, hai bản OCR lệch dòng lợi nhuận. Chủ sở hữu chọn "Sửa nhận kỳ rồi đếm": bảng không có dòng kỳ ở trên lấy kỳ mà chính các dòng tài sản, nợ
+phải trả ghi ("Tổng tài sản tại ngày cuối năm", "… tại ngày 31 tháng 12 năm 2025"), chỉ khi mọi dòng đó cùng ghi một kỳ; không dòng nào ghi kỳ
+thì vẫn để trống (một bản chỉ có ngày trong chú thích cuối trang, không nhận), chữ OCR hỏng ("Năm202s") không sửa thành năm. Sau sửa: 1 bản tính
+được (2 mảng). Ngưỡng chọn khi kho đọc xong.
+
 ## Bước 4 đã làm (21/12/2026)
 - `operating_suggestions` (`market/segments.py`), trả trong `GET /internal/segments/{mã}` là `goi_y_van_hanh` (không có trong công cụ MCP): mỗi bảng năm
   nay đã đọc được tên cột có dòng doanh thu cộng khớp thành nhóm "Doanh thu theo mảng" (theo năm, cột chồng, đơn vị của bảng), mỗi cột trừ Tổng là

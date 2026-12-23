@@ -115,5 +115,6 @@ VNDirect cũng rơi về 45 ngày. Đổi sang ngày VNDirect không làm khác 
   chính (chế độ Năm), Chất lượng báo cáo và `bao_cao_tai_chinh` (ky nam), `chat_luong_bao_cao` (`ghi_chu_nam_tai_chinh`) ghi: năm ở đây là
   năm dương lịch của VNDirect, BCTC kiểm toán kết thúc ngày DD/MM (đọc từ BCTC năm …), nên số năm không trùng số trên BCTC kiểm toán. Không đổi số.
 - Ngày kết thúc đọc từ trang BCTC năm đã lưu (`data/audit-opinions`, báo cáo kiểm toán và báo cáo kết quả kinh doanh), năm mới nhất có câu
-  "năm (tài chính) kết thúc (vào) ngày D tháng M" hoặc "ngày D/M/…" (`audit_opinions.fiscal_year_end`); không trang nào ghi thì không ghi chú.
-- Đếm 23/12/2026 trên 60 mã có trang lưu: 41 kết thúc 31/12, 2 ngày 30/06, 1 ngày 31/03, 1 ngày 30/09, 15 không đọc được ngày.
+  "năm (tài chính) kết thúc (vào) ngày D tháng M" hoặc "ngày D/M/…" (`audit_opinions.fiscal_year_end`); trang kiểm toán không ghi thì đọc toàn văn BCTC năm đã lưu (`stored_fiscal_year_end`); cả hai không ghi thì không ghi chú.
+- Đếm 23/12/2026 trên 59 mã có tệp kiểm toán: 52 đọc được từ trang kiểm toán (48 kết thúc 31/12, 2 ngày 30/06, 1 ngày 31/03, 1 ngày 30/09); 7 còn lại
+  đọc từ toàn văn BCTC năm (`data/bctc-text`, ngày được nêu nhiều nhất, bỏ ngày, tháng không có như "31 tháng 15"): cả 7 kết thúc 31/12.

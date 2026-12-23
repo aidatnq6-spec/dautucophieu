@@ -1431,3 +1431,14 @@ def test_a_company_whose_year_ends_in_june_is_told_its_years_are_calendar_years(
     assert note.startswith("Năm ở đây là năm dương lịch của VNDirect") and "30/06" in note
     assert data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"] == note
     assert "ghi_chu_nam_tai_chinh" not in data.bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_the_fiscal_year_note_of_the_statement_tool_also_reads_the_whole_statement_kept(tmp_path):
+    import gzip
+    from investment_agent.public_tools import PublicData
+    write(tmp_path / "statements" / "CCC.json", {"symbol": "CCC", "source": "vndirect:finfo", "fetched_at": "2026-12-12T13:00:00+00:00",
+                                                  "quarters": {}, "years": {"2025": {"revenue": "1"}}})
+    (tmp_path / "bctc-text" / "CCC").mkdir(parents=True)
+    with gzip.open(tmp_path / "bctc-text" / "CCC" / "2025.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"ma": "CCC", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30 tháng 9 năm 2025"]}, f)
+    assert "30/09" in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"]

@@ -691,6 +691,44 @@ def fiscal_year_end(record: dict | None) -> dict | None:
     return None
 
 
+def _text_year_end(text: dict | None) -> dict | None:
+    """The date most often named as the year's end across a whole statement kept (data/bctc-text), OCR slips outvoted."""
+    seen: dict[tuple[int, int], int] = {}
+    for page in (text or {}).get("trang") or []:
+        for m in _YEAR_END.finditer(unicodedata.normalize("NFC", page or "")):
+            day, month = int(m[1]), int(m[2])
+            if 1 <= day <= 31 and 1 <= month <= 12:
+                seen[(day, month)] = seen.get((day, month), 0) + 1
+    if not seen:
+        return None
+    day, month = max(seen, key=lambda k: (seen[k], k == (31, 12)))
+    return {"ngay": day, "thang": month, "nam": str(text.get("nam"))}
+
+
+_TEXT_CACHE: dict[tuple[str, str], tuple[tuple, dict | None]] = {}
+
+
+def stored_fiscal_year_end(data_dir: Path, symbol: str, record: dict | None = None) -> dict | None:
+    """fiscal_year_end of the stored audit pages, else of the latest whole statement kept (Kho toàn văn BCTC); None when neither names it."""
+    if not _SYMBOL.fullmatch(symbol or ""):
+        return None
+    found = fiscal_year_end(record if record is not None else AuditStore(Path(data_dir) / DIR).read(symbol))
+    if found is not None:
+        return found
+    folder = Path(data_dir) / "bctc-text" / symbol
+    files = sorted(folder.glob("*.json.gz")) if folder.is_dir() else []
+    if not files:
+        return None
+    stamp = (files[-1].name, files[-1].stat().st_mtime_ns)
+    cached = _TEXT_CACHE.get((str(data_dir), symbol))
+    if cached and cached[0] == stamp:
+        return cached[1]
+    from .statement_text import read_text
+    out = _text_year_end(read_text(Path(data_dir), symbol, files[-1].name[:4]))
+    _TEXT_CACHE[(str(data_dir), symbol)] = (stamp, out)
+    return out
+
+
 def fiscal_note(end: dict | None) -> str | None:
     """The note for a company whose own year does not end on 31/12; None when it does or when no page names it."""
     if not end or (end["ngay"], end["thang"]) == (31, 12):
@@ -722,10 +760,12 @@ def stored_audit_view(data_dir: Path, symbol: str) -> dict:
         path = store._path(symbol)
         stamp = path.stat().st_mtime_ns
     except (ValueError, OSError):
-        return {"years": [], "qualified_streak": 0, "ban_nien": []}
+        return {"years": [], "qualified_streak": 0, "ban_nien": [], "fiscal_year_end": stored_fiscal_year_end(data_dir, symbol, {})}
     cached = _CACHE.get((str(data_dir), symbol))
     if cached and cached[0] == stamp:
-        return cached[1]
-    out = audit_view(store.read(symbol))
-    _CACHE[(str(data_dir), symbol)] = (stamp, out)
-    return out
+        out = cached[1]
+    else:
+        out = audit_view(store.read(symbol))
+        _CACHE[(str(data_dir), symbol)] = (stamp, out)
+    # no audit page names the year's end: the whole statement kept (Ghi chú năm tài chính, 23/12/2026), cached by its own file
+    return out if out["fiscal_year_end"] is not None else {**out, "fiscal_year_end": stored_fiscal_year_end(data_dir, symbol, {})}

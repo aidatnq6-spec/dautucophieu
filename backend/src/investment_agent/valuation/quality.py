@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y), _dividends_over_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y), _net_debt_ebitda_sign(a, y), _dividends_over_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -733,6 +733,32 @@ def _dividends_over_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                     "chia nhiều hơn số lãi làm ra, tiền chia lấy từ lợi nhuận cũ, vay hay bán tài sản; đọc cùng nợ vay ròng và dòng tiền tự do",
             "detail": f"Năm {years[0]}–{y}: cổ tức tiền đã trả {_bn(total_paid)}, LNST công ty mẹ {_bn(total_parent)}{share}; từng năm "
                       + ", ".join(f"{_bn(d)} / {_bn(p_)}" for d, p_ in zip(paid, parent))}
+
+
+NET_DEBT_EBITDA = Decimal(3)  # Nợ vay ròng ÷ EBITDA cao (owner, 23/12/2026)
+
+
+def _net_debt_ebitda_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Chỉ số cấu trúc vốn HPG (owner, 23/12/2026): net borrowings (interest-bearing debt less cash and short-term investments) over
+    the year's EBITDA (profit before tax + interest + depreciation), the years of EBITDA they take to repay, from NET_DEBT_EBITDA; borrowing
+    net with EBITDA at or below nought cannot be repaid from it at all."""
+    id_, label = "net_debt_ebitda_high", "Nợ vay ròng ÷ EBITDA cao"
+    r = a.get(y, {})
+    if not all(k in r for k in ("st_debt", "lt_debt", "cash", "st_investments", "pbt", "interest", "depreciation")):
+        return {"id": id_, "label": label, "flag": None, "detail": f"Thiếu vay, tiền, đầu tư tài chính ngắn hạn, LNTT, lãi vay hoặc khấu hao năm {y}"}
+    rule = (f"nợ vay ròng (nợ chịu lãi − tiền − đầu tư tài chính ngắn hạn) ÷ EBITDA năm gần nhất từ {_num(NET_DEBT_EBITDA, 0)} lần, hoặc còn vay "
+            "ròng mà EBITDA không dương: cần trên 3 năm tạo tiền để trả hết nợ gốc; đọc thuyết minh vay, kỳ hạn nợ và kế hoạch đầu tư")
+    debt = r["st_debt"] + r["lt_debt"] + r.get("convertible_bonds", Decimal(0)) + r.get("redeemable_preferred", Decimal(0))
+    cash_like = r["cash"] + r["st_investments"]
+    net, ebitda = debt - cash_like, r["pbt"] + r["interest"] + r["depreciation"]
+    if net <= 0:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"Năm {y}: tiền và đầu tư tài chính ngắn hạn {_bn(cash_like)} nhiều hơn nợ vay {_bn(debt)}"}
+    head = f"Năm {y}: nợ vay ròng {_bn(net)}, EBITDA {_bn(ebitda)} (LNTT + lãi vay + khấu hao): "
+    if ebitda <= 0:
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": head + "EBITDA không dương, không trả được nợ gốc từ EBITDA"}
+    years = net / ebitda
+    return {"id": id_, "label": label, "flag": years >= NET_DEBT_EBITDA, "rule": rule, "detail": head + f"{_ratio(years)} năm EBITDA để trả hết nợ gốc"}
 
 
 PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
@@ -2313,7 +2339,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "dividends_over_profit", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),

@@ -42,3 +42,15 @@ Nợ và đòn bẩy rồi nhóm Cổ tức và thị trường; nhãn đòn b�
 
 ## Bước 6. Cổ tức cho Claude
 - `bao_cao_tai_chinh` (ky nam) thêm co_tuc từng năm: co_tuc_tien_da_tra, ty_le_tra, ty_le_giu_lai; /dautu-ma trình bày tỷ lệ trả cổ tức.
+
+## Theo sau: Nợ vay ròng ÷ EBITDA cao (chủ sở hữu chọn nhãn riêng, mốc 3 lần, 23/12/2026)
+- Nhãn `net_debt_ebitda_high`, bước 1 (Động cơ): nợ vay ròng ÷ EBITDA năm gần nhất (LNTT + lãi vay + khấu hao) từ 3 lần, hoặc còn vay ròng
+  mà EBITDA không dương. Tiền và đầu tư ngắn hạn nhiều hơn nợ vay thì không bật. Đếm 42 mã: 5 (từ 4 lần: 2); không mã nào trùng 3 mã
+  của Đòn bẩy ròng tăng 3 năm liền.
+
+## Theo sau: các mã cổ tức "thiếu" (23/12/2026)
+- Ba mã thiếu cổ tức đã trả và phần cổ đông không kiểm soát là công ty chứng khoán (mẫu TT334): Chất lượng báo cáo không áp nhãn doanh
+  nghiệp thường cho ngành tài chính, nên không có gì để bổ sung (lần đếm đầu truyền ngành giả nên tính cả chúng).
+- Một doanh nghiệp thường có năm 2023 trống vì VNDirect có hai báo cáo năm cùng năm (chốt 30/06/2023 và 31/12/2023, mỗi bản đủ dòng):
+  quy tắc mâu thuẫn không chọn số. Ngày tạo của VNDirect không dùng để chọn được (nhiều kỳ thật của 2 mã ghi ngày tạo trước ngày chốt).
+  Chủ sở hữu chọn giữ nguyên và ghi lý do trong chi tiết nhãn.

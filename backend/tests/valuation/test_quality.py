@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 33 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 34 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
@@ -2335,3 +2335,27 @@ def test_dividends_over_profit_across_three_years_owner_23_12_2026():
     short = sign(report_quality(dividend_years({"2023": (-100, 85, None), "2024": (-100, 60, 0), "2025": (-100, 50, 0)}), "x"),
                  "dividends_over_profit")
     assert short["flag"] is None and short["detail"] == "Cần cổ tức đã trả, LNST và phần cổ đông không kiểm soát 2023–2025"
+
+
+def ebitda_year(st, lt, cash, sti, pbt, interest, depreciation) -> dict:
+    """The latest year in tỷ: borrowings, cash, short-term investments, and the profit before tax, interest and depreciation of EBITDA."""
+    keys = ("st_debt", "lt_debt", "cash", "st_investments", "pbt", "interest", "depreciation")
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    out["2025"] |= {k: str(v * BN) for k, v in zip(keys, (st, lt, cash, sti, pbt, interest, depreciation)) if v is not None}
+    return {**STRONG, "annual": out}
+
+
+def test_net_debt_over_ebitda_from_three_years_owner_23_12_2026():
+    """Bài Chỉ số cấu trúc vốn HPG (owner, 23/12/2026): the years of EBITDA the net borrowings take to repay, from three; borrowing net with
+    EBITDA at or below nought cannot be repaid from it at all."""
+    s = sign(report_quality(ebitda_year(300, 200, 50, 50, 60, 20, 20), "x"), "net_debt_ebitda_high")
+    assert s["label"] == "Nợ vay ròng ÷ EBITDA cao" and s["flag"] is True
+    assert s["detail"] == "Năm 2025: nợ vay ròng 400 tỷ, EBITDA 100 tỷ (LNTT + lãi vay + khấu hao): 4,00 năm EBITDA để trả hết nợ gốc"
+    assert STEP_OF["net_debt_ebitda_high"] == 1 and "từ 3" in s["rule"]
+    assert sign(report_quality(ebitda_year(300, 200, 50, 50, 100, 20, 20), "x"), "net_debt_ebitda_high")["flag"] is False  # 400 ÷ 140
+    rich = sign(report_quality(ebitda_year(100, 0, 200, 50, 10, 5, 5), "x"), "net_debt_ebitda_high")
+    assert rich["flag"] is False and rich["detail"] == "Năm 2025: tiền và đầu tư tài chính ngắn hạn 250 tỷ nhiều hơn nợ vay 100 tỷ"
+    loss = sign(report_quality(ebitda_year(300, 200, 50, 50, -80, 20, 20), "x"), "net_debt_ebitda_high")
+    assert loss["flag"] is True and loss["detail"].endswith("EBITDA −40 tỷ (LNTT + lãi vay + khấu hao): EBITDA không dương, không trả được nợ gốc từ EBITDA")
+    short = sign(report_quality(ebitda_year(300, 200, 50, 50, 60, None, 20), "x"), "net_debt_ebitda_high")
+    assert short["flag"] is None and short["detail"] == "Thiếu vay, tiền, đầu tư tài chính ngắn hạn, LNTT, lãi vay hoặc khấu hao năm 2025"

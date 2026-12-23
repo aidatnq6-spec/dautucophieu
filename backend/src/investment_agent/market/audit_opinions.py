@@ -339,6 +339,7 @@ def _rows(part: dict, review: bool) -> list[dict]:
                                   "Không nhận ra loại ý kiến trong báo cáo kiểm toán") + " (chữ đọc bằng OCR có thể mờ)"
         if not review:
             row["loi_nhuan"] = _profit_row(y)
+            row["ket_thuc"] = report_year_end(y, nam)  # Lợi nhuận đối chiếu theo năm tài chính (23/12/2026)
         row["restated"] = restated(y)  # the half-year's too (Đọc trọn BCTC bán niên, 21/12/2026)
         row["restated_full"] = restated_full(y.get("toan_van"))
         years.append(row)
@@ -689,6 +690,24 @@ def fiscal_year_end(record: dict | None) -> dict | None:
                 if 1 <= day <= 31 and 1 <= month <= 12:
                     return {"ngay": day, "thang": month, "nam": nam}
     return None
+
+
+_DATED_YEAR_END = re.compile(_YEAR_END.pattern + r"(?:\s*n[aă]m\s*|\s*[/.-]\s*)(\d{4})", re.IGNORECASE)
+
+
+def report_year_end(y: dict, nam: str) -> dict | None:
+    """The end of one stored annual report's own year: the latest dated end its pages name (an earlier one is the comparative year's),
+    in the year CafeF files it under or the next (CafeF files a year not ending 31/12 under the year it starts in, or ends in)."""
+    found = []
+    for text in (y.get("van_ban") or []) + ((y.get("kqkd") or {}).get("van_ban") or []):
+        for m in _DATED_YEAR_END.finditer(unicodedata.normalize("NFC", text or "")):
+            day, month, year = int(m[1]), int(m[2]), int(m[3])
+            if 1 <= day <= 31 and 1 <= month <= 12 and str(nam).isdigit() and year in (int(nam), int(nam) + 1):
+                found.append((year, month, day))
+    if not found:
+        return None
+    year, month, day = max(found)
+    return {"ngay": day, "thang": month, "nam": year}
 
 
 def _text_year_end(text: dict | None) -> dict | None:

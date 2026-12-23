@@ -460,3 +460,11 @@ def test_without_a_dated_audit_page_the_fiscal_year_end_is_read_from_the_whole_s
                                                                                         "trang": [3]}}, "ban_nien": {}})
     assert stored_fiscal_year_end(tmp_path, "BBB") == {"ngay": 31, "thang": 3, "nam": "2025"}  # the audit pages first
     assert stored_fiscal_year_end(tmp_path, "../x") is None
+
+
+def test_each_annual_report_carries_the_end_of_its_own_year_the_latest_date_its_pages_name():
+    rec = {"years": {"2024": {"van_ban": ["cho năm tài chính kết thúc ngày 30 tháng 6 năm 2025", "Báo cáo cho năm kết thúc ngày 30/6/2024 "
+                                          "được kiểm toán bởi công ty khác"], "trang": [3, 4]},
+                     "2023": {"van_ban": ["Ý kiến kiểm toán viên"], "trang": [3]}}, "ban_nien": {}}
+    rows = {r["nam"]: r for r in audit_view(rec)["years"]}
+    assert rows["2024"]["ket_thuc"] == {"ngay": 30, "thang": 6, "nam": 2025} and rows["2023"]["ket_thuc"] is None

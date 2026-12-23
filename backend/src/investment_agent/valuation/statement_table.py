@@ -1255,6 +1255,7 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
             "current": _current(record, closes, check), "ttm_parent": _ttm_parent(quarters), "pe_context": pe_context(quarters),
             "checks": _checks(quarters, years, vnstock),
             "conflicts": record.get("quarters_conflicts", []) + record.get("years_conflicts", []),
+            "checked": record.get("years_checked", []),  # a year's two figures settled by its quarters (Giữ bản khớp số quý, 23/12/2026)
             # a record kept before the fixed-asset lines (version 8) has none yet; periods with a finance lease, which has no line of its own
             "fixed_assets_pending": record.get("lines_version", 1) < FIXED_LINES_SINCE,
             "finance_lease": sorted({p for part in (quarters, years) for p, f in part.items() if (_d(f.get("ppe_lease_net")) or 0) != 0})}

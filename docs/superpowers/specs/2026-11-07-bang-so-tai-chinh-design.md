@@ -12,6 +12,12 @@ năm ĐHCĐ, dự phóng quý tới, số liệu vận hành nhập tay (và đ�
   ở doanh thu, khấu hao, lãi vay, capex). Dấu: chi phí dương, tiền chi ra âm.
 - Chỉ giữ các dòng cần (mẫu chung TT200; dòng liên doanh liên kết và lợi ích cổ đông không kiểm soát của mẫu trước 2015 được nhận). Một dòng
   có hai số khác nhau trong cùng kỳ là **xung đột**: không lấy số nào, liệt kê cả hai.
+  - **Giữ bản khớp số quý** (chủ sở hữu, 23/12/2026): năm của VNDirect là năm dương lịch, bằng tổng 4 quý. Khi một dòng của năm (mẫu chung)
+    có hai số, giữ số bằng số quý đã lưu: dòng bảng cân đối so với quý 4, tiền đầu kỳ so với quý 1, dòng kết quả và lưu chuyển tiền so với
+    tổng 4 quý; ghi vào `years_checked` (hai số, số giữ, cách kiểm) và Kiểm tra chéo ghi "giữ … vì bằng tổng 4 quý đã lưu". Không số nào
+    khớp, cả hai cùng khớp, hay thiếu quý thì vẫn là xung đột. Gặp ở SBT 2023 (năm tài chính kết thúc 30/06): bản ghi ngày 31/12/2023
+    khớp quý ở 106/108 dòng, bản ghi ngày 30/06/2023 chỉ 14/108 (doanh thu thuần 25.892 tỷ = tổng 4 quý 2023, so với 21.298 tỷ không
+    khớp kỳ nào; BCTC kiểm toán năm đến 30/06/2023 ghi 24.743 tỷ = Q3/2022–Q2/2023).
 - Bỏ qua ngân hàng, chứng khoán, bảo hiểm (mẫu khác; đã có bảng số liệu ngành).
 - `statements-sync`: lượt 20:00, 8 mã cũ nhất (chưa có trước), làm mới sau 7 ngày; lần đầu lấy toàn bộ lịch sử, sau đó 2 năm gần nhất và giữ
   kỳ cũ. Ba lượt gọi mỗi mã (quý, năm, giá thực). `--all` cho lần nạp đầu. `data/statements/<mã>.json`.

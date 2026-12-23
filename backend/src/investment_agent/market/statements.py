@@ -6,7 +6,8 @@ up to the year). robots.txt of api-finfo.vndirect.com.vn answers 404, so nothing
 of banks, securities firms and insurers already come from the same API.
 
 Only the lines the table needs are kept, as decimal strings in đồng with VNDirect's signs (costs positive, cash paid out
-negative). A line given twice with different values is a conflict: no value is kept and both are listed, never one chosen.
+negative). A line given twice with different values is a conflict: no value is kept and both are listed, never one chosen; a year's
+line is the exception when its stored quarters give exactly one of the two (settle_year_conflicts, listed under years_checked).
 Banks, securities firms and insurers use their own layouts (LAYOUTS) and are kept apart, under data/statements-financial, with
 only the lines of their scale and valuation block. The first sync of a ticker takes the
 whole history; later ones take the last two years and replace those periods, keeping the older ones. A third call keeps each
@@ -306,6 +307,36 @@ def _merge(old: dict | None, key: str, new: dict) -> tuple[dict, dict, list, lis
     return dict(sorted(periods.items())), dict(sorted(created.items())), kept("conflicts"), kept("zeros"), modified
 
 
+# Giữ bản khớp số quý (owner, 23/12/2026): VNDirect's year is the calendar year, its four quarters added up (SBT, whose own year ends 30/06,
+# has a second 2023 version dated 30/06/2023 that matches nothing). A year's line given twice keeps the figure its stored quarters give:
+# balance-sheet lines Q4, cash at the start Q1, other income and cash-flow lines the sum of the four; no match, or both, stays a conflict.
+_BALANCE_LINES = frozenset(name for (model, _), name in LINES.items() if model == 1)
+
+
+def _from_quarters(line: str, year: str, quarters: dict) -> tuple[Decimal | None, str]:
+    figures = [(quarters.get(f"{year}-Q{i}") or {}).get(line) for i in (1, 2, 3, 4)]
+    if line in _BALANCE_LINES or line == "cash_end":
+        return (None if figures[3] is None else Decimal(figures[3])), "q4"
+    if line == "cash_begin":
+        return (None if figures[0] is None else Decimal(figures[0])), "q1"
+    return (None if None in figures else sum(Decimal(f) for f in figures)), "sum4"
+
+
+def settle_year_conflicts(years: dict, conflicts: list, quarters: dict) -> tuple[dict, list, list]:
+    """(years, conflicts left, checked): each year conflict the quarters settle moves into years and is listed as checked."""
+    years = {p: dict(f) for p, f in years.items()}
+    left, checked = [], []
+    for c in conflicts:
+        want, by = _from_quarters(c["line"], c["period"], quarters) if str(c["period"]).isdigit() else (None, "")
+        match = [v for v in c["values"] if want is not None and Decimal(v) == want]
+        if len(match) == 1:
+            years.setdefault(c["period"], {})[c["line"]] = match[0]
+            checked.append({**c, "kept": match[0], "by": by})
+        else:
+            left.append(c)
+    return dict(sorted(years.items())), left, checked
+
+
 def _lines_version(sector: str | None) -> int:
     return LINES_VERSION if kind_of(sector) is None else FIN_LINES_VERSION
 
@@ -365,6 +396,12 @@ def sync_statements(store: StatementStore, sectors: dict[str, str | None], *, ge
                                      seen_on=now.date())
                 (record[key], record[f"{key}_created"], record[f"{key}_conflicts"], record[f"{key}_zeros"],
                  record[f"{key}_modified"]) = _merge(old, key, parsed[kind])
+            if layout["lines"] is LINES:  # the general layout's years, against the quarters just kept
+                fresh = set(parsed["ANNUAL"]["periods"]) | {c["period"] for c in parsed["ANNUAL"]["conflicts"]}
+                record["years"], record["years_conflicts"], checked = settle_year_conflicts(record["years"], record["years_conflicts"],
+                                                                                           record["quarters"])
+                record["years_checked"] = sorted([c for c in (old or {}).get("years_checked", []) if c["period"] not in fresh] + checked,
+                                                 key=lambda c: (c["period"], c["line"]))
             store.save(record)
             results[symbol] = "ok"
         except Exception as exc:  # one ticker never stops the others

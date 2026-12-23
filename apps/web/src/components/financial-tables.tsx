@@ -14,10 +14,17 @@ type Row = { key: string | null; label: string; kind: "group" | "money" | "pct" 
 type Part = { periods: string[]; rows: Row[] };
 type Check = { period: string; check: string; label: string; a: string | null; b: string | null };
 type Conflict = { period: string; line: string; values: string[] };
+type Checked = Conflict & { kept: string; by: "sum4" | "q4" | "q1" };
+const CHECKED_BY = { sum4: "bằng tổng 4 quý", q4: "bằng số quý 4", q1: "bằng số đầu quý 1" };
+
+/** A year's line the source gave twice, settled by the stored quarters (Giữ bản khớp số quý). */
+export function checkedLine(c: Checked): string {
+  return `Năm ${c.period} · dòng ${c.line}: nguồn ghi ${c.values.map(ty).join(" và ")}, giữ ${ty(c.kept)} vì ${CHECKED_BY[c.by]} đã lưu`;
+}
 type Summary = { period: string; close_date: string | null; market_cap: string | null; npat_ttm: string | null; ebitda_ttm: string | null;
   ev: string | null; pe: string | null; pb: string | null; ev_ebitda: string | null; roe: string | null; roic?: string | null; quarters: string[] };
 type Tables = { symbol: string; kind?: "bank" | "securities" | "insurance" | null; reason: string | null; source?: string; fetched_at?: string; quarters: Part; years: Part; summary: Summary | null;
-  checks: Check[]; conflicts: Conflict[]; fixed_assets_pending?: boolean; finance_lease?: string[];
+  checks: Check[]; conflicts: Conflict[]; checked?: Checked[]; fixed_assets_pending?: boolean; finance_lease?: string[];
   valuation_check?: { shares_from_vndirect?: boolean; date: string | null; ours_date: string | null; flagged: number; rows: { key: string; label: string; note?: string | null; ours: string | null; theirs: string | null; diff: string | null; off: boolean }[] } | null };
 
 type Kind = "bank" | "securities" | "insurance";
@@ -535,11 +542,12 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         {data.valuation_check.rows.filter((r) => r.note).map((r) => <p key={r.key} className="notice">{r.label}: {r.note}</p>)}
         <p className="caption">Phần mềm tính theo giá đóng cửa mới nhất đã lưu{data.valuation_check.ours_date ? ` (${data.valuation_check.ours_date.split("-").reverse().join("/")})` : ""}, VNDirect theo số của họ{data.valuation_check.date ? ` (${data.valuation_check.date.split("-").reverse().join("/")})` : ""}. Hai bên có thể khác cách tính lợi nhuận và số cổ phiếu; lệch hơn 10% thì nên xem lại, phần mềm không tự chỉnh số.{data.valuation_check.shares_from_vndirect && " Mã này: vốn hoá tính theo số cổ phiếu cuối quý lệch hơn 10%, nên phần mềm dùng số cổ phiếu hiện tại của VNDirect, vì vậy hai bên gần như trùng và không còn là phép kiểm tra độc lập."}</p>
       </details>}
-      {(data.checks.length > 0 || data.conflicts.length > 0) && <details className="mc-table">
-        <summary>Kiểm tra chéo: {data.checks.length} chỗ lệch hơn 0,5% ở {new Set(data.checks.map((c) => c.period)).size} kỳ{data.conflicts.length ? `, ${data.conflicts.length} dòng nguồn ghi hai số` : ""}</summary>
+      {(data.checks.length > 0 || data.conflicts.length > 0 || (data.checked ?? []).length > 0) && <details className="mc-table">
+        <summary>Kiểm tra chéo: {data.checks.length} chỗ lệch hơn 0,5% ở {new Set(data.checks.map((c) => c.period)).size} kỳ{data.conflicts.length ? `, ${data.conflicts.length} dòng nguồn ghi hai số` : ""}{data.checked?.length ? `, ${data.checked.length} dòng năm đã kiểm bằng quý` : ""}</summary>
         <ul className="ft-checks">
           {checkLines(data.checks).map((line) => <li key={line}>{line}</li>)}
           {data.conflicts.map((c) => <li key={`${c.period}-${c.line}`}>{periodLabel(c.period)} · dòng {c.line}: nguồn ghi {c.values.map(ty).join(" và ")}, không lấy số nào</li>)}
+          {(data.checked ?? []).map((c) => <li key={`checked-${c.period}-${c.line}`}>{checkedLine(c)}</li>)}
         </ul>
       </details>}
       {ratios?.notes && ratios.notes.length > 0 && <details className="mc-table">

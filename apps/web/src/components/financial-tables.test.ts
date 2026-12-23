@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bcgCashText, bcgLine, capitalLine, cashCycle, cell, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, capitalLine, cashCycle, cell, checkedLine, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -305,4 +305,9 @@ it("a current ratio over four is marked as idle money apart from the safety floo
   const band = { side: "min" as const, value: "1", text: "thanh toán hiện thời từ 1 lần", upper: "4", upper_text: "trên 4 lần: vốn ngắn hạn có thể đang đọng" };
   expect([idles("4.01", band), idles("4", band), idles(null, band), idles("9", { side: "min", value: "1", text: "x" })]).toEqual([true, false, false, false]);
   expect([breaches("4.01", band, "CURRENT_RATIO_AQ"), breaches("0.9", band, "CURRENT_RATIO_AQ")]).toEqual([false, true]);
+});
+
+it("a year's line the source gave twice says which figure the quarters gave and kept", () => {
+  expect(checkedLine({ period: "2023", line: "revenue", values: ["21298000000000", "25892000000000"], kept: "25892000000000", by: "sum4" }))
+    .toBe("Năm 2023 · dòng revenue: nguồn ghi 21.298 tỷ và 25.892 tỷ, giữ 25.892 tỷ vì bằng tổng 4 quý đã lưu");
 });

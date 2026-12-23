@@ -1389,3 +1389,15 @@ def test_yearly_statements_give_the_liquidity_ratios_of_each_year_owner_22_12_20
     out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
     assert out["thanh_khoan"]["2025"] == {"hien_hanh": "1.50", "nhanh": "1.00", "bang_tien": "0.20", "tuc_thoi": "0.50"}
     assert "thanh_khoan" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_yearly_statements_give_the_capital_structure_of_each_year_owner_23_12_2026(tmp_path):
+    """Bài Chỉ số cấu trúc vốn HPG: Cấu trúc vốn of Bảng số tài chính by year, with EBIT ÷ interest."""
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "CCC.json").write_text(json.dumps({"source": "vndirect:finfo", "years": {
+        "2025": {"st_debt": "300", "lt_debt": "200", "cash": "40", "st_investments": "60", "equity": "1000", "total_assets": "2000",
+                 "pbt": "150", "interest": "50", "depreciation": "100"}}}), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=2)
+    assert out["cau_truc_von"]["2025"] == {"d_e": "0.50", "no_rong_von_chu": "0.40", "vay_dai_han_von_chu": "0.20",
+                                           "vay_dai_han_tong_tai_san": "0.1000", "no_rong_ebitda": "1.33", "tra_lai": "4.00"}
+    assert "cau_truc_von" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")

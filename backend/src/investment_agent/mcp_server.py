@@ -54,7 +54,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         (biên ròng, vòng quay tổng tài sản, đòn bẩy trên số bình quân, ROA, ROE = ROA × đòn bẩy, phần ROE do đòn bẩy thêm, nhân tố đổi nhiều nhất) và sinh_loi từng năm (biên gộp, biên LNTT, biên ròng trên doanh thu thuần, đệm lãi gộp =
         chi phí bán hàng + quản lý ÷ lợi nhuận gộp, lai_gop_mong khi từ 80%); chuoi_tang_truong từng năm (tăng trưởng doanh thu, LNST công ty mẹ,
         EPS cùng cơ sở cổ phiếu đọc từ báo cáo kết quả kinh doanh đã kiểm toán, lnst_hon_eps, khong_ve_co_phieu khi EPS chậm hơn LNST từ
-        10 điểm %, eps_thieu lý do thiếu, câu đọc doc); thanh_khoan từng năm (hệ số thanh toán hiện hành, nhanh, bằng tiền, tức thời cuối năm), chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
+        10 điểm %, eps_thieu lý do thiếu, câu đọc doc); thanh_khoan từng năm (hệ số thanh toán hiện hành, nhanh, bằng tiền, tức thời cuối năm), cau_truc_von từng năm (D/E = nợ chịu lãi ÷ tổng vốn chủ, nợ vay ròng ÷ vốn chủ, âm là tiền nhiều hơn nợ vay; vay dài hạn ÷ vốn chủ và ÷ tổng tài sản; nợ vay ròng ÷ EBITDA; EBIT ÷ lãi vay), chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
         trả người bán, chu kỳ chuyển đổi tiền mặt = tồn kho + thu tiền − trả người bán; số dư bình quân, 365 ngày)."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 

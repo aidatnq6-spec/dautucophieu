@@ -24,7 +24,7 @@ from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.market.audit_opinions import eps_same_basis
-from investment_agent.valuation.statement_table import activity_by_year, cash_pattern, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
+from investment_agent.valuation.statement_table import activity_by_year, capital_by_year, cash_pattern, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, IMMEDIATE, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, app_ratios, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
@@ -645,6 +645,8 @@ class PublicData:
             out["chu_ky_tien"] = {y: cycle[y] for y in kept if y in cycle}
             liquid = liquidity_by_year(years)  # Chỉ số thanh khoản HPG (owner, 22/12/2026): Khả năng thanh toán of Bảng số tài chính
             out["thanh_khoan"] = {y: liquid[y] for y in kept if y in liquid}
+            capital = capital_by_year(years)  # Chỉ số cấu trúc vốn HPG (owner, 23/12/2026): Cấu trúc vốn of Bảng số tài chính
+            out["cau_truc_von"] = {y: capital[y] for y in kept if y in capital}
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

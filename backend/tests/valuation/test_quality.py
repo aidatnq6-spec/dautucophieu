@@ -2375,3 +2375,33 @@ def test_a_year_with_two_annual_reports_is_named_when_a_sign_lacks_it_owner_23_1
     assert "mâu thuẫn" not in sign(report_quality(short, "x"), "leverage_rising")["detail"]
     assert "mâu thuẫn" not in sign(report_quality(short, "x", quarters={"quarters": {}, "years_conflicts": [
         {"period": "2012", "line": "cash", "values": ["3", "4"]}]}), "leverage_rising")["detail"]
+
+
+def borrowed_statements(rows: dict) -> dict:
+    """The stored statements' years in tỷ: dividends paid (negative), CFO, capex (negative), parent profit, short and long borrowings."""
+    keys = ("dividends_paid", "cfo", "capex", "npat_parent", "st_debt", "lt_debt")
+    return {"quarters": {}, "years": {y: {k: str(v * BN) for k, v in zip(keys, r) if v is not None} for y, r in rows.items()}}
+
+
+def test_dividends_borrowed_over_three_years_owner_23_12_2026():
+    """Bài Cấu trúc vốn, tỷ lệ trả cổ tức (owner, 23/12/2026): three years of cash dividends above free cash flow (CFO − capex), borrowings
+    up by at least the shortfall, and dividends from 30% of the parent's profit."""
+    base = (0, 0, 0, 0, 300, 100)
+    borrowed = borrowed_statements({"2022": base, "2023": (-40, 50, -60, 100, 350, 100), "2024": (-40, 40, -60, 100, 400, 100),
+                                    "2025": (-40, 30, -50, 100, 480, 100)})
+    s = sign(report_quality(STRONG, "x", quarters=borrowed), "borrowed_dividends")
+    assert s["label"] == "Vay để chia cổ tức" and s["flag"] is True
+    assert s["detail"] == ("Năm 2023–2025: cổ tức tiền đã trả 120 tỷ, dòng tiền tự do (CFO − capex) −50 tỷ, thiếu 170 tỷ; nợ vay tăng "
+                           "180 tỷ (cuối 2022 → cuối 2025); cổ tức bằng 40,0% LNST công ty mẹ 3 năm")
+    assert STEP_OF["borrowed_dividends"] == 1 and "30%" in s["rule"]
+    small = borrowed_statements({"2022": base, "2023": (-10, 50, -60, 100, 350, 100), "2024": (-10, 40, -60, 100, 400, 100),
+                                 "2025": (-5, 30, -50, 100, 430, 100)})
+    assert sign(report_quality(STRONG, "x", quarters=small), "borrowed_dividends")["flag"] is False  # 25 tỷ is 8,3% of the profit
+    funded = borrowed_statements({"2022": base, "2023": (-40, 50, -60, 100, 300, 100), "2024": (-40, 40, -60, 100, 310, 100),
+                                  "2025": (-40, 30, -50, 100, 320, 100)})
+    assert sign(report_quality(STRONG, "x", quarters=funded), "borrowed_dividends")["flag"] is False  # borrowings up 20, short 170
+    short = borrowed_statements({"2022": base, "2023": (-40, 50, None, 100, 350, 100), "2024": (-40, 40, -60, 100, 400, 100),
+                                 "2025": (-40, 30, -50, 100, 430, 100)})
+    s = sign(report_quality(STRONG, "x", quarters=short), "borrowed_dividends")
+    assert s["flag"] is None and s["detail"] == "Cần cổ tức đã trả, CFO, capex, LNST công ty mẹ 2023–2025 và vay cuối 2022–2025"
+    assert "borrowed_dividends" not in {x["id"] for x in report_quality(STRONG, "x")["signs"]}  # no stored statements, no sign

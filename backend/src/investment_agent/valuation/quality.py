@@ -761,6 +761,47 @@ def _net_debt_ebitda_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
     return {"id": id_, "label": label, "flag": years >= NET_DEBT_EBITDA, "rule": rule, "detail": head + f"{_ratio(years)} năm EBITDA để trả hết nợ gốc"}
 
 
+BORROWED_YEARS, BORROWED_PAYOUT = 3, Decimal("0.30")  # Vay để chia cổ tức (owner, 23/12/2026)
+
+
+def _borrowed_dividend_sign(statements: dict) -> dict:
+    """Bài Cấu trúc vốn, tỷ lệ trả cổ tức (owner, 23/12/2026): over the last BORROWED_YEARS years of the stored statements, cash dividends
+    above free cash flow (CFO − capex), borrowings up by at least the shortfall since the year before them, and dividends from
+    BORROWED_PAYOUT of the parent's profit: the dividend is paid with borrowed money. Summed over three years, as a dividend is often paid
+    the year after it was earned and capital spending comes in waves."""
+    id_, label = "borrowed_dividends", "Vay để chia cổ tức"
+    years = sorted(statements.get("years") or {})
+    last = years[-BORROWED_YEARS:]
+    span = f"{last[0]}–{last[-1]}" if last else "3 năm gần nhất"
+    base = str(int(last[0]) - 1) if last else None
+    rows = [statements["years"].get(y, {}) for y in last]
+    def num(r, k):
+        v = r.get(k)
+        return None if v is None else Decimal(str(v))
+    def debt(r):
+        st, lt = num(r, "st_debt"), num(r, "lt_debt")
+        return None if st is None or lt is None else st + lt
+    figures = [[num(r, k) for k in ("dividends_paid", "cfo", "capex", "npat_parent")] for r in rows]
+    start = debt((statements.get("years") or {}).get(base, {})) if base else None
+    end = debt(rows[-1]) if rows else None
+    if len(last) < BORROWED_YEARS or any(None in f for f in figures) or start is None or end is None:
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Cần cổ tức đã trả, CFO, capex, LNST công ty mẹ {span} và vay cuối {base}–{last[-1]}" if last else
+                          "Cần cổ tức đã trả, CFO, capex, LNST công ty mẹ và vay 4 năm"}
+    paid = sum((-f[0] for f in figures), Decimal(0))
+    free = sum((f[1] + f[2] for f in figures), Decimal(0))
+    profit = sum((f[3] for f in figures), Decimal(0))
+    short, rise = paid - free, end - start
+    share = paid / profit if profit > 0 else None
+    flag = paid > 0 and short > 0 and rise >= short and share is not None and share >= BORROWED_PAYOUT
+    return {"id": id_, "label": label, "flag": flag,
+            "rule": f"{BORROWED_YEARS} năm gần nhất: cổ tức tiền đã trả vượt dòng tiền tự do (CFO − capex), nợ vay tăng ít nhất bằng phần thiếu, và "
+                    f"cổ tức từ {_pct(BORROWED_PAYOUT, 0)} LNST công ty mẹ: tiền chia là tiền vay; đọc kế hoạch đầu tư và nợ vay ròng",
+            "detail": f"Năm {span}: cổ tức tiền đã trả {_bn(paid)}, dòng tiền tự do (CFO − capex) {_bn(free)}, thiếu {_bn(short)}; nợ vay "
+                      f"{'tăng' if rise >= 0 else 'giảm'} {_bn(abs(rise))} (cuối {base} → cuối {last[-1]})"
+                      + (f"; cổ tức bằng {_pct(share)} LNST công ty mẹ 3 năm" if share is not None else "; LNST công ty mẹ 3 năm không dương")}
+
+
 PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
 
 
@@ -2339,7 +2380,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "borrowed_dividends", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
@@ -2659,7 +2700,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
 
 # Năm có số mâu thuẫn (owner, 23/12/2026): the years each multi-year sign reads, back from the latest; a year VNDirect gives two different
 # figures for one line (two annual reports for the year, dated 30/06 and 31/12) keeps none, and a sign it leaves unassessed names it
-CONFLICT_WINDOWS = {"leverage_rising": 3, "liquidity_falling": 3, "dividends_over_profit": 2, "net_debt_ebitda_high": 0}
+CONFLICT_WINDOWS = {"leverage_rising": 3, "liquidity_falling": 3, "dividends_over_profit": 2, "net_debt_ebitda_high": 0, "borrowed_dividends": 3}
 
 
 def _conflict_note(signs: list[dict], statements: dict | None, y: int) -> list[dict]:
@@ -2706,5 +2747,6 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
     return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
-            "signs": _conflict_note(_restated_note(_signs(a, y), audit, y), quarters, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
+            "signs": _conflict_note(_restated_note(_signs(a, y), audit, y) + ([_borrowed_dividend_sign(quarters)] if quarters is not None else []),
+                                    quarters, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
             "note": NOTES.get(sector)}

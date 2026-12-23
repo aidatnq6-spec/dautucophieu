@@ -392,3 +392,45 @@ def test_construction_progress_receivables_and_payables_are_kept():
     dựng and 13180 Phải trả theo tiến độ kế hoạch hợp đồng xây dựng; names checked in v4/financial_models the same day."""
     from investment_agent.market.statements import LINES, LINES_VERSION
     assert (LINES[(1, 11340)], LINES[(1, 13180)]) == ("progress_receivable", "progress_payable") and LINES_VERSION >= 17
+
+
+def test_a_years_two_figures_keep_the_one_its_quarters_give_and_say_it_was_checked():
+    # Giữ bản khớp số quý (owner, 23/12/2026; SBT 2023): flows against the four quarters, balances against Q4, cash at the start against Q1
+    from investment_agent.market.statements import settle_year_conflicts
+    quarters = {f"2023-Q{i}": {"revenue": str(10 * i), "cash": str(100 + i), "cash_begin": str(50 + i)} for i in (1, 2, 3, 4)}
+    quarters["2023-Q3"]["eps"] = "1"
+    conflicts = [{"period": "2023", "line": "revenue", "values": ["70", "100"]}, {"period": "2023", "line": "cash", "values": ["104", "200"]},
+                 {"period": "2023", "line": "cash_begin", "values": ["51", "54"]},
+                 {"period": "2023", "line": "eps", "values": ["3", "4"]},  # no quarters to add up: still a conflict
+                 {"period": "2023", "line": "cogs", "values": ["5", "6"]},
+                 {"period": "2022", "line": "revenue", "values": ["1", "2"]}]  # quarters of 2022 missing
+    years, left, checked = settle_year_conflicts({"2023": {"npat": "9"}}, conflicts, quarters)
+    assert years == {"2023": {"npat": "9", "revenue": "100", "cash": "104", "cash_begin": "51"}}
+    assert [(c["period"], c["line"]) for c in left] == [("2023", "eps"), ("2023", "cogs"), ("2022", "revenue")]
+    assert checked == [{"period": "2023", "line": "revenue", "values": ["70", "100"], "kept": "100", "by": "sum4"},
+                       {"period": "2023", "line": "cash", "values": ["104", "200"], "kept": "104", "by": "q4"},
+                       {"period": "2023", "line": "cash_begin", "values": ["51", "54"], "kept": "51", "by": "q1"}]
+
+
+def test_a_flow_line_whose_two_figures_both_miss_the_quarters_stays_a_conflict():
+    from investment_agent.market.statements import settle_year_conflicts
+    quarters = {f"2023-Q{i}": {"revenue": "10"} for i in (1, 2, 3, 4)}
+    years, left, checked = settle_year_conflicts({}, [{"period": "2023", "line": "revenue", "values": ["10", "30"]}], quarters)
+    assert years == {} and checked == [] and len(left) == 1  # 10 is Q4, not the four quarters: a flow is never checked against Q4
+
+
+def test_sync_keeps_the_figure_the_quarters_give_and_keeps_the_check_on_later_syncs(tmp_path):
+    store = StatementStore(tmp_path)
+    q = [row(21001, 1e12, f"2023-{m:02d}-{d}") for m, d in ((3, 31), (6, 30), (9, 30), (12, 31))]
+    y = [row(21001, 4e12, "2023-12-31", kind="ANNUAL"), row(21001, 3.5e12, "2023-06-30", kind="ANNUAL")]
+    prices = json.dumps({"data": [{"code": "HPG", "date": "2023-12-29", "close": 26.4}]})
+    get = lambda url: prices if "stock_prices" in url else text(*(q if "QUARTER" in url else y))  # noqa: E731
+    sync_statements(store, {"HPG": "Tài nguyên Cơ bản"}, get=get, now=NOW, limit=None, sleep=lambda s: None)
+    rec = store.read("HPG")
+    assert rec["years"]["2023"] == {"revenue": "4000000000000"} and rec["years_conflicts"] == []
+    assert rec["years_checked"] == [{"period": "2023", "line": "revenue", "values": ["3500000000000", "4000000000000"],
+                                     "kept": "4000000000000", "by": "sum4"}]
+    later = datetime(2026, 12, 23, tzinfo=timezone.utc)  # the refresh no longer reaches 2023: the check stays
+    sync_statements(store, {"HPG": "Tài nguyên Cơ bản"}, get=lambda url: prices if "stock_prices" in url else text(), now=later, limit=None,
+                    sleep=lambda s: None)
+    assert store.read("HPG")["years_checked"] == rec["years_checked"] and store.read("HPG")["years"]["2023"] == {"revenue": "4000000000000"}

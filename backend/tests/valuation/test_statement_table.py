@@ -956,3 +956,9 @@ def test_cash_payout_and_retention_by_year_and_four_quarters_owner_23_12_2026():
     assert q["dividends_cash"]["values"][-1] == "10"
     groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
     assert groups.index("Cổ tức tiền") == groups.index("Vốn chủ sở hữu") + 1
+
+
+def test_a_years_figure_kept_because_its_quarters_give_it_is_shown_as_checked():
+    checked = [{"period": "2023", "line": "revenue", "values": ["1", "2"], "kept": "2", "by": "sum4"}]
+    assert statement_table({**RECORD, "years_checked": checked}, closes=CLOSES, vnstock={})["checked"] == checked
+    assert statement_table(RECORD, closes=CLOSES, vnstock={})["checked"] == []

@@ -73,5 +73,15 @@ thì vẫn để trống (một bản chỉ có ngày trong chú thích cuối t
 - Trang mã, Số liệu vận hành: khung gợi ý với nút Tạo nhóm; trong nhóm, nút "Điền năm … từ Báo cáo bộ phận" cho năm chưa lưu điền Kỳ, số và Nguồn vào
   biểu mẫu kèm lời nhắc so với bản gốc. Không lưu gì cho tới khi chủ sở hữu bấm Lưu kỳ.
 
+## Kho toàn văn năm cũ (chủ sở hữu chọn, 23/12/2026)
+
+Kho chỉ giữ BCTC năm gần nhất nên "Thuyết minh doanh thu tài chính từ kho toàn văn BCTC" (spec [2026-12-19-lai-ban-dau-tu-mot-lan-design.md](2026-12-19-lai-ban-dau-tu-mot-lan-design.md)) chỉ lấy lại được năm 2024–2025. Nay lượt 08:30 đọc thêm:
+
+- Năm cần: các năm có thuyết minh doanh thu tài chính Vietcap bị loại (`notes_years_off`, khối `fin`) của mã đang theo dõi có năm kết thúc 31/12 (`market/fin_income_notes.wanted_years`).
+- Mỗi tệp cho năm của nó và, qua cột năm trước, năm liền trước: chọn BCTC năm đó, không có thì BCTC năm sau; năm đã có trong kho (kể cả qua cột năm trước) không đọc lại.
+- Nguồn tệp: kho Ý kiến kiểm toán (3 năm gần nhất), không có thì danh sách BCTC năm đã kiểm toán của mã trên CafeF (hợp nhất trước), hỏi lại sau 30 ngày.
+- Đọc sau tệp năm gần nhất của mọi mã, cùng ngân sách 30 phút một ngày; lỗi thử ba ngày như tệp năm gần nhất. Tệp năm gần nhất vẫn là tệp đọc khi không nêu năm (Báo cáo bộ phận, ngày kết thúc năm).
+- Số đo ngày 23/12/2026: 58 năm bị loại, 19 năm đã có trong kho; 8 năm lấy được tệp từ kho Ý kiến kiểm toán; 31 năm (chủ yếu 2018–2021) phải tìm trên danh sách CafeF.
+
 ## Không làm
 Không suy ra bộ phận khi BCTC không trình bày, không sửa số OCR, không phân bổ phần "không phân bổ".

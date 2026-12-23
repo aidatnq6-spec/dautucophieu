@@ -1156,8 +1156,11 @@ def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_
             print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
             return 1
         read_all = _whole_reader(FILE_SECONDS - 20)
-    out = sync_statement_texts(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
-                               get_bytes=get_bytes or _filings_get_bytes, read_all=read_all, now=now or datetime.now(timezone.utc), sleep=sleep)
+    from investment_agent.market.fin_income_notes import wanted_years
+    symbols = list(load_watchlist(data_dir).symbols)
+    out = sync_statement_texts(data_dir, symbols, get_text=get_text or _filings_get_text, get_bytes=get_bytes or _filings_get_bytes,
+                               read_all=read_all, now=now or datetime.now(timezone.utc), sleep=sleep,
+                               wanted=wanted_years(data_dir, symbols))  # Kho toàn văn năm cũ (owner, 23/12/2026)
     failed = bool(out["errors"])
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0

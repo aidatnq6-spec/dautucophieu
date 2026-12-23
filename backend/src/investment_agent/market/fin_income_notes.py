@@ -98,3 +98,22 @@ def text_note_for(data_dir: Path, symbol: str):
     if not end or (end["ngay"], end["thang"]) != (31, 12):
         return None
     return lambda year, fin_income, vietcap: stored_fin_received(Path(data_dir), symbol, year, fin_income, vietcap)
+
+
+def wanted_years(data_dir: Path, symbols: list[str]) -> dict[str, list[str]]:
+    """Kho toàn văn năm cũ (owner, 23/12/2026): the years whose financial income notes were left out (notes_years_off) of each ticker
+    whose own year ends on 31/12, for the whole statements to read (statement_text.sync_statement_texts)."""
+    import json
+
+    from .audit_opinions import stored_fiscal_year_end
+    out = {}
+    for ma in symbols:
+        path = Path(data_dir) / "fundamentals" / f"{ma}.json"
+        if not re.fullmatch(r"[A-Z0-9]{3,10}", ma or "") or not path.is_file():
+            continue
+        off = json.loads(path.read_text(encoding="utf-8")).get("notes_years_off") or {}
+        years = sorted((y for y, why in off.items() if "fin" in why), reverse=True)
+        end = stored_fiscal_year_end(Path(data_dir), ma) if years else None
+        if years and end and (end["ngay"], end["thang"]) == (31, 12):
+            out[ma] = years
+    return out

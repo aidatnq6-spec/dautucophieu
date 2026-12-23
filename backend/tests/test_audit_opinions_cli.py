@@ -80,3 +80,20 @@ def test_statement_texts_sync_reads_the_latest_annual_files_whole_owner_21_12_20
     monkeypatch.setattr("investment_agent.cli.statement_texts_sync", lambda data_dir, **kw: seen.setdefault("sync", data_dir) and 0)
     monkeypatch.setattr("sys.argv", ["cli", "statement-texts-sync", "--data-dir", str(tmp_path)])
     assert main() == 0 and seen == {"sync": tmp_path}
+
+
+def test_statement_texts_sync_also_reads_the_years_whose_notes_were_left_out_owner_23_12_2026(tmp_path, capsys):
+    """Kho toàn văn năm cũ: the command passes the watched tickers' years whose financial income notes were left out."""
+    from investment_agent.cli import statement_texts_sync
+    from investment_agent.market.audit_opinions import AuditStore
+    from investment_agent.market.statement_text import read_text
+    (tmp_path / "market-symbols.txt").write_text("AAA\n", encoding="utf-8")
+    (tmp_path / "fundamentals").mkdir()
+    (tmp_path / "fundamentals" / "AAA.json").write_text(json.dumps({"notes_years_off": {"2023": {"fin": {}}}}), encoding="utf-8")
+    AuditStore(tmp_path / "audit-opinions").save("AAA", {"ma": "AAA", "years": {"2025": {"nguon": "https://x.vn/25.pdf"},
+                                                                                "2023": {"nguon": "https://x.vn/23.pdf"}}})
+    statement_texts_sync(tmp_path, get_text=get_text, get_bytes=lambda u: u.encode(),
+                         read_all=lambda d: ["cho năm tài chính kết thúc ngày 31/12/" + d.decode()[-6:-4]], sleep=lambda s: None)
+    assert json.loads(capsys.readouterr().out)["read"] == 1  # the year's end is read from the latest file, kept first
+    statement_texts_sync(tmp_path, get_text=get_text, get_bytes=lambda u: u.encode(), read_all=lambda d: ["x"], sleep=lambda s: None)
+    assert json.loads(capsys.readouterr().out)["read"] == 1 and read_text(tmp_path, "AAA", "2023") is not None

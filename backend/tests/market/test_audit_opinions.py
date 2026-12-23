@@ -423,3 +423,19 @@ def test_a_held_tickers_newer_half_year_table_is_told_too(tmp_path):
     sent = []
     assert restatement_note_run(tmp_path, held={"AAA"}, send=lambda t: sent.append(t) or True)["sent"] is True
     assert "AAA BCTC bán niên 6 tháng 2026 (triệu đồng): Vốn và các quỹ 144.000 → 144.073 (+73, trang 40)" in sent[0]
+
+
+def test_the_fiscal_year_end_is_read_from_the_newest_stored_annual_pages_and_only_a_year_not_ending_in_december_gets_a_note():
+    # Ghi chú năm tài chính (owner, 23/12/2026): VNDirect's years are calendar years; a company whose own year ends 30/06 is told so
+    from investment_agent.market.audit_opinions import fiscal_note, fiscal_year_end
+    record = {"years": {"2024": {"van_ban": ["Báo cáo tài chính hợp nhất cho năm tài chính kết thúc ngày 30 tháng 6 năm 2024"]},
+                        "2025": {"van_ban": ["không có ngày"], "kqkd": {"trang": [5], "van_ban": ["cho năm kết thúc ngày 30/06/2025"]}},
+                        "2023": {"van_ban": ["năm tài chính kết thúc ngày 31 tháng 12 năm 2023"]}}}
+    assert fiscal_year_end(record) == {"ngay": 30, "thang": 6, "nam": "2025"}
+    assert fiscal_year_end({"years": {"2025": {"van_ban": ["kỳ kết thúc ngày 30 tháng 6 năm 2025"]}}}) is None  # a half-year period is no year
+    assert fiscal_year_end(None) is None
+    assert fiscal_note({"ngay": 31, "thang": 12, "nam": "2025"}) is None and fiscal_note(None) is None
+    assert fiscal_note({"ngay": 30, "thang": 6, "nam": "2025"}) == (
+        "Năm ở đây là năm dương lịch của VNDirect (cộng 4 quý, đến 31/12); BCTC năm đã kiểm toán của mã kết thúc ngày 30/06 "
+        "(đọc từ BCTC năm 2025), nên số năm không trùng số trên BCTC kiểm toán.")
+    assert audit_view(record)["fiscal_year_end"] == {"ngay": 30, "thang": 6, "nam": "2025"}

@@ -649,6 +649,9 @@ class PublicData:
             out["cau_truc_von"] = {y: capital[y] for y in kept if y in capital}
             paid = dividends_by_year(years)  # Bài Cấu trúc vốn, tỷ lệ trả cổ tức (owner, 23/12/2026): Cổ tức tiền of Bảng số tài chính
             out["co_tuc"] = {y: paid[y] for y in kept if y in paid}
+        if ky == "nam":  # Ghi chú năm tài chính (owner, 23/12/2026): the company's own year ending elsewhere than 31/12
+            from investment_agent.market.audit_opinions import fiscal_note, fiscal_year_end
+            out["ghi_chu_nam_tai_chinh"] = fiscal_note(fiscal_year_end(self._json("audit-opinions", f"{symbol}.json")))
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)
@@ -791,6 +794,7 @@ class PublicData:
                            pb_history=self._year_end_pb(record, symbol))  # P/B tính lại theo vốn chủ đã sửa (21/12/2026)
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
                 "ly_do": q["reason"], "dau_hieu": q["signs"], "quy_trinh": q["steps"], "ghi_chu_nganh": q["note"],
+                "ghi_chu_nam_tai_chinh": q["fiscal_note"],
                 "luu_y": "diem: F-Score Piotroski (9 tiêu chí, 8–9 mạnh, 0–2 yếu) hoặc Điểm sức khỏe cho ngân hàng, chứng khoán, bảo hiểm. dau_hieu: flag true là "
                          "cần xem kỹ, false là không, null là không đánh giá được (thiếu số, nói rõ lý do ở detail); rule là quy tắc của ứng dụng; value là điểm "
                          "M-Score, F-Score Dechow (hệ số ước lượng trên doanh nghiệp Mỹ). Chỉ là dấu hiệu cần đọc kỹ báo cáo, không kết luận gian lận, "

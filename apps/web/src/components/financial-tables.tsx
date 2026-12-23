@@ -24,7 +24,7 @@ export function checkedLine(c: Checked): string {
 type Summary = { period: string; close_date: string | null; market_cap: string | null; npat_ttm: string | null; ebitda_ttm: string | null;
   ev: string | null; pe: string | null; pb: string | null; ev_ebitda: string | null; roe: string | null; roic?: string | null; quarters: string[] };
 type Tables = { symbol: string; kind?: "bank" | "securities" | "insurance" | null; reason: string | null; source?: string; fetched_at?: string; quarters: Part; years: Part; summary: Summary | null;
-  checks: Check[]; conflicts: Conflict[]; checked?: Checked[]; fixed_assets_pending?: boolean; finance_lease?: string[];
+  checks: Check[]; conflicts: Conflict[]; checked?: Checked[]; fiscal_note?: string | null; fixed_assets_pending?: boolean; finance_lease?: string[];
   valuation_check?: { shares_from_vndirect?: boolean; date: string | null; ours_date: string | null; flagged: number; rows: { key: string; label: string; note?: string | null; ours: string | null; theirs: string | null; diff: string | null; off: boolean }[] } | null };
 
 type Kind = "bank" | "securities" | "insurance";
@@ -491,6 +491,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
           <button key={n} type="button" className={`btn ${count === n ? "primary" : ""}`} aria-pressed={count === n} onClick={() => setCount(n)}>
             {n === 0 ? "Tất cả" : `${n} quý`}</button>)}</span>}
       </div>
+      {view === "years" && data.fiscal_note && <p className="notice">{data.fiscal_note}</p>}
       {financial && view === "years" && <p className="caption">Chỉ số {TITLE[data.kind as Kind]} chỉ có theo quý; chế độ Năm chỉ có Quy mô và định giá.</p>}
       {ratioError && <p className="errors" role="alert">Chưa có chỉ số {TITLE[data.kind as Kind]}: {ratioError}</p>}
       {part.periods.length === 0 ? <p className="muted">Chưa có kỳ nào.</p>

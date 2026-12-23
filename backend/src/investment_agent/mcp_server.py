@@ -55,7 +55,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         chi phí bán hàng + quản lý ÷ lợi nhuận gộp, lai_gop_mong khi từ 80%); chuoi_tang_truong từng năm (tăng trưởng doanh thu, LNST công ty mẹ,
         EPS cùng cơ sở cổ phiếu đọc từ báo cáo kết quả kinh doanh đã kiểm toán, lnst_hon_eps, khong_ve_co_phieu khi EPS chậm hơn LNST từ
         10 điểm %, eps_thieu lý do thiếu, câu đọc doc); thanh_khoan từng năm (hệ số thanh toán hiện hành, nhanh, bằng tiền, tức thời cuối năm), cau_truc_von từng năm (D/E = nợ chịu lãi ÷ tổng vốn chủ, nợ vay ròng ÷ vốn chủ, âm là tiền nhiều hơn nợ vay; vay dài hạn ÷ vốn chủ và ÷ tổng tài sản; nợ vay ròng ÷ EBITDA; EBIT ÷ lãi vay), co_tuc từng năm (cổ tức tiền đã trả trên lưu chuyển tiền tệ, tỷ lệ trả = cổ tức đã trả ÷ LNST công ty mẹ, tỷ lệ giữ lại = 1 − tỷ lệ trả; cổ tức trả trong năm thường là của năm trước; không gồm cổ tức bằng cổ phiếu), chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
-        trả người bán, chu kỳ chuyển đổi tiền mặt = tồn kho + thu tiền − trả người bán; số dư bình quân, 365 ngày)."""
+        trả người bán, chu kỳ chuyển đổi tiền mặt = tồn kho + thu tiền − trả người bán; số dư bình quân, 365 ngày). Kỳ nam có
+        ghi_chu_nam_tai_chinh khi năm tài chính của mã không kết thúc 31/12: năm ở đây là năm dương lịch (tổng 4 quý), khác BCTC kiểm toán năm."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool
@@ -168,7 +169,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         cần xem kỹ (dồn tích, phải thu, trả trước, XDCB, tiền không sinh lãi, tiền mặt tại quỹ, M-Score Beneish, F-Score Dechow…), mỗi dấu hiệu
         kèm số, quy tắc và có bật hay không. Gồm các thủ thuật kế toán: năm gột rửa (Take a Big Bath), hộp bánh dự phòng (Cookie Jar, ngân
         hàng), lãi đầu tư không về tiền, lãi bán khoản đầu tư một lần lớn (từ 30% lợi nhuận trước thuế năm), thu nhập khác bất thường lớn (bồi thường, lãi mua rẻ…), lãi vay ghi nhận mà không trả, lãi vay vốn hoá lớn (tiền lãi đã trả vượt xa chi phí lãi vay), nợ vay đến hạn trong 12 tháng lớn (vay ngắn hạn gấp 1,5 lần tiền và đầu tư ngắn hạn), vốn ngắn hạn tài trợ tài sản dài hạn (nợ ngắn hạn vượt tài sản ngắn hạn 4 quý liền và có vay ngắn hạn), tài sản dài hạn tăng mà doanh thu chưa theo (gấp từ 1,5 lần sau 3 năm, doanh thu chậm hơn từ 30 điểm %), số dư đẹp đúng ngày chốt năm (nợ vay quý 4 thấp hẳn rồi quay lại), điểm Z Altman vùng nguy hiểm (Altman 4 biến dưới 1,1, kèm Altman 5 biến và Taffler), sở hữu cô đặc quá cao (cổ đông từ 5% cộng lại từ 80%) và lãnh đạo nắm ít cổ phiếu (dưới 5%) khi đã lưu danh sách cổ đông, người nội bộ bán ra trong 3 tháng quanh đợt ESOP (tái cân bằng) khi đã lưu tin giao dịch nội bộ, đổi Chủ tịch HĐQT hay Tổng Giám đốc kèm báo công (LNST quý trước tăng từ 50%) hoặc tắm lớn (quý có tin hay quý sau lỗ, LNST giảm từ 50%, dự phòng ngân hàng tăng từ 50%) khi đã lưu tin nhân sự, sống nhờ tài trợ bên ngoài (3 năm liền CFO + CFI âm và CFF dương);
-        công ty chứng khoán: lãi đánh giá lại chiếm phần lớn lợi nhuận và lãi FVTPL, lỗ nằm ở AFS."""
+        công ty chứng khoán: lãi đánh giá lại chiếm phần lớn lợi nhuận và lãi FVTPL, lỗ nằm ở AFS. ghi_chu_nam_tai_chinh khi năm tài chính
+        của mã không kết thúc 31/12 (các năm là năm dương lịch của VNDirect)."""
         return vn_times(data.chat_luong_bao_cao(ma))
 
     @tool

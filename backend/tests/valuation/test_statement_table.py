@@ -962,3 +962,8 @@ def test_a_years_figure_kept_because_its_quarters_give_it_is_shown_as_checked():
     checked = [{"period": "2023", "line": "revenue", "values": ["1", "2"], "kept": "2", "by": "sum4"}]
     assert statement_table({**RECORD, "years_checked": checked}, closes=CLOSES, vnstock={})["checked"] == checked
     assert statement_table(RECORD, closes=CLOSES, vnstock={})["checked"] == []
+
+
+def test_the_table_carries_the_fiscal_year_note_it_is_given():
+    assert statement_table(RECORD, closes=CLOSES, vnstock={}, fiscal_note="Năm ở đây là năm dương lịch")["fiscal_note"] == "Năm ở đây là năm dương lịch"
+    assert statement_table(RECORD, closes=CLOSES, vnstock={})["fiscal_note"] is None

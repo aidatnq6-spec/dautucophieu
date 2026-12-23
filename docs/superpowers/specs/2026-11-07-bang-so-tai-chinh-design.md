@@ -109,3 +109,11 @@ VNDirect cũng rơi về 45 ngày. Đổi sang ngày VNDirect không làm khác 
 - **Số cổ phiếu khi vốn hoá lệch** (09/11/2026, chủ sở hữu duyệt): vốn hoá hiện tại theo số cuối quý lệch quá 10% so với `MARKETCAP` của VNDirect thì tính bằng giá đóng cửa mới nhất × `OUTSTANDING_SHARES` của VNDirect (cổ phiếu phát hành sau quý mà chuỗi giá điều chỉnh không phản ánh, như PHR, HCM). Chỉ áp dụng cho 4 thẻ tóm tắt, cột "theo giá" của So sánh cùng ngành, bảng đèn và bảng đối chiếu; bảng theo quý và trang Định giá giữ nguyên. Bảng đối chiếu ghi rõ khi đã dùng số này, vì khi đó không còn là phép kiểm tra độc lập.
 - **So P/E cùng 4 quý** (09/11/2026, chủ sở hữu yêu cầu): `NET_PROFIT_TR` cho biết 4 quý VNDirect dùng kết thúc ở quý nào. Khi họ chưa cập nhật quý mới nhất (GVR, NLG, BMI ở Q3/2026), mức lệch P/E tính trên chính 4 quý đó; ô Phần mềm vẫn hiện P/E theo 4 quý mới nhất, kèm ghi chú. Lệch thật trên cùng 4 quý vẫn được đánh dấu.
 
+
+## Ghi chú năm tài chính (chủ sở hữu, 23/12/2026)
+- Năm của VNDirect là năm dương lịch (tổng 4 quý, đến 31/12). Mã có BCTC năm đã kiểm toán kết thúc ngày khác (SBT 30/06) thì Bảng số tài
+  chính (chế độ Năm), Chất lượng báo cáo và `bao_cao_tai_chinh` (ky nam), `chat_luong_bao_cao` (`ghi_chu_nam_tai_chinh`) ghi: năm ở đây là
+  năm dương lịch của VNDirect, BCTC kiểm toán kết thúc ngày DD/MM (đọc từ BCTC năm …), nên số năm không trùng số trên BCTC kiểm toán. Không đổi số.
+- Ngày kết thúc đọc từ trang BCTC năm đã lưu (`data/audit-opinions`, báo cáo kiểm toán và báo cáo kết quả kinh doanh), năm mới nhất có câu
+  "năm (tài chính) kết thúc (vào) ngày D tháng M" hoặc "ngày D/M/…" (`audit_opinions.fiscal_year_end`); không trang nào ghi thì không ghi chú.
+- Đếm 23/12/2026 trên 60 mã có trang lưu: 41 kết thúc 31/12, 2 ngày 30/06, 1 ngày 31/03, 1 ngày 30/09, 15 không đọc được ngày.

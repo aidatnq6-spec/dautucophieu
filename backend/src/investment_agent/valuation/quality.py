@@ -2695,7 +2695,9 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     if esop or esop_hints:
         sign = _esop_sign(esop or [], _lines(record or {}), esop_hints or [])
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}
-    return {**out, "steps": forensic_steps(out["signs"])}
+    # Ghi chú năm tài chính (owner, 23/12/2026): years are VNDirect's calendar years; said when the company's own year ends elsewhere
+    from investment_agent.market.audit_opinions import fiscal_note
+    return {**out, "steps": forensic_steps(out["signs"]), "fiscal_note": fiscal_note((audit or {}).get("fiscal_year_end"))}
 
 
 # Năm có số mâu thuẫn (owner, 23/12/2026): the years each multi-year sign reads, back from the latest; a year VNDirect gives two different

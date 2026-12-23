@@ -5,7 +5,7 @@ type Sign = { id: string; label: string; flag: boolean | null; detail: string; r
 // kind: Piotroski's F-Score for most tickers; "health" for banks, securities firms and insurers (sector ratios, no level).
 // steps: Quy trình điều tra 5 bước (13/12/2026), the ids of each step's signs; step 5 adds up the four before it.
 export type Step = { step: number; title: string; question: string; ids: string[]; flagged: number; evaluated: number };
-export type Quality = { applicable: boolean; reason: string | null; signs: Sign[]; note?: string | null; steps?: Step[];
+export type Quality = { applicable: boolean; reason: string | null; signs: Sign[]; note?: string | null; fiscal_note?: string | null; steps?: Step[];
   f_score: { kind?: "f_score" | "health"; title?: string; year: string; score: number; evaluated: number; level: "strong" | "medium" | "weak" | null;
     criteria: Criterion[] } | null };
 
@@ -87,6 +87,7 @@ export function QualityList({ symbol, q, heading = true }: { symbol: string; q: 
   return (
     <section aria-label={`Chất lượng báo cáo ${symbol}`}>
       {heading && <h3>Chất lượng báo cáo</h3>}
+      {q.fiscal_note && <p className="notice">{q.fiscal_note}</p>}
       {!f ? <p className="muted">{q.reason}</p> : <>
         <p><strong>{health ? `${f.title} ${f.year}` : `F-Score năm ${f.year}`}: {f.score}/{f.evaluated} tiêu chí đánh giá được</strong>
           {f.level ? <> · <span className={`pill ${LEVEL[f.level].tone}`}>{LEVEL[f.level].label}</span></>

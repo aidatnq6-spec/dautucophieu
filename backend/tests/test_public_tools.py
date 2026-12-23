@@ -1412,3 +1412,22 @@ def test_yearly_statements_give_the_cash_payout_of_each_year_owner_23_12_2026(tm
     assert out["co_tuc"]["2025"] == {"co_tuc_tien_da_tra": "40", "ty_le_tra": "0.4000", "ty_le_giu_lai": "0.6000"}
     assert out["co_tuc"]["2024"] == {"co_tuc_tien_da_tra": None, "ty_le_tra": None, "ty_le_giu_lai": None}
     assert "co_tuc" not in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+
+
+def test_a_company_whose_year_ends_in_june_is_told_its_years_are_calendar_years(tmp_path):
+    from investment_agent.public_tools import PublicData
+    b = 10**9
+    row = lambda **v: {k: str(x * b) for k, x in v.items()}  # noqa: E731
+    write(tmp_path / "industries.json", {"as_of": "2026-11-25", "source": "vndirect:finfo", "sectors": {"CCC": "Thực phẩm và đồ uống"}})
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "2026-12-12T13:00:00+00:00", "source": "vndirect:finfo", "annual": {
+        "2025": row(revenue=110, gross_profit=25, profit=9, total_assets=105, current_assets=60, current_liabilities=38, long_liabilities=25)}})
+    write(tmp_path / "statements" / "CCC.json", {"symbol": "CCC", "source": "vndirect:finfo", "fetched_at": "2026-12-12T13:00:00+00:00",
+                                                  "quarters": {}, "years": {"2025": {"revenue": "1"}}})
+    data = PublicData(tmp_path)
+    assert data.chat_luong_bao_cao("CCC")["ghi_chu_nam_tai_chinh"] is None and data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"] is None
+    write(tmp_path / "audit-opinions" / "CCC.json", {"ma": "CCC", "years": {"2025": {"van_ban": ["cho năm tài chính kết thúc ngày 30 tháng 6 năm 2025"]}},
+                                                      "ban_nien": {}})
+    note = data.chat_luong_bao_cao("CCC")["ghi_chu_nam_tai_chinh"]
+    assert note.startswith("Năm ở đây là năm dương lịch của VNDirect") and "30/06" in note
+    assert data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"] == note
+    assert "ghi_chu_nam_tai_chinh" not in data.bao_cao_tai_chinh("CCC", ky="quy")

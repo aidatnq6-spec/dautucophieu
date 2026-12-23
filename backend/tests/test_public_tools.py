@@ -1427,9 +1427,10 @@ def test_a_company_whose_year_ends_in_june_is_told_its_years_are_calendar_years(
     assert data.chat_luong_bao_cao("CCC")["ghi_chu_nam_tai_chinh"] is None and data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"] is None
     write(tmp_path / "audit-opinions" / "CCC.json", {"ma": "CCC", "years": {"2025": {"van_ban": ["cho năm tài chính kết thúc ngày 30 tháng 6 năm 2025"]}},
                                                       "ban_nien": {}})
-    note = data.chat_luong_bao_cao("CCC")["ghi_chu_nam_tai_chinh"]
+    # Chất lượng báo cáo runs on the company's own years (23/12/2026); the calendar years of the statement tool are said to be such
+    assert data.chat_luong_bao_cao("CCC")["ghi_chu_nam_tai_chinh"].startswith("Năm tài chính của công ty kết thúc 30/06: các năm ở đây là năm tài chính")
+    note = data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"]
     assert note.startswith("Năm ở đây là năm dương lịch của VNDirect") and "30/06" in note
-    assert data.bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"] == note
     assert "ghi_chu_nam_tai_chinh" not in data.bao_cao_tai_chinh("CCC", ky="quy")
 
 

@@ -90,3 +90,14 @@ Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí c�
 - Trích nguyên văn tối đa 3 dòng kèm văn bản và trang; không cộng vào D của WACC hay nợ ròng, vì số đọc bằng OCR có thể sai.
 - Chưa có BCTC trong kho thì không đánh giá được; nơi không đọc văn bản (bản tin quý) thì không có dấu hiệu này.
 - Đếm 18/12/2026: bật ở 3/42 doanh nghiệp thường (phải trả bao thanh toán nhà cung cấp, thư tín dụng trả chậm, hàng trăm tỷ đồng nằm ở phải trả khác).
+
+## Theo năm tài chính (chủ sở hữu, 23/12/2026)
+- Doanh nghiệp (không phải ngân hàng, chứng khoán, bảo hiểm) có năm tài chính kết thúc cuối quý khác 31/12 (đọc từ trang BCTC đã lưu,
+  `fiscal_year_end`) được đánh giá trên năm tài chính của chính nó: các quý được đặt lại theo năm tài chính (SBT kết thúc 30/06: Q3/2024 là
+  quý 1 của năm 2025, Q2/2025 là quý 4), năm dựng từ 4 quý như Chế độ Năm tài chính, F-Score, các dấu hiệu nhiều năm và các dấu hiệu đọc quý
+  cuối năm chạy trên đó (quý cuối năm là quý chốt sổ, Q2 với SBT). Đợt phát hành xếp vào năm tài chính theo ngày.
+- Lời giải thích: quý dạng Qn/năm đổi về quý dương lịch, "quý N" ghi "quý N NTC"; ghi_chu_nam_tai_chinh nói cách đọc. Ý kiến kiểm toán,
+  soát xét, đối chiếu lợi nhuận và trình bày lại giữ số và năm của từng BCTC; đổi lãnh đạo, giao dịch nội bộ, ESOP, số bị sửa theo ngày như cũ.
+- Dòng từ thuyết minh tự động (Vietcap: tăng TSCĐ, tiền mặt tại quỹ, lãi tiền gửi, cổ tức, lãi trái phiếu) xếp theo năm dương lịch nên không
+  dùng cho năm tài chính: các dấu hiệu cần chúng để không đánh giá được.
+- So 23/12/2026 trên 59 mã: chỉ 4 mã này đổi; F-Score sang năm tài chính gần nhất (2026), mỗi mã đổi 1–13 dấu hiệu.

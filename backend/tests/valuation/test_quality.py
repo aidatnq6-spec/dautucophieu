@@ -2426,3 +2426,35 @@ def test_a_report_whose_year_ends_in_june_is_checked_against_the_four_quarters_o
     blind = {**audit, "years": [june("2024", "100", None)]}  # the company's year ends in June but this report's own end is not read
     s = {x["id"]: x for x in report_quality(rec, "Thực phẩm và đồ uống", audit=blind, quarters=quarters)["signs"]}["audited_profit"]
     assert s["flag"] is None and s["detail"] == "Năm 2024: không đối chiếu được, không đọc được ngày kết thúc năm trên trang báo cáo"
+
+
+def test_a_company_whose_year_ends_in_june_is_judged_on_its_own_years_and_its_own_last_quarter_owner_23_12_2026():
+    """Chất lượng báo cáo theo năm tài chính: the years are built from four quarters Q3–Q2 and named by the year they end in; the signs
+    that read the last quarter of the year read Q2 (the quarter the books close), and their quarters are named as on the calendar."""
+    b = 10**9
+    cal = {"2023-Q3": -5, "2023-Q4": -5, "2024-Q1": -5, "2024-Q2": 30,  # the year to 30/06/2024: three quarters lost, Q2 rescues it
+           "2024-Q3": 10, "2024-Q4": 10, "2025-Q1": 10, "2025-Q2": 10}
+    quarters = {"quarters": {p: {"npat": str(v * b), "revenue": str(100 * b), "total_assets": str(1000 * b), "equity": str(500 * b),
+                                 "fin_income": str(b), "pbt": str(v * b)} for p, v in cal.items()},
+                "years": {"2024": {"npat": str(999 * b)}}, "years_conflicts": [{"period": "2024", "line": "eps", "values": ["1", "2"]}]}
+    audit = {"years": [], "qualified_streak": 0, "ban_nien": [], "fiscal_year_end": {"ngay": 30, "thang": 6, "nam": "2025"}}
+    record = {"annual": {"2024": {"profit": str(999 * b), "revenue": str(400 * b)}},
+              "share_issues": [{"date": "2024-08-01", "kind": "raise", "ratio": "0.1"}]}  # in the year to 30/06/2025
+    out = report_quality(record, "Thực phẩm và đồ uống", audit=audit, quarters=quarters)
+    assert out["f_score"]["year"] == "2025"
+    issue = next(c for c in out["f_score"]["criteria"] if c["id"] == "no_issue")
+    assert issue["passed"] is False  # the raise of 01/08/2024 falls in the year to 30/06/2025
+    assert out["fiscal_note"].startswith("Năm tài chính của công ty kết thúc 30/06: các năm ở đây là năm tài chính")
+    out24 = report_quality(record, "Thực phẩm và đồ uống", audit=audit, quarters={**quarters, "quarters": {p: f for p, f in quarters["quarters"].items()
+                                                                                                         if p <= "2024-Q2"}})
+    rescue = {s["id"]: s for s in out24["signs"]}["q4_rescue"]
+    assert rescue["flag"] is True
+    assert rescue["detail"].startswith("Năm 2024: 9 tháng lỗ 15 tỷ, quý 4 NTC lãi 30 tỷ, cả năm lãi 15 tỷ") and "quý 4 NTC" in rescue["rule"]
+    assert report_quality(record, "Thực phẩm và đồ uống", quarters=quarters)["f_score"]["year"] == "2024"  # no year end read: calendar years
+
+
+def test_the_quarters_a_sign_names_are_named_back_as_on_the_calendar():
+    from investment_agent.valuation.quality import _fiscal_text
+    june = {"ngay": 30, "thang": 6}
+    assert _fiscal_text("Quý 1/2027 lãi 156 tỷ; Q4/2026; quý 3/2025; quý 4 và Quý 1 năm sau", june) == (
+        "Q3/2026 lãi 156 tỷ; Q2/2026; Q1/2025; quý 4 NTC và Quý 1 NTC năm sau")

@@ -1229,15 +1229,30 @@ _FIRST_QUARTER = frozenset({"cash_begin"})
 _LAST_QUARTER = frozenset({"cash_end"})
 
 
-def fiscal_year_figures(quarters: dict, end: dict) -> dict[str, dict[str, str]]:
-    from investment_agent.market.statements import _BALANCE_LINES
-    if end["thang"] % 3 or (end["ngay"], end["thang"]) == (31, 12):
-        return {}
+def fiscal_quarters(periods: dict, end: dict) -> dict:
+    """Quarter-keyed values renamed to the company's own year: with the year ending 30/06, Q3/2024 is "2025-Q1" and Q2/2025 "2025-Q4"."""
     k = end["thang"] // 3
-    years = sorted({int(p[:4]) for p in quarters})
     out = {}
-    for y in years:
-        keys = [f"{y - 1}-Q{j}" for j in range(k + 1, 5)] + [f"{y}-Q{j}" for j in range(1, k + 1)]
+    for p, v in periods.items():
+        y, j = int(p[:4]), int(p[-1])
+        out[f"{y if j <= k else y + 1}-Q{(j - k - 1) % 4 + 1}"] = v
+    return dict(sorted(out.items()))
+
+
+def calendar_quarter(fy: int, n: int, end: dict) -> tuple[int, int]:
+    """The calendar (year, quarter) of quarter n of the company's year fy."""
+    k = end["thang"] // 3
+    j = (n + k - 1) % 4 + 1
+    return (fy if j <= k else fy - 1), j
+
+
+def year_figures(quarters: dict) -> dict[str, dict[str, str]]:
+    """Whole years of quarter-keyed figures (Q1–Q4 of each year present): flows added up, balances and cash at the end the Q4 figure,
+    cash at the start the Q1 figure; EPS left out."""
+    from investment_agent.market.statements import _BALANCE_LINES
+    out = {}
+    for y in sorted({int(p[:4]) for p in quarters}):
+        keys = [f"{y}-Q{j}" for j in (1, 2, 3, 4)]
         if not all(p in quarters for p in keys):
             continue
         parts = [quarters[p] for p in keys]
@@ -1254,6 +1269,12 @@ def fiscal_year_figures(quarters: dict, end: dict) -> dict[str, dict[str, str]]:
                 figures[line] = value
         out[str(y)] = figures
     return out
+
+
+def fiscal_year_figures(quarters: dict, end: dict) -> dict[str, dict[str, str]]:
+    if end["thang"] % 3 or (end["ngay"], end["thang"]) == (31, 12):
+        return {}
+    return year_figures(fiscal_quarters(quarters, end))
 
 
 def _plain_sum(values: list[str]) -> str:

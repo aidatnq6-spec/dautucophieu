@@ -2712,7 +2712,13 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign. revisions: market/statement_revisions.read_revisions of the
     ticker, for Số đã công bố bị sửa of every sector; None, no sign. pb_history: the Định giá board's year-end P/B (reference.metrics),
     for the P/B on the restated and the earlier equity; None, not said."""
-    out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history)
+    basis = _fiscal_basis(audit, quarters, sector)
+    if basis:  # Chất lượng báo cáo theo năm tài chính (owner, 23/12/2026)
+        own_record, own_quarters = _fiscal_inputs(record, quarters, basis)
+        out = _quality(own_record, sector, ratios, bank, statements, legal, audit, own_quarters, pb_history, profit_quarters=quarters)
+        out = _fiscal_words(out, basis)
+    else:
+        out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
@@ -2727,7 +2733,74 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
         out = {**out, "signs": out["signs"] + ([sign] if sign else [])}
     # Ghi chú năm tài chính (owner, 23/12/2026): years are VNDirect's calendar years; said when the company's own year ends elsewhere
     from investment_agent.market.audit_opinions import fiscal_note
-    return {**out, "steps": forensic_steps(out["signs"]), "fiscal_note": fiscal_note((audit or {}).get("fiscal_year_end"))}
+    note = _fiscal_basis_note(basis) if basis else fiscal_note((audit or {}).get("fiscal_year_end"))
+    return {**out, "steps": forensic_steps(out["signs"]), "fiscal_note": note}
+
+
+# Chất lượng báo cáo theo năm tài chính (owner, 23/12/2026): a general company whose own year ends at the end of a quarter other than
+# December (SBT 30/06) is judged on its own years, built from four quarters (Chế độ Năm tài chính), and the signs that read the year's last
+# quarter read the quarter its books close in. The quarters are renamed to the company's year, the signs run on them, and the quarters they
+# name are named back as on the calendar; "quý N" becomes "quý N NTC". The audited-statement signs keep their own years and the stored quarters.
+_AUDIT_SIGNS = frozenset({"audit_opinion", "review_opinion", "audited_profit", "restated_comparatives"})
+
+
+def _fiscal_basis(audit: dict | None, quarters: dict | None, sector: str | None) -> dict | None:
+    end = (audit or {}).get("fiscal_year_end")
+    if not end or quarters is None or sector in FINANCIAL or (end["ngay"], end["thang"]) == (31, 12) or end["thang"] % 3:
+        return None
+    return {"ngay": end["ngay"], "thang": end["thang"]}
+
+
+def _fiscal_inputs(record: dict | None, quarters: dict, end: dict) -> tuple[dict, dict]:
+    from investment_agent.market.fundamentals_vndirect import ANNUAL, COSTS
+    from investment_agent.valuation.statement_table import fiscal_quarters, year_figures
+    own = fiscal_quarters(quarters.get("quarters") or {}, end)
+    years = year_figures(own)
+    annual = {y: {name: str(-Decimal(f[src])) if src in COSTS else f[src] for src, name in ANNUAL.items() if f.get(src) is not None}
+              for y, f in years.items()}
+    shift = 12 - end["thang"]  # a day moved by the months from the year's end to December falls in the calendar year of its own year
+
+    def moved(day: str) -> str:
+        y, m = int(day[:4]), int(day[5:7]) + shift
+        return f"{y + (m - 1) // 12}-{(m - 1) % 12 + 1:02d}{day[7:]}"
+    rec = {**(record or {}), "annual": annual}
+    if (record or {}).get("share_issues") is not None:
+        rec["share_issues"] = [{**i, "date": moved(i["date"])} for i in record["share_issues"]]
+    statements = {**quarters, "quarters": own, "years": years, "years_conflicts": [], "years_checked": [],
+                  "quarter_end_close": fiscal_quarters(quarters.get("quarter_end_close") or {}, end),
+                  "year_end_close": {p[:4]: c for p, c in fiscal_quarters(quarters.get("quarter_end_close") or {}, end).items() if p.endswith("-Q4")}}
+    return rec, statements
+
+
+def _fiscal_text(text: str, end: dict) -> str:
+    import re
+    from investment_agent.valuation.statement_table import calendar_quarter
+
+    def named(m: re.Match) -> str:
+        y, j = calendar_quarter(int(m[2]), int(m[1]), end)
+        return f"Q{j}/{y}"
+    text = re.sub(r"\b(?:Q|[Qq]uý )([1-4])/(\d{4})\b", named, text)
+    return re.sub(r"\b([Qq]uý) ([1-4])\b(?! NTC)", lambda m: f"{m[1]} {m[2]} NTC", text)
+
+
+def _fiscal_words(out: dict, end: dict) -> dict:
+    def sign(s: dict) -> dict:
+        if s.get("id") in _AUDIT_SIGNS:
+            return s
+        return {**s, **{k: _fiscal_text(s[k], end) for k in ("detail", "rule") if isinstance(s.get(k), str)}}
+    f = out.get("f_score")
+    if f and f.get("criteria"):
+        f = {**f, "criteria": [sign(c) for c in f["criteria"]]}
+    return {**out, "signs": [sign(s) for s in out["signs"]], "f_score": f}
+
+
+def _fiscal_basis_note(end: dict) -> str:
+    from investment_agent.valuation.statement_table import calendar_quarter
+    day = f"{end['ngay']:02d}/{end['thang']:02d}"
+    first, last = calendar_quarter(2025, 1, end), calendar_quarter(2025, 4, end)
+    return (f"Năm tài chính của công ty kết thúc {day}: các năm ở đây là năm tài chính dựng từ 4 quý VNDirect, đặt tên theo năm kết thúc "
+            f"(năm 2025 = Q{first[1]}/{first[0]}–Q{last[1]}/{last[0]}); quý N NTC là quý thứ N của năm tài chính (quý 4 NTC = Q{last[1]}, "
+            "quý chốt sổ); quý ghi dạng Qn/năm là quý dương lịch. Ý kiến kiểm toán và đối chiếu lợi nhuận theo BCTC từng năm.")
 
 
 # Năm có số mâu thuẫn (owner, 23/12/2026): the years each multi-year sign reads, back from the latest; a year VNDirect gives two different
@@ -2749,13 +2822,13 @@ def _conflict_note(signs: list[dict], statements: dict | None, y: int) -> list[d
 
 
 def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank: dict | None, statements: dict | None, legal: dict | None,
-             audit: dict | None, quarters: dict | None, pb_history: dict | None = None) -> dict:
+             audit: dict | None, quarters: dict | None, pb_history: dict | None = None, profit_quarters: dict | None = None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
     legal: market/indirect_notes.legal_matters of the ticker's stored statements, for the dispute sign of every sector; none, no sign.
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
     quarters: the non-financial ticker's stored VNDirect statements (data/statements), for the fourth-quarter signs; none, no sign."""
     a = _lines(record or {})
-    checks = _profit_checks(audit, a, quarters)  # Lợi nhuận đối chiếu BCTC đã kiểm toán (13/12/2026)
+    checks = _profit_checks(audit, a, quarters if profit_quarters is None else profit_quarters)  # Lợi nhuận đối chiếu BCTC (13/12/2026)
     matched = {int(nam) for nam, r, _ in checks if r == "match" and nam.isdigit()}
     extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
              + ([_legal_sign(legal)] if legal is not None else [])

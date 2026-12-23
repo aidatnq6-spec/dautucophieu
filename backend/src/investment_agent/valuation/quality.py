@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -690,6 +690,26 @@ def _liquidity_falling_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": f"ít nhất hai trong ba hệ số thanh toán hiện hành, nhanh, tức thời (tiền + đầu tư ngắn hạn) cùng giảm cả {LIQUIDITY_YEARS} năm "
                     "gần nhất: khả năng trả nợ ngắn hạn yếu dần, áp lực vay mới hoặc giãn nợ; đọc thuyết minh vay và kế hoạch đầu tư",
             "detail": f"Năm {years[0]}–{y}: {shown}" + (f"; giảm cả {LIQUIDITY_YEARS} năm: {', '.join(falling)}" if falling else "")}
+
+
+LEVERAGE_YEARS = 3  # Đòn bẩy ròng tăng 3 năm liền (owner, 23/12/2026)
+
+
+def _leverage_rising_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Chỉ số cấu trúc vốn HPG (owner, 23/12/2026): net borrowings (interest-bearing debt less cash and short-term investments) over
+    total equity up in each of the last LEVERAGE_YEARS years and above nought at the end: the company leans more on borrowing each year."""
+    id_, label = "leverage_rising", "Đòn bẩy ròng tăng 3 năm liền"
+    years = list(range(y - LEVERAGE_YEARS, y + 1))
+    rows = [a.get(t, {}) for t in years]
+    if not all(all(k in r for k in ("st_debt", "lt_debt", "cash", "st_investments")) and r.get("equity", 0) > 0 for r in rows):
+        return {"id": id_, "label": label, "flag": None, "detail": f"Cần vay, tiền, đầu tư tài chính ngắn hạn và vốn chủ dương {years[0]}–{y}"}
+    debt = [r["st_debt"] + r["lt_debt"] + r.get("convertible_bonds", Decimal(0)) + r.get("redeemable_preferred", Decimal(0)) for r in rows]
+    net = [(d - r["cash"] - r["st_investments"]) / r["equity"] for d, r in zip(debt, rows)]
+    return {"id": id_, "label": label, "flag": all(b > a_ for a_, b in zip(net, net[1:])) and net[-1] > 0,
+            "rule": f"nợ vay ròng (nợ chịu lãi − tiền − đầu tư tài chính ngắn hạn) ÷ vốn chủ tăng cả {LEVERAGE_YEARS} năm gần nhất và năm cuối "
+                    "còn dương: doanh nghiệp dựa vào vay ngày càng nhiều; đọc kế hoạch đầu tư, khả năng trả lãi và nợ vay ròng ÷ EBITDA",
+            "detail": f"Năm {years[0]}–{y}: nợ vay ròng ÷ vốn chủ " + " → ".join(_ratio(v) for v in net)
+                      + f"; D/E năm {y} {_ratio(debt[-1] / rows[-1]['equity'])} lần"}
 
 
 PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
@@ -2270,7 +2290,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),

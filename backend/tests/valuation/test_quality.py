@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 31 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 32 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
@@ -2279,3 +2279,32 @@ def test_liquidity_falling_three_years_in_two_ratios_owner_22_12_2026():
     short = sign(report_quality(liquidity_years({"2023": (1, 0, 0, 0, 1), "2024": (1, 0, 0, 0, 1), "2025": (1, 0, 0, 0, 1)}), "x"),
                  "liquidity_falling")
     assert short["flag"] is None and short["detail"] == "Cần tài sản ngắn hạn và nợ ngắn hạn 2022–2025"
+
+
+def leverage_years(rows: dict) -> dict:
+    """Four years in tỷ of short and long borrowings, cash, short-term investments, total equity."""
+    keys = ("st_debt", "lt_debt", "cash", "st_investments", "equity")
+    out = {y: dict(r) for y, r in STRONG["annual"].items()} | {"2022": year(70, 14, 3, 95, 45, 40, 30, 9, 4)}
+    for y, r in rows.items():
+        out[y] = {k: v for k, v in out[y].items() if k not in keys} | {k: str(v * BN) for k, v in zip(keys, r) if v is not None}
+    return {**STRONG, "annual": {y: r for y, r in out.items() if y in rows or y == "2025"}}
+
+
+def test_leverage_rising_three_years_while_borrowing_net_owner_23_12_2026():
+    """Bài Chỉ số cấu trúc vốn HPG (owner, 23/12/2026): nợ vay ròng ÷ vốn chủ up each of the last three years and above nought at the end."""
+    rising = leverage_years({"2022": (300, 100, 100, 100, 1000), "2023": (400, 100, 100, 100, 1000), "2024": (500, 150, 100, 100, 1000),
+                             "2025": (600, 200, 100, 100, 1000)})
+    s = sign(report_quality(rising, "x"), "leverage_rising")
+    assert s["label"] == "Đòn bẩy ròng tăng 3 năm liền" and s["flag"] is True
+    assert s["detail"] == "Năm 2022–2025: nợ vay ròng ÷ vốn chủ 0,20 → 0,30 → 0,45 → 0,60; D/E năm 2025 0,80 lần"
+    assert STEP_OF["leverage_rising"] == 1 and "còn dương" in s["rule"]
+    cash_rich = leverage_years({"2022": (100, 0, 500, 100, 1000), "2023": (200, 0, 500, 100, 1000), "2024": (300, 0, 500, 100, 1000),
+                                "2025": (400, 0, 500, 100, 1000)})
+    assert sign(report_quality(cash_rich, "x"), "leverage_rising")["flag"] is False  # rising, still more cash than borrowings
+    dip = leverage_years({"2022": (300, 100, 100, 100, 1000), "2023": (200, 100, 100, 100, 1000), "2024": (500, 150, 100, 100, 1000),
+                          "2025": (600, 200, 100, 100, 1000)})
+    assert sign(report_quality(dip, "x"), "leverage_rising")["flag"] is False
+    short = leverage_years({"2022": (300, 100, 100, 100, 0), "2023": (400, 100, 100, 100, 1000), "2024": (500, 150, 100, 100, 1000),
+                            "2025": (600, 200, 100, 100, 1000)})
+    s = sign(report_quality(short, "x"), "leverage_rising")
+    assert s["flag"] is None and s["detail"] == "Cần vay, tiền, đầu tư tài chính ngắn hạn và vốn chủ dương 2022–2025"

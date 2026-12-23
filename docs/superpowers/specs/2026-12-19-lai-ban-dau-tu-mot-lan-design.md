@@ -42,3 +42,16 @@ Dấu hiệu `paper_income` so tiền thu lãi, cổ tức và lợi nhuận đ�
 - Cách B (cộng toàn bộ tiền thu hồi góp vốn vào tiền đã nhận) bị loại vì tính cả tiền gốc nhận lại.
 
 Số đo ngày 19/12/2026: dấu hiệu bật ở 55 trên 205 cặp mã–năm; cách C tắt 16 cặp (DXG 2021–2022, GMD 2023, GVR 2023–2024, KDC 2022 và 2025, NKG 2025, NLG 2021 và 2025, VCG 2022 và 2025, VHM 2021–2023, VIC 2022).
+
+## Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (23/12/2026)
+
+Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chính của Vietcap cộng lệch doanh thu tài chính VNDirect thì không dùng lãi tiền gửi, cho vay, cổ tức của Vietcap, nên dấu hiệu này "chưa đánh giá". Một mã bật trước đó (2025, lãi giao lại quyền sử dụng đất thuê 94,3 tỷ và lãi thanh lý TSCĐ 5,9 tỷ, khoảng 41,6% lợi nhuận trước thuế) chuyển sang chưa đánh giá chỉ vì Vietcap thiếu dòng "Tiền lãi thanh toán chậm" 9,7 tỷ. Chủ sở hữu chọn đọc thuyết minh của chính BCTC năm đã kiểm toán (AskUserQuestion, cùng ngày: "Nhận cả hai cách").
+
+- Nguồn: kho toàn văn BCTC (`data/bctc-text`), bảng "Doanh thu hoạt động tài chính" của thuyết minh (`market/fin_income_notes.py`). BCTC năm gần nhất cho năm của nó (cột năm nay) và năm trước (cột năm trước).
+- Chỉ nhận khi dòng tổng của bảng bằng doanh thu tài chính VNDirect của năm, và một trong hai:
+  - các dòng của bảng cộng đúng dòng tổng ("cong");
+  - các dòng không cộng khớp (OCR đọc sai một dòng khác) nhưng phần lãi tiền gửi, cho vay, trái phiếu và cổ tức, lợi nhuận được chia bằng đúng tổng ba dòng tương ứng của Vietcap ("vietcap").
+- Lấy: các dòng lãi tiền gửi, cho vay, trái phiếu, kỳ phiếu, tín phiếu và cổ tức, lợi nhuận được chia; không lấy lãi bán hàng trả chậm, tiền lãi thanh toán chậm, chênh lệch tỷ giá, lãi bán hay chuyển nhượng. Ghi vào bản ghi năm là `fin_received_bctc`, nguồn ở `notes_years_bctc` (năm của tệp, trang, cách khớp). Lượt sau không tìm thấy thì bỏ.
+- Chỉ mã có năm kết thúc 31/12 (năm VNDirect là năm dương lịch).
+- Chi tiết dấu hiệu ghi "(thuyết minh doanh thu tài chính, BCTC năm N đã kiểm toán, trang P)", thêm "; bằng số Vietcap" với cách thứ hai. "Thu nhập tài chính chưa thu được tiền" dùng cùng phần lãi một lần.
+- Số đo ngày 23/12/2026: 58 năm bị loại; kho chỉ giữ BCTC năm gần nhất nên chỉ 16 năm 2024–2025 trong tầm; lấy lại được 6 (4 cộng khớp, 2 bằng số Vietcap); 10 năm còn lại chưa đọc được bảng (OCR nhiễu, chưa có tệp, năm tài chính khác).

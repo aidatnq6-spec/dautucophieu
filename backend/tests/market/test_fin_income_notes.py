@@ -89,3 +89,36 @@ def test_the_years_wanted_are_those_whose_financial_income_notes_were_left_out_o
     _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 31/12/2025"]})
     _write(_path(tmp_path, "BBB", "2025"), {"ma": "BBB", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30/06/2025"]})
     assert wanted_years(tmp_path, ["AAA", "BBB", "CCC", "DDD"]) == {"AAA": ["2022", "2019"]}
+
+
+def test_a_scan_mark_above_the_total_and_a_dot_lost_mid_number_still_read_owner_23_12_2026():
+    scan = ("Doanh thu hoạt động tài chính\n"
+            "Năm 2023 Năm 2022\n"
+            "VND VND\n"
+            "- Lãi tiền gửi, tiễn cho vay 949.266770,492 652.825.822.032\n"
+            "- Cả tức, lợi nhuận được chia 221.965.526 28.303.738.647 >\n"
+            "kh |\n"
+            "- Lãi chênh lệch tỷ giá 141.407.131.745 187.867.412.128 H\n"
+            "tờ —;ÁoII.....//ẩẮứA.. .I\n"
+            "Tổng 1.090.895.867.763 868.996.972.807\n"
+            "6.ñ Chi phí hoạt động tài chính\n"
+            "- Lãi tiễn vay 477.578.421.406 490.848.598.668\n"
+            "Tổng 477.578.421.406 490.848.598.668\n")
+    assert fin_income_received([scan], Decimal("1090895867763"), column=1, vietcap=None) == {
+        "received": "949488736018", "trang": 1, "cach": "cong"}
+
+
+def test_a_table_whose_total_the_scan_lost_ends_at_the_next_note_and_must_add_up_to_vndirect_owner_23_12_2026():
+    scan = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+            "Năm 2019 Năm 2018\n"
+            "Lãi tiền gửi ngân hàng 100.478352.693 52.949.395.983\n"
+            "| Cỏ tức, lợi nhuận được chia 78.908.504.000 84.107.368.000\n"
+            "Lãi chênh lệch tỷ giá phát sinh trong năm 2.338.525.070 8.204.729.110\n"
+            "=/—7— .⁄4\n"
+            "ï Trong đó: Doanh thu hoạt động tài chính đối với các bên liên quan 78.848.400.000 84.105.116.000 le\n"
+            "| 28 .CHIPHÍ TÀI CHÍNH À\n"
+            "Lãi tiền vay 30.277301.665 27.769.064.729\n"
+            "H 48.007.372.591 40.822.702.381\n")
+    assert fin_income_received([scan], Decimal("181725381763"), column=1, vietcap=None) == {
+        "received": "179386856693", "trang": 1, "cach": "cong"}
+    assert fin_income_received([scan], Decimal("181725381764"), column=1, vietcap=None) is None

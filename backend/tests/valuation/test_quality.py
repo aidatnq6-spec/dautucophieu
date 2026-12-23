@@ -2512,3 +2512,15 @@ def test_a_parent_only_report_is_not_set_against_vndirects_consolidated_profit_o
     both = {**checked_year("2025", "834", unit=1), "tieu_de": "Báo cáo tài chính hợp nhất công ty mẹ và các công ty con năm 2025"}
     s = {x["id"]: x for x in report_quality(rec, "Thép", audit={"years": [both], "qualified_streak": 0})["signs"]}["audited_profit"]
     assert s["flag"] is False
+
+
+def test_a_notes_year_left_out_says_how_far_it_was_from_vndirects_owner_23_12_2026():
+    b = 10**9
+    rec = {"annual": {"2025": {"profit": str(5 * b), "pbt": str(6 * b), "invest_gain": str(-b), "revenue": str(10 * b)}},
+           "notes_years_off": {"2025": {"cash": {"notes": str(496 * b), "vndirect": str(500 * b)}, "fin": {"notes": str(1421 * b), "vndirect": str(1500 * b)}}}}
+    signs = {s["id"]: s for s in report_quality(rec, "Thép")["signs"]}
+    assert signs["cash_on_hand"]["flag"] is None and signs["cash_on_hand"]["detail"] == (
+        "Năm 2025: thuyết minh (Vietcap) ghi tiền và tương đương tiền 496 tỷ, BCTC năm VNDirect 500 tỷ (lệch 4 tỷ): không dùng thuyết minh năm này")
+    assert signs["one_off_investment_gain"]["flag"] is None and signs["one_off_investment_gain"]["detail"] == (
+        "Năm 2025: các phần doanh thu tài chính của thuyết minh (Vietcap) cộng 1.421 tỷ, BCTC năm VNDirect 1.500 tỷ (lệch 79 tỷ): không dùng "
+        "thuyết minh năm này")

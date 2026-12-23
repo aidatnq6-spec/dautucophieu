@@ -2724,7 +2724,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
         out = _quality(own_record, sector, ratios, bank, statements, legal, audit, own_quarters, pb_history, profit_quarters=quarters)
         out = _note_gaps(_fiscal_words(out, basis), record, basis)
     else:
-        out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history)
+        out = _year_note_gaps(_quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history), record)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector
@@ -2806,6 +2806,27 @@ def _fiscal_words(out: dict, end: dict) -> dict:
     if f and f.get("criteria"):
         f = {**f, "criteria": [sign(c) for c in f["criteria"]]}
     return {**out, "signs": [sign(s) for s in out["signs"]], "f_score": f}
+
+
+def _year_note_gaps(out: dict, record: dict | None) -> dict:
+    """Kiểm thuyết minh năm (owner, 23/12/2026): a year of the notes left out because it differs from VNDirect's annual statements says by
+    how much (fundamentals_vndirect: notes_years_off)."""
+    import re
+    off = (record or {}).get("notes_years_off") or {}
+
+    def fix(s: dict) -> dict:
+        m = re.search(r"năm (\d{4})", s.get("detail") or "")
+        if s.get("flag") is not None or not m or not (s.get("detail") or "").startswith("Thiếu thuyết minh"):
+            return s
+        y, block = m[1], {"cash_on_hand": "cash", "one_off_investment_gain": "fin"}.get(s["id"])
+        gap = (off.get(y) or {}).get(block) if block else None
+        if not gap:
+            return s
+        a, b = Decimal(gap["notes"]), Decimal(gap["vndirect"])
+        what = ("ghi tiền và tương đương tiền" if block == "cash" else "cộng") + f" {_bn(a)}, BCTC năm VNDirect {_bn(b)} (lệch {_bn(abs(a - b))})"
+        lead = "thuyết minh (Vietcap)" if block == "cash" else "các phần doanh thu tài chính của thuyết minh (Vietcap)"
+        return {**s, "detail": f"Năm {y}: {lead} {what}: không dùng thuyết minh năm này"}
+    return {**out, "signs": [fix(s) for s in out["signs"]]}
 
 
 _GAP_WHY = {"lech": "lệch {what} VNDirect cùng quý", "thieu": "thuyết minh chưa có đủ số", None: "thuyết minh chưa có quý này"}

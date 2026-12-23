@@ -207,6 +207,12 @@ def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *,
                     for period, old in (previous.get(key) or {}).items():
                         if period in record.get(key, {}):
                             record[key][period] = {**old, **record[key][period]}
+                # Kiểm thuyết minh năm (23/12/2026): notes the check now leaves out do not come back from the record before
+                for period, why in (built.get("notes_years_off") or {}).items():
+                    for block, keys in (("cash", ("cash_on_hand", "cash_notes_total")), ("fin", ("fin_interest", "fin_dividends", "fin_bond_interest"))):
+                        if block in why:
+                            for k in keys:
+                                record.get("annual", {}).get(period, {}).pop(k, None)
             if built.get("source") == "vndirect:finfo":
                 shares, check = decide_shares((previous or {}).get("shares_outstanding"), built.get("shares_hose"), built.get("shares_outstanding"))
                 record["shares_vndirect"], record["shares_outstanding"], record["shares_check"] = built.get("shares_outstanding"), shares, check

@@ -939,3 +939,20 @@ def test_capital_structure_at_each_period_end_owner_23_12_2026():
     assert q["debt_equity_book"]["values"] == ["0.63"]
     groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
     assert groups.index("Cấu trúc vốn (nợ chịu lãi)") == groups.index("Nợ vay") + 1
+
+
+def test_cash_payout_and_retention_by_year_and_four_quarters_owner_23_12_2026():
+    """Bài Cấu trúc vốn (mục tỷ lệ trả cổ tức): cổ tức tiền đã trả ÷ LNST công ty mẹ and 1 − that; HPG 2021 1.693 ÷ 34.478 = 4,91%."""
+    years = {"2021": {"dividends_paid": "-1693", "npat_parent": "34478"}, "2022": {"dividends_paid": "0", "npat_parent": "8484"},
+             "2023": {"dividends_paid": "-8", "npat_parent": "-10"}, "2024": {"npat_parent": "100"}}
+    quarters = {f"2025-Q{k}": {"dividends_paid": "-10", "npat_parent": "50"} for k in (1, 2, 3, 4)}
+    table = statement_table({**RECORD, "years": years, "quarters": quarters}, closes=CLOSES, vnstock=None)
+    r = rows(table, "years")
+    assert r["dividends_cash"] == ["1693", "0", "8", None]
+    assert r["payout_cash"] == ["0.0491", "0.0000", None, None]  # 2023: a loss; 2024: no dividend line
+    assert r["retention"] == ["0.9509", "1.0000", None, None]
+    q = {x["key"]: x for x in table["quarters"]["rows"]}
+    assert q["payout_cash"]["values"] == [None, None, None, "0.2000"] and q["payout_cash"]["label"].endswith("(4 quý)")
+    assert q["dividends_cash"]["values"][-1] == "10"
+    groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
+    assert groups.index("Cổ tức tiền") == groups.index("Vốn chủ sở hữu") + 1

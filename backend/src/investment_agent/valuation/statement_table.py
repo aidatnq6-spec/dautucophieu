@@ -124,6 +124,23 @@ DEBT = [
     ("fx_unrealised", "Lãi, lỗ tỷ giá chưa thực hiện (dòng tiền)", "money", 1),
     ("redeemable_preferred", "Cổ phiếu ưu đãi ghi là nợ phải trả", "money", 1), ("preferred_equity", "Cổ phiếu ưu đãi trong vốn chủ", "money", 1),
 ]
+# Cấu trúc vốn (owner, 23/12/2026; bài Chỉ số cấu trúc vốn HPG): borrowings that bear interest over total equity (with non-controlling
+# interests, as the lesson takes it), net of cash and short-term investments, the long-term part over equity and assets, and the years
+# of EBITDA to repay the net borrowings (four quarters in the quarterly view). Blank without a line or a positive equity or EBITDA.
+CAPITAL = [("g", "Cấu trúc vốn (nợ chịu lãi)"),
+           ("debt_equity_book", "D/E (nợ chịu lãi ÷ vốn chủ)", "x", 1),
+           ("net_debt_equity", "Nợ vay ròng ÷ vốn chủ (âm: tiền nhiều hơn nợ vay)", "x", 1),
+           ("lt_debt_equity", "Vay dài hạn ÷ vốn chủ", "x", 1),
+           ("lt_debt_assets", "Vay dài hạn ÷ tổng tài sản", "pct", 1),
+           ("net_debt_ebitda", "Nợ vay ròng ÷ EBITDA (năm trả hết nợ gốc)", "x", 1)]
+CAPITAL_KEYS = ("debt_equity_book", "net_debt_equity", "lt_debt_equity", "lt_debt_assets", "net_debt_ebitda")
+# Cổ tức tiền (owner, 23/12/2026; bài Cấu trúc vốn, mục tỷ lệ trả cổ tức): dividends paid in cash in the period (the cash flow
+# statement, so often the year before's dividend) over the parent's profit after tax, and the part kept (1 − payout); four quarters in the
+# quarterly view. Stock dividends are not in the line. Blank without the line or a positive profit.
+DIVIDEND = [("g", "Cổ tức tiền"), ("dividends_cash", "Cổ tức tiền đã trả (lưu chuyển tiền tệ)", "money", 1),
+            ("payout_cash", "Tỷ lệ trả cổ tức tiền (cổ tức đã trả ÷ LNST công ty mẹ)", "pct", 1),
+            ("retention", "Tỷ lệ lợi nhuận giữ lại (1 − tỷ lệ trả cổ tức tiền)", "pct", 1)]
+PAYOUT_KEYS = ("payout_cash", "retention")
 PREPAID = [
     ("g", "Chi phí trả trước"), ("prepaid_st", "Chi phí trả trước ngắn hạn", "money", 1), ("prepaid_lt", "Chi phí trả trước dài hạn", "money", 1),
     ("prepaid_total", "Tổng chi phí trả trước", "money", 0), ("prepaid_to_assets", "Chi phí trả trước ÷ tổng tài sản", "pct", 1),
@@ -353,7 +370,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return _ratio(cur.get("gross_profit"), cur.get("revenue"))
         if key in ("net_margin", "ebit_margin", "ebitda_margin"):
             return _ratio(cur.get({"net_margin": "npat_parent", "ebit_margin": "ebit", "ebitda_margin": "ebitda"}[key]), cur.get("revenue"))
-        if key in ("eps_same_growth", "eps_lag", "growth_chain") or key in ACTIVITY_KEYS or key in LIQUIDITY_KEYS:
+        if key in ("eps_same_growth", "eps_lag", "growth_chain") or key in ACTIVITY_KEYS or key in LIQUIDITY_KEYS or key in CAPITAL_KEYS or key in PAYOUT_KEYS:
             return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
@@ -489,6 +506,57 @@ def _debt(f: dict, flows: dict[str, Decimal | None], before: dict | None) -> dic
             "interest_paid_share": _paid_share(f)}
 
 
+def _interest_debt(f: dict) -> Decimal | None:
+    """Nợ chịu lãi at a period's end as Quy mô và định giá reads it: short and long borrowings, convertible bonds and preferred shares to
+    buy back; none without the borrowings."""
+    debt = _sum(_d(f.get("st_debt")), _d(f.get("lt_debt")))
+    return None if debt is None else debt + sum((_d(f.get(k)) or Decimal(0) for k in ("convertible_bonds", "redeemable_preferred")), Decimal(0))
+
+
+def _capital(f: dict, ebitda: Decimal | None) -> dict:
+    """Cấu trúc vốn at a period's end (bài Chỉ số cấu trúc vốn HPG, owner 23/12/2026); `ebitda` the period's (four quarters' in the
+    quarterly view)."""
+    debt, lt, equity, assets = _interest_debt(f), _d(f.get("lt_debt")), _d(f.get("equity")), _d(f.get("total_assets"))
+    cash_like = _sum(_d(f.get("cash")), _d(f.get("st_investments")))
+    net = None if debt is None or cash_like is None else debt - cash_like
+    over = lambda v, base: None if v is None or base is None or base <= 0 else _ratio(v, base, _Q2)  # noqa: E731
+    return {"debt_equity_book": over(debt, equity), "net_debt_equity": over(net, equity), "lt_debt_equity": over(lt, equity),
+            "lt_debt_assets": None if lt is None or assets is None or assets <= 0 else _ratio(lt, assets),
+            "net_debt_ebitda": over(net, ebitda)}
+
+
+def capital_by_year(years: dict) -> dict[str, dict]:
+    """Cấu trúc vốn of every year as bao_cao_tai_chinh gives them (owner, 23/12/2026), as in Bảng số tài chính, with EBIT ÷ interest."""
+    names = {"debt_equity_book": "d_e", "net_debt_equity": "no_rong_von_chu", "lt_debt_equity": "vay_dai_han_von_chu",
+             "lt_debt_assets": "vay_dai_han_tong_tai_san", "net_debt_ebitda": "no_rong_ebitda"}
+    out = {}
+    for y, f in years.items():
+        d = _derived(f)
+        x = _capital(f, d.get("ebitda"))
+        interest = d.get("interest")
+        out[y] = {v: x[k] for k, v in names.items()} | {
+            "tra_lai": _ratio(d.get("ebit"), interest, _Q2) if d.get("ebit") is not None and interest is not None and interest > 0 else None}
+    return out
+
+
+def _dividends(f: dict, flows: dict[str, Decimal | None]) -> dict:
+    """Cổ tức tiền of a period (owner, 23/12/2026): the period's dividends paid, and `flows` the dividends paid and parent profit the payout
+    runs on (the period's, or four quarters')."""
+    own, paid, profit = _d(f.get("dividends_paid")), flows.get("dividends_paid"), flows.get("npat_parent")
+    payout = None if paid is None or profit is None or profit <= 0 else -paid / profit
+    q = lambda v: None if v is None else str(v.quantize(_Q4, ROUND_HALF_UP))  # noqa: E731
+    return {"dividends_cash": None if own is None else -own, "payout_cash": q(payout), "retention": q(None if payout is None else 1 - payout)}
+
+
+def dividends_by_year(years: dict) -> dict[str, dict]:
+    """Cổ tức tiền of every year as bao_cao_tai_chinh gives them (owner, 23/12/2026), as in Bảng số tài chính."""
+    out = {}
+    for y, f in years.items():
+        x = _dividends(f, {k: _d(f.get(k)) for k in ("dividends_paid", "npat_parent")})
+        out[y] = {"co_tuc_tien_da_tra": _money(x["dividends_cash"]), "ty_le_tra": x["payout_cash"], "ty_le_giu_lai": x["retention"]}
+    return out
+
+
 def _paid_share(f: dict) -> str | None:
     """The period's interest paid in cash against its interest expense (Lãi vay ghi nhận mà không trả, 14/12/2026); blank without a
     positive expense. Cash paid also holds capitalised interest, which the expense leaves out."""
@@ -598,7 +666,8 @@ def _years_back(period: str, n: int) -> str:
 
 def _fixed_years(years: dict) -> dict[str, dict]:
     return {y: _fixed(f, {k: _d(f.get(k)) for k in ("capex", "depreciation", "revenue")}, years.get(str(int(y) - 1))) | _prepaid(f, _d(f.get("pbt")))
-            | _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1))) | _liquidity(f)
+            | _activity(f, {k: _d(f.get(k)) for k in ("revenue", "cogs")}, years.get(str(int(y) - 1))) | _liquidity(f) | _capital(f, _derived(f).get("ebitda"))
+            | _dividends(f, {k: _d(f.get(k)) for k in ("dividends_paid", "npat_parent")})
             | _debt(f, {k: _derived(f).get(k) for k in ("interest", "ebit")}, years.get(str(int(y) - 1)))
             | _equity(f, years.get(str(int(y) - 1)))
             | {"gross_margin_vs_avg": _margin_gap(_derived(f), [_derived(years[b]) for b in (str(int(y) - k) for k in (1, 2, 3, 4)) if b in years]),
@@ -608,7 +677,8 @@ def _fixed_years(years: dict) -> dict[str, dict]:
 
 def _fixed_quarters(quarters: dict) -> dict[str, dict]:
     return {p: _fixed(f, _four(quarters, p, ("capex", "depreciation", "revenue")), quarters.get(_prior(p))) | _prepaid(f, _four(quarters, p, ("pbt",))["pbt"])
-            | _activity(f, _four(quarters, p, ("revenue", "cogs")), quarters.get(_prior(p))) | _liquidity(f)
+            | _activity(f, _four(quarters, p, ("revenue", "cogs")), quarters.get(_prior(p))) | _liquidity(f) | _capital(f, _four(quarters, p, ("ebitda",))["ebitda"])
+            | _dividends(f, _four(quarters, p, ("dividends_paid", "npat_parent")))
             | _debt(f, _four(quarters, p, ("interest", "ebit")), quarters.get(_prior(p)))
             | _equity(f, quarters.get(_previous_quarter(p)))
             | {"gross_margin_vs_avg": _margin_gap(_four(quarters, p, ("revenue", "gross_profit")),
@@ -1165,15 +1235,15 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
                                                          _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
                                                          {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years},
                                                          _chain_rows(years, eps_basis or {})),
-                      spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                      spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
                                                                   _cagr_quarters(quarters), _z_quarters(quarters, record.get("quarter_end_close", {}))),
-                         spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + EQUITY + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                         spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
     for row in quarter_part["rows"]:  # these ratios run over the four quarters to each quarter
         if row["key"] in ("capex_to_depreciation", "ppe_turnover", "prepaid_to_pbt", "avg_rate", "icr", "gross_margin_vs_avg", "etr",
-                          "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", *ACTIVITY_KEYS, *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
+                          "dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "strategy_focus", "nwc_turnover", "net_debt_ebitda", *PAYOUT_KEYS, *ACTIVITY_KEYS, *EBIT_SPLIT_KEYS, *CAGR_KEYS, "z_altman4", "z_altman5", "z_taffler"):
             row["label"] = f"{row['label']} (4 quý)"
     _with_leases(year_part, years, leases or {})
     _eps_notes(year_part, eps_basis or {})

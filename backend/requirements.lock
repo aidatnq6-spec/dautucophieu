@@ -51,7 +51,7 @@ pydantic==2.12.5
 pydantic-core==2.41.5
 pygments==2.21.0
 pyjwt==2.15.1
-pypdf==7.0.0
+pypdf==7.2.0
 pypdfium2==4.30.0
 pytest==9.2.0
 python-dateutil==3.0.0

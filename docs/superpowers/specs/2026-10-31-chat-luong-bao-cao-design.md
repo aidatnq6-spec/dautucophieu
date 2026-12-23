@@ -101,3 +101,9 @@ Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí c�
 - Dòng từ thuyết minh tự động (Vietcap: tăng TSCĐ, tiền mặt tại quỹ, lãi tiền gửi, cổ tức, lãi trái phiếu) xếp theo năm dương lịch nên không
   dùng cho năm tài chính: các dấu hiệu cần chúng để không đánh giá được.
 - So 23/12/2026 trên 59 mã: chỉ 4 mã này đổi; F-Score sang năm tài chính gần nhất (2026), mỗi mã đổi 1–13 dấu hiệu.
+- **Thuyết minh theo năm tài chính** (chủ sở hữu, 23/12/2026): năm của thuyết minh tự động (Vietcap) là năm dương lịch và không phải lúc nào
+  cũng bằng tổng các quý của nó, nên với 4 mã này số thuyết minh dựng từ quý: số cơ bản giữ từng quý của thuyết minh khi khớp VNDirect cùng quý
+  (`fundamentals_vndirect.checked_note_quarters`: tổng tiền bằng tiền và tương đương tiền thì giữ tiền mặt tại quỹ; tám phần doanh thu tài
+  chính cộng đúng doanh thu tài chính thì giữ lãi tiền gửi, cho vay, cổ tức, lãi trái phiếu). Năm tài chính lấy tiền ở quý chốt sổ, lãi và cổ
+  tức cộng 4 quý; thiếu một quý đã khớp thì để trống. Đếm 23/12/2026 từ 2022: tiền khớp 72/72 quý của 4 mã; doanh thu tài chính khớp 17/17,
+  18/19, 13/17 và 0/19. Tiền mặt tại quỹ đánh giá lại được ở 4/4 mã, Lãi bán khoản đầu tư một lần lớn ở 2/4.

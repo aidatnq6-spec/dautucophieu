@@ -2763,6 +2763,14 @@ def _fiscal_inputs(record: dict | None, quarters: dict, end: dict) -> tuple[dict
     def moved(day: str) -> str:
         y, m = int(day[:4]), int(day[5:7]) + shift
         return f"{y + (m - 1) // 12}-{(m - 1) % 12 + 1:02d}{day[7:]}"
+    notes = fiscal_quarters((record or {}).get("notes_quarters") or {}, end)  # Thuyết minh theo năm tài chính (23/12/2026)
+    for y, row in annual.items():
+        close = notes.get(f"{y}-Q4") or {}
+        row.update({k: close[k] for k in ("cash_on_hand", "cash_notes_total") if k in close})
+        four = [notes.get(f"{y}-Q{j}") or {} for j in (1, 2, 3, 4)]
+        for k in ("fin_interest", "fin_dividends", "fin_bond_interest"):
+            if all(k in q for q in four):
+                row[k] = format(sum(Decimal(q[k]) for q in four).normalize(), "f")
     rec = {**(record or {}), "annual": annual}
     if (record or {}).get("share_issues") is not None:
         rec["share_issues"] = [{**i, "date": moved(i["date"])} for i in record["share_issues"]]

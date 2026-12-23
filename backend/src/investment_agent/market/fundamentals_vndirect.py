@@ -64,6 +64,29 @@ def _ratio(percent) -> str | None:
     return _num(Decimal(d) / 100) if d is not None else None
 
 
+# Thuyết minh theo năm tài chính (owner, 23/12/2026): the notes (Vietcap) by quarter, each kept only where it agrees with VNDirect's quarter,
+# so a company whose year ends in June can add its own year up (Chất lượng báo cáo); Vietcap's years do not always equal their quarters.
+NOTE_FIN_PARTS = ("fin_interest", "fin_bond_interest", "fin_dividends", "fin_disposals", "fin_fx_sale", "fin_fx_realised", "fin_fx_unrealised",
+                  "fin_other")
+
+
+def checked_note_quarters(notes: dict | None, quarters: dict) -> dict[str, dict[str, str]]:
+    """Cash on hand and the notes' cash total where that total is VNDirect's cash and equivalents of the quarter; deposit and loan interest,
+    dividends and bond interest where the notes' financial income parts add up to VNDirect's financial income of the quarter."""
+    out = {}
+    for p, n in sorted(((notes or {}).get("quarters") or {}).items()):
+        st, kept = quarters.get(p) or {}, {}
+        if n.get("cash_total") is not None and n.get("cash_on_hand") is not None and st.get("cash") is not None \
+                and Decimal(n["cash_total"]) == Decimal(st["cash"]):
+            kept.update({"cash_on_hand": n["cash_on_hand"], "cash_notes_total": n["cash_total"]})
+        parts = [n.get(k) for k in NOTE_FIN_PARTS]
+        if None not in parts and st.get("fin_income") is not None and sum(Decimal(v) for v in parts) == Decimal(st["fin_income"]):
+            kept.update({k: n[k] for k in ("fin_interest", "fin_dividends", "fin_bond_interest")})
+        if kept:
+            out[p] = kept
+    return out
+
+
 def build_record(symbol: str, statements: dict, events: list[dict], *, shares: str | None, now: datetime, notes: dict | None = None) -> dict:
     """notes: the company's Vietcap notes (Thuyết minh tự động); the year's additions to tangible fixed assets join that year."""
     years, quarters, annual = {}, {}, {}
@@ -97,7 +120,8 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             share_issues.append({"date": day, "kind": "raise", "ratio": _ratio(e.get("ratio"))})
     return {"symbol": symbol, "fetched_at": now.isoformat(), "source": "vndirect:finfo", "years": years, "quarters": quarters, "annual": annual,
             "dividends": sorted(dividends, key=lambda d: d["date"]), "issues": sorted(issues, key=lambda d: d["date"]),
-            "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares}
+            "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares,
+            "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {})}
 
 
 class NoStoredStatements(LookupError):

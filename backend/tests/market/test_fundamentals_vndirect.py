@@ -289,3 +289,18 @@ def test_the_record_carries_the_investing_gain_and_the_notes_interest_for_the_on
     assert (annual["invest_gain"], annual["associates"]) == (str(-3744 * B), str(-4 * B))
     assert (annual["fin_interest"], annual["fin_dividends"], annual["fin_bond_interest"]) == (str(521 * B), str(3 * B), "0")
     assert "fin_other" not in annual
+
+
+def test_the_record_keeps_each_quarter_of_the_notes_that_agrees_with_vndirects_quarter_owner_23_12_2026():
+    """Thuyết minh theo năm tài chính: the notes' cash of a quarter is kept when its total is VNDirect's cash and equivalents; its financial
+    income parts when they add up to VNDirect's financial income of the quarter. Nothing of a quarter that does not agree."""
+    s = statements()
+    s["quarters"] = {"2025-Q1": {"cash": str(100 * B), "fin_income": str(10 * B)}, "2025-Q2": {"cash": str(200 * B), "fin_income": str(20 * B)}}
+    parts = {"fin_interest": str(6 * B), "fin_bond_interest": "0", "fin_dividends": str(1 * B), "fin_disposals": "0", "fin_fx_sale": "0",
+             "fin_fx_realised": "0", "fin_fx_unrealised": "0", "fin_other": str(3 * B)}
+    notes = {"years": {}, "quarters": {"2025-Q1": {"cash_total": str(100 * B), "cash_on_hand": str(5 * B), **parts},  # agrees: 6 + 1 + 3 = 10
+                                       "2025-Q2": {"cash_total": str(199 * B), "cash_on_hand": str(5 * B), **parts}}}  # 199 ≠ 200, 10 ≠ 20
+    kept = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["notes_quarters"]
+    assert kept == {"2025-Q1": {"cash_on_hand": str(5 * B), "cash_notes_total": str(100 * B), "fin_interest": str(6 * B),
+                                "fin_dividends": str(1 * B), "fin_bond_interest": "0"}}
+    assert build_record("FPT", statements(), EVENTS, shares=None, now=NOW)["notes_quarters"] == {}

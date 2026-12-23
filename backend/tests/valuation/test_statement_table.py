@@ -918,3 +918,24 @@ def test_liquidity_ratios_at_each_period_end_owner_22_12_2026():
     assert labels["immediate_ratio"] == "Thanh toán tức thời ((tiền + đầu tư ngắn hạn) ÷ nợ ngắn hạn)"  # a balance at the end: no (4 quý)
     groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
     assert groups.index("Khả năng thanh toán") == groups.index("Vốn lưu động ròng") - 1
+
+
+def test_capital_structure_at_each_period_end_owner_23_12_2026():
+    """Bài Chỉ số cấu trúc vốn HPG: D/E, nợ vay ròng ÷ vốn chủ, vay dài hạn ÷ vốn chủ và ÷ tổng tài sản, nợ vay ròng ÷ EBITDA at the
+    period's end; HPG 2021 57.211 ÷ 90.780 = 0,63 (the lesson writes 0,49), 16.504 ÷ 90.780 = 0,18, 16.504 ÷ 45.657 = 0,36."""
+    hpg = {"st_debt": "43747", "lt_debt": "13464", "cash": "22471", "st_investments": "18236", "equity": "90780", "total_assets": "178236",
+           "pbt": "37054", "interest": "2526", "depreciation": "6077"}
+    rich = {**hpg, "cash": "60000"}
+    record = {**RECORD, "years": {"2021": hpg, "2020": {**hpg, "equity": "0"}, "2022": rich}, "quarters": {"2021-Q4": hpg}}
+    table = statement_table(record, closes=CLOSES, vnstock=None)
+    r = rows(table, "years")
+    assert r["debt_equity_book"] == [None, "0.63", "0.63"]  # 2020: no positive equity
+    assert r["net_debt_equity"] == [None, "0.18", "-0.23"]  # 2022: more cash than borrowings
+    assert r["lt_debt_equity"] == [None, "0.15", "0.15"]
+    assert r["lt_debt_assets"][1] == "0.0755"
+    assert r["net_debt_ebitda"][1] == "0.36"
+    q = {x["key"]: x for x in table["quarters"]["rows"]}
+    assert q["net_debt_ebitda"]["label"].endswith("(4 quý)") and q["net_debt_ebitda"]["values"] == [None]  # one quarter: no four-quarter EBITDA
+    assert q["debt_equity_book"]["values"] == ["0.63"]
+    groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
+    assert groups.index("Cấu trúc vốn (nợ chịu lãi)") == groups.index("Nợ vay") + 1

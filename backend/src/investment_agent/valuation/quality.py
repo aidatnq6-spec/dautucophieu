@@ -298,7 +298,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
-              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y),
+              _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y), _dividends_over_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
               _cash_on_hand_sign(cur, prev, y), _dechow_sign(a, y)]
     return signs
@@ -710,6 +710,29 @@ def _leverage_rising_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                     "còn dương: doanh nghiệp dựa vào vay ngày càng nhiều; đọc kế hoạch đầu tư, khả năng trả lãi và nợ vay ròng ÷ EBITDA",
             "detail": f"Năm {years[0]}–{y}: nợ vay ròng ÷ vốn chủ " + " → ".join(_ratio(v) for v in net)
                       + f"; D/E năm {y} {_ratio(debt[-1] / rows[-1]['equity'])} lần"}
+
+
+DIVIDEND_YEARS = 3  # Chia cổ tức tiền vượt lợi nhuận 3 năm (owner, 23/12/2026)
+
+
+def _dividends_over_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Bài Cấu trúc vốn, mục tỷ lệ trả cổ tức (owner, 23/12/2026): cash dividends paid over the last DIVIDEND_YEARS years above the parent's
+    profit after tax of those years (profit less the non-controlling part). Summed over three years since a dividend is often paid the
+    year after it was earned."""
+    id_, label = "dividends_over_profit", "Chia cổ tức tiền vượt lợi nhuận 3 năm"
+    years = list(range(y - DIVIDEND_YEARS + 1, y + 1))
+    rows = [a.get(t, {}) for t in years]
+    if not all(all(k in r for k in ("dividends_paid", "profit", "minority_profit")) for r in rows):
+        return {"id": id_, "label": label, "flag": None, "detail": f"Cần cổ tức đã trả, LNST và phần cổ đông không kiểm soát {years[0]}–{y}"}
+    paid = [-r["dividends_paid"] for r in rows]
+    parent = [r["profit"] - r["minority_profit"] for r in rows]
+    total_paid, total_parent = sum(paid, Decimal(0)), sum(parent, Decimal(0))
+    share = f" (cổ tức bằng {_pct(total_paid / total_parent)} lợi nhuận)" if total_parent > 0 else ""
+    return {"id": id_, "label": label, "flag": total_paid > 0 and total_paid > total_parent,
+            "rule": f"tổng cổ tức tiền đã trả {DIVIDEND_YEARS} năm gần nhất (lưu chuyển tiền tệ) vượt tổng LNST công ty mẹ {DIVIDEND_YEARS} năm đó: "
+                    "chia nhiều hơn số lãi làm ra, tiền chia lấy từ lợi nhuận cũ, vay hay bán tài sản; đọc cùng nợ vay ròng và dòng tiền tự do",
+            "detail": f"Năm {years[0]}–{y}: cổ tức tiền đã trả {_bn(total_paid)}, LNST công ty mẹ {_bn(total_parent)}{share}; từng năm "
+                      + ", ".join(f"{_bn(d)} / {_bn(p_)}" for d, p_ in zip(paid, parent))}
 
 
 PILING_DAYS, PILING_GAP = Decimal(30), Decimal("0.20")  # Tồn kho phình nhanh hơn doanh thu (owner, 22/12/2026)
@@ -2290,7 +2313,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "dividends_over_profit", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),

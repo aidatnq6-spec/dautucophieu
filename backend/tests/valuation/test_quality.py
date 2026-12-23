@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 32 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 33 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
@@ -2308,3 +2308,30 @@ def test_leverage_rising_three_years_while_borrowing_net_owner_23_12_2026():
                             "2025": (600, 200, 100, 100, 1000)})
     s = sign(report_quality(short, "x"), "leverage_rising")
     assert s["flag"] is None and s["detail"] == "Cần vay, tiền, đầu tư tài chính ngắn hạn và vốn chủ dương 2022–2025"
+
+
+def dividend_years(rows: dict) -> dict:
+    """Three years in tỷ of dividends paid (negative, as the cash flow gives it), consolidated profit, its non-controlling part."""
+    keys = ("dividends_paid", "profit", "minority_profit")
+    out = {y: dict(r) for y, r in STRONG["annual"].items()}
+    for y, r in rows.items():
+        out[y] = {k: v for k, v in out[y].items() if k not in keys} | {k: str(v * BN) for k, v in zip(keys, r) if v is not None}
+    return {**STRONG, "annual": out}
+
+
+def test_dividends_over_profit_across_three_years_owner_23_12_2026():
+    """Bài Cấu trúc vốn (mục tỷ lệ trả cổ tức; owner, 23/12/2026): cash dividends paid over three years above the parent's profit of
+    those years; three years so that a dividend paid the year after it was earned evens out."""
+    over = dividend_years({"2023": (-100, 85, 5), "2024": (-100, 60, 0), "2025": (-100, 50, 0)})
+    s = sign(report_quality(over, "x"), "dividends_over_profit")
+    assert s["label"] == "Chia cổ tức tiền vượt lợi nhuận 3 năm" and s["flag"] is True
+    assert s["detail"] == ("Năm 2023–2025: cổ tức tiền đã trả 300 tỷ, LNST công ty mẹ 190 tỷ (cổ tức bằng 157,9% lợi nhuận); "
+                           "từng năm 100 tỷ / 80 tỷ, 100 tỷ / 60 tỷ, 100 tỷ / 50 tỷ")
+    assert STEP_OF["dividends_over_profit"] == 1 and "3 năm" in s["rule"]
+    assert sign(report_quality(dividend_years({"2023": (-100, 200, 0), "2024": (-150, 60, 0), "2025": (0, 50, 0)}), "x"),
+                "dividends_over_profit")["flag"] is False  # one year above, three years below
+    assert sign(report_quality(dividend_years({"2023": (0, -50, 0), "2024": (0, -60, 0), "2025": (0, 10, 0)}), "x"),
+                "dividends_over_profit")["flag"] is False  # no cash dividend, losses or not
+    short = sign(report_quality(dividend_years({"2023": (-100, 85, None), "2024": (-100, 60, 0), "2025": (-100, 50, 0)}), "x"),
+                 "dividends_over_profit")
+    assert short["flag"] is None and short["detail"] == "Cần cổ tức đã trả, LNST và phần cổ đông không kiểm soát 2023–2025"

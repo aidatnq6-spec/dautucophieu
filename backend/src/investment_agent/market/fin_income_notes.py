@@ -14,11 +14,12 @@ from pathlib import Path
 
 from .statement_text import read_text
 
-_AMOUNT = r"\(?\d{1,6}(?:[.,]\d{3})+\)?|-"
+_AMOUNT = r"\(?\d{1,6}(?:[.,]\d{3,6})+\)?|-"  # a scan drops a dot inside a number: the digits are still the number
 _ROW = re.compile(rf"^(?P<label>.*?)\s*(?P<a>{_AMOUNT})(?:\s+(?P<b>{_AMOUNT}))?(?:\s+\S{{1,3}})*\s*$")  # a scan leaves marks after the numbers
 _HEAD = re.compile(r"(?i)doanh\s+th\w{1,2}\s+(?:t\w\s+)?ho\w{1,3}\s+đ\w{1,3}\s+t\w{1,3}\s+ch\w{1,3}")
 _MARGIN = re.compile(r"^(?:\S{1,2}\s+)+(?=\S{3})")  # a scan's marks in the margin before the label
-_TOTAL = re.compile(r"(?i)^t\w{1,2}ng(\s+c\w{1,3}ng)?\W*$|^c\w{1,3}ng\W*$")
+_TOTAL = re.compile(r"(?i)(?:^|\s)(?:t\w{1,2}ng(\s+c\w{1,3}ng)?|c\w{1,3}ng)\W*$")  # a scan's mark carried before "Tổng" stays before it
+_END = re.compile(r"(?i)^\W*(?:\S{1,2}\s+)?trong\s+đ\w{1,2}\b|chi\s*ph[ií]\s+(?:ho\w{1,3}\s+đ\w{1,3}\s+)?t\w{1,3}\s+ch\w{1,3}")  # the next note
 _HEADER = re.compile(r"(?i)\bVND\b|n[aă]m\s+(nay|tr\w{1,3}c|\d{4})|^\d{4}\s+\d{4}$")
 _INTEREST = re.compile(r"(?i)l[aã]i.*(ti[eềễ]n\s+g[uửữ]i|cho\s+vay|tr[aá]i\s+phi|k[yỳ]\s+phi|t[ií]n\s+phi)")
 _NOT_INTEREST = re.compile(r"(?i)ch[aậ]m|t[yỷ]\s+gi[aá]|b[aá]n|thanh\s+l|chuy[eể]n\s+nh")  # late payment, exchange, sales: not a deposit's
@@ -45,6 +46,10 @@ def _tables(pages: list[str]):
             parts, carry = [], ""
             for line in lines[j + 1:j + 30]:
                 s = line.strip()
+                if _END.search(s):  # the total lost by the scan: the lines must then add up to VNDirect's (fin_income_received)
+                    if parts:
+                        yield i + 1, parts, (None, None)
+                    break
                 m = _ROW.match(s) if s else None
                 if not m:
                     if s and not _HEADER.search(s) and _WORD.search(s):
@@ -53,7 +58,7 @@ def _tables(pages: list[str]):
                 label, carry = f"{carry} {m['label']}".strip(), ""
                 core = _MARGIN.sub("", label) if len(label) > 3 else ""
                 row = (label, _amount(m["a"]), _amount(m["b"]) if m["b"] else None)
-                if parts and (not _WORD.search(core) or _TOTAL.match(core)):
+                if parts and (not _WORD.search(core) or _TOTAL.search(core)):
                     yield i + 1, parts, row[1:]
                     break
                 parts.append(row)
@@ -68,9 +73,13 @@ def fin_income_received(pages: list[str], fin_income: Decimal, *, column: int, v
     fin_income: "cong" when the note's lines add up to it, "vietcap" when they do not but the lines taken equal vietcap; else None."""
     found = None
     for page, parts, totals in _tables(pages):
-        if totals[column - 1] != fin_income or any(p[column] is None for p in parts):
+        if any(p[column] is None for p in parts):
             continue
         got = sum((p[column] for p in parts if _received(p[0])), Decimal(0))
+        if totals[column - 1] is None and sum(p[column] for p in parts) == fin_income:
+            return {"received": format(got, "f"), "trang": page, "cach": "cong"}
+        if totals[column - 1] != fin_income:
+            continue
         if sum(p[column] for p in parts) == fin_income:
             return {"received": format(got, "f"), "trang": page, "cach": "cong"}
         if found is None and vietcap is not None and got == vietcap:

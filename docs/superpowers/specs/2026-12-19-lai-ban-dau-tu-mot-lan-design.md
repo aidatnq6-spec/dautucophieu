@@ -55,3 +55,9 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
 - Chỉ mã có năm kết thúc 31/12 (năm VNDirect là năm dương lịch).
 - Chi tiết dấu hiệu ghi "(thuyết minh doanh thu tài chính, BCTC năm N đã kiểm toán, trang P)", thêm "; bằng số Vietcap" với cách thứ hai. "Thu nhập tài chính chưa thu được tiền" dùng cùng phần lãi một lần.
 - Số đo ngày 23/12/2026: 58 năm bị loại; kho chỉ giữ BCTC năm gần nhất nên chỉ 16 năm 2024–2025 trong tầm; lấy lại được 6 (4 cộng khớp, 2 bằng số Vietcap); 10 năm còn lại chưa đọc được bảng (OCR nhiễu, chưa có tệp, năm tài chính khác).
+
+### Sửa bộ đọc bảng (23/12/2026)
+
+- Dòng "Tổng"/"Cộng" vẫn là dòng tổng khi vết OCR dòng trên bị ghép vào trước nó; số mất một dấu chấm ở giữa ("100.478352.693") vẫn đọc đủ chữ số.
+- Bảng dừng ở dòng "Trong đó" hoặc tiêu đề Chi phí tài chính kế tiếp, không đọc tràn sang bảng sau. Bảng OCR mất dòng tổng thì chỉ nhận khi các dòng cộng đúng doanh thu tài chính VNDirect ("cong").
+- Số đo sau khi đọc thêm các năm cũ và sửa bộ đọc: 23/58 năm lấy lại được (20 "cong", 3 "vietcap"). Còn lại: 10 năm tài chính khác 31/12, 12 bảng có tổng khác VNDirect (OCR tách hay đọc sai số tổng), 8 bảng có tổng khớp nhưng OCR đọc sai một dòng và phần lãi, cổ tức khác Vietcap, 3 chưa tìm thấy bảng, 2 tệp chưa đọc.

@@ -41,3 +41,7 @@ câu hủy niêm yết phải ghi “nếu đúng trên BCTC năm đã kiểm to
 - Lý do: CafeF xếp báo cáo khi theo năm bắt đầu (SBT, mã kết thúc 31/03), khi theo năm kết thúc (mã kết thúc 30/06 khác, mã kết thúc
   30/09); trước đây mã kết thúc 31/03 bị bật "lệch" dù số khớp từng đồng. Sau khi sửa, trên 59 mã chỉ 4 mã này đổi kết quả (3 chưa đánh
   giá thành khớp, 1 lệch thành khớp).
+- Bản công ty mẹ (chủ sở hữu, 23/12/2026): CafeF chỉ có BCTC công ty mẹ cho năm tài chính kết thúc 30/06/2025 của SBT (817,1 tỷ, lợi nhuận
+  riêng công ty mẹ; VNDirect 834,5 tỷ là số hợp nhất, = tổng 4 quý). Báo cáo đã lưu có tiêu đề là bản công ty mẹ (`filings.is_parent_only`)
+  thì không so, ghi "BCTC đã lưu là bản công ty mẹ (CafeF chưa có bản hợp nhất năm này), còn VNDirect là số hợp nhất". Đếm cùng ngày: 1/177
+  báo cáo năm đã lưu là bản công ty mẹ.

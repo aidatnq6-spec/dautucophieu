@@ -2458,3 +2458,19 @@ def test_the_quarters_a_sign_names_are_named_back_as_on_the_calendar():
     june = {"ngay": 30, "thang": 6}
     assert _fiscal_text("Quý 1/2027 lãi 156 tỷ; Q4/2026; quý 3/2025; quý 4 và Quý 1 năm sau", june) == (
         "Q3/2026 lãi 156 tỷ; Q2/2026; Q1/2025; quý 4 NTC và Quý 1 NTC năm sau")
+
+
+def test_a_june_company_takes_the_notes_of_its_own_year_from_the_quarters_that_agreed_owner_23_12_2026():
+    """Cash on hand at the closing quarter, the notes' interest and dividends added over the four quarters; a year missing one is left out."""
+    from investment_agent.valuation.quality import _fiscal_inputs
+    b = 10**9
+    quarters = {"quarters": {p: {"npat": str(b)} for p in ("2024-Q3", "2024-Q4", "2025-Q1", "2025-Q2")}}
+    notes = {p: {"cash_on_hand": str(i * b), "cash_notes_total": str(100 * b), "fin_interest": str(b), "fin_dividends": "0", "fin_bond_interest": "0"}
+             for i, p in enumerate(("2024-Q3", "2024-Q4", "2025-Q1", "2025-Q2"), 1)}
+    rec, _ = _fiscal_inputs({"notes_quarters": notes}, quarters, {"ngay": 30, "thang": 6})
+    a = rec["annual"]["2025"]
+    assert (a["cash_on_hand"], a["cash_notes_total"]) == (str(4 * b), str(100 * b))  # Q2/2025, the quarter the books close
+    assert (a["fin_interest"], a["fin_dividends"], a["fin_bond_interest"]) == (str(4 * b), "0", "0")
+    del notes["2024-Q4"]
+    a = _fiscal_inputs({"notes_quarters": notes}, quarters, {"ngay": 30, "thang": 6})[0]["annual"]["2025"]
+    assert "fin_interest" not in a and a["cash_on_hand"] == str(4 * b)  # three quarters of interest are not a year

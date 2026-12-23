@@ -673,6 +673,32 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
     return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
 
 
+# Ghi chú năm tài chính (owner, 23/12/2026): the end of the company's own financial year, from the stored annual pages ("cho năm tài chính
+# kết thúc ngày 30 tháng 6 năm 2024", "cho năm kết thúc ngày 31/12/2025"); VNDirect's years are calendar years, four quarters added up
+_YEAR_END = re.compile(r"n[aă]m\s+(?:t[aà]i\s+ch[ií]nh\s+)?k[eế]t\s+th[uú]c\s+(?:v[aà]o\s+)?ng[aà]y\s*(\d{1,2})(?:\s*th[aá]ng\s*|\s*[/.-]\s*)(\d{1,2})",
+                       re.IGNORECASE)
+
+
+def fiscal_year_end(record: dict | None) -> dict | None:
+    """{"ngay", "thang", "nam"}: the end the newest stored annual report names, None when no page names it."""
+    for nam in sorted(((record or {}).get("years") or {}), reverse=True):
+        y = record["years"][nam] or {}
+        for text in (y.get("van_ban") or []) + ((y.get("kqkd") or {}).get("van_ban") or []):
+            for m in _YEAR_END.finditer(unicodedata.normalize("NFC", text or "")):
+                day, month = int(m[1]), int(m[2])
+                if 1 <= day <= 31 and 1 <= month <= 12:
+                    return {"ngay": day, "thang": month, "nam": nam}
+    return None
+
+
+def fiscal_note(end: dict | None) -> str | None:
+    """The note for a company whose own year does not end on 31/12; None when it does or when no page names it."""
+    if not end or (end["ngay"], end["thang"]) == (31, 12):
+        return None
+    return (f"Năm ở đây là năm dương lịch của VNDirect (cộng 4 quý, đến 31/12); BCTC năm đã kiểm toán của mã kết thúc ngày "
+            f"{end['ngay']:02d}/{end['thang']:02d} (đọc từ BCTC năm {end['nam']}), nên số năm không trùng số trên BCTC kiểm toán.")
+
+
 def audit_view(record: dict | None) -> dict:
     """The years read, newest first, each with its opinion worked out (or why not), how many years in a row up to the newest were
     qualified, and the half-year review conclusions read (ban_nien), newest first."""
@@ -682,7 +708,8 @@ def audit_view(record: dict | None) -> dict:
         if row["kind"] != "ngoai_tru" or (i and int(years[i - 1]["nam"]) - int(row["nam"]) != 1):
             break
         streak += 1
-    return {"years": years, "qualified_streak": streak, "ban_nien": _rows((record or {}).get("ban_nien") or {}, True)}
+    return {"years": years, "qualified_streak": streak, "ban_nien": _rows((record or {}).get("ban_nien") or {}, True),
+            "fiscal_year_end": fiscal_year_end(record)}
 
 
 _CACHE: dict[tuple[str, str], tuple[int, dict]] = {}

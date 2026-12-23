@@ -1223,8 +1223,9 @@ def _eps_notes(part: dict, basis: dict[str, dict]) -> None:
 
 
 def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | None = None, check: dict | None = None,
-                    leases: dict[str, str] | None = None, eps_basis: dict[str, dict] | None = None) -> dict:
-    """leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines.
+                    leases: dict[str, str] | None = None, eps_basis: dict[str, dict] | None = None, fiscal_note: str | None = None) -> dict:
+    """fiscal_note: market/audit_opinions.fiscal_note of the ticker, said over the years (Ghi chú năm tài chính, 23/12/2026).
+    leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines.
     eps_basis: each year's EPS growth on the company's own share basis, or why not (market/audit_opinions.eps_same_basis)."""
     if kind in FIN_SCALE:
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
@@ -1253,7 +1254,7 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
     return {"symbol": record.get("symbol"), "source": record.get("source"), "fetched_at": record.get("fetched_at"),
             "quarters": quarter_part, "years": year_part, "summary": _summary(record, closes, check),
             "current": _current(record, closes, check), "ttm_parent": _ttm_parent(quarters), "pe_context": pe_context(quarters),
-            "checks": _checks(quarters, years, vnstock),
+            "checks": _checks(quarters, years, vnstock), "fiscal_note": fiscal_note,
             "conflicts": record.get("quarters_conflicts", []) + record.get("years_conflicts", []),
             # a record kept before the fixed-asset lines (version 8) has none yet; periods with a finance lease, which has no line of its own
             "fixed_assets_pending": record.get("lines_version", 1) < FIXED_LINES_SINCE,

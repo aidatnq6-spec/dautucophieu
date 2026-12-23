@@ -956,3 +956,8 @@ def test_cash_payout_and_retention_by_year_and_four_quarters_owner_23_12_2026():
     assert q["dividends_cash"]["values"][-1] == "10"
     groups = [x["label"] for x in table["years"]["rows"] if x["kind"] == "group"]
     assert groups.index("Cổ tức tiền") == groups.index("Vốn chủ sở hữu") + 1
+
+
+def test_the_table_carries_the_fiscal_year_note_it_is_given():
+    assert statement_table(RECORD, closes=CLOSES, vnstock={}, fiscal_note="Năm ở đây là năm dương lịch")["fiscal_note"] == "Năm ở đây là năm dương lịch"
+    assert statement_table(RECORD, closes=CLOSES, vnstock={})["fiscal_note"] is None

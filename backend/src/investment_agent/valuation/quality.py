@@ -2486,6 +2486,12 @@ def _profit_checks(audit: dict | None, a: dict[int, dict[str, Decimal]], quarter
         if found is None:
             continue
         end, via = row.get("ket_thuc"), ""
+        named = f"tài chính kết thúc {end['ngay']:02d}/{end['thang']:02d}/{end['nam']}" if end and (end["ngay"], end["thang"]) != (31, 12) else row["nam"]
+        from investment_agent.market.filings import is_parent_only
+        if is_parent_only(row.get("tieu_de") or ""):  # the parent's own statements against the group's (SBT 2024/25, owner 23/12/2026)
+            out.append((named, None, "không đối chiếu được, BCTC đã lưu là bản công ty mẹ (CafeF chưa có bản hợp nhất năm này), còn VNDirect là "
+                                     "số hợp nhất"))
+            continue
         if end and (end["ngay"], end["thang"]) != (31, 12):
             nam = f"tài chính kết thúc {end['ngay']:02d}/{end['thang']:02d}/{end['nam']}"  # not a calendar year: never in `matched`
             vnd, via = _fiscal_profit(quarters, end)

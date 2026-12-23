@@ -2499,3 +2499,16 @@ def test_quarters_left_out_for_the_same_reason_are_named_together():
     sign = {"id": "one_off_investment_gain", "flag": None, "detail": "Thiếu thuyết minh lãi tiền gửi, cho vay, cổ tức năm 2025 (Vietcap)"}
     out = _note_gaps({"signs": [sign]}, {"notes_quarters": {}, "notes_quarters_off": off}, {"ngay": 30, "thang": 6})
     assert out["signs"][0]["detail"].endswith(": Q3/2024, Q4/2024, Q1/2025 lệch doanh thu tài chính VNDirect cùng quý, Q2/2025 thuyết minh chưa có quý này")
+
+
+def test_a_parent_only_report_is_not_set_against_vndirects_consolidated_profit_owner_23_12_2026():
+    """SBT's year to 30/06/2025: CafeF has only the parent company's statements (817 tỷ), VNDirect the group's (834 tỷ)."""
+    rec = {"annual": {"2025": {"profit": "834"}}}
+    row = {**checked_year("2025", "834", unit=1), "tieu_de": "Báo cáo tài chính công ty mẹ năm 2025 (đã kiểm toán)"}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit={"years": [row], "qualified_streak": 0})["signs"]}["audited_profit"]
+    assert s["flag"] is None
+    assert s["detail"] == ("Năm 2025: không đối chiếu được, BCTC đã lưu là bản công ty mẹ (CafeF chưa có bản hợp nhất năm này), "
+                           "còn VNDirect là số hợp nhất")
+    both = {**checked_year("2025", "834", unit=1), "tieu_de": "Báo cáo tài chính hợp nhất công ty mẹ và các công ty con năm 2025"}
+    s = {x["id"]: x for x in report_quality(rec, "Thép", audit={"years": [both], "qualified_streak": 0})["signs"]}["audited_profit"]
+    assert s["flag"] is False

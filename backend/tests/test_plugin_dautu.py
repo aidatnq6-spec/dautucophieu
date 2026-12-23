@@ -152,3 +152,21 @@ def test_dautu_sosanh_sets_the_outside_funding_sign_side_by_side_owner_22_12_202
     fetch, show = text.split("## Trình bày", 1)
     assert "`chat_luong_bao_cao`" in fetch
     assert "outside_funding" in show and "Sống nhờ tài trợ bên ngoài" in show and "mau_dau_dong_tien" in show
+
+
+def test_dautu_ma_shows_the_five_ratio_groups_in_one_table_in_the_lesson_s_order_owner_23_12_2026():
+    """Bảng 5 nhóm chỉ số (owner, 23/12/2026): liquidity, activity, debt and leverage, profitability, dividends and market in one table,
+    the lesson's order, each group from its own field of bao_cao_tai_chinh; the separate tables are gone."""
+    text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    show = text.split("## Trình bày", 1)[1].split("## Quy tắc", 1)[0]
+    block = show.split("**Bảng 5 nhóm chỉ số**", 1)[1].split("\n   **", 1)[0]
+    groups = ["Khả năng thanh toán", "Hoạt động", "Nợ và đòn bẩy", "Sinh lợi", "Cổ tức và thị trường"]
+    assert [block.index(g) for g in groups] == sorted(block.index(g) for g in groups)
+    fields = ["thanh_khoan", "chu_ky_tien", "cau_truc_von", "sinh_loi", "co_tuc"]
+    assert [block.index(f) for f in fields] == sorted(block.index(f) for f in fields)
+    for old in ("**Bộ chỉ số sinh lợi**", "**Khả năng thanh toán**", "**Cấu trúc vốn**", "**Cổ tức tiền**", "**Chu kỳ tiền**"):
+        assert old not in show, old
+    for flag in ("liquidity_falling", "supplier_stretch", "inventory_piling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit"):
+        assert flag in block, flag
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 96, 0)

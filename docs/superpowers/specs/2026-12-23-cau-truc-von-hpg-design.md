@@ -54,3 +54,9 @@ Nợ và đòn bẩy rồi nhóm Cổ tức và thị trường; nhãn đòn b�
 - Một doanh nghiệp thường có năm 2023 trống vì VNDirect có hai báo cáo năm cùng năm (chốt 30/06/2023 và 31/12/2023, mỗi bản đủ dòng):
   quy tắc mâu thuẫn không chọn số. Ngày tạo của VNDirect không dùng để chọn được (nhiều kỳ thật của 2 mã ghi ngày tạo trước ngày chốt).
   Chủ sở hữu chọn giữ nguyên và ghi lý do trong chi tiết nhãn.
+
+## Theo sau: Bảng 5 nhóm chỉ số trong /dautu-ma (chủ sở hữu chọn, 23/12/2026)
+- Một bảng 5 năm thay cho năm bảng rời (sinh lợi, khả năng thanh toán, cấu trúc vốn, cổ tức tiền, chu kỳ tiền), dòng xếp theo 5 nhóm của
+  bài: Khả năng thanh toán (thanh_khoan), Hoạt động (chu_ky_tien), Nợ và đòn bẩy (cau_truc_von), Sinh lợi (sinh_loi, ROA và ROE của dupont),
+  Cổ tức và thị trường (co_tuc, EPS của eps_co_tuc; P/E, P/B hiện tại ghi một lần dưới bảng). Dưới bảng mỗi nhóm một câu xu hướng và các
+  dấu hiệu đang bật. Chuỗi tăng trưởng và Phân rã ROE giữ mục riêng. Ngành tài chính không có các trường này: bỏ bảng. Plugin 0.96.0.

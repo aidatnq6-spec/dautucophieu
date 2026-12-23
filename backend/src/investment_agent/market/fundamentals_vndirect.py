@@ -87,6 +87,10 @@ def checked_note_quarters(notes: dict | None, quarters: dict) -> dict[str, dict[
     return out
 
 
+def _agree(notes: str | None, vndirect: str | None) -> bool:
+    return notes is not None and vndirect is not None and Decimal(notes) == Decimal(vndirect)
+
+
 def note_quarters_off(notes: dict | None, quarters: dict) -> dict[str, dict[str, str]]:
     """Why a quarter of the notes was left out, by block ("cash", "fin"): "lech" when it differs from VNDirect's quarter, "thieu" when
     the notes or VNDirect lack a figure for it."""
@@ -109,7 +113,7 @@ def note_quarters_off(notes: dict | None, quarters: dict) -> dict[str, dict[str,
 
 def build_record(symbol: str, statements: dict, events: list[dict], *, shares: str | None, now: datetime, notes: dict | None = None) -> dict:
     """notes: the company's Vietcap notes (Thuyết minh tự động); the year's additions to tangible fixed assets join that year."""
-    years, quarters, annual = {}, {}, {}
+    years, quarters, annual, off = {}, {}, {}, {}
     for y, row in (statements.get("years") or {}).items():
         years[y] = {k: row[src] for k, src in (("npat", "npat_parent"), ("eps", "eps"), ("equity", "equity")) if row.get(src) is not None}
         annual[y] = {}
@@ -120,10 +124,24 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
         noted = ((notes or {}).get("years") or {}).get(y, {})
         # the notes' lines a sign reads: the year's additions to tangible fixed assets; cash on hand and the notes' own cash total (12/12/2026)
         # deposit and loan interest, dividends and bond interest: Lãi bán khoản đầu tư một lần lớn takes them out of the investing gain (19/12/2026)
-        for src, name in (("ppe_cost_add", "ppe_cost_add"), ("cash_on_hand", "cash_on_hand"), ("cash_total", "cash_notes_total"),
-                          ("fin_interest", "fin_interest"), ("fin_dividends", "fin_dividends"), ("fin_bond_interest", "fin_bond_interest")):
-            if noted.get(src) is not None:
+        # Kiểm thuyết minh năm (owner, 23/12/2026): the notes' cash only where their total is VNDirect's cash and equivalents of the year,
+        # their interest and dividends only where the eight financial income parts add up to VNDirect's; otherwise both figures are kept
+        cash_ok = _agree(noted.get("cash_total"), row.get("cash"))
+        parts = [noted.get(k) for k in NOTE_FIN_PARTS]
+        fin_sum = None if None in parts else sum(Decimal(v) for v in parts)
+        fin_ok = fin_sum is not None and _agree(str(fin_sum), row.get("fin_income"))
+        for src, name, ok in (("ppe_cost_add", "ppe_cost_add", True), ("cash_on_hand", "cash_on_hand", cash_ok), ("cash_total", "cash_notes_total", cash_ok),
+                              ("fin_interest", "fin_interest", fin_ok), ("fin_dividends", "fin_dividends", fin_ok),
+                              ("fin_bond_interest", "fin_bond_interest", fin_ok)):
+            if noted.get(src) is not None and ok:
                 annual[y][name] = noted[src]
+        why = {}
+        if noted.get("cash_total") is not None and row.get("cash") is not None and not cash_ok:
+            why["cash"] = {"notes": noted["cash_total"], "vndirect": row["cash"]}
+        if fin_sum is not None and row.get("fin_income") is not None and not fin_ok:
+            why["fin"] = {"notes": format(fin_sum.normalize(), "f"), "vndirect": row["fin_income"]}
+        if why:
+            off[y] = why
     for q, row in (statements.get("quarters") or {}).items():
         quarters[q] = {k: row[src] for k, src in (("npat", "npat_parent"), ("equity", "equity")) if row.get(src) is not None}
     dividends, issues, share_issues = [], [], []
@@ -142,7 +160,7 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             "dividends": sorted(dividends, key=lambda d: d["date"]), "issues": sorted(issues, key=lambda d: d["date"]),
             "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares,
             "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {}),
-            "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {})}
+            "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {}), "notes_years_off": dict(sorted(off.items()))}
 
 
 class NoStoredStatements(LookupError):

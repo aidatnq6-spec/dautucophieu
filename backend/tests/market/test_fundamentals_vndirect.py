@@ -270,7 +270,9 @@ def test_the_record_carries_customer_receivables_and_long_term_investments_for_t
 
 def test_the_record_carries_cash_on_hand_from_the_notes_owner_12_12_2026():
     notes = {"years": {"2025": {"cash_on_hand": str(465 * B), "cash_total": str(496 * B), "cash_bank": str(31 * B)}}}
-    annual = build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
+    s = statements()
+    s["years"]["2025"]["cash"] = str(496 * B)  # the notes' total is VNDirect's cash and equivalents (Kiểm thuyết minh năm, 23/12/2026)
+    annual = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
     assert (annual["cash_on_hand"], annual["cash_notes_total"]) == (str(465 * B), str(496 * B)) and "cash_bank" not in annual
 
 
@@ -284,7 +286,9 @@ def test_the_record_carries_preferred_shares_for_the_preferred_equity_sign_owner
 def test_the_record_carries_the_investing_gain_and_the_notes_interest_for_the_one_off_sign_owner_19_12_2026():
     s = statements()
     s["years"]["2025"].update({"invest_gain": str(-3744 * B), "associates": str(-4 * B)})
-    notes = {"years": {"2025": {"fin_interest": str(521 * B), "fin_dividends": str(3 * B), "fin_bond_interest": "0", "fin_other": str(3241 * B)}}}
+    zero = {k: "0" for k in ("fin_disposals", "fin_fx_sale", "fin_fx_realised", "fin_fx_unrealised")}
+    notes = {"years": {"2025": {"fin_interest": str(521 * B), "fin_dividends": str(3 * B), "fin_bond_interest": "0", "fin_other": str(976 * B), **zero}}}
+    # the eight parts add up to VNDirect's financial income of the year, 1.500 tỷ (Kiểm thuyết minh năm, 23/12/2026)
     annual = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["annual"]["2025"]
     assert (annual["invest_gain"], annual["associates"]) == (str(-3744 * B), str(-4 * B))
     assert (annual["fin_interest"], annual["fin_dividends"], annual["fin_bond_interest"]) == (str(521 * B), str(3 * B), "0")
@@ -313,3 +317,39 @@ def test_a_quarter_of_the_notes_left_out_is_kept_with_why_owner_23_12_2026():
                                        "2025-Q2": {"cash_total": str(200 * B), "cash_on_hand": str(5 * B)}}}
     off = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["notes_quarters_off"]
     assert off == {"2025-Q1": {"cash": "lech", "fin": "thieu"}, "2025-Q2": {"fin": "thieu"}}
+
+
+def test_a_year_of_the_notes_that_differs_from_vndirects_year_is_left_out_with_both_figures_owner_23_12_2026():
+    """Kiểm thuyết minh năm: the notes' year is used only where it agrees with VNDirect's annual statements, as their quarters are."""
+    zero = {k: "0" for k in ("fin_bond_interest", "fin_disposals", "fin_fx_sale", "fin_fx_realised", "fin_fx_unrealised")}
+    s = statements()
+    s["years"]["2025"]["cash"] = str(500 * B)
+    notes = {"years": {"2025": {"cash_on_hand": str(465 * B), "cash_total": str(496 * B), "fin_interest": str(521 * B), "fin_dividends": "0",
+                                "fin_other": str(900 * B), **zero}}}  # 1.421 tỷ against VNDirect's 1.500
+    rec = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)
+    assert not {"cash_on_hand", "cash_notes_total", "fin_interest", "fin_dividends", "fin_bond_interest"} & set(rec["annual"]["2025"])
+    assert rec["notes_years_off"] == {"2025": {"cash": {"notes": str(496 * B), "vndirect": str(500 * B)},
+                                               "fin": {"notes": str(1421 * B), "vndirect": str(1500 * B)}}}
+
+
+def test_a_notes_year_left_out_does_not_linger_from_the_record_before_owner_23_12_2026(tmp_path):
+    """Kiểm thuyết minh năm: the figures kept from an earlier fetch do not bring back notes the check now leaves out."""
+    from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
+    from investment_agent.market.series import SeriesStore
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    store.save({"symbol": "FPT", "fetched_at": "2026-11-01T00:00:00+00:00", "source": "vndirect:finfo", "years": {}, "quarters": {},
+                "annual": {"2025": {"cfo": "1", "cash_on_hand": "465", "cash_notes_total": "496", "fin_interest": "521"}},
+                "dividends": [], "issues": [], "share_issues": []})
+
+    class Source:
+        def record(self, sym, now):
+            s = statements()
+            s["years"]["2025"]["cash"] = "500"
+            return build_record(sym, s, [], shares="1", now=now, notes={"years": {"2025": {"cash_on_hand": "465", "cash_total": "496"}}})
+
+        def fetch_closes(self, sym, start, end, *, interval, index):
+            return []
+    sync_fundamentals(store, SeriesStore(tmp_path / "trend-sources"), ["FPT"], provider=Source(), now=NOW, limit=None, sleep=lambda s: None)
+    annual = store.read("FPT")["annual"]["2025"]
+    assert "cash_on_hand" not in annual and "cash_notes_total" not in annual
+    assert annual["fin_interest"] == "521" and annual["cfo"] == str(11000 * B)  # no financial income check failed: kept as before

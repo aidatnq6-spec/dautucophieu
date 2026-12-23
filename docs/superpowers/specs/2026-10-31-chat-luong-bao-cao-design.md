@@ -111,3 +111,11 @@ Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí c�
   VNDirect cùng quý, "thieu" khi thiếu số); Tiền mặt tại quỹ và Lãi bán khoản đầu tư một lần lớn của 4 mã này ghi "không cộng được … từ thuyết
   minh (Vietcap): Q3/2025, Q4/2025 lệch doanh thu tài chính VNDirect cùng quý", các quý cùng lý do gom một cụm; quý không có trong thuyết minh
   ghi "thuyết minh chưa có quý này".
+- **Kiểm thuyết minh năm** (chủ sở hữu, 23/12/2026): số năm của thuyết minh tự động chỉ được dùng khi khớp BCTC năm của VNDirect, như số quý:
+  tiền mặt tại quỹ khi tổng tiền của thuyết minh bằng tiền và tương đương tiền; lãi tiền gửi, cho vay, cổ tức, lãi trái phiếu khi tám phần
+  doanh thu tài chính cộng đúng doanh thu tài chính năm. Không khớp thì số cơ bản ghi hai số vào `notes_years_off`, lượt làm mới không giữ lại
+  số cũ của năm đó, và Tiền mặt tại quỹ, Lãi bán khoản đầu tư một lần lớn ghi "thuyết minh (Vietcap) ghi … , BCTC năm VNDirect … (lệch …):
+  không dùng thuyết minh năm này". Đo 23/12/2026 trên 38 mã kết thúc 31/12: số năm khớp VNDirect ở 293/304 năm (tiền) và 256/304 năm (doanh
+  thu tài chính); số năm lệch tổng 4 quý của chính thuyết minh ở 104/216 năm lãi tiền gửi nhưng trung vị chỉ 2,6% (điều chỉnh khi kiểm toán),
+  nên không dùng tổng quý để kiểm số năm. Sau khi áp dụng: Tiền mặt tại quỹ 4 mã thành chưa đánh giá; Lãi bán khoản đầu tư một lần lớn 7 mã
+  (6 không bật, 1 đang bật).

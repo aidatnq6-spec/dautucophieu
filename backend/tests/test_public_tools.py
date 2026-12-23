@@ -1442,3 +1442,24 @@ def test_the_fiscal_year_note_of_the_statement_tool_also_reads_the_whole_stateme
     with gzip.open(tmp_path / "bctc-text" / "CCC" / "2025.json.gz", "wt", encoding="utf-8") as f:
         json.dump({"ma": "CCC", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30 tháng 9 năm 2025"]}, f)
     assert "30/09" in PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam")["ghi_chu_nam_tai_chinh"]
+
+
+def test_the_statement_tool_gives_a_june_company_its_own_years_named_by_their_end(tmp_path):
+    """Chế độ Năm tài chính (owner, 23/12/2026): ky nam_tai_chinh, four quarters a year, named NTC 06/2025."""
+    from investment_agent.public_tools import PublicData
+    qs = {"2024-Q3": "10", "2024-Q4": "20", "2025-Q1": "30", "2025-Q2": "40"}
+    write(tmp_path / "statements" / "CCC.json", {"symbol": "CCC", "source": "vndirect:finfo", "fetched_at": "2026-12-12T13:00:00+00:00",
+                                                  "quarters": {p: {"revenue": v, "npat": v, "equity": "500", "eps": "1"} for p, v in qs.items()},
+                                                  "years": {"2025": {"revenue": "1"}}})
+    data = PublicData(tmp_path)
+    assert data.bao_cao_tai_chinh("CCC", ky="nam_tai_chinh") == {"thieu": True, "ly_do": "Chưa đọc được ngày kết thúc năm tài chính của CCC."}
+    write(tmp_path / "audit-opinions" / "CCC.json", {"ma": "CCC", "years": {"2025": {"van_ban": ["cho năm tài chính kết thúc ngày 30 tháng 6 năm 2025"]}},
+                                                      "ban_nien": {}})
+    out = data.bao_cao_tai_chinh("CCC", ky="nam_tai_chinh")
+    assert out["ky"] == {"NTC 06/2025": {"equity": "500", "npat": "100", "revenue": "100"}}  # EPS left out: quarterly EPS do not add up
+    assert out["ket_thuc"] == "30/06" and "4 quý" in out["cach_tinh"] and "EPS" in out["cach_tinh"]
+    assert set(out["sinh_loi"]) <= {"NTC 06/2025"} and "ghi_chu_nam_tai_chinh" not in out
+    write(tmp_path / "audit-opinions" / "CCC.json", {"ma": "CCC", "years": {"2025": {"van_ban": ["cho năm tài chính kết thúc ngày 31 tháng 12 năm 2025"]}},
+                                                      "ban_nien": {}})
+    assert data.bao_cao_tai_chinh("CCC", ky="nam_tai_chinh")["ly_do"] == "Năm tài chính của CCC kết thúc 31/12: dùng ky nam."
+    assert data.bao_cao_tai_chinh("CCC", ky="thang")["ly_do"] == "Kỳ phải là quy, nam hoặc nam_tai_chinh."

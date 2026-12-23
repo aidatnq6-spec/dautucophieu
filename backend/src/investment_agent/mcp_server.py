@@ -56,7 +56,9 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         EPS cùng cơ sở cổ phiếu đọc từ báo cáo kết quả kinh doanh đã kiểm toán, lnst_hon_eps, khong_ve_co_phieu khi EPS chậm hơn LNST từ
         10 điểm %, eps_thieu lý do thiếu, câu đọc doc); thanh_khoan từng năm (hệ số thanh toán hiện hành, nhanh, bằng tiền, tức thời cuối năm), cau_truc_von từng năm (D/E = nợ chịu lãi ÷ tổng vốn chủ, nợ vay ròng ÷ vốn chủ, âm là tiền nhiều hơn nợ vay; vay dài hạn ÷ vốn chủ và ÷ tổng tài sản; nợ vay ròng ÷ EBITDA; EBIT ÷ lãi vay), co_tuc từng năm (cổ tức tiền đã trả trên lưu chuyển tiền tệ, tỷ lệ trả = cổ tức đã trả ÷ LNST công ty mẹ, tỷ lệ giữ lại = 1 − tỷ lệ trả; cổ tức trả trong năm thường là của năm trước; không gồm cổ tức bằng cổ phiếu), chu_ky_tien từng năm (vòng quay hàng tồn kho, phải thu, phải trả lần/năm; số ngày tồn kho, thu tiền khách hàng,
         trả người bán, chu kỳ chuyển đổi tiền mặt = tồn kho + thu tiền − trả người bán; số dư bình quân, 365 ngày). Kỳ nam có
-        ghi_chu_nam_tai_chinh khi năm tài chính của mã không kết thúc 31/12: năm ở đây là năm dương lịch (tổng 4 quý), khác BCTC kiểm toán năm."""
+        ghi_chu_nam_tai_chinh khi năm tài chính của mã không kết thúc 31/12: năm ở đây là năm dương lịch (tổng 4 quý), khác BCTC kiểm toán năm.
+        Kỳ nam_tai_chinh (chỉ mã có năm tài chính kết thúc cuối quý khác 31/12): năm tài chính của công ty dựng từ 4 quý, tên theo tháng kết thúc
+        (NTC 06/2025), kèm ket_thuc, cach_tinh và các bảng chỉ số như kỳ nam; không có EPS."""
         return vn_times(data.bao_cao_tai_chinh(ma, ky, so_ky))
 
     @tool

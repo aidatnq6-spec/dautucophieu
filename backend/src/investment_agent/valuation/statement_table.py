@@ -1222,21 +1222,81 @@ def _eps_notes(part: dict, basis: dict[str, dict]) -> None:
         row["notes"] = [None if v is not None else (basis.get(p) or {}).get("missing") or EPS_UNREAD for p, v in zip(part["periods"], row["values"])]
 
 
+# Chế độ Năm tài chính (owner, 23/12/2026): a company whose own year ends elsewhere than 31/12 (SBT 30/06) gets its years from the four
+# quarters of each: income and cash-flow lines added up, balance-sheet lines and cash at the end the last quarter's, cash at the start the
+# first's; EPS left out (quarterly EPS of different share counts do not add up). Keyed by the year it ends in; only whole years.
+_FIRST_QUARTER = frozenset({"cash_begin"})
+_LAST_QUARTER = frozenset({"cash_end"})
+
+
+def fiscal_year_figures(quarters: dict, end: dict) -> dict[str, dict[str, str]]:
+    from investment_agent.market.statements import _BALANCE_LINES
+    if end["thang"] % 3 or (end["ngay"], end["thang"]) == (31, 12):
+        return {}
+    k = end["thang"] // 3
+    years = sorted({int(p[:4]) for p in quarters})
+    out = {}
+    for y in years:
+        keys = [f"{y - 1}-Q{j}" for j in range(k + 1, 5)] + [f"{y}-Q{j}" for j in range(1, k + 1)]
+        if not all(p in quarters for p in keys):
+            continue
+        parts = [quarters[p] for p in keys]
+        figures = {}
+        for line in sorted({line for f in parts for line in f} - {"eps"}):
+            if line in _BALANCE_LINES or line in _LAST_QUARTER:
+                value = parts[-1].get(line)
+            elif line in _FIRST_QUARTER:
+                value = parts[0].get(line)
+            else:
+                values = [f.get(line) for f in parts]
+                value = None if None in values else _plain_sum(values)
+            if value is not None:
+                figures[line] = value
+        out[str(y)] = figures
+    return out
+
+
+def _plain_sum(values: list[str]) -> str:
+    return format(sum(Decimal(v) for v in values).normalize(), "f")
+
+
+def _year_part(years: dict, year_end_close: dict, eps_basis: dict) -> dict:
+    return _part(years, sorted(years), extra=_merge(_valuation(years, year_end_close), _fixed_years(years), _dupont_years(years), _focus_years(years),
+                                                    {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
+                                                    _cagr_years(years), _z_years(years, year_end_close),
+                                                    {y: {"eps_same_growth": eps_basis.get(y, {}).get("growth")} for y in years},
+                                                    _chain_rows(years, eps_basis)),
+                 spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+
+
+def _fiscal_part(record: dict, end: dict | None) -> dict | None:
+    if not end or (end["ngay"], end["thang"]) == (31, 12) or end["thang"] % 3:
+        return None
+    fy = fiscal_year_figures(record.get("quarters", {}), end)
+    if not fy:
+        return None
+    k = end["thang"] // 3
+    closes = {y: c for y in fy if (c := (record.get("quarter_end_close") or {}).get(f"{y}-Q{k}"))}
+    part = _year_part(fy, closes, {})
+    for row in part["rows"]:
+        if row["kind"] == "money":
+            row["values"] = [_money(v) if isinstance(v, Decimal) else v for v in row["values"]]
+    return part
+
+
 def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | None = None, check: dict | None = None,
-                    leases: dict[str, str] | None = None, eps_basis: dict[str, dict] | None = None, fiscal_note: str | None = None) -> dict:
-    """fiscal_note: market/audit_opinions.fiscal_note of the ticker, said over the years (Ghi chú năm tài chính, 23/12/2026).
+                    leases: dict[str, str] | None = None, eps_basis: dict[str, dict] | None = None, fiscal_note: str | None = None,
+                    fiscal_end: dict | None = None) -> dict:
+    """fiscal_end: market/audit_opinions.stored_fiscal_year_end of the ticker; ending elsewhere than 31/12, the table adds its own years
+    (fiscal_years, Chế độ Năm tài chính, 23/12/2026).
+    fiscal_note: market/audit_opinions.fiscal_note of the ticker, said over the years (Ghi chú năm tài chính, 23/12/2026).
     leases: the minimum lease payments by year (tỷ đồng) from the owner's Sổ cam kết, for the yearly "Vay + tiền thuê" lines.
     eps_basis: each year's EPS growth on the company's own share basis, or why not (market/audit_opinions.eps_same_basis)."""
     if kind in FIN_SCALE:
         return {**_fin_table(record, kind, vnstock), "current": _current(record, closes, check), "ttm_parent": _ttm_parent(record.get("quarters", {})),
                 "pe_context": pe_context(record.get("quarters", {}))}
     quarters, years = record.get("quarters", {}), record.get("years", {})
-    year_part = _part(years, sorted(years), extra=_merge(_valuation(years, record.get("year_end_close", {})), _fixed_years(years), _dupont_years(years), _focus_years(years),
-                                                         {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
-                                                         _cagr_years(years), _z_years(years, record.get("year_end_close", {})),
-                                                         {y: {"eps_same_growth": (eps_basis or {}).get(y, {}).get("growth")} for y in years},
-                                                         _chain_rows(years, eps_basis or {})),
-                      spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+    year_part = _year_part(years, record.get("year_end_close", {}), eps_basis or {})
     quarter_part = _part(quarters, sorted(quarters), extra=_merge(_quarter_valuation(quarters, record.get("quarter_end_close", {})),
                                                                   _fixed_quarters(quarters), _dupont_quarters(quarters), _focus_quarters(quarters),
                                                                   {p: _ebit_split(_four(quarters, p, _SPLIT_FLOWS)) for p in quarters},
@@ -1255,6 +1315,8 @@ def statement_table(record: dict, *, closes, vnstock: dict | None, kind: str | N
             "quarters": quarter_part, "years": year_part, "summary": _summary(record, closes, check),
             "current": _current(record, closes, check), "ttm_parent": _ttm_parent(quarters), "pe_context": pe_context(quarters),
             "checks": _checks(quarters, years, vnstock), "fiscal_note": fiscal_note,
+            "fiscal_years": (fp := _fiscal_part(record, fiscal_end)),
+            "fiscal_end": {"ngay": fiscal_end["ngay"], "thang": fiscal_end["thang"]} if fp else None,
             "conflicts": record.get("quarters_conflicts", []) + record.get("years_conflicts", []),
             "checked": record.get("years_checked", []),  # a year's two figures settled by its quarters (Giữ bản khớp số quý, 23/12/2026)
             # a record kept before the fixed-asset lines (version 8) has none yet; periods with a finance lease, which has no line of its own

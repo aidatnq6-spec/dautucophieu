@@ -65,7 +65,7 @@ Mã là phần người dùng gõ sau lệnh, viết hoa. Không có mã thì h�
 - Lợi nhuận cho EPS, P/E là npat_parent (LNST công ty mẹ). equity là vốn chủ GỒM cổ đông không kiểm soát: vốn chủ công ty mẹ = equity − minority_equity cùng kỳ. Xem pham_vi và ten_dong mà công cụ trả về.
 - Chỉ nói một kỳ "không có trong kho" khi công cụ trả `thieu` cho đúng kỳ đó; kỳ chỉ nằm ngoài số kỳ đã xin thì gọi lại với so_ky lớn hơn.
 - Cổ tức cổ đông nhận lấy từ dividends của `eps_co_tuc`; dòng dividends_paid của BCTC có thể gồm tiền trả cho cổ đông không kiểm soát.
-- Có ghi_chu_nam_tai_chinh (`bao_cao_tai_chinh` năm, `chat_luong_bao_cao`) thì đọc câu đó nguyên văn ngay trên Bảng 5 nhóm chỉ số: số năm là năm dương lịch của VNDirect (tổng 4 quý), không so thẳng với số trên BCTC kiểm toán năm.
+- Có ghi_chu_nam_tai_chinh (`bao_cao_tai_chinh` năm, `chat_luong_bao_cao`) thì đọc câu đó nguyên văn ngay trên Bảng 5 nhóm chỉ số: số năm là năm dương lịch của VNDirect (tổng 4 quý), không so thẳng với số trên BCTC kiểm toán năm; gọi thêm `bao_cao_tai_chinh` với ky nam_tai_chinh và dựng Bảng 5 nhóm chỉ số theo các năm NTC đó, ghi rõ là năm tài chính dựng từ 4 quý.
 - Điều gì chỉ là suy đoán thì ghi "Suy luận:" ở đầu câu.
 - Không khuyến nghị mua bán, không đặt giá mục tiêu.
 - Không hỏi, nhắc hay suy đoán danh mục, giá vốn, danh sách theo dõi của người dùng.

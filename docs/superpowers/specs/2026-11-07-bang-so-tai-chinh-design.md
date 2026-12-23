@@ -116,5 +116,11 @@ VNDirect cũng rơi về 45 ngày. Đổi sang ngày VNDirect không làm khác 
   năm dương lịch của VNDirect, BCTC kiểm toán kết thúc ngày DD/MM (đọc từ BCTC năm …), nên số năm không trùng số trên BCTC kiểm toán. Không đổi số.
 - Ngày kết thúc đọc từ trang BCTC năm đã lưu (`data/audit-opinions`, báo cáo kiểm toán và báo cáo kết quả kinh doanh), năm mới nhất có câu
   "năm (tài chính) kết thúc (vào) ngày D tháng M" hoặc "ngày D/M/…" (`audit_opinions.fiscal_year_end`); trang kiểm toán không ghi thì đọc toàn văn BCTC năm đã lưu (`stored_fiscal_year_end`); cả hai không ghi thì không ghi chú.
+- **Chế độ Năm tài chính** (chủ sở hữu, 23/12/2026): mã có năm tài chính kết thúc cuối quý khác 31/12 có nút thứ ba "Năm tài chính" bên
+  Quý/Năm; mỗi năm dựng từ 4 quý (`statement_table.fiscal_year_figures`): dòng kết quả, lưu chuyển tiền cộng 4 quý (thiếu một quý thì để trống),
+  dòng cân đối kế toán và tiền cuối kỳ lấy ở quý cuối, tiền đầu kỳ ở quý đầu; chỉ năm đủ 4 quý; không có EPS; các chỉ số tính như chế độ Năm,
+  định giá theo giá cuối quý kết thúc năm. Cột tên theo ngày kết thúc ("NTC 06/2025"), không theo năm CafeF xếp báo cáo. `bao_cao_tai_chinh`
+  nhận ky `nam_tai_chinh` (kèm ket_thuc, cach_tinh). Thử 23/12/2026: tổng LNST 4 quý của năm tài chính khớp từng đồng LNST BCTC kiểm toán ở
+  8/9 năm đọc được của 4 mã (năm còn lại SBT kết thúc 30/06/2025: BCTC 817,1 tỷ, 4 quý 834,5 tỷ).
 - Đếm 23/12/2026 trên 59 mã có tệp kiểm toán: 52 đọc được từ trang kiểm toán (48 kết thúc 31/12, 2 ngày 30/06, 1 ngày 31/03, 1 ngày 30/09); 7 còn lại
   đọc từ toàn văn BCTC năm (`data/bctc-text`, ngày được nêu nhiều nhất, bỏ ngày, tháng không có như "31 tháng 15"): cả 7 kết thúc 31/12.

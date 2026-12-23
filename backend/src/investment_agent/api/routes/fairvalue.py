@@ -9,7 +9,7 @@ from fastapi import APIRouter, Path as PathParam, Request
 from pydantic import Field
 
 from investment_agent.domain.models import ContractModel
-from investment_agent.market.audit_opinions import DIR as AUDIT_DIR, AuditStore, eps_same_basis, fiscal_note, fiscal_year_end
+from investment_agent.market.audit_opinions import DIR as AUDIT_DIR, AuditStore, eps_same_basis, fiscal_note, stored_fiscal_year_end
 from investment_agent.market.beta import BetaStore
 from investment_agent.valuation.beta_profile import beta_profile, liquidity, with_dlom
 from investment_agent.valuation.sml import sml_board
@@ -235,7 +235,7 @@ def _table_of(data_dir: Path, symbol: str, kind: str | None, leases: dict[str, s
     basis = eps_same_basis(audit, eps) if kind is None else None
     return statement_table(record, closes=SeriesStore(data_dir / "trend-sources").read(f"{symbol}-1d"),
                            vnstock=(fundamentals or {}).get("quarters"), kind=kind, check=ValuationCheckStore(data_dir / "valuation-check").read(symbol),
-                           leases=leases, eps_basis=basis, fiscal_note=fiscal_note(fiscal_year_end(audit)))
+                           leases=leases, eps_basis=basis, fiscal_note=fiscal_note(stored_fiscal_year_end(data_dir, symbol, audit)))
 
 
 def _period_of(day: str) -> str:

@@ -134,7 +134,7 @@ def test_view_newest_first_with_the_qualified_streak(tmp_path):
     assert [y["kind"] for y in view["years"]] == ["ngoai_tru", "ngoai_tru", "chap_nhan"] and view["qualified_streak"] == 2
     assert view["years"][0]["pages"] == [5, 6] and view["years"][0]["tieu_de"] == "BCTC hợp nhất năm 2025"
     assert audit_view({"years": {"2025": year(2025, [])}})["years"][0]["missing"] == "Không thấy báo cáo kiểm toán trong 20 trang đầu"
-    assert stored_audit_view(tmp_path, "BBB") == {"years": [], "qualified_streak": 0, "ban_nien": []}
+    assert stored_audit_view(tmp_path, "BBB") == {"years": [], "qualified_streak": 0, "ban_nien": [], "fiscal_year_end": None}
 
 
 def test_ocr_slips_in_the_opinion_heading_are_still_read():
@@ -439,3 +439,24 @@ def test_the_fiscal_year_end_is_read_from_the_newest_stored_annual_pages_and_onl
         "Năm ở đây là năm dương lịch của VNDirect (cộng 4 quý, đến 31/12); BCTC năm đã kiểm toán của mã kết thúc ngày 30/06 "
         "(đọc từ BCTC năm 2025), nên số năm không trùng số trên BCTC kiểm toán.")
     assert audit_view(record)["fiscal_year_end"] == {"ngay": 30, "thang": 6, "nam": "2025"}
+
+
+def test_without_a_dated_audit_page_the_fiscal_year_end_is_read_from_the_whole_statement_kept_its_most_common_date_won(tmp_path):
+    # Ghi chú năm tài chính (owner, 23/12/2026): the full text of data/bctc-text when the stored audit pages name no year end
+    import gzip
+    from investment_agent.market.audit_opinions import stored_audit_view, stored_fiscal_year_end
+    write = lambda path, data: (path.parent.mkdir(parents=True, exist_ok=True), path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8"))  # noqa: E731
+    write(tmp_path / "audit-opinions" / "AAA.json", {"ma": "AAA", "years": {"2025": {"van_ban": ["Ý kiến của kiểm toán viên"], "trang": [3]}}, "ban_nien": {}})
+    assert stored_fiscal_year_end(tmp_path, "AAA") is None  # no full text kept either: nothing said
+    folder = tmp_path / "bctc-text" / "AAA"
+    folder.mkdir(parents=True)
+    with gzip.open(folder / "2025.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30 tháng 6 năm 2025", "kết thúc ngày 30/06/2025",
+                                                         "năm kết thúc ngày 31 tháng 15 năm 2025",  # OCR: no such month
+                                                         "năm tài chính kết thúc ngày 50 tháng 6", "cho năm tài chính kết thúc ngày 30 tháng 6"]}, f)
+    assert stored_fiscal_year_end(tmp_path, "AAA") == {"ngay": 30, "thang": 6, "nam": "2025"}
+    assert stored_audit_view(tmp_path, "AAA")["fiscal_year_end"] == {"ngay": 30, "thang": 6, "nam": "2025"}
+    write(tmp_path / "audit-opinions" / "BBB.json", {"ma": "BBB", "years": {"2025": {"van_ban": ["năm tài chính kết thúc ngày 31 tháng 3 năm 2025"],
+                                                                                        "trang": [3]}}, "ban_nien": {}})
+    assert stored_fiscal_year_end(tmp_path, "BBB") == {"ngay": 31, "thang": 3, "nam": "2025"}  # the audit pages first
+    assert stored_fiscal_year_end(tmp_path, "../x") is None

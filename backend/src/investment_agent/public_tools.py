@@ -650,8 +650,8 @@ class PublicData:
             paid = dividends_by_year(years)  # Bài Cấu trúc vốn, tỷ lệ trả cổ tức (owner, 23/12/2026): Cổ tức tiền of Bảng số tài chính
             out["co_tuc"] = {y: paid[y] for y in kept if y in paid}
         if ky == "nam":  # Ghi chú năm tài chính (owner, 23/12/2026): the company's own year ending elsewhere than 31/12
-            from investment_agent.market.audit_opinions import fiscal_note, fiscal_year_end
-            out["ghi_chu_nam_tai_chinh"] = fiscal_note(fiscal_year_end(self._json("audit-opinions", f"{symbol}.json")))
+            from investment_agent.market.audit_opinions import fiscal_note, stored_fiscal_year_end
+            out["ghi_chu_nam_tai_chinh"] = fiscal_note(stored_fiscal_year_end(self.root, symbol))
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

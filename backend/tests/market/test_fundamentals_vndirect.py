@@ -353,3 +353,39 @@ def test_a_notes_year_left_out_does_not_linger_from_the_record_before_owner_23_1
     annual = store.read("FPT")["annual"]["2025"]
     assert "cash_on_hand" not in annual and "cash_notes_total" not in annual
     assert annual["fin_interest"] == "521" and annual["cfo"] == str(11000 * B)  # no financial income check failed: kept as before
+
+
+def test_a_year_left_out_takes_interest_and_dividends_from_the_audited_note_owner_23_12_2026():
+    """Thuyết minh doanh thu tài chính từ kho toàn văn BCTC: the year's financial income note of the audited statement kept, asked with
+    VNDirect's financial income and Vietcap's interest and dividends, gives the interest and dividends the one-off sign takes out."""
+    zero = {k: "0" for k in ("fin_bond_interest", "fin_disposals", "fin_fx_sale", "fin_fx_realised", "fin_fx_unrealised")}
+    notes = {"years": {"2025": {"fin_interest": str(521 * B), "fin_dividends": "0", "fin_other": str(900 * B), **zero}}}  # 1.421 ≠ 1.500
+    asked = []
+
+    def text_note(year, fin_income, vietcap):
+        asked.append((year, fin_income, vietcap))
+        return {"received": str(525 * B), "nam": "2025", "trang": 44, "cach": "cong"}
+    rec = build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes, text_note=text_note)
+    assert asked == [("2025", str(1500 * B), str(521 * B))]
+    assert rec["annual"]["2025"]["fin_received_bctc"] == str(525 * B) and "fin_interest" not in rec["annual"]["2025"]
+    assert rec["notes_years_bctc"] == {"2025": {"nam": "2025", "trang": 44, "cach": "cong"}}
+    none = build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes, text_note=lambda *a: None)
+    assert "fin_received_bctc" not in none["annual"]["2025"] and none["notes_years_bctc"] == {}
+    assert build_record("FPT", statements(), EVENTS, shares=None, now=NOW, notes=notes)["notes_years_bctc"] == {}
+
+
+def test_interest_from_the_audited_note_does_not_linger_when_no_longer_found_owner_23_12_2026(tmp_path):
+    from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
+    from investment_agent.market.series import SeriesStore
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    store.save({"symbol": "FPT", "fetched_at": "2026-11-01T00:00:00+00:00", "source": "vndirect:finfo", "years": {}, "quarters": {},
+                "annual": {"2025": {"cfo": "1", "fin_received_bctc": "525"}}, "dividends": [], "issues": [], "share_issues": []})
+
+    class Source:
+        def record(self, sym, now):
+            return build_record(sym, statements(), [], shares="1", now=now)
+
+        def fetch_closes(self, sym, start, end, *, interval, index):
+            return []
+    sync_fundamentals(store, SeriesStore(tmp_path / "trend-sources"), ["FPT"], provider=Source(), now=NOW, limit=None, sleep=lambda s: None)
+    assert "fin_received_bctc" not in store.read("FPT")["annual"]["2025"]

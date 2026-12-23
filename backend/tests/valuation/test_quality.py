@@ -2524,3 +2524,19 @@ def test_a_notes_year_left_out_says_how_far_it_was_from_vndirects_owner_23_12_20
     assert signs["one_off_investment_gain"]["flag"] is None and signs["one_off_investment_gain"]["detail"] == (
         "Năm 2025: các phần doanh thu tài chính của thuyết minh (Vietcap) cộng 1.421 tỷ, BCTC năm VNDirect 1.500 tỷ (lệch 79 tỷ): không dùng "
         "thuyết minh năm này")
+
+
+def test_interest_from_the_audited_note_reads_the_one_off_sign_and_says_where_owner_23_12_2026():
+    """Thuyết minh doanh thu tài chính từ kho toàn văn BCTC: a year whose Vietcap notes were left out takes the audited note's interest and
+    dividends (fin_received_bctc), named with the statement's year and page."""
+    def sign(cach):
+        rec = {"annual": {k: dict(v) for k, v in STRONG["annual"].items()}, "share_issues": STRONG["share_issues"],
+               "notes_years_bctc": {"2025": {"nam": "2025", "trang": 44, "cach": cach}}}
+        rec["annual"]["2025"].update(invest_gain=str(-200.5 * BN), associates="0", pbt=str(240.8 * BN), fin_received_bctc=str(100.3 * BN))
+        return next(s for s in report_quality(rec, "Thép")["signs"] if s["id"] == "one_off_investment_gain")
+    s = sign("cong")
+    assert s["flag"] is True
+    assert s["detail"] == ("Năm 2025: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ 201 tỷ, trừ lãi công ty liên kết 0 tỷ và lãi tiền gửi, "
+                           "cho vay, cổ tức 100 tỷ (thuyết minh doanh thu tài chính, BCTC năm 2025 đã kiểm toán, trang 44) còn 100 tỷ, "
+                           "bằng 41,6% lợi nhuận trước thuế 241 tỷ")
+    assert "(thuyết minh doanh thu tài chính, BCTC năm 2025 đã kiểm toán, trang 44; bằng số Vietcap)" in sign("vietcap")["detail"]

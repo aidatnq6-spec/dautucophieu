@@ -213,6 +213,10 @@ def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *,
                         if block in why:
                             for k in keys:
                                 record.get("annual", {}).get(period, {}).pop(k, None)
+                # Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (23/12/2026): kept only while this fetch found it
+                for period, row in (record.get("annual") or {}).items():
+                    if "fin_received_bctc" in row and period not in (built.get("notes_years_bctc") or {}):
+                        row.pop("fin_received_bctc")
             if built.get("source") == "vndirect:finfo":
                 shares, check = decide_shares((previous or {}).get("shares_outstanding"), built.get("shares_hose"), built.get("shares_outstanding"))
                 record["shares_vndirect"], record["shares_outstanding"], record["shares_check"] = built.get("shares_outstanding"), shares, check

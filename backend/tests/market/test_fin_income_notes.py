@@ -1,0 +1,79 @@
+"""Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (owner, 23/12/2026): a year whose Vietcap notes do not add up to VNDirect's
+financial income takes its deposit and loan interest, dividends and bond interest from the audited statement's own note, when that note's
+total is VNDirect's and either its lines add up to it or the lines needed equal Vietcap's."""
+
+from decimal import Decimal
+
+from investment_agent.market.fin_income_notes import fin_income_received, stored_fin_received
+from investment_agent.market.statement_text import _path, _write
+
+POLICY = ("2.20 Doanh thu hoạt động tài chính\n"
+          "Doanh thu phát sinh từ tiền lãi, cổ tức, lợi nhuận được chia và các khoản doanh thu hoạt động tài chính khác được ghi\n"
+          "nhận khi thỏa mãn đồng thời hai điều kiện sau:\n")
+NOTE = ("CÔNG TY CỔ PHẦN AAA\n"
+        "[ 27DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+        "2025 2024\n"
+        "L VND VND |\n"
+        "Lãi chênh lệch tỷ giá hồi đoái đã thực hiện 103.649.737.503 311.772.918.668\n"
+        "L Lãi tiền gửi, trái phiều và cho vay 100.305.072.927 28.351.807.999\n"
+        "Tiên lãi thanh toán chậm 9.693.831.336 -\n"
+        "Lãi thuân do đánh giá lại các khoản có\n"
+        "gôc ngoại tệ cuôi năm 124.966.378 -\n"
+        "Cổ tức, lợi nhuận được chia 200.000.000 100.000.000\n"
+        "Khác 188.823.287 391.902.888\n"
+        "L 214.162.431.431 340.616.629.555\n"
+        "41\n")
+TOTAL_2025, TOTAL_2024 = Decimal("214162431431"), Decimal("340616629555")
+
+
+def test_the_note_lines_adding_up_to_vndirect_give_interest_and_dividends_owner_23_12_2026():
+    got = fin_income_received([POLICY, "trang khác", NOTE], TOTAL_2025, column=1, vietcap=None)
+    # deposit, bond and loan interest 100.305.072.927 and dividends 200.000.000; late payment interest is not interest on a deposit or a loan
+    assert got == {"received": "100505072927", "trang": 3, "cach": "cong"}
+    assert fin_income_received([NOTE], TOTAL_2024, column=2, vietcap=None) == {"received": "28451807999", "trang": 1, "cach": "cong"}
+
+
+def test_a_misread_line_elsewhere_is_taken_when_the_lines_needed_equal_vietcap_owner_23_12_2026():
+    misread = NOTE.replace("103.649.737.503", "103.849.737.503")  # the scan read a 6 as an 8: the lines no longer add up
+    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=None) is None
+    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=Decimal("100505072927")) == {
+        "received": "100505072927", "trang": 1, "cach": "vietcap"}
+    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=Decimal("100305072927")) is None
+
+
+def test_a_total_other_than_vndirect_is_not_taken_owner_23_12_2026():
+    assert fin_income_received([NOTE], TOTAL_2025 + 1, column=1, vietcap=None) is None
+    assert fin_income_received([POLICY], TOTAL_2025, column=1, vietcap=None) is None
+
+
+def test_a_scan_with_a_spelled_total_margin_marks_and_trailing_marks_is_read_owner_23_12_2026():
+    scan = ("22.2. Doanh thu hoạt động tài chính\n"
+            "VND\n"
+            "Năm nay Năm trước\n"
+            "Chiết khẩu thanh toán 74.329.439.769 54.964.757.313\n"
+            "Lãi trái phiều 50.304.410.580 43.732.408.363 4\n"
+            "ĩ Cả tức, lợi nhuận được chia 7.648.350.900 - 5;\n"
+            "Lãi từ cho vay và tiền gửi ngân hàng 6.469.331.683 2.636.097.611\n"
+            "TÓNG CỘNG 138.751.532.932 101.333.263.287 $\n")
+    assert fin_income_received([scan], Decimal("138751532932"), column=1, vietcap=None) == {
+        "received": "64422093163", "trang": 1, "cach": "cong"}
+
+
+def test_the_store_gives_the_year_from_its_own_file_or_the_prior_column_of_the_next_owner_23_12_2026(tmp_path):
+    _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["bìa", NOTE]})
+    assert stored_fin_received(tmp_path, "AAA", "2025", str(TOTAL_2025), None) == {
+        "received": "100505072927", "nam": "2025", "trang": 2, "cach": "cong"}
+    assert stored_fin_received(tmp_path, "AAA", "2024", str(TOTAL_2024), None) == {
+        "received": "28451807999", "nam": "2025", "trang": 2, "cach": "cong"}
+    assert stored_fin_received(tmp_path, "AAA", "2023", "1", None) is None
+    assert stored_fin_received(tmp_path, "BBB", "2025", str(TOTAL_2025), None) is None
+
+
+def test_only_a_year_ending_on_31_12_reads_the_note_as_vndirects_year_owner_23_12_2026(tmp_path):
+    """VNDirect's year is the calendar year: a company whose own year ends in June has a note for another twelve months."""
+    from investment_agent.market.fin_income_notes import text_note_for
+    _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 31/12/2025", NOTE]})
+    _write(_path(tmp_path, "BBB", "2025"), {"ma": "BBB", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30/06/2025", NOTE]})
+    assert text_note_for(tmp_path, "AAA")("2025", str(TOTAL_2025), None)["received"] == "100505072927"
+    assert text_note_for(tmp_path, "BBB") is None
+    assert text_note_for(tmp_path, "CCC") is None

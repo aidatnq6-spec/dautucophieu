@@ -381,9 +381,18 @@ def _one_off_gain(row: dict) -> Decimal | None:
     """The year's gain from investing activities on the indirect cash flow (VNDirect, negative there: taken out of profit), less the
     associates' share and the notes' deposit and loan interest, dividends and bond interest (Vietcap): mostly gains on selling investments,
     subsidiaries and assets. None when a line is missing."""
-    if "invest_gain" not in row or any(k not in row for k in ONE_OFF_NOTES):
+    taken = _one_off_taken(row)
+    if "invest_gain" not in row or taken is None:
         return None
-    return -row["invest_gain"] - row.get("associates", Decimal(0)) - sum(row[k] for k in ONE_OFF_NOTES)
+    return -row["invest_gain"] - row.get("associates", Decimal(0)) - taken
+
+
+def _one_off_taken(row: dict) -> Decimal | None:
+    """The notes' deposit and loan interest, dividends and bond interest (Vietcap), else those of the audited statement's own note for a
+    year whose Vietcap notes were left out (fin_received_bctc, market/fin_income_notes; owner, 23/12/2026); None when neither."""
+    if all(k in row for k in ONE_OFF_NOTES):
+        return sum(row[k] for k in ONE_OFF_NOTES)
+    return row.get("fin_received_bctc")
 
 
 def _one_off_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
@@ -407,7 +416,7 @@ def _one_off_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
         row, g = a.get(yr, {}), _one_off_gain(a.get(yr, {}))
         if g is not None and row.get("pbt", Decimal(0)) > 0 and g >= ONE_OFF_SHARE * row["pbt"]:
             earlier.append(f"{yr} ({_pct(g / row['pbt'])})")
-    interest = sum(cur[k] for k in ONE_OFF_NOTES)
+    interest = _one_off_taken(cur)
     detail = (f"Năm {y}: lãi từ hoạt động đầu tư trên lưu chuyển tiền tệ {_bn(-cur['invest_gain'])}, trừ lãi công ty liên kết "
               f"{_bn(cur.get('associates', Decimal(0)))} và lãi tiền gửi, cho vay, cổ tức {_bn(interest)} (thuyết minh) còn {_bn(gain)}, bằng "
               f"{_pct(share)} lợi nhuận trước thuế {_bn(pbt)}")
@@ -2826,7 +2835,20 @@ def _year_note_gaps(out: dict, record: dict | None) -> dict:
         what = ("ghi tiền và tương đương tiền" if block == "cash" else "cộng") + f" {_bn(a)}, BCTC năm VNDirect {_bn(b)} (lệch {_bn(abs(a - b))})"
         lead = "thuyết minh (Vietcap)" if block == "cash" else "các phần doanh thu tài chính của thuyết minh (Vietcap)"
         return {**s, "detail": f"Năm {y}: {lead} {what}: không dùng thuyết minh năm này"}
-    return {**out, "signs": [fix(s) for s in out["signs"]]}
+
+    texts = (record or {}).get("notes_years_bctc") or {}
+
+    def source(s: dict) -> dict:  # Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (owner, 23/12/2026)
+        m = re.match(r"Năm (\d{4}): lãi từ hoạt động đầu tư", s.get("detail") or "")
+        row = ((record or {}).get("annual") or {}).get(m[1] if m else "", {})
+        if s.get("id") not in ("one_off_investment_gain",) or not m or m[1] not in texts or "fin_received_bctc" not in row \
+                or all(row.get(k) is not None for k in ONE_OFF_NOTES):
+            return s
+        t = texts[m[1]]
+        where = f"thuyết minh doanh thu tài chính, BCTC năm {t['nam']} đã kiểm toán, trang {t['trang']}" + (
+            "; bằng số Vietcap" if t.get("cach") == "vietcap" else "")
+        return {**s, "detail": s["detail"].replace(" (thuyết minh) ", f" ({where}) ", 1)}
+    return {**out, "signs": [source(fix(s)) for s in out["signs"]]}
 
 
 _GAP_WHY = {"lech": "lệch {what} VNDirect cùng quý", "thieu": "thuyết minh chưa có đủ số", None: "thuyết minh chưa có quý này"}

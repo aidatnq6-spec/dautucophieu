@@ -111,9 +111,12 @@ def note_quarters_off(notes: dict | None, quarters: dict) -> dict[str, dict[str,
     return out
 
 
-def build_record(symbol: str, statements: dict, events: list[dict], *, shares: str | None, now: datetime, notes: dict | None = None) -> dict:
-    """notes: the company's Vietcap notes (Thuyết minh tự động); the year's additions to tangible fixed assets join that year."""
-    years, quarters, annual, off = {}, {}, {}, {}
+def build_record(symbol: str, statements: dict, events: list[dict], *, shares: str | None, now: datetime, notes: dict | None = None,
+                 text_note: Callable[[str, str, str | None], dict | None] | None = None) -> dict:
+    """notes: the company's Vietcap notes (Thuyết minh tự động); the year's additions to tangible fixed assets join that year.
+    text_note(year, VNDirect's financial income, Vietcap's interest and dividends): the audited statement's own note for a year whose
+    notes are left out (market/fin_income_notes.stored_fin_received); none, not asked."""
+    years, quarters, annual, off, texts = {}, {}, {}, {}, {}
     for y, row in (statements.get("years") or {}).items():
         years[y] = {k: row[src] for k, src in (("npat", "npat_parent"), ("eps", "eps"), ("equity", "equity")) if row.get(src) is not None}
         annual[y] = {}
@@ -140,6 +143,13 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             why["cash"] = {"notes": noted["cash_total"], "vndirect": row["cash"]}
         if fin_sum is not None and row.get("fin_income") is not None and not fin_ok:
             why["fin"] = {"notes": format(fin_sum.normalize(), "f"), "vndirect": row["fin_income"]}
+            # Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (owner, 23/12/2026): the audited statement's own note instead
+            taken = [noted.get(k) for k in ("fin_interest", "fin_dividends", "fin_bond_interest")]
+            got = text_note(y, row["fin_income"], None if None in taken else format(sum(Decimal(v) for v in taken).normalize(), "f")) \
+                if text_note else None
+            if got:
+                annual[y]["fin_received_bctc"] = got["received"]
+                texts[y] = {k: got[k] for k in ("nam", "trang", "cach")}
         if why:
             off[y] = why
     for q, row in (statements.get("quarters") or {}).items():
@@ -160,7 +170,8 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             "dividends": sorted(dividends, key=lambda d: d["date"]), "issues": sorted(issues, key=lambda d: d["date"]),
             "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares,
             "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {}),
-            "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {}), "notes_years_off": dict(sorted(off.items()))}
+            "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {}), "notes_years_off": dict(sorted(off.items())),
+            "notes_years_bctc": dict(sorted(texts.items()))}
 
 
 class NoStoredStatements(LookupError):
@@ -195,7 +206,9 @@ class VndirectFundamentals:
             hose = None
         from .company_notes import CompanyNoteStore
         notes = CompanyNoteStore(self.data_dir / "company-notes").read(symbol) if kind_of(sector) is None else None
-        return {**build_record(symbol, statements, events, shares=shares, now=now, notes=notes), "shares_hose": hose}
+        from .fin_income_notes import text_note_for
+        text_note = text_note_for(self.data_dir, symbol) if notes is not None else None
+        return {**build_record(symbol, statements, events, shares=shares, now=now, notes=notes, text_note=text_note), "shares_hose": hose}
 
     def fetch_closes(self, symbol: str, start: date, end: date, *, interval: str, index: bool):
         from .providers.vnstock_adapter import VnstockProvider

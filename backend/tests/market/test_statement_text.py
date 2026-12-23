@@ -69,3 +69,31 @@ def test_the_restated_whole_read_uses_the_kept_text_instead_of_reading_again(tmp
                                  read_all=lambda d: (_ for _ in ()).throw(AssertionError("read")), now=NOW, sleep=lambda s: None)
     assert out["read"] == 1
     assert AuditStore(tmp_path / "audit-opinions").read("AAA")["years"]["2025"]["toan_van"]["trang"] == [2]
+
+
+def test_years_whose_notes_are_left_out_have_their_own_files_read_after_the_latest_owner_23_12_2026(tmp_path):
+    """Kho toàn văn năm cũ: after every ticker's latest file, the files of the years whose notes were left out (wanted), each giving its
+    own year and, from its prior-year column, the year before; from the audit store, else from CafeF's list of the ticker."""
+    import json
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/A25.pdf", "2024": "https://x.vn/A24.pdf", "2023": "https://x.vn/A23.pdf"})
+    kept(tmp_path, "BBB", {"2025": "https://x.vn/B25.pdf"})
+    cafef = {"Data": [{"Time": "CN/2021", "Name": "BCTC hợp nhất năm 2021 (đã kiểm toán)", "Link": "https://x.vn/B21.pdf"},
+                      {"Time": "CN/2020", "Name": "BCTC hợp nhất năm 2020 (đã kiểm toán)", "Link": "https://x.vn/B20.pdf"},
+                      {"Time": "CN/2019", "Name": "BCTC hợp nhất năm 2019 (đã kiểm toán)", "Link": "https://x.vn/B19.pdf"}]}
+    asked, got = [], []
+
+    def get_text(url):
+        asked.append(url)
+        return json.dumps(cafef) if "FileBCTC" in url else "User-agent: *\nAllow: /\n"
+    out = sync_statement_texts(tmp_path, ["AAA", "BBB"], get_text=get_text, get_bytes=lambda u: got.append(u) or u.encode(),
+                               read_all=lambda d: ["x"], now=NOW, sleep=lambda s: None,
+                               wanted={"AAA": ["2025", "2024", "2023", "2022"], "BBB": ["2021", "2020", "2019", "2018", "2017"]})
+    # AAA: 2025 gives 2025 and 2024; 2023 gives 2023 and 2022. BBB: 2021 gives 2021, 2020; 2019 gives 2019, 2018; no file has 2017
+    assert got == ["https://x.vn/A25.pdf", "https://x.vn/B25.pdf", "https://x.vn/A23.pdf", "https://x.vn/B21.pdf", "https://x.vn/B19.pdf"]
+    assert out["read"] == 5 and read_text(tmp_path, "BBB", "2019")["tieu_de"] == "BCTC hợp nhất năm 2019 (đã kiểm toán)"
+    assert read_text(tmp_path, "BBB")["nam"] == "2025"  # the latest file stays the one read without a year
+    lists = [u for u in asked if "FileBCTC" in u]
+    assert len(lists) == 1  # AAA had its files in the audit store
+    sync_statement_texts(tmp_path, ["AAA", "BBB"], get_text=get_text, get_bytes=lambda u: got.append(u) or u.encode(), read_all=lambda d: ["x"],
+                         now=NOW, sleep=lambda s: None, wanted={"BBB": ["2017"]})
+    assert len(got) == 5 and len([u for u in asked if "FileBCTC" in u]) == 1  # CafeF's list is asked again after 30 days, not daily

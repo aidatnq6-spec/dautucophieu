@@ -54,10 +54,67 @@ def _state_path(data_dir: Path) -> Path:
     return Path(data_dir) / DIR / "_state.json"
 
 
+CAFEF_DAYS = 30  # Kho toàn văn năm cũ: a ticker's CafeF list is asked again after a month, not every day
+
+
+def _older_files(data_dir: Path, ma: str, need: list[str], audit: AuditStore, state: dict, get_text, robots: dict, sleep, now, errors: dict,
+                 skipped: dict) -> list[tuple]:
+    """Kho toàn văn năm cũ (owner, 23/12/2026): the files giving the needed years not kept yet, a file giving its own year and, from its
+    prior-year column, the year before; the year's own file first, else the next year's; from the audit store, else CafeF's list."""
+    from datetime import date
+
+    from .audit_opinions import CAFEF_URL, _pick
+    folder = Path(data_dir) / DIR / ma
+    covered = set()
+    for p in (folder.glob("*.json.gz") if folder.is_dir() else []):
+        covered |= {p.name[:4], str(int(p.name[:4]) - 1)}
+    years = (audit.read(ma) or {}).get("years") or {}
+    if years:
+        covered |= {max(years), str(int(max(years)) - 1)}  # the latest file, read first
+    need = sorted({y for y in need if y.isdigit() and y not in covered}, reverse=True)
+    if not need:
+        return []
+    files = {n: (r.get("nguon"), r.get("tieu_de")) for n, r in years.items() if r.get("nguon")}
+    if any(y not in files and str(int(y) + 1) not in files for y in need):
+        listed = state.get(f"{ma}/cafef") or {}
+        if not listed or (now.date() - date.fromisoformat(listed["ngay"])).days >= CAFEF_DAYS:
+            url = CAFEF_URL.format(ma=ma)
+            if not _robots(url, get_text, robots):
+                skipped[f"{ma} cafef"] = ROBOTS_NO
+                return []
+            try:
+                rows = json.loads(get_text(url)).get("Data") or []
+            except Exception as exc:  # noqa: BLE001 - one ticker's list failing never stops the others
+                errors[f"{ma} cafef"] = f"error:{type(exc).__name__}"
+                return []
+            finally:
+                sleep(1)
+            listed = {"ngay": now.date().isoformat(), "nam": {r["nam"]: [r["url"], r["nhan"]] for r in _pick(rows, r"CN/(\d{4})", "kiem toan", 99)}}
+            state[f"{ma}/cafef"] = listed
+        files = {**{n: tuple(v) for n, v in listed["nam"].items()}, **files}
+    out = []
+    for y in need:
+        if y in covered:
+            continue
+        nam = y if y in files else str(int(y) + 1) if str(int(y) + 1) in files else None
+        if nam is None:
+            continue
+        covered |= {nam, str(int(nam) - 1)}
+        url, title = files[nam]
+        seen = state.get(f"{ma}/{nam}") or {}
+        if (read_text(data_dir, ma, nam) or {}).get("nguon") == url or (
+                seen.get("nguon") == url and (seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS)):
+            continue
+        out.append((ma, nam, url, title))
+    return out
+
+
 def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_all, now, clock=None, sleep=None,
-                         budget_seconds: float = BUDGET_SECONDS, file_seconds: float = FILE_SECONDS) -> dict:
+                         budget_seconds: float = BUDGET_SECONDS, file_seconds: float = FILE_SECONDS,
+                         wanted: dict[str, list[str]] | None = None) -> dict:
     """Read whole, within the budget, the latest annual file of each ticker not kept yet (or whose source changed); read_all(bytes) ->
-    every page's text. A file failing is tried on three days, a file over 30 MB never."""
+    every page's text. A file failing is tried on three days, a file over 30 MB never. wanted: the years of a ticker whose notes need
+    its statement (market/fin_income_notes.wanted_years), read after every latest file (_older_files)."""
     import time
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     start = clock()
@@ -83,6 +140,10 @@ def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_by
         if seen.get("nguon") == url and (seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS):
             continue
         todo.append((ma, nam, url, years[nam].get("tieu_de")))
+    for ma, need in sorted((wanted or {}).items()):
+        if _SYMBOL.fullmatch(ma or ""):
+            todo += _older_files(data_dir, ma, need, audit, state, get_text, robots, sleep, now, errors, skipped)
+    save_state()
     read, tried = 0, 0
     for ma, nam, url, title in todo:
         if budget_seconds - (clock() - start) < file_seconds:

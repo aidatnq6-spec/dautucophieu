@@ -77,3 +77,15 @@ def test_only_a_year_ending_on_31_12_reads_the_note_as_vndirects_year_owner_23_1
     assert text_note_for(tmp_path, "AAA")("2025", str(TOTAL_2025), None)["received"] == "100505072927"
     assert text_note_for(tmp_path, "BBB") is None
     assert text_note_for(tmp_path, "CCC") is None
+
+
+def test_the_years_wanted_are_those_whose_financial_income_notes_were_left_out_owner_23_12_2026(tmp_path):
+    import json
+    from investment_agent.market.fin_income_notes import wanted_years
+    (tmp_path / "fundamentals").mkdir()
+    for ma, off in (("AAA", {"2022": {"fin": {}}, "2021": {"cash": {}}, "2019": {"fin": {}, "cash": {}}}), ("BBB", {"2024": {"fin": {}}}),
+                    ("CCC", {})):
+        (tmp_path / "fundamentals" / f"{ma}.json").write_text(json.dumps({"symbol": ma, "notes_years_off": off}), encoding="utf-8")
+    _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 31/12/2025"]})
+    _write(_path(tmp_path, "BBB", "2025"), {"ma": "BBB", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 30/06/2025"]})
+    assert wanted_years(tmp_path, ["AAA", "BBB", "CCC", "DDD"]) == {"AAA": ["2022", "2019"]}

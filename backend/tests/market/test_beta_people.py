@@ -136,3 +136,19 @@ def test_cli_beta_sync_adds_every_listed_company_for_the_sector_beta_and_peer_mu
     urls = []
     assert beta_sync(tmp_path, get=lambda url: urls.append(url) or json.dumps({"data": []})) == 0
     assert "where=code:FPT,HPG,VCB&" in urls[0]  # banks too since P/B cùng ngành toàn sàn (16/12/2026); the malformed code left out
+
+
+def test_cli_beta_sync_asks_again_after_a_timeout_owner_23_12_2026(tmp_path, capsys):
+    """Thử lại khi hết giờ chờ (owner, 23/12/2026): one timeout no longer fails the whole run."""
+    import httpx
+    from investment_agent.cli import beta_sync
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    calls, slept = [], []
+
+    def get(url):
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.ConnectTimeout("slow")
+        return json.dumps({"data": [{"code": "FPT", "reportDate": "2026-10-30", "value": 0.73}]})
+    assert beta_sync(tmp_path, get=get, sleep=slept.append) == 0
+    assert slept == [2] and BetaStore(tmp_path).read()["values"]["FPT"]["beta"] == "0.73"

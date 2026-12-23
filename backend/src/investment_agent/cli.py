@@ -1330,6 +1330,7 @@ def industries(symbols: list[str], output: Path, provider=None, today=None, get=
 
 
 MINUTE_LIMIT_WAIT = 60  # Vnstock Cộng đồng: 60 calls a minute; a ticker refused for it is tried once more after the minute has passed
+TRANSIENT_WAIT = 5  # seconds before a ticker that timed out is asked again (owner, 23/12/2026)
 
 
 def market_sync(symbols: list[str], data_dir: Path, calendar_path: Path, days: int, provider=None, today=None, index: bool = False,
@@ -1360,6 +1361,8 @@ def market_sync(symbols: list[str], data_dir: Path, calendar_path: Path, days: i
         ingest(store, cal, bars, revision_id=f"vnstock-{observed:%Y%m%dT%H%M%S}-{start:%Y%m%d}")
         return len(bars)
 
+    from investment_agent.market.leading import _transient
+    limited = False
     for attempt in (1, 2):
         retry = []
         for symbol in symbols:
@@ -1372,11 +1375,14 @@ def market_sync(symbols: list[str], data_dir: Path, calendar_path: Path, days: i
                 code = getattr(exc, "code", type(exc).__name__)
                 if attempt == 1 and "MINUTE_LIMIT" in str(code):
                     retry.append(symbol)
+                    limited = True
+                elif attempt == 1 and _transient(exc):  # Thử lại khi hết giờ chờ (owner, 23/12/2026): a timeout, a dropped connection
+                    retry.append(symbol)
                 else:
                     failed.append({"symbol": symbol, "error": code})
         if not retry:
             break
-        sleep(MINUTE_LIMIT_WAIT)
+        sleep(MINUTE_LIMIT_WAIT if limited else TRANSIENT_WAIT)
         symbols = retry
     print(json.dumps({"status": "ok" if not failed else "partial", "bars": loaded, "failed": failed}))
     return 0 if not failed else 1
@@ -1496,9 +1502,12 @@ def _listed(data_dir: Path) -> list[str]:
     return [s for s in listing.get("symbols") or [] if re.fullmatch(r"[A-Z0-9]{3,10}", str(s))]
 
 
-def beta_sync(data_dir: Path, get=None) -> int:
-    """Exit 0 when the call succeeded (tickers without a beta are listed), 1 when it failed."""
+def beta_sync(data_dir: Path, get=None, sleep=None) -> int:
+    """Exit 0 when the call succeeded (tickers without a beta are listed), 1 when it failed. A timeout, a dropped connection, a 429 or a
+    5xx is asked again after 2 and 5 seconds (Thử lại khi hết giờ chờ, owner 23/12/2026)."""
+    import time
     from investment_agent.market.beta import BetaStore, fetch_betas
+    from investment_agent.market.leading import with_retries
     from investment_agent.market.watchlist import load_watchlist
     if get is None:
         import httpx
@@ -1508,7 +1517,7 @@ def beta_sync(data_dir: Path, get=None) -> int:
             response.raise_for_status()
             return response.text
     try:
-        out = fetch_betas(BetaStore(data_dir), list(load_watchlist(data_dir).symbols), get=get, market=_listed(data_dir))
+        out = fetch_betas(BetaStore(data_dir), list(load_watchlist(data_dir).symbols), get=with_retries(get, sleep or time.sleep), market=_listed(data_dir))
     except Exception as exc:
         print(json.dumps({"status": "error", "reason": type(exc).__name__}))
         return 1

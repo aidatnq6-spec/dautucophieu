@@ -967,3 +967,23 @@ def test_a_years_figure_kept_because_its_quarters_give_it_is_shown_as_checked():
 def test_the_table_carries_the_fiscal_year_note_it_is_given():
     assert statement_table(RECORD, closes=CLOSES, vnstock={}, fiscal_note="Năm ở đây là năm dương lịch")["fiscal_note"] == "Năm ở đây là năm dương lịch"
     assert statement_table(RECORD, closes=CLOSES, vnstock={})["fiscal_note"] is None
+
+
+def test_a_company_whose_year_ends_in_june_gets_its_own_years_from_four_quarters_owner_23_12_2026():
+    """Chế độ Năm tài chính: flows the four quarters Q3–Q2, balances the last quarter's, cash at the start the first's; EPS left blank
+    (quarterly EPS do not add up); only years with all four quarters; named by their end (NTC 06/2025)."""
+    from investment_agent.valuation.statement_table import fiscal_year_figures
+    quarters = {"2024-Q2": q(1, 1), "2024-Q3": q(10, 1, cash=41, cash_begin=5, eps=100), "2024-Q4": q(20, 2, cash=42, eps=200),
+                "2025-Q1": q(30, 3, cash=43, eps=300), "2025-Q2": q(40, 4, cash=44, cash_end=9, eps=400), "2025-Q3": q(50, 5)}
+    fy = fiscal_year_figures(quarters, {"ngay": 30, "thang": 6})
+    assert list(fy) == ["2025"]  # Q3/2023–Q2/2024 and Q3/2025– are not whole
+    f = fy["2025"]
+    assert f["revenue"] == str(100 * B) and f["npat"] == str(10 * B) and f["cfo"] == str(200 * B)
+    assert f["cash"] == str(44 * B) and f["equity"] == str(1000 * B) and f["cash_end"] == str(9 * B) and f["cash_begin"] == str(5 * B)
+    assert "eps" not in f
+    rec = {**RECORD, "quarters": quarters, "quarter_end_close": {"2025-Q2": {"date": "2025-06-30", "close": "30"}}}
+    t = statement_table(rec, closes=CLOSES, vnstock={}, fiscal_end={"ngay": 30, "thang": 6, "nam": "2025"})
+    assert t["fiscal_years"]["periods"] == ["2025"] and t["fiscal_end"] == {"ngay": 30, "thang": 6}
+    assert rows(t, "fiscal_years")["revenue"] == [str(100 * B)]
+    assert statement_table(rec, closes=CLOSES, vnstock={})["fiscal_years"] is None
+    assert statement_table(rec, closes=CLOSES, vnstock={}, fiscal_end={"ngay": 31, "thang": 12, "nam": "2025"})["fiscal_years"] is None

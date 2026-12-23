@@ -24,7 +24,7 @@ export function checkedLine(c: Checked): string {
 type Summary = { period: string; close_date: string | null; market_cap: string | null; npat_ttm: string | null; ebitda_ttm: string | null;
   ev: string | null; pe: string | null; pb: string | null; ev_ebitda: string | null; roe: string | null; roic?: string | null; quarters: string[] };
 type Tables = { symbol: string; kind?: "bank" | "securities" | "insurance" | null; reason: string | null; source?: string; fetched_at?: string; quarters: Part; years: Part; summary: Summary | null;
-  checks: Check[]; conflicts: Conflict[]; checked?: Checked[]; fiscal_note?: string | null; fixed_assets_pending?: boolean; finance_lease?: string[];
+  checks: Check[]; conflicts: Conflict[]; checked?: Checked[]; fiscal_note?: string | null; fiscal_years?: Part | null; fiscal_end?: { ngay: number; thang: number } | null; fixed_assets_pending?: boolean; finance_lease?: string[];
   valuation_check?: { shares_from_vndirect?: boolean; date: string | null; ours_date: string | null; flagged: number; rows: { key: string; label: string; note?: string | null; ours: string | null; theirs: string | null; diff: string | null; off: boolean }[] } | null };
 
 type Kind = "bank" | "securities" | "insurance";
@@ -304,6 +304,13 @@ export function periodLabel(p: string): string {
   return p.includes("-Q") ? `Q${p.slice(-1)}/${p.slice(2, 4)}` : p;
 }
 
+/** Chế độ Năm tài chính: the company's own years, each column named by its end (NTC 06/2025); null for a year ending 31/12. */
+export function fiscalPart(d: { fiscal_years?: Part | null; fiscal_end?: { ngay: number; thang: number } | null }): Part | null {
+  if (!d.fiscal_years || !d.fiscal_end) return null;
+  const mm = String(d.fiscal_end.thang).padStart(2, "0");
+  return { ...d.fiscal_years, periods: d.fiscal_years.periods.map((p) => `NTC ${mm}/${p}`) };
+}
+
 /** Indexes of the last n periods (all of them when n is 0). */
 export function lastN<T>(periods: T[], n: number): number[] {
   const start = n === 0 ? 0 : Math.max(0, periods.length - n);
@@ -435,7 +442,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
   const [ratios, setRatios] = useState<Ratios | null>(null);
   const [ratioError, setRatioError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"quarters" | "years">("quarters");
+  const [view, setView] = useState<"quarters" | "years" | "fiscal">("quarters");
   const [count, setCount] = useState<(typeof COUNTS)[number]>(8);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [picked, setPicked] = useState<string[]>(["revenue", "gross_margin"]);
@@ -457,7 +464,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
   if (!data) return <p className="muted fx-loading" role="status">Đang tải bảng số…</p>;
   const financial = FINANCIAL.has(data.kind ?? "");
   if (data.reason && !(financial && ratios)) return <p className="muted">Chưa có bảng số tài chính: {data.reason}.</p>;
-  const part = view === "quarters" && ratios ? withRatios(data.quarters, ratios) : data[view];
+  const fiscal = fiscalPart(data);
+  const part = view === "quarters" && ratios ? withRatios(data.quarters, ratios) : view === "fiscal" ? fiscal ?? data.years : data[view];
   const cols = view === "quarters" ? lastN(part.periods, count) : lastN(part.periods, 0);
   const s = data.summary;
   const pe = (data as { pe_context?: PeContext | null }).pe_context ?? null;
@@ -484,14 +492,15 @@ export function FinancialTables({ symbol }: { symbol: string }) {
           <span className="caption">{o.title}</span><strong>{o.value}</strong>{o.sub && <span className="caption">{o.sub}</span>}</div>)}
       </div>}
       <div className="pb-head">
-        <span className="pb-toggle" role="radiogroup" aria-label="Kỳ">{(["quarters", "years"] as const).map((v) =>
+        <span className="pb-toggle" role="radiogroup" aria-label="Kỳ">{(fiscal ? ["quarters", "years", "fiscal"] as const : ["quarters", "years"] as const).map((v) =>
           <button key={v} type="button" role="radio" aria-checked={view === v} className={`btn ${view === v ? "primary" : ""}`} onClick={() => setView(v)}>
-            {v === "quarters" ? "Quý" : "Năm"}</button>)}</span>
+            {v === "quarters" ? "Quý" : v === "years" ? "Năm" : "Năm tài chính"}</button>)}</span>
         {view === "quarters" && <span className="pb-toggle" role="group" aria-label="Số quý">{COUNTS.map((n) =>
           <button key={n} type="button" className={`btn ${count === n ? "primary" : ""}`} aria-pressed={count === n} onClick={() => setCount(n)}>
             {n === 0 ? "Tất cả" : `${n} quý`}</button>)}</span>}
       </div>
       {view === "years" && data.fiscal_note && <p className="notice">{data.fiscal_note}</p>}
+      {view === "fiscal" && data.fiscal_end && <p className="caption">Năm tài chính của công ty, kết thúc {String(data.fiscal_end.ngay).padStart(2, "0")}/{String(data.fiscal_end.thang).padStart(2, "0")}, dựng từ 4 quý VNDirect: kết quả kinh doanh và lưu chuyển tiền tệ cộng 4 quý, cân đối kế toán lấy ở quý cuối; chỉ năm đủ 4 quý; không có EPS (EPS từng quý không cộng được).</p>}
       {financial && view === "years" && <p className="caption">Chỉ số {TITLE[data.kind as Kind]} chỉ có theo quý; chế độ Năm chỉ có Quy mô và định giá.</p>}
       {ratioError && <p className="errors" role="alert">Chưa có chỉ số {TITLE[data.kind as Kind]}: {ratioError}</p>}
       {part.periods.length === 0 ? <p className="muted">Chưa có kỳ nào.</p>
@@ -524,8 +533,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
               {" "}<span className="caption">{ratios.sector?.capital?.luu_y}</span></p>}
           {view === "quarters" && ratios?.kind === "general" && sectorBetaLine(ratios.sector?.beta) &&
             <p data-testid="sector-beta">{sectorBetaLine(ratios.sector?.beta)}{" "}<span className="caption">{ratios.sector?.beta?.luu_y}</span></p>}
-          {view === "years" && !financial && <DupontTree part={part} />}
-          {view === "years" && !financial && <CashCycleChart part={part} cols={cols} />}
+          {view !== "quarters" && !financial && <DupontTree part={part} />}
+          {view !== "quarters" && !financial && <CashCycleChart part={part} cols={cols} />}
           <Table part={part} cols={cols} caption={`${view === "quarters" ? `${cols.length} quý, cũ bên trái` : `${cols.length} năm`} · bấm tên dòng để vẽ (tối đa 2 dòng)`}
             extra={extra} sector={view === "quarters" && showsSector(ratios?.kind) ? sectorColumn(ratios?.sector) : null} picked={picked} onPick={(key) => setPicked((p) => toggleRow(p, key))} />
         </>}

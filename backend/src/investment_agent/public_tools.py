@@ -617,11 +617,24 @@ class PublicData:
         symbol = self._symbol(ma)
         if symbol is None:
             return _missing("Mã không hợp lệ.")
-        if ky not in ("quy", "nam"):
-            return _missing("Kỳ phải là quy hoặc nam.")
+        if ky not in ("quy", "nam", "nam_tai_chinh"):
+            return _missing("Kỳ phải là quy, nam hoặc nam_tai_chinh.")
         record = self._json("statements-financial", f"{symbol}.json") or self._json("statements", f"{symbol}.json")
         if record is None:
             return _missing(f"Chưa có BCTC của {symbol} trong kho.")
+        fiscal = None
+        if ky == "nam_tai_chinh":  # Chế độ Năm tài chính (owner, 23/12/2026): the company's own years, four quarters each
+            from investment_agent.market.audit_opinions import stored_fiscal_year_end
+            from investment_agent.valuation.statement_table import fiscal_year_figures
+            end = stored_fiscal_year_end(self.root, symbol)
+            if end is None:
+                return _missing(f"Chưa đọc được ngày kết thúc năm tài chính của {symbol}.")
+            if (end["ngay"], end["thang"]) == (31, 12):
+                return _missing(f"Năm tài chính của {symbol} kết thúc 31/12: dùng ky nam.")
+            if record.get("kind") is not None or end["thang"] % 3:
+                return _missing(f"Năm tài chính của {symbol} chỉ dựng được cho doanh nghiệp có năm kết thúc cuối quý.")
+            fiscal = end
+            record = {**record, "years": fiscal_year_figures(record.get("quarters") or {}, end)}
         kept = _newest(record.get("quarters" if ky == "quy" else "years"), _count(so_ky, 8, 80))
         names = (json.loads(LINE_NAMES.read_text(encoding="utf-8")) if LINE_NAMES.is_file() else {}).get(record.get("kind") or "general") or {}
         lines = {line for row in kept.values() for line in row}
@@ -631,7 +644,7 @@ class PublicData:
         patterns = {p: text for p, row in kept.items() if (text := cash_pattern(row))}
         if patterns:
             out["mau_dau_dong_tien"] = patterns
-        if ky == "nam" and record.get("kind") is None:  # Phân tích DuPont (owner, 22/12/2026): as in Bảng số tài chính
+        if ky in ("nam", "nam_tai_chinh") and record.get("kind") is None:  # Phân tích DuPont (owner, 22/12/2026): as in Bảng số tài chính
             dupont = dupont_by_year(record.get("years") or {})
             out["dupont"] = {y: dupont[y] for y in kept if y in dupont}
             ladder = profitability_by_year({y: record["years"][y] for y in kept})  # Bộ chỉ số sinh lợi (owner, 22/12/2026)
@@ -639,7 +652,7 @@ class PublicData:
             # Chuỗi tăng trưởng (owner, 22/12/2026): revenue → LNST → EPS on the company's own share basis from the audited income statement
             years = record.get("years") or {}
             eps = {y: f["eps"] for y, f in years.items() if f.get("eps") is not None}
-            chain = growth_chain(years, eps_same_basis(self._json("audit-opinions", f"{symbol}.json"), eps))
+            chain = growth_chain(years, {} if fiscal else eps_same_basis(self._json("audit-opinions", f"{symbol}.json"), eps))
             out["chuoi_tang_truong"] = {y: chain[y] for y in kept if y in chain}
             cycle = activity_by_year(years)  # Bộ chỉ số hoạt động (owner, 22/12/2026): the days of Bảng số tài chính
             out["chu_ky_tien"] = {y: cycle[y] for y in kept if y in cycle}
@@ -652,6 +665,15 @@ class PublicData:
         if ky == "nam":  # Ghi chú năm tài chính (owner, 23/12/2026): the company's own year ending elsewhere than 31/12
             from investment_agent.market.audit_opinions import fiscal_note, stored_fiscal_year_end
             out["ghi_chu_nam_tai_chinh"] = fiscal_note(stored_fiscal_year_end(self.root, symbol))
+        if fiscal:  # each year named by its end; the yearly fields keyed the same way
+            name = lambda y: f"NTC {fiscal['thang']:02d}/{y}"  # noqa: E731
+            for key in ("ky", "mau_dau_dong_tien", "dupont", "sinh_loi", "chuoi_tang_truong", "chu_ky_tien", "thanh_khoan", "cau_truc_von", "co_tuc"):
+                if isinstance(out.get(key), dict):
+                    out[key] = {name(y): v for y, v in out[key].items()}
+            out["ket_thuc"] = f"{fiscal['ngay']:02d}/{fiscal['thang']:02d}"
+            out["cach_tinh"] = (f"Năm tài chính của công ty, kết thúc {out['ket_thuc']}, dựng từ 4 quý VNDirect: dòng kết quả kinh doanh và lưu chuyển "
+                                "tiền tệ cộng 4 quý, dòng cân đối kế toán và tiền cuối kỳ lấy ở quý cuối, tiền đầu kỳ ở quý đầu; chỉ năm đủ 4 quý; "
+                                "không có EPS (EPS từng quý tính trên số cổ phiếu khác nhau, không cộng được).")
         quarters = record.get("quarters") or {}
         if ky == "quy" and record.get("kind") is None and quarters:
             out["canh_bao_loi_nhuan_ngoai_ban_hang"] = outside_sales_flag(quarters)

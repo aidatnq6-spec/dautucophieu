@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bcgCashText, bcgLine, capitalLine, cashCycle, cell, checkedLine, checkLines, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
+import { bcgCashText, bcgLine, capitalLine, cashCycle, cell, checkedLine, checkLines, fiscalPart, dupontTree, epsNote, fixedNotes, historyCards, lastN, marketShareLine, outsideSalesNote, periodLabel, positioningLine, sectorBetaLine, sectorColumn, type SectorBeta, sectorNote, showsSector, withRatios } from "./financial-tables";
 
 it("money is shown in tỷ đồng, growth with its sign, margins and returns as percentages, multiples with an x", () => {
   expect(cell("62214200000000", "money", "revenue")).toBe("62.214");
@@ -310,4 +310,10 @@ it("a current ratio over four is marked as idle money apart from the safety floo
 it("a year's line the source gave twice says which figure the quarters gave and kept", () => {
   expect(checkedLine({ period: "2023", line: "revenue", values: ["21298000000000", "25892000000000"], kept: "25892000000000", by: "sum4" }))
     .toBe("Năm 2023 · dòng revenue: nguồn ghi 21.298 tỷ và 25.892 tỷ, giữ 25.892 tỷ vì bằng tổng 4 quý đã lưu");
+});
+
+it("a company whose year ends in June gets a third view of its own years, named by their end", () => {
+  const years = { periods: ["2024", "2025"], rows: [] };
+  expect(fiscalPart({ fiscal_years: years, fiscal_end: { ngay: 30, thang: 6 } })?.periods).toEqual(["NTC 06/2024", "NTC 06/2025"]);
+  expect(fiscalPart({ fiscal_years: null, fiscal_end: null })).toBeNull();
 });

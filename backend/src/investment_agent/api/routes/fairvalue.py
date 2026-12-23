@@ -233,9 +233,10 @@ def _table_of(data_dir: Path, symbol: str, kind: str | None, leases: dict[str, s
     eps = {y: f["eps"] for y, f in (record.get("years") or {}).items() if f.get("eps") is not None}  # EPS cùng cơ sở (owner, 22/12/2026)
     audit = AuditStore(data_dir / AUDIT_DIR).read(symbol)
     basis = eps_same_basis(audit, eps) if kind is None else None
+    end = stored_fiscal_year_end(data_dir, symbol, audit)  # Chế độ Năm tài chính (23/12/2026)
     return statement_table(record, closes=SeriesStore(data_dir / "trend-sources").read(f"{symbol}-1d"),
                            vnstock=(fundamentals or {}).get("quarters"), kind=kind, check=ValuationCheckStore(data_dir / "valuation-check").read(symbol),
-                           leases=leases, eps_basis=basis, fiscal_note=fiscal_note(stored_fiscal_year_end(data_dir, symbol, audit)))
+                           leases=leases, eps_basis=basis, fiscal_note=fiscal_note(end), fiscal_end=end)
 
 
 def _period_of(day: str) -> str:

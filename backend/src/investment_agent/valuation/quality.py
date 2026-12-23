@@ -2657,6 +2657,24 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     return {**out, "steps": forensic_steps(out["signs"])}
 
 
+# Năm có số mâu thuẫn (owner, 23/12/2026): the years each multi-year sign reads, back from the latest; a year VNDirect gives two different
+# figures for one line (two annual reports for the year, dated 30/06 and 31/12) keeps none, and a sign it leaves unassessed names it
+CONFLICT_WINDOWS = {"leverage_rising": 3, "liquidity_falling": 3, "dividends_over_profit": 2, "net_debt_ebitda_high": 0}
+
+
+def _conflict_note(signs: list[dict], statements: dict | None, y: int) -> list[dict]:
+    years = {int(c["period"]) for c in (statements or {}).get("years_conflicts", []) if str(c.get("period", "")).isdigit()}
+    out = []
+    for s in signs:
+        back = CONFLICT_WINDOWS.get(s["id"])
+        hit = sorted(t for t in years if back is not None and y - back <= t <= y)
+        if s.get("flag") is None and hit:
+            s = {**s, "detail": f"{s['detail']}; năm {', '.join(map(str, hit))} VNDirect có số mâu thuẫn (hai số khác nhau cho cùng một dòng, "
+                                "không chọn số nào)"}
+        out.append(s)
+    return out
+
+
 def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank: dict | None, statements: dict | None, legal: dict | None,
              audit: dict | None, quarters: dict | None, pb_history: dict | None = None) -> dict:
     """statements: the bank's stored VNDirect statements (data/statements-financial), for its off-balance sign; none, no sign.
@@ -2688,5 +2706,5 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
         return {"applicable": True, "reason": "Chưa có số liệu báo cáo chi tiết (chờ lần cập nhật sau)", "f_score": None, "signs": extra, "note": None}
     y = max(years)
     return {"applicable": True, "reason": None, "f_score": _f_score(a, (record or {}).get("share_issues"), y),
-            "signs": _restated_note(_signs(a, y), audit, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
+            "signs": _conflict_note(_restated_note(_signs(a, y), audit, y), quarters, y) + [_issue_outflow_sign(a[y], a.get(y - 1, {}), y, sector), _loss_sign(a, y, matched)] + extra,
             "note": NOTES.get(sector)}

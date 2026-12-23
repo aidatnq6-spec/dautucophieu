@@ -2359,3 +2359,19 @@ def test_net_debt_over_ebitda_from_three_years_owner_23_12_2026():
     assert loss["flag"] is True and loss["detail"].endswith("EBITDA −40 tỷ (LNTT + lãi vay + khấu hao): EBITDA không dương, không trả được nợ gốc từ EBITDA")
     short = sign(report_quality(ebitda_year(300, 200, 50, 50, 60, None, 20), "x"), "net_debt_ebitda_high")
     assert short["flag"] is None and short["detail"] == "Thiếu vay, tiền, đầu tư tài chính ngắn hạn, LNTT, lãi vay hoặc khấu hao năm 2025"
+
+
+def test_a_year_with_two_annual_reports_is_named_when_a_sign_lacks_it_owner_23_12_2026():
+    """Two annual reports for one year on VNDirect (dated 30/06 and 31/12) are a conflict, no figure chosen; a sign left unassessed by it
+    says so (owner, 23/12/2026), and a year outside the sign's window is not named."""
+    short = leverage_years({"2022": (300, 100, 100, 100, 1000), "2023": (None, None, None, None, None), "2024": (500, 150, 100, 100, 1000),
+                            "2025": (600, 200, 100, 100, 1000)})
+    statements = {"quarters": {}, "years_conflicts": [{"period": "2023", "line": "equity", "values": ["1", "2"]},
+                                                      {"period": "2023", "line": "cash", "values": ["3", "4"]},
+                                                      {"period": "2012", "line": "cash", "values": ["3", "4"]}]}
+    s = sign(report_quality(short, "x", quarters=statements), "leverage_rising")
+    assert s["flag"] is None and s["detail"] == ("Cần vay, tiền, đầu tư tài chính ngắn hạn và vốn chủ dương 2022–2025; năm 2023 VNDirect có "
+                                                 "số mâu thuẫn (hai số khác nhau cho cùng một dòng, không chọn số nào)")
+    assert "mâu thuẫn" not in sign(report_quality(short, "x"), "leverage_rising")["detail"]
+    assert "mâu thuẫn" not in sign(report_quality(short, "x", quarters={"quarters": {}, "years_conflicts": [
+        {"period": "2012", "line": "cash", "values": ["3", "4"]}]}), "leverage_rising")["detail"]

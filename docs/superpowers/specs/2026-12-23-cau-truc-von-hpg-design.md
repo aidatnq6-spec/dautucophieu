@@ -60,3 +60,9 @@ Nợ và đòn bẩy rồi nhóm Cổ tức và thị trường; nhãn đòn b�
   bài: Khả năng thanh toán (thanh_khoan), Hoạt động (chu_ky_tien), Nợ và đòn bẩy (cau_truc_von), Sinh lợi (sinh_loi, ROA và ROE của dupont),
   Cổ tức và thị trường (co_tuc, EPS của eps_co_tuc; P/E, P/B hiện tại ghi một lần dưới bảng). Dưới bảng mỗi nhóm một câu xu hướng và các
   dấu hiệu đang bật. Chuỗi tăng trưởng và Phân rã ROE giữ mục riêng. Ngành tài chính không có các trường này: bỏ bảng. Plugin 0.96.0.
+
+## Theo sau: Vay để chia cổ tức (chủ sở hữu chọn, 23/12/2026)
+- Nhãn `borrowed_dividends`, bước 1 (Động cơ), đọc kho BCTC (data/statements, có capex): 3 năm gần nhất cổ tức tiền đã trả vượt dòng tiền
+  tự do (CFO − capex), nợ vay (ngắn + dài hạn) tăng từ cuối năm trước đó ít nhất bằng phần thiếu, và cổ tức từ 30% LNST công ty mẹ 3 năm.
+- Đếm 41 mã đủ dòng: cách cũ (một năm, cổ tức vượt FCF khi vay tăng) 18; cộng 3 năm 22; phần thiếu do vay bù 11; thêm tỷ lệ trả từ 30%: 3
+  (từ 50%: 2), không mã nào trùng Chia cổ tức tiền vượt lợi nhuận 3 năm. Năm mâu thuẫn được nêu như các nhãn nhiều năm khác.

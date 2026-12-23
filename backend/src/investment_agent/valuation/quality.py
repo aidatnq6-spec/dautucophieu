@@ -2458,16 +2458,46 @@ def _dots(x: Decimal) -> str:
     return f"{x:,}".replace(",", ".")
 
 
-def _profit_checks(audit: dict | None, a: dict[int, dict[str, Decimal]]) -> list[tuple[str, str | None, str]]:
+def _fiscal_profit(quarters: dict | None, end: dict) -> tuple[Decimal | None, str]:
+    """VNDirect's profit after tax over the four quarters of a year ending on `end` (a quarter's end), or why not."""
+    if end["thang"] % 3 or end["ngay"] < 28:
+        return None, "năm tài chính không kết thúc cuối quý"
+    y, k = end["nam"], end["thang"] // 3
+    keys = [(y - 1, j) for j in range(k + 1, 5)] + [(y, j) for j in range(1, k + 1)]
+    figures = ((quarters or {}).get("quarters") or {})
+    missing = [f"Q{j}/{yy}" for yy, j in keys if (figures.get(f"{yy}-Q{j}") or {}).get("npat") is None]
+    if missing:
+        return None, f"VNDirect thiếu quý {', '.join(missing)}"
+    first, last = keys[0], keys[-1]
+    return sum(Decimal(figures[f"{yy}-Q{j}"]["npat"]) for yy, j in keys), f"Q{first[1]}/{first[0]}–Q{last[1]}/{last[0]}"
+
+
+def _profit_checks(audit: dict | None, a: dict[int, dict[str, Decimal]], quarters: dict | None = None) -> list[tuple[str, str | None, str]]:
     """(year, "match" / "mismatch" / None, what was read) for every audited year read with its income statement pages kept: VNDirect's
     profit after tax against the audited line, exactly, in the unit the page states; a page stating none matches only digit for digit
-    in đồng, thousands or millions. Nothing is rounded but VNDirect's figure to the page's unit."""
+    in đồng, thousands or millions. Nothing is rounded but VNDirect's figure to the page's unit. A report whose own year ends elsewhere
+    than 31/12 (Lợi nhuận đối chiếu theo năm tài chính, owner 23/12/2026) is set against the four quarters of that year in `quarters`
+    (the stored VNDirect statements), named by its end; one of a company whose year ends so with its own end unread is not compared."""
     out = []
+    fiscal = (audit or {}).get("fiscal_year_end")
+    odd_company = bool(fiscal) and (fiscal["ngay"], fiscal["thang"]) != (31, 12)
     for row in (audit or {}).get("years") or []:
         found = row.get("loi_nhuan")
         if found is None:
             continue
-        nam, vnd = row["nam"], a.get(int(row["nam"]), {}).get("profit")
+        end, via = row.get("ket_thuc"), ""
+        if end and (end["ngay"], end["thang"]) != (31, 12):
+            nam = f"tài chính kết thúc {end['ngay']:02d}/{end['thang']:02d}/{end['nam']}"  # not a calendar year: never in `matched`
+            vnd, via = _fiscal_profit(quarters, end)
+            if vnd is None and found["value"] is not None:
+                out.append((nam, None, f"không đối chiếu được, {via}"))
+                continue
+            via = f"; VNDirect cộng 4 quý {via}"
+        elif end is None and odd_company:
+            out.append((row["nam"], None, "không đối chiếu được, không đọc được ngày kết thúc năm trên trang báo cáo"))
+            continue
+        else:
+            nam, vnd = row["nam"], a.get(int(row["nam"]), {}).get("profit")
         if found["value"] is None:
             out.append((nam, None, found["missing"]))
             continue
@@ -2477,13 +2507,13 @@ def _profit_checks(audit: dict | None, a: dict[int, dict[str, Decimal]]) -> list
         value, unit, page = found["value"], found["unit"], found["page"]
         if unit is None:
             fit = next((u for u in UNIT_NAMES if value * u == vnd), None)
-            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page}, trang không ghi đơn vị: khớp khi tính theo {UNIT_NAMES[fit]})")
+            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page}, trang không ghi đơn vị: khớp khi tính theo {UNIT_NAMES[fit]}{via})")
                        if fit else (nam, None, f"không đối chiếu được, trang không ghi đơn vị (BCTC {_dots(value)}, VNDirect {_dots(vnd)} đồng)"))
         elif (vnd / unit).quantize(Decimal(1), ROUND_HALF_UP) == value:
-            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page})"))
+            out.append((nam, "match", f"khớp, {_gain(vnd)} (trang {page}{via})"))
         else:
             out.append((nam, "mismatch", f"lệch, VNDirect {_dots(vnd)} đồng, BCTC {_dots(value)} {UNIT_NAMES.get(unit, 'đồng')} (trang {page}, "
-                                         f"dòng “{found['line']}”)"))
+                                         f"dòng “{found['line']}”{via})"))
     return out
 
 
@@ -2725,8 +2755,8 @@ def _quality(record: dict | None, sector: str | None, ratios: dict | None, bank:
     audit: market/audit_opinions.audit_view of the ticker, for the auditor's opinion sign of every sector; none, no sign.
     quarters: the non-financial ticker's stored VNDirect statements (data/statements), for the fourth-quarter signs; none, no sign."""
     a = _lines(record or {})
-    checks = _profit_checks(audit, a)  # Lợi nhuận đối chiếu BCTC đã kiểm toán (13/12/2026)
-    matched = {int(nam) for nam, r, _ in checks if r == "match"}
+    checks = _profit_checks(audit, a, quarters)  # Lợi nhuận đối chiếu BCTC đã kiểm toán (13/12/2026)
+    matched = {int(nam) for nam, r, _ in checks if r == "match" and nam.isdigit()}
     extra = (_q4_signs(quarters, sector) + ([_funding_sign(quarters, sector)] if quarters is not None else [])
              + ([_legal_sign(legal)] if legal is not None else [])
              + ([_supply_sign(legal["supply"])] if legal is not None and "supply" in legal else [])  # Nợ tài trợ chuỗi cung ứng (18/12/2026)

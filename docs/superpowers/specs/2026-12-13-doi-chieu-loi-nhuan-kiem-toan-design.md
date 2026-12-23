@@ -31,3 +31,13 @@ câu hủy niêm yết phải ghi “nếu đúng trên BCTC năm đã kiểm to
 - BCTC lấy bản hợp nhất nếu CafeF có (như Ý kiến kiểm toán); VNDirect dùng số hợp nhất khi có. Công ty chỉ có bản riêng thì so với bản riêng.
 - Chữ đọc bằng OCR có thể sai số; số lệch thì đọc lại trang gốc trước khi kết luận.
 - Ngân hàng, công ty chứng khoán, bảo hiểm có mẫu báo cáo khác; dòng không nhận ra thì ghi rõ.
+
+## Đối chiếu theo năm tài chính (chủ sở hữu, 23/12/2026)
+- Năm của VNDirect là năm dương lịch (tổng 4 quý). Báo cáo có năm tài chính kết thúc ngày khác 31/12 (ngày đọc trên chính các trang đã lưu
+  của báo cáo đó: ngày muộn nhất được nêu, trong năm CafeF xếp báo cáo hoặc năm sau, `audit_opinions.report_year_end`) được so với tổng lợi
+  nhuận sau thuế 4 quý của năm tài chính đó (SBT kết thúc 30/06/2025: Q3/2024–Q2/2025), ghi "năm tài chính kết thúc 30/06/2025 … VNDirect
+  cộng 4 quý Q3/2024–Q2/2025"; thiếu quý nào thì nói quý đó. Mã có năm tài chính khác 31/12 mà báo cáo không đọc được ngày kết thúc thì
+  không đối chiếu. Năm tài chính không vào tập năm lỗ khớp BCTC của Lỗ nhiều năm liền (năm đó không phải năm dương lịch).
+- Lý do: CafeF xếp báo cáo khi theo năm bắt đầu (SBT, mã kết thúc 31/03), khi theo năm kết thúc (mã kết thúc 30/06 khác, mã kết thúc
+  30/09); trước đây mã kết thúc 31/03 bị bật "lệch" dù số khớp từng đồng. Sau khi sửa, trên 59 mã chỉ 4 mã này đổi kết quả (3 chưa đánh
+  giá thành khớp, 1 lệch thành khớp).

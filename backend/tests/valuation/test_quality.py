@@ -2405,3 +2405,24 @@ def test_dividends_borrowed_over_three_years_owner_23_12_2026():
     s = sign(report_quality(STRONG, "x", quarters=short), "borrowed_dividends")
     assert s["flag"] is None and s["detail"] == "Cần cổ tức đã trả, CFO, capex, LNST công ty mẹ 2023–2025 và vay cuối 2022–2025"
     assert "borrowed_dividends" not in {x["id"] for x in report_quality(STRONG, "x")["signs"]}  # no stored statements, no sign
+
+
+def test_a_report_whose_year_ends_in_june_is_checked_against_the_four_quarters_of_that_year_owner_23_12_2026():
+    """Lợi nhuận đối chiếu theo năm tài chính: VNDirect's year is the calendar year; a report ending 30/06/2025 is set against Q3/2024–Q2/2025."""
+    rec = {"annual": {"2025": {"profit": "999"}, "2024": {"profit": "888"}}}
+    quarters = {"quarters": {"2024-Q3": {"npat": "10"}, "2024-Q4": {"npat": "20"}, "2025-Q1": {"npat": "30"}, "2025-Q2": {"npat": "40"},
+                             "2023-Q4": {"npat": "1"}, "2024-Q1": {"npat": "2"}, "2024-Q2": {"npat": "3"}}, "years": {}}
+    june = lambda nam, value, end: {**checked_year(nam, value, unit=None), "ket_thuc": end}  # noqa: E731
+    audit = {"years": [june("2024", "100", {"ngay": 30, "thang": 6, "nam": 2025}),  # CafeF's year is the one it starts in
+                       june("2023", "7", {"ngay": 30, "thang": 6, "nam": 2024})],  # Q3/2023 missing
+             "qualified_streak": 0, "fiscal_year_end": {"ngay": 30, "thang": 6, "nam": "2024"}}
+    s = {x["id"]: x for x in report_quality(rec, "Thực phẩm và đồ uống", audit=audit, quarters=quarters)["signs"]}["audited_profit"]
+    assert s["flag"] is False
+    assert s["detail"] == ("Năm tài chính kết thúc 30/06/2025: khớp, lãi 0,0 tỷ (trang 11, trang không ghi đơn vị: khớp khi tính theo đồng; "
+                           "VNDirect cộng 4 quý Q3/2024–Q2/2025); năm tài chính kết thúc 30/06/2024: không đối chiếu được, VNDirect thiếu quý Q3/2023")
+    wrong = {**audit, "years": [june("2024", "101", {"ngay": 30, "thang": 6, "nam": 2025})]}
+    s = {x["id"]: x for x in report_quality(rec, "Thực phẩm và đồ uống", audit=wrong, quarters=quarters)["signs"]}["audited_profit"]
+    assert s["flag"] is None and "không đối chiếu được" in s["detail"]  # no unit on the page and no digit-for-digit match
+    blind = {**audit, "years": [june("2024", "100", None)]}  # the company's year ends in June but this report's own end is not read
+    s = {x["id"]: x for x in report_quality(rec, "Thực phẩm và đồ uống", audit=blind, quarters=quarters)["signs"]}["audited_profit"]
+    assert s["flag"] is None and s["detail"] == "Năm 2024: không đối chiếu được, không đọc được ngày kết thúc năm trên trang báo cáo"

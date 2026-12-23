@@ -304,3 +304,12 @@ def test_the_record_keeps_each_quarter_of_the_notes_that_agrees_with_vndirects_q
     assert kept == {"2025-Q1": {"cash_on_hand": str(5 * B), "cash_notes_total": str(100 * B), "fin_interest": str(6 * B),
                                 "fin_dividends": str(1 * B), "fin_bond_interest": "0"}}
     assert build_record("FPT", statements(), EVENTS, shares=None, now=NOW)["notes_quarters"] == {}
+
+
+def test_a_quarter_of_the_notes_left_out_is_kept_with_why_owner_23_12_2026():
+    s = statements()
+    s["quarters"] = {"2025-Q1": {"cash": str(100 * B), "fin_income": str(10 * B)}, "2025-Q2": {"cash": str(200 * B), "fin_income": str(20 * B)}}
+    notes = {"years": {}, "quarters": {"2025-Q1": {"cash_total": str(99 * B), "cash_on_hand": str(5 * B), "fin_interest": str(6 * B)},
+                                       "2025-Q2": {"cash_total": str(200 * B), "cash_on_hand": str(5 * B)}}}
+    off = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes=notes)["notes_quarters_off"]
+    assert off == {"2025-Q1": {"cash": "lech", "fin": "thieu"}, "2025-Q2": {"fin": "thieu"}}

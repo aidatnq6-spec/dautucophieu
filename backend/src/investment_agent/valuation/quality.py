@@ -2716,7 +2716,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     if basis:  # Chất lượng báo cáo theo năm tài chính (owner, 23/12/2026)
         own_record, own_quarters = _fiscal_inputs(record, quarters, basis)
         out = _quality(own_record, sector, ratios, bank, statements, legal, audit, own_quarters, pb_history, profit_quarters=quarters)
-        out = _fiscal_words(out, basis)
+        out = _note_gaps(_fiscal_words(out, basis), record, basis)
     else:
         out = _quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
@@ -2800,6 +2800,43 @@ def _fiscal_words(out: dict, end: dict) -> dict:
     if f and f.get("criteria"):
         f = {**f, "criteria": [sign(c) for c in f["criteria"]]}
     return {**out, "signs": [sign(s) for s in out["signs"]], "f_score": f}
+
+
+_GAP_WHY = {"lech": "lệch {what} VNDirect cùng quý", "thieu": "thuyết minh chưa có đủ số", None: "thuyết minh chưa có quý này"}
+
+
+def _note_gaps(out: dict, record: dict | None, end: dict) -> dict:
+    """The notes a June company's year lacks, said by quarter: which were left out and why (fundamentals_vndirect.note_quarters_off)."""
+    import re
+    from investment_agent.valuation.statement_table import calendar_quarter
+    kept, off = (record or {}).get("notes_quarters") or {}, (record or {}).get("notes_quarters_off") or {}
+
+    def why(y: int, block: str, keys: tuple, ns: tuple, what: str) -> str | None:
+        said: dict[str, list[str]] = {}  # reason → quarters, in the order first met
+        for n in ns:
+            cy, j = calendar_quarter(y, n, end)
+            p = f"{cy}-Q{j}"
+            if all(k in (kept.get(p) or {}) for k in keys):
+                continue
+            reason = _GAP_WHY.get((off.get(p) or {}).get(block), _GAP_WHY[None]).format(what=what)
+            said.setdefault(reason, []).append(f"Q{j}/{cy}")
+        return ", ".join(f"{', '.join(qs)} {reason}" for reason, qs in said.items()) or None
+
+    def fix(s: dict) -> dict:
+        m = re.search(r"năm (\d{4})", s.get("detail") or "")
+        if s.get("flag") is not None or not m:
+            return s
+        y = int(m[1])
+        if s["id"] == "one_off_investment_gain" and s["detail"].startswith("Thiếu thuyết minh"):
+            text = why(y, "fin", ("fin_interest", "fin_dividends", "fin_bond_interest"), (1, 2, 3, 4), "doanh thu tài chính")
+            if text:
+                return {**s, "detail": f"Năm {y}: không cộng được lãi tiền gửi, cho vay, cổ tức của năm tài chính từ thuyết minh (Vietcap): {text}"}
+        if s["id"] == "cash_on_hand" and s["detail"].startswith("Thiếu thuyết minh"):
+            text = why(y, "cash", ("cash_on_hand", "cash_notes_total"), (4,), "tiền và tương đương tiền")
+            if text:
+                return {**s, "detail": f"Năm {y}: không có tiền mặt tại quỹ của quý chốt sổ từ thuyết minh (Vietcap): {text}"}
+        return s
+    return {**out, "signs": [fix(s) for s in out["signs"]]}
 
 
 def _fiscal_basis_note(end: dict) -> str:

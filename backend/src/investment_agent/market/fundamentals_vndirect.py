@@ -87,6 +87,26 @@ def checked_note_quarters(notes: dict | None, quarters: dict) -> dict[str, dict[
     return out
 
 
+def note_quarters_off(notes: dict | None, quarters: dict) -> dict[str, dict[str, str]]:
+    """Why a quarter of the notes was left out, by block ("cash", "fin"): "lech" when it differs from VNDirect's quarter, "thieu" when
+    the notes or VNDirect lack a figure for it."""
+    out = {}
+    for p, n in sorted(((notes or {}).get("quarters") or {}).items()):
+        st, why = quarters.get(p) or {}, {}
+        if n.get("cash_total") is None or n.get("cash_on_hand") is None or st.get("cash") is None:
+            why["cash"] = "thieu"
+        elif Decimal(n["cash_total"]) != Decimal(st["cash"]):
+            why["cash"] = "lech"
+        parts = [n.get(k) for k in NOTE_FIN_PARTS]
+        if None in parts or st.get("fin_income") is None:
+            why["fin"] = "thieu"
+        elif sum(Decimal(v) for v in parts) != Decimal(st["fin_income"]):
+            why["fin"] = "lech"
+        if why:
+            out[p] = why
+    return out
+
+
 def build_record(symbol: str, statements: dict, events: list[dict], *, shares: str | None, now: datetime, notes: dict | None = None) -> dict:
     """notes: the company's Vietcap notes (Thuyết minh tự động); the year's additions to tangible fixed assets join that year."""
     years, quarters, annual = {}, {}, {}
@@ -121,7 +141,8 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
     return {"symbol": symbol, "fetched_at": now.isoformat(), "source": "vndirect:finfo", "years": years, "quarters": quarters, "annual": annual,
             "dividends": sorted(dividends, key=lambda d: d["date"]), "issues": sorted(issues, key=lambda d: d["date"]),
             "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares,
-            "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {})}
+            "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {}),
+            "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {})}
 
 
 class NoStoredStatements(LookupError):

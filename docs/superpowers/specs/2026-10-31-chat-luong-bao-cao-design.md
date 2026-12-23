@@ -107,3 +107,7 @@ Gọi là "Điểm sức khỏe", không phải F-Score; là bộ tiêu chí c�
   chính cộng đúng doanh thu tài chính thì giữ lãi tiền gửi, cho vay, cổ tức, lãi trái phiếu). Năm tài chính lấy tiền ở quý chốt sổ, lãi và cổ
   tức cộng 4 quý; thiếu một quý đã khớp thì để trống. Đếm 23/12/2026 từ 2022: tiền khớp 72/72 quý của 4 mã; doanh thu tài chính khớp 17/17,
   18/19, 13/17 và 0/19. Tiền mặt tại quỹ đánh giá lại được ở 4/4 mã, Lãi bán khoản đầu tư một lần lớn ở 2/4.
+- Thiếu thì nói quý và lý do (chủ sở hữu, 23/12/2026): số cơ bản ghi thêm `notes_quarters_off` (quý thuyết minh bị bỏ, "lech" khi khác
+  VNDirect cùng quý, "thieu" khi thiếu số); Tiền mặt tại quỹ và Lãi bán khoản đầu tư một lần lớn của 4 mã này ghi "không cộng được … từ thuyết
+  minh (Vietcap): Q3/2025, Q4/2025 lệch doanh thu tài chính VNDirect cùng quý", các quý cùng lý do gom một cụm; quý không có trong thuyết minh
+  ghi "thuyết minh chưa có quý này".

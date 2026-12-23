@@ -2474,3 +2474,28 @@ def test_a_june_company_takes_the_notes_of_its_own_year_from_the_quarters_that_a
     del notes["2024-Q4"]
     a = _fiscal_inputs({"notes_quarters": notes}, quarters, {"ngay": 30, "thang": 6})[0]["annual"]["2025"]
     assert "fin_interest" not in a and a["cash_on_hand"] == str(4 * b)  # three quarters of interest are not a year
+
+
+def test_a_june_companys_missing_notes_say_which_quarters_and_why_owner_23_12_2026():
+    b = 10**9
+    cal = ("2024-Q3", "2024-Q4", "2025-Q1", "2025-Q2")
+    quarters = {"quarters": {p: {"npat": str(b), "pbt": str(b), "invest_gain": str(-b), "revenue": str(10 * b)} for p in cal}}
+    ok = {"fin_interest": "0", "fin_dividends": "0", "fin_bond_interest": "0"}
+    record = {"annual": {}, "notes_quarters": {"2024-Q3": ok, "2025-Q1": ok},
+              "notes_quarters_off": {"2024-Q4": {"fin": "lech", "cash": "lech"}, "2025-Q2": {"fin": "thieu", "cash": "thieu"}}}
+    audit = {"years": [], "qualified_streak": 0, "ban_nien": [], "fiscal_year_end": {"ngay": 30, "thang": 6, "nam": "2025"}}
+    signs = {s["id"]: s for s in report_quality(record, "Thực phẩm và đồ uống", audit=audit, quarters=quarters)["signs"]}
+    assert signs["one_off_investment_gain"]["flag"] is None
+    assert signs["one_off_investment_gain"]["detail"] == (
+        "Năm 2025: không cộng được lãi tiền gửi, cho vay, cổ tức của năm tài chính từ thuyết minh (Vietcap): Q4/2024 lệch doanh thu tài chính "
+        "VNDirect cùng quý, Q2/2025 thuyết minh chưa có đủ số")
+    assert signs["cash_on_hand"]["detail"] == (
+        "Năm 2025: không có tiền mặt tại quỹ của quý chốt sổ từ thuyết minh (Vietcap): Q2/2025 thuyết minh chưa có đủ số")
+
+
+def test_quarters_left_out_for_the_same_reason_are_named_together():
+    from investment_agent.valuation.quality import _note_gaps
+    off = {p: {"fin": "lech"} for p in ("2024-Q3", "2024-Q4", "2025-Q1")}
+    sign = {"id": "one_off_investment_gain", "flag": None, "detail": "Thiếu thuyết minh lãi tiền gửi, cho vay, cổ tức năm 2025 (Vietcap)"}
+    out = _note_gaps({"signs": [sign]}, {"notes_quarters": {}, "notes_quarters_off": off}, {"ngay": 30, "thang": 6})
+    assert out["signs"][0]["detail"].endswith(": Q3/2024, Q4/2024, Q1/2025 lệch doanh thu tài chính VNDirect cùng quý, Q2/2025 thuyết minh chưa có quý này")

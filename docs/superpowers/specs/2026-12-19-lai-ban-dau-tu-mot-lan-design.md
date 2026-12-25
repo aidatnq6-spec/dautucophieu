@@ -61,3 +61,10 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
 - Dòng "Tổng"/"Cộng" vẫn là dòng tổng khi vết OCR dòng trên bị ghép vào trước nó; số mất một dấu chấm ở giữa ("100.478352.693") vẫn đọc đủ chữ số.
 - Bảng dừng ở dòng "Trong đó" hoặc tiêu đề Chi phí tài chính kế tiếp, không đọc tràn sang bảng sau. Bảng OCR mất dòng tổng thì chỉ nhận khi các dòng cộng đúng doanh thu tài chính VNDirect ("cong").
 - Số đo sau khi đọc thêm các năm cũ và sửa bộ đọc: 23/58 năm lấy lại được (20 "cong", 3 "vietcap"). Còn lại: 10 năm tài chính khác 31/12, 12 bảng có tổng khác VNDirect (OCR tách hay đọc sai số tổng), 8 bảng có tổng khớp nhưng OCR đọc sai một dòng và phần lãi, cổ tức khác Vietcap, 3 chưa tìm thấy bảng, 2 tệp chưa đọc.
+
+### Sửa lớp chữ của bảng (25/12/2026)
+
+- Dòng "Cộng" có vết OCR một, hai chữ phía sau ("Cộng mm") vẫn là dòng tổng; tiêu đề kế tiếp viết dính ("06.Chiphítàichính") vẫn kết thúc bảng.
+- Dấu chấm đọc thành khoảng trắng ("870.409 052.535") được nối lại, số 1 đọc thành "]" hay "]1" ("604.67]1") được sửa, chỉ khi có đúng một cách đọc hợp lệ; có hai cách thì giữ như bản quét.
+- Điều kiện nhận không đổi: tổng của bảng phải bằng VNDirect (bảng mất dòng tổng thì các dòng phải cộng đúng).
+- Số đo: 29/58 năm lấy lại được (26 "cong", 3 "vietcap"), trước khi sửa 24. Còn lại: 10 năm tài chính khác 31/12, 19 năm chưa đọc được.

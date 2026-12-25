@@ -122,3 +122,36 @@ def test_a_table_whose_total_the_scan_lost_ends_at_the_next_note_and_must_add_up
     assert fin_income_received([scan], Decimal("181725381763"), column=1, vietcap=None) == {
         "received": "179386856693", "trang": 1, "cach": "cong"}
     assert fin_income_received([scan], Decimal("181725381764"), column=1, vietcap=None) is None
+
+
+def test_a_total_with_a_mark_after_it_and_a_next_note_written_without_spaces_end_the_table_owner_23_12_2026():
+    scan = ("Doanh thu hoạt động tài chính: Năm 2021 Năm 2020\n"
+            "| \" -Lãitiển gửi tiềncho vay 694.264.969.436 806.105.238.807\n"
+            ".H - Lãi bán các khoản đầu tư 4.240.010.000 2.056.043.625.594\n"
+            "| Œ - Cổ tức, lợi nhuận được chia 13.178.093.369 19.319.823.859\n"
+            "” Cộng mm 711.683.072.805 2.881.468.688.260\n"
+            "„ 06.Chiphítàichính Năm 2021 Năm 2020\n"
+            "| LỤ - Lãi tiền vay 607.999.588.765 726.129.832.902\n"
+            "Cộng 607.999.588.765 726.129.832.902\n")
+    assert fin_income_received([scan], Decimal("2881468688260"), column=2, vietcap=None) == {
+        "received": "825425062666", "trang": 1, "cach": "cong"}
+
+
+def test_a_dot_read_as_a_space_or_a_one_read_as_a_bracket_is_mended_where_only_one_reading_fits_owner_23_12_2026():
+    scan = ("DOANH THỦ HOẠT ĐỘNG TÀI CHÍNH tế\n"
+            "Năm 2025 Năm 2024”\n"
+            "Lãi tiễn gửi, tiền cho vay 870.409 052.535 762415.426.251\n"
+            "Ì Cả tức, lợi nhuận được chia © 73.660.895.239 25.524.693.650\n"
+            "Lãi tiền gửi 1.174.014.604.67]1 868.300.140.631\n"
+            "2.118.084.552.445 1.656.240.260.532\n")
+    assert fin_income_received([scan], Decimal("2118084552445"), column=1, vietcap=None) == {
+        "received": "2118084552445", "trang": 1, "cach": "cong"}
+
+
+def test_a_split_number_with_two_readings_is_left_as_scanned_owner_25_12_2026():
+    from investment_agent.market.fin_income_notes import _mend
+    assert _mend("Lãi 870.409 052.535 762.426.251") == "Lãi 870.409.052.535 762.426.251"  # no number starts with a 0
+    assert _mend("Lãi 870.409 152.535 762.426.251") == "Lãi 870.409 152.535 762.426.251"  # 152.535 may belong to either column
+    assert _mend("Lãi 100.200.300 400.500.600") == "Lãi 100.200.300 400.500.600"  # two columns, nothing to mend
+    assert _mend("Lãi 604.67]1 868.30]") == "Lãi 604.671 868.301"
+    assert _mend("Lãi trả chậm ] 18.342.182.245 9.593.531.723 G") == "Lãi trả chậm ] 18.342.182.245 9.593.531.723 G"

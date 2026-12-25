@@ -18,7 +18,7 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
    30 phút, mỗi bản tối đa 5 phút, lỗi thì thử lại 3 ngày; tệp nguồn đổi thì đọc lại. Đọc trọn trình bày lại (lượt 20:00) dùng kho khi đã có bản đó.
 2. **Thuyết minh Báo cáo bộ phận** trên trang mã và công cụ MCP: nguyên văn mục; "chỉ một bộ phận" khi công ty nói vậy; có bảng thì doanh thu, LNTT,
    tài sản, nợ theo mảng chỉ khi các mảng (cùng loại trừ) cộng đúng cột Tổng; tỷ trọng, tài sản thuần, LNTT/tài sản thuần, so năm trước.
-3. **Dấu hiệu mảng ngốn vốn** (Chất lượng báo cáo): ngưỡng chủ sở hữu chọn sau khi kho đọc xong, theo số đếm thật.
+3. **Dấu hiệu mảng ngốn vốn** (Chất lượng báo cáo): ngưỡng chủ sở hữu chọn sau khi kho đọc xong, theo số đếm thật. **Đã dừng 25/12/2026** (xem Bước 3).
 4. **Gợi ý nhập Số liệu vận hành**: từ bảng đã đọc, gợi ý nhóm "Doanh thu theo mảng"; chủ sở hữu xác nhận từng số trước khi lưu.
 
 ## Bước 2 đã làm (21/12/2026)
@@ -53,6 +53,14 @@ rõ kỳ, hai bản OCR lệch dòng lợi nhuận. Chủ sở hữu chọn "S�
 phải trả ghi ("Tổng tài sản tại ngày cuối năm", "… tại ngày 31 tháng 12 năm 2025"), chỉ khi mọi dòng đó cùng ghi một kỳ; không dòng nào ghi kỳ
 thì vẫn để trống (một bản chỉ có ngày trong chú thích cuối trang, không nhận), chữ OCR hỏng ("Năm202s") không sửa thành năm. Sau sửa: 1 bản tính
 được (2 mảng). Ngưỡng chọn khi kho đọc xong.
+
+Đếm lại 25/12/2026 (kho đọc đủ 59 mã, BCTC năm gần nhất): 39 có mục, 11 nói một bộ phận, 20 có bảng cộng khớp, 6 có tài sản thuần theo mảng,
+1 tính được (2 mảng). 5 mã có tài sản thuần mà không tính được: 3 bộ đọc không thấy dòng lợi nhuận theo mảng, 1 dòng lợi nhuận OCR lệch, 1 lệch kỳ
+hoặc cột. 3 mã khác có lợi nhuận theo mảng nhưng không thấy dòng tài sản, nợ; chưa mở từng bản để biết công ty không trình bày hay bộ đọc bỏ sót.
+
+**Chủ sở hữu quyết định dừng bước 3 (25/12/2026).** Một mã không đủ để chọn hay kiểm tra ngưỡng; sửa được cả hai mã lệch thì cũng chỉ 3/59. Không
+có dấu hiệu nào trong Chất lượng báo cáo; bảng theo mảng, công cụ `bao_cao_bo_phan` và gợi ý Số liệu vận hành giữ nguyên. Có thể đếm lại khi kho có
+BCTC năm 2026.
 
 ## Bước 4 đã làm (21/12/2026)
 - `operating_suggestions` (`market/segments.py`), trả trong `GET /internal/segments/{mã}` là `goi_y_van_hanh` (không có trong công cụ MCP): mỗi bảng năm

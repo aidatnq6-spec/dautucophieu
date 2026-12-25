@@ -28,6 +28,9 @@ _INTEREST = re.compile(r"lai.*(t\w{1,3}n\s*g\w{1,2}i|cho\s*vay|trai\s*phi|ky\s*p
 _NOT_INTEREST = re.compile(r"cham|ty\s+gia|\bban\b|thanh\s+l|chuyen\s+nh")  # late payment, exchange, sales: not a deposit's
 _DIVIDEND = re.compile(r"\bc\w{1,2}\s+tuc|loi\s+nhuan\s+d\w{1,3}c\s+chia")
 _SALE = re.compile(r"lai\s+ban\b")  # selling dividend preference shares is not a dividend
+# The other kinds of financial income seen in the notes kept (76 tables, 25/12/2026): a line of none of them may be a deposit line garbled
+_OTHER = re.compile(r"t\w\s*gi\w|ngoai\s*t|\bban\b|cham|thanh\s*l|chuy\w+\s*nh|danh\s*gi|thoai\s*v|chung\s*khoan|chiet\s*kh|kh\wc\b|hop\s*(?:tac|nhat|dong)"
+                    r"|h\w{1,2}htkd|phat\b|ung\s*tru|dau\s*t|hoan\s*nhap|mua|von\s*gop|co\s*phi|trai\s*phi|gia\s*tri|tai\s*chinh")
 _WORD = re.compile(r"[a-zà-ỹ]{3}", re.I)
 
 
@@ -116,6 +119,11 @@ def _received(label: str) -> bool:
                 or (_DIVIDEND.search(label) and not _SALE.search(label)))
 
 
+def _unnamed(label: str) -> bool:
+    """Neither interest or dividends, nor another kind of financial income known (owner, 25/12/2026)."""
+    return not _received(label) and not _OTHER.search(_plain(label))
+
+
 MAX_SINGLES = 6  # lines with one figure, each tried in both years
 
 
@@ -132,7 +140,8 @@ def _only(found: set[Decimal]) -> Decimal | None:
 
 def fin_income_received(pages: list[str], fin_income: Decimal, *, column: int, vietcap: Decimal | None) -> dict | None:
     """Deposit, loan and bond interest and dividends of the column (1 this year, 2 the year before) of the note whose total is
-    fin_income. "cong": the note's lines add up to fin_income (a printed total that differs is then the scan's misreading). "vietcap": the
+    fin_income. "cong": the note's lines add up to fin_income (a printed total that differs is then the scan's misreading) and
+    each line with a figure is of a known kind (_unnamed: the sum holds whatever a garbled line is). "vietcap": the
     total is fin_income and vietcap equals the lines taken, or the total less the other lines. Else None."""
     found = None
     for page, parts, totals in _tables(pages, fin_income):
@@ -140,7 +149,7 @@ def fin_income_received(pages: list[str], fin_income: Decimal, *, column: int, v
         readings = [(sum((v for v, t in zip(values, taken) if t), Decimal(0)), sum((v for v, t in zip(values, taken) if not t), Decimal(0)))
                     for values in _readings(parts, column)]
         got = _only({mine for mine, others in readings if mine + others == fin_income})
-        if got is not None:
+        if got is not None and not any(p[column] != 0 and _unnamed(p[0]) for p in parts):
             return {"received": format(got, "f"), "trang": page, "cach": "cong"}
         if found is None and vietcap is not None and any(taken) and totals[column - 1] == fin_income and any(
                 vietcap in (mine, fin_income - others) for mine, others in readings):

@@ -288,3 +288,19 @@ def test_a_deposit_line_whose_accents_the_scan_misread_is_still_interest_owner_2
     assert all(map(_received, ("Lãi tiên gửi", "Lải tiến gừi", "Lãitiển gửi tiềncho vay", "Lai cho vay", "Cố tức", "Lợi nhuận được chia")))
     assert not any(map(_received, ("Lãi chênh lệch tỷ giá", "Lãi từ chuyền nhượng chứng khoán kinh doanh, đầu tư trái phiều", "Tiên lãi thanh toán chậm",
                                    "Lãi bản cổ phiếu ưu đãi cổ tức", "Lãi chuyển nhượng trái phiếu và chứng chỉ tiền gửi")))
+
+
+def test_a_table_with_a_line_the_reader_cannot_name_is_not_added_up_owner_25_12_2026():
+    """The lines add up to VNDirect whatever each one is, so a deposit line too garbled to know would be left out unsaid: not taken then,
+    unless Vietcap's figure confirms the lines taken."""
+    from investment_agent.market.fin_income_notes import fin_income_received
+    page = lambda line: "\n".join(["5.2 Doanh thu hoạt động tài chính", "Năm nay Năm trước", "Lãi cho vay 60.000.000.000 1.000.000.000",  # noqa: E731
+                                   f"{line} 30.000.000.000 2.000.000.000", "Khác 10.000.000.000 3.000.000.000", "Tổng cộng 100.000.000.000 6.000.000.000"])
+    read = lambda line, vietcap=None: fin_income_received([page(line)], Decimal(100_000_000_000), column=1, vietcap=vietcap)  # noqa: E731
+    assert read("Lui nịn gsi ngđn hang") is None
+    assert read("Lui nịn gsi ngđn hang", Decimal(60_000_000_000))["cach"] == "vietcap"
+    for named in ("Lãi chênh lệch tỷ giá", "Lãi bán các khoản đầu tư", "Chiết khẩu thanh toán", "Lãi được chia từ HOHTKD", "Lãi chậm thanh toán",
+                  "Lãi do đánh giá lại các khoản có gốc ngoại tệ", "Lãi từ thoái vốn công ty con"):
+        assert read(named)["received"] == "60000000000", named
+    assert fin_income_received([page("Lui nịn gsi ngđn hang").replace("30.000.000.000", "-").replace("100.000", "70.000")], Decimal(70_000_000_000),
+                               column=1, vietcap=None)["received"] == "60000000000"  # an unnamed line of nothing leaves nothing out

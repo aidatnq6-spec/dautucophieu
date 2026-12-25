@@ -102,3 +102,9 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
 
 - Lỗi: "Lãi tiên gửi ngân hàng" (OCR mất dấu) không được nhận là lãi tiền gửi, nên phần lãi, cổ tức bị thiếu dòng này mà tổng bảng vẫn khớp VNDirect. Phát hiện khi cột năm trước của BCTC DGW 2023 khác BCTC DGW 2022. Các năm bị sai: DGW 2019, 2020, 2021; KDC 2022.
 - Nhãn được so sau khi bỏ dấu. So trên toàn kho (349 dòng), chỉ thêm các dòng lãi tiền gửi sai dấu; lãi chuyển nhượng chứng khoán, trái phiếu không còn bị nhận nhầm là lãi (HDG 2025).
+
+## Dòng không nhận ra là khoản gì (25/12/2026)
+
+- Tổng các dòng bằng VNDirect dù bộ đọc hiểu sai một dòng, nên một dòng lãi OCR hỏng nặng sẽ bị bỏ mà không báo. Cách "cong" nay chỉ nhận khi mọi dòng có số đều thuộc loại đã biết (lãi, cổ tức, hoặc các loại doanh thu tài chính khác đã gặp trong kho); còn dòng lạ thì chỉ nhận khi số Vietcap xác nhận.
+- Chủ sở hữu chọn so hai tệp liền năm, nhưng kho không có cặp nào (mỗi tệp được chọn để phủ hai năm). So với Vietcap ở 42 năm Vietcap khớp VNDirect: trùng 38; 4 năm lệch (GAS 2019, HAH 2024, PAN 2020, VSC 2024) là doanh nghiệp phân loại lại cột năm trước, không phải đọc sai. Vì vậy hai tệp lệch nhau cũng không đủ để kết luận đọc sai.
+- Đếm: 76 bảng cộng khớp, sau khi khai báo lãi hợp đồng hợp tác kinh doanh thì không số nào đang dùng bị đổi (39/58 năm).

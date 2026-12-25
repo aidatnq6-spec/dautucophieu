@@ -1,3 +1,5 @@
+# One run of the browser tests with its own servers. E2E_LANE = "2/3" runs the second of three parts (verify.ps1, side by side): its own
+# ports, build folder and results folder, so the parts share nothing; without it every test runs on 3100 and 8765 as before.
 param([Parameter(ValueFromRemainingArguments = $true)][string[]]$PlaywrightArgs)
 
 $ErrorActionPreference = 'Stop'
@@ -11,9 +13,12 @@ if (-not (Test-Path -LiteralPath $playwright)) { throw "Missing Playwright; run 
 $env:FIREBASE_OWNER_UID = 'e2e-owner'
 $env:INTERNAL_API_TOKEN = [guid]::NewGuid().ToString('N')
 $env:INTERNAL_API_HMAC_SECRET = [guid]::NewGuid().ToString('N')
-$env:APP_ORIGIN = 'http://127.0.0.1:3100'
-$env:PYTHON_API_ORIGIN = 'http://127.0.0.1:8765'
-$env:E2E_PYTHON_PORT = '8765'
+$lane = if ($env:E2E_LANE -match '^([1-9])/[1-9]$') { [int]$Matches[1] } elseif ($env:E2E_LANE) { throw "E2E_LANE phải có dạng 2/3: $($env:E2E_LANE)" } else { 0 }
+$webPort, $apiPort = (3100 + $lane), (8765 + $lane)
+if ($lane) { $env:NEXT_DIST_DIR = ".next-e2e-$lane" }
+$env:APP_ORIGIN = "http://127.0.0.1:$webPort"
+$env:PYTHON_API_ORIGIN = "http://127.0.0.1:$apiPort"
+$env:E2E_PYTHON_PORT = "$apiPort"
 $env:INVESTMENT_E2E_AUTH = '1'
 $env:INVESTMENT_E2E_SESSION = [guid]::NewGuid().ToString('N')
 $env:E2E_EXTERNAL_SERVERS = '1'
@@ -28,7 +33,7 @@ function Wait-Url([string]$Url, [int]$Seconds) {
     throw "E2E server did not become ready: $Url"
 }
 function Stop-E2eListeners {
-    $ids = netstat.exe -ano -p tcp | Select-String ':3100\s|:8765\s' | ForEach-Object {
+    $ids = netstat.exe -ano -p tcp | Select-String ":$webPort\s|:$apiPort\s" | ForEach-Object {
         $columns = ($_ -split '\s+') | Where-Object { $_ }
         if ($columns.Count -ge 5 -and $columns[3] -eq 'LISTENING') { $columns[4] }
     } | Sort-Object -Unique
@@ -39,15 +44,15 @@ function Stop-E2eListeners {
     }
 }
 
-$occupied = netstat.exe -ano -p tcp | Select-String 'LISTENING' | Select-String ':3100\s|:8765\s'
-if ($occupied) { throw 'E2E port 3100 or 8765 is already in use; stop the old test run first.' }
+$occupied = netstat.exe -ano -p tcp | Select-String 'LISTENING' | Select-String ":$webPort\s|:$apiPort\s"
+if ($occupied) { throw "E2E port $webPort or $apiPort is already in use; stop the old test run first." }
 
 try {
     $backend = Start-Process -FilePath $python -ArgumentList @((Join-Path $repo 'tests\e2e\fixture_backend.py')) -WorkingDirectory $repo -WindowStyle Hidden -PassThru
-    $frontend = Start-Process -FilePath 'node.exe' -ArgumentList @('node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', '3100') `
+    $frontend = Start-Process -FilePath 'node.exe' -ArgumentList @('node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', "$webPort") `
         -WorkingDirectory $web -WindowStyle Hidden -PassThru
-    Wait-Url 'http://127.0.0.1:8765/health' 60
-    Wait-Url 'http://127.0.0.1:3100/login' 180
+    Wait-Url "http://127.0.0.1:$apiPort/health" 60
+    Wait-Url "http://127.0.0.1:$webPort/login" 180
     & $playwright test @PlaywrightArgs
     exit $LASTEXITCODE
 } finally {

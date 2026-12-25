@@ -34,11 +34,11 @@ import { ReportReaction } from "./report-reaction";
 import { ProfitBridge } from "./profit-bridge";
 import { ThesisModel } from "./thesis-model";
 import { PropertyProjects } from "./property-projects";
-import { sharesNote, sharesProof, type SharesBasis, type SharesDocument } from "../lib/shares";
+import { sharesNote, sharesProof, type SharesBasis, type SharesDocument, type SharesIssue } from "../lib/shares";
 import { StockTabs, TabPart } from "./stock-tabs";
 
 type Facts = { price: string | null; price_date: string | null; change_pct: string | null; high_52w: string | null; low_52w: string | null;
-  shares: number | null; shares_basis?: SharesBasis | null; shares_document?: SharesDocument | null; market_cap: string | null; avg_volume: number | null; avg_volume_sessions: number };
+  shares: number | null; shares_basis?: SharesBasis | null; shares_document?: SharesDocument | null; shares_issue?: SharesIssue | null; market_cap: string | null; avg_volume: number | null; avg_volume_sessions: number };
 type Claim = { effect: "benefit" | "harm"; reason: string; quote: string; page: number; source: string; url: string };
 type Sector = { sector: string; benefit: number; harm: number; mixed: boolean; claims: Claim[] };
 export type Profile = { symbol: string; sector: string | null; watched: boolean; held: boolean; facts: Facts; valuation: Row | null;
@@ -63,7 +63,7 @@ export function StockProfile({ symbol, after }: { symbol: string; after?: React.
   }, [symbol]);
   if (error) return <><p className="errors" role="alert">{error}</p>{after}</>;
   if (!p) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  const f = p.facts, v = p.valuation, s = p.insights.sector, proof = sharesProof(f.shares_document);
+  const f = p.facts, v = p.valuation, s = p.insights.sector, proof = sharesProof(f.shares_document, f.shares_issue);
   return (
     <>
       <section className="surface" aria-label="Thông tin nhanh">
@@ -78,7 +78,7 @@ export function StockProfile({ symbol, after }: { symbol: string; after?: React.
           <Fact label={`KLGD TB ${f.avg_volume_sessions || 20} phiên`}>{f.avg_volume !== null ? count(f.avg_volume) : "—"}</Fact>
         </div>
         {proof && <p className="caption" data-testid="shares-proof">Căn cứ số cổ phiếu: {proof.href
-          ? <a href={proof.href} target="_blank" rel="noreferrer">{proof.text}</a> : proof.text}{proof.how && ` (${proof.how}; VNDirect chưa cập nhật)`}</p>}
+          ? <a href={proof.href} target="_blank" rel="noreferrer">{proof.text}</a> : proof.text}{proof.how && ` (${proof.how})`}</p>}
       </section>
       <StockTabs symbol={p.symbol}>
         {p.watched && <TabPart block="thesis-nav"><nav className="sp-thesis" aria-label="Luận điểm của mã">

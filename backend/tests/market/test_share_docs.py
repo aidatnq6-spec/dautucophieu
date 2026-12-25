@@ -126,8 +126,8 @@ def test_a_failed_download_is_an_error_and_is_tried_again(tmp_path):
     assert run(tmp_path, {"5": [""]})[0]["confirmed"] == 1
 
 
-def test_tickers_without_a_conflict_ask_for_nothing(tmp_path):
-    store_with(tmp_path, decision="unchanged")
+def test_tickers_whose_two_sources_agree_ask_for_nothing(tmp_path):
+    store_with(tmp_path, hose="5343703838", decision="unchanged")
     out = sync_share_docs(tmp_path, ["SHB", "AAA"], get_text=lambda url: pytest.fail("asked"), read_text=None, now=NOW, sleep=lambda s: None)
     assert out["checked"] == 0
 
@@ -136,3 +136,43 @@ def test_a_news_item_without_a_hose_page_keeps_the_count(tmp_path):
     store = store_with(tmp_path)
     out, asked = run(tmp_path, {}, rows=[news("a-b", "2026-12-18", "Báo cáo kết quả đợt chào bán cổ phiếu")])
     assert asked == [] and out["kept"] == 1 and store.read("SHB")["shares_outstanding"] == "5343703838"
+
+
+# Số cổ phiếu hai chiều (owner, 25/12/2026)
+DPR = "Tổng số cổ phiếu sau đợt phát hành: 173.771.864 cổ phiếu, trong đó:\n- Số lượng cổ phiếu đang lưu hành: 173.771.864 cổ phiếu;"
+
+
+def lagging(tmp_path, issues=(), held="86885932"):
+    (tmp_path / "fundamentals").mkdir(exist_ok=True)
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    store.save({"symbol": "SHB", "fetched_at": "2026-12-24T13:00:00+00:00", "years": {}, "quarters": {}, "annual": {}, "shares_outstanding": held,
+                "share_issues": list(issues), "shares_vndirect": "173771864", "shares_conflict_since": "2026-12-20",
+                "shares_check": {"held": held, "hose": "86885932", "vndirect": "173771864", "decision": "unchanged"}})
+    return store
+
+
+def test_vndirects_count_is_taken_when_the_newest_document_gives_it_while_hose_lags(tmp_path):
+    store = lagging(tmp_path)
+    assert run(tmp_path, {"6": [DPR], "5": [""]})[0]["confirmed"] == 1
+    rec = store.read("SHB")
+    assert rec["shares_outstanding"] == "173771864" and rec["shares_check"]["decision"] == "document"
+    d = rec["shares_document"]
+    assert (d["nguon"], d["other"], d["cach"]) == ("VNDirect", "86885932", "ghi_dung_so") and "shares_conflict_since" not in rec
+    assert run(tmp_path, {})[0]["checked"] == 0  # settled: not asked again
+
+
+def test_the_shares_distributed_are_added_to_the_lagging_sources_count(tmp_path):
+    store = lagging(tmp_path, held="173771864")  # already moved by the issue's ratio
+    given = "1. Tổng số cổ phiếu đã phân phối: 86.885.932 cổ phiếu"
+    assert run(tmp_path, {"6": [given], "5": [""]})[0]["confirmed"] == 1
+    assert store.read("SHB")["shares_document"]["cach"] == "cong_so_phan_phoi"
+
+
+def test_a_document_older_than_the_latest_issue_confirms_nothing(tmp_path):
+    """CMG 12/2026: HOSE's stale count is the after figure of the August notice; the 10% stock dividend went ex on 23/12."""
+    store = lagging(tmp_path, [{"date": "2026-12-23", "kind": "bonus", "ratio": "1"}])
+    stale = "Số lượng cổ phiếu đang lưu hành sau khi thay đổi: 86.885.932 cổ phiếu"
+    out, asked = run(tmp_path, {"6": [stale], "5": [""]})
+    assert out["kept"] == 1 and asked == [] and "shares_document" not in store.read("SHB")
+    store = lagging(tmp_path, [{"date": "2027-01-05", "kind": "bonus", "ratio": "1"}])  # not ex yet: the document still speaks
+    assert run(tmp_path, {"6": [DPR], "5": [""]})[0]["confirmed"] == 1

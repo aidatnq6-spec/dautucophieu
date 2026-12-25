@@ -561,11 +561,11 @@ def test_a_recovered_stopped_run_is_named_by_its_start_not_its_id():
 
 
 # Báo khi số cổ phiếu mâu thuẫn kéo dài (owner, 25/12/2026)
-def disputed(data, since, sym="AAA", watched=True):
+def disputed(data, since, sym="AAA", watched=True, hose="1250000", vndirect="1000000", decision="conflict"):
     from investment_agent.market.fundamentals import FundamentalsStore
     (data / "market-symbols.txt").write_text(f"{sym if watched else 'BBB'}\n", encoding="utf-8")
     FundamentalsStore(data / "fundamentals").save({"symbol": sym, "fetched_at": stamp(2), "years": {}, "quarters": {}, "shares_outstanding": "1000000",
-        "shares_check": {"held": "1000000", "hose": "1250000", "vndirect": "1000000", "decision": "conflict"}, **({"shares_conflict_since": since} if since else {})})
+        "shares_check": {"held": "1000000", "hose": hose, "vndirect": vndirect, "decision": decision}, **({"shares_conflict_since": since} if since else {})})
 
 
 def share_problems(data):
@@ -578,7 +578,7 @@ def test_a_share_count_disputed_for_more_than_14_days_is_announced(tmp_path):
     assert share_problems(data) == []
     disputed(data, "2026-10-25")
     assert share_problems(data) == [{"id": "shares_conflict:AAA", "label": "Số cổ phiếu AAA",
-        "detail": "từ 25/10/2026 HOSE ghi 1.250.000, VNDirect ghi 1.000.000, chưa có văn bản nào xác nhận số HOSE; đang giữ 1.000.000, "
+        "detail": "từ 25/10/2026 HOSE ghi 1.250.000, VNDirect ghi 1.000.000, chưa có văn bản nào xác nhận số nào đúng; đang giữ 1.000.000, "
                   "P/E và P/B có thể lệch: xem báo cáo kết quả phát hành của công ty"}]
 
 
@@ -588,3 +588,9 @@ def test_a_dispute_without_a_first_day_or_of_an_unwatched_ticker_is_not_announce
     assert share_problems(data) == []
     disputed(data, "2026-01-01", watched=False)
     assert share_problems(data) == []
+
+
+def test_hose_lagging_vndirect_for_more_than_14_days_is_announced_too_owner_25_12_2026(tmp_path):
+    data = healthy(tmp_path)
+    disputed(data, "2026-10-25", hose="1000000", vndirect="1100000", decision="unchanged")
+    assert [p["id"] for p in share_problems(data)] == ["shares_conflict:AAA"] and "VNDirect ghi 1.100.000" in share_problems(data)[0]["detail"]

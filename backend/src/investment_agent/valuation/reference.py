@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from investment_agent.market.fundamentals import confirmed_by_document, cross_checked_shares
+from investment_agent.market.fundamentals import confirmed_by_document, confirmed_by_issue, cross_checked_shares
 from investment_agent.market.sector_compare import SPREAD_MAX
 
 from .quality import report_quality
@@ -77,6 +77,8 @@ def metrics(record: dict, *, today: date, year_end_prices: dict[int, Decimal]) -
         shares, basis = agreed, "doi_chieu"
     elif documented := _d(confirmed_by_document(record)):  # Nhận số HOSE khi có văn bản xác nhận (owner, 25/12/2026)
         shares, basis = documented, "van_ban"
+    elif issued := _d(confirmed_by_issue(record)):  # Số cổ phiếu hai chiều (owner, 25/12/2026)
+        shares, basis = issued, "dot_phat_hanh"
     elif not _d(years[latest_year].get("eps")):  # no EPS reported (securities firms): the company overview's listed shares
         shares, basis = listed, "niem_yet"
     else:  # no cross-checked count: latest annual parent profit ÷ basic EPS, times the issues after that year

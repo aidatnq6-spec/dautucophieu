@@ -37,3 +37,18 @@ Khi không nhận, số đang giữ và `conflict` giữ nguyên.
 - Định giá tham khảo coi số có văn bản như số đã đối chiếu, với `shares_basis = "van_ban"`; trang mã ghi "số lưu hành HOSE ghi, có văn bản công bố xác nhận", kèm ngày, tiêu đề, liên kết tới tin trên hsx.vn và cách xác nhận.
 - Ngày mâu thuẫn bắt đầu lưu ở `shares_conflict_since`. Quá 14 ngày mà chưa văn bản nào xác nhận thì Tình trạng hệ thống (và Nhắc lỗi) báo từng mã với
   số HOSE, số VNDirect và số đang giữ. Mã mâu thuẫn từ trước khi có ngày này được tính từ lần đồng bộ kế tiếp.
+
+## Bổ sung: hai nguồn đều có thể chậm (chủ sở hữu duyệt cùng ngày)
+Rà 59 mã: còn 2 mã dùng số ước tính từ lợi nhuận ÷ EPS, cả hai vì HOSE chậm hơn VNDirect. DPR (thưởng 1:1): báo cáo kết quả 14/12 ghi đúng số
+VNDirect 173.771.864. CMG (cổ tức cổ phiếu 10%, ngày 23/12): 256.181.099 bằng số HOSE × 1,1, còn số ước tính cao hơn 24%. Áp cách ước tính cho 56 mã
+đã có số đúng: lệch trung vị 4,9%, 12 mã trên 10%, nhiều nhất 41%.
+
+Các điểm dưới đây thay cho phần "chỉ xét conflict" và "nhận số HOSE" ở trên:
+1. Xét mọi mã có số HOSE và số VNDirect lệch nhau quá 0,1%. Văn bản mới nhất xác nhận nguồn nào thì nhận số nguồn đó, vẫn đúng đến từng cổ phiếu;
+   `shares_document` ghi thêm `nguon` và số của nguồn chậm (`other`). Nguồn chậm đổi sang số khác thì văn bản hết hiệu lực và mã được xét lại.
+2. Văn bản công bố trước ngày không hưởng quyền gần nhất không xác nhận gì, vì chưa biết đợt đó (thông báo tháng 8 của CMG ghi đúng số cũ của HOSE).
+3. Chưa có văn bản: nhận số VNDirect khi bằng số HOSE nhân tỷ lệ các đợt cổ phiếu thưởng, cổ tức cổ phiếu đã qua ngày không hưởng quyền trong 120
+   ngày (`shares_issue`, `decision = "issue"`), vì giá đã điều chỉnh từ ngày đó. Đợt phải trả tiền thì cần văn bản.
+4. Thứ tự số cổ phiếu của Định giá tham khảo: hai nguồn cùng ghi, văn bản, đợt phát hành (`dot_phat_hanh`), số đã lưu khi không có EPS, cuối cùng mới
+   là ước tính từ EPS, kèm câu cho biết cách này thường lệch bao nhiêu.
+5. `shares_conflict_since` và cảnh báo quá 14 ngày tính cho cả hai chiều.

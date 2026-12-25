@@ -242,11 +242,11 @@ def shares_conflict_problems(data_dir: Path, *, today) -> list[dict]:
     for symbol in symbols:
         record = store.read(symbol) or {}
         check, since = record.get("shares_check") or {}, record.get("shares_conflict_since")
-        if check.get("decision") != "conflict" or not since or (today - date.fromisoformat(since)).days <= SHARES_CONFLICT_DAYS:
+        if not since or (today - date.fromisoformat(since)).days <= SHARES_CONFLICT_DAYS:
             continue
         out.append({"id": f"shares_conflict:{symbol}", "label": f"Số cổ phiếu {symbol}",
                     "detail": f"từ {since[8:10]}/{since[5:7]}/{since[:4]} HOSE ghi {dots(check.get('hose'))}, VNDirect ghi {dots(check.get('vndirect'))}, "
-                              f"chưa có văn bản nào xác nhận số HOSE; đang giữ {dots(record.get('shares_outstanding'))}, P/E và P/B có thể lệch: "
+                              f"chưa có văn bản nào xác nhận số nào đúng; đang giữ {dots(record.get('shares_outstanding'))}, P/E và P/B có thể lệch: "
                               "xem báo cáo kết quả phát hành của công ty"})
     return out
 

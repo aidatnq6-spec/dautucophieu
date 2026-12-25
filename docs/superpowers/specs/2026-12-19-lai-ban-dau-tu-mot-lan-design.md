@@ -91,3 +91,14 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
   chiếu với tổng 4 quý VNDirect của đúng năm tài chính đó, cùng điều kiện nhận (`notes_fiscal_bctc`, 5 năm gần nhất). Năm còn thiếu
   (`notes_fiscal_off`) được lượt 08:30 đọc thêm BCTC. CafeF ghi năm này dưới năm kết thúc (CTD, HSG) hoặc năm trước đó (SBT, CMG): thử cả hai, chỉ cột
   đúng mới bằng tổng 4 quý; tên cần tìm suy từ ngày kết thúc ghi trong tệp gần nhất.
+
+## Tệp BCTC quá ngắn (chủ sở hữu, 25/12/2026)
+
+- Rà 84 tệp trong kho toàn văn: chỉ DGW 2023 thiếu trang (7 trang, ba bảng chính, không có ý kiến kiểm toán và thuyết minh); tệp ngắn kế tiếp là MSH 2018, 31 trang, đủ thuyết minh.
+- Tệp trong kho dưới 20 trang không được tính là đã có năm của nó và năm trước: năm đó đọc từ cột năm trước của BCTC năm sau, năm trước đó đọc từ BCTC của chính nó. Tệp ngắn không đọc lại, trừ khi nguồn đổi.
+- BCTC hợp nhất 2023 đầy đủ của DGW không có riêng trên CafeF, trang nhà đầu tư của công ty hay tin VNDirect, nhưng được in trọn trong Báo cáo thường niên 2023 (CafeF, trang 90–138 của tệp; lớp chữ mã hóa phông nên phải OCR). Bản này được đưa vào kho một lần bằng tay, kèm nguồn và số trang của tệp; lợi nhuận sau thuế trên đó trùng VNDirect.
+
+## Nhãn dòng OCR sai dấu (25/12/2026)
+
+- Lỗi: "Lãi tiên gửi ngân hàng" (OCR mất dấu) không được nhận là lãi tiền gửi, nên phần lãi, cổ tức bị thiếu dòng này mà tổng bảng vẫn khớp VNDirect. Phát hiện khi cột năm trước của BCTC DGW 2023 khác BCTC DGW 2022. Các năm bị sai: DGW 2019, 2020, 2021; KDC 2022.
+- Nhãn được so sau khi bỏ dấu. So trên toàn kho (349 dòng), chỉ thêm các dòng lãi tiền gửi sai dấu; lãi chuyển nhượng chứng khoán, trái phiếu không còn bị nhận nhầm là lãi (HDG 2025).

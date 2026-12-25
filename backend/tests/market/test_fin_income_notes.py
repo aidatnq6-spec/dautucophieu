@@ -272,3 +272,19 @@ def test_a_december_company_has_no_fiscal_years_apart_owner_25_12_2026(tmp_path)
     from investment_agent.market.fin_income_notes import fiscal_received
     _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 31/12/2025", FY_NOTE]})
     assert fiscal_received(tmp_path, "AAA", _quarters(2025, 407_000_000), None, {}) == ({}, [])
+
+
+def test_a_deposit_line_whose_accents_the_scan_misread_is_still_interest_owner_25_12_2026():
+    """DGW 2022: "Lãi tiên gửi ngân hàng" was left out of the interest without a word; its 2023 statement gives 45.586.914.864."""
+    from decimal import Decimal
+
+    from investment_agent.market.fin_income_notes import _received, fin_income_received
+    page = "\n".join(["21.2 Doanh thu hoạt động tài chính", "VND", "Năm nay Năm trước", "Chiết khẩu thanh toán 82.623.905.230 78.600.195.237",
+                      "| Lãi chênh lệch tỷ giá 79.289.335.109 64.038.403.300", "Lãi trái phiều 40.465.099.168 35.362.561.893",
+                      "Lãi tiên gửi ngân hàng 5.121.815.696 908.208.829", "Khác 1.546.462.769 1.220.773.350",
+                      "TÔNG CỘNG 209.046.617.972 180.130.142.609"])
+    got = [fin_income_received([page], Decimal(v), column=c, vietcap=None) for c, v in ((1, "209046617972"), (2, "180130142609"))]
+    assert [g["received"] for g in got] == ["45586914864", "36270770722"] and {g["cach"] for g in got} == {"cong"}
+    assert all(map(_received, ("Lãi tiên gửi", "Lải tiến gừi", "Lãitiển gửi tiềncho vay", "Lai cho vay", "Cố tức", "Lợi nhuận được chia")))
+    assert not any(map(_received, ("Lãi chênh lệch tỷ giá", "Lãi từ chuyền nhượng chứng khoán kinh doanh, đầu tư trái phiều", "Tiên lãi thanh toán chậm",
+                                   "Lãi bản cổ phiếu ưu đãi cổ tức", "Lãi chuyển nhượng trái phiếu và chứng chỉ tiền gửi")))

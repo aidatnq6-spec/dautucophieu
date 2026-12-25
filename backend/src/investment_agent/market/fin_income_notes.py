@@ -23,10 +23,11 @@ _MARGIN = re.compile(r"^(?:\S{1,2}\s+)+(?=\S{3})")  # a scan's marks in the marg
 _TOTAL = re.compile(r"(?i)(?:^|\s)(?:t\w{1,2}ng(\s+c\w{1,3}ng)?|c\w{1,3}ng)(?:\s+\w{1,2})?\W*$")  # a scan's mark carried before "Tổng" stays before it
 _END = re.compile(r"(?i)^\W*(?:\S{1,2}\s+)?trong\s+đ\w{1,2}\b|chi\s*ph[ií]\s*(?:ho\w{1,3}\s*đ\w{1,3}\s*)?t\w{1,3}\s*ch\w{1,3}")  # the next note
 _HEADER = re.compile(r"(?i)\bVND\b|n[aă]m\s+(nay|tr\w{1,3}c|\d{4})|^\d{4}\s+\d{4}$")
-_INTEREST = re.compile(r"(?i)l[aã]i.*(ti[eềễ]n\s+g[uửữ]i|cho\s+vay|tr[aá]i\s+phi|k[yỳ]\s+phi|t[ií]n\s+phi)")
-_NOT_INTEREST = re.compile(r"(?i)ch[aậ]m|t[yỷ]\s+gi[aá]|b[aá]n|thanh\s+l|chuy[eể]n\s+nh")  # late payment, exchange, sales: not a deposit's
-_DIVIDEND = re.compile(r"(?i)\bc\w{1,2}\s+t[uứ]c|l[oợ]i\s+nhu[aậ]n\s+đ\w{1,3}c\s+chia")
-_SALE = re.compile(r"(?i)l[aã]i\s+b[aá]n\b")  # selling dividend preference shares is not a dividend
+# Matched on the label without its accents (_plain): a scan misreads them ("Lãi tiên gửi"), and a line missed is interest left out unsaid.
+_INTEREST = re.compile(r"lai.*(t\w{1,3}n\s*g\w{1,2}i|cho\s*vay|trai\s*phi|ky\s*phi|tin\s*phi)")
+_NOT_INTEREST = re.compile(r"cham|ty\s+gia|\bban\b|thanh\s+l|chuyen\s+nh")  # late payment, exchange, sales: not a deposit's
+_DIVIDEND = re.compile(r"\bc\w{1,2}\s+tuc|loi\s+nhuan\s+d\w{1,3}c\s+chia")
+_SALE = re.compile(r"lai\s+ban\b")  # selling dividend preference shares is not a dividend
 _WORD = re.compile(r"[a-zà-ỹ]{3}", re.I)
 
 
@@ -105,7 +106,12 @@ def _tables(pages: list[str], fin_income: Decimal | None = None):
                 parts.append(row)
 
 
+def _plain(label: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", label.lower().replace("đ", "d")) if not unicodedata.combining(c))
+
+
 def _received(label: str) -> bool:
+    label = _plain(label)
     return bool((_INTEREST.search(label) and not _NOT_INTEREST.search(label))
                 or (_DIVIDEND.search(label) and not _SALE.search(label)))
 

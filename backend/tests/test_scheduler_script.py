@@ -247,6 +247,13 @@ def test_insider_volumes_are_read_from_hose_documents_in_the_evening_slot_owner_
     assert next(i for i, l in enumerate(ls) if "jobs.step --timeout 900 insider-docs-sync --data-dir $data --limit 30" in l) > evening
 
 
+def test_disputed_share_counts_are_settled_from_documents_after_the_fundamentals_owner_25_12_2026():
+    ls = lines()
+    fund = next(i for i, l in enumerate(ls) if "fundamentals-sync --data-dir $data --limit 8" in l)
+    step = next(i for i, l in enumerate(ls) if "jobs.step --timeout 600 share-docs-sync --data-dir $data" in l)
+    assert step > fund and any("share-docs-sync exit=$LASTEXITCODE" in l for l in ls[step:step + 3])
+
+
 def test_filings_are_read_after_the_insider_notices_in_the_evening_slot():
     """Văn bản công bố (28/11/2026): up to four filings a night within 25 minutes, so the step gets 30."""
     ls = lines()

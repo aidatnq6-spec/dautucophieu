@@ -49,6 +49,15 @@ def test_the_cross_checked_listed_shares_stand_in_for_profit_over_eps_owner_18_1
     assert m["shares_basis"] == "doi_chieu" and value_ticker("AAA", None, m, Decimal(1), {"pe": [], "pb": []}, Settings())["shares_basis"] == "doi_chieu"
 
 
+def test_hoses_count_a_document_confirms_is_used_while_vndirect_lags_owner_25_12_2026():
+    r = record([{"date": "2026-09-21", "ratio": "0.1"}])
+    r["shares_outstanding"] = "1250000"
+    r["shares_check"] = {"held": "1000000", "hose": "1250000", "vndirect": "1000000", "decision": "document"}
+    r["shares_document"] = {"shares": "1250000", "id": "1"}
+    m = metrics(r, today=TODAY, year_end_prices=PRICES)
+    assert m["shares"] == Decimal(1250000) and m["shares_basis"] == "van_ban"
+
+
 def test_a_listed_count_the_two_sources_disagree_on_is_not_used_owner_18_12_2026():
     # 18/12/2026: two tickers kept HOSE's count while VNDirect already listed the new shares (+18%, +100%; market cap ÷ price agreed
     # with VNDirect). Without agreement, profit ÷ EPS and the issues after the year stay, and so does a record never checked.

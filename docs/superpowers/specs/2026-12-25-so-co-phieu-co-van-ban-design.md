@@ -52,3 +52,5 @@ Các điểm dưới đây thay cho phần "chỉ xét conflict" và "nhận s�
 4. Thứ tự số cổ phiếu của Định giá tham khảo: hai nguồn cùng ghi, văn bản, đợt phát hành (`dot_phat_hanh`), số đã lưu khi không có EPS, cuối cùng mới
    là ước tính từ EPS, kèm câu cho biết cách này thường lệch bao nhiêu.
 5. `shares_conflict_since` và cảnh báo quá 14 ngày tính cho cả hai chiều.
+6. (Chủ sở hữu duyệt 26/12/2026) HOSE và VNDirect cùng ghi một số, đúng đến từng cổ phiếu, thì nhận số đó dù số đang giữ chỉ chênh dưới 0,1%. Hai
+   nguồn chỉ gần bằng nhau (chênh không quá 0,1%) thì số đang giữ vẫn giữ khi nó cũng nằm trong mức đó so với số HOSE.

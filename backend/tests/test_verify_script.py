@@ -24,7 +24,7 @@ def test_the_build_step_writes_to_its_own_folder_cleared_first_and_restores_next
     assert clear < next(i for i, l in enumerate(ls) if l.startswith("'web typecheck'"))  # stale types never reach tsc
     # put back after every check (the build and the browser tests' dev server both rewrite it), even when one fails
     restore = next(i for i, l in enumerate(ls) if "checkout" in l and "next-env.d.ts" in l)
-    assert ls[restore - 1] == "} finally {" and restore > next(i for i, l in enumerate(ls) if l.startswith("'browser e2e'"))
+    assert ls[restore - 1] == "} finally {" and restore > next(i for i, l in enumerate(ls) if l.startswith("'browser e2e 3/3'"))
 
 
 def test_next_reads_the_folder_and_the_verify_build_is_known_to_typescript_and_git():
@@ -36,7 +36,7 @@ def test_next_reads_the_folder_and_the_verify_build_is_known_to_typescript_and_g
     assert ".next-verify/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
-def test_the_checks_run_side_by_side_and_the_browser_tests_alone_at_the_end_owner_25_12_2026():
+def test_the_checks_run_side_by_side_and_the_browser_tests_in_three_parts_after_them_owner_25_12_2026():
     """Every backend test is in exactly one part: the named folders, and all the rest with those folders left out, so a new folder is run."""
     text = (ROOT / "scripts" / "windows" / "verify.ps1").read_text(encoding="utf-8-sig")
     parts = re.search(r"\$parts = \[ordered\]@\{(.*?)\n\}", text, re.S)[1]
@@ -46,7 +46,22 @@ def test_the_checks_run_side_by_side_and_the_browser_tests_alone_at_the_end_owne
     assert "--ignore" in text and "$parts.Values" in text and rest
     lanes = re.search(r"\$lanes = @\((.*?)\n\)", text, re.S)[1]
     assert re.search(r"'web typecheck', 'web build'", lanes)  # the build writes types the typecheck reads: one after the other
-    assert "'browser e2e'" not in lanes  # shares one server and one store, and slows under load
+    assert "browser e2e" not in lanes  # slows under load
     listed = set(re.findall(r"'([^']+)'", lanes))
     checks = set(re.findall(r"(?m)^    '([^']+)'\s*=", re.search(r"\$checks = \[ordered\]@\{(.*?)\n\}", text, re.S)[1]))
-    assert checks - listed == {"browser e2e"}  # no check is defined and never run
+    assert checks - listed == {f"browser e2e {i}/3" for i in (1, 2, 3)}  # no check is defined and never run
+    assert '"browser e2e $_/3"' in text and all(f"$env:E2E_LANE = '{i}/3'" in text for i in (1, 2, 3))
+
+
+def test_each_part_of_the_browser_tests_has_its_own_ports_and_folders_owner_25_12_2026():
+    """Parts sharing a port, a build folder, a results folder or a store would break each other."""
+    script = (ROOT / "scripts" / "windows" / "test-e2e.ps1").read_text(encoding="utf-8-sig")
+    assert "(3100 + $lane), (8765 + $lane)" in script and '".next-e2e-$lane"' in script
+    code = "\n".join(l for l in script.splitlines() if not l.startswith("#"))
+    assert "3100\\s" not in code and "'3100'" not in code and ":8765" not in code
+    assert "test-results/lane-" in (WEB / "playwright.config.ts").read_text(encoding="utf-8")
+    assert "process.env.APP_ORIGIN" in (ROOT / "tests" / "e2e" / "helpers.ts").read_text(encoding="utf-8")
+    include = set(json.loads((WEB / "tsconfig.json").read_text(encoding="utf-8"))["include"])
+    for i in (1, 2, 3):  # else `next dev` rewrites tsconfig.json to add them
+        assert {f".next-e2e-{i}/types/**/*.ts", f".next-e2e-{i}/dev/types/**/*.ts"} <= include
+    assert ".next-e2e-*/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()

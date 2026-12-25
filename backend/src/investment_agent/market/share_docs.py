@@ -1,10 +1,10 @@
-"""Nhận số cổ phiếu HOSE khi có văn bản xác nhận (owner, 25/12/2026; docs/superpowers/specs/2026-12-25-so-co-phieu-co-van-ban-design.md).
+"""Nhận số cổ phiếu khi có văn bản xác nhận (owner, 25/12/2026; docs/superpowers/specs/2026-12-25-so-co-phieu-co-van-ban-design.md).
 
-When HOSE and VNDirect disagree on a watched ticker's shares outstanding the held count stays. The 20:00 run then reads, on this machine
-(OCR, never a model), the ticker's newest issue-result report or voting-share notice on HOSE and takes HOSE's count only when that
-document gives it, to the share: as the count after the issue, as the after column of a change table that adds up, or as the held count
-plus the shares distributed. A count the document only calls outstanding is not enough: reports print the count before the issue that
-way too, and a lagging HOSE would match it. Texts live in data/share-docs/<HOSE news id>.json, each document read once.
+HOSE and VNDirect each lag at times. When they disagree on a watched ticker's shares outstanding, the 20:00 run reads, on this machine (OCR,
+never a model), the ticker's newest issue-result report or voting-share notice on HOSE and takes the source's count that document gives, to
+the share: as the count after the issue, as the after column of a change table that adds up, or as the count before plus the shares
+distributed. A document older than the ticker's latest ex-date does not know that issue and confirms nothing. A count the document only calls outstanding is not enough: reports print the count before the issue that
+way too, and a lagging source would match it. Texts live in data/share-docs/<HOSE news id>.json, each document read once.
 """
 
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
-from .fundamentals import FundamentalsStore
+from .fundamentals import FundamentalsStore, confirmed_by_document, sources_disagree
 from .insider_docs import MAX_BYTES, MAX_FILES, MEDIA, PAUSE, STATIC, _plain, news_id
 from .leading import with_retries
 
@@ -71,19 +71,20 @@ def read_figures(text: str) -> dict:
     return {"sau": sorted(after), "bang": table, "phan_phoi": _int(given.group(1)) if given else None}
 
 
-def confirm(held: str, hose: str, docs: list[dict]) -> dict | None:
-    """The document that gives HOSE's count, with how; None when none does or the documents give different counts after the issue."""
-    want, figures = int(hose), [(d, read_figures(d["text"])) for d in docs]
+def confirm(held: str, want: str, docs: list[dict], *, other: str | None = None) -> dict | None:
+    """The document that gives the count `want`, with how; None when none does or the documents give different counts after the issue.
+    other: the count of the source that differs, which the shares distributed may be added to as to the held one."""
+    goal, figures = int(want), [(d, read_figures(d["text"])) for d in docs]
     after = {n for _, f in figures for n in (*f["sau"], *([f["bang"]] if f["bang"] else []))}
-    if after - {want}:
+    if after - {goal}:
         return None
     for d, f in figures:
-        if want in f["sau"]:
+        if goal in f["sau"]:
             return {**d, "cach": "ghi_dung_so"}
-        if f["bang"] == want:
+        if f["bang"] == goal:
             return {**d, "cach": "bang_thay_doi"}
     given = [(d, f["phan_phoi"]) for d, f in figures if f["phan_phoi"]]
-    if given and int(held) + sum(n for _, n in given) == want:
+    if given and goal - sum(n for _, n in given) in {int(b) for b in (held, other) if b}:
         return {**given[0][0], "cach": "cong_so_phan_phoi"}
     return None
 
@@ -125,19 +126,24 @@ def sync_share_docs(data_dir: Path, symbols: list[str], *, get_text, read_text, 
     for ma in symbols:
         record = store.read(ma)
         check = (record or {}).get("shares_check") or {}
-        if check.get("decision") != "conflict" or not check.get("hose"):
+        if not sources_disagree(check) or confirmed_by_document(record):
             continue
         checked += 1
         try:
             items = candidates(ma, json.loads(get_text(NEWS_URL.format(ma=ma, since=since))).get("data") or [])
-            docs = [{**i, "text": _text(data_dir, i, read_text, now)} for i in items]
-            found = confirm(record["shares_outstanding"], check["hose"], docs)
+            ex = max((i["date"] for i in record.get("share_issues") or [] if i["date"] <= now.date().isoformat()), default="")
+            docs = [{**i, "text": _text(data_dir, i, read_text, now)} for i in items if i["ngay"] >= ex]
+            hose, vndirect = check["hose"], check["vndirect"]
+            found = next(((f, want, other, name) for want, other, name in ((hose, vndirect, "HOSE"), (vndirect, hose, "VNDirect"))
+                          if (f := confirm(record["shares_outstanding"], want, docs, other=other))), None)
             if found is None:
                 kept += 1
                 continue
-            record["shares_outstanding"] = check["hose"]
+            doc, count, other, name = found
+            record["shares_outstanding"] = count
             record["shares_check"] = {**check, "decision": "document"}
-            record["shares_document"] = {"shares": check["hose"], **{k: found[k] for k in ("id", "ngay", "tieu_de", "url", "cach")}}
+            record["shares_document"] = {"shares": count, "nguon": name, "other": other, **{k: doc[k] for k in ("id", "ngay", "tieu_de", "url", "cach")}}
+            record.pop("shares_issue", None)
             record.pop("shares_conflict_since", None)
             store.save(record)
             confirmed += 1

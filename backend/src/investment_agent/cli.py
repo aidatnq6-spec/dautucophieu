@@ -113,7 +113,7 @@ def main() -> int:
     ids = commands.add_parser("insider-docs-sync", help="volumes of watched tickers' HOSE insider reports that VNDirect lacks, read on this machine from the attached PDFs and kept only when before ± traded = after (30 a run) into data/insider-docs")
     ids.add_argument("--data-dir", type=Path, required=True)
     ids.add_argument("--limit", type=int, default=30)
-    shd = commands.add_parser("share-docs-sync", help="shares outstanding HOSE and VNDirect disagree on: take HOSE's count of a watched ticker when its newest issue report or voting-share notice gives it to the share, read on this machine into data/share-docs; counts only")
+    shd = commands.add_parser("share-docs-sync", help="shares outstanding HOSE and VNDirect disagree on: take the count of the source a watched ticker's newest issue report or voting-share notice gives to the share, read on this machine into data/share-docs; counts only")
     shd.add_argument("--data-dir", type=Path, required=True)
     fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 60 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)

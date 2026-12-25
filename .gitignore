@@ -7,6 +7,7 @@ node_modules/
 .npm-cache/
 .next/
 .next-verify/
+.next-e2e-*/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]

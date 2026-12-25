@@ -16,6 +16,9 @@ test("the lifestyle check waits for six months of figures and says when", async 
 });
 
 test("money put into oneself is logged, summed for the year and shown at the base of the pyramid", async ({ page }) => {
+  // the pyramid is drawn only once its layers are entered
+  const layers = await (await call(page, "GET", "equity-budget")).json();
+  await call(page, "PUT", "equity-budget", { layers: { deposit: "300000000", bond: "0", gold: "100000000", crypto: "0" }, reserve: "100000000", expected_version: layers.version, request_id: `ls-eb-${Date.now()}` });
   await page.goto("/profile?tab=tai-san");
   const box = page.getByRole("region", { name: "Tài sản vô hình" });
   await expect(box.getByLabel("Nội dung")).toBeEnabled();

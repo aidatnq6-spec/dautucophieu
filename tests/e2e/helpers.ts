@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 // Shared by browser specs. Synthetic data only; seeding is idempotent so specs run in any order.
-const ORIGIN = "http://127.0.0.1:3100";
+const ORIGIN = process.env.APP_ORIGIN ?? "http://127.0.0.1:3100";
 
 export async function call(page: Page, method: "GET" | "POST" | "PUT", path: string, data?: unknown) {
   const { csrfToken } = await (await page.request.get("/api/session")).json();

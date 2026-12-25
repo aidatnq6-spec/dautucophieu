@@ -135,17 +135,29 @@ def cross_checked_shares(record: dict | None) -> str | None:
 
 
 def confirmed_by_document(record: dict | None) -> str | None:
-    """The stored shares outstanding when a published document gave HOSE's count while VNDirect lagged (owner, 25/12/2026; share_docs)
-    and HOSE still gives it."""
+    """The stored shares outstanding when a published document gave one source's count while the other lagged (owner, 25/12/2026; share_docs)."""
     record = record or {}
-    count = (record.get("shares_document") or {}).get("shares")
-    return count if count and count == record.get("shares_outstanding") == (record.get("shares_check") or {}).get("hose") else None
+    check, count = record.get("shares_check") or {}, (record.get("shares_document") or {}).get("shares")
+    return count if count and count == record.get("shares_outstanding") and count in (check.get("hose"), check.get("vndirect")) else None
+
+
+def confirmed_by_issue(record: dict | None) -> str | None:
+    """The stored shares outstanding when they are VNDirect's, already with a free issue HOSE has not listed (owner, 25/12/2026)."""
+    record = record or {}
+    count = (record.get("shares_issue") or {}).get("shares")
+    return count if count and count == record.get("shares_outstanding") == (record.get("shares_check") or {}).get("vndirect") else None
+
+
+def sources_disagree(check: dict | None) -> bool:
+    check = check or {}
+    return bool(check.get("hose") and check.get("vndirect")) and not _agree(check["hose"], check["vndirect"])
 
 
 def decide_shares(held: str | None, hose: str | None, vndirect: str | None) -> tuple[str | None, dict]:
     """The shares outstanding to keep. No single source is right every time (11/2026: VNDirect's count lagged SHB's issue, HOSE's
     lagged TCB's bonus shares), so a held count changes only when HOSE and VNDirect agree on the new one; HOSE alone sets a ticker's
-    first count. When they disagree the held count stays and the check says so; share_docs then looks for a document that settles it."""
+    first count. When they disagree the held count stays and the check says so; settle_shares then looks for a
+    document or a free issue that settles it."""
     check = {"held": held, "hose": hose, "vndirect": vndirect}
     if held is None:
         new = hose or vndirect
@@ -155,6 +167,44 @@ def decide_shares(held: str | None, hose: str | None, vndirect: str | None) -> t
     if _agree(hose, vndirect):
         return hose, {**check, "decision": "both_sources"}
     return held, {**check, "decision": "conflict" if hose is not None else "unchanged"}
+
+
+ISSUE_DAYS = 120  # how long an ex-date may explain HOSE's lag; after that the two counts are a dispute again
+
+
+def _free_issue(hose: str, vndirect: str, share_issues: list[dict], today) -> dict | None:
+    """The latest bonus issues or stock dividends past their ex-date that take HOSE's count to VNDirect's. The price is already adjusted from
+    the ex-date, so the count must hold them too. An issue the holders pay for ends the search: how much is bought is known only later."""
+    factor, first = Decimal(1), None
+    past = [i for i in share_issues if (today - timedelta(days=ISSUE_DAYS)).isoformat() <= i["date"] <= today.isoformat()]
+    for issue in sorted(past, key=lambda i: i["date"], reverse=True):
+        if issue.get("kind") != "bonus" or not issue.get("ratio"):
+            return None
+        first = first or issue["date"]
+        factor *= 1 + Decimal(issue["ratio"])
+        if _agree(vndirect, str(Decimal(hose) * factor)):
+            return {"shares": vndirect, "ngay": first, "ty_le": format((factor - 1).normalize(), "f")}
+    return None
+
+
+def settle_shares(previous: dict | None, hose: str | None, vndirect: str | None, share_issues: list[dict], today) -> dict:
+    """The record's share fields after a sync (owner, 25/12/2026: either source may lag). When the two sources disagree: the count a document
+    gave, while the source that lagged has not moved since; else VNDirect's when a free issue explains it; else the held count, with the day
+    the dispute was first seen."""
+    previous = previous or {}
+    shares, check = decide_shares(previous.get("shares_outstanding"), hose, vndirect)
+    out = {"shares_vndirect": vndirect, "shares_outstanding": shares, "shares_check": check}
+    if not sources_disagree(check):
+        return out
+    doc, before = previous.get("shares_document"), previous.get("shares_check") or {}
+    if doc and doc["shares"] in (hose, vndirect):
+        other = "vndirect" if doc["shares"] == hose else "hose"
+        lagging = doc.get("other") or before.get(other)
+        if lagging in (None, check[other]):
+            return {**out, "shares_outstanding": doc["shares"], "shares_check": {**check, "decision": "document"}, "shares_document": doc}
+    if issue := _free_issue(hose, vndirect, share_issues, today):
+        return {**out, "shares_outstanding": vndirect, "shares_check": {**check, "decision": "issue"}, "shares_issue": issue}
+    return {**out, "shares_conflict_since": previous.get("shares_conflict_since") or today.isoformat()}
 
 
 def _with_retry(call, sleep):
@@ -226,14 +276,10 @@ def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *,
                     if "fin_received_bctc" in row and period not in (built.get("notes_years_bctc") or {}):
                         row.pop("fin_received_bctc")
             if built.get("source") == "vndirect:finfo":
-                shares, check = decide_shares((previous or {}).get("shares_outstanding"), built.get("shares_hose"), built.get("shares_outstanding"))
-                record["shares_vndirect"], record["shares_outstanding"], record["shares_check"] = built.get("shares_outstanding"), shares, check
-                if (previous or {}).get("shares_document"):
-                    record["shares_document"] = previous["shares_document"]
-                    if confirmed_by_document(record) is None:  # the count moved on: the document no longer speaks for it
-                        del record["shares_document"]
-                if check["decision"] == "conflict":  # the day the dispute was first seen: system_health reminds after 14 days
-                    record["shares_conflict_since"] = (previous or {}).get("shares_conflict_since") or today.isoformat()
+                for key in ("shares_document", "shares_issue", "shares_conflict_since"):
+                    record.pop(key, None)
+                record.update(settle_shares(previous, built.get("shares_hose"), built.get("shares_outstanding"), built.get("share_issues") or [], today))
+                if "shares_conflict_since" in record:  # system_health reminds after 14 days
                     conflicts.append(sym)
             record["latest_quarter_seen"] = _quarter_seen(record, previous, today)
             store.save(record)

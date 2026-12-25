@@ -53,7 +53,8 @@ def _facts(data_dir: Path, market, symbol: str, today) -> dict:
             "shares_basis": m["shares_basis"] if m else None,
             # Căn cứ số cổ phiếu (owner, 25/12/2026): the HOSE document that confirms the count, while the count rests on it
             "shares_document": {k: record["shares_document"].get(k) for k in ("ngay", "tieu_de", "url", "cach")}
-            if m and m["shares_basis"] == "van_ban" else None,
+            | {"nguon": record["shares_document"].get("nguon") or "HOSE"} if m and m["shares_basis"] == "van_ban" else None,
+            "shares_issue": {k: record["shares_issue"][k] for k in ("ngay", "ty_le")} if m and m["shares_basis"] == "dot_phat_hanh" else None,
             "market_cap": format((point.price * shares).quantize(Decimal(1)), "f") if point and shares else None,
             "avg_volume": round(sum(b.volume for b in bars) / len(bars)) if bars else None, "avg_volume_sessions": len(bars)}
 

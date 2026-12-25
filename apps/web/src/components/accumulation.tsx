@@ -89,7 +89,11 @@ export function Accumulation({ onPosted }: { onPosted?: () => void } = {}) {
   const [draft, setDraft] = useState<Draft>(BLANK);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => { api<View>("accumulation").then(setView, (e) => setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
+  useEffect(() => {
+    let current = true;  // the answer of a load given up on (development loads twice) must not replace what was saved since
+    api<View>("accumulation").then((v) => { if (current) setView(v); }, (e) => { if (current) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    return () => { current = false; };
+  }, []);
   async function put(plans: Plan[], buys: Buy[]): Promise<boolean> {
     if (!view) return false;
     setBusy(true);

@@ -2540,3 +2540,38 @@ def test_interest_from_the_audited_note_reads_the_one_off_sign_and_says_where_ow
                            "cho vay, cổ tức 100 tỷ (thuyết minh doanh thu tài chính, BCTC năm 2025 đã kiểm toán, trang 44) còn 100 tỷ, "
                            "bằng 41,6% lợi nhuận trước thuế 241 tỷ")
     assert "(thuyết minh doanh thu tài chính, BCTC năm 2025 đã kiểm toán, trang 44; bằng số Vietcap)" in sign("vietcap")["detail"]
+
+
+# --- 25/12/2026: chặn phần trừ theo thuyết minh, và năm tài chính đọc từ BCTC ---
+def _paper(**row):
+    base = dict(pbt=str(240 * BN), fin_income=str(214 * BN), interest_received=str(91 * BN), invest_gain=str(-200 * BN), associates="0",
+                fin_received_bctc=str(100 * BN))
+    rec = {"annual": {k: dict(v) for k, v in STRONG["annual"].items()}, "share_issues": STRONG["share_issues"]}
+    rec["annual"]["2025"].update({**base, **row})
+    return {s["id"]: s for s in report_quality(rec, "Thép")["signs"]}
+
+
+def test_a_gain_booked_in_other_income_does_not_leave_financial_income_owner_25_12_2026():
+    """NKG 2025: 100 tỷ from handing leased land back and selling fixed assets sits in other income; the note has no sale of an investment."""
+    signs = _paper(fin_sale_cap="0")
+    assert signs["paper_income"]["flag"] is True and "không kể" not in signs["paper_income"]["detail"]
+    assert "(42,5%)" in signs["paper_income"]["detail"]
+    assert signs["one_off_investment_gain"]["flag"] is True  # still a one-off gain of the year
+    assert "không kể 40 tỷ lãi bán khoản đầu tư còn 174 tỷ" in _paper(fin_sale_cap=str(40 * BN))["paper_income"]["detail"]
+    assert "không kể 100 tỷ" in _paper(fin_sale_cap=str(900 * BN))["paper_income"]["detail"]  # never more than the gain
+    assert "không kể 100 tỷ" in _paper()["paper_income"]["detail"]  # without the notes' figure, as before
+    assert "không kể" not in _paper(fin_sale_cap=str(-5 * BN))["paper_income"]["detail"]
+
+
+def test_a_june_companys_year_takes_the_audited_note_where_its_quarters_differ_owner_25_12_2026():
+    cal = ("2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2")
+    quarters = {"quarters": {p: {"npat": str(200 * BN), "pbt": str(250 * BN), "invest_gain": str(-100 * BN), "associates": "0",
+                                 "revenue": str(900 * BN), "fin_income": str(101 * BN), "interest_received": str(20 * BN)} for p in cal}}
+    record = {"annual": {}, "notes_quarters": {}, "notes_quarters_off": {p: {"fin": "lech"} for p in cal},
+              "notes_quarters_sale": {p: "0" for p in cal},
+              "notes_fiscal_bctc": {"2026": {"received": str(300 * BN), "nam": "2026", "trang": 58, "cach": "cong"}}}
+    audit = {"years": [], "qualified_streak": 0, "ban_nien": [], "fiscal_year_end": {"ngay": 30, "thang": 6, "nam": "2026"}}
+    signs = {s["id"]: s for s in report_quality(record, "Xây dựng và Vật liệu", audit=audit, quarters=quarters)["signs"]}
+    one = signs["one_off_investment_gain"]
+    assert one["flag"] is False and "300 tỷ (thuyết minh doanh thu tài chính, BCTC năm 2026 đã kiểm toán, trang 58) còn 100 tỷ" in one["detail"]
+    assert "không kể" not in signs["paper_income"]["detail"]  # the four quarters' own notes show no sale

@@ -361,6 +361,8 @@ def _paper_sign(cur: dict, prev: dict, y: int, label: str) -> dict:
         return {"id": "paper_income", "label": label, "flag": None, "detail": f"Năm {y}: không có doanh thu tài chính"}
     gain = _one_off_gain(cur)
     sale = min(gain, income) if gain is not None and gain > 0 else Decimal(0)
+    if "fin_sale_cap" in cur:  # a gain booked in other income (land handed back, assets sold) never was in financial income (owner, 25/12/2026)
+        sale = max(Decimal(0), min(sale, cur["fin_sale_cap"]))
     rest = income - sale
     if rest <= 0:
         return {"id": "paper_income", "label": label, "flag": False, "rule": PAPER_RULE,
@@ -2732,6 +2734,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
         own_record, own_quarters = _fiscal_inputs(record, quarters, basis)
         out = _quality(own_record, sector, ratios, bank, statements, legal, audit, own_quarters, pb_history, profit_quarters=quarters)
         out = _note_gaps(_fiscal_words(out, basis), record, basis)
+        out = _note_source(out, own_record["annual"], (record or {}).get("notes_fiscal_bctc") or {})
     else:
         out = _year_note_gaps(_quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history), record)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
@@ -2779,6 +2782,7 @@ def _fiscal_inputs(record: dict | None, quarters: dict, end: dict) -> tuple[dict
         y, m = int(day[:4]), int(day[5:7]) + shift
         return f"{y + (m - 1) // 12}-{(m - 1) % 12 + 1:02d}{day[7:]}"
     notes = fiscal_quarters((record or {}).get("notes_quarters") or {}, end)  # Thuyết minh theo năm tài chính (23/12/2026)
+    sales = fiscal_quarters((record or {}).get("notes_quarters_sale") or {}, end)
     for y, row in annual.items():
         close = notes.get(f"{y}-Q4") or {}
         row.update({k: close[k] for k in ("cash_on_hand", "cash_notes_total") if k in close})
@@ -2786,6 +2790,11 @@ def _fiscal_inputs(record: dict | None, quarters: dict, end: dict) -> tuple[dict
         for k in ("fin_interest", "fin_dividends", "fin_bond_interest"):
             if all(k in q for q in four):
                 row[k] = format(sum(Decimal(q[k]) for q in four).normalize(), "f")
+        if (got := ((record or {}).get("notes_fiscal_bctc") or {}).get(y)) and "fin_interest" not in row:
+            row["fin_received_bctc"] = got["received"]
+        caps = [sales.get(f"{y}-Q{j}") for j in (1, 2, 3, 4)]
+        if None not in caps:
+            row["fin_sale_cap"] = format(sum(Decimal(c) for c in caps).normalize(), "f")
     rec = {**(record or {}), "annual": annual}
     if (record or {}).get("share_issues") is not None:
         rec["share_issues"] = [{**i, "date": moved(i["date"])} for i in record["share_issues"]]
@@ -2836,11 +2845,16 @@ def _year_note_gaps(out: dict, record: dict | None) -> dict:
         lead = "thuyết minh (Vietcap)" if block == "cash" else "các phần doanh thu tài chính của thuyết minh (Vietcap)"
         return {**s, "detail": f"Năm {y}: {lead} {what}: không dùng thuyết minh năm này"}
 
-    texts = (record or {}).get("notes_years_bctc") or {}
+    return _note_source({**out, "signs": [fix(s) for s in out["signs"]]}, (record or {}).get("annual") or {}, (record or {}).get("notes_years_bctc") or {})
+
+
+def _note_source(out: dict, annual: dict, texts: dict) -> dict:
+    """Where a year's interest and dividends came from when they are the audited statement's own note's."""
+    import re
 
     def source(s: dict) -> dict:  # Thuyết minh doanh thu tài chính từ kho toàn văn BCTC (owner, 23/12/2026)
         m = re.match(r"Năm (\d{4}): lãi từ hoạt động đầu tư", s.get("detail") or "")
-        row = ((record or {}).get("annual") or {}).get(m[1] if m else "", {})
+        row = annual.get(m[1] if m else "", {})
         if s.get("id") not in ("one_off_investment_gain",) or not m or m[1] not in texts or "fin_received_bctc" not in row \
                 or all(row.get(k) is not None for k in ONE_OFF_NOTES):
             return s
@@ -2848,7 +2862,7 @@ def _year_note_gaps(out: dict, record: dict | None) -> dict:
         where = f"thuyết minh doanh thu tài chính, BCTC năm {t['nam']} đã kiểm toán, trang {t['trang']}" + (
             "; bằng số Vietcap" if t.get("cach") == "vietcap" else "")
         return {**s, "detail": s["detail"].replace(" (thuyết minh) ", f" ({where}) ", 1)}
-    return {**out, "signs": [source(fix(s)) for s in out["signs"]]}
+    return {**out, "signs": [source(s) for s in out["signs"]]}
 
 
 _GAP_WHY = {"lech": "lệch {what} VNDirect cùng quý", "thieu": "thuyết minh chưa có đủ số", None: "thuyết minh chưa có quý này"}

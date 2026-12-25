@@ -134,10 +134,18 @@ def cross_checked_shares(record: dict | None) -> str | None:
     return (record or {}).get("shares_outstanding") if _agree(check.get("hose"), check.get("vndirect")) else None
 
 
+def confirmed_by_document(record: dict | None) -> str | None:
+    """The stored shares outstanding when a published document gave HOSE's count while VNDirect lagged (owner, 25/12/2026; share_docs)
+    and HOSE still gives it."""
+    record = record or {}
+    count = (record.get("shares_document") or {}).get("shares")
+    return count if count and count == record.get("shares_outstanding") == (record.get("shares_check") or {}).get("hose") else None
+
+
 def decide_shares(held: str | None, hose: str | None, vndirect: str | None) -> tuple[str | None, dict]:
     """The shares outstanding to keep. No single source is right every time (11/2026: VNDirect's count lagged SHB's issue, HOSE's
     lagged TCB's bonus shares), so a held count changes only when HOSE and VNDirect agree on the new one; HOSE alone sets a ticker's
-    first count. When they disagree the held count stays and the check says so."""
+    first count. When they disagree the held count stays and the check says so; share_docs then looks for a document that settles it."""
     check = {"held": held, "hose": hose, "vndirect": vndirect}
     if held is None:
         new = hose or vndirect
@@ -220,6 +228,10 @@ def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *,
             if built.get("source") == "vndirect:finfo":
                 shares, check = decide_shares((previous or {}).get("shares_outstanding"), built.get("shares_hose"), built.get("shares_outstanding"))
                 record["shares_vndirect"], record["shares_outstanding"], record["shares_check"] = built.get("shares_outstanding"), shares, check
+                if (previous or {}).get("shares_document"):
+                    record["shares_document"] = previous["shares_document"]
+                    if confirmed_by_document(record) is None:  # the count moved on: the document no longer speaks for it
+                        del record["shares_document"]
                 if check["decision"] == "conflict":
                     conflicts.append(sym)
             record["latest_quarter_seen"] = _quarter_seen(record, previous, today)

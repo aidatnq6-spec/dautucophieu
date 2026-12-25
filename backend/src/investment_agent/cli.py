@@ -113,6 +113,8 @@ def main() -> int:
     ids = commands.add_parser("insider-docs-sync", help="volumes of watched tickers' HOSE insider reports that VNDirect lacks, read on this machine from the attached PDFs and kept only when before ± traded = after (30 a run) into data/insider-docs")
     ids.add_argument("--data-dir", type=Path, required=True)
     ids.add_argument("--limit", type=int, default=30)
+    shd = commands.add_parser("share-docs-sync", help="shares outstanding HOSE and VNDirect disagree on: take HOSE's count of a watched ticker when its newest issue report or voting-share notice gives it to the share, read on this machine into data/share-docs; counts only")
+    shd.add_argument("--data-dir", type=Path, required=True)
     fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 60 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
     fls.add_argument("--limit", type=int, default=60)
@@ -280,6 +282,8 @@ def main() -> int:
         return company_notes_sync(args.data_dir)
     if args.command == "insider-docs-sync":
         return insider_docs_sync(args.data_dir, limit=args.limit)
+    if args.command == "share-docs-sync":
+        return share_docs_sync(args.data_dir)
     if args.command == "filings-sync":
         return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes)
     if args.command == "audit-opinions-sync":
@@ -1082,6 +1086,45 @@ def filings_reread(data_dir: Path, *, limit: int = 200, get_bytes=None, read_pag
             return texts, sure
     out = reread_garbled(data_dir, get_bytes=get_bytes or _filings_get_bytes, read_pages=read_pages, now=now or datetime.now(timezone.utc),
                          sleep=sleep, max_files=limit)
+    print(json.dumps({"status": "partial" if out["errors"] else "ok", **out}, ensure_ascii=False))
+    return 1 if out["errors"] else 0
+
+
+def share_docs_sync(data_dir: Path, *, get_text=None, read_text=None, now=None, sleep=None) -> int:
+    """Nhận số HOSE khi có văn bản xác nhận (25/12/2026): exit 0 when every disputed count was looked at (taken or not), 1 when a source
+    failed (the held count stays, tried again next run) or the machine has no Tesseract with Vietnamese."""
+    import time
+    from datetime import datetime, timezone
+
+    from investment_agent.market.providers.vndirect_market import _default_get
+    from investment_agent.market.share_docs import MAX_PAGES, notice_pages, sync_share_docs
+    from investment_agent.market.watchlist import load_watchlist
+    sleep = sleep or time.sleep
+    if read_text is None:
+        import httpx
+
+        from investment_agent.insights.ocr import default_reader, with_ocr
+        from investment_agent.insights.pdf import pages_or_blank
+        ocr = default_reader()
+        if ocr is None:
+            print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
+            return 1
+
+        def get(url):
+            response = httpx.get(url, timeout=60, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+            response.raise_for_status()
+            return response
+
+        def pdf_text(data):
+            pages, _, notes = with_ocr(data, pages_or_blank(data, max_pages=MAX_PAGES), read=ocr, max_pages=MAX_PAGES)
+            if notes:
+                raise RuntimeError(notes[0])  # a page left unread may hold the figure: try again next run
+            return pages
+
+        def read_text(nid):
+            return notice_pages(nid, get_json=lambda u: get(u).json(), get_bytes=lambda u: get(u).content, pdf_text=pdf_text, sleep=sleep)
+    out = sync_share_docs(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _default_get, read_text=read_text,
+                          now=now or datetime.now(timezone.utc), sleep=sleep)
     print(json.dumps({"status": "partial" if out["errors"] else "ok", **out}, ensure_ascii=False))
     return 1 if out["errors"] else 0
 

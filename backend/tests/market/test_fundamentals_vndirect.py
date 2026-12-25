@@ -164,13 +164,13 @@ def test_the_share_count_already_held_stays_and_vndirects_is_kept_beside_it(tmp_
     assert rec["shares_outstanding"] == "5343703838" and rec["shares_vndirect"] == "4884333454"
 
 
-def _sync_shares(tmp_path, held, hose, vndirect):
+def _sync_shares(tmp_path, held, hose, vndirect, document=None):
     from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
     from investment_agent.market.series import SeriesStore
     store = FundamentalsStore(tmp_path / "fundamentals")
     if held:
         store.save({"symbol": "TCB", "fetched_at": "2026-11-01T00:00:00+00:00", "source": "vnstock:vci", "years": {}, "quarters": {}, "annual": {},
-                    "dividends": [], "issues": [], "share_issues": [], "shares_outstanding": held})
+                    "dividends": [], "issues": [], "share_issues": [], "shares_outstanding": held, **({"shares_document": document} if document else {})})
 
     class Source:
         def record(self, sym, now):
@@ -196,6 +196,17 @@ def test_sources_that_disagree_keep_the_held_count_and_say_so(tmp_path):
     rec = _sync_shares(tmp_path, "10629360621", "7086240414", "10629355539")
     assert rec["shares_outstanding"] == "10629360621"
     assert rec["shares_check"] == {"held": "10629360621", "hose": "7086240414", "vndirect": "10629355539", "decision": "conflict"}
+
+
+def test_a_count_a_document_confirmed_keeps_its_document_while_hose_still_gives_it(tmp_path):
+    """Nhận số HOSE khi có văn bản xác nhận (25/12/2026): VNDirect may lag for weeks; the evidence must survive the next syncs."""
+    from investment_agent.market.fundamentals import confirmed_by_document, cross_checked_shares
+    doc = {"shares": "5322306454", "id": "2522829", "cach": "ghi_dung_so"}
+    rec = _sync_shares(tmp_path / "a", "5322306454", "5322306454", "5343703838", document=doc)
+    assert rec["shares_outstanding"] == "5322306454" and rec["shares_document"] == doc
+    assert confirmed_by_document(rec) == "5322306454" and cross_checked_shares(rec) is None
+    moved = _sync_shares(tmp_path / "b", "5322306454", "5500000000", "5500000000", document=doc)
+    assert moved["shares_outstanding"] == "5500000000" and "shares_document" not in moved and confirmed_by_document(moved) is None
 
 
 def test_a_new_ticker_takes_hoses_count(tmp_path):

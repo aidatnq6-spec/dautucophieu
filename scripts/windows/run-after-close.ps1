@@ -159,6 +159,10 @@ if ((Get-Date).Hour -ge 20) {
     # result reports, kept only when before +/- traded = after; each notice once, at most 30 a night, 1 s between calls.
     $idoc = & $python -W ignore -m investment_agent.jobs.step --timeout 900 insider-docs-sync --data-dir $data --limit 30 2>$null
     "$(Get-Date -Format o) insider-docs-sync exit=$LASTEXITCODE $idoc" | Add-Content -LiteralPath $log -Encoding UTF8
+    # So co phieu co van ban: a share count HOSE and VNDirect disagree on is taken from HOSE when the ticker's newest issue report or
+    # voting-share notice gives it to the share (OCR on this machine); otherwise the held count stays.
+    $shd = & $python -W ignore -m investment_agent.jobs.step --timeout 600 share-docs-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) share-docs-sync exit=$LASTEXITCODE $shd" | Add-Content -LiteralPath $log -Encoding UTF8
     # Goi y dot ESOP: VNDirect news of watched tickers whose title names an ESOP issue (three years, titles only) into data/esop-news.
     $esn = & $python -W ignore -m investment_agent.jobs.step --timeout 300 esop-news-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) esop-news-sync exit=$LASTEXITCODE $esn" | Add-Content -LiteralPath $log -Encoding UTF8

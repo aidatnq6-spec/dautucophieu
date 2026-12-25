@@ -1479,13 +1479,15 @@ def test_yearly_statements_split_ebit_and_stress_the_interest_cover_owner_25_12_
     out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=1)
     parts = {"lai_vay": "0.2000", "thue": "0.1600", "co_tuc": "0.1400", "giu_lai": "0.5000"}
     assert out["chia_ebit"] == {"2025": {**parts, "ba_nam": parts}}  # three years added up even when one is asked for
+    assert out["no_rong_doi"]["2025"] == {"doi": None, "kinh_doanh": None, "capex": None, "co_tuc": None, "phat_hanh": None, "con_lai": None,
+                                          "ba_nam": dict.fromkeys(("doi", "kinh_doanh", "capex", "co_tuc", "phat_hanh", "con_lai"))}
     s = out["suc_chiu_dung_tra_lai"]
     assert (s["quy"], s["ebit_4_quy"], s["lai_vay_4_quy"], s["no_vay"], s["so_lan"]) == ("2026-Q3", "240", "40", "500", "6.0000")
     assert (s["ebit_giam_con_4_lan"], s["ebit_giam_vua_du_tra_lai"], s["lai_vay_tren_no"], s["ly_do"]) == ("0.3333", "0.8333", "0.0800", None)
     assert s["bang"][0] == {"ebit_giam": "0%", "lai_suat_tang_0": "6.0000", "lai_suat_tang_1": "5.3333", "lai_suat_tang_2": "4.8000", "lai_suat_tang_3": "4.3636"}
     assert "không phải dự báo" in s["cach_tinh"]
     quarterly = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
-    assert "chia_ebit" not in quarterly and "suc_chiu_dung_tra_lai" not in quarterly
+    assert "no_rong_doi" not in quarterly and "chia_ebit" not in quarterly and "suc_chiu_dung_tra_lai" not in quarterly
     del record["quarters"]["2026-Q1"]
     path.write_text(json.dumps(record), encoding="utf-8")
     s = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam")["suc_chiu_dung_tra_lai"]

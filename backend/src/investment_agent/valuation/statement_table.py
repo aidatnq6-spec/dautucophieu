@@ -135,6 +135,14 @@ CAPITAL = [("g", "Cấu trúc vốn (nợ chịu lãi)"),
            ("lt_debt_equity", "Vay dài hạn ÷ vốn chủ", "x", 1),
            ("lt_debt_assets", "Vay dài hạn ÷ tổng tài sản", "pct", 1),
            ("net_debt_ebitda", "Nợ vay ròng ÷ EBITDA (năm trả hết nợ gốc)", "x", 1)]
+# Vì sao nợ vay ròng đổi (owner, 25/12/2026; bài Chỉ số cấu trúc vốn HPG): the change of net borrowings over the year and over three years,
+# each cash flow line with its effect on them (+ raises), and what they do not explain (companies and assets bought or sold, lending,
+# currency, a line the source lacks) in a row of its own. The rows add up to the change.
+_ND_ROWS = (("nd_change", "Nợ vay ròng tăng (+), giảm (−)", 0), ("nd_cfo", "Do dòng tiền kinh doanh", 1), ("nd_capex", "Do CAPEX", 1),
+            ("nd_dividends", "Do cổ tức tiền", 1), ("nd_issue", "Do phát hành, mua lại cổ phiếu", 1),
+            ("nd_other", "Phần còn lại (mua, bán công ty và tài sản, cho vay, tỷ giá…)", 1))
+NET_DEBT_CHANGE = [("g", "Vì sao nợ vay ròng đổi trong năm"), *((k, label, "money", i) for k, label, i in _ND_ROWS),
+                   ("g", "Vì sao nợ vay ròng đổi, cộng 3 năm (năm đó và hai năm trước)"), *((f"{k}3", f"{label}, 3 năm", "money", i) for k, label, i in _ND_ROWS)]
 CAPITAL_KEYS = ("debt_equity_book", "net_debt_equity", "lt_debt_equity", "lt_debt_assets", "net_debt_ebitda")
 # Cổ tức tiền (owner, 23/12/2026; bài Cấu trúc vốn, mục tỷ lệ trả cổ tức): dividends paid in cash in the period (the cash flow
 # statement, so often the year before's dividend) over the parent's profit after tax, and the part kept (1 − payout); four quarters in the
@@ -530,6 +538,37 @@ def _capital(f: dict, ebitda: Decimal | None) -> dict:
     return {"debt_equity_book": over(debt, equity), "net_debt_equity": over(net, equity), "lt_debt_equity": over(lt, equity),
             "lt_debt_assets": None if lt is None or assets is None or assets <= 0 else _ratio(lt, assets),
             "net_debt_ebitda": over(net, ebitda)}
+
+
+def net_debt(f: dict) -> Decimal | None:
+    """Nợ vay ròng at a period's end as Cấu trúc vốn reads it: borrowings that bear interest less cash and short-term investments."""
+    debt, cash_like = _interest_debt(f), _sum(_d(f.get("cash")), _d(f.get("st_investments")))
+    return None if debt is None or cash_like is None else debt - cash_like
+
+
+def net_debt_change(years: dict, y: str, span: int) -> dict[str, Decimal | None]:
+    """The change of net borrowings over the `span` years ending in y and its parts (keys of _ND_ROWS); all blank without both ends, CFO or
+    capex. A dividend or share line the source lacks is blank and stays in the rest."""
+    window = [years.get(str(int(y) - k)) or {} for k in range(span)]
+    then, now = net_debt(years.get(str(int(y) - span)) or {}), net_debt(window[0])
+    cfo, capex = (_sum(*(_d(f.get(k)) for f in window)) for k in ("cfo", "capex"))
+    if None in (then, now, cfo, capex):
+        return dict.fromkeys(k for k, _, _ in _ND_ROWS)
+    paid, issued, bought = (_sum(*(_d(f.get(k)) for f in window)) for k in ("dividends_paid", "issue_cash", "buyback_cash"))
+    parts = {"nd_cfo": -cfo, "nd_capex": -capex, "nd_dividends": None if paid is None else -paid,
+             "nd_issue": None if issued is None and bought is None else -((issued or 0) + (bought or 0))}
+    return {"nd_change": now - then, **parts, "nd_other": now - then - sum((v for v in parts.values() if v is not None), Decimal(0))}
+
+
+def _net_debt_rows(years: dict) -> dict[str, dict]:
+    return {y: {**net_debt_change(years, y, 1), **{f"{k}3": v for k, v in net_debt_change(years, y, 3).items()}} for y in years}
+
+
+def net_debt_by_year(years: dict) -> dict[str, dict]:
+    """Vì sao nợ vay ròng đổi of every year as bao_cao_tai_chinh gives it (owner, 25/12/2026), as in Bảng số tài chính, with three years."""
+    names = {"nd_change": "doi", "nd_cfo": "kinh_doanh", "nd_capex": "capex", "nd_dividends": "co_tuc", "nd_issue": "phat_hanh", "nd_other": "con_lai"}
+    one = lambda y, span: {names[k]: None if v is None else _money(v) for k, v in net_debt_change(years, y, span).items()}  # noqa: E731
+    return {y: {**one(y, 1), "ba_nam": one(y, 3)} for y in years}
 
 
 def capital_by_year(years: dict) -> dict[str, dict]:
@@ -1313,10 +1352,10 @@ def _plain_sum(values: list[str]) -> str:
 def _year_part(years: dict, year_end_close: dict, eps_basis: dict) -> dict:
     return _part(years, sorted(years), extra=_merge(_valuation(years, year_end_close), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                     {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
-                                                    _split3_years(years), _cagr_years(years), _z_years(years, year_end_close),
+                                                    _split3_years(years), _net_debt_rows(years), _cagr_years(years), _z_years(years, year_end_close),
                                                     {y: {"eps_same_growth": eps_basis.get(y, {}).get("growth")} for y in years},
                                                     _chain_rows(years, eps_basis)),
-                 spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + SPLIT3 + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                 spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + NET_DEBT_CHANGE + EQUITY + DIVIDEND + SPLIT3 + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
 
 
 def _fiscal_part(record: dict, end: dict | None) -> dict | None:

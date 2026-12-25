@@ -2616,3 +2616,36 @@ def test_a_june_companys_year_takes_the_audited_note_where_its_quarters_differ_o
     one = signs["one_off_investment_gain"]
     assert one["flag"] is False and "300 tỷ (thuyết minh doanh thu tài chính, BCTC năm 2026 đã kiểm toán, trang 58) còn 100 tỷ" in one["detail"]
     assert "không kể" not in signs["paper_income"]["detail"]  # the four quarters' own notes show no sale
+
+
+def net_debt_statements(rows: dict) -> dict:
+    """Stored statements' years in tỷ: CFO, capex (negative), short borrowings, cash; equity 1.000."""
+    return {"quarters": {}, "years": {y: {**{k: str(v * BN) for k, v in zip(("cfo", "capex", "st_debt", "cash"), r) if v is not None},
+                                          "lt_debt": "0", "st_investments": "0", "equity": str(1000 * BN)} for y, r in rows.items()}}
+
+
+def debt_funded(*years):
+    rows = dict(zip(("2022", "2023", "2024", "2025"), years))
+    return sign(report_quality(STRONG, "x", quarters=net_debt_statements(rows)), "debt_funded_capex")
+
+
+def test_investment_mostly_paid_with_borrowing_owner_25_12_2026():
+    """Bài Chỉ số cấu trúc vốn HPG: over three years capex above CFO, net borrowings up by half the gap or more and by a tenth of equity."""
+    s = debt_funded((0, 0, 200, 100), (50, -150, 260, 80), (60, -150, 300, 60), (90, -100, 320, 60))  # gap 200, net 100 → 260
+    assert s["label"] == "Đầu tư lớn chủ yếu bằng nợ vay" and s["flag"] is True and "50%" in s["rule"] and "10%" in s["rule"]
+    assert s["detail"] == ("Năm 2023–2025: CAPEX 400 tỷ, dòng tiền kinh doanh 200 tỷ, thiếu 200 tỷ; nợ vay ròng tăng 160 tỷ (cuối 2022 100 tỷ → "
+                           "cuối 2025 260 tỷ), bằng 80,0% phần thiếu và 16,0% vốn chủ")
+    assert STEP_OF["debt_funded_capex"] == 1
+    base = (0, 0, 200, 100)
+    assert debt_funded(base, (50, -150, 200, 80), (60, -150, 200, 60), (90, -100, 199, 0))["flag"] is False  # up 99: under half of 200
+    assert debt_funded(base, (50, -60, 200, 80), (60, -60, 200, 60), (90, -100, 199, 0))["flag"] is False  # up 99 covers 20, under a tenth of equity
+    assert debt_funded(base, (150, -150, 260, 80), (60, -50, 300, 60), (90, -100, 320, 60))["flag"] is False  # operations paid for it
+    burnt = debt_funded(base, (-100, -10, 260, 80), (-50, -10, 300, 60), (-50, -10, 320, 60))
+    assert burnt["flag"] is False and "kinh doanh âm tiền" in burnt["detail"]  # the gap is lost in operations, not invested
+    assert debt_funded((0, 0, 0, 500), (50, -150, 0, 400), (60, -150, 0, 350), (90, -100, 0, 300))["flag"] is False  # still more cash than debt
+
+
+def test_investment_paid_with_borrowing_is_unassessed_without_a_line_owner_25_12_2026():
+    s = debt_funded((0, 0, 200, 100), (50, None, 260, 80), (60, -150, 300, 60), (90, -100, 320, 60))
+    assert s["flag"] is None and "2023–2025" in s["detail"]
+    assert sign(report_quality(STRONG, "x", quarters=net_debt_statements({"2025": (1, 1, 1, 1)})), "debt_funded_capex")["flag"] is None

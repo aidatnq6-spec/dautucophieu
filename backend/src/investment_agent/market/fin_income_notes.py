@@ -18,13 +18,45 @@ _AMOUNT = r"\(?\d{1,6}(?:[.,]\d{3,6})+\)?|-"  # a scan drops a dot inside a numb
 _ROW = re.compile(rf"^(?P<label>.*?)\s*(?P<a>{_AMOUNT})(?:\s+(?P<b>{_AMOUNT}))?(?:\s+\S{{1,3}})*\s*$")  # a scan leaves marks after the numbers
 _HEAD = re.compile(r"(?i)doanh\s+th\w{1,2}\s+(?:t\w\s+)?ho\w{1,3}\s+đ\w{1,3}\s+t\w{1,3}\s+ch\w{1,3}")
 _MARGIN = re.compile(r"^(?:\S{1,2}\s+)+(?=\S{3})")  # a scan's marks in the margin before the label
-_TOTAL = re.compile(r"(?i)(?:^|\s)(?:t\w{1,2}ng(\s+c\w{1,3}ng)?|c\w{1,3}ng)\W*$")  # a scan's mark carried before "Tổng" stays before it
-_END = re.compile(r"(?i)^\W*(?:\S{1,2}\s+)?trong\s+đ\w{1,2}\b|chi\s*ph[ií]\s+(?:ho\w{1,3}\s+đ\w{1,3}\s+)?t\w{1,3}\s+ch\w{1,3}")  # the next note
+_TOTAL = re.compile(r"(?i)(?:^|\s)(?:t\w{1,2}ng(\s+c\w{1,3}ng)?|c\w{1,3}ng)(?:\s+\w{1,2})?\W*$")  # a scan's mark carried before "Tổng" stays before it
+_END = re.compile(r"(?i)^\W*(?:\S{1,2}\s+)?trong\s+đ\w{1,2}\b|chi\s*ph[ií]\s*(?:ho\w{1,3}\s*đ\w{1,3}\s*)?t\w{1,3}\s*ch\w{1,3}")  # the next note
 _HEADER = re.compile(r"(?i)\bVND\b|n[aă]m\s+(nay|tr\w{1,3}c|\d{4})|^\d{4}\s+\d{4}$")
 _INTEREST = re.compile(r"(?i)l[aã]i.*(ti[eềễ]n\s+g[uửữ]i|cho\s+vay|tr[aá]i\s+phi|k[yỳ]\s+phi|t[ií]n\s+phi)")
 _NOT_INTEREST = re.compile(r"(?i)ch[aậ]m|t[yỷ]\s+gi[aá]|b[aá]n|thanh\s+l|chuy[eể]n\s+nh")  # late payment, exchange, sales: not a deposit's
 _DIVIDEND = re.compile(r"(?i)\bc\w{1,2}\s+t[uứ]c|l[oợ]i\s+nhu[aậ]n\s+đ\w{1,3}c\s+chia")
 _WORD = re.compile(r"[a-zà-ỹ]{3}", re.I)
+
+
+_PIECE = r"\d{1,6}(?:[.,]\d{3,6})+"
+_RUN = re.compile(rf"(?<![\d.,(]){_PIECE}(?:\s+{_PIECE})+(?![\d.,)])")
+_BRACKET = re.compile(r"(?<=[.,])[\d\]]*\][\d\]]*(?![\d.,])")
+
+
+def _bracket(m: re.Match) -> str:
+    """A 1 read as "]" or as "]1": the one reading that leaves a group of three digits, else as scanned."""
+    fits = {s for s in (m[0].replace("]", ""), m[0].replace("]", "1")) if len(s) == 3}
+    return fits.pop() if len(fits) == 1 else m[0]
+
+
+def _run(m: re.Match) -> str:
+    """Numbers split where the scan read a dot as a space, joined when only one way gives the two columns (or the single one)."""
+    pieces = m[0].split()
+    if len(pieces) == 2 and not pieces[1].startswith("0"):
+        return m[0]
+    fits = []
+    for cut in range(1, len(pieces) + 1):
+        columns = [c for c in (pieces[:cut], pieces[cut:]) if c]
+        joins = [(a, b) for c in columns for a, b in zip(c, c[1:])]
+        if not any(c[0].startswith("0") for c in columns) and all(
+                len(re.split(r"[.,]", a)[-1]) % 3 == 0 and len(re.split(r"[.,]", b)[0]) % 3 == 0 for a, b in joins):
+            fits.append(" ".join(".".join(c) for c in columns))
+    if len(pieces) > 2:
+        fits = [f for f in fits if " " in f]  # a note has two columns
+    return fits[0] if len(fits) == 1 else m[0]
+
+
+def _mend(line: str) -> str:
+    return _RUN.sub(_run, _BRACKET.sub(_bracket, line))
 
 
 def _amount(s: str) -> Decimal:
@@ -45,7 +77,7 @@ def _tables(pages: list[str]):
                 continue
             parts, carry = [], ""
             for line in lines[j + 1:j + 30]:
-                s = line.strip()
+                s = _mend(line.strip())
                 if _END.search(s):  # the total lost by the scan: the lines must then add up to VNDirect's (fin_income_received)
                     if parts:
                         yield i + 1, parts, (None, None)

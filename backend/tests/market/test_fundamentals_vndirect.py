@@ -423,3 +423,48 @@ def test_the_record_carries_what_the_notes_put_under_sales_and_other_financial_i
     assert rec["annual"]["2025"]["fin_sale_cap"] == str(7 * B)
     assert rec["notes_quarters_sale"] == {"2025-Q1": str(7 * B)}
     assert "fin_sale_cap" not in build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]
+
+
+# Số cổ phiếu hai chiều (owner, 25/12/2026): HOSE can lag as VNDirect can. Shapes of a 1:1 bonus and a 10% stock dividend of 12/2026.
+def settle(previous, hose, vndirect, issues=(), today="2026-12-25"):
+    from datetime import date
+    from investment_agent.market.fundamentals import settle_shares
+    return settle_shares(previous, hose, vndirect, list(issues), date.fromisoformat(today))
+
+
+BONUS10 = {"date": "2026-12-23", "kind": "bonus", "ratio": "0.1"}
+HELD = {"shares_outstanding": "232891908"}
+
+
+def test_vndirects_count_is_taken_when_it_is_hoses_times_a_free_issue_just_past_its_ex_date():
+    out = settle(HELD, "232891908", "256181099", [BONUS10])
+    assert out["shares_outstanding"] == "256181099" and out["shares_check"]["decision"] == "issue"
+    assert out["shares_issue"] == {"shares": "256181099", "ngay": "2026-12-23", "ty_le": "0.1"} and "shares_conflict_since" not in out
+    again = settle({**HELD, **out}, "232891908", "256181099", [BONUS10])  # the next sync, HOSE still behind
+    assert again["shares_outstanding"] == "256181099" and again["shares_check"]["decision"] == "issue"
+    two = settle(HELD, "232891908", "281799209", [BONUS10, {**BONUS10, "date": "2026-11-02"}])
+    assert two["shares_issue"]["ty_le"] == "0.21"  # two issues HOSE has not listed
+
+
+def test_a_paid_future_or_old_issue_never_moves_the_count_by_itself():
+    for issue, today in (({**BONUS10, "kind": "raise"}, "2026-12-25"), (BONUS10, "2026-12-22"), (BONUS10, "2027-05-01"),
+                         ({**BONUS10, "ratio": "0.2"}, "2026-12-25"), ({**BONUS10, "ratio": None}, "2026-12-25")):
+        out = settle(HELD, "232891908", "256181099", [issue], today)
+        assert out["shares_outstanding"] == "232891908" and out["shares_conflict_since"] == today and "shares_issue" not in out
+
+
+def test_hose_behind_vndirect_is_a_dispute_too_and_keeps_its_first_day():
+    out = settle({**HELD, "shares_conflict_since": "2026-12-01"}, "232891908", "300000000")
+    assert out["shares_conflict_since"] == "2026-12-01" and out["shares_check"]["decision"] == "unchanged"
+    assert "shares_conflict_since" not in settle(HELD, "232891908", None) and "shares_conflict_since" not in settle(HELD, "232891908", "232891908")
+
+
+def test_a_document_speaks_for_its_count_only_while_the_lagging_source_has_not_moved():
+    doc = {"shares": "173771864", "id": "2521387", "cach": "ghi_dung_so", "nguon": "VNDirect", "other": "86885932"}
+    before = {"shares_outstanding": "173771864", "shares_document": doc}
+    kept = settle(before, "86885932", "173771864")
+    assert kept["shares_outstanding"] == "173771864" and kept["shares_check"]["decision"] == "document" and kept["shares_document"] == doc
+    moved = settle(before, "200000000", "173771864")  # HOSE moved past it: a newer issue the document does not know
+    assert "shares_document" not in moved and moved["shares_conflict_since"] == "2026-12-25"
+    caught_up = settle(before, "173771864", "173771864")
+    assert caught_up["shares_check"]["decision"] == "unchanged" and "shares_document" not in caught_up

@@ -88,7 +88,16 @@ def test_the_document_behind_hoses_share_count_is_given_only_while_it_is_the_bas
     check = {"held": "1000000", "hose": "1250000", "vndirect": "1000000", "decision": "document"}
     store.save({**store.read("FPT"), "shares_outstanding": "1250000", "shares_check": check, "shares_document": doc})
     f = get("/internal/stock/FPT").json()["facts"]
-    assert f["shares_basis"] == "van_ban" and f["shares_document"] == {k: doc[k] for k in ("ngay", "tieu_de", "url", "cach")}
+    assert f["shares_basis"] == "van_ban" and f["shares_document"] == {**{k: doc[k] for k in ("ngay", "tieu_de", "url", "cach")}, "nguon": "HOSE"}
     store.save({**store.read("FPT"), "shares_check": {**check, "vndirect": "1250000"}})  # VNDirect caught up: both sources speak for it
     f = get("/internal/stock/FPT").json()["facts"]
     assert f["shares_basis"] == "doi_chieu" and f["shares_document"] is None
+
+
+def test_the_free_issue_behind_vndirects_share_count_is_given_owner_25_12_2026(tmp_path):
+    get = client_for(tmp_path)
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    store.save({**store.read("FPT"), "shares_outstanding": "1100000", "shares_issue": {"shares": "1100000", "ngay": "2026-12-23", "ty_le": "0.1"},
+                "shares_check": {"held": "1000000", "hose": "1000000", "vndirect": "1100000", "decision": "issue"}})
+    f = get("/internal/stock/FPT").json()["facts"]
+    assert f["shares_basis"] == "dot_phat_hanh" and f["shares_issue"] == {"ngay": "2026-12-23", "ty_le": "0.1"} and f["shares"] == 1100000

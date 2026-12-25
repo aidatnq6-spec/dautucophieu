@@ -68,3 +68,15 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
 - Dấu chấm đọc thành khoảng trắng ("870.409 052.535") được nối lại, số 1 đọc thành "]" hay "]1" ("604.67]1") được sửa, chỉ khi có đúng một cách đọc hợp lệ; có hai cách thì giữ như bản quét.
 - Điều kiện nhận không đổi: tổng của bảng phải bằng VNDirect (bảng mất dòng tổng thì các dòng phải cộng đúng).
 - Số đo: 29/58 năm lấy lại được (26 "cong", 3 "vietcap"), trước khi sửa 24. Còn lại: 10 năm tài chính khác 31/12, 19 năm chưa đọc được.
+
+### 19 năm còn lại (25/12/2026, chủ sở hữu chọn A + B + D)
+
+- A, sửa bộ đọc (4 năm): dòng chỉ có dấu "-" không phải dòng tổng; dòng chỉ có một số thì số đó thuộc năm nay hoặc năm trước, nhận cách làm các
+  dòng cộng đúng VNDirect, nhiều cách ra phần lãi và cổ tức khác nhau thì bỏ; dòng số không nhãn bằng đúng VNDirect là dòng tổng dù trên nó có vết OCR.
+- B, cách nhận mới (4 năm, ghi "vietcap"): tổng bằng VNDirect, và tổng trừ các dòng khác bằng đúng lãi cộng cổ tức của Vietcap (OCR sai chính dòng
+  cần lấy); bảng phải có dòng lãi hoặc cổ tức.
+- D, cách nhận mới (2 năm, ghi "cong"): các dòng cộng đúng VNDirect thì nhận, dù số tổng in trên bảng đọc ra khác.
+- "Lãi bán cổ phiếu ưu đãi cổ tức" không phải cổ tức.
+- C, không chọn (3 năm): lãi và cổ tức bằng Vietcap nhưng cả tổng lẫn các dòng đều không bằng VNDirect thì vẫn bỏ.
+- Số đo: 39/58 năm (32 "cong", 7 "vietcap"). Còn lại: 10 năm tài chính khác 31/12, 3 năm nhóm C, 6 năm chưa có cách đọc chắc chắn (hai năm vì tệp
+  trong kho chỉ có 7 trang).

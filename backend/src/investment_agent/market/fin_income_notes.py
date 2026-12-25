@@ -2,14 +2,16 @@
 
 A year whose Vietcap notes do not add up to VNDirect's financial income (Kiểm thuyết minh năm) loses its deposit and loan interest,
 dividends and bond interest, and Lãi bán khoản đầu tư một lần lớn cannot be read. The audited annual statement kept whole (Kho toàn văn
-BCTC, data/bctc-text) has the same note: its table is read, and its interest and dividend lines are taken only when the table's total is
-VNDirect's financial income and either its lines add up to that total or the lines taken equal Vietcap's (a scan misreading another line).
+BCTC, data/bctc-text) has the same note: its table is read, and its interest and dividend lines are taken only when its lines add up to
+VNDirect's financial income, or its total is VNDirect's and Vietcap's interest and dividends equal either the lines taken (a scan misreading
+another line) or that total less the other lines (a scan misreading one of the lines taken; owner, 25/12/2026).
 The latest statement kept gives its own year and, from its prior-year column, the year before. Nothing estimated.
 """
 
 import re
 import unicodedata
 from decimal import Decimal
+from itertools import product
 from pathlib import Path
 
 from .statement_text import read_text
@@ -24,6 +26,7 @@ _HEADER = re.compile(r"(?i)\bVND\b|n[aă]m\s+(nay|tr\w{1,3}c|\d{4})|^\d{4}\s+\d{
 _INTEREST = re.compile(r"(?i)l[aã]i.*(ti[eềễ]n\s+g[uửữ]i|cho\s+vay|tr[aá]i\s+phi|k[yỳ]\s+phi|t[ií]n\s+phi)")
 _NOT_INTEREST = re.compile(r"(?i)ch[aậ]m|t[yỷ]\s+gi[aá]|b[aá]n|thanh\s+l|chuy[eể]n\s+nh")  # late payment, exchange, sales: not a deposit's
 _DIVIDEND = re.compile(r"(?i)\bc\w{1,2}\s+t[uứ]c|l[oợ]i\s+nhu[aậ]n\s+đ\w{1,3}c\s+chia")
+_SALE = re.compile(r"(?i)l[aã]i\s+b[aá]n\b")  # selling dividend preference shares is not a dividend
 _WORD = re.compile(r"[a-zà-ỹ]{3}", re.I)
 
 
@@ -66,8 +69,10 @@ def _amount(s: str) -> Decimal:
     return -v if s.startswith("(") else v
 
 
-def _tables(pages: list[str]):
-    """(page, [(label, this year, prior year)], (total this year, total prior year)) for each financial income table found."""
+def _tables(pages: list[str], fin_income: Decimal | None = None):
+    """(page, [(label, this year, prior year)], (total this year, total prior year)) for each financial income table found.
+    A line with one figure has None for the prior year: the scan does not say whose it is (_adding_up). A line without words of its own is
+    the total, whatever marks the scan left above it, when one of its figures is fin_income."""
     for i, page in enumerate(pages):
         lines = unicodedata.normalize("NFC", page).replace("\r", "").split("\n")
         for j, head in enumerate(lines):
@@ -87,35 +92,53 @@ def _tables(pages: list[str]):
                     if s and not _HEADER.search(s) and _WORD.search(s):
                         carry = f"{carry} {s}".strip()  # a label carried over two lines
                     continue
+                if {m["a"], m["b"] or "-"} == {"-"} and not _WORD.search(m["label"]):
+                    continue  # a scan's marks, not a total of nothing
+                own = m["label"]
                 label, carry = f"{carry} {m['label']}".strip(), ""
                 core = _MARGIN.sub("", label) if len(label) > 3 else ""
                 row = (label, _amount(m["a"]), _amount(m["b"]) if m["b"] else None)
-                if parts and (not _WORD.search(core) or _TOTAL.search(core)):
+                if parts and (not _WORD.search(core) or _TOTAL.search(core) or (
+                        fin_income is not None and not _WORD.search(own) and fin_income in row[1:])):
                     yield i + 1, parts, row[1:]
                     break
                 parts.append(row)
 
 
 def _received(label: str) -> bool:
-    return bool((_INTEREST.search(label) and not _NOT_INTEREST.search(label)) or _DIVIDEND.search(label))
+    return bool((_INTEREST.search(label) and not _NOT_INTEREST.search(label))
+                or (_DIVIDEND.search(label) and not _SALE.search(label)))
+
+
+MAX_SINGLES = 6  # lines with one figure, each tried in both years
+
+
+def _readings(parts: list[tuple], column: int):
+    """The column's figures: a line with one figure has it in this column or in the other one."""
+    options = [(p[column],) if p[2] is not None else (p[1], Decimal(0)) for p in parts]
+    if sum(len(o) > 1 for o in options) <= MAX_SINGLES:
+        yield from product(*options)
+
+
+def _only(found: set[Decimal]) -> Decimal | None:
+    return found.pop() if len(found) == 1 else None
 
 
 def fin_income_received(pages: list[str], fin_income: Decimal, *, column: int, vietcap: Decimal | None) -> dict | None:
     """Deposit, loan and bond interest and dividends of the column (1 this year, 2 the year before) of the note whose total is
-    fin_income: "cong" when the note's lines add up to it, "vietcap" when they do not but the lines taken equal vietcap; else None."""
+    fin_income. "cong": the note's lines add up to fin_income (a printed total that differs is then the scan's misreading). "vietcap": the
+    total is fin_income and vietcap equals the lines taken, or the total less the other lines. Else None."""
     found = None
-    for page, parts, totals in _tables(pages):
-        if any(p[column] is None for p in parts):
-            continue
-        got = sum((p[column] for p in parts if _received(p[0])), Decimal(0))
-        if totals[column - 1] is None and sum(p[column] for p in parts) == fin_income:
+    for page, parts, totals in _tables(pages, fin_income):
+        taken = [_received(p[0]) for p in parts]
+        readings = [(sum((v for v, t in zip(values, taken) if t), Decimal(0)), sum((v for v, t in zip(values, taken) if not t), Decimal(0)))
+                    for values in _readings(parts, column)]
+        got = _only({mine for mine, others in readings if mine + others == fin_income})
+        if got is not None:
             return {"received": format(got, "f"), "trang": page, "cach": "cong"}
-        if totals[column - 1] != fin_income:
-            continue
-        if sum(p[column] for p in parts) == fin_income:
-            return {"received": format(got, "f"), "trang": page, "cach": "cong"}
-        if found is None and vietcap is not None and got == vietcap:
-            found = {"received": format(got, "f"), "trang": page, "cach": "vietcap"}
+        if found is None and vietcap is not None and any(taken) and totals[column - 1] == fin_income and any(
+                vietcap in (mine, fin_income - others) for mine, others in readings):
+            found = {"received": format(vietcap, "f"), "trang": page, "cach": "vietcap"}
     return found
 
 

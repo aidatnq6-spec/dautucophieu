@@ -38,7 +38,8 @@ def test_a_misread_line_elsewhere_is_taken_when_the_lines_needed_equal_vietcap_o
     assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=None) is None
     assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=Decimal("100505072927")) == {
         "received": "100505072927", "trang": 1, "cach": "vietcap"}
-    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=Decimal("100305072927")) is None
+    # neither the lines taken nor the total less the others (100.305.072.927 here) is Vietcap's
+    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=Decimal("100405072927")) is None
 
 
 def test_a_total_other_than_vndirect_is_not_taken_owner_23_12_2026():
@@ -155,3 +156,67 @@ def test_a_split_number_with_two_readings_is_left_as_scanned_owner_25_12_2026():
     assert _mend("Lãi 100.200.300 400.500.600") == "Lãi 100.200.300 400.500.600"  # two columns, nothing to mend
     assert _mend("Lãi 604.67]1 868.30]") == "Lãi 604.671 868.301"
     assert _mend("Lãi trả chậm ] 18.342.182.245 9.593.531.723 G") == "Lãi trả chậm ] 18.342.182.245 9.593.531.723 G"
+
+
+# --- 25/12/2026: owner chose A + B + D of the years still unread ---
+def test_a_line_of_dashes_only_is_not_the_total_owner_25_12_2026():
+    scan = ("Doanh thu hoạt động tài chính: Năm 2021 Năm 2020\n"
+            "Lãi tiền gửi, cho vay 694.264.969.436 806.105.238.807\n"
+            "_p . -\n"
+            "Doanh thu hoạt động tài chính khác 7.524.549.665 39.002.252.471\n"
+            "” Cộng mm 701.789.519.101 845.107.491.278\n")
+    assert fin_income_received([scan], Decimal("845107491278"), column=2, vietcap=None) == {
+        "received": "806105238807", "trang": 1, "cach": "cong"}
+
+
+def test_a_line_with_one_figure_goes_to_the_year_whose_lines_then_add_up_owner_25_12_2026():
+    scan = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+            "Năm nay Năm trước\n"
+            "Lãi giao dịch chuyển nhượng cổ phần 250.460.853.908\n"
+            "Lãi tiền gửi ngân hàng, cho vay 169.372.670.861 61.000.000.000\n"
+            "Khác 171.954.697 1.000.000\n"
+            "TỔNG CỘNG 169.544.625.558 311.461.853.908\n")
+    assert fin_income_received([scan], Decimal("169544625558"), column=1, vietcap=None) == {
+        "received": "169372670861", "trang": 1, "cach": "cong"}
+    assert fin_income_received([scan], Decimal("311461853908"), column=2, vietcap=None) == {
+        "received": "61000000000", "trang": 1, "cach": "cong"}
+
+
+def test_a_total_under_a_line_of_scan_marks_is_the_total_when_it_is_vndirects_owner_25_12_2026():
+    scan = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+            "Lãi tiền gửi ngân hàng 104.593.047.105 116.676.951.207\n"
+            "Cổ tức, lợi nhuận được chia 65.3704461269 64.645.513.600 4\n"
+            "Lãi chênh lệch tỷ giá 10.167.861.110 7.089.888.980\n"
+            "— —mmtkréééftmtfm—mt\n"
+            "180.131.369.484  188.412.353.787 $\n"
+            "Trong đó: các bên liên quan 65.369.886.569 64.881.040.000\n")
+    assert fin_income_received([scan], Decimal("188412353787"), column=2, vietcap=None) == {
+        "received": "181322464807", "trang": 1, "cach": "cong"}
+    # this year's dividends were misread: VNDirect's total less the other lines is Vietcap's interest and dividends, to the đồng
+    assert fin_income_received([scan], Decimal("180131369484"), column=1, vietcap=Decimal("169963508374")) == {
+        "received": "169963508374", "trang": 1, "cach": "vietcap"}
+    assert fin_income_received([scan], Decimal("180131369484"), column=1, vietcap=Decimal("169963508375")) is None
+    assert fin_income_received([scan], Decimal("180131369484"), column=1, vietcap=None) is None
+
+
+def test_the_rest_of_the_total_is_vietcaps_only_where_the_table_has_an_interest_or_dividend_line_owner_25_12_2026():
+    scan = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+            "Lãi chênh lệch tỷ giá 10.000.000 7.000.000\n"
+            "Khác 5.000.000 4.000.000\n"
+            "Cộng 20.000.000 11.000.000\n")
+    assert fin_income_received([scan], Decimal("20000000"), column=1, vietcap=Decimal("5000000")) is None
+
+
+def test_lines_adding_up_to_vndirect_are_taken_when_only_the_printed_total_is_misread_owner_25_12_2026():
+    misread = NOTE.replace("214.162.431.431", "217.162.431.431")
+    assert fin_income_received([misread], TOTAL_2025, column=1, vietcap=None) == {"received": "100505072927", "trang": 1, "cach": "cong"}
+    # the lines and Vietcap agree but neither the lines nor the total is VNDirect's: still left out (the owner did not choose this)
+    assert fin_income_received([misread], TOTAL_2025 + 1, column=1, vietcap=Decimal("100505072927")) is None
+
+
+def test_a_gain_on_selling_preference_shares_is_not_a_dividend_owner_25_12_2026():
+    scan = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+            "Lãi tiền gửi, tiền cho vay 28.658.572.893 1.000.000\n"
+            "Lãi bán cô phiếu ưu đãi cổ tức 11.561.248.000 2.000.000\n"
+            "Cộng 40.219.820.893 3.000.000\n")
+    assert fin_income_received([scan], Decimal("40219820893"), column=1, vietcap=None)["received"] == "28658572893"

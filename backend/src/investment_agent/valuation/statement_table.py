@@ -812,6 +812,16 @@ def _split3_years(years: dict) -> dict[str, dict]:
     return out
 
 
+def ebit_split_by_year(years: dict) -> dict[str, dict]:
+    """EBIT chia cho ai of every year as bao_cao_tai_chinh gives it (owner, 25/12/2026), as in Bảng số tài chính, with three years added up."""
+    names = {"lai_vay": "interest_to_ebit", "thue": "tax_to_ebit", "co_tuc": "dividends_to_ebit", "giu_lai": "kept_to_ebit"}
+    three, out = _split3_years(years), {}
+    for y, f in years.items():
+        own = _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS})
+        out[y] = {v: own[k] for v, k in names.items()} | {"ba_nam": {v: three[y][f"{k}3"] for v, k in names.items()}}
+    return out
+
+
 def _cagr(now: dict[str, Decimal | None], then: dict[str, Decimal | None]) -> dict[str, str | None]:
     """Tăng trưởng kép 3 năm (owner, 14/12/2026): (now ÷ three years before)^(1/3) − 1 for revenue and parent profit, beside VNDirect's
     mean of three yearly growths, which a dip year inflates; blank unless both are above zero."""

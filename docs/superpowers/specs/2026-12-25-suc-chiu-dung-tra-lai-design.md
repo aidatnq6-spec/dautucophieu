@@ -20,3 +20,8 @@ trả lãi thấp mốc 4 lần, Cấu trúc vốn tối ưu). Bài nói ở m�
   Lãi vay dưới 2% nợ vay: nhắc lãi có thể đã được vốn hóa nên số lần đang cao hơn thực tế.
 - Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm. Không phải dấu hiệu trong Chất lượng báo cáo.
 - Đếm khi đề xuất (40 mã có lãi vay, số năm gần nhất): dưới 4 lần 6; lãi suất tăng 2 điểm 15; EBIT giảm 30% 15; cả hai 23.
+
+
+## Bước 3. Cho Claude
+- `bao_cao_tai_chinh` (ky nam, nam_tai_chinh, doanh nghiệp thường) thêm chia_ebit từng năm (kèm ba_nam) và suc_chiu_dung_tra_lai của 4 quý gần nhất
+  (số lần, mức giảm EBIT còn 4 lần và 1 lần, bảng giả định, ly_do khi thiếu). /dautu-ma đọc trong nhóm Nợ và đòn bẩy. Plugin 0.101.0.

@@ -212,6 +212,7 @@ def test_server_code_never_imports_personal_data(module):
     pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.macro_shock", "investment_agent.domain.investment_clock", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.fiscal_stance", "investment_agent.domain.public_debt", "investment_agent.domain.rate_corridor", "investment_agent.domain.fx_pressure", "investment_agent.domain.inflation_gap", "investment_agent.domain.liquidity", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
             "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml",
             "investment_agent.domain.customs_table",  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
+            "investment_agent.domain.balance_watch",  # Sức chịu đựng trả lãi, arithmetic on the stored public quarters (25/12/2026)
             "investment_agent.valuation.statement_table",  # the cash flow sign pattern of mau_dau_dong_tien, arithmetic only (22/12/2026)
             "investment_agent.valuation.reference")  # the year-end P/B of Định giá, from public closes and fundamentals (21/12/2026)
     assert project and all(m.startswith(("investment_agent.market", "investment_agent.public_tools", "investment_agent.mcp_server")) or m in pure
@@ -1464,3 +1465,28 @@ def test_the_statement_tool_gives_a_june_company_its_own_years_named_by_their_en
                                                       "ban_nien": {}})
     assert data.bao_cao_tai_chinh("CCC", ky="nam_tai_chinh")["ly_do"] == "Năm tài chính của CCC kết thúc 31/12: dùng ky nam."
     assert data.bao_cao_tai_chinh("CCC", ky="thang")["ly_do"] == "Kỳ phải là quy, nam hoặc nam_tai_chinh."
+
+
+def test_yearly_statements_split_ebit_and_stress_the_interest_cover_owner_25_12_2026(tmp_path):
+    """EBIT chia cho ai of each year (and three years added up), and Sức chịu đựng trả lãi of the latest four quarters, as on the ticker's page."""
+    (tmp_path / "statements").mkdir()
+    year = {"pbt": "80", "interest": "20", "tax": "16", "npat": "64", "dividends_paid": "-14"}
+    quarter = {"pbt": "50", "interest": "10", "st_debt": "300", "lt_debt": "200"}
+    record = {"source": "vndirect:finfo", "years": {"2023": year, "2024": year, "2025": year},
+              "quarters": {"2025-Q4": quarter, "2026-Q1": quarter, "2026-Q2": quarter, "2026-Q3": quarter}}
+    path = tmp_path / "statements" / "CCC.json"
+    path.write_text(json.dumps(record), encoding="utf-8")
+    out = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam", so_ky=1)
+    parts = {"lai_vay": "0.2000", "thue": "0.1600", "co_tuc": "0.1400", "giu_lai": "0.5000"}
+    assert out["chia_ebit"] == {"2025": {**parts, "ba_nam": parts}}  # three years added up even when one is asked for
+    s = out["suc_chiu_dung_tra_lai"]
+    assert (s["quy"], s["ebit_4_quy"], s["lai_vay_4_quy"], s["no_vay"], s["so_lan"]) == ("2026-Q3", "240", "40", "500", "6.0000")
+    assert (s["ebit_giam_con_4_lan"], s["ebit_giam_vua_du_tra_lai"], s["lai_vay_tren_no"], s["ly_do"]) == ("0.3333", "0.8333", "0.0800", None)
+    assert s["bang"][0] == {"ebit_giam": "0%", "lai_suat_tang_0": "6.0000", "lai_suat_tang_1": "5.3333", "lai_suat_tang_2": "4.8000", "lai_suat_tang_3": "4.3636"}
+    assert "không phải dự báo" in s["cach_tinh"]
+    quarterly = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="quy")
+    assert "chia_ebit" not in quarterly and "suc_chiu_dung_tra_lai" not in quarterly
+    del record["quarters"]["2026-Q1"]
+    path.write_text(json.dumps(record), encoding="utf-8")
+    s = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam")["suc_chiu_dung_tra_lai"]
+    assert s["so_lan"] is None and s["bang"] == [] and "2026-Q1" in s["ly_do"]

@@ -178,3 +178,13 @@ def test_the_ticker_skill_reads_the_fiscal_year_note_word_for_word():
     assert "ghi_chu_nam_tai_chinh" in skill and "năm dương lịch" in skill
     version = json.loads((REPO / "plugins" / "dautucophieu" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     assert tuple(map(int, version.split("."))) >= (0, 98, 0)
+
+
+def test_dautu_ma_reads_who_ebit_goes_to_and_the_interest_stress_owner_25_12_2026():
+    text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    block = text.split("**Bảng 5 nhóm chỉ số**", 1)[1].split("\n   **", 1)[0]
+    assert "chia_ebit" in block and "suc_chiu_dung_tra_lai" in block and "không phải dự báo" in block
+    project = (REPO / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    assert "EBIT chia cho ai" in project and "Sức chịu đựng trả lãi" in project
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 101, 0)

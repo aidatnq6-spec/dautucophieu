@@ -84,7 +84,7 @@ def store_with(tmp_path, sym="SHB", held="5343703838", hose="5322306454", decisi
     (tmp_path / "fundamentals").mkdir(exist_ok=True)
     store = FundamentalsStore(tmp_path / "fundamentals")
     store.save({"symbol": sym, "fetched_at": "2026-12-24T13:00:00+00:00", "years": {}, "quarters": {}, "annual": {}, "shares_outstanding": held,
-                "shares_vndirect": held, "shares_check": {"held": held, "hose": hose, "vndirect": held, "decision": decision}})
+                "shares_vndirect": held, "shares_check": {"held": held, "hose": hose, "vndirect": held, "decision": decision}, "shares_conflict_since": "2026-12-01"})
     return store
 
 
@@ -107,6 +107,7 @@ def test_a_confirmed_count_is_taken_with_its_document(tmp_path):
     rec = store.read("SHB")
     assert rec["shares_outstanding"] == "5322306454" and rec["shares_check"]["decision"] == "document"
     d = rec["shares_document"]
+    assert "shares_conflict_since" not in rec
     assert (d["shares"], d["id"], d["ngay"], d["cach"]) == ("5322306454", "6", "2026-12-18", "ghi_dung_so")
     assert out == {"checked": 1, "confirmed": 1, "kept": 0, "errors": {}} and asked == ["6", "5"]
 

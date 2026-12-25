@@ -14,3 +14,20 @@ export function sharesCaption(basis: SharesBasis | null | undefined, year: strin
   if (basis === "niem_yet") return "Số cổ phiếu là số lưu hành đã lưu (doanh nghiệp không công bố EPS).";
   return `Số cổ phiếu ước tính từ lợi nhuận / EPS năm ${year ?? "—"} và các đợt phát hành sau đó (HOSE và VNDirect chưa cùng ghi một số lưu hành); có thể lệch vài phần trăm.`;
 }
+
+
+/** The HOSE document that confirms the count (25/12/2026). */
+export type SharesDocument = { ngay: string; tieu_de: string; url: string | null; cach: string };
+
+const HOW: Record<string, string> = {
+  ghi_dung_so: "văn bản ghi đúng số lưu hành sau đợt phát hành",
+  bang_thay_doi: "bảng thay đổi trong văn bản ghi đúng số sau thay đổi",
+  cong_so_phan_phoi: "số trước đó cộng số cổ phiếu đã phân phối bằng đúng số HOSE",
+};
+
+/** Date and title, how it confirms the count, and a link when it goes to HOSE's own site. */
+export function sharesProof(doc: SharesDocument | null | undefined): { text: string; how: string; href: string | null } | null {
+  if (!doc) return null;
+  const [y, m, d] = doc.ngay.split("-");
+  return { text: `${d}/${m}/${y} — ${doc.tieu_de}`, how: HOW[doc.cach] ?? "", href: /^https:\/\/(www\.)?hsx\.vn\//.test(doc.url ?? "") ? doc.url : null };
+}

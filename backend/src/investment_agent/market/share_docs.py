@@ -138,6 +138,7 @@ def sync_share_docs(data_dir: Path, symbols: list[str], *, get_text, read_text, 
             record["shares_outstanding"] = check["hose"]
             record["shares_check"] = {**check, "decision": "document"}
             record["shares_document"] = {"shares": check["hose"], **{k: found[k] for k in ("id", "ngay", "tieu_de", "url", "cach")}}
+            record.pop("shares_conflict_since", None)
             store.save(record)
             confirmed += 1
         except Exception as exc:  # noqa: BLE001 - the held count stays and the next run tries again

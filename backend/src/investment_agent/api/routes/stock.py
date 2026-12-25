@@ -51,6 +51,9 @@ def _facts(data_dir: Path, market, symbol: str, today) -> dict:
             "change_pct": change, "high_52w": format(max(year).normalize(), "f") if year else None,
             "low_52w": format(min(year).normalize(), "f") if year else None, "shares": shares,
             "shares_basis": m["shares_basis"] if m else None,
+            # Căn cứ số cổ phiếu (owner, 25/12/2026): the HOSE document that confirms the count, while the count rests on it
+            "shares_document": {k: record["shares_document"].get(k) for k in ("ngay", "tieu_de", "url", "cach")}
+            if m and m["shares_basis"] == "van_ban" else None,
             "market_cap": format((point.price * shares).quantize(Decimal(1)), "f") if point and shares else None,
             "avg_volume": round(sum(b.volume for b in bars) / len(bars)) if bars else None, "avg_volume_sessions": len(bars)}
 

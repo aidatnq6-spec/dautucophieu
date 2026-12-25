@@ -1013,3 +1013,38 @@ def test_three_years_of_ebit_split_need_three_years_running_owner_25_12_2026():
     one = {"pbt": "80", "interest": "20", "tax": "16", "npat": "64", "dividends_paid": "-10"}
     r = rows(statement_table({**RECORD, "years": {"2021": one, "2023": one, "2024": one}}, closes=CLOSES, vnstock=None), "years")
     assert r["interest_to_ebit3"] == [None, None, None]
+
+
+def _net_debt_year(st, cash, cfo, capex, paid=0, issue=0, buyback=0, lt=100, inv=0, **more):
+    return {k: str(v) for k, v in dict(st_debt=st, lt_debt=lt, cash=cash, st_investments=inv, cfo=cfo, capex=capex, dividends_paid=paid,
+                                       issue_cash=issue, buyback_cash=buyback, equity=1000, **more).items() if v is not None}
+
+
+NET_DEBT_YEARS = {"2021": _net_debt_year(200, 100, 0, 0), "2022": _net_debt_year(300, 50, 80, -200, paid=-20),
+                  "2023": _net_debt_year(350, 60, 100, -150, issue=30, buyback=-10), "2024": _net_debt_year(300, 100, 150, -60, paid=-10)}
+ND = ("nd_change", "nd_cfo", "nd_capex", "nd_dividends", "nd_issue", "nd_other")
+
+
+def test_why_net_debt_changed_adds_up_by_year_and_three_years_owner_25_12_2026():
+    """Bài Chỉ số cấu trúc vốn HPG: net borrowings go from 200 to 350, 390 and 300; each part carries its effect on them, and what the cash flow
+    lines do not explain stays in its own row."""
+    t = statement_table({**RECORD, "years": NET_DEBT_YEARS}, closes=CLOSES, vnstock=None)
+    y = rows(t, "years")
+    at = lambda i, tail="": [None if (v := y[k + tail][i]) is None else int(Decimal(v)) for k in ND]  # noqa: E731
+    assert at(0) == [None] * 6  # no year before
+    assert at(1) == [150, -80, 200, 20, 0, 10]
+    assert at(2) == [40, -100, 150, 0, -20, 10]
+    assert at(3) == [-90, -150, 60, 10, 0, -10]
+    assert at(3, "3") == [100, -330, 410, 30, -20, 10] and at(2, "3") == [None] * 6
+    assert "nd_change" not in rows(t, "quarters")
+    groups = [r["label"] for r in t["years"]["rows"] if r["kind"] == "group"]
+    assert groups[groups.index("Cấu trúc vốn (nợ chịu lãi)") + 1].startswith("Vì sao nợ vay ròng đổi")
+
+
+def test_a_line_the_source_lacks_is_blank_and_stays_in_the_rest_owner_25_12_2026():
+    years = {**NET_DEBT_YEARS, "2022": _net_debt_year(300, 50, 80, -200, paid=None)}
+    y = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
+    assert y["nd_dividends"][1] is None and int(Decimal(y["nd_other"][1])) == 30
+    years["2022"] = _net_debt_year(300, 50, None, -200)
+    y = rows(statement_table({**RECORD, "years": years}, closes=CLOSES, vnstock=None), "years")
+    assert [y[k][1] for k in ND] == [None] * 6  # nothing to split without the operating cash flow

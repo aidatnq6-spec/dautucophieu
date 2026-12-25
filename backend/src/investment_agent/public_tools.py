@@ -24,7 +24,7 @@ from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.market.audit_opinions import eps_same_basis
-from investment_agent.valuation.statement_table import activity_by_year, capital_by_year, cash_pattern, dividends_by_year, ebit_split_by_year, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
+from investment_agent.valuation.statement_table import activity_by_year, capital_by_year, cash_pattern, dividends_by_year, ebit_split_by_year, net_debt_by_year, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, IMMEDIATE, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, app_ratios, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
@@ -678,13 +678,15 @@ class PublicData:
             out["co_tuc"] = {y: paid[y] for y in kept if y in paid}
             split = ebit_split_by_year(years)  # EBIT chia cho ai, Sức chịu đựng trả lãi (owner, 25/12/2026), as on the ticker's page
             out["chia_ebit"] = {y: split[y] for y in kept if y in split}
+            moved = net_debt_by_year(years)  # Vì sao nợ vay ròng đổi (owner, 25/12/2026), as in Bảng số tài chính
+            out["no_rong_doi"] = {y: moved[y] for y in kept if y in moved}
             out["suc_chiu_dung_tra_lai"] = _interest_stress(record.get("quarters") or {})
         if ky == "nam":  # Ghi chú năm tài chính (owner, 23/12/2026): the company's own year ending elsewhere than 31/12
             from investment_agent.market.audit_opinions import fiscal_note, stored_fiscal_year_end
             out["ghi_chu_nam_tai_chinh"] = fiscal_note(stored_fiscal_year_end(self.root, symbol))
         if fiscal:  # each year named by its end; the yearly fields keyed the same way
             name = lambda y: f"NTC {fiscal['thang']:02d}/{y}"  # noqa: E731
-            for key in ("ky", "mau_dau_dong_tien", "dupont", "sinh_loi", "chuoi_tang_truong", "chu_ky_tien", "thanh_khoan", "cau_truc_von", "co_tuc", "chia_ebit"):
+            for key in ("ky", "mau_dau_dong_tien", "dupont", "sinh_loi", "chuoi_tang_truong", "chu_ky_tien", "thanh_khoan", "cau_truc_von", "co_tuc", "chia_ebit", "no_rong_doi"):
                 if isinstance(out.get(key), dict):
                     out[key] = {name(y): v for y, v in out[key].items()}
             out["ket_thuc"] = f"{fiscal['ngay']:02d}/{fiscal['thang']:02d}"

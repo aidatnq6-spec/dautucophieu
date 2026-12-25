@@ -78,3 +78,17 @@ def test_stock_profile_outside_the_watchlist_shows_what_is_known(tmp_path):
 
 def test_stock_profile_rejects_a_malformed_symbol(tmp_path):
     assert client_for(tmp_path)("/internal/stock/..%2Fx").status_code in (400, 404)
+
+
+def test_the_document_behind_hoses_share_count_is_given_only_while_it_is_the_basis_owner_25_12_2026(tmp_path):
+    get = client_for(tmp_path)
+    assert get("/internal/stock/FPT").json()["facts"]["shares_document"] is None
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    doc = {"shares": "1250000", "id": "7", "ngay": "2026-12-18", "tieu_de": "FPT: Báo cáo kết quả", "url": "https://www.hsx.vn/vi/tin/7", "cach": "ghi_dung_so"}
+    check = {"held": "1000000", "hose": "1250000", "vndirect": "1000000", "decision": "document"}
+    store.save({**store.read("FPT"), "shares_outstanding": "1250000", "shares_check": check, "shares_document": doc})
+    f = get("/internal/stock/FPT").json()["facts"]
+    assert f["shares_basis"] == "van_ban" and f["shares_document"] == {k: doc[k] for k in ("ngay", "tieu_de", "url", "cach")}
+    store.save({**store.read("FPT"), "shares_check": {**check, "vndirect": "1250000"}})  # VNDirect caught up: both sources speak for it
+    f = get("/internal/stock/FPT").json()["facts"]
+    assert f["shares_basis"] == "doi_chieu" and f["shares_document"] is None

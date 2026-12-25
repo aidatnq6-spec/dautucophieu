@@ -188,3 +188,21 @@ def test_dautu_ma_reads_who_ebit_goes_to_and_the_interest_stress_owner_25_12_202
     assert "EBIT chia cho ai" in project and "Sức chịu đựng trả lãi" in project
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     assert tuple(int(x) for x in version.split(".")) >= (0, 101, 0)
+
+
+def test_dautu_ma_reads_five_years_of_interest_cover_when_the_long_weak_sign_is_on_owner_25_12_2026():
+    text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    block = text.split("**Bảng 5 nhóm chỉ số**", 1)[1].split("\n   **", 1)[0]
+    assert "interest_cover_weak" in block and "đang hồi phục" in block and "chưa rõ chiều" in block
+    assert "Khả năng trả lãi yếu kéo dài" in (REPO / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 102, 0)
+
+
+def test_dautu_ma_says_why_net_debt_changed_owner_25_12_2026():
+    text = (PLUGIN / "skills" / "dautu-ma" / "SKILL.md").read_text(encoding="utf-8")
+    block = text.split("**Bảng 5 nhóm chỉ số**", 1)[1].split("\n   **", 1)[0]
+    assert "no_rong_doi" in block and "con_lai" in block and "debt_funded_capex" in block
+    assert "Vì sao nợ vay ròng đổi" in (REPO / "docs" / "claude-project-instructions.md").read_text(encoding="utf-8")
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    assert tuple(int(x) for x in version.split(".")) >= (0, 103, 0)

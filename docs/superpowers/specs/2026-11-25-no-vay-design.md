@@ -28,6 +28,13 @@ Nhóm **Nợ vay**, sau Chi phí trả trước, trước Quy mô và định gi
 - Không có lãi vay (0 hoặc thiếu dòng): không đánh giá được, ghi lý do. Thử 40 mã có lãi vay, năm gần nhất: 4 mã bật.
 - Chỉ hiện trên trang.
 
+## Dấu hiệu "Khả năng trả lãi yếu kéo dài" (bổ sung 25/12/2026, chủ sở hữu chọn ngưỡng)
+- Chất lượng báo cáo, bước 1 (Động cơ), sau "Khả năng trả lãi thấp"; cùng cách tính ICR và mốc 4 lần, chỉ mã phi tài chính.
+- Bật khi ICR **dưới 4 lần trong ít nhất 3 trên 5 năm** gần nhất. EBIT không dương mà có lãi vay là năm yếu; năm không có lãi vay không phải năm yếu.
+- Năm thiếu số không đoán: chỉ để "chưa đánh giá được" (kèm năm thiếu) khi năm đó quyết định kết quả. Năm VNDirect ghi số mâu thuẫn được nêu tên.
+- Chi tiết ghi ICR từng năm và chiều của năm gần nhất so với năm có lãi vay đầu tiên trong 5 năm và năm liền trước: cao hơn cả hai là đang hồi
+  phục, thấp hơn cả hai là đang xấu đi, còn lại chưa rõ chiều (cần ít nhất 3 năm có lãi vay). `/dautu-ma` đọc câu đó khi nhãn bật (plugin 0.102.0). Cả 5 năm không có lãi vay thì không đánh giá.
+
 ## Các khoản vay nhập tay (bổ sung 25/11/2026, chủ sở hữu duyệt bước 3)
 - Khối Thuyết minh TSCĐ (nhập tay), khóa `loans` (tối đa 30) và `debt_notes`. Mỗi khoản: bên cho vay (bắt buộc), loại tiền (VND, USD, EUR, JPY, CNY,
   khác), kỳ hạn (ngắn, dài hạn), dư nợ (tỷ đồng quy đổi theo thuyết minh, bắt buộc), lãi suất từ–đến (%/năm, 0–100), lãi suất cơ sở thả nổi và biên

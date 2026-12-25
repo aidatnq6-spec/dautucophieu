@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 
 DEFAULT_TIMEOUT = 600
 TIMEOUT_EXIT = 124
@@ -33,7 +34,7 @@ def _stop_tree(process: subprocess.Popen) -> None:
 
 
 def run_step(command: list[str], *, timeout: float) -> tuple[str, int]:
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}  # a pipe would get the Windows code page, which has no Vietnamese letters
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "INVESTMENT_AGENT_SCHEDULED": "1"}  # a pipe would get the Windows code page, which has no Vietnamese letters
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     try:
         out, err = process.communicate(timeout=timeout)
@@ -67,6 +68,25 @@ def quiet(text: str, code: int, *, now: datetime) -> bool:
     return all(not out.get(k) for k in COUNTS)
 
 
+def _after_failure(argv: list[str], code: int) -> bool:
+    """Whether this good run is the first after a failed one of the same --quiet step; remembers a failure for the next run. Logged, it
+    keeps two failures apart from being read as two in a row (services/system_health.parse_log; owner, 25/12/2026)."""
+    if "--data-dir" not in argv[:-1]:
+        return False
+    marker = Path(argv[argv.index("--data-dir") + 1]) / "alerts" / "failed-steps" / argv[0]
+    try:
+        if code:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+            return False
+        if marker.exists():
+            marker.unlink()
+            return True
+    except OSError:
+        pass
+    return False
+
+
 def _now() -> datetime:
     return datetime.now()
 
@@ -79,7 +99,8 @@ def main(argv: list[str]) -> int:
     if hush:
         argv = argv[1:]
     out, code = run_step([sys.executable, "-W", "ignore", "-m", "investment_agent.cli", *argv], timeout=timeout)
-    if hush and quiet(out, code, now=_now()):
+    recovered = hush and _after_failure(argv, code)
+    if hush and not recovered and quiet(out, code, now=_now()):
         return code
     sys.stdout.write(out.encode("ascii", errors="backslashreplace").decode("ascii") + "\n")
     return code

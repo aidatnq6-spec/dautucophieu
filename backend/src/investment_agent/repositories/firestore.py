@@ -1,13 +1,28 @@
 """Firestore Admin transaction adapter. No client-side or offline write path."""
 
 import os
+import time
 from uuid import uuid4
 
-from google.api_core.exceptions import GoogleAPICallError, RetryError
-from google.auth.exceptions import GoogleAuthError
+from google.api_core.exceptions import GoogleAPICallError, RetryError, ServerError
+from google.auth.exceptions import GoogleAuthError, TransportError
 from google.cloud import firestore
 
 from .personal import PersonalRepository, RepositoryUnavailable
+
+SCHEDULED_ENV = "INVESTMENT_AGENT_SCHEDULED"  # set by jobs.step for the command it runs
+READ_WAITS = (5, 15)
+_NETWORK = (ServerError, RetryError, TransportError)  # DNS, no connection, no answer in time; a refusal is not one
+
+
+def scheduled_read_waits() -> tuple[int, ...]:
+    """Seconds before each new try of a read (owner, 25/12/2026): a scheduled step waits out a network blip, a web page does not."""
+    return READ_WAITS if os.environ.get(SCHEDULED_ENV) == "1" else ()
+
+
+def _unavailable(exc: Exception) -> RepositoryUnavailable:
+    """The error's type only: its text or chained trace can contain request payloads or credentials."""
+    return RepositoryUnavailable(f"Personal repository unavailable ({type(exc).__name__})")
 
 
 class _FirestoreTransaction:
@@ -26,8 +41,8 @@ class _FirestoreTransaction:
 
 
 class FirestoreDocumentStore:
-    def __init__(self, client):
-        self.client = client
+    def __init__(self, client, *, read_waits=(), sleep=time.sleep):
+        self.client, self.read_waits, self.sleep = client, tuple(read_waits), sleep
 
     def dump(self, prefix):
         """Recursive read of a namespace for backups (not transactional; run while the app is idle)."""
@@ -42,20 +57,29 @@ class FirestoreDocumentStore:
                     walk(child)
         try:
             walk(self.client.document(prefix.rstrip("/")))
-        except (GoogleAPICallError, RetryError, GoogleAuthError):
-            raise RepositoryUnavailable("Personal repository unavailable") from None
+        except (GoogleAPICallError, RetryError, GoogleAuthError) as exc:
+            raise _unavailable(exc) from None
         return {p: d for p, d in out.items() if p.startswith(prefix)}
 
     def get_many(self, paths):
-        """Several documents in one batch read, outside a transaction (heads and immutable revisions need none); a missing one is None."""
+        """Several documents in one batch read, outside a transaction (heads and immutable revisions need none); a missing one is None.
+        A network error is tried again after read_waits; once they are used up, later reads of this process are tried once."""
+        while True:
+            try:
+                return self._get_many(paths)
+            except (GoogleAPICallError, RetryError, GoogleAuthError) as exc:
+                if not isinstance(exc, _NETWORK) or not self.read_waits:
+                    raise _unavailable(exc) from None
+            wait, *rest = self.read_waits
+            self.read_waits = tuple(rest)
+            self.sleep(wait)
+
+    def _get_many(self, paths):
         out = {path: None for path in paths}
-        try:
-            for start in range(0, len(paths), 300):
-                for snapshot in self.client.get_all([self.client.document(p) for p in paths[start:start + 300]], retry=None, timeout=10):
-                    if snapshot.exists:
-                        out[snapshot.reference.path] = snapshot.to_dict()
-        except (GoogleAPICallError, RetryError, GoogleAuthError):
-            raise RepositoryUnavailable("Personal repository unavailable") from None
+        for start in range(0, len(paths), 300):
+            for snapshot in self.client.get_all([self.client.document(p) for p in paths[start:start + 300]], retry=None, timeout=10):
+                if snapshot.exists:
+                    out[snapshot.reference.path] = snapshot.to_dict()
         return out
 
     def atomic(self, operation):
@@ -64,9 +88,8 @@ class FirestoreDocumentStore:
             return operation(_FirestoreTransaction(self.client, transaction))
         try:
             return execute(self.client.transaction(max_attempts=3))
-        except (GoogleAPICallError, RetryError, GoogleAuthError):
-            # Exception text/chained trace can contain request payloads or credentials.
-            raise RepositoryUnavailable("Personal repository unavailable") from None
+        except (GoogleAPICallError, RetryError, GoogleAuthError) as exc:  # a write is never tried again: it may have been committed
+            raise _unavailable(exc) from None
 
 
 def personal_repository_from_env() -> PersonalRepository:
@@ -99,6 +122,6 @@ def personal_repository_from_env() -> PersonalRepository:
             firebase_admin.delete_app(app)
             raise
         # Caller constructs this once per worker; no HTTP/network call here.
-        return PersonalRepository(values["FIREBASE_OWNER_UID"], FirestoreDocumentStore(client))
+        return PersonalRepository(values["FIREBASE_OWNER_UID"], FirestoreDocumentStore(client, read_waits=scheduled_read_waits()))
     except Exception:
         raise RepositoryUnavailable("Personal repository configuration unavailable") from None

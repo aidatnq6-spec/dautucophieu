@@ -63,3 +63,25 @@ def test_quiet_prints_nothing_for_a_quiet_step(capsys, monkeypatch):
     assert capsys.readouterr().out == ""
     assert step.main(["--timeout", "240", "price-alerts"]) == 0
     assert "outside_session" in capsys.readouterr().out
+
+
+# --- 25/12/2026: hai lỗi cách quãng không phải hai lỗi liên tiếp ---
+def test_a_step_tells_the_command_it_is_scheduled_owner_25_12_2026():
+    assert run_step(py("import os; print(os.environ['INVESTMENT_AGENT_SCHEDULED'])"), timeout=30) == ("1", 0)
+
+
+def test_the_first_quiet_run_after_a_failure_is_printed_once_owner_25_12_2026(tmp_path, capsys, monkeypatch):
+    """23/12/2026: failures at 11:40 and 11:55 read as two in a row, the good runs between them never being logged."""
+    from investment_agent.jobs import step
+    results = {"price-alerts": ("", 1), "thesis-check": ('{"status": "ok", "events": 0}', 0)}
+    monkeypatch.setattr(step, "run_step", lambda command, timeout: results[command[5]])
+    monkeypatch.setattr(step, "_now", lambda: __import__("datetime").datetime(2026, 12, 23, 11, 40))
+
+    def run(name):
+        code = step.main(["--timeout", "240", "--quiet", name, "--data-dir", str(tmp_path)])
+        return code, capsys.readouterr().out.strip()
+    assert run("price-alerts")[0] == 1
+    assert run("thesis-check") == (0, "")  # another step's failure is not its own
+    results["price-alerts"] = ('{"status": "ok", "triggered": 0}', 0)
+    assert run("price-alerts") == (0, '{"status": "ok", "triggered": 0}')
+    assert run("price-alerts") == (0, "")

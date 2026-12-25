@@ -1,6 +1,6 @@
 from unittest.mock import MagicMock
 
-from google.api_core.exceptions import ServiceUnavailable
+from google.api_core.exceptions import DeadlineExceeded, PermissionDenied, ServiceUnavailable
 import pytest
 
 from investment_agent.api.auth import OwnerContext
@@ -92,3 +92,68 @@ def test_get_many_failure_has_safe_message():
     with pytest.raises(RepositoryUnavailable, match="Personal repository unavailable") as error:
         FirestoreDocumentStore(client).get_many(["owners/o/a"])
     assert "SECRET" not in str(error.value)
+
+
+# --- 25/12/2026: đọc Firestore khi mạng chập chờn ---
+def _flaky(failures):
+    client, calls = MagicMock(), []
+
+    def get_all(refs, **kwargs):
+        calls.append(1)
+        if len(calls) <= len(failures):
+            raise failures[len(calls) - 1]
+        return iter(())
+    client.get_all.side_effect = get_all
+    return client, calls
+
+
+def test_a_scheduled_read_is_tried_again_after_5_then_15_seconds_owner_25_12_2026():
+    client, calls = _flaky([ServiceUnavailable("dns"), DeadlineExceeded("slow")])
+    waits = []
+    store = FirestoreDocumentStore(client, read_waits=(5, 15), sleep=waits.append)
+    assert store.get_many(["owners/o/a"]) == {"owners/o/a": None}
+    assert waits == [5, 15] and len(calls) == 3
+
+
+def test_a_read_that_keeps_failing_names_the_error_type_only_and_later_reads_do_not_wait_again_owner_25_12_2026():
+    client, calls = _flaky([DeadlineExceeded("SECRET")] * 9)
+    waits = []
+    store = FirestoreDocumentStore(client, read_waits=(5, 15), sleep=waits.append)
+    for _ in range(2):
+        with pytest.raises(RepositoryUnavailable) as error:
+            store.get_many(["owners/o/a"])
+        assert str(error.value) == "Personal repository unavailable (DeadlineExceeded)"
+    assert waits == [5, 15] and len(calls) == 4  # three tries, then one: a real outage does not use up the step's time
+
+
+def test_the_web_app_and_a_refused_read_are_not_tried_again_owner_25_12_2026():
+    client, calls = _flaky([ServiceUnavailable("x")])
+    with pytest.raises(RepositoryUnavailable):
+        FirestoreDocumentStore(client).get_many(["owners/o/a"])
+    assert len(calls) == 1
+    client, calls = _flaky([PermissionDenied("x")])
+    with pytest.raises(RepositoryUnavailable, match="PermissionDenied"):
+        FirestoreDocumentStore(client, read_waits=(5, 15), sleep=lambda s: pytest.fail("waited")).get_many(["owners/o/a"])
+    assert len(calls) == 1
+
+
+def test_a_write_is_never_tried_again_owner_25_12_2026(monkeypatch):
+    tries = []
+
+    def transactional(callback):
+        def failed(tx):
+            tries.append(1)
+            raise ServiceUnavailable("x")
+        return failed
+    monkeypatch.setattr("investment_agent.repositories.firestore.firestore.transactional", transactional)
+    with pytest.raises(RepositoryUnavailable, match=r"\(ServiceUnavailable\)"):
+        FirestoreDocumentStore(MagicMock(), read_waits=(5, 15), sleep=lambda s: pytest.fail("waited")).atomic(lambda tx: None)
+    assert len(tries) == 1
+
+
+def test_only_a_scheduled_step_waits_owner_25_12_2026(monkeypatch):
+    from investment_agent.repositories.firestore import scheduled_read_waits
+    monkeypatch.delenv("INVESTMENT_AGENT_SCHEDULED", raising=False)
+    assert scheduled_read_waits() == ()
+    monkeypatch.setenv("INVESTMENT_AGENT_SCHEDULED", "1")
+    assert scheduled_read_waits() == (5, 15)

@@ -33,6 +33,7 @@ def test_a_property_developer_gets_net_debt_its_sectors_borrowing_and_customer_a
     body = call(c, clock, "GET", "/internal/stock/KDH/balance").json()
     assert body["symbol"] == "KDH" and body["sector"] == "Bất động sản"
     assert body["debt"]["rows"][-1]["net_debt"] == str(450 * B) and body["debt"]["flag"]["kind"] == "fast_borrowing"
+    assert body["interest_stress"]["missing"] == ["2025-Q2", "2025-Q3", "2025-Q4", "2026-Q1"]  # no profit or interest stored: named, not filled
     assert body["sector_debt"]["quarters"][-1]["count"] == 2 and body["sector_debt"]["members"] == 2
     assert body["property"]["signal"]["kind"] == "collecting" and body["property"]["rows"][-1]["advances"] == str(1500 * B)
 

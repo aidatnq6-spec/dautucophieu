@@ -72,6 +72,8 @@ P_AND_L = [
     ("ebitda", "EBITDA", "money", 0), ("ebitda_yoy", "% so cùng kỳ", "pct", 1), ("ebitda_margin", "Biên EBITDA", "pct", 1),
     ("g", "Phân bổ EBIT: lãi vay + thuế TNDN + LNST = EBIT"), ("interest_to_ebit", "Lãi vay ÷ EBIT", "pct", 1),
     ("tax_to_ebit", "Thuế TNDN ÷ EBIT", "pct", 1), ("npat_to_ebit", "LNST (cả cổ đông không kiểm soát) ÷ EBIT", "pct", 1),
+    # EBIT chia cho ai (owner, 25/12/2026; bài Cấu trúc vốn): the profit after tax parted into cash dividends and what is kept
+    ("dividends_to_ebit", "trong đó cổ tức tiền đã trả ÷ EBIT", "pct", 2), ("kept_to_ebit", "trong đó giữ lại (LNST − cổ tức tiền) ÷ EBIT", "pct", 2),
     # Bài Các phương pháp phân tích BCTC (owner, 22/12/2026), so sánh dọc: each cost over net revenue, and its change on a year before
     ("g", "Kết cấu theo doanh thu thuần (so sánh dọc)"), ("cogs_share", "Giá vốn ÷ doanh thu thuần", "pct", 1),
     ("cogs_share_pts", "so cùng kỳ (điểm %)", "pct", 1), ("selling_share", "Chi phí bán hàng ÷ doanh thu thuần", "pct", 1),
@@ -141,6 +143,10 @@ DIVIDEND = [("g", "Cổ tức tiền"), ("dividends_cash", "Cổ tức tiền đ
             ("payout_cash", "Tỷ lệ trả cổ tức tiền (cổ tức đã trả ÷ LNST công ty mẹ)", "pct", 1),
             ("retention", "Tỷ lệ lợi nhuận giữ lại (1 − tỷ lệ trả cổ tức tiền)", "pct", 1)]
 PAYOUT_KEYS = ("payout_cash", "retention")
+# EBIT chia cho ai, three years added up (owner, 25/12/2026), in the yearly view: a year's cash dividend is mostly the year before's
+SPLIT3 = [("g", "Phân bổ EBIT cộng 3 năm (năm đó và hai năm trước)"), ("interest_to_ebit3", "Lãi vay ÷ EBIT 3 năm", "pct", 1),
+          ("tax_to_ebit3", "Thuế TNDN ÷ EBIT 3 năm", "pct", 1), ("dividends_to_ebit3", "Cổ tức tiền đã trả ÷ EBIT 3 năm", "pct", 1),
+          ("kept_to_ebit3", "Giữ lại (LNST − cổ tức tiền) ÷ EBIT 3 năm", "pct", 1)]
 PREPAID = [
     ("g", "Chi phí trả trước"), ("prepaid_st", "Chi phí trả trước ngắn hạn", "money", 1), ("prepaid_lt", "Chi phí trả trước dài hạn", "money", 1),
     ("prepaid_total", "Tổng chi phí trả trước", "money", 0), ("prepaid_to_assets", "Chi phí trả trước ÷ tổng tài sản", "pct", 1),
@@ -218,7 +224,8 @@ Z_ZONES = {"z_altman4": ((Decimal("1.1"), DISTRESS), (Decimal("2.6"), GREY, True
            "z_taffler": ((Decimal("0.2"), DISTRESS), (Decimal("0.3"), GREY, True))}
 Z_FLOWS = ("revenue", "pbt", "interest")
 CAGR_KEYS = ("revenue_cagr3", "npat_parent_cagr3")
-EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit")
+EBIT_SPLIT_KEYS = ("interest_to_ebit", "tax_to_ebit", "npat_to_ebit", "dividends_to_ebit", "kept_to_ebit")
+SPLIT3_KEYS = ("interest_to_ebit3", "tax_to_ebit3", "dividends_to_ebit3", "kept_to_ebit3")
 DUPONT_KEYS = ("dupont_margin", "asset_turnover", "equity_multiplier", "dupont_roa", "dupont_roe", "dupont_lift", "dupont_driver", "strategy_focus")
 DUPONT_NAMES = {"dupont_margin": "Biên", "asset_turnover": "Vòng quay", "equity_multiplier": "Đòn bẩy"}
 _FIN_HEAD = [("g", "Quy mô và định giá"), ("market_cap", "Vốn hoá", "money", 0), ("parent_equity", "Vốn chủ công ty mẹ", "money", 0),
@@ -374,7 +381,7 @@ def _part(periods: dict, keys: list[str], extra: dict[str, dict] | None = None, 
             return cur.get(key)
         if key in ("pe", "pb", "pb_ex_goodwill", "ev_ebitda", "ev_revenue", "debt_to_equity"):
             return cur.get(key)
-        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in CAGR_KEYS or key in Z_KEYS:
+        if key in ("fcff_yield", "roe") or key in FIXED_RATIOS or key in DUPONT_KEYS or key in EBIT_SPLIT_KEYS or key in SPLIT3_KEYS or key in CAGR_KEYS or key in Z_KEYS:
             return cur.get(key)
         v = cur.get(key)
         return _money(-v if key in NEGATIVE and v is not None else v)
@@ -782,15 +789,27 @@ def _dupont_quarters(quarters: dict) -> dict[str, dict]:
 
 def _ebit_split(flows: dict[str, Decimal | None]) -> dict[str, str | None]:
     """Phân bổ EBIT (CGBA buổi 1, 14/12/2026): the interest, tax and profit after tax of `flows` (the period's, or four quarters') as shares
-    of their sum, EBIT = profit before tax + interest; they add up to one. Blank without a part or a positive EBIT."""
-    interest, tax, npat, pbt = (flows.get(k) for k in ("interest", "tax", "npat", "pbt"))
+    of their sum, EBIT = profit before tax + interest; they add up to one. Blank without a part or a positive EBIT. The profit is parted into
+    the cash dividends paid and what is kept (owner, 25/12/2026), blank without the dividend line."""
+    interest, tax, npat, pbt, paid = (flows.get(k) for k in _SPLIT_FLOWS)
     ebit = _sum(pbt, interest)
     if ebit is None or ebit <= 0 or tax is None or npat is None:
         return dict.fromkeys(EBIT_SPLIT_KEYS)
-    return {"interest_to_ebit": _ratio(interest, ebit), "tax_to_ebit": _ratio(tax, ebit), "npat_to_ebit": _ratio(npat, ebit)}
+    return {"interest_to_ebit": _ratio(interest, ebit), "tax_to_ebit": _ratio(tax, ebit), "npat_to_ebit": _ratio(npat, ebit),
+            "dividends_to_ebit": None if paid is None else _ratio(abs(paid), ebit), "kept_to_ebit": None if paid is None else _ratio(npat - abs(paid), ebit)}
 
 
-_SPLIT_FLOWS = ("interest", "tax", "npat", "pbt")
+_SPLIT_FLOWS = ("interest", "tax", "npat", "pbt", "dividends_paid")
+
+
+def _split3_years(years: dict) -> dict[str, dict]:
+    """The EBIT split of each year added to the two before it; blank when one of the three is not there."""
+    out = {}
+    for y in years:
+        window = [years.get(str(int(y) - k)) or {} for k in range(3)]
+        split = _ebit_split({k: _sum(*(_d(f.get(k)) for f in window)) for k in _SPLIT_FLOWS})
+        out[y] = {f"{k}3": split[k] for k in ("interest_to_ebit", "tax_to_ebit", "dividends_to_ebit", "kept_to_ebit")}
+    return out
 
 
 def _cagr(now: dict[str, Decimal | None], then: dict[str, Decimal | None]) -> dict[str, str | None]:
@@ -1284,10 +1303,10 @@ def _plain_sum(values: list[str]) -> str:
 def _year_part(years: dict, year_end_close: dict, eps_basis: dict) -> dict:
     return _part(years, sorted(years), extra=_merge(_valuation(years, year_end_close), _fixed_years(years), _dupont_years(years), _focus_years(years),
                                                     {y: _ebit_split({k: _d(f.get(k)) for k in _SPLIT_FLOWS}) for y, f in years.items()},
-                                                    _cagr_years(years), _z_years(years, year_end_close),
+                                                    _split3_years(years), _cagr_years(years), _z_years(years, year_end_close),
                                                     {y: {"eps_same_growth": eps_basis.get(y, {}).get("growth")} for y in years},
                                                     _chain_rows(years, eps_basis)),
-                 spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
+                 spec=P_AND_L + FIXED + PREPAID + LIQUIDITY + WORKING + ACTIVITY + DEBT + CAPITAL + EQUITY + DIVIDEND + SPLIT3 + TAX + PER_SHARE + SCALE + DUPONT + Z_SCORE)
 
 
 def _fiscal_part(record: dict, end: dict | None) -> dict | None:

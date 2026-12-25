@@ -12,6 +12,9 @@ type LiquidityRow = { quarter: string; cash: string | null; st_investments: stri
   cover: string | null; cash_share: string | null };
 export type Carry = { quarter: string | null; kind: "carry" | "no_debt" | "unusual_income" | "low_interest" | null; missing: string[]; fin_income: string | null; interest: string | null;
   net: string | null; avg_cash_like: string | null; avg_debt: string | null; yield: string | null; cost: string | null; spread: string | null };
+export type InterestStress = { quarter: string | null; kind: "ok" | "loss" | "no_debt" | "no_interest" | null; missing: string[]; ebit: string | null;
+  interest: string | null; debt: string | null; cost: string | null; cover: string | null; fall_to_4: string | null; fall_to_1: string | null;
+  rates: string[]; grid: { fall: string; cover: string[] }[] };
 type ArRow = { quarter: string; customers: string | null; prepay: string | null; loans: string | null; other: string | null; provision: string | null; progress?: string | null;
   total: string | null; gross?: string | null; coverage?: string | null; total_share: string | null; other_share: string | null; dso: string | null;
   prepay_days: string | null };
@@ -25,7 +28,7 @@ type Balance = { symbol: string; sector: string | null; debt: { rows: DebtRow[];
   receivables: { rows: ArRow[]; dso: Dso; provision: Provision; prepay_days: Dso; other_vs_sector: OtherVsSector }; raise_prepay: { flag: boolean; events: RaiseEvent[] };
   revisions?: Revision[]; lending?: Lending; provision_flow?: ProvisionFlow; inventory?: Inventory;
   inventory_pace?: InventoryPace; inventory_provision_flow?: InventoryFlow; gross_loss?: GrossLoss; cover_thinning?: CoverThinning;
-  year_end_provision?: YearEndProvision; price_check?: PriceCheck | null };
+  year_end_provision?: YearEndProvision; price_check?: PriceCheck | null; interest_stress?: InterestStress };
 /** Q4 as first reported against the source's year: a gap, a match, or not comparable before the source updated the year (23/11/2026). */
 export function compareCell(gap: boolean | null): string {
   return gap === null ? "chưa so được" : gap ? "lệch" : "khớp";
@@ -105,6 +108,21 @@ export function carryText(c: Carry): string {
         ? " Chi phí vay dưới 2%/năm thấp hơn mọi lãi vay ngân hàng: lãi vay có thể đã được vốn hóa vào dự án hoặc tài sản dở dang (thường gặp ở bất động sản); đọc thuyết minh."
         : c.spread !== null && Number(c.spread) < 0 ? " Thu từ tiền thấp hơn chi phí vay." : "";
   return `Bốn quý đến ${q(c.quarter)}: ${earned}; ${paid}.${gap}${verdict}`;
+}
+
+const times = (v: string) => `${Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} lần`;
+/** Sức chịu đựng trả lãi (25/12/2026): how far EBIT can fall before it covers interest four times and once, or why that cannot be read. */
+export function stressText(s: InterestStress): string {
+  if (!s.quarter) return "Chưa có báo cáo quý để tính.";
+  if (s.missing.length) return `Chưa đủ số bốn quý đến ${q(s.quarter)} để tính: thiếu LNTT, lãi vay hoặc nợ vay của ${s.missing.map(q).join(", ")}.`;
+  if (s.kind === "no_debt") return `Bốn quý đến ${q(s.quarter)}: không có nợ vay và lãi vay.`;
+  if (s.kind === "no_interest") return `${q(s.quarter)} có nợ vay ${ty(s.debt)} nhưng bốn quý không ghi chi phí lãi vay (có thể đã vốn hóa): không tính được.`;
+  if (s.kind === "loss") return `Bốn quý đến ${q(s.quarter)}: EBIT ${ty(s.ebit)} không dương, không có lợi nhuận để trả lãi vay ${ty(s.interest)}.`;
+  const four = s.fall_to_4 === null ? "Đã không quá mốc 4 lần" : `EBIT giảm ${rate(s.fall_to_4)} thì còn 4 lần`;
+  const one = s.fall_to_1 === null ? "EBIT không đủ trả lãi hoặc chỉ vừa đủ" : `giảm ${rate(s.fall_to_1)} thì chỉ vừa đủ trả lãi`;
+  const low = s.cost !== null && Number(s.cost) < 0.02
+    ? " Lãi vay dưới 2% nợ vay: một phần lãi có thể đã được vốn hóa vào tài sản dở dang, nên số lần này cao hơn thực tế." : "";
+  return `Bốn quý đến ${q(s.quarter)}: EBIT ${ty(s.ebit)} bằng ${times(s.cover!)} lãi vay ${ty(s.interest)}. ${four}; ${one}.${low}`;
 }
 
 /** Số ngày thu tiền of the latest quarter, against a year before and the sector. */
@@ -291,6 +309,8 @@ export function sectorText(sector: string, s: SectorDebt): string | null {
   return `Ngành ${sector} (${s.members} mã theo dõi, ${last.count} mã có số ${q(last.quarter)}): tổng nợ vay ${ty(last.debt)}${net}.${two}`;
 }
 
+const stressRate = (r: string) => r === "0" ? "Lãi suất giữ nguyên" : `Lãi suất +${r} điểm %`;
+
 export function BalanceWatch({ symbol }: { symbol: string }) {
   const [data, setData] = useState<Balance | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -329,6 +349,23 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
         <p className="caption">Nợ vay = vay ngắn hạn + vay dài hạn; nợ vay ròng = nợ vay − tiền − đầu tư ngắn hạn, âm là tiền ròng. Cảnh báo khi nợ vay gấp từ 2 lần
           tám quý trước và bằng từ 5% tổng tài sản. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
       </section>
+      {data.interest_stress && <section className="surface" aria-label="Sức chịu đựng trả lãi">
+        <h2>Sức chịu đựng trả lãi</h2>
+        <p data-testid="interest-stress">{stressText(data.interest_stress)}</p>
+        {data.interest_stress.grid.length > 0 && <table className="fv-table" aria-label={`Sức chịu đựng trả lãi ${symbol}`}>
+          <thead><tr><th>Nếu EBIT</th>{data.interest_stress.rates.map((r) => <th key={r} className="num">{stressRate(r)}</th>)}</tr></thead>
+          <tbody>{data.interest_stress.grid.map((g) => (
+            <tr key={g.fall}>
+              <td data-label="Nếu EBIT">{g.fall === "0" ? "giữ nguyên" : `giảm ${g.fall}%`}</td>
+              {g.cover.map((c, i) => { const r = data.interest_stress!.rates[i]; return (
+                <td key={r} className={`num${Number(c) < 4 ? " negative" : ""}`} data-label={stressRate(r)}>{times(c)}</td>); })}
+            </tr>))}
+          </tbody>
+        </table>}
+        <p className="caption">Phép thử giả định, không phải dự báo: số lần EBIT (lợi nhuận trước thuế + lãi vay, bốn quý) trả được lãi vay khi EBIT giảm và khi lãi
+          suất tăng cả năm trên toàn bộ nợ vay cuối quý ({ty(data.interest_stress.debt)}); khoản vay lãi suất cố định chưa bị ảnh hưởng ngay. Đỏ là dưới 4 lần. EBIT gồm
+          cả doanh thu tài chính và thu nhập khác. Báo cáo công khai (VNDirect). Không phải khuyến nghị.</p>
+      </section>}
       <section className="surface" aria-label="Tiền và chênh lệch lãi suất">
         <h2>Tiền và chênh lệch lãi suất</h2>
         <p data-testid="carry">{data.carry.kind === "carry" && <><span className="pill good">Vay rẻ, gửi đắt</span> </>}{carryText(data.carry)}</p>

@@ -228,3 +228,21 @@ describe("hasProgress", () => {
     expect(hasProgress([{}])).toBe(false);
   });
 });
+
+import { stressText, type InterestStress } from "./balance-watch";
+
+describe("stressText", () => {
+  const S: InterestStress = { quarter: "2026-Q3", kind: "ok", missing: [], ebit: "240000000000", interest: "40000000000", debt: "500000000000", cost: "0.0800",
+    cover: "6.0000", fall_to_4: "0.3333", fall_to_1: "0.8333", rates: ["0", "1", "2", "3"], grid: [] };
+  it("says how far EBIT can fall before it covers interest four times and once", () => {
+    expect(stressText(S)).toBe("Bốn quý đến Q3/2026: EBIT 240 tỷ bằng 6 lần lãi vay 40 tỷ. EBIT giảm 33,3% thì còn 4 lần; giảm 83,3% thì chỉ vừa đủ trả lãi.");
+    expect(stressText({ ...S, cover: "3.0000", fall_to_4: null })).toContain("Đã không quá mốc 4 lần; giảm 83,3%");
+    expect(stressText({ ...S, cost: "0.0100" })).toContain("vốn hóa");
+  });
+  it("says why it cannot be read", () => {
+    expect(stressText({ ...S, kind: null, missing: ["2026-Q1"] })).toContain("của Q1/2026");
+    expect(stressText({ ...S, kind: "loss", ebit: "-110000000000" })).toContain("không dương");
+    expect(stressText({ ...S, kind: "no_debt" })).toContain("không có nợ vay");
+    expect(stressText({ ...S, kind: "no_interest" })).toContain("không ghi chi phí lãi vay");
+  });
+});

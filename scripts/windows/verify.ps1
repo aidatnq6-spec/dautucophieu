@@ -31,9 +31,9 @@ $checks = [ordered]@{
     'web unit tests'  = { npm.cmd --prefix $web run test -- --run }
     # Into its own folder: rebuilding .next under the running app broke its pages (26/11/2026).
     'web build'       = { $env:NEXT_DIST_DIR = '.next-verify'; try { npm.cmd --prefix $web run build } finally { Remove-Item Env:NEXT_DIST_DIR } }
-    'browser e2e 1/3' = { $env:E2E_LANE = '1/3'; npm.cmd --prefix $web run test:e2e -- --reporter=line }
-    'browser e2e 2/3' = { $env:E2E_LANE = '2/3'; npm.cmd --prefix $web run test:e2e -- --reporter=line }
-    'browser e2e 3/3' = { $env:E2E_LANE = '3/3'; npm.cmd --prefix $web run test:e2e -- --reporter=line }
+    'browser e2e 1/3' = { $env:E2E_LANE = '1/3'; npm.cmd --prefix $web run test:e2e -- '--reporter=line,json' }
+    'browser e2e 2/3' = { $env:E2E_LANE = '2/3'; npm.cmd --prefix $web run test:e2e -- '--reporter=line,json' }
+    'browser e2e 3/3' = { $env:E2E_LANE = '3/3'; npm.cmd --prefix $web run test:e2e -- '--reporter=line,json' }
 }
 $tests = Join-Path $script:RepoRoot 'backend\tests'
 $pytest = @{}  # no shared cache folder: the parts would write it at once

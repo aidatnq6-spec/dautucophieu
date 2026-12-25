@@ -338,3 +338,42 @@ def test_construction_progress_receivables_have_their_own_column_owner_13_12_202
     """Phải thu theo tiến độ kế hoạch hợp đồng xây dựng (HBC against CTD in the lesson): revenue booked on the contractor's own estimate."""
     qs = quarters_from(2025, [{**ar_quarter(), "progress_receivable": str(40 * B)} for _ in range(8)])
     assert receivables_view(qs)["rows"][-1]["progress"] == str(40 * B)
+
+
+def _stress_quarters(**last):
+    base = {"pbt": "50", "interest": "10", "st_debt": "300", "lt_debt": "200"}
+    return {"2025-Q4": base, "2026-Q1": base, "2026-Q2": base, "2026-Q3": {**base, **last}}
+
+
+def test_interest_stress_says_how_far_ebit_can_fall_and_what_a_rate_rise_leaves_owner_25_12_2026():
+    """Sức chịu đựng trả lãi: four quarters of EBIT 240 over interest 40 = 6 lần, borrowing 500 at the latest quarter's end."""
+    from investment_agent.domain.balance_watch import interest_stress
+    s = interest_stress(_stress_quarters())
+    assert (s["quarter"], s["kind"], s["ebit"], s["interest"], s["debt"], s["cover"]) == ("2026-Q3", "ok", "240", "40", "500", "6.0000")
+    assert (s["fall_to_4"], s["fall_to_1"], s["cost"]) == ("0.3333", "0.8333", "0.0800")
+    assert s["rates"] == ["0", "1", "2", "3"] and [r["fall"] for r in s["grid"]] == ["0", "20", "30", "50"]
+    assert s["grid"][0]["cover"] == ["6.0000", "5.3333", "4.8000", "4.3636"]  # 240 ÷ (40 + 5, 10, 15)
+    assert s["grid"][2]["cover"] == ["4.2000", "3.7333", "3.3600", "3.0545"]
+
+
+def test_interest_stress_under_four_times_has_no_room_left_to_it():
+    from investment_agent.domain.balance_watch import interest_stress
+    s = interest_stress(_stress_quarters(pbt="-70"))  # EBIT 120: 3 lần
+    assert (s["cover"], s["fall_to_4"], s["fall_to_1"]) == ("3.0000", None, "0.6667")
+    s = interest_stress(_stress_quarters(pbt="-160"))  # EBIT 30: 0,75 lần
+    assert (s["kind"], s["fall_to_4"], s["fall_to_1"]) == ("ok", None, None)
+
+
+def test_interest_stress_says_why_it_cannot_be_read():
+    from investment_agent.domain.balance_watch import interest_stress
+    kind = lambda qs: interest_stress(qs)["kind"]  # noqa: E731
+    assert interest_stress({})["quarter"] is None
+    assert kind(_stress_quarters(pbt="-300")) == "loss"
+    assert kind({p: {**v, "interest": "0", "st_debt": "0", "lt_debt": "0"} for p, v in _stress_quarters().items()}) == "no_debt"
+    assert kind({p: {**v, "interest": "0"} for p, v in _stress_quarters().items()}) == "no_interest"
+    gap = _stress_quarters()
+    del gap["2026-Q1"]
+    assert interest_stress(gap)["missing"] == ["2026-Q1"] and interest_stress(gap)["grid"] == []
+    no_debt_line = _stress_quarters()
+    del no_debt_line["2026-Q3"]["lt_debt"]
+    assert interest_stress(no_debt_line)["missing"] == ["2026-Q3"]

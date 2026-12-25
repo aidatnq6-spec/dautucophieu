@@ -24,7 +24,7 @@ from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
 from investment_agent.market.audit_opinions import eps_same_basis
-from investment_agent.valuation.statement_table import activity_by_year, capital_by_year, cash_pattern, dividends_by_year, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
+from investment_agent.valuation.statement_table import activity_by_year, capital_by_year, cash_pattern, dividends_by_year, ebit_split_by_year, liquidity_by_year, dupont_by_year, growth_chain, profitability_by_year
 from investment_agent.market.general_ratios import RATIO_GROUPS, group_of
 from investment_agent.market.ratio_benchmarks import BENCHMARKS, CASH, IMMEDIATE, NOTE as BENCHMARK_NOTE, QUICK, QUICK_LABEL, app_ratios, mark, quick_ratios
 from investment_agent.market.report_flags import EPS_JUMP, eps_jumps, outside_sales_flag
@@ -130,6 +130,20 @@ def _count(value, default: int, cap: int) -> int:
 
 def _newest(periods: dict | None, n: int) -> dict:
     return {k: (periods or {})[k] for k in sorted(periods or {})[-n:]}
+
+
+def _interest_stress(quarters: dict) -> dict:
+    """Sức chịu đựng trả lãi of the ticker's page (domain/balance_watch.interest_stress) under Vietnamese names, with why it is missing."""
+    from investment_agent.domain.balance_watch import interest_stress
+    s = interest_stress(quarters)
+    why = ("Chưa có báo cáo quý." if s["quarter"] is None else f"Thiếu LNTT, lãi vay hoặc nợ vay của {', '.join(s['missing'])}." if s["missing"] else
+           {"no_debt": "Không có nợ vay và lãi vay.", "no_interest": "Có nợ vay nhưng bốn quý không ghi chi phí lãi vay (có thể đã vốn hóa).",
+            "loss": "EBIT bốn quý không dương: không có lợi nhuận để trả lãi vay."}.get(s["kind"]))
+    return {"quy": s["quarter"], "ebit_4_quy": s["ebit"], "lai_vay_4_quy": s["interest"], "no_vay": s["debt"], "lai_vay_tren_no": s["cost"],
+            "so_lan": s["cover"], "ebit_giam_con_4_lan": s["fall_to_4"], "ebit_giam_vua_du_tra_lai": s["fall_to_1"],
+            "bang": [{"ebit_giam": f"{g['fall']}%", **{f"lai_suat_tang_{r}": c for r, c in zip(s["rates"], g["cover"])}} for g in s["grid"]],
+            "ly_do": why, "cach_tinh": "Số lần EBIT (LNTT + lãi vay, 4 quý) trả được lãi vay khi EBIT giảm và lãi suất tăng 0–3 điểm % cả năm trên toàn bộ nợ "
+                                       "vay cuối quý; phép thử giả định, không phải dự báo. ebit_giam_con_4_lan trống khi đã không quá 4 lần."}
 
 
 class PublicData:
@@ -662,12 +676,15 @@ class PublicData:
             out["cau_truc_von"] = {y: capital[y] for y in kept if y in capital}
             paid = dividends_by_year(years)  # Bài Cấu trúc vốn, tỷ lệ trả cổ tức (owner, 23/12/2026): Cổ tức tiền of Bảng số tài chính
             out["co_tuc"] = {y: paid[y] for y in kept if y in paid}
+            split = ebit_split_by_year(years)  # EBIT chia cho ai, Sức chịu đựng trả lãi (owner, 25/12/2026), as on the ticker's page
+            out["chia_ebit"] = {y: split[y] for y in kept if y in split}
+            out["suc_chiu_dung_tra_lai"] = _interest_stress(record.get("quarters") or {})
         if ky == "nam":  # Ghi chú năm tài chính (owner, 23/12/2026): the company's own year ending elsewhere than 31/12
             from investment_agent.market.audit_opinions import fiscal_note, stored_fiscal_year_end
             out["ghi_chu_nam_tai_chinh"] = fiscal_note(stored_fiscal_year_end(self.root, symbol))
         if fiscal:  # each year named by its end; the yearly fields keyed the same way
             name = lambda y: f"NTC {fiscal['thang']:02d}/{y}"  # noqa: E731
-            for key in ("ky", "mau_dau_dong_tien", "dupont", "sinh_loi", "chuoi_tang_truong", "chu_ky_tien", "thanh_khoan", "cau_truc_von", "co_tuc"):
+            for key in ("ky", "mau_dau_dong_tien", "dupont", "sinh_loi", "chuoi_tang_truong", "chu_ky_tien", "thanh_khoan", "cau_truc_von", "co_tuc", "chia_ebit"):
                 if isinstance(out.get(key), dict):
                     out[key] = {name(y): v for y, v in out[key].items()}
             out["ket_thuc"] = f"{fiscal['ngay']:02d}/{fiscal['thang']:02d}"

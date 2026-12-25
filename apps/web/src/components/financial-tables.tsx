@@ -602,7 +602,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         Tăng trưởng kép 3 năm (CAGR, ứng dụng tính) dưới doanh thu thuần và LNST công ty mẹ = (kỳ đó ÷ cùng kỳ 3 năm trước)^(1/3) − 1 (quý: 4 quý);
         để trống khi một trong hai mốc không dương; đọc cạnh số trung bình 3 năm của VNDirect, vốn bị một năm giảm sâu kéo lệch.
         Phân bổ EBIT: lãi vay, thuế TNDN và LNST (cả phần cổ đông không kiểm soát) chia cho EBIT, cộng lại đúng 100% (quý: 4 quý); bài giảng CGBA lấy
-        mốc tham khảo ¼ lãi vay, ¼ thuế, ½ LNST (EBIT gấp 4 lần lãi vay); để trống khi EBIT không dương.
+        mốc tham khảo ¼ lãi vay, ¼ thuế, ½ LNST (EBIT gấp 4 lần lãi vay); để trống khi EBIT không dương. LNST tách tiếp thành cổ tức tiền đã trả
+        và phần giữ lại (âm là chia nhiều hơn LNST); bảng năm có thêm nhóm cộng 3 năm vì cổ tức trả trong năm thường là của năm trước.
         Phân rã ROE (DuPont): ROE = biên ròng (LNST công ty mẹ ÷ doanh thu thuần) × vòng quay tổng tài sản (doanh thu ÷ tổng tài sản bình quân)
         × đòn bẩy (tổng tài sản bình quân ÷ vốn chủ công ty mẹ bình quân), bình quân như ROE (quý: 4 quý); ba nhân tố ứng với chiến lược tăng hiệu quả,
         tăng quy mô và tài chính. Nhân tố đổi nhiều nhất: nhân tố có logarit tỷ số với một năm trước lớn nhất, tức phần đóng góp lớn nhất vào thay đổi ROE;

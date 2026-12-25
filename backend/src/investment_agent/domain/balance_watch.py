@@ -127,6 +127,40 @@ def _cash_like(q: dict) -> Decimal | None:
     return cash + inv if cash is not None and inv is not None else None
 
 
+COVER_MARK = Decimal(4)  # the lesson's four times, as Khả năng trả lãi thấp (valuation/quality.INTEREST_COVER)
+STRESS_RATES, STRESS_FALLS = (0, 1, 2, 3), (0, 20, 30, 50)  # points a year on all the borrowing; % off EBIT
+
+
+def interest_stress(quarters: dict) -> dict:
+    """Sức chịu đựng trả lãi (owner, 25/12/2026; bài Cấu trúc vốn): EBIT (profit before tax + interest) of the last four quarters over their
+    interest; how far EBIT can fall before it covers interest only COVER_MARK times and once (None when it already does not); and the cover
+    left under each fall of EBIT and each rise of the rate on the whole borrowing at the latest quarter's end, for a year. What-ifs, not a
+    forecast. A quarter missing a figure is named in missing, and nothing is computed."""
+    latest = max(quarters, default=None)
+    empty = {"quarter": latest, "kind": None, "missing": [], "ebit": None, "interest": None, "debt": None, "cost": None, "cover": None,
+             "fall_to_4": None, "fall_to_1": None, "rates": [str(r) for r in STRESS_RATES], "grid": []}
+    if latest is None:
+        return empty
+    window = [_back(latest, k) for k in range(3, -1, -1)]
+    debt = _debt(quarters[latest])
+    missing = [p for p in window if None in _get(quarters.get(p, {}), "pbt", "interest") or (p == latest and debt is None)]
+    if missing:
+        return {**empty, "missing": missing}
+    interest = sum((_get(quarters[p], "interest")[0] for p in window), Decimal(0))
+    ebit = sum((_get(quarters[p], "pbt")[0] for p in window), Decimal(0)) + interest
+    out = {**empty, "ebit": _s(ebit), "interest": _s(interest), "debt": _s(debt)}
+    if interest <= 0:
+        return {**out, "kind": "no_debt" if debt == 0 else "no_interest"}
+    out["cost"] = _r(interest / debt) if debt > 0 else None
+    if ebit <= 0:
+        return {**out, "kind": "loss"}
+
+    def room(times: Decimal) -> str | None:
+        return _r(1 - times * interest / ebit) if ebit > times * interest else None
+    grid = [{"fall": str(fall), "cover": [_r(ebit * (100 - fall) / 100 / (interest + debt * rate / 100)) for rate in STRESS_RATES]} for fall in STRESS_FALLS]
+    return {**out, "kind": "ok", "cover": _r(ebit / interest), "fall_to_4": room(COVER_MARK), "fall_to_1": room(Decimal(1)), "grid": grid}
+
+
 def liquidity_rows(quarters: dict, n: int = 12) -> list[dict]:
     """The last n quarters, oldest first: cash, short-term investments, both together, short-term borrowing, how many times the
     first covers the second (None without short-term borrowing), and the cash's share of total assets."""

@@ -417,6 +417,9 @@ test("a non-financial ticker shows its net debt by quarter, and a bank does not"
   await expect(box.getByRole("table", { name: "Nợ vay ròng FPT" }).getByRole("row").nth(1)).toContainText("tỷ");  // newest quarter first
   await expect(box).toContainText("Không phải khuyến nghị");
   await expect(page.getByRole("region", { name: "Tiền khách trả trước" })).toHaveCount(0);  // FPT is not a property developer
+  const stress = page.getByRole("region", { name: "Sức chịu đựng trả lãi" });  // 25/12/2026
+  await expect(stress.getByTestId("interest-stress")).toContainText("bốn quý đến", { ignoreCase: true });
+  await expect(stress).toContainText("Phép thử giả định, không phải dự báo");
   const cash = page.getByRole("region", { name: "Tiền và chênh lệch lãi suất" });
   await expect(cash.getByRole("table", { name: "Thang thanh khoản FPT" }).getByRole("row").nth(1)).toContainText("lần");
   await expect(cash.getByTestId("carry")).toContainText("Bốn quý đến");
@@ -446,6 +449,7 @@ test("the owner copies related-party receivables year by year and sees a named p
   await page.goto("/research/VCB#tat-ca");
   await expect(page.getByRole("region", { name: "Số liệu ngân hàng" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Nợ vay ròng" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Sức chịu đựng trả lãi" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Tiền và chênh lệch lãi suất" })).toHaveCount(0);  // borrowing is a bank's trade
 });
 

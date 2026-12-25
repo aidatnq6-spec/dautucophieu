@@ -987,3 +987,29 @@ def test_a_company_whose_year_ends_in_june_gets_its_own_years_from_four_quarters
     assert rows(t, "fiscal_years")["revenue"] == [str(100 * B)]
     assert statement_table(rec, closes=CLOSES, vnstock={})["fiscal_years"] is None
     assert statement_table(rec, closes=CLOSES, vnstock={}, fiscal_end={"ngay": 31, "thang": 12, "nam": "2025"})["fiscal_years"] is None
+
+
+def test_ebit_split_goes_on_to_dividends_and_the_part_kept_by_year_and_three_years_owner_25_12_2026():
+    """Bài Cấu trúc vốn (IV.3): EBIT goes to interest, tax, dividends and the part kept; three years added up, a year's dividend being mostly
+    the year before's."""
+    def y(pbt, interest, tax, paid=None):
+        return {"pbt": str(pbt), "interest": str(interest), "tax": str(tax), "npat": str(pbt - tax), **({} if paid is None else {"dividends_paid": str(paid)})}
+    years = {"2021": y(80, 20, 16, -10), "2022": y(30, 20, 6, -50), "2023": y(130, 20, 26, 0), "2024": y(100, 0, 20), "2025": y(-90, 20, 0, 0)}
+    quarters = {f"2025-Q{k}": y(20, 5, 4, -5) for k in (1, 2, 3, 4)}
+    table = statement_table({**RECORD, "years": years, "quarters": quarters}, closes=CLOSES, vnstock=None)
+    r = rows(table, "years")
+    assert r["dividends_to_ebit"] == ["0.1000", "1.0000", "0.0000", None, None]  # 2024: no dividend line; 2025: no positive EBIT
+    assert r["kept_to_ebit"] == ["0.5400", "-0.5200", "0.6933", None, None]  # 2022: paid out more than the year's profit
+    assert (r["interest_to_ebit"][3], r["npat_to_ebit"][3]) == ("0.0000", "0.8000")  # the parts already shown stay without a dividend line
+    three = [r[f"{k}_to_ebit3"][2] for k in ("interest", "tax", "dividends", "kept")]
+    assert three == ["0.2000", "0.1600", "0.2000", "0.4400"] and sum(map(Decimal, three)) == 1  # EBIT 100 + 50 + 150
+    assert [r["kept_to_ebit3"][i] for i in (0, 1, 3, 4)] == [None] * 4 and r["interest_to_ebit3"][3] == "0.1333"  # 40 ÷ 300
+    q = {x["key"]: x for x in table["quarters"]["rows"]}
+    assert q["kept_to_ebit"]["values"] == [None, None, None, "0.4400"] and q["kept_to_ebit"]["label"].endswith("(4 quý)")
+    assert "kept_to_ebit3" not in q
+
+
+def test_three_years_of_ebit_split_need_three_years_running_owner_25_12_2026():
+    one = {"pbt": "80", "interest": "20", "tax": "16", "npat": "64", "dividends_paid": "-10"}
+    r = rows(statement_table({**RECORD, "years": {"2021": one, "2023": one, "2024": one}}, closes=CLOSES, vnstock=None), "years")
+    assert r["interest_to_ebit3"] == [None, None, None]

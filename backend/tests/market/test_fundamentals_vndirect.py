@@ -192,6 +192,14 @@ def test_hose_matching_the_held_count_keeps_it(tmp_path):
     assert rec["shares_outstanding"] == "5343703838" and rec["shares_check"]["decision"] == "unchanged"
 
 
+def test_two_sources_giving_the_same_count_to_the_share_replace_a_held_one_however_close_owner_26_12_2026(tmp_path):
+    rec = _sync_shares(tmp_path / "a", "1000000500", "1000000000", "1000000000")
+    assert rec["shares_outstanding"] == "1000000000" and rec["shares_check"]["decision"] == "both_sources"
+    # within 0.1% of each other but not the same: neither is certain, so the held count stays
+    near = _sync_shares(tmp_path / "b", "1000000500", "1000000000", "1000000001")
+    assert near["shares_outstanding"] == "1000000500" and near["shares_check"]["decision"] == "unchanged"
+
+
 def test_sources_that_disagree_keep_the_held_count_and_say_so(tmp_path):
     rec = _sync_shares(tmp_path, "10629360621", "7086240414", "10629355539")
     assert rec["shares_outstanding"] == "10629360621"

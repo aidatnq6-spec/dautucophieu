@@ -162,6 +162,8 @@ def decide_shares(held: str | None, hose: str | None, vndirect: str | None) -> t
     if held is None:
         new = hose or vndirect
         return new, {**check, "decision": "hose" if hose else "vndirect" if vndirect else "none"}
+    if hose is not None and hose == vndirect != held:  # the same to the share: taken however close the held one is (owner, 26/12/2026)
+        return hose, {**check, "decision": "both_sources"}
     if hose is not None and _agree(hose, held):
         return held, {**check, "decision": "unchanged"}
     if _agree(hose, vndirect):

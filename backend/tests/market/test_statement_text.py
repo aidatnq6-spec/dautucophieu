@@ -97,3 +97,39 @@ def test_years_whose_notes_are_left_out_have_their_own_files_read_after_the_late
     sync_statement_texts(tmp_path, ["AAA", "BBB"], get_text=get_text, get_bytes=lambda u: got.append(u) or u.encode(), read_all=lambda d: ["x"],
                          now=NOW, sleep=lambda s: None, wanted={"BBB": ["2017"]})
     assert len(got) == 5 and len([u for u in asked if "FileBCTC" in u]) == 1  # CafeF's list is asked again after 30 days, not daily
+
+
+def test_a_statement_kept_too_short_to_hold_its_notes_covers_no_year_owner_25_12_2026(tmp_path):
+    """DGW 2023: CafeF's file has 7 pages (the three tables, no notes), so 2023 comes from the next year's file and 2022 from its own."""
+    import json
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/A25.pdf", "2024": "https://x.vn/A24.pdf", "2023": "https://x.vn/A23.pdf"})
+    cafef = {"Data": [{"Time": f"CN/{y}", "Name": f"BCTC hợp nhất năm {y} (đã kiểm toán)", "Link": f"https://x.vn/A{y[2:]}.pdf"}
+                      for y in ("2023", "2022", "2021")]}
+    got = []
+
+    def run(wanted):
+        sync_statement_texts(tmp_path, ["AAA"], get_text=lambda u: json.dumps(cafef) if "FileBCTC" in u else "User-agent: *\nAllow: /\n",
+                             get_bytes=lambda u: got.append(u) or u.encode(), read_all=lambda d: ["x"] * (7 if b"A23" in d else 40), now=NOW,
+                             sleep=lambda s: None, wanted={"AAA": wanted})
+    run(["2023"])
+    assert got == ["https://x.vn/A25.pdf", "https://x.vn/A23.pdf"] and len(read_text(tmp_path, "AAA", "2023")["trang"]) == 7
+    run(["2023", "2022"])
+    assert got[2:] == ["https://x.vn/A24.pdf", "https://x.vn/A22.pdf"]
+    run(["2023", "2022"])
+    assert len(got) == 4  # neither the short file nor the two others are read again
+
+
+def test_a_short_file_is_read_again_only_when_its_source_changes(tmp_path):
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/A25.pdf", "2023": "https://x.vn/A23.pdf"})
+    got = []
+
+    def run():
+        sync_statement_texts(tmp_path, ["AAA"], get_text=lambda u: '{"Data": []}' if "FileBCTC" in u else "User-agent: *\nAllow: /\n",
+                             get_bytes=lambda u: got.append(u) or u.encode(), read_all=lambda d: ["x"] * 7, now=NOW, sleep=lambda s: None,
+                             wanted={"AAA": ["2023"]})
+    run()
+    run()
+    assert got == ["https://x.vn/A25.pdf", "https://x.vn/A23.pdf"]
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/A25.pdf", "2023": "https://x.vn/A23-day-du.pdf"})
+    run()
+    assert got[2:] == ["https://x.vn/A23-day-du.pdf"]

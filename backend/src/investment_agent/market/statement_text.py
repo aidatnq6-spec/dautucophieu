@@ -55,26 +55,33 @@ def _state_path(data_dir: Path) -> Path:
 
 
 CAFEF_DAYS = 30  # Kho toàn văn năm cũ: a ticker's CafeF list is asked again after a month, not every day
+MIN_PAGES = 20  # owner, 25/12/2026: a file of fewer pages holds the tables without the notes (DGW 2023: 7; the next shortest kept: 31)
 
 
 def _older_files(data_dir: Path, ma: str, need: list[str], audit: AuditStore, state: dict, get_text, robots: dict, sleep, now, errors: dict,
                  skipped: dict) -> list[tuple]:
     """Kho toàn văn năm cũ (owner, 23/12/2026): the files giving the needed years not kept yet, a file giving its own year and, from its
-    prior-year column, the year before; the year's own file first, else the next year's; from the audit store, else CafeF's list."""
+    prior-year column, the year before; the year's own file first, else the next year's; from the audit store, else CafeF's list. A file
+    kept with fewer than MIN_PAGES pages gives no year and is not read again until its source changes."""
     from datetime import date
 
     from .audit_opinions import CAFEF_URL, _pick
     folder = Path(data_dir) / DIR / ma
-    covered = set()
-    for p in (folder.glob("*.json.gz") if folder.is_dir() else []):
-        covered |= {p.name[:4], str(int(p.name[:4]) - 1)}
+    covered, short = set(), {}
+    for nam in (p.name[:4] for p in (folder.glob("*.json.gz") if folder.is_dir() else [])):
+        text = read_text(data_dir, ma, nam) or {}
+        if len(text.get("trang") or []) < MIN_PAGES:
+            short[nam] = text.get("nguon")
+        else:
+            covered |= {nam, str(int(nam) - 1)}
     years = (audit.read(ma) or {}).get("years") or {}
-    if years:
+    if years and max(years) not in short:
         covered |= {max(years), str(int(max(years)) - 1)}  # the latest file, read first
     need = sorted({y for y in need if y.isdigit() and y not in covered}, reverse=True)
     if not need:
         return []
-    files = {n: (r.get("nguon"), r.get("tieu_de")) for n, r in years.items() if r.get("nguon")}
+    files = {n: (r.get("nguon"), r.get("tieu_de")) for n, r in years.items()
+             if r.get("nguon") and r["nguon"] != short.get(n)}
     if any(y not in files and str(int(y) + 1) not in files for y in need):
         listed = state.get(f"{ma}/cafef") or {}
         if not listed or (now.date() - date.fromisoformat(listed["ngay"])).days >= CAFEF_DAYS:
@@ -91,7 +98,7 @@ def _older_files(data_dir: Path, ma: str, need: list[str], audit: AuditStore, st
                 sleep(1)
             listed = {"ngay": now.date().isoformat(), "nam": {r["nam"]: [r["url"], r["nhan"]] for r in _pick(rows, r"CN/(\d{4})", "kiem toan", 99)}}
             state[f"{ma}/cafef"] = listed
-        files = {**{n: tuple(v) for n, v in listed["nam"].items()}, **files}
+        files = {**{n: tuple(v) for n, v in listed["nam"].items() if v[0] != short.get(n)}, **files}
     out = []
     for y in need:
         if y in covered:

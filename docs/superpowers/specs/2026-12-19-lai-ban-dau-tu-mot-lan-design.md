@@ -80,3 +80,14 @@ Từ "Kiểm thuyết minh năm", một năm có tám phần doanh thu tài chí
 - C, không chọn (3 năm): lãi và cổ tức bằng Vietcap nhưng cả tổng lẫn các dòng đều không bằng VNDirect thì vẫn bỏ.
 - Số đo: 39/58 năm (32 "cong", 7 "vietcap"). Còn lại: 10 năm tài chính khác 31/12, 3 năm nhóm C, 6 năm chưa có cách đọc chắc chắn (hai năm vì tệp
   trong kho chỉ có 7 trang).
+
+### Chặn phần trừ theo thuyết minh; năm tài chính không kết thúc 31/12 (25/12/2026, chủ sở hữu chọn)
+
+- "Thu nhập tài chính chưa thu được tiền": phần lãi một lần trừ khỏi doanh thu tài chính không vượt quá lãi bán khoản đầu tư cộng doanh thu tài chính
+  khác trên thuyết minh Vietcap (`fin_sale_cap`, lấy cả khi thuyết minh năm đó không khớp VNDirect vì chỉ dùng làm mức chặn). Lãi ghi ở thu nhập khác
+  không còn bị trừ: NKG 2025 có 100,24 tỷ gồm 94,32 tỷ giao lại quyền thuê đất và 5,92 tỷ thanh lý tài sản. Không có thuyết minh thì trừ như cũ. Dấu
+  hiệu "Lãi bán khoản đầu tư một lần lớn" không đổi. Mục cách C ở trên từng tắt NKG 2025; nay bật lại.
+- Mã có năm tài chính kết thúc cuối quý khác 31/12: năm nào thuyết minh 4 quý không khớp đủ thì đọc bảng doanh thu tài chính của BCTC đã kiểm toán, đối
+  chiếu với tổng 4 quý VNDirect của đúng năm tài chính đó, cùng điều kiện nhận (`notes_fiscal_bctc`, 5 năm gần nhất). Năm còn thiếu
+  (`notes_fiscal_off`) được lượt 08:30 đọc thêm BCTC. CafeF ghi năm này dưới năm kết thúc (CTD, HSG) hoặc năm trước đó (SBT, CMG): thử cả hai, chỉ cột
+  đúng mới bằng tổng 4 quý; tên cần tìm suy từ ngày kết thúc ghi trong tệp gần nhất.

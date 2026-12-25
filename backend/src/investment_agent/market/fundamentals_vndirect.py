@@ -87,6 +87,13 @@ def checked_note_quarters(notes: dict | None, quarters: dict) -> dict[str, dict[
     return out
 
 
+def _sale_cap(row: dict) -> str | None:
+    """Gains on selling investments and other financial income of the notes (Vietcap), whether or not their period agrees with VNDirect:
+    the most of a one-off gain that can sit in financial income (quality._paper_sign; owner, 25/12/2026)."""
+    parts = [row.get(k) for k in ("fin_disposals", "fin_other")]
+    return None if None in parts else format(sum(Decimal(v) for v in parts).normalize(), "f")
+
+
 def _agree(notes: str | None, vndirect: str | None) -> bool:
     return notes is not None and vndirect is not None and Decimal(notes) == Decimal(vndirect)
 
@@ -138,6 +145,8 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
                               ("fin_bond_interest", "fin_bond_interest", fin_ok)):
             if noted.get(src) is not None and ok:
                 annual[y][name] = noted[src]
+        if (cap := _sale_cap(noted)) is not None:
+            annual[y]["fin_sale_cap"] = cap
         why = {}
         if noted.get("cash_total") is not None and row.get("cash") is not None and not cash_ok:
             why["cash"] = {"notes": noted["cash_total"], "vndirect": row["cash"]}
@@ -171,7 +180,8 @@ def build_record(symbol: str, statements: dict, events: list[dict], *, shares: s
             "share_issues": sorted(share_issues, key=lambda d: d["date"]), "shares_outstanding": shares,
             "notes_quarters": checked_note_quarters(notes, statements.get("quarters") or {}),
             "notes_quarters_off": note_quarters_off(notes, statements.get("quarters") or {}), "notes_years_off": dict(sorted(off.items())),
-            "notes_years_bctc": dict(sorted(texts.items()))}
+            "notes_years_bctc": dict(sorted(texts.items())),
+            "notes_quarters_sale": {q: cap for q, n in sorted(((notes or {}).get("quarters") or {}).items()) if (cap := _sale_cap(n)) is not None}}
 
 
 class NoStoredStatements(LookupError):
@@ -206,9 +216,13 @@ class VndirectFundamentals:
             hose = None
         from .company_notes import CompanyNoteStore
         notes = CompanyNoteStore(self.data_dir / "company-notes").read(symbol) if kind_of(sector) is None else None
-        from .fin_income_notes import text_note_for
+        from .fin_income_notes import fiscal_received, text_note_for
         text_note = text_note_for(self.data_dir, symbol) if notes is not None else None
-        return {**build_record(symbol, statements, events, shares=shares, now=now, notes=notes, text_note=text_note), "shares_hose": hose}
+        record = {**build_record(symbol, statements, events, shares=shares, now=now, notes=notes, text_note=text_note), "shares_hose": hose}
+        if kind_of(sector) is None:  # Năm tài chính không kết thúc 31/12 (owner, 25/12/2026)
+            record["notes_fiscal_bctc"], record["notes_fiscal_off"] = fiscal_received(
+                self.data_dir, symbol, statements.get("quarters") or {}, notes, record["notes_quarters"])
+        return record
 
     def fetch_closes(self, symbol: str, start: date, end: date, *, interval: str, index: bool):
         from .providers.vnstock_adapter import VnstockProvider

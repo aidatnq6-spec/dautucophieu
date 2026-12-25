@@ -220,3 +220,55 @@ def test_a_gain_on_selling_preference_shares_is_not_a_dividend_owner_25_12_2026(
             "Lãi bán cô phiếu ưu đãi cổ tức 11.561.248.000 2.000.000\n"
             "Cộng 40.219.820.893 3.000.000\n")
     assert fin_income_received([scan], Decimal("40219820893"), column=1, vietcap=None)["received"] == "28658572893"
+
+
+# --- 25/12/2026: năm tài chính không kết thúc 31/12 ---
+FY_NOTE = ("DOANH THU HOẠT ĐỘNG TÀI CHÍNH\n"
+           "Lãi tiền gửi 300.000.000 150.000.000\n"
+           "Lãi chênh lệch tỷ giá 107.000.000 106.000.000\n"
+           "Cộng 407.000.000 256.000.000\n")
+JUNE = "cho năm tài chính kết thúc ngày 30 tháng 6 năm {y}\n"
+
+
+def _quarters(first, *years):
+    out = {}
+    for i, total in enumerate(years):  # the year to 30/06/first+i in four quarters
+        y = first + i
+        for p, v in zip((f"{y - 1}-Q3", f"{y - 1}-Q4", f"{y}-Q1", f"{y}-Q2"), (total // 4,) * 3 + (total - 3 * (total // 4),)):
+            out[p] = {"fin_income": str(v)}
+    return out
+
+
+def test_a_june_year_is_checked_against_its_own_four_quarters_owner_25_12_2026(tmp_path):
+    from investment_agent.market.fin_income_notes import fiscal_received
+    _write(_path(tmp_path, "AAA", "2026"), {"ma": "AAA", "nam": "2026", "trang": [JUNE.format(y=2026), FY_NOTE]})
+    quarters = _quarters(2024, 200_000_000, 256_000_000, 407_000_000)
+    got, missing = fiscal_received(tmp_path, "AAA", quarters, None, {})
+    assert got == {"2025": {"received": "150000000", "nam": "2026", "trang": 2, "cach": "cong"},
+                   "2026": {"received": "300000000", "nam": "2026", "trang": 2, "cach": "cong"}}
+    assert missing == ["2024"]
+    ok = {p: {"fin_interest": "1", "fin_dividends": "0", "fin_bond_interest": "0"} for p in ("2023-Q3", "2023-Q4", "2024-Q1", "2024-Q2")}
+    assert fiscal_received(tmp_path, "AAA", quarters, None, ok)[1] == []  # its quarters' notes already agree
+    quarters["2026-Q2"]["fin_income"] = "1"
+    assert "2026" not in fiscal_received(tmp_path, "AAA", quarters, None, {})[0]
+
+
+def test_a_year_filed_under_the_year_before_is_found_and_asked_for_under_that_name_owner_25_12_2026(tmp_path):
+    """SBT's and CMG's year to 2025, 2026 is CafeF's 2024, 2025; CTD's year to 30/06/2026 is CafeF's 2026."""
+    import json
+    from investment_agent.market.fin_income_notes import fiscal_received, wanted_years
+    _write(_path(tmp_path, "BBB", "2025"), {"ma": "BBB", "nam": "2025", "trang": [JUNE.format(y=2026) * 3, FY_NOTE]})
+    got, missing = fiscal_received(tmp_path, "BBB", _quarters(2023, 1000, 2000, 256_000_000, 407_000_000), None, {})
+    assert sorted(got) == ["2025", "2026"] and missing == ["2023", "2024"]
+    _write(_path(tmp_path, "CCC", "2026"), {"ma": "CCC", "nam": "2026", "trang": [JUNE.format(y=2026) * 3 + JUNE.format(y=2025) * 4]})
+    (tmp_path / "fundamentals").mkdir()
+    for ma in ("BBB", "CCC"):
+        (tmp_path / "fundamentals" / f"{ma}.json").write_text(json.dumps({"notes_fiscal_off": ["2023", "2024"], "notes_years_off": {"2021": {"fin": {}}}}),
+                                                              encoding="utf-8")
+    assert wanted_years(tmp_path, ["BBB", "CCC"]) == {"BBB": ["2023", "2022"], "CCC": ["2024", "2023"]}
+
+
+def test_a_december_company_has_no_fiscal_years_apart_owner_25_12_2026(tmp_path):
+    from investment_agent.market.fin_income_notes import fiscal_received
+    _write(_path(tmp_path, "AAA", "2025"), {"ma": "AAA", "nam": "2025", "trang": ["cho năm tài chính kết thúc ngày 31/12/2025", FY_NOTE]})
+    assert fiscal_received(tmp_path, "AAA", _quarters(2025, 407_000_000), None, {}) == ({}, [])

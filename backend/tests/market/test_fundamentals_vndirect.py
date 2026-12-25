@@ -389,3 +389,14 @@ def test_interest_from_the_audited_note_does_not_linger_when_no_longer_found_own
             return []
     sync_fundamentals(store, SeriesStore(tmp_path / "trend-sources"), ["FPT"], provider=Source(), now=NOW, limit=None, sleep=lambda s: None)
     assert "fin_received_bctc" not in store.read("FPT")["annual"]["2025"]
+
+
+def test_the_record_carries_what_the_notes_put_under_sales_and_other_financial_income_owner_25_12_2026():
+    """Even where the notes' year is left out: it only caps what leaves the financial income (quality._paper_sign)."""
+    s = statements()
+    s["quarters"] = {"2025-Q1": {"fin_income": str(10 * B)}}
+    row = {"fin_disposals": str(4 * B), "fin_other": str(3 * B)}
+    rec = build_record("FPT", s, EVENTS, shares=None, now=NOW, notes={"years": {"2025": row}, "quarters": {"2025-Q1": row, "2025-Q2": {"fin_other": "1"}}})
+    assert rec["annual"]["2025"]["fin_sale_cap"] == str(7 * B)
+    assert rec["notes_quarters_sale"] == {"2025-Q1": str(7 * B)}
+    assert "fin_sale_cap" not in build_record("FPT", s, EVENTS, shares=None, now=NOW)["annual"]["2025"]

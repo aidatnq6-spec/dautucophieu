@@ -155,6 +155,53 @@ def stored_fin_received(data_dir: Path, symbol: str, year: str, fin_income: str,
     return None
 
 
+FISCAL_YEARS = 5  # the years Lãi bán khoản đầu tư một lần lớn reads: the latest and the four before
+
+
+def fiscal_received(data_dir: Path, symbol: str, quarters: dict, notes: dict | None, kept: dict) -> tuple[dict, list[str]]:
+    """Năm tài chính không kết thúc 31/12 (owner, 25/12/2026): for a company whose own year ends at another quarter's end, the interest and
+    dividends of each of its latest years whose quarterly notes do not all agree with VNDirect (kept: checked_note_quarters), from the
+    audited statement's note, set against VNDirect's four quarters of that year added up. CafeF files such a year under the year it ends
+    in or the one before, so both names are tried: only the right column can equal the four quarters. Also the years still missing."""
+    from ..valuation.statement_table import fiscal_quarters, fiscal_year_figures
+    from .audit_opinions import stored_fiscal_year_end
+    end = stored_fiscal_year_end(Path(data_dir), symbol)
+    if not end or end["thang"] % 3 or (end["ngay"], end["thang"]) == (31, 12):
+        return {}, []
+    years = fiscal_year_figures(quarters, end)
+    own, raw = fiscal_quarters(kept, end), fiscal_quarters((notes or {}).get("quarters") or {}, end)
+    keys = ("fin_interest", "fin_dividends", "fin_bond_interest")
+    out, missing = {}, []
+    for y in sorted(years)[-FISCAL_YEARS:]:
+        want, four = years[y].get("fin_income"), [f"{y}-Q{j}" for j in (1, 2, 3, 4)]
+        if want is None or all(k in (own.get(p) or {}) for p in four for k in keys):
+            continue
+        parts = [(raw.get(p) or {}).get(k) for p in four for k in keys]
+        vietcap = None if None in parts else sum((Decimal(v) for v in parts), Decimal(0))
+        for nam, column in ((y, 1), (str(int(y) - 1), 1), (str(int(y) + 1), 2), (y, 2)):
+            text = read_text(Path(data_dir), symbol, nam)
+            got = fin_income_received(text.get("trang") or [], Decimal(want), column=column, vietcap=vietcap) if text else None
+            if got:
+                out[y] = {"received": got["received"], "nam": nam, "trang": got["trang"], "cach": got["cach"]}
+                break
+        else:
+            missing.append(y)
+    return out, missing
+
+
+def _filed_before(data_dir: Path, symbol: str, end: dict) -> bool:
+    """Whether CafeF files the company's year under the year before the one it ends in: the latest statement kept names the year's end of
+    the year after its own name more often than that of its name."""
+    text = read_text(Path(data_dir), symbol)
+    if not text or not str(text.get("nam")).isdigit():
+        return False
+    nam, words = int(text["nam"]), unicodedata.normalize("NFC", " ".join(text.get("trang") or []))
+
+    def named(year: int) -> int:
+        return len(re.findall(rf"\b{end['ngay']}\s*(?:tháng|/)\s*0?{end['thang']}\s*(?:năm|/)\s*{year}\b", words))
+    return named(nam + 1) > named(nam)
+
+
 def text_note_for(data_dir: Path, symbol: str):
     """stored_fin_received of the ticker for build_record, when its own year ends on 31/12 as VNDirect's does; else None."""
     from .audit_opinions import stored_fiscal_year_end
@@ -166,7 +213,8 @@ def text_note_for(data_dir: Path, symbol: str):
 
 def wanted_years(data_dir: Path, symbols: list[str]) -> dict[str, list[str]]:
     """Kho toàn văn năm cũ (owner, 23/12/2026): the years whose financial income notes were left out (notes_years_off) of each ticker
-    whose own year ends on 31/12, for the whole statements to read (statement_text.sync_statement_texts)."""
+    whose own year ends on 31/12, for the whole statements to read (statement_text.sync_statement_texts); of another company, its own
+    years still missing (notes_fiscal_off), by the name CafeF files them under (owner, 25/12/2026)."""
     import json
 
     from .audit_opinions import stored_fiscal_year_end
@@ -175,9 +223,14 @@ def wanted_years(data_dir: Path, symbols: list[str]) -> dict[str, list[str]]:
         path = Path(data_dir) / "fundamentals" / f"{ma}.json"
         if not re.fullmatch(r"[A-Z0-9]{3,10}", ma or "") or not path.is_file():
             continue
-        off = json.loads(path.read_text(encoding="utf-8")).get("notes_years_off") or {}
+        record = json.loads(path.read_text(encoding="utf-8"))
+        off = record.get("notes_years_off") or {}
         years = sorted((y for y, why in off.items() if "fin" in why), reverse=True)
         end = stored_fiscal_year_end(Path(data_dir), ma) if years else None
         if years and end and (end["ngay"], end["thang"]) == (31, 12):
             out[ma] = years
+        elif missing := record.get("notes_fiscal_off"):
+            end = end or stored_fiscal_year_end(Path(data_dir), ma)
+            back = 1 if end and _filed_before(Path(data_dir), ma, end) else 0
+            out[ma] = sorted((str(int(y) - back) for y in missing), reverse=True)
     return out

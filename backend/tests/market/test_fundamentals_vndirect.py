@@ -164,13 +164,13 @@ def test_the_share_count_already_held_stays_and_vndirects_is_kept_beside_it(tmp_
     assert rec["shares_outstanding"] == "5343703838" and rec["shares_vndirect"] == "4884333454"
 
 
-def _sync_shares(tmp_path, held, hose, vndirect, document=None):
+def _sync_shares(tmp_path, held, hose, vndirect, document=None, before=None):
     from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
     from investment_agent.market.series import SeriesStore
     store = FundamentalsStore(tmp_path / "fundamentals")
     if held:
         store.save({"symbol": "TCB", "fetched_at": "2026-11-01T00:00:00+00:00", "source": "vnstock:vci", "years": {}, "quarters": {}, "annual": {},
-                    "dividends": [], "issues": [], "share_issues": [], "shares_outstanding": held, **({"shares_document": document} if document else {})})
+                    "dividends": [], "issues": [], "share_issues": [], "shares_outstanding": held, **({"shares_document": document} if document else {}), **(before or {})})
 
     class Source:
         def record(self, sym, now):
@@ -207,6 +207,18 @@ def test_a_count_a_document_confirmed_keeps_its_document_while_hose_still_gives_
     assert confirmed_by_document(rec) == "5322306454" and cross_checked_shares(rec) is None
     moved = _sync_shares(tmp_path / "b", "5322306454", "5500000000", "5500000000", document=doc)
     assert moved["shares_outstanding"] == "5500000000" and "shares_document" not in moved and confirmed_by_document(moved) is None
+
+
+def test_a_dispute_keeps_the_day_it_began_until_it_ends(tmp_path):
+    """Báo khi số cổ phiếu mâu thuẫn kéo dài (owner, 25/12/2026)."""
+    from investment_agent.market.fundamentals import FundamentalsStore
+    first = _sync_shares(tmp_path, "100000000", "150000000", "100000000")
+    assert first["shares_conflict_since"] == NOW.date().isoformat()
+    store = FundamentalsStore(tmp_path / "fundamentals")
+    began = {**first, "shares_conflict_since": "2026-10-01", "fetched_at": "2026-10-01T00:00:00+00:00"}
+    assert _sync_shares(tmp_path, "100000000", "150000000", "100000000", before=began)["shares_conflict_since"] == "2026-10-01"
+    assert "shares_conflict_since" not in _sync_shares(tmp_path, "100000000", "150000000", "150000000", before=began)
+    assert store.read("TCB")["shares_outstanding"] == "150000000"
 
 
 def test_a_new_ticker_takes_hoses_count(tmp_path):

@@ -558,3 +558,33 @@ def test_a_second_stopped_run_is_announced_without_the_first_said_recovered(tmp_
 def test_a_recovered_stopped_run_is_named_by_its_start_not_its_id():
     text = render_changes([], ["after-close-stopped:2026-11-28T20:00", "after-close-stopped:2026-11-29T06:52", "source:macro"])
     assert "Đã hồi phục: Lịch sau phiên (lượt 20:00 28/11), Lịch sau phiên (lượt 06:52 29/11), source:macro" in text
+
+
+# Báo khi số cổ phiếu mâu thuẫn kéo dài (owner, 25/12/2026)
+def disputed(data, since, sym="AAA", watched=True):
+    from investment_agent.market.fundamentals import FundamentalsStore
+    (data / "market-symbols.txt").write_text(f"{sym if watched else 'BBB'}\n", encoding="utf-8")
+    FundamentalsStore(data / "fundamentals").save({"symbol": sym, "fetched_at": stamp(2), "years": {}, "quarters": {}, "shares_outstanding": "1000000",
+        "shares_check": {"held": "1000000", "hose": "1250000", "vndirect": "1000000", "decision": "conflict"}, **({"shares_conflict_since": since} if since else {})})
+
+
+def share_problems(data):
+    return [p for p in report(data)["problems"] if p["id"].startswith("shares_conflict")]
+
+
+def test_a_share_count_disputed_for_more_than_14_days_is_announced(tmp_path):
+    data = healthy(tmp_path)
+    disputed(data, "2026-10-26")  # NOW is 09/11/2026: exactly 14 days
+    assert share_problems(data) == []
+    disputed(data, "2026-10-25")
+    assert share_problems(data) == [{"id": "shares_conflict:AAA", "label": "Số cổ phiếu AAA",
+        "detail": "từ 25/10/2026 HOSE ghi 1.250.000, VNDirect ghi 1.000.000, chưa có văn bản nào xác nhận số HOSE; đang giữ 1.000.000, "
+                  "P/E và P/B có thể lệch: xem báo cáo kết quả phát hành của công ty"}]
+
+
+def test_a_dispute_without_a_first_day_or_of_an_unwatched_ticker_is_not_announced(tmp_path):
+    data = healthy(tmp_path)
+    disputed(data, None)
+    assert share_problems(data) == []
+    disputed(data, "2026-01-01", watched=False)
+    assert share_problems(data) == []

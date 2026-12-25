@@ -34,4 +34,6 @@ Khi không nhận, số đang giữ và `conflict` giữ nguyên.
 ## Lưu và hiển thị
 - Chữ của từng văn bản lưu ở `data/share-docs/<mã tin>.json`, mỗi tin đọc một lần. Lỗi mạng không lưu gì và lượt sau đọc lại.
 - Khi nhận: `shares_outstanding` = số HOSE, `shares_check.decision = "document"`, và `shares_document` ghi số, mã tin, ngày, tiêu đề, liên kết, cách xác nhận. Lần đồng bộ sau mang `shares_document` theo chừng nào số đang giữ và số HOSE còn bằng số đó.
-- Định giá tham khảo coi số có văn bản như số đã đối chiếu, với `shares_basis = "van_ban"`; trang mã ghi "số lưu hành HOSE ghi, có văn bản công bố xác nhận".
+- Định giá tham khảo coi số có văn bản như số đã đối chiếu, với `shares_basis = "van_ban"`; trang mã ghi "số lưu hành HOSE ghi, có văn bản công bố xác nhận", kèm ngày, tiêu đề, liên kết tới tin trên hsx.vn và cách xác nhận.
+- Ngày mâu thuẫn bắt đầu lưu ở `shares_conflict_since`. Quá 14 ngày mà chưa văn bản nào xác nhận thì Tình trạng hệ thống (và Nhắc lỗi) báo từng mã với
+  số HOSE, số VNDirect và số đang giữ. Mã mâu thuẫn từ trước khi có ngày này được tính từ lần đồng bộ kế tiếp.

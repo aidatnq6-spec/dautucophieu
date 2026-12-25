@@ -6,7 +6,7 @@ import json
 import os
 import re
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from investment_agent.market.series import SeriesStore
@@ -118,6 +118,8 @@ def _recovered_label(problem_id: str) -> str:
     if problem_id.startswith(STOPPED_ID + ":"):
         at = datetime.strptime(problem_id.split(":", 1)[1], "%Y-%m-%dT%H:%M")
         return f"Lịch sau phiên (lượt {at.strftime('%H:%M %d/%m')})"
+    if problem_id.startswith("shares_conflict:"):
+        return f"Số cổ phiếu {problem_id.split(':', 1)[1]}"
     return problem_id
 
 
@@ -221,6 +223,31 @@ def index_unit_problems(data_dir: Path) -> list[dict]:
         if low:
             out.append({"id": f"index_units:{index}", "label": f"Lịch sử {index}",
                         "detail": f"{len(low)} phiên (đến {low[-1][8:10]}/{low[-1][5:7]}/{low[-1][:4]}) lưu theo nghìn điểm: chạy index-closes-rebuild"})
+    return out
+
+
+SHARES_CONFLICT_DAYS = 14  # owner, 25/12/2026
+
+
+def shares_conflict_problems(data_dir: Path, *, today) -> list[dict]:
+    """Watched tickers whose shares outstanding HOSE and VNDirect have disagreed on for over 14 days with no document settling it."""
+    from investment_agent.market.fundamentals import FundamentalsStore
+    from investment_agent.market.watchlist import load_watchlist
+    store, out = FundamentalsStore(Path(data_dir) / "fundamentals"), []
+    try:
+        symbols = load_watchlist(data_dir).symbols
+    except (OSError, ValueError):
+        return out
+    dots = lambda n: f"{int(n):,}".replace(",", ".") if n else "không có số"  # noqa: E731
+    for symbol in symbols:
+        record = store.read(symbol) or {}
+        check, since = record.get("shares_check") or {}, record.get("shares_conflict_since")
+        if check.get("decision") != "conflict" or not since or (today - date.fromisoformat(since)).days <= SHARES_CONFLICT_DAYS:
+            continue
+        out.append({"id": f"shares_conflict:{symbol}", "label": f"Số cổ phiếu {symbol}",
+                    "detail": f"từ {since[8:10]}/{since[5:7]}/{since[:4]} HOSE ghi {dots(check.get('hose'))}, VNDirect ghi {dots(check.get('vndirect'))}, "
+                              f"chưa có văn bản nào xác nhận số HOSE; đang giữ {dots(record.get('shares_outstanding'))}, P/E và P/B có thể lệch: "
+                              "xem báo cáo kết quả phát hành của công ty"})
     return out
 
 
@@ -452,6 +479,7 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
     if lines is not None:
         problems.extend(stopped_run_problems(lines, now=aware))
     problems.extend(index_unit_problems(data_dir))
+    problems.extend(shares_conflict_problems(data_dir, today=aware.astimezone(timezone(timedelta(hours=7))).date()))
     if vn100 := vn100_problem(data_dir):
         problems.append(vn100)
     if calendar is not None and lines is not None:

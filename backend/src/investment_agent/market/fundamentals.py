@@ -232,7 +232,8 @@ def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *,
                     record["shares_document"] = previous["shares_document"]
                     if confirmed_by_document(record) is None:  # the count moved on: the document no longer speaks for it
                         del record["shares_document"]
-                if check["decision"] == "conflict":
+                if check["decision"] == "conflict":  # the day the dispute was first seen: system_health reminds after 14 days
+                    record["shares_conflict_since"] = (previous or {}).get("shares_conflict_since") or today.isoformat()
                     conflicts.append(sym)
             record["latest_quarter_seen"] = _quarter_seen(record, previous, today)
             store.save(record)

@@ -25,7 +25,7 @@ def test_all_nine_criteria_pass_for_a_company_improving_on_every_line():
     assert [c["passed"] for c in f["criteria"]] == [True] * 9
     assert f["criteria"][0]["detail"] == "ROA 9,0% (lợi nhuận 9 tỷ / tài sản đầu kỳ 100 tỷ)"
     assert f["criteria"][6]["detail"] == "Không có đợt huy động vốn bằng cổ phiếu năm 2025 (cổ phiếu thưởng, cổ tức bằng cổ phiếu không tính)"
-    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 34 + [False]  # financial income and its cash,
+    assert [s["flag"] for s in q["signs"]] == [False, False, False] + [None] * 35 + [False]  # financial income and its cash,
     # other receivables, prepayments, construction in progress, long-term assets three years back (21/12/2026), prepaid expenses, goodwill, interest, equity; three years: no margin swing; no selling costs (revenue jump); no customer receivables (accrual shift); no tax line; no M-Score lines (one line since 13/12/2026); no issue cash line; no convertibles; no preferred shares (18/12/2026); no minority profit (level, shift), no deferred tax line, no investing and financing flows, no cost of sales or trade payables (22/12/2026); no inventory (Tồn kho phình, 22/12/2026);
     # profitable every year: no loss streak
 
@@ -385,6 +385,47 @@ def test_interest_cover_below_four_times_is_a_sign_owner_14_12_2026():
     nothing = sign(report_quality(interest_years(30, 0, 14, 0), "x"), "low_interest_cover")
     assert nothing["flag"] is None and "không có chi phí lãi vay" in nothing["detail"]
     assert sign(report_quality(STRONG, "x"), "low_interest_cover")["flag"] is None
+
+
+def cover_years(covers, interest=10):
+    """Annual rows 2021–2025 whose EBIT ÷ interest is as given: None for a year without the lines, "0" for a year without interest."""
+    base = {k: v for k, v in STRONG["annual"]["2025"].items() if k not in ("pbt", "interest")}
+    out = {}
+    for y, c in zip(range(2021, 2026), covers):
+        lines = {} if c is None else {"interest": "0", "pbt": str(5 * BN)} if c == "0" else {
+            "interest": str(interest * BN), "pbt": str(round((c - 1) * interest * BN))}
+        out[str(y)] = {**base, **lines}
+    return {**STRONG, "annual": out}
+
+
+def weak(covers):
+    return sign(report_quality(cover_years(covers), "x"), "interest_cover_weak")
+
+
+def test_weak_interest_cover_in_three_of_five_years_owner_25_12_2026():
+    three = weak([3.9, 5, 2, 6, 3])
+    assert three["flag"] is True
+    assert three["detail"] == "2021–2025: 3 năm dưới 4 lần (2021 3,9 lần; 2022 5,0 lần; 2023 2,0 lần; 2024 6,0 lần; 2025 3,0 lần); năm 2025 đang xấu đi"
+    assert weak([3.9, 5, 4, 6, 3])["flag"] is False  # exactly four times is not below
+    assert weak([-1, -2, 0.5, 9, 9])["flag"] is True  # EBIT below nought with interest to pay
+    assert STEP_OF["interest_cover_weak"] == 1
+
+
+def test_weak_interest_cover_says_whether_it_is_recovering_owner_25_12_2026():
+    """The latest year against the first year with interest in the window and the year before it: above both, below both, or neither."""
+    assert weak([3, 2, 1, 3, 5])["detail"].endswith("năm 2025 đang hồi phục")
+    assert weak([6, 5, 3, 3, 2])["detail"].endswith("năm 2025 đang xấu đi")
+    assert weak([3, 2, 1, 5, 4.5])["detail"].endswith("năm 2025 chưa rõ chiều")
+    assert "năm 2025 " not in weak([3, 2, 1, 5, "0"])["detail"].split("); ")[-1]  # no interest in the latest year: nothing to compare
+
+
+def test_a_year_without_interest_is_not_weak_and_a_missing_year_only_blocks_when_it_decides_owner_25_12_2026():
+    assert weak([2, 2, "0", "0", 9])["flag"] is False and "2023 không có lãi vay" in weak([2, 2, "0", "0", 9])["detail"]
+    assert weak([None, 2, 2, 2, 9])["flag"] is True  # three weak years whatever the missing one held
+    assert weak([None, 9, 9, 2, 9])["flag"] is False  # it could only make two
+    unsure = weak([None, 9, 2, 2, 9])
+    assert unsure["flag"] is None and "2021" in unsure["detail"]
+    assert weak(["0"] * 5)["flag"] is None
 
 
 def equity_years(eq0, eq1, profit1, issue=0, buyback=0, div=0, retained=10, capital=100, minority=0):

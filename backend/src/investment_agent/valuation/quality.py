@@ -297,6 +297,7 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     signs.append(_prepaid_sign(cur, prev, y))
     signs.append(_goodwill_sign(cur, prev, y))
     signs.append(_cover_sign(cur, prev, y))
+    signs.append(_cover_weak_sign(a, y))
     signs += [_equity_outside_sign(cur, prev, y), _accumulated_loss_sign(cur, y), _margin_swing_sign(a, y), _revenue_jump_sign(cur, prev, y), _shift_sign(cur, prev, y), _tax_rate_sign(cur, prev, y),
               _minority_sign(cur, y), _minority_shift_sign(a, y), _deferred_sign(cur, y), _outside_funding_sign(a, y), _supplier_stretch_sign(a, y), _inventory_piling_sign(a, y), _liquidity_falling_sign(a, y), _leverage_rising_sign(a, y), _net_debt_ebitda_sign(a, y), _dividends_over_sign(a, y),
               _dilution_sign(cur, y), _preferred_sign(cur, y), _m_score_sign(a, y), _idle_cash_sign(cur, prev, y),
@@ -1045,6 +1046,44 @@ def _cover_sign(cur: dict, prev: dict, y: int) -> dict:
             "rule": f"EBIT (lợi nhuận trước thuế + lãi vay) dưới {_num(INTEREST_COVER, 0)} lần chi phí lãi vay, hoặc không dương: lợi nhuận giảm một ít "
                     "là khó trả lãi; đọc thuyết minh vay (kỳ hạn, lãi suất, nợ đến hạn)",
             "detail": f"Năm {y}: EBIT {_bn(ebit)} (LNTT {_bn(cur['pbt'])} + lãi vay {_bn(cur['interest'])}) bằng {_num(cover, 1)} lần lãi vay{then}"}
+
+
+COVER_WEAK_WINDOW, COVER_WEAK_YEARS = 5, 3  # owner, 25/12/2026: below INTEREST_COVER in at least 3 of the 5 latest years
+
+
+def _cover_weak_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
+    """Khả năng trả lãi yếu kéo dài (owner, 25/12/2026; the AFA lesson on capital structure): EBIT below INTEREST_COVER times interest
+    expense in most of five years is a way of financing, not one bad year. A year without interest is not weak; a year without the
+    figures leaves the sign unassessed only when it could decide."""
+    id_, label, window = "interest_cover_weak", "Khả năng trả lãi yếu kéo dài", range(y - COVER_WEAK_WINDOW + 1, y + 1)
+    mark, weak, missing, paying, parts = _num(INTEREST_COVER, 0), 0, [], 0, []
+    for t in window:
+        row = a.get(t, {})
+        if "interest" not in row or (row["interest"] > 0 and "pbt" not in row):
+            missing.append(t)
+            parts.append(f"{t} thiếu số")
+        elif row["interest"] <= 0:
+            parts.append(f"{t} không có lãi vay")
+        else:
+            cover = _cover(row)
+            paying += 1
+            weak += cover < INTEREST_COVER
+            parts.append(f"{t} {_num(cover, 1)} lần")
+    span = f"{window[0]}–{window[-1]}"
+    if weak < COVER_WEAK_YEARS <= weak + len(missing):
+        return {"id": id_, "label": label, "flag": None,
+                "detail": f"Thiếu lợi nhuận trước thuế hoặc chi phí lãi vay năm {', '.join(map(str, missing))}; các năm có số: {weak} năm dưới {mark} lần"}
+    if not paying:
+        return {"id": id_, "label": label, "flag": None, "detail": f"{span}: không năm nào có chi phí lãi vay"}
+    # where it is heading: the latest year against the first year with interest and the year before it
+    covers = {t: c for t in window if (c := _cover(a.get(t, {}))) is not None}
+    others = [covers[min(covers)], covers[y - 1]] if y in covers and y - 1 in covers and len(covers) >= 3 else []
+    way = "" if not others else ("đang hồi phục" if covers[y] > max(others) else "đang xấu đi" if covers[y] < min(others) else "chưa rõ chiều")
+    return {"id": id_, "label": label, "flag": weak >= COVER_WEAK_YEARS,
+            "rule": f"EBIT (lợi nhuận trước thuế + lãi vay) dưới {mark} lần chi phí lãi vay trong ít nhất {COVER_WEAK_YEARS} trên {COVER_WEAK_WINDOW} "
+                    "năm gần nhất: trả lãi khó là chuyện của cơ cấu vốn, không phải của một năm kém; xem nợ vay có giảm không và EBIT có đủ ổn định "
+                    "để gánh nợ đó",
+            "detail": f"{span}: {weak} năm dưới {mark} lần ({'; '.join(parts)})" + (f"; năm {y} {way}" if way else "")}
 
 
 def _parent(row: dict) -> Decimal | None:
@@ -2391,7 +2430,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 # Quy trình điều tra 5 bước (owner, 13/12/2026; Behind the Numbers buổi 2, Long Phan): each sign under the step it serves.
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
-           "low_interest_cover", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "borrowed_dividends", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
+           "low_interest_cover", "interest_cover_weak", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "borrowed_dividends", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
            "leadership_change", "restated_comparatives", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
@@ -2913,7 +2952,7 @@ def _fiscal_basis_note(end: dict) -> str:
 
 # Năm có số mâu thuẫn (owner, 23/12/2026): the years each multi-year sign reads, back from the latest; a year VNDirect gives two different
 # figures for one line (two annual reports for the year, dated 30/06 and 31/12) keeps none, and a sign it leaves unassessed names it
-CONFLICT_WINDOWS = {"leverage_rising": 3, "liquidity_falling": 3, "dividends_over_profit": 2, "net_debt_ebitda_high": 0, "borrowed_dividends": 3}
+CONFLICT_WINDOWS = {"interest_cover_weak": 4, "leverage_rising": 3, "liquidity_falling": 3, "dividends_over_profit": 2, "net_debt_ebitda_high": 0, "borrowed_dividends": 3}
 
 
 def _conflict_note(signs: list[dict], statements: dict | None, y: int) -> list[dict]:

@@ -1,6 +1,6 @@
 from datetime import date
 
-from investment_agent.domain.floor_returns import floor_years, own_spans, span_returns
+from investment_agent.domain.floor_returns import floor_years, growth_between, own_spans, span_returns
 
 
 def inputs(**over):
@@ -50,3 +50,9 @@ def test_part_of_a_year_uses_the_prices_of_its_two_days():
     assert out == {"deposit": "0.0098", "bond": "0.0200", "gold": "0.1000", "stocks": "0.0500", "funds": 1, "dividend": None}  # 91 days of 4% a year
     old = span_returns(2024, date(2024, 10, 1), date(2024, 12, 31), **{**days, "gold": {"2024-09-01": "80", "2024-12-31": "88"}, "deposit": {}})
     assert old["gold"] is None and old["deposit"] is None  # a price a month old is not the price of the day
+
+
+def test_growth_over_a_year_end_is_chained_layer_by_layer():
+    days = dict(gold={"2024-12-01": "100", "2024-12-31": "110", "2025-02-01": "121"}, funds={}, index={date(2024, 12, 1): 1000.0, date(2024, 12, 31): 900.0, date(2025, 1, 31): 990.0}, deposit={2023: "5", 2024: "5"})
+    out = growth_between(date(2024, 12, 1), date(2025, 2, 1), **days)
+    assert out["gold"] == "0.2100" and out["stocks"] == "-0.0100" and out["bond"] is None and out["deposit"] == "0.0083"

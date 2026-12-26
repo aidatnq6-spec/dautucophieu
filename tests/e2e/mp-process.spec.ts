@@ -72,6 +72,10 @@ test("the floor return follows the mix typed, and says when it is not 100%", asy
   await box.getByLabel("Tiền gửi (%)").fill("100");
   for (const l of ["Trái phiếu (quỹ) (%)", "Vàng (%)", "Cổ phiếu (%)"]) await box.getByLabel(l).fill("0");
   await expect(box.getByTestId("fr-lead")).toContainText("+6,0% mỗi năm");
+  await box.getByRole("button", { name: "Dùng tỷ trọng Cân bằng" }).click();
+  await expect(box.getByLabel("Cổ phiếu (%)")).toHaveValue("40");
+  await expect(box.getByRole("table", { name: "Bốn hồ sơ mẫu của bài" }).getByText("gần nhóm rủi ro của bạn")).toHaveCount(1);
+  for (const l of ["Trái phiếu (quỹ) (%)", "Cổ phiếu (%)"]) await box.getByLabel(l).fill("0");
   await box.getByLabel("Tiền gửi (%)").fill("0");
   await box.getByLabel("Vàng (%)").fill("100");
   await expect(box.getByTestId("fr-lead")).toContainText("+6,2% mỗi năm");  // 1,1³ × 0,9

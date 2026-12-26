@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FloorYear, annual, fromTargets, mixed, readWeights, run, worstWindow } from "./floor-return";
+import { type FloorYear, annual, PROFILES, fromTargets, mixed, nearestProfile, readWeights, run, worstWindow } from "./floor-return";
 
 const y = (year: number, deposit: number, bond: number, gold: number, stocks: number, keep = 1): FloorYear => ({ year, deposit: String(deposit), bond: String(bond), gold: String(gold), stocks: String(stocks), funds: 3, cpi: "0.03", dividend: "0.02", gold_keep: String(keep) });
 const HALF = { deposit: 50, bond: 0, gold: 0, stocks: 50 };
@@ -17,6 +17,13 @@ describe("để yên và chia lại", () => {
     expect(annual(1.21, 2)).toBeCloseTo(0.1, 10);
     expect(worstWindow(YEARS, HALF, 2)).toEqual({ from: 2022, to: 2023, rate: expect.closeTo(Math.sqrt(0.825) - 1, 10), count: 2, lost: 1 });  // 25 + 50, then both up 10%
     expect(worstWindow(YEARS, HALF, 5)).toBeNull();
+  });
+});
+
+describe("bốn hồ sơ mẫu", () => {
+  it("each comes to 100, and the nearest goes by the share of stocks", () => {
+    for (const p of PROFILES) expect(Object.values(p.mix).reduce((a, b) => a + b, 0)).toBe(100);
+    expect([0, 0.1, 0.25, 0.35, 0.5, 0.6].map(nearestProfile)).toEqual(["Thận trọng", "Thận trọng", "Thận trọng vừa phải", "Cân bằng", "Cân bằng", "Tăng trưởng mạnh"]);
   });
 });
 

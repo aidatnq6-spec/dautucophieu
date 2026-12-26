@@ -345,3 +345,9 @@ def test_the_statement_texts_are_read_at_the_end_of_the_morning_slot():
     guard = max(i for i in range(step) if "(Get-Date).Hour -lt 12" in ls[i])
     assert step - guard < 4 and any("statement-texts-sync exit=$LASTEXITCODE" in l for l in ls[step:step + 3])
     assert step < next(i for i, l in enumerate(ls) if "jobs.step backup --kind auto" in l)
+
+
+def test_the_forecast_book_is_told_after_the_figures_are_synced():
+    ls = lines()
+    step = next(i for i, l in enumerate(ls) if "investment_agent.jobs.step forecast-alerts" in l)
+    assert step > next(i for i, l in enumerate(ls) if "jobs.step macro-sync" in l) and "forecast-alerts exit=" in ls[step + 1]

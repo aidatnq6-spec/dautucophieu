@@ -108,6 +108,9 @@ $events = & $python -W ignore -m investment_agent.jobs.step events-sync --data-d
 # Nhat ky: remind what was written when a journalled ticker moved another 15% (threshold in Cai dat).
 $journal = & $python -W ignore -m investment_agent.jobs.step journal-review --data-dir $data 2>$null
 "$(Get-Date -Format o) journal-review exit=$LASTEXITCODE $journal" | Add-Content -LiteralPath $log -Encoding UTF8
+# So du bao: one Telegram note when a forecast in the owner's book is settled right or wrong by the stored figures (sent once each).
+$fa = & $python -W ignore -m investment_agent.jobs.step forecast-alerts --data-dir $data 2>$null
+"$(Get-Date -Format o) forecast-alerts exit=$LASTEXITCODE $fa" | Add-Content -LiteralPath $log -Encoding UTF8
 # Viec tai chinh hom nay: so tiet kiem dao han, het lai uu dai, bao hiem, cho thue, Thap tai san, gop von deu and ke hoach tich san
 # in one Telegram note (after prices, NAVs and gold are synced; only when scheduled delivery is on). Each keeps its own rule.
 $wa = & $python -W ignore -m investment_agent.jobs.step wealth-alerts --data-dir $data 2>$null

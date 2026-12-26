@@ -27,7 +27,7 @@ describe("forecast book", () => {
   it("puts the rule in words", () => {
     expect(ruleText(f({}))).toBe("VN-Index vào ngày 31/12/2027 từ 1.800 điểm trở lên");
     expect(ruleText(f({ kind: "bottom", window_from: "2027-01-01", window_to: "2027-06-30" }))).toBe("VN-Index có mức thấp nhất (tính đến 31/12/2027) rơi vào 01/01/2027–30/06/2027");
-    expect(ruleText(f({ metric_name: { label: "Lãi suất", unit: "%" }, low: "4.5", high: "5" }))).toBe("Lãi suất vào ngày 31/12/2027 từ 4,5% đến 5%");
+    expect(ruleText(f({ metric_name: { label: "Lãi suất", unit: "%/năm" }, low: "4.5", high: "5" }))).toBe("Lãi suất vào ngày 31/12/2027 từ 4,5%/năm đến 5%/năm");
   });
   it("says where things stand or what settled it", () => {
     expect(resultText(f({}))).toBe("Mới nhất: 1.573,14 điểm (25/12/2026), đang nằm ngoài mức dự báo.");

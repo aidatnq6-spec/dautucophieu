@@ -1,6 +1,8 @@
 from datetime import date
 
+from investment_agent.api.auth import OwnerContext
 from investment_agent.market.leading import MacroStore
+from investment_agent.services.forecast_book import notify_settled
 
 from signed_client import call
 from test_passive_income_route import client  # today is 15/1/2027
@@ -56,3 +58,36 @@ def test_one_can_be_removed_but_not_rewritten(tmp_path):
     out = call(c, clock, "POST", f"{URL}/remove", {"id": fid, "expected_version": 1, "request_id": "fc2"}).json()
     assert out["forecasts"] == [] and out["version"] == 2
     assert call(c, clock, "PUT", URL, {}).status_code == 405
+
+
+def test_a_result_is_told_once_and_again_only_when_it_turns_over(tmp_path):
+    seed(tmp_path)
+    c, clock = client(tmp_path)
+    add(c, clock, 0, "fc1", text="Fed lên 4,5%", kind="touch", low=None, high=None, level="4.5", direction="up")
+    add(c, clock, 1, "fc2", text="Cuối năm từ 4,5% đến 5%")
+    owner, repo, sent = OwnerContext(uid="owner-1", role="owner", correlation_id="t"), c.app.state.personal_repository, []
+
+    def tell(day, rid, ok=True):
+        return notify_settled(repo, owner, tmp_path, send=lambda text: sent.append(text) or ok, today=day, request_id=rid)
+
+    assert tell(date(2027, 1, 16), "n1") == {"status": "ok", "due": 0, "sent": False} and sent == []
+    MacroStore(tmp_path).upsert("fed_effr", [(date(2027, 3, 20), "4.6")], entry="auto")
+    assert tell(date(2027, 3, 21), "n2", ok=False)["sent"] is False  # not marked: tried again
+    assert tell(date(2027, 3, 22), "n3") == {"status": "ok", "due": 1, "sent": True}
+    assert "✅ Đúng: Fed lên 4,5%" in sent[-1] and "đã chạm 4,6%/năm ngày 20/03/2027" in sent[-1] and "Podcast: đúng 1/1 dự báo đã chấm" in sent[-1] and "Cuối năm" not in sent[-1]
+    assert tell(date(2027, 3, 23), "n4")["due"] == 0 and len(sent) == 2
+    MacroStore(tmp_path).upsert("fed_effr", [(date(2027, 12, 30), "5.2"), (date(2028, 1, 3), "5.2")], entry="auto")
+    assert tell(date(2028, 1, 4), "n5")["sent"] and "❌ Sai: Cuối năm từ 4,5% đến 5%" in sent[-1] and "đúng 1/2" in sent[-1]
+    body = call(c, clock, "GET", URL).json()
+    assert len(body["forecasts"]) == 2 and "told" not in body["forecasts"][0]
+
+
+def test_a_forecast_past_its_day_without_figures_is_told_too(tmp_path):
+    seed(tmp_path)
+    c, clock = client(tmp_path)
+    add(c, clock, 0, "fc1")
+    MacroStore(tmp_path).upsert("fed_effr", [(date(2028, 3, 1), "4.6")], entry="auto")
+    sent = []
+    out = notify_settled(c.app.state.personal_repository, OwnerContext(uid="owner-1", role="owner", correlation_id="t"), tmp_path, send=lambda text: sent.append(text) or True,
+                         today=date(2028, 3, 2), request_id="n1")
+    assert out["sent"] and "Không chấm được" in sent[0] and "đã chấm" not in sent[0]

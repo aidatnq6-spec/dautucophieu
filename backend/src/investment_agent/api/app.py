@@ -99,6 +99,8 @@ from .routes.phase_stocks import router as phase_stocks_router
 from .routes.stock_groups import router as stock_groups_router
 from .routes.portfolio_links import router as portfolio_links_router
 from .routes.buy_context import router as buy_context_router
+from .routes.index_zones import router as index_zones_router
+from .routes.model_portfolios import router as model_portfolios_router
 from .routes.dividend_deposit import router as dividend_deposit_router
 from .routes.retirement_gap import router as retirement_gap_router
 from .routes.return_hurdle import router as return_hurdle_router
@@ -211,6 +213,8 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(stock_groups_router)
     app.include_router(portfolio_links_router)
     app.include_router(buy_context_router)
+    app.include_router(index_zones_router)
+    app.include_router(model_portfolios_router)
     app.include_router(dividend_deposit_router)
     app.include_router(retirement_gap_router)
     app.include_router(accumulation_router)

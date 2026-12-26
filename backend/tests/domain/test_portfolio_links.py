@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from math import sin
 
-from investment_agent.domain.portfolio_links import moves, risk_figures, snapshot, twins_of
+from investment_agent.domain.portfolio_links import beta_level, moves, risk_figures, snapshot, twins_of
 
 DAYS = [(date(2025, 1, 1) + timedelta(days=i)).isoformat() for i in range(261)]
 
@@ -75,3 +75,10 @@ def test_alpha_is_what_the_market_and_its_beta_do_not_explain():
 def test_a_ledger_under_a_year_is_not_judged():
     out = risk_figures(series(UP, 100), rf=Decimal("0.05"))
     assert out == {"sessions": 99, "needed": 250, "reason": "short"} and risk_figures(series(UP), rf=None)["reason"] == "no_rate"
+
+
+def test_each_stock_carries_its_risk_and_the_lessons_four_marks():
+    out = look({"AAA": 50, "CCC": 50}, betas={"AAA": "1.21", "CCC": "0.79"})
+    a, c = out["beta"]["rows"]
+    assert (a["level"], c["level"], out["beta"]["level"]) == ("attack", "defend", "market") and a["index_correlation"] == "1.00" and a["volatility"] == out["market_volatility"]
+    assert [beta_level(Decimal(b)) for b in ("1.20", "1.00", "0.99", "0.80", "0.79")] == ["market", "market", "low", "low", "defend"] and beta_level(None) is None

@@ -1,13 +1,15 @@
 "use client";
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { StockLevels } from "./stock-levels";
 import { formatDecimal, formatVnd, groupDigitsInput, parseMoneyInput, percent } from "../lib/format";
 
+type Level = "attack" | "market" | "low" | "defend";
 type Pair = { a: string; b: string; correlation: string; twin: boolean; same_sector: boolean | null };
 export type Twin = { symbol: string; correlation: string };
 export type Look = { count: number; size: "few" | "near" | "ok" | "many" | null; effective: string | null; short: { symbol: string; sessions: number }[]; pairs: Pair[];
-  volatility: { portfolio: string; alone: string; sessions: number; from: string; to: string } | null; sectors: { name: string; weight: string }[];
-  beta: { portfolio: string | null; rows: { symbol: string; weight: string; beta: string | null; measured: boolean; part: string | null }[]; missing: string[] }; groups: { groups: Record<string, string | null> } };
+  volatility: { portfolio: string; alone: string; sessions: number; from: string; to: string } | null; sectors: { name: string; weight: string }[]; market_volatility: string | null; kinds: Record<string, string[]>;
+  beta: { portfolio: string | null; level: Level | null; rows: { symbol: string; weight: string; beta: string | null; measured: boolean; part: string | null; level: Level | null; volatility: string | null; index_correlation: string | null }[]; missing: string[] }; groups: { groups: Record<string, string | null> } };
 type View = Look & { unpriced: string[] };
 type WhatIf = { before: Look; after: Look; twins: Twin[] };
 export type Risk = { sessions: number; needed: number; reason: "short" | "no_rate" | "still" | null; from?: string; to?: string; beta?: string; volatility?: string; market_volatility?: string; alpha?: string;
@@ -15,6 +17,8 @@ export type Risk = { sessions: number; needed: number; reason: "short" | "no_rat
 type Reached = { rows: { symbol: string; price: string; fair: string; gap: string; weight: string; beta: string | null; dividend: string | null; over_deposit: string | null; twins: Twin[] }[]; judged: number; unjudged: string[] };
 
 const GROUP: Record<string, string> = { profit_growth: "tăng trưởng lợi nhuận", sales_growth: "tăng trưởng doanh thu", efficiency: "tăng trưởng hiệu quả", cyclical: "chu kỳ và ngân hàng", defensive: "phòng thủ", mature: "hết đà tăng trưởng", recovery: "cơ hội phục hồi" };
+/** The lesson's four marks of beta (buổi 5). */
+export const LEVEL: Record<Level, string> = { attack: "Tấn công", market: "Ngang thị trường", low: "Beta thấp", defend: "Phòng thủ" };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const two = (v: string) => formatDecimal(v, 2);
 const signed = (v: string) => `${Number(v) > 0 ? "+" : ""}${percent(v)}`;
@@ -121,11 +125,15 @@ export function PortfolioLinks() {
           <table className="fv-table" aria-label="Tương quan từng cặp mã"><thead><tr><th>Cặp</th><th className="num">Tương quan</th><th>Ngành</th><th></th></tr></thead>
             <tbody>{view.pairs.map((p) => <tr key={`${p.a}-${p.b}`}><td data-label="Cặp">{p.a} và {p.b}</td><td data-label="Tương quan" className="num">{two(p.correlation)}</td>
               <td data-label="Ngành">{p.same_sector === null ? "chưa rõ ngành" : p.same_sector ? "cùng ngành" : "khác ngành"}</td><td>{p.twin && <span className="pill warn">Đi sát nhau</span>}</td></tr>)}</tbody></table></details>}
-        <h3>Beta danh mục: {view.beta.portfolio ? two(view.beta.portfolio) : "chưa tính được"}</h3>
+        <h3>Beta danh mục: {view.beta.portfolio ? two(view.beta.portfolio) : "chưa tính được"}{view.beta.level && <>{" "}<span className={`pill ${view.beta.level === "attack" ? "warn" : ""}`}>{LEVEL[view.beta.level]}</span></>}</h3>
         {view.beta.portfolio && <p>Khi VN-Index đổi 1%, phần cổ phiếu của bạn thường đổi khoảng {two(view.beta.portfolio)}% cùng chiều.</p>}
-        <table className="fv-table" aria-label="Beta từng mã"><thead><tr><th>Mã</th><th className="num">Tỷ trọng</th><th className="num">Beta</th><th className="num">Góp vào beta chung</th></tr></thead>
+        <table className="fv-table" aria-label="Hồ sơ rủi ro từng mã"><thead><tr><th>Mã</th><th className="num">Tỷ trọng</th><th className="num">Beta</th><th className="num">Góp vào beta chung</th><th>Mức của bài</th><th className="num">Dao động một năm</th><th className="num">Tương quan với VN-Index</th><th>Nhóm cổ phiếu</th></tr></thead>
           <tbody>{view.beta.rows.map((r) => <tr key={r.symbol}><td data-label="Mã">{r.symbol}</td><td data-label="Tỷ trọng" className="num">{percent(r.weight)}</td>
-            <td data-label="Beta" className="num">{r.beta ? two(r.beta) : "chưa có"}{r.measured && " (tự đo)"}</td><td data-label="Góp vào beta chung" className="num">{r.part ? two(r.part) : "—"}</td></tr>)}</tbody></table>
+            <td data-label="Beta" className="num">{r.beta ? two(r.beta) : "chưa có"}{r.measured && " (tự đo)"}</td><td data-label="Góp vào beta chung" className="num">{r.part ? two(r.part) : "—"}</td>
+            <td data-label="Mức của bài">{r.level ? LEVEL[r.level] : "chưa có"}</td><td data-label="Dao động một năm" className="num">{r.volatility ? percent(r.volatility) : "chưa đủ giá"}</td><td data-label="Tương quan với VN-Index" className="num">{r.index_correlation ? two(r.index_correlation) : "chưa đủ giá"}</td>
+            <td data-label="Nhóm cổ phiếu">{(view.kinds[r.symbol] ?? []).map((k) => GROUP[k]).join(", ") || "chưa rơi vào nhóm nào"}</td></tr>)}</tbody></table>
+        <p className="caption">Bốn mức của buổi 5: trên 1,20 là tấn công, từ 1,00 đến 1,20 ngang thị trường, từ 0,80 đến dưới 1,00 beta thấp, dưới 0,80 phòng thủ.{view.market_volatility && ` VN-Index dao động ${percent(view.market_volatility)} một năm trong cùng thời gian.`}</p>
+        <StockLevels />
         {risk && (riskText(risk) ? <p className="notice" data-testid="pl-risk">{riskText(risk)}</p> : <p data-testid="pl-risk">Sổ của bạn từ {dmy(risk.from!)} đến {dmy(risk.to!)}, quy ra một năm: alpha {signed(risk.alpha!)}, Sharpe {risk.sharpe ? two(risk.sharpe) : "—"},
           Sortino {risk.sortino ? two(risk.sortino) : "—"}; dao động {percent(risk.volatility!)} so với {percent(risk.market_volatility!)} của VN-Index.</p>)}
         <TryChange key={view.beta.rows.map((r) => r.symbol).join()} held={view.beta.rows.map((r) => r.symbol)} />

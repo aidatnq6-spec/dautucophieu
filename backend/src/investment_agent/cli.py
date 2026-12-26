@@ -1959,6 +1959,7 @@ def wealth_alerts_cli(data_dir: Path) -> int:
         from investment_agent.services.allocation_plan import cell_remind_run
         from investment_agent.services.deposit_book import stored_market
         from investment_agent.services.financial_level import level_snapshot_run
+        from investment_agent.services.index_zones import zone_remind_run
         from investment_agent.services.plan_review import review_remind_run
         from investment_agent.services.portfolio_process import process_remind_run
         today = _today()
@@ -1989,6 +1990,7 @@ def wealth_alerts_cli(data_dir: Path) -> int:
             ("half_review", lambda s: review_remind_run(repo, owner, data_dir=data_dir, today=today, send=s, request_id=_rid("half-review"))),
             ("process", lambda s: process_remind_run(repo, owner, today=today, send=s, request_id=_rid("process"))),
             ("deploy_cell", lambda s: cell_remind_run(repo, owner, data_dir=data_dir, today=today, send=s, request_id=_rid("deploy-cell"))),
+            ("index_zone", lambda s: zone_remind_run(repo, owner, data_dir=data_dir, send=s, request_id=_rid("index-zone"))),
             ("year_end", year_end_part),
             ("goals", lambda s: year_end.goals_remind_run(repo, owner, today=today, send=s, request_id=_rid("goals"), data_dir=data_dir, quotes=quotes)),
         ]

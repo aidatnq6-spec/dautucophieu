@@ -2649,3 +2649,32 @@ def test_investment_paid_with_borrowing_is_unassessed_without_a_line_owner_25_12
     s = debt_funded((0, 0, 200, 100), (50, None, 260, 80), (60, -150, 300, 60), (90, -100, 320, 60))
     assert s["flag"] is None and "2023–2025" in s["detail"]
     assert sign(report_quality(STRONG, "x", quarters=net_debt_statements({"2025": (1, 1, 1, 1)})), "debt_funded_capex")["flag"] is None
+
+
+def scope(*changes, doc=True):
+    return {"doc": {"tieu_de": "Báo cáo tài chính hợp nhất quý 3 năm 2026", "ngay": "2026-10-28", "nguon": "u", "ocr": True} if doc else None,
+            "read": 4 if doc else 0, "changes": list(changes)}
+
+
+def scope_change(loai, ngay, same=None, more=()):
+    return {"loai": loai, "cau": "Câu nguyên văn.", "trang": 8, "trang_khac": list(more), "ngay": ngay, "cung_phuong_phap": same, "van_ban": scope()["doc"]}
+
+
+def test_a_changed_scope_of_consolidation_is_a_sign_quoting_the_company_owner_26_12_2026():
+    def read(changes):
+        out = report_quality(STRONG, "Thép", scope=changes)
+        return out, {x["id"]: x for x in out["signs"]}["consolidation_scope"]
+    out, s = read(scope(scope_change("phuong_phap", "2026-01-01", same=9, more=(28, 33)), scope_change("ra", None)))
+    assert s["label"] == "Đổi phạm vi hợp nhất" and s["flag"] is True and "consolidation_scope" in out["steps"][0]["ids"]
+    assert s["detail"] == (
+        "Đổi cách hợp nhất một công ty (01/01/2026): “Câu nguyên văn.” (Báo cáo tài chính hợp nhất quý 3 năm 2026, công bố 28/10/2026, trang 8, "
+        "cũng nhắc ở trang 28, 33; chữ đọc từ bản quét). Số cùng kỳ tính theo cùng cách hợp nhất nằm ở trang 9 của báo cáo này: dùng số đó để so "
+        "tăng giảm; Công ty con rời tập đoàn (ngày đọc từ bản quét không chắc, xem báo cáo): “Câu nguyên văn.” (Báo cáo tài chính hợp nhất quý 3 "
+        "năm 2026, công bố 28/10/2026, trang 8; chữ đọc từ bản quét)")
+    assert "cùng kỳ" in s["rule"] and "quy mô" in s["rule"]
+    _, s = read(scope())
+    assert s["flag"] is False and s["detail"] == ("Không thấy câu nào nói đổi phạm vi hợp nhất trong 4 báo cáo đã lưu "
+                                                  "(mới nhất: Báo cáo tài chính hợp nhất quý 3 năm 2026, công bố 28/10/2026)")
+    _, s = read(scope(doc=False))
+    assert s["flag"] is None and s["detail"].startswith("Chưa lưu báo cáo tài chính hợp nhất nào")
+    assert all(x["id"] != "consolidation_scope" for x in report_quality(STRONG, "Thép")["signs"])

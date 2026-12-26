@@ -821,6 +821,7 @@ class PublicData:
         from investment_agent.market.audit_opinions import stored_audit_view
         from investment_agent.market.statement_revisions import read_revisions
         from investment_agent.market.bank_notes import bank_ratio_rows
+        from investment_agent.market.scope_changes import stored_scope_changes
         notes = (self._json("bank-notes", f"{symbol}.json") or {}).get("quarters") or {}
         bank = bank_ratio_rows({}, notes) if notes else None  # Vietcap's public notes only, never the owner's entered figures (Hộp bánh dự phòng)
         # statements-financial: a bank's off-balance and reserve lines, a securities firm's FVTPL and AFS revaluation (Lãi đánh giá lại, 14/12/2026)
@@ -832,6 +833,7 @@ class PublicData:
                            esop_news=(self._json("esop-news", f"{symbol}.json") or {}).get("tin") or [],
                            leadership=self._json("personnel-news", f"{symbol}.json"),  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
                            revisions=read_revisions(self.root, symbol),  # Số đã công bố bị sửa (21/12/2026)
+                           scope=stored_scope_changes(self.root, symbol),  # Đổi phạm vi hợp nhất (26/12/2026)
                            pb_history=self._year_end_pb(record, symbol))  # P/B tính lại theo vốn chủ đã sửa (21/12/2026)
         return {"ma": symbol, "nganh": sector, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), "diem": q["f_score"],
                 "ly_do": q["reason"], "dau_hieu": q["signs"], "quy_trinh": q["steps"], "ghi_chu_nganh": q["note"],

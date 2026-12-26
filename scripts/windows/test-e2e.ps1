@@ -15,6 +15,9 @@ $env:INTERNAL_API_TOKEN = [guid]::NewGuid().ToString('N')
 $env:INTERNAL_API_HMAC_SECRET = [guid]::NewGuid().ToString('N')
 $lane = if ($env:E2E_LANE -match '^([1-9])/[1-9]$') { [int]$Matches[1] } elseif ($env:E2E_LANE) { throw "E2E_LANE phải có dạng 2/3: $($env:E2E_LANE)" } else { 0 }
 $webPort, $apiPort = (3100 + $lane), (8765 + $lane)
+# Another program may hold the API port (owner, 26/12/2026: 8768): take the next free one ten up. The web port is not moved: held, it is
+# most likely an earlier run of this part, which shares its build folder, and the check below stops.
+while ($apiPort -lt 8800 -and (netstat.exe -ano -p tcp | Select-String 'LISTENING' | Select-String ":$apiPort\s")) { $apiPort += 10 }
 if ($lane) {
     $env:NEXT_DIST_DIR = ".next-e2e-$lane"
     # The seconds of each test, the source of tests/e2e/durations.json (--reporter=line,json).

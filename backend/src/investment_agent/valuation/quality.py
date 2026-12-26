@@ -2468,7 +2468,7 @@ def _esop_sign(entries: list[dict], a: dict[int, dict[str, Decimal]], hints: lis
 STEPS = [(1, "Động cơ", "Ban điều hành có lý do để thổi lãi hay dìm lãi không: lỗ kéo dài, ý kiến kiểm toán, sắp phát hành, nợ đến hạn?",
           ("loss_streak", "accumulated_loss", "audit_opinion", "review_opinion", "audited_profit", "dilution_risk", "preferred_equity", "issue_cash_outflow", "outside_funding", "supplier_stretch",
            "low_interest_cover", "interest_cover_weak", "interest_unpaid", "debt_due_large", "short_funds_long", "liquidity_falling", "leverage_rising", "net_debt_ebitda_high", "dividends_over_profit", "borrowed_dividends", "debt_funded_capex", "altman_z", "ownership_concentrated", "officers_low_stake", "esop_rebalance", "esop_cost",
-           "leadership_change", "restated_comparatives", "published_revised")),
+           "leadership_change", "restated_comparatives", "consolidation_scope", "published_revised")),
          (2, "Khoanh vùng", "Nghi thổi lãi thì soi bên tài sản (bước 3–4); nghi dìm lãi thì soi nợ phải trả, dự phòng và nợ tiềm tàng.",
           ("legal_matters", "supply_chain_debt", "contingent_outpace_loans", "big_bath", "cookie_jar")),
          (3, "Dồn tích", "Lợi nhuận có tiền về không, hay chỉ nằm ở phải thu và ước tính?",
@@ -2679,6 +2679,38 @@ def _restated_sign(audit: dict, record: dict | None = None, pb_history: dict | N
                                 + [text(y, i == 0) for i, y in enumerate(years)])}
 
 
+SCOPE_KINDS = {"phuong_phap": "Đổi cách hợp nhất một công ty", "ra": "Công ty con rời tập đoàn", "vao": "Thêm công ty con"}
+
+
+def _scope_sign(scope: dict) -> dict:
+    """Đổi phạm vi hợp nhất (owner, 26/12/2026; market/scope_changes): the company's own sentence, so that a revenue that fell while the
+    profit rose (FPT 2026, FPT Telecom no longer consolidated in full) is not read as the business shrinking."""
+    id_, label = "consolidation_scope", "Đổi phạm vi hợp nhất"
+    rule = ("báo cáo tài chính hợp nhất đã lưu có câu nói đổi phương pháp hợp nhất, một công ty không còn là công ty con hoặc trở thành công ty con, "
+            "với ngày sau ngày đầu của quý cùng kỳ năm trước: doanh thu, lợi nhuận, tài sản so với cùng kỳ không còn cùng phạm vi, nên tăng giảm có thể "
+            "chỉ do thêm bớt công ty; bật không có nghĩa báo cáo sai. Câu trích giữ nguyên văn, kể cả lỗi đọc bản quét. Chỉ nhận các câu viết theo những "
+            "cách đó và có ghi ngày, nên không thấy chưa chắc là không có; ứng dụng không ước lượng quy mô của công ty thêm bớt, xem ở báo cáo")
+
+    def named(doc: dict) -> str:
+        return f"{doc['tieu_de']}, công bố {_dmy(doc['ngay'])}"
+    if scope["doc"] is None:
+        return {"id": id_, "label": label, "flag": None, "rule": rule,
+                "detail": "Chưa lưu báo cáo tài chính hợp nhất nào để đọc (lượt 20:00 lấy từ CafeF hoặc trang công ty)"}
+    if not scope["changes"]:
+        return {"id": id_, "label": label, "flag": False, "rule": rule,
+                "detail": f"Không thấy câu nào nói đổi phạm vi hợp nhất trong {scope['read']} báo cáo đã lưu (mới nhất: {named(scope['doc'])})"}
+
+    def text(c: dict) -> str:
+        day = _dmy(c["ngay"]) if c["ngay"] else "ngày đọc từ bản quét không chắc, xem báo cáo"
+        more = f", cũng nhắc ở trang {_pages(c['trang_khac'])}" if c["trang_khac"] else ""
+        out = f"{SCOPE_KINDS[c['loai']]} ({day}): “{c['cau']}” ({named(c['van_ban'])}, trang {c['trang']}{more}"
+        out += "; chữ đọc từ bản quét)" if c["van_ban"]["ocr"] else ")"
+        if c["cung_phuong_phap"]:
+            out += (f". Số cùng kỳ tính theo cùng cách hợp nhất nằm ở trang {c['cung_phuong_phap']} của báo cáo này: dùng số đó để so tăng giảm")
+        return out
+    return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": "; ".join(text(c) for c in scope["changes"])}
+
+
 REVISIONS_SHOWN = 8
 
 
@@ -2795,7 +2827,8 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
                    statements: dict | None = None, legal: dict | None = None, audit: dict | None = None,
                    quarters: dict | None = None, esop: list[dict] | None = None, esop_hints: list[dict] | None = None,
                    people: dict | None = None, insider: dict | None = None, esop_news: list[dict] | None = None,
-                   leadership: dict | None = None, revisions: list[dict] | None = None, pb_history: dict | None = None) -> dict:
+                   leadership: dict | None = None, revisions: list[dict] | None = None, pb_history: dict | None = None,
+                   scope: dict | None = None) -> dict:
     """Chất lượng báo cáo with its signs grouped by the five forensic steps (steps). esop: the owner's entered ESOP issues
     (domain/esop.validate_entries), for the ESOP cost sign of every sector; esop_hints: years with an ESOP result report on VNDirect
     but no issue entered (market/esop_news.esop_hints); neither, no sign. people: the stored holders and officers (data/company, VNDirect),
@@ -2804,7 +2837,8 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     leadership: the stored changes of chair or CEO (data/personnel-news), with the quarters of `quarters` or, for a financial ticker,
     `statements`, for the Đổi lãnh đạo sign of every sector; none kept, no sign. revisions: market/statement_revisions.read_revisions of the
     ticker, for Số đã công bố bị sửa of every sector; None, no sign. pb_history: the Định giá board's year-end P/B (reference.metrics),
-    for the P/B on the restated and the earlier equity; None, not said."""
+    for the P/B on the restated and the earlier equity; None, not said. scope: market/scope_changes.stored_scope_changes of the ticker, for
+    Đổi phạm vi hợp nhất of every sector; None, no sign."""
     basis = _fiscal_basis(audit, quarters, sector)
     if basis:  # Chất lượng báo cáo theo năm tài chính (owner, 23/12/2026)
         own_record, own_quarters = _fiscal_inputs(record, quarters, basis)
@@ -2820,6 +2854,8 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
     if leadership is not None:  # Đổi lãnh đạo (owner, 15/12/2026; CGBA buổi 3): every sector
         figures = (quarters or {}).get("quarters") or (statements or {}).get("quarters") or {}
         out = {**out, "signs": out["signs"] + [_leadership_sign(leadership, figures)]}
+    if scope is not None:  # Đổi phạm vi hợp nhất (owner, 26/12/2026): every sector
+        out = {**out, "signs": out["signs"] + [_scope_sign(scope)]}
     if revisions is not None:  # Số đã công bố bị sửa (owner, 21/12/2026): every sector
         out = {**out, "signs": out["signs"] + [_revised_sign(revisions)]}
     if esop or esop_hints:

@@ -92,6 +92,7 @@ from .routes.valuation_assumptions import router as valuation_router
 from .routes.watchlist import router as watchlist_router
 from .routes.wealth_check import router as wealth_check_router
 from .routes.closed_loop import router as closed_loop_router
+from .routes.return_hurdle import router as return_hurdle_router
 from .routes.wealth_plan import router as wealth_plan_router
 
 
@@ -238,6 +239,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(quarter_forecast_router)
     app.include_router(operating_router)
     app.include_router(performance_router)
+    app.include_router(return_hurdle_router)
     app.include_router(concentration_router)
     app.include_router(insights_router)
     app.include_router(usage_router)

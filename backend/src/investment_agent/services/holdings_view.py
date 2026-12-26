@@ -16,6 +16,7 @@ from investment_agent.market.statement_revisions import read_revisions
 from investment_agent.market.company_people import PeopleStore
 from investment_agent.market.esop_news import stored_esop_news
 from investment_agent.market.personnel_news import stored_personnel_news
+from investment_agent.market.scope_changes import stored_scope_changes
 from investment_agent.market.insider_deals import InsiderStore
 from investment_agent.valuation.quality import FINANCIAL
 from investment_agent.market.indirect_notes import stored_legal_matters
@@ -127,6 +128,7 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             esop_news={t: (stored_esop_news(data_dir, t) or {}).get("tin") or [] for t in symbols},
                             leadership={t: stored_personnel_news(data_dir, t) for t in symbols},  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
                             revisions={t: read_revisions(data_dir, t) for t in symbols},  # Số đã công bố bị sửa (21/12/2026)
+                            scope={t: stored_scope_changes(data_dir, t) for t in symbols},  # Đổi phạm vi hợp nhất (26/12/2026)
                             market_peers=_market_peers(data_dir, symbols),  # P/E, P/B cùng ngành toàn sàn, bỏ outlier (16/12/2026)
                             ev_history=_ev_history(data_dir, symbols))  # EV/EBITDA lịch sử (16/12/2026)
     for row in board["rows"]:  # P/E, P/B against the ticker's own five years, as the indices show theirs (owner, 11/12/2026)

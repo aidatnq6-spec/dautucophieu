@@ -30,8 +30,19 @@ def _fold(ch: str) -> str:
     return base[0] if base else ch
 
 
+class _Folded(dict):
+    """_fold remembered by character, for str.translate."""
+
+    def __missing__(self, code: int) -> str:
+        self[code] = out = _fold(chr(code))
+        return out
+
+
+_FOLDED = _Folded()
+
+
 def plain(text: str) -> str:
-    return "".join(_fold(c) for c in text)
+    return text.translate(_FOLDED)
 
 
 class _Links(HTMLParser):

@@ -282,3 +282,9 @@ def test_the_board_gives_report_quality_the_year_end_pb_owner_21_12_2026(monkeyp
     reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
                     year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set())
     assert seen["pb"] and all(isinstance(v, Decimal) for v in seen["pb"].values())
+
+
+def test_the_board_passes_each_tickers_scope_changes_to_report_quality_owner_26_12_2026():
+    board = reference_board(["AAA"], sectors={"AAA": "Thép"}, records={"AAA": record()}, prices={"AAA": Decimal(26000)},
+                            year_end={"AAA": PRICES}, settings=Settings(), today=TODAY, held=set(), scope={"AAA": {"doc": None, "read": 0, "changes": []}})
+    assert next(s for s in board["rows"][0]["quality"]["signs"] if s["id"] == "consolidation_scope")["flag"] is None

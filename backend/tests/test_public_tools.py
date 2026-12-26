@@ -1492,3 +1492,14 @@ def test_yearly_statements_split_ebit_and_stress_the_interest_cover_owner_25_12_
     path.write_text(json.dumps(record), encoding="utf-8")
     s = PublicData(tmp_path).bao_cao_tai_chinh("CCC", ky="nam")["suc_chiu_dung_tra_lai"]
     assert s["so_lan"] is None and s["bang"] == [] and "2026-Q1" in s["ly_do"]
+
+
+def test_report_quality_quotes_a_changed_scope_of_consolidation_from_the_stored_filings(tmp_path):
+    """Đổi phạm vi hợp nhất (26/12/2026): from data/filings, like the Định giá board."""
+    from investment_agent.public_tools import PublicData
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "fetched_at": "x", "source": "vndirect:finfo", "annual": {}})
+    write(tmp_path / "filings" / "CCC" / "0000000000000001.json", {
+        "ma": "CCC", "id": "0000000000000001", "loai": "bctc", "tieu_de": "Báo cáo tài chính hợp nhất quý 3 năm 2026", "ngay": "2026-10-28", "nguon": "u",
+        "ocr": 0, "trang_chua_doc": [], "trang": ["Từ ngày 1/1/2026, Tập đoàn thay đổi phương pháp hợp nhất đối với VT."]})
+    sign = next(s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"] if s["id"] == "consolidation_scope")
+    assert sign["flag"] is True and "“Từ ngày 1/1/2026, Tập đoàn thay đổi phương pháp hợp nhất đối với VT.”" in sign["detail"]

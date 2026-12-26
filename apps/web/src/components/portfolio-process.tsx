@@ -82,7 +82,7 @@ function Steps({ steps, save }: { steps: Step[]; save: Save }) {
       </table>
       {saver.note}
       <p className="caption">Theo quy trình 8 bước của My Portfolio buổi 1. Ngày lấy từ những gì bạn đã lưu trong ứng dụng, hoặc từ nút &quot;Đã làm hôm nay&quot;; chỉ mở trang thì không tính. Mặc định 6 tháng, theo nhịp
-        của Rà soát 6 tháng.</p>
+        của Rà soát 6 tháng. Bước quá hạn được nhắc một lần qua Telegram (khi bật gửi theo lịch); bước chưa làm lần nào thì không nhắc.</p>
     </section>
   );
 }

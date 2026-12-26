@@ -29,7 +29,7 @@ export function rateText(v: BuyingWaysView): string {
   if (v.rate !== null) return `Tiền chưa mua hưởng ${v.rate.replace(".", ",")}%/năm (bạn nhập) cho mọi thời kỳ; lãi thời đó có thể khác nhiều.`;
   const r = v.rates!;
   const gone = v.left_out ? ` Nguồn chưa có đủ lãi cho ${v.left_out} kỳ nên không tính các kỳ đó${v.today_rate ? `; nhập ${v.today_rate.replace(".", ",")} (lãi 12 tháng hiện tại) hoặc mức khác nếu muốn gồm cả` : ""}.` : "";
-  return `Tiền chưa mua hưởng lãi tiền gửi bình quân của chính năm đó, từ ${n(r.low)}% đến ${n(r.high)}%/năm (${r.from}–${r.to}, Ngân hàng Thế giới lấy từ IMF; lãi tiền gửi nói chung, không riêng kỳ hạn 12 tháng).${gone}`;
+  return `Tiền chưa mua hưởng lãi tiền gửi 12 tháng của chính năm đó, từ ${n(r.low)}% đến ${n(r.high)}%/năm (${r.from}–${r.to}, số của Ngân hàng Nhà nước do Ngân hàng Phát triển châu Á công bố; mức cuối năm, riêng 2000–2010 là ước tính của nguồn).${gone}`;
 }
 
 /** The way with the best middle result and the way whose worst case was mildest: two different questions, both answered. */

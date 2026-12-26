@@ -33,7 +33,7 @@ def get_history_states(request: Request, h: int, a: str, b: str, fx: str):
 @router.get("/history-stats/buying/{years}/{drop}/{rate}")
 def get_buying_ways(request: Request, years: int, drop: int, rate: str):
     """Mua một lần, mua đều hay mua thêm khi giảm sâu; rate: percent a year on the money waiting, "years" for each
-    year's own deposit rate (World Bank)."""
+    year's own 12-month deposit rate (State Bank of Vietnam, through the ADB)."""
     from investment_agent.domain.buying_ways import DROPS, YEARS, buying_ways
     from investment_agent.market.leading import MacroStore
     from investment_agent.market.series import SeriesStore

@@ -12,8 +12,9 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
 - Chọn 3, 5 hoặc 10 năm và mức giảm 10, 20 hoặc 30%. Thử mọi tháng bắt đầu trong kho VN-Index, giá cuối tháng, chỉ tháng đã xong.
 - Ba cách, cùng tổng tiền chia thành số phần bằng số tháng: mua hết tháng đầu; mỗi tháng một phần; mỗi tháng một phần, tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất
   x% thì mua hai phần (hết tiền sớm hơn).
-- Tiền chưa mua hưởng lãi tiền gửi bình quân của chính năm đó: Ngân hàng Thế giới FR.INR.DPST (từ IMF, không riêng kỳ hạn 12 tháng), `market/vn_deposit_year.py`, đọc mỗi ngày một lần
-  vào `data/macro/vn-deposit-year.json`. Kỳ rơi vào năm chưa có lãi (12/2026: từ 2024) không tính, chỉ đếm; bạn nhập một mức lãi thì dùng mức đó cho mọi kỳ. Không lưu.
+- Tiền chưa mua hưởng lãi tiền gửi 12 tháng của chính năm đó: ADB Key Indicators `FMIR_OD_T12_XPA_PS`, số do Ngân hàng Nhà nước cung cấp, từ 2000 (mức cuối năm; 2000–2010 nguồn tự ước
+  tính), `market/vn_deposit_year.py`, đọc mỗi ngày một lần vào `data/macro/vn-deposit-year.json`. Không ghép với Ngân hàng Thế giới (lãi tiền gửi nói chung, dừng ở 2023) vì khác định nghĩa.
+  Kỳ rơi vào năm chưa có lãi (12/2026: năm 2026) không tính, chỉ đếm; bạn nhập một mức lãi thì dùng mức đó cho mọi kỳ. Không lưu.
 - Mỗi cách: lãi giữa (trung vị), lần tệ nhất, lần tốt nhất (tháng bắt đầu), số kỳ lỗ, lúc thấp nhất trên đường đi, số kỳ đứng đầu. Ghi số kỳ và số kỳ không chồng lấn. Chỉ giá,
   chưa gồm cổ tức, phí, thuế.
 

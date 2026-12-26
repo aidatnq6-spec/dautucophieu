@@ -13,7 +13,7 @@ test("three ways of buying VN-Index are compared and fit a phone", async ({ page
   await page.route("**/api/internal/history-stats/buying/**", (route) => {
     const [years, drop, rate] = new URL(route.request().url()).pathname.split("/").slice(-3);
     return route.fulfill({ json: { years: Number(years), drop: Number(drop), from: "2000-07", to: "2026-11", reason: null, missing: null, periods: 246, separate: 5, with_dip: 206, first: "2001-06", last: "2021-11",
-      left_out: rate === "years" ? 35 : 0, rate: rate === "years" ? null : rate, rates: rate === "years" ? { from: 2000, to: 2023, low: "3.375", high: "13.9935" } : null, today_rate: "5.63", ways: [way("lump", "0.5966", "-0.6353"), way("monthly", "0.4139", "-0.2784"), way("dip", "0.4324", "-0.3230")] } });
+      left_out: rate === "years" ? 35 : 0, rate: rate === "years" ? null : rate, rates: rate === "years" ? { from: 2000, to: 2025, low: "4.89", high: "13.59" } : null, today_rate: "5.63", ways: [way("lump", "0.5966", "-0.6353"), way("monthly", "0.4139", "-0.2784"), way("dip", "0.4324", "-0.3230")] } });
   });
   await box.getByRole("radio", { name: "3 năm" }).click();
   await box.getByRole("radio", { name: "Giảm 30%" }).click();

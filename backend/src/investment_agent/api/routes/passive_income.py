@@ -1,7 +1,7 @@
 """Mục tiêu dòng tiền thụ động on Hồ sơ & rủi ro: the goal (`settings/passive_income`), the capital from Tháp tài sản, the monthly
 contribution from Góp vốn đều, and an assumed yearly rate (the 12-month deposit rate unless the owner sets one)."""
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -9,18 +9,16 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Request
 from pydantic import Field
 
-from investment_agent.domain.deposit_book import bond_income, deposit_income
 from investment_agent.domain.models import ContractModel
-from investment_agent.domain.ledger import replay
-from investment_agent.domain.passive_income import _month_after, freedom_levels, income_by_layer, passive_income
+from investment_agent.domain.passive_income import _month_after, freedom_levels, passive_income
 from investment_agent.domain.property_book import PropertyBook, rent_now
-from investment_agent.market.corporate_events import EventStore
 from investment_agent.market.leading import MacroStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.cashflow import RECORD as CASHFLOW, closed_months, passive_actual
 from investment_agent.services.contributions import PLAN as CONTRIBUTION_PLAN
-from investment_agent.services.deposit_book import book_quotes, read_book
+from investment_agent.services.deposit_book import book_quotes
 from investment_agent.services.equity_budget import budget_view
+from investment_agent.services.passive_income import BOND_RATE, RECORD, income_now
 from investment_agent.services.property_book import RECORD as PROPERTY_BOOK
 from investment_agent.services.records import LedgerBook, read_version
 
@@ -28,10 +26,8 @@ from ..auth import require_owner
 from .common import WRITE_ERRORS, error, now, unavailable, write_error
 
 router = APIRouter(prefix="/internal")
-RECORD = ("settings", "passive_income")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 WEALTH_CHECK = ("settings", "wealth_check")
-BOND_RATE = "7"  # the owner's bonds pay 7%/năm (owner, 27/10/2026); editable with the goal
 
 
 class GoalRequest(ContractModel):
@@ -46,20 +42,6 @@ class GoalRequest(ContractModel):
     by_year: int | None = Field(default=None, strict=True)  # the year the owner wants to reach the target by (Lợi suất cần có)
     expected_version: int = Field(strict=True, ge=0)
     request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
-
-
-def dividends_last_year(data_dir, repo, owner, today) -> Decimal:
-    """Cash dividends per share with an ex-date in the last 12 months, times the shares held now (an estimate of what they paid)."""
-    if data_dir is None:
-        return Decimal(0)
-    state = replay(list(LedgerBook(read_version(repo, owner, "ledger_events", "main", None)).effective().events))
-    shares = {p.security_id: p.quantity + p.pending_quantity for p in state.positions if p.quantity + p.pending_quantity > 0}
-    since = (today - timedelta(days=365)).isoformat()
-    total = Decimal(0)
-    for e in EventStore(Path(data_dir)).events(sorted(shares)):
-        if e.get("kind") == "dividend_cash" and e.get("value_per_share") and e.get("exright") and since <= e["exright"] <= today.isoformat():
-            total += Decimal(str(e["value_per_share"])) * shares[e["symbol"]]
-    return total
 
 
 def _levels(repo, owner, income: dict, goal: dict, today) -> dict:
@@ -80,31 +62,13 @@ def _view(request: Request, repo, owner) -> dict:
     deposits = MacroStore(Path(data_dir)).read("deposit_12m") if data_dir is not None else []
     default_rate = deposits[-1]["value"] if deposits else None
     record = read_version(repo, owner, *RECORD, None)
-    budget, _ = budget_view(repo, owner, quotes=book_quotes(request.app.state.data_dir, request.app.state.market))
+    quotes = book_quotes(request.app.state.data_dir, request.app.state.market)
+    budget, _ = budget_view(repo, owner, quotes=quotes)
     capital = Decimal(budget["base"]) if budget.get("status") == "ok" else None
     plan = read_version(repo, owner, *CONTRIBUTION_PLAN, None)
     contribution = Decimal(plan.payload["amount"]) if plan else Decimal(0)
     today = now(request).astimezone(VN).date()
-    income = None
-    pyramid = budget.get("pyramid") if budget.get("status") == "ok" else None
-    if pyramid and default_rate is not None:
-        layers = {l["id"]: Decimal(l["amount"]) for l in pyramid["layers"]}
-        from_book = None
-        if budget.get("deposit_source") == "book":  # each sổ at its own rate; the market rate only for a sổ without one, counted
-            from_book = deposit_income(read_book(repo, owner)[0], market_rate=Decimal(default_rate))
-        bond_rate = (record.payload.get("bond_rate") if record else None) or BOND_RATE
-        bonds = None
-        if (budget.get("layer_sources") or {}).get("bond") == "book":  # each row at its own rate; the owner's bond rate for the rest, counted
-            bonds = bond_income(read_book(repo, owner)[0], default_rate=Decimal(bond_rate), navs=book_quotes(request.app.state.data_dir, request.app.state.market)["funds"])
-        income = income_by_layer(deposit=layers.get("deposit", Decimal(0)), deposit_rate=Decimal(default_rate), bond=layers.get("bond", Decimal(0)),
-                                 bond_rate=Decimal(bond_rate), dividends_12m=dividends_last_year(data_dir, repo, owner, today),
-                                 stocks=layers.get("stocks", Decimal(0)),
-                                 stock_rate=Decimal(record.payload["stock_rate"]) if record and record.payload.get("stock_rate") else None,
-                                 deposit_monthly=from_book["monthly"] if from_book else None, bond_monthly=bonds["monthly"] if bonds else None)
-        if from_book:
-            income["deposit_market_rate_count"] = from_book["market_rate_count"]
-        if bonds:
-            income["bond_default_rate_count"] = bonds["default_rate_count"]
+    income = income_now(repo, owner, budget=budget, goal=record.payload if record else None, deposit_rate=default_rate, quotes=quotes, data_dir=data_dir, today=today)
     result = None
     if record is not None:
         rate = record.payload.get("rate") or default_rate

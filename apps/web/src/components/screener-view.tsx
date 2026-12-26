@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
+import { formatRatio } from "../lib/format";
 import { SignalMatrix } from "./signal-matrix";
 
 type Value = string | string[] | null;
-type Row = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string>; foreign20_bn?: string | null };
+type Steady = { beat: number; windows: number; fall: string; from: string; to: string };
+type Row = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string>; foreign20_bn?: string | null; steady?: Steady | null };
 type Criterion = { label: string; values: Record<string, string> };
 type Screen = { id: string; name: string; criteria: Record<string, string[]>; notify: boolean };
 type Data = { version: number; screens: Screen[]; rows: Row[]; criteria: Record<string, Criterion>; as_of: { trend: string | null; foreign: string | null } };
@@ -30,6 +32,9 @@ export function savedScreenId(before: { id: string }[], after: { id: string }[],
 
 const same = (a: Record<string, string[]>, b: Record<string, string[]>) =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+/** The figure behind a three-year criterion, beside its group: "21/25", "giảm 31,2%". */
+export const steadyText = (key: string, s: Steady | null | undefined): string =>
+  !s ? "" : key === "beat3y" ? ` (${s.beat}/${s.windows})` : key === "fall3y" ? ` (giảm ${formatRatio(s.fall, 1)})` : "";
 const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "chưa có");
 
 /** Bộ lọc tín hiệu: the watched tickers narrowed by several stored signals at once, saved as screens. */
@@ -77,7 +82,8 @@ export function ScreenerView() {
       <h2>Bộ lọc tín hiệu</h2>
       <p className="caption">Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”.
         Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng
-        (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
+        (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và
+        lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!data && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {data && <>
@@ -97,7 +103,7 @@ export function ScreenerView() {
         {found.length > 0 && <div className="tablewrap"><table aria-label="Kết quả bộ lọc">
           <thead><tr><th>Mã</th>{keys.map((k) => <th key={k}>{data.criteria[k].label}</th>)}</tr></thead>
           <tbody>{found.map(({ row }) => <tr key={row.symbol}><td><strong>{row.symbol}</strong></td>
-            {keys.map((k) => <td key={k}>{show(k, row.values[k])}{k === "foreign20" && row.foreign20_bn ? ` (${Number(row.foreign20_bn).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ)` : ""}</td>)}</tr>)}</tbody>
+            {keys.map((k) => <td key={k}>{show(k, row.values[k])}{steadyText(k, row.steady)}{k === "foreign20" && row.foreign20_bn ? ` (${Number(row.foreign20_bn).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ)` : ""}</td>)}</tr>)}</tbody>
         </table></div>}
         {lacking.length > 0 && <details><summary className="caption">Mã thiếu dữ liệu ({lacking.length})</summary>
           <ul className="sc-missing">{lacking.map(({ row, lacking: miss }) => <li key={row.symbol}><strong>{row.symbol}</strong>:{" "}

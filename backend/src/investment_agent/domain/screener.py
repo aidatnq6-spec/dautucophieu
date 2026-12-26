@@ -6,6 +6,8 @@ import uuid
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from .steadiness import levels
+
 FOREIGN_SESSIONS = 20
 FRESH_DAYS = 7  # stored signals older than this are no longer today's
 EVENT_DAYS = 14
@@ -41,6 +43,9 @@ CRITERIA = {
                                        "low": "Thấp bất thường"}),  # high_roe: P/E within, implied ROE above the group's (16/12/2026)
     # DCF ngược (owner, 16/12/2026): the FCFF growth today's price implies against the owner's long-term growth
     "implied_growth": ("Tăng trưởng ngầm định", {"negative": "Âm", "low": "Từ 0 đến tăng trưởng dài hạn", "high": "Trên tăng trưởng dài hạn"}),
+    # Cổ phiếu bền bỉ 3 năm (owner, 26/12/2026; WI buổi 4): domain.steadiness over the last 36 finished months
+    "beat3y": ("Hơn VN-Index trong 3 năm (25 kỳ 12 tháng)", {"most": "Từ 20 kỳ", "half": "13–19 kỳ", "few": "Dưới 13 kỳ"}),
+    "fall3y": ("Lần giảm sâu nhất 3 năm", {"mild": "Dưới 30%", "mid": "30–50%", "deep": "Trên 50%"}),
 }
 NO_PEER_GROUP = "Chưa có nhóm cùng ngành trên HOSE"
 BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
@@ -95,12 +100,14 @@ def _dmy(iso: str) -> str:
 
 
 def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: dict, chains: dict | None, foreign: dict, events: list[dict],
-               events_known: set[str], held: set[str], today: date, strategy: dict | None = None, costs: dict | None = None) -> list[dict]:
+               events_known: set[str], held: set[str], today: date, strategy: dict | None = None, costs: dict | None = None,
+               steady: dict | None = None) -> list[dict]:
     """Each ticker's value for every criterion (None with a reason when the data is missing or stale). `trend` holds the Xu hướng
     cells by frame and `trend_meta` that board's session and the one it was compared with; `foreign` the stored sessions (oldest
     first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read; `strategy`
     each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn; `costs` each ticker's
-    cost of capital (market.cost_of_capital), for ROIC so với WACC."""
+    cost of capital (market.cost_of_capital), for ROIC so với WACC; `steady` each ticker's
+    three years against VN-Index (domain.steadiness)."""
     fresh = (today - timedelta(days=FRESH_DAYS)).isoformat()
     trend_date = trend_meta.get("session_date")
     trend_stale = None if trend_date and trend_date >= fresh else f"Bảng Xu hướng chỉ tới {_dmy(trend_date)}" if trend_date else None
@@ -178,7 +185,11 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
             values[f"{key}_sector"] = gap.get("level")
             if values[f"{key}_sector"] is None:
                 missing[f"{key}_sector"] = gap.get("reason") or NO_PEER_GROUP
-        rows.append({"symbol": s, "values": values, "missing": missing,
+        years = (steady or {}).get(s) or {"reason": "Chưa có giá dài hạn"}
+        values["beat3y"], values["fall3y"] = levels(years) if "beat" in years else (None, None)
+        if "beat" not in years:
+            missing["beat3y"] = missing["fall3y"] = years["reason"]
+        rows.append({"symbol": s, "values": values, "missing": missing, "steady": years if "beat" in years else None,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows
 

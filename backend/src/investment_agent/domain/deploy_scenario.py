@@ -14,6 +14,7 @@ from .models import ContractModel
 
 CELLS = ("cheap_strong", "cheap_weak", "dear_strong", "dear_weak")
 WINDOW, FAST, SLOW, AFTER, APART = 1250, 20, 120, 250, 60  # sessions: five years, a month, half a year, a year, and the gap that parts two spells
+SETTLED = 10  # sessions a new cell holds before it is told
 Percent = Annotated[int, Field(strict=True, ge=0, le=100)]
 _Q2, _Q4 = Decimal("0.01"), Decimal("0.0001")
 
@@ -50,13 +51,23 @@ def readings(pe: dict[date, float], value: dict[date, float]) -> list[dict]:
 def cell_now(rows: list[dict]) -> dict | None:
     if not rows:
         return None
-    last, since = rows[-1], rows[-1]["date"]
+    last, since, sessions = rows[-1], rows[-1]["date"], 0
     for r in reversed(rows):
         if r["cell"] != last["cell"]:
             break
-        since = r["date"]
+        since, sessions = r["date"], sessions + 1
     q = lambda v: format(Decimal(str(v)).quantize(_Q2, ROUND_HALF_UP), "f")  # noqa: E731
-    return {"cell": last["cell"], "date": last["date"].isoformat(), "since": since.isoformat(), "pe": q(last["pe"]), "median": q(last["median"]), "fast": q(last["fast"]), "slow": q(last["slow"])}
+    return {"cell": last["cell"], "date": last["date"].isoformat(), "since": since.isoformat(), "sessions": sessions, "pe": q(last["pe"]), "median": q(last["median"]), "fast": q(last["fast"]), "slow": q(last["slow"])}
+
+
+def cell_change(now: dict | None, told: str | None) -> str | None:
+    """What a reminder should do with the cell: "first" to keep it silently, "tell" once a new one has held long enough (the cell turns about twelve times a year,
+    about four of them last ten sessions), None otherwise."""
+    if now is None or now["cell"] == told:
+        return None
+    if told is None:
+        return "first"
+    return "tell" if now["sessions"] >= SETTLED else None
 
 
 def cell_record(rows: list[dict], closes: dict[date, float]) -> list[dict]:

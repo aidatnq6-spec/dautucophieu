@@ -4,10 +4,11 @@ from datetime import date
 from pathlib import Path
 
 from investment_agent.domain.floor_returns import floor_years, own_spans, span_returns
-from investment_agent.market.bond_fund_years import bond_fund_days, bond_fund_years
+from investment_agent.domain.mix_fall import months_in_years
+from investment_agent.market.bond_fund_years import bond_fund_days, bond_fund_months, bond_fund_years
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
-from investment_agent.market.sjc_year_end import gold_days, gold_year_ends
+from investment_agent.market.sjc_year_end import gold_days, gold_months, gold_year_ends
 from investment_agent.market.vn_cpi_year import cpi_years
 from investment_agent.market.vn_deposit_year import deposit_years
 from investment_agent.market.vnindex_dividend import dividend_years
@@ -31,6 +32,10 @@ def _deposits(data_dir: Path) -> dict[int, str]:
 
 def span_inputs(data_dir: Path, index: dict[date, float]) -> dict:
     return {"deposit": _deposits(data_dir), "gold": gold_days(data_dir), "funds": bond_fund_days(data_dir), "index": index}
+
+
+def month_growths(data_dir: Path, years: list[dict], index: dict[date, float]) -> dict[str, dict]:
+    return months_in_years(years, deposit=_by_year(deposit_years(data_dir)), gold=gold_months(data_dir), funds=bond_fund_months(data_dir), index=index)
 
 
 def own_against_floor(data_dir: Path, series: list[dict], index: dict[date, float], *, today: date) -> list[dict]:

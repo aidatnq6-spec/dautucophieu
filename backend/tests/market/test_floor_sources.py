@@ -1,8 +1,8 @@
 import json
 from datetime import date
 
-from investment_agent.market.bond_fund_years import bond_fund_days, bond_fund_years, refresh_bond_fund_years
-from investment_agent.market.sjc_year_end import gold_days, gold_year_ends, refresh_sjc_daily
+from investment_agent.market.bond_fund_years import bond_fund_days, bond_fund_months, bond_fund_years, refresh_bond_fund_years
+from investment_agent.market.sjc_year_end import gold_days, gold_months, gold_year_ends, refresh_sjc_daily
 from investment_agent.market.vnindex_dividend import dividend_years, refresh_dividend_years
 
 TODAY = date(2027, 1, 5)
@@ -89,3 +89,16 @@ def test_no_yield_at_the_year_end_is_an_error_not_a_guess(tmp_path):
     for answer in (yields(), yields(("2026-12-31", 0)), yields(("2026-12-31", None))):
         assert refresh_dividend_years(tmp_path, get=lambda u: answer, today=TODAY) == {"status": "error", "year": 2026}
     assert 2026 not in dividend_years(tmp_path)
+
+
+def test_month_ends_of_the_funds_and_of_gold(tmp_path):
+    refresh_bond_fund_years(tmp_path, post=funds, today=TODAY, sleep=lambda s: None)
+    months = bond_fund_months(tmp_path)
+    assert months["AAA"]["2024-12"] == "100" and TODAY.isoformat()[:7] not in months["AAA"]  # the month under way has not ended
+    path = tmp_path / "fund-year-ends.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({k: v for k, v in saved.items() if k not in ("months", "tried_on")}), encoding="utf-8")
+    assert refresh_bond_fund_years(tmp_path, post=funds, today=TODAY, sleep=lambda s: None) != "fresh"  # a store from before the months is read again
+    refresh_sjc_daily(tmp_path, get=lambda u: gold(("SJC", 135.5, "2026-11-28T10:00:00Z"), ("SJC", 120, "2026-10-10T10:00:00Z")), today=TODAY)
+    ends = gold_months(tmp_path)
+    assert ends["2024-10"] == "90000000" and ends["2023-12"] == "74000000" and ends["2026-11"] == "135500000" and "2026-10" not in ends and "2025-01" not in ends

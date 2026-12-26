@@ -28,7 +28,8 @@ SAVED = {"goal": (("Hồ sơ tài chính", ("profile_versions", "main")), ("Kh�
                     ("Kịch bản VN-Index", ("settings", "index_zones"))),
          "structure": (("Rổ cổ phiếu", ("settings", "trade_baskets")), ("Ngưỡng tập trung", ("settings", "portfolio")),
                        ("Danh mục mẫu", ("settings", "model_portfolios"))),
-         "orders": (("Quy trình đầu tư", ("settings", "idea_board")), ("Hai mức giá từng mã", ("settings", "price_actions")))}
+         "orders": (("Quy trình đầu tư", ("settings", "idea_board")), ("Hai mức giá từng mã", ("settings", "price_actions"))),
+         "rebalance": (("Sổ rủi ro", ("settings", "risk_book")), ("Ngưỡng giảm cả danh mục", ("settings", "fall_limit")))}
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 CHECKED_YEARS = 2
 
@@ -42,7 +43,7 @@ def _done(read, events: list) -> dict[str, list[tuple[str, date]]]:
     out["macro"] = [("Sổ dự báo", day(e["entered_on"])) for e in entries(FORECASTS)] + [("Lý do đổi tỷ trọng", day(e["on"])) for e in reasons]
     out["orders"] += [("Nhật ký mua", day(e["created_on"])) for e in entries(JOURNAL) if e["kind"] == "buy"]
     out["execute"] = [("Lệnh gần nhất trong sổ", e.effective_at) for e in events if e.type in ("buy", "sell")]
-    out["rebalance"] = [("Xem lại lý do tỷ trọng", day(r["on"])) for e in reasons for r in e["reviews"]] + \
+    out["rebalance"] += [("Xem lại lý do tỷ trọng", day(r["on"])) for e in reasons for r in e["reviews"]] + \
                        [("Đổi tỷ trọng mục tiêu", day(e["on"])) for e in reasons if any(c["before"] for c in e["changes"])]
     return out
 

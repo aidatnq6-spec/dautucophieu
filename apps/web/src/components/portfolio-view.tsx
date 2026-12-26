@@ -9,6 +9,7 @@ import { HoldingsView, type Holding } from "./holdings-view";
 import { LEDGER_ERRORS, TYPE_LABEL, TransactionForm, type LedgerEvent } from "./transaction-form";
 import { ConcentrationView } from "./concentration-view";
 import { PortfolioLinks } from "./portfolio-links";
+import { FallWatch } from "./fall-watch";
 import { StockTurns } from "./stock-turns";
 import { DrawdownView } from "./drawdown-view";
 import { GivebackView } from "./giveback-view";
@@ -105,6 +106,7 @@ export function PortfolioView() {
 
       <ConcentrationView />
       <PortfolioLinks key={`links-${ledger.version}`} />
+      <FallWatch key={`fall-${ledger.version}`} />
       <StockTurns key={`turns-${ledger.version}`} />
       <PerformanceView />
       <ReturnHurdle ledgerVersion={ledger.version} />

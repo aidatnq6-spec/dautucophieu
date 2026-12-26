@@ -94,7 +94,9 @@ from .routes.watchlist import router as watchlist_router
 from .routes.wealth_check import router as wealth_check_router
 from .routes.closed_loop import router as closed_loop_router
 from .routes.allocation_plan import router as allocation_plan_router
+from .routes.portfolio_guard import router as portfolio_guard_router
 from .routes.process import router as process_router
+from .routes.risk_book import router as risk_book_router
 from .routes.phase_stocks import router as phase_stocks_router
 from .routes.stock_groups import router as stock_groups_router
 from .routes.portfolio_links import router as portfolio_links_router
@@ -248,7 +250,9 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(year_end_router)
     app.include_router(plan_review_router)
     app.include_router(closed_loop_router)
+    app.include_router(portfolio_guard_router)
     app.include_router(process_router)
+    app.include_router(risk_book_router)
     app.include_router(allocation_plan_router)
     app.include_router(passive_income_router)
     app.include_router(financial_level_router)

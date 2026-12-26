@@ -46,7 +46,7 @@ function Chart({ rows, ahead }: { rows: PlanRow[]; ahead: Ahead[] }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" className="gp-chart" style={{ width: "100%", height: "auto" }} aria-label="Kế hoạch và thực tế theo tháng, số liệu ở bảng bên dưới">
       {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 6} y={y(v) + 4} textAnchor="end" className="gp-tick">{compact(v)}</text></g>)}
-      {p.months.map((m, i) => (i % step === 0 ? <text key={m} x={x(i)} y={H - 8} textAnchor={i ? "middle" : "start"} className="gp-tick">{my(m)}</text> : null))}
+      {p.months.map((m, i) => (i % step === 0 ? <text key={m} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : x(i) > W - R - 34 ? "end" : "middle"} className="gp-tick">{my(m)}</text> : null))}
       <path d={path(p.plan)} fill="none" stroke="var(--brand)" strokeWidth={2} strokeDasharray="5 4" />
       <path d={path(p.actual)} fill="none" stroke="var(--warn-ink)" strokeWidth={2.5} />
       {p.actual.map((v, i) => (v === null ? null : <circle key={p.months[i]} cx={x(i)} cy={y(v)} r={3.5} fill="var(--warn-ink)" />))}

@@ -240,7 +240,7 @@ class PublicData:
                 rows = [last[m] for m in sorted(last)]
             else:
                 rows = rows[-MAX_DAILY:]
-            out = {"ma": symbol, "nguon": adjusted.get("source"), "lay_luc": adjusted.get("fetched_at"), "don_vi": "nghìn đồng",
+            out = {"ma": symbol, "nguon": adjusted.get("source"), "lay_luc": adjusted.get("topped_at") or adjusted.get("fetched_at"), "don_vi": "nghìn đồng",
                     "dieu_chinh": True,
                     "mat_do": "Cuối tháng: phiên cuối của mỗi tháng trong khoảng" if mat_do == "thang"
                     else f"Từng phiên, tối đa {MAX_DAILY} phiên gần nhất trong khoảng",

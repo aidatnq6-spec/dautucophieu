@@ -31,6 +31,8 @@ def test_every_hose_ticker_missing_or_older_than_a_week_is_fetched_oldest_first_
     asked, urls = [], []
 
     def get(url):
+        if "floor:HOSE" in url:
+            return rows("ZZZ", [("2026-11-25", 1)])  # the floor's own call: tests below
         symbol = url.split("code:")[1].split("~")[0]
         asked.append(symbol)
         urls.append(url)
@@ -110,3 +112,75 @@ def test_the_stalest_are_refreshed_every_night_even_under_a_week_so_a_whole_load
 
     out = sync_price_history(tmp_path, get=get, now=NOW, limit=1, sleep=lambda s: None)
     assert asked == ["BBB"] and out["due"] == 2
+
+
+# Kho giá theo phiên mới nhất (owner, 26/12/2026)
+
+def _floor(per_code, total=None):
+    data = [{"code": s, "date": d, "adClose": c} for s, days in per_code.items() for d, c in days.items()]
+    return json.dumps({"data": data, "totalElements": total or len(data)})
+
+
+def _kept(store, symbol, closes, fetched="2026-11-24T13:00:00+00:00"):
+    store.save(symbol, {"symbol": symbol, "fetched_at": fetched, "closes": closes})
+
+
+def _night(tmp_path, floor, *, limit=60, now=NOW, whole=None):
+    asked = []
+
+    def get(url):
+        if "floor:HOSE" in url:
+            asked.append("FLOOR")
+            return floor
+        symbol = url.split("code:")[1].split("~")[0]
+        asked.append(symbol)
+        return rows(symbol, whole or [("2026-11-25", 7), ("2026-11-26", 7)])
+    return sync_price_history(tmp_path, get=get, now=now, limit=limit, sleep=lambda s: None), asked
+
+
+def test_one_call_adds_the_new_sessions_to_every_ticker_whose_closes_match(tmp_path):
+    from investment_agent.market.price_history import read_to
+    _listing(tmp_path, ["AAA", "BBB"])
+    store = PriceHistoryStore(tmp_path)
+    for s in ("AAA", "BBB"):
+        _kept(store, s, [["2026-01-05", "9"], ["2026-11-24", "10.5"]])
+    out, asked = _night(tmp_path, _floor({s: {"2026-11-24": 10.5, "2026-11-25": 10.6, "2026-11-26": 11} for s in ("AAA", "BBB", "CCC")}), limit=0)
+    assert asked == ["FLOOR"] and out["status"] == "ok" and out["board"] == {"to": "2026-11-26", "topped": 2, "reload": 0}
+    saved = store.read("BBB")
+    assert saved["closes"] == [["2026-01-05", "9"], ["2026-11-24", "10.5"], ["2026-11-25", "10.6"], ["2026-11-26", "11"]]
+    assert saved["fetched_at"] == "2026-11-24T13:00:00+00:00" and saved["topped_at"] == NOW.isoformat()  # its turn to be fetched whole is kept
+    assert read_to(saved).isoformat() == "2026-11-26" and store.read("CCC") is None  # a warrant or fund off the listing is not added
+
+
+def test_a_ticker_whose_series_was_worked_out_again_is_fetched_whole_first(tmp_path):
+    _listing(tmp_path, ["AAA", "BBB"])
+    store = PriceHistoryStore(tmp_path)
+    _kept(store, "AAA", [["2026-11-24", "10"]], fetched="2026-11-20T13:00:00+00:00")
+    _kept(store, "BBB", [["2026-11-24", "10"]])
+    out, asked = _night(tmp_path, _floor({"AAA": {"2026-11-24": 10, "2026-11-26": 11}, "BBB": {"2026-11-24": 9, "2026-11-26": 9.5}}), limit=1)
+    assert asked == ["FLOOR", "BBB"] and out["board"]["reload"] == 1
+    assert store.read("BBB")["closes"] == [["2026-11-25", "7"], ["2026-11-26", "7"]]  # never the new day on the old series
+
+
+def test_a_ticker_read_too_long_ago_or_with_nothing_to_compare_is_not_topped_up(tmp_path):
+    _listing(tmp_path, ["OLD", "IPO", "OFF"])
+    store = PriceHistoryStore(tmp_path)
+    _kept(store, "OLD", [["2026-10-01", "10"]], fetched="2026-10-01T13:00:00+00:00")
+    _kept(store, "IPO", [["2026-01-05", "10"]])  # suspended for months, trades again
+    _kept(store, "OFF", [["2026-01-05", "10"]])  # still suspended: read, nothing new
+    out, _ = _night(tmp_path, _floor({"OLD": {"2026-11-26": 10}, "IPO": {"2026-11-26": 12}, "ZZZ": {"2026-11-25": 1, "2026-11-26": 1}}), limit=0)
+    assert out["board"]["reload"] == 2 and out["board"]["topped"] == 1
+    assert store.read("OFF")["topped_to"] == "2026-11-26" and store.read("IPO")["closes"] == [["2026-01-05", "10"]]
+
+
+def test_a_session_still_trading_or_half_posted_waits_and_a_cut_answer_changes_nothing(tmp_path):
+    _listing(tmp_path, ["AAA"])
+    store = PriceHistoryStore(tmp_path)
+    _kept(store, "AAA", [["2026-11-24", "10"]])
+    days = {"2026-11-24": 10, "2026-11-25": 11, "2026-11-26": 12}
+    out, _ = _night(tmp_path, _floor({"AAA": days}), limit=0, now=datetime(2026, 11, 26, 6, tzinfo=timezone.utc))
+    assert out["board"]["to"] == "2026-11-25" and store.read("AAA")["closes"][-1] == ["2026-11-25", "11"]
+    half = {"AAA": days, **{f"B{i:02d}": {"2026-11-25": 1} for i in range(20)}}
+    assert _night(tmp_path, _floor(half), limit=0)[0]["board"]["to"] == "2026-11-25"
+    out, asked = _night(tmp_path, _floor({"AAA": days}, total=20000), limit=1)
+    assert out["status"] == "partial" and out["board"]["error"] == "ValueError" and asked == ["FLOOR", "AAA"]  # the night's turn still runs

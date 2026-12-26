@@ -4,13 +4,18 @@ VNDirect works the adjusted series out again after each bonus issue or stock div
 and replaces what was stored. One public call per ticker (about 3,500 rows); every listed ticker is kept, not only watched ones.
 A ticker never fetched comes first, then those not refreshed for a week, oldest first, up to the limit of the run. An empty answer
 keeps what is stored; nothing is filled in.
+
+Every night one more call reads the last sessions of the whole floor (top_up, owner 26/12/2026): a ticker whose stored closes match
+it day by day gets the new sessions added; one that differs had its series worked out again (a dividend, an issue) and is fetched whole
+the same night, before the others. So every ticker is at the latest session, not within a week of it.
 """
 
 import json
 import os
 import re
 import time
-from datetime import datetime, time as time_of_day, timedelta
+from collections import Counter, defaultdict
+from datetime import date, datetime, time as time_of_day, timedelta
 from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -20,6 +25,9 @@ from .leading import with_retries
 
 URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:{symbol}~date:gte:" + "2013-01-01"
        + "&size=9999&fields=code,date,adClose")
+# Some 440 codes a session: three weeks are about 6,600 rows, one page.
+BOARD_URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=floor:HOSE~date:gte:{since}&size=9999&fields=code,date,adClose")
+BOARD_DAYS = timedelta(days=21)  # long enough to hold sessions from both sides of the Tết holiday
 SOURCE = "vndirect:finfo"
 # Days VN-Index traded since 2013, for the sessions a ticker's store lacks before the official calendar files begin (owner, 26/11/2026):
 # not an official calendar, and a day the whole source lacks is missing here too.
@@ -86,6 +94,60 @@ def parse_closes(text: str, *, symbol: str) -> list[list[str]]:
     return [[d, days[d]] for d in sorted(days)]
 
 
+def read_to(record: dict) -> date:
+    """The last day the ticker's closes were read for: by its own fetch, or by the floor's (topped_to)."""
+    at = datetime.fromisoformat(record["fetched_at"]).astimezone(VN)
+    own = at.date() if at.time() >= CLOSED_AT else at.date() - timedelta(days=1)
+    return max(own, date.fromisoformat(record["topped_to"])) if record.get("topped_to") else own
+
+
+def _board(text: str, *, before: str | None) -> tuple[dict[str, dict[str, str]], str]:
+    """{code: {day: close}} and the last session posted in full: a day with under nine tenths of the rows of the day before is still
+    being posted and is left for the next run, as is `before` (today, while it trades) and anything later."""
+    payload = json.loads(text)
+    rows = payload.get("data") or []
+    if not rows or (payload.get("totalElements") or len(rows)) > len(rows):
+        raise ValueError("incomplete_board")
+    by: dict[str, dict[str, str]] = defaultdict(dict)
+    for r in rows:
+        try:
+            day, close = str(r["date"])[:10], Decimal(str(r["adClose"]))
+        except (InvalidOperation, KeyError, TypeError):
+            continue
+        if close.is_finite() and close > 0 and (before is None or day < before):
+            by[str(r.get("code"))][day] = format(close.normalize(), "f")
+    count = Counter(d for days in by.values() for d in days)
+    days = sorted(count)
+    if len(days) > 1 and count[days[-1]] * 10 < count[days[-2]] * 9:
+        days.pop()
+    if not days:
+        raise ValueError("incomplete_board")
+    return {s: {d: c for d, c in v.items() if d <= days[-1]} for s, v in by.items()}, days[-1]
+
+
+def top_up(store: PriceHistoryStore, listed: list[str], *, get: Callable[[str], str], now: datetime) -> dict:
+    """Adds the floor's new sessions to the tickers whose stored closes match it; "reload": the ones to fetch whole."""
+    local = now.astimezone(VN)
+    since = (local.date() - BOARD_DAYS).isoformat()
+    board, last = _board(get(BOARD_URL.format(since=since)), before=local.date().isoformat() if local.time() < CLOSED_AT else None)
+    topped, reload = 0, []
+    for s in listed:
+        record = store.read(s)
+        if not record or not record.get("closes") or not record.get("fetched_at"):
+            continue  # never fetched: first in the night's turn already
+        upto = read_to(record).isoformat()
+        have = {d: c for d, c in record["closes"] if d >= since}
+        theirs = board.get(s, {})
+        new = {d: c for d, c in theirs.items() if d > upto and d not in have}
+        same = upto >= since and {d: c for d, c in have.items() if d <= last} == {d: c for d, c in theirs.items() if d not in new}
+        if not same or (new and not have):  # nothing to compare the new sessions with
+            reload.append(s)
+            continue
+        store.save(s, {**record, "closes": record["closes"] + [[d, new[d]] for d in sorted(new)], "topped_at": now.isoformat(), "topped_to": max(last, upto)})
+        topped += 1
+    return {"to": last, "topped": topped, "reload": reload}
+
+
 def _due(store: PriceHistoryStore, symbols: list[str], now: datetime) -> list[str]:
     ages = []
     for s in symbols:
@@ -98,7 +160,8 @@ def _due(store: PriceHistoryStore, symbols: list[str], now: datetime) -> list[st
 
 def sync_price_history(data_dir: Path, *, get: Callable[[str], str], now: datetime, symbols: list[str] | None = None, limit: int = 60,
                        sleep: Callable[[float], None] = time.sleep, pace: float = 0.5) -> dict:
-    store = PriceHistoryStore(data_dir)
+    store, board = PriceHistoryStore(data_dir), None
+    get = with_retries(get, sleep)
     if symbols:
         todo = [s.strip().upper() for s in symbols if _SYMBOL.fullmatch(s.strip().upper())]
         due = len(todo)
@@ -106,10 +169,14 @@ def sync_price_history(data_dir: Path, *, get: Callable[[str], str], now: dateti
         listing = json.loads((Path(data_dir) / "hose-listing.json").read_text(encoding="utf-8")) if (Path(data_dir) / "hose-listing.json").is_file() else {}
         listed = [s for s in (listing.get("listing") or {}).get("symbols") or [] if _SYMBOL.fullmatch(str(s))]
         pending = _due(store, listed, now)
-        due, todo = len(pending), pending[:max(0, limit)]
+        try:
+            board = top_up(store, listed, get=get, now=now)
+        except Exception as exc:  # noqa: BLE001 - reported; the night's turn still runs
+            board = {"error": type(exc).__name__, "reload": []}
+        first = set(board["reload"])
+        due, todo = len(pending), (board["reload"] + [s for s in pending if s not in first])[:max(0, limit)]
     updated = empty = 0
     failed: dict[str, str] = {}
-    get = with_retries(get, sleep)
     for i, symbol in enumerate(todo):
         if i:
             sleep(pace)
@@ -127,4 +194,5 @@ def sync_price_history(data_dir: Path, *, get: Callable[[str], str], now: dateti
         store.save(symbol, {"symbol": symbol, "fetched_at": now.isoformat(), "source": SOURCE, "adjusted": True, "unit": "nghìn đồng",
                             "closes": closes})
         updated += 1
-    return {"status": "partial" if failed else "ok", "due": due, "updated": updated, "empty": empty, "failed": failed}
+    out = {"status": "partial" if failed or (board and "error" in board) else "ok", "due": due, "updated": updated, "empty": empty, "failed": failed}
+    return out if board is None else {**out, "board": {**board, "reload": len(board["reload"])}}

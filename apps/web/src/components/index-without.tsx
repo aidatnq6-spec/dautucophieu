@@ -70,7 +70,7 @@ export function IndexWithout() {
           {v.pulled_down.length > 0 && <Movers title="Kéo xuống nhiều nhất" rows={v.pulled_down} />}
         </details>
         <p className="caption">Tự tính từ giá đã điều chỉnh của từng mã nên gồm cả cổ tức, vì vậy lệch nhẹ so với VN-Index thật. Nhóm Vingroup: VIC, VHM, VRE, VPL. Xếp lớn nhỏ theo vốn hóa đầu kỳ. Khoảng thời
-          gian dừng ở phiên mới nhất mà mọi mã đều đã có giá, vì kho giá làm mới lần lượt trong khoảng một tuần.
+          gian dừng ở phiên mới nhất mà mọi mã đều đã có giá, thường là phiên gần nhất vì lượt 20:00 cộng thêm phiên mới cho mọi mã.
           {v.left_out > 0 && ` ${v.left_out} mã chưa có giá hoặc số cổ phiếu lúc đầu kỳ nên không tính.`}
           {v.older_shares > 0 && ` ${v.older_shares} mã chưa công bố số cổ phiếu của quý đó, dùng số của quý trước.`}
           {v.not_read > 0 && ` ${v.not_read} mã lâu chưa đọc được giá nên không tính.`}</p>

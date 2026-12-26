@@ -13,6 +13,7 @@ from investment_agent.domain.time_weighted import performance
 from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import prefetch
 from investment_agent.services.allocation_reasons import RECORD as REASONS
+from investment_agent.services.floor import own_against_floor
 from investment_agent.services.records import LedgerBook, read_version
 
 LEDGER = ("ledger_events", "main")
@@ -83,4 +84,4 @@ def process_view(repo, owner, *, data_dir: Path | None, today: date) -> dict:
     rows = [{**y, "debt": "undeclared" if y["debt"] is None else "some" if Decimal(y["debt"]["average"]) else "none"} for y in years if y["reason"] is None][:CHECKED_YEARS]
     return {"versions": {k: r.version if r else 0 for k, r in (("debt", debt), ("strategy", chosen), ("steps", steps))}, "years": years,
             "strategy": strategy.model_dump(mode="json") if strategy else None, "checks": strategy_checks(strategy, rows, fall(series)) if strategy else [],
-            "steps": _steps(read, events, today)}
+            "steps": _steps(read, events, today), "against_floor": own_against_floor(Path(data_dir), series, index, today=today) if data_dir is not None else []}

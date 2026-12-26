@@ -54,16 +54,26 @@ test("a year's return is split only as far as the declared debt allows", async (
 });
 
 test("the floor return follows the mix typed, and says when it is not 100%", async ({ page }) => {
-  const y = (year: number, stocks: string) => ({ year, deposit: "0.0600", bond: "0.0800", gold: "0.1000", stocks, funds: 4, cpi: "0.0300" });
+  const y = (year: number, stocks: string) => ({ year, deposit: "0.0600", bond: "0.0800", gold: "0.1000", stocks, funds: 4, cpi: "0.0300", dividend: "0.0200", gold_keep: "0.9000" });
+  const span = (year: number, own: string, gold: string | null) => ({ year, from: `${year}-10-01`, to: `${year}-12-25`, own, whole: false, layers: { deposit: "0.0100", bond: "0.0200", gold, stocks: "0.0200", funds: 3, dividend: null } });
+  await seedOwner(page);
+  await page.route("**/api/internal/process", async (route) => { const answer = await route.fetch(); await route.fulfill({ json: { ...await answer.json(), against_floor: [span(2026, "0.0500", "0.0500"), span(2025, "0.0500", null)] } }); });
   await page.route("**/api/internal/history-stats/floor", (route) => route.fulfill({ json: { years: [y(2023, "0.1200"), y(2024, "-0.3000"), y(2025, "0.4000")], missing: [] } }));
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/process");
   const box = page.getByRole("region", { name: "Mức lời khi chỉ chia tài sản rồi để yên" });
   await expect(box.getByTestId("fr-lead")).toContainText("từ cuối 2022 đến cuối 2025");
+  const own = box.getByRole("table", { name: "Sổ của bạn so với để yên" });
+  await expect(own.getByRole("row", { name: /2026/ })).toContainText("+2,0%");  // 30% × 1% + 10% × 2% + 10% × 5% + 50% × 2%
+  await expect(own.getByRole("row", { name: /2026/ })).toContainText("+3,0 điểm");
+  await expect(own.getByRole("row", { name: /2025/ })).toContainText("thiếu giá vàng");
   await box.getByLabel("Cổ phiếu (%)").fill("40");
   await expect(box.getByRole("alert")).toContainText("Tổng đang là 90%");
   await box.getByLabel("Tiền gửi (%)").fill("100");
   for (const l of ["Trái phiếu (quỹ) (%)", "Vàng (%)", "Cổ phiếu (%)"]) await box.getByLabel(l).fill("0");
   await expect(box.getByTestId("fr-lead")).toContainText("+6,0% mỗi năm");
+  await box.getByLabel("Tiền gửi (%)").fill("0");
+  await box.getByLabel("Vàng (%)").fill("100");
+  await expect(box.getByTestId("fr-lead")).toContainText("+6,2% mỗi năm");  // 1,1³ × 0,9
   expect(await wide(page)).toBeLessThanOrEqual(0);
 });

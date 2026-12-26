@@ -1,7 +1,9 @@
+import json
 from datetime import date
 
-from investment_agent.market.bond_fund_years import bond_fund_years, refresh_bond_fund_years
-from investment_agent.market.sjc_year_end import gold_year_ends, refresh_sjc_year_end
+from investment_agent.market.bond_fund_years import bond_fund_days, bond_fund_years, refresh_bond_fund_years
+from investment_agent.market.sjc_year_end import gold_days, gold_year_ends, refresh_sjc_daily
+from investment_agent.market.vnindex_dividend import dividend_years, refresh_dividend_years
 
 TODAY = date(2027, 1, 5)
 
@@ -35,21 +37,55 @@ def test_a_failed_fund_read_keeps_what_was_saved_and_is_tried_the_next_day(tmp_p
     assert refresh_bond_fund_years(tmp_path, post=funds, today=date(2027, 3, 2), sleep=lambda s: None)["status"] == "ok"
 
 
+def test_prices_by_day_start_with_last_year_grow_with_each_read_and_join_the_daily_list(tmp_path):
+    refresh_bond_fund_years(tmp_path, post=funds, today=TODAY, sleep=lambda s: None)
+    assert bond_fund_days(tmp_path)["AAA"] == {"2027-01-04": "120"}  # nothing from 2026 in the source, 2025 is too old
+    (tmp_path / "fund-nav-history.json").write_text(json.dumps({"AAA": {"2027-01-05": "121"}, "STOCKFUND": {"2027-01-05": "9"}}), encoding="utf-8")
+    assert bond_fund_days(tmp_path) == {"AAA": {"2027-01-04": "120", "2027-01-05": "121"}}
+    less = lambda u, b: funds(u, b) if u.endswith("filter") else {"data": [{"navDate": "2027-03-01", "nav": 125}]}  # noqa: E731
+    refresh_bond_fund_years(tmp_path, post=less, today=date(2027, 3, 3), sleep=lambda s: None)
+    assert list(bond_fund_days(tmp_path)["AAA"]) == ["2027-01-04", "2027-01-05", "2027-03-01"]
+
+
 def gold(*rows):
-    return {"Data": {"goldPriceWorldHistories": [{"name": n, "buyPrice": 1, "sellPrice": p, "createdAt": d} for n, p, d in rows]}}
+    return {"Data": {"goldPriceWorldHistories": [{"name": n, "buyPrice": p and p - 2, "sellPrice": p, "createdAt": d} for n, p, d in rows]}}
 
 
-def test_the_checked_past_comes_with_the_app_and_a_new_year_is_read_once(tmp_path):
+def test_gold_is_read_once_a_day_and_the_last_price_of_december_closes_the_year(tmp_path):
     past = gold_year_ends(tmp_path)
-    assert past[2015] == "32700000" and past[2024] == "84200000" and past[2025] == "152800000" and min(past) == 2009
+    assert past[2015]["sell"] == "32700000" and past[2025] == {"sell": "152800000", "buy": "150800000"} and min(past) == 2009
+    assert all(int(p["buy"]) < int(p["sell"]) for p in past.values())
     asked = []
     get = lambda u: asked.append(u) or gold(("SJC", 135.5, "2026-12-31T10:00:00Z"), ("SJC", 136, "2026-12-31T18:00:00Z"), ("SJC", 120, "2026-12-30T10:00:00Z"), ("PNJ", 9, "2026-12-31T11:00:00Z"))  # noqa: E731
-    assert refresh_sjc_year_end(tmp_path, get=get, today=date(2026, 12, 30)) == "fresh" and asked == []
-    assert refresh_sjc_year_end(tmp_path, get=get, today=TODAY) == {"status": "ok", "year": 2026}
-    assert gold_year_ends(tmp_path)[2026] == "135500000"  # 18:00 UTC is already 1 January here
-    assert refresh_sjc_year_end(tmp_path, get=get, today=TODAY) == "fresh" and len(asked) == 1
+    assert refresh_sjc_daily(tmp_path, get=get, today=TODAY) == {"status": "ok", "days": 3}
+    assert gold_year_ends(tmp_path)[2026] == {"sell": "135500000", "buy": "133500000"}  # 18:00 UTC is already 1 January here
+    assert gold_days(tmp_path) == {"2026-12-30": "120000000", "2026-12-31": "135500000", "2027-01-01": "136000000"}
+    assert refresh_sjc_daily(tmp_path, get=get, today=TODAY) == "fresh" and len(asked) == 1
+    refresh_sjc_daily(tmp_path, get=lambda u: gold(("SJC", 140, "2027-01-05T10:00:00Z")), today=date(2027, 1, 6))
+    assert len(gold_days(tmp_path)) == 4  # a day the source has dropped stays
 
 
-def test_a_year_without_a_late_december_price_is_an_error_not_a_guess(tmp_path):
-    assert refresh_sjc_year_end(tmp_path, get=lambda u: gold(("SJC", 135.5, "2026-12-10T10:00:00Z")), today=TODAY) == {"status": "error", "year": 2026}
+def test_a_bad_gold_read_or_a_year_without_late_december_adds_nothing(tmp_path):
+    assert refresh_sjc_daily(tmp_path, get=lambda u: {"Data": None}, today=TODAY) == {"status": "error"} and gold_days(tmp_path) == {}
+    refresh_sjc_daily(tmp_path, get=lambda u: gold(("SJC", 135.5, "2026-12-10T10:00:00Z")), today=TODAY)
     assert 2026 not in gold_year_ends(tmp_path)
+
+
+def yields(*rows):
+    return {"data": [{"code": "VNINDEX", "ratioCode": "DIVIDEND_YIELD", "reportDate": d, "value": v} for d, v in rows]}
+
+
+def test_the_index_dividend_yield_is_kept_to_2025_and_read_once_a_year_after(tmp_path):
+    past = dividend_years(tmp_path)
+    assert past[2014] == "4.05" and past[2025] == "1.56" and min(past) == 2014
+    asked = []
+    get = lambda u: asked.append(u) or yields(("2026-12-31", 0.02284), ("2026-12-30", 0.03))  # noqa: E731
+    assert refresh_dividend_years(tmp_path, get=get, today=date(2026, 12, 30)) == "fresh" and asked == []
+    assert refresh_dividend_years(tmp_path, get=get, today=TODAY) == {"status": "ok", "year": 2026} and "2026-12-22" in asked[0] and "2026-12-31" in asked[0]
+    assert dividend_years(tmp_path)[2026] == "2.28" and refresh_dividend_years(tmp_path, get=get, today=TODAY) == "fresh"
+
+
+def test_no_yield_at_the_year_end_is_an_error_not_a_guess(tmp_path):
+    for answer in (yields(), yields(("2026-12-31", 0)), yields(("2026-12-31", None))):
+        assert refresh_dividend_years(tmp_path, get=lambda u: answer, today=TODAY) == {"status": "error", "year": 2026}
+    assert 2026 not in dividend_years(tmp_path)

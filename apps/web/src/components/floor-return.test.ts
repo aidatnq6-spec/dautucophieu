@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type FloorYear, annual, fromTargets, readWeights, run, worstWindow } from "./floor-return";
+import { type FloorYear, annual, fromTargets, mixed, readWeights, run, worstWindow } from "./floor-return";
 
-const y = (year: number, deposit: number, bond: number, gold: number, stocks: number): FloorYear => ({ year, deposit: String(deposit), bond: String(bond), gold: String(gold), stocks: String(stocks), funds: 3, cpi: "0.03" });
+const y = (year: number, deposit: number, bond: number, gold: number, stocks: number, keep = 1): FloorYear => ({ year, deposit: String(deposit), bond: String(bond), gold: String(gold), stocks: String(stocks), funds: 3, cpi: "0.03", dividend: "0.02", gold_keep: String(keep) });
 const HALF = { deposit: 50, bond: 0, gold: 0, stocks: 50 };
 const YEARS = [y(2021, 0, 0, 0, 1), y(2022, 0, 0, 0, -0.5), y(2023, 0.1, 0, 0, 0.1)];
 
@@ -17,6 +17,22 @@ describe("để yên và chia lại", () => {
     expect(annual(1.21, 2)).toBeCloseTo(0.1, 10);
     expect(worstWindow(YEARS, HALF, 2)).toEqual({ from: 2022, to: 2023, rate: expect.closeTo(Math.sqrt(0.825) - 1, 10), count: 2, lost: 1 });  // 25 + 50, then both up 10%
     expect(worstWindow(YEARS, HALF, 5)).toBeNull();
+  });
+});
+
+describe("bán vàng", () => {
+  it("brings the buying price of the last year only, on the gold held by then", () => {
+    const r = run([y(2021, 0, 0, 1, 0, 0.5), y(2022, 0, 0, 0, 0, 0.9)], { deposit: 50, bond: 0, gold: 50, stocks: 0 }, false);
+    expect([r.end, r.net]).toEqual([1.5, expect.closeTo(1.4, 10)]);
+    expect(worstWindow([y(2021, 0, 0, 0, 0, 0.9)], { deposit: 0, bond: 0, gold: 100, stocks: 0 }, 1)?.rate).toBeCloseTo(-0.1, 10);
+  });
+});
+
+describe("so với sổ", () => {
+  const layers = { deposit: "0.01", bond: null, gold: "0.1", stocks: "-0.02", funds: 0, dividend: null };
+  it("mixes the layers of one span, and needs only those with a weight", () => {
+    expect(mixed(layers, { deposit: 40, bond: 0, gold: 10, stocks: 50 })).toBeCloseTo(0.004, 10);
+    expect(mixed(layers, { deposit: 30, bond: 10, gold: 10, stocks: 50 })).toBeNull();
   });
 });
 

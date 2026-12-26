@@ -1,0 +1,65 @@
+{
+ "note": "Cổ tức tiền mặt bốn quý gần nhất chia vốn hóa VN-Index, phần trăm, cuối mỗi năm. 2017–2025: số VNDirect công bố. VNDirect không có số trước 15/12/2017, nên 2014–2016 tính cùng cách: tổng cổ tức các mã HOSE đang niêm yết đã trả trong năm (báo cáo lưu chuyển tiền tệ) chia tổng vốn hóa cuối năm của chính các mã đó. Đối chiếu 26/12/2026: cách tính này lệch số VNDirect không quá 0,16 điểm ở 2017–2023 và 2025; 2024 lệch 0,62 điểm, phần lớn vì MCH khi đó chưa ở HOSE.",
+ "years": [
+  {
+   "year": 2014,
+   "percent": "4.05",
+   "source": "ứng dụng tính từ báo cáo lưu chuyển tiền tệ năm (VNDirect, dòng 33600)"
+  },
+  {
+   "year": 2015,
+   "percent": "3.92",
+   "source": "ứng dụng tính từ báo cáo lưu chuyển tiền tệ năm (VNDirect, dòng 33600)"
+  },
+  {
+   "year": 2016,
+   "percent": "3.26",
+   "source": "ứng dụng tính từ báo cáo lưu chuyển tiền tệ năm (VNDirect, dòng 33600)"
+  },
+  {
+   "year": 2017,
+   "percent": "2.24",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2018,
+   "percent": "2.26",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2019,
+   "percent": "2.12",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2020,
+   "percent": "1.59",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2021,
+   "percent": "1.08",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2022,
+   "percent": "1.78",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2023,
+   "percent": "1.73",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2024,
+   "percent": "1.72",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  },
+  {
+   "year": 2025,
+   "percent": "1.56",
+   "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:VNINDEX~ratioCode:DIVIDEND_YIELD"
+  }
+ ]
+}

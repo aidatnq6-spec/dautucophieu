@@ -65,3 +65,10 @@ def test_without_price_history_the_years_say_so(tmp_path):
     c, clock = bare_client(tmp_path)
     body = call(c, clock, "GET", PATH).json()
     assert body["years"] == [{"year": 2027, "reason": "no_sessions"}]
+
+
+def test_the_ledgers_year_stands_beside_what_each_layer_earned_over_the_same_days(tmp_path):
+    c, clock = client(tmp_path)
+    (row,) = call(c, clock, "GET", PATH).json()["against_floor"]
+    assert (row["year"], row["from"], row["to"], row["own"], row["whole"]) == (2027, "2027-01-05", "2027-01-07", "0.0100", False)
+    assert row["layers"]["stocks"] == "0.0300" and row["layers"]["gold"] is None and row["layers"]["dividend"] is None

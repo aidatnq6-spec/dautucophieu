@@ -54,7 +54,7 @@ def test_one_level_a_month_is_kept_and_the_change_is_shown(tmp_path):
     repo = c.app.state.personal_repository
     def run(rid):
         return level_snapshot_run(repo, OWNER, data_dir=tmp_path, market=c.app.state.market, now=datetime(2026, 12, 30, 9, tzinfo=timezone.utc), request_id=rid)
-    assert run("s1") == {"month": "2026-12", "written": True} and run("s2") == {"month": "2026-12", "written": False}  # once a day
+    assert run("s1") == {"month": "2026-12", "written": True, "told": False} and run("s2") == {"month": "2026-12", "written": False}  # once a day
     save_book(c, clock)
     body = call(c, clock, "GET", "/internal/financial-level").json()
     assert body["history"] == [{"month": "2026-12", "level": 2, "in_debt": None}] and body["change"] == {"month": "2026-12", "level": 2, "change": "up"}

@@ -21,6 +21,8 @@ from investment_agent.services.records import read_version
 GIVES, MONTHS, WEALTH_CHECK = ("settings", "financial_level_gives"), ("settings", "financial_level"), ("settings", "wealth_check")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 SHOWN = 12
+LEVEL_NAME = {1: "Phụ thuộc tài chính", 2: "Có khả năng thanh toán", 3: "Ổn định tài chính", 4: "Không nợ", 5: "An toàn tài chính", 6: "Độc lập tài chính",
+              7: "Tự do tài chính", 8: "Hạnh phúc tài chính"}
 
 
 def monthly_flow(repo, owner, today: date) -> tuple[Decimal | None, Decimal | None, dict | None]:
@@ -73,17 +75,46 @@ def level_view(repo, owner, *, data_dir, market, now: datetime) -> dict:
             "history": [{"month": k, "level": v["level"], "in_debt": v.get("in_debt")} for k, v in sorted(months.items())][-SHOWN:]}
 
 
-def level_snapshot_run(repo, owner, *, data_dir, market, now: datetime, request_id: str) -> dict:
-    """This month's level, overwritten once a day so the month keeps its last day. No level: nothing written, never a guess."""
+def told_level(kept: dict) -> int | None:
+    """The level last said (or taken as the start); before notes were added, the last month's."""
+    if "told" in kept:
+        return kept["told"]
+    months = kept.get("months") or {}
+    return months[max(months)]["level"] if months else None
+
+
+def _note(out: dict, before: int, today: date) -> str:
+    level = out["level"]
+    lines = [f"Cấp độ tài chính {today:%d/%m/%Y}",
+             f"{'Lên' if level > before else 'Xuống'} cấp {level}: {LEVEL_NAME[level]}{', còn nợ' if out['in_debt'] and level > 1 else ''} (trước là cấp {before})."]
+    if level < before and out["next"]:
+        lines.append(f"Điều kiện chưa đạt gần nhất: cấp {out['next']} ({LEVEL_NAME[out['next']]}).")
+    return "\n".join([*lines, "Xem điều kiện từng cấp ở Hồ sơ → Dòng tiền & mục tiêu. So sánh, không phải khuyến nghị."])
+
+
+def level_snapshot_run(repo, owner, *, data_dir, market, now: datetime, request_id: str, send=lambda text: False) -> dict:
+    """This month's level, overwritten once a day so the month keeps its last day. No level: nothing written, never a guess.
+
+    A level other than the one last said is told on the second day it is read, so a price moving about a threshold sends nothing; the first
+    level is only kept, and a note that could not go out is tried again the next day. No amounts in the note."""
     today = now.astimezone(VN).date()
     month = f"{today:%Y-%m}"
-    kept = read_version(repo, owner, *MONTHS, None)
-    months = dict(kept.payload["months"]) if kept else {}
+    record = read_version(repo, owner, *MONTHS, None)
+    kept = record.payload if record else {}
+    months = dict(kept.get("months") or {})
     if months.get(month, {}).get("taken_on") == today.isoformat():
         return {"month": month, "written": False}
     out = _compute(repo, owner, data_dir=data_dir, market=market, now=now)
-    if out["level"] is None:
+    level = out["level"]
+    if level is None:
         return {"month": month, "written": False, "reason": out["status"]}
-    months[month] = {"taken_on": today.isoformat(), "level": out["level"], "in_debt": out["in_debt"]}
-    repo.write(owner, *MONTHS, {"months": months}, expected_version=kept.version if kept else 0, request_id=request_id)
-    return {"month": month, "written": True}
+    told, waiting = told_level(kept), None
+    sent = False
+    if told is None:
+        told = level
+    elif level != told:
+        sent = kept.get("waiting") == level and bool(send(_note(out, told, today)))
+        told, waiting = (level, None) if sent else (told, level)
+    months[month] = {"taken_on": today.isoformat(), "level": level, "in_debt": out["in_debt"]}
+    repo.write(owner, *MONTHS, {"months": months, "told": told, "waiting": waiting}, expected_version=record.version if record else 0, request_id=request_id)
+    return {"month": month, "written": True, "told": sent}

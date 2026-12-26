@@ -55,3 +55,10 @@ công khai. Thiếu số thì ghi thiếu kèm lý do; không ước lượng. M
 - Phần 2: `domain/financial_level.py`, `services/financial_level.py`, `/internal/financial-level`, `financial-level.tsx`; dấu đánh cấp 8 ở `settings/financial_level_gives`.
 - Phần 3: `domain/invest_rate.py`, `services/plan_review.py`, `/internal/invest-rate`, `invest-rate.tsx`.
 - Phần 4: `domain/half_review.py`, `/internal/half-review`, `half-review.tsx`. Chưa đặt Góp vốn đều thì bỏ phần góp vốn; chưa đặt tỷ suất thì dùng lãi tiền gửi 12 tháng và ghi rõ.
+
+## 5. Nhắc qua Telegram (chủ sở hữu chọn 26/12/2026)
+- Hai mục trong Việc tài chính hôm nay, không ghi số tiền, chỉ gửi khi đang bật gửi theo lịch.
+- Cấp độ đổi: nhắn khi cấp mới còn nguyên ở lượt lưu của ngày thứ hai, để giá dao động quanh ngưỡng không gây tin qua lại. Lần đầu chỉ ghi lại; ngày không xếp được cấp
+  thì bỏ qua; gửi lỗi thì hôm sau thử lại. Cấp đã báo và cấp đang chờ nằm trong `settings/financial_level`.
+- Rà soát 6 tháng: một tin trong tháng 1 và một tin trong tháng 7, kèm kết luận (đúng kế hoạch, do thị trường, do cách làm). Chưa có VN-Index của tháng vừa xong thì chờ tối đa 5 ngày
+  rồi vẫn nhắc; chưa có sổ giao dịch thì không nhắc. Tháng đã nhắc ở `settings/half_review_reminded`.

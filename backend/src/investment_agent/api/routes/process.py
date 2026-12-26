@@ -13,6 +13,7 @@ from investment_agent.domain.return_sources import MarginDebt, MarginDebts, ledg
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.portfolio_process import DEBT, LEDGER, STEPS, STRATEGY, process_view
 from investment_agent.services.records import LedgerBook, read_version
+from investment_agent.services.strategy_styles import styles_view
 
 from ..auth import require_owner
 from .common import WRITE_ERRORS, error, now, unavailable, write_error
@@ -72,6 +73,18 @@ def get_process(request: Request):
         return unavailable()
     try:
         return _view(request, repo, owner)
+    except RepositoryUnavailable:
+        return unavailable()
+
+
+@router.get("/process/styles")
+def get_styles(request: Request):
+    """Sáu chiến lược của bài: read apart from the page, which must not wait for it."""
+    owner, repo = require_owner(request), request.app.state.personal_repository
+    if repo is None:
+        return unavailable()
+    try:
+        return styles_view(repo, owner, data_dir=request.app.state.data_dir, market=request.app.state.market, today=_today(request))
     except RepositoryUnavailable:
         return unavailable()
 

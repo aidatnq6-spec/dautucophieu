@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { FloorReturn, type OwnSpan } from "./floor-return";
+import { STYLES, StrategyStyles } from "./strategy-styles";
 
 type Choice = "margin" | "turnover" | "leverage" | "both";
 type Debt = { average: string; interest: string };
@@ -11,7 +12,8 @@ export type Year = { year: number; reason: null; from: string; to: string; parti
   margin: string | null; turnover: string; leverage: string | null; portfolio_return: string; own_return: string | null; fast: boolean; strategy: Choice | null; debt: Debt | null;
   debt_problem: "too_large" | null; trade_days: number };
 type NoYear = { year: number; reason: "no_sessions" | "no_value" };
-type Strategy = { choice: Choice; time: "daily" | "weekly" | "monthly"; max_loss: string; note: string };
+type Strategy = { choice: Choice; time: "daily" | "weekly" | "monthly"; max_loss: string; note: string;
+  style: number | null; goal: string | null; method: string; skills: string; plan: string; capital: "own" | "loan" | null };
 type Check = { id: string; status: "ok" | "mismatch" | "unknown"; text: string };
 type Step = { id: string; name: string; href: string; what: string | null; last: string | null; months: number | null; due: string | null; status: "ok" | "overdue" | "never" };
 type View = { versions: { debt: number; strategy: number; steps: number }; years: (Year | NoYear)[]; strategy: Strategy | null; checks: Check[]; steps: Step[]; against_floor: OwnSpan[] };
@@ -90,14 +92,17 @@ function Steps({ steps, save }: { steps: Step[]; save: Save }) {
 
 function StrategyBlock({ view, save }: { view: View; save: Save }) {
   const s = view.strategy;
-  const [form, setForm] = useState({ choice: s?.choice ?? "", time: s?.time ?? "", max_loss: s?.max_loss.replace(".", ",") ?? "", note: s?.note ?? "" });
+  const [form, setForm] = useState({ choice: s?.choice ?? "", time: s?.time ?? "", max_loss: s?.max_loss.replace(".", ",") ?? "", note: s?.note ?? "",
+    style: s?.style ? String(s.style) : "", goal: s?.goal?.replace(".", ",") ?? "", method: s?.method ?? "", skills: s?.skills ?? "", plan: s?.plan ?? "", capital: s?.capital ?? "" });
   const saver = useSaver(save, "strategy");
   const edit = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
   function submit() {
     const loss = parseMoneyInput(form.max_loss);
     if (!form.choice || !form.time) return saver.refuse("Chọn chiến lược và thời gian dành cho thị trường.");
     if (loss === null || Number(loss) < 1 || Number(loss) > 100) return saver.refuse("Mức giảm chịu được: nhập số từ 1 đến 100.");
-    void saver.run({ ...form, max_loss: loss });
+    const goal = form.goal.trim() ? parseMoneyInput(form.goal) : null;
+    if (form.goal.trim() && (goal === null || Number(goal) <= 0 || Number(goal) > 100)) return saver.refuse("Lời mục tiêu: nhập số trên 0 đến 100, hoặc để trống.");
+    void saver.run({ ...form, max_loss: loss, goal, style: form.style ? Number(form.style) : null, capital: form.capital || null });
   }
   return (
     <section className="surface" aria-label="Chiến lược đã chọn và việc đã làm">
@@ -114,6 +119,18 @@ function StrategyBlock({ view, save }: { view: View; save: Save }) {
           <label className="field">Mức giảm chịu được (% từ đỉnh)<input inputMode="decimal" value={form.max_loss} placeholder="ví dụ 20" onChange={(e) => edit({ max_loss: e.target.value })} /></label>
           <label className="field">Ghi chú<input value={form.note} maxLength={1000} placeholder="vì sao chọn cách này" onChange={(e) => edit({ note: e.target.value })} /></label>
         </div>
+        <details open={Boolean(s?.style || s?.goal || s?.method || s?.skills || s?.plan || s?.capital)}><summary>Bốn phần của một chiến lược (theo buổi 3)</summary>
+          <div className="formgrid">
+            <label className="field">Chiến lược của bài<select aria-label="Chiến lược của bài" value={form.style} onChange={(e) => edit({ style: e.target.value })}><option value="">Chưa chọn</option>
+              {[1, 2, 3, 4, 5].map((id) => <option key={id} value={id}>{id}. {STYLES[id][0]}</option>)}</select></label>
+            <label className="field">1. Mục tiêu: lời mỗi năm (%)<input inputMode="decimal" value={form.goal} placeholder="ví dụ 15" onChange={(e) => edit({ goal: e.target.value })} /></label>
+            <label className="field">Nguồn vốn<select aria-label="Nguồn vốn" value={form.capital} onChange={(e) => edit({ capital: e.target.value as "" | "own" | "loan" })}><option value="">Chưa chọn</option>
+              <option value="own">Tiền tích lũy, không chịu lãi</option><option value="loan">Có phần đi vay</option></select></label>
+          </div>
+          {([["method", "2. Cách làm", "chọn mã từ dưới lên hay từ trên xuống, giải ngân mấy lần, khi nào cân bằng lại"], ["skills", "3. Năng lực", "đang có gì, còn phải học gì"],
+            ["plan", "4. Kế hoạch hành động", "đặt lệnh, theo dõi, làm gì khi kịch bản vĩ mô đổi"]] as const).map(([key, label, hint]) => <label key={key} className="field">{label}
+            <textarea rows={2} maxLength={2000} value={form[key]} placeholder={hint} onChange={(e) => edit({ [key]: e.target.value })} /></label>)}
+        </details>
         <div className="actions"><button type="submit" className="btn primary" disabled={saver.busy}>Lưu chiến lược</button></div>
         {saver.note}
       </form>
@@ -183,5 +200,5 @@ export function PortfolioProcess() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
+  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><StrategyStyles key={view.versions.strategy} /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
 }

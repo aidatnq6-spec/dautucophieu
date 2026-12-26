@@ -1619,6 +1619,8 @@ def fund_nav_sync_cli(data_dir: Path, *, post=None) -> int:
                       fund_scores(fund_profiles(data_dir), fund_history(data_dir)))
         from investment_agent.market.bond_fund_years import refresh_bond_fund_years  # Mức lời khi để yên (owner, 26/12/2026), about once a month
         out["bond_years"] = refresh_bond_fund_years(Path(data_dir), post=post, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
+        from investment_agent.market.strategy_funds import refresh_strategy_funds  # Sáu chiến lược của bài, about once a month
+        out["strategy_funds"] = refresh_strategy_funds(Path(data_dir), post=post, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
     print(json.dumps(out))
     return 1 if out["status"] == "error" else 0
 

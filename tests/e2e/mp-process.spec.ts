@@ -81,3 +81,45 @@ test("the floor return follows the mix typed, and says when it is not 100%", asy
   await expect(box.getByTestId("fr-lead")).toContainText("+6,2% mỗi năm");  // 1,1³ × 0,9
   expect(await wide(page)).toBeLessThanOrEqual(0);
 });
+
+test("the four parts of a strategy are kept and checked against the lesson's six", async ({ page }) => {
+  await seedOwner(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/process");
+  const six = page.getByRole("region", { name: "Sáu chiến lược của bài" });
+  await expect(six.getByTestId("ss-own")).toContainText(/chiến lược/);
+  await expect(six.getByTestId("ss-fit")).toContainText(/nhà đầu tư/);
+  const box = page.getByRole("region", { name: "Chiến lược đã chọn và việc đã làm" });
+  await box.getByLabel("Chiến lược", { exact: true }).selectOption("margin");
+  await box.getByLabel("Thời gian dành cho thị trường").selectOption("weekly");
+  await box.getByLabel("Mức giảm chịu được (% từ đỉnh)").fill("20");
+  if (!await box.getByLabel("Chiến lược của bài").isVisible()) await box.getByText("Bốn phần của một chiến lược (theo buổi 3)").click();
+  await box.getByLabel("Chiến lược của bài").selectOption("3");
+  await box.getByLabel("1. Mục tiêu: lời mỗi năm (%)").fill("12,5");
+  await box.getByLabel("2. Cách làm").fill("chọn từ dưới lên");
+  await box.getByLabel("Nguồn vốn").selectOption("own");
+  await box.getByRole("button", { name: "Lưu chiến lược" }).click();
+  await expect(six.getByRole("list", { name: "Đối chiếu chiến lược đã ghi" })).toContainText("Đã ghi 2/4 phần của một chiến lược; còn thiếu năng lực, kế hoạch hành động.");
+  await expect(six).toContainText("Bạn chọn chiến lược 3");
+  await page.reload();
+  await expect(box.getByLabel("1. Mục tiêu: lời mỗi năm (%)")).toHaveValue("12,5");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+});
+
+test("the funds stand year by year beside the owner on a phone", async ({ page }) => {
+  await seedOwner(page);
+  const fall = (deepest: string) => ({ deepest, peak: "2022-04-07", trough: "2022-11-16", now: "0.1000" });
+  const falls = { DCDS: fall("0.4209"), VESAF: fall("0.3953"), VIBF: fall("0.2173"), index: fall("0.4034") }, funds = { DCDS: "0.2441", VESAF: "0.2235", VIBF: null };
+  await page.route("**/api/internal/process/styles", (route) => route.fulfill({ json: { funds: { since: "2019-07-02", falls, years: [{ year: 2024, index: "0.1211", funds }], left_out: { DCDS: ["2020-01-04"] } },
+    against: { since: "2024-01-05", falls: { ...falls, own: fall("0.1500") }, years: [{ year: 2024, from: "2024-01-05", to: "2024-12-31", own: "-0.0500", index: "0.1000", funds }] },
+    own: { strategy: 5, traits: [{ id: "sectors", text: "Cổ phiếu đang nắm thuộc 3 ngành.", points: [1, 2, 3, 5] }], unknown: [], unpriced: [] },
+    fit: { rows: [{ id: "age", text: "35 tuổi", profiles: ["B"] }], votes: { A: 0, B: 1, C: 0 }, known: 1, profiles: ["B"], strategies: [2, 1], target: [15, 20] }, checks: [] } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/process");
+  const six = page.getByRole("region", { name: "Sáu chiến lược của bài" });
+  await expect(six.getByRole("table", { name: "Bạn so với các quỹ đại diện" }).getByRole("row", { name: /05\/01\/2024/ })).toContainText("−5,0%");
+  await expect(six.getByRole("table", { name: "Mức giảm sâu nhất của các quỹ" }).getByRole("row", { name: /DCDS/ })).toContainText("42,1%");
+  await expect(six).toContainText("DCDS: bỏ giá ngày 04/01/2020");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  if (process.env.SHOT) await six.screenshot({ path: process.env.SHOT });
+});

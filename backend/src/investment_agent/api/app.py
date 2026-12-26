@@ -90,6 +90,7 @@ from .routes.system_health import router as system_health_router
 from .routes.valuation_assumptions import router as valuation_router
 from .routes.watchlist import router as watchlist_router
 from .routes.wealth_check import router as wealth_check_router
+from .routes.wealth_plan import router as wealth_plan_router
 
 
 UPLOAD_PATH, UPLOAD_LIMIT = "/internal/cashflow/import", 9_000_000  # a spending workbook with pictures, sent as base64
@@ -218,6 +219,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(baskets_router)
     app.include_router(buy_check_router)
     app.include_router(wealth_check_router)
+    app.include_router(wealth_plan_router)
     app.include_router(contributions_router)
     app.include_router(year_end_router)
     app.include_router(plan_review_router)

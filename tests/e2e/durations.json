@@ -69,6 +69,7 @@
   "value-chains.spec.ts": 10,
   "watchlist.spec.ts": 12,
   "wealth-check.spec.ts": 4,
+  "wealth-plan.spec.ts": 7,
   "weekly-briefs.spec.ts": 1,
   "year-end.spec.ts": 2
 }

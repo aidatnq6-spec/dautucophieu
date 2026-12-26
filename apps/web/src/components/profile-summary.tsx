@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ApiError, api } from "../lib/api";
+import { PhaseStocks } from "./phase-stocks";
 import { PropertyBook } from "./property-book";
 import { RentalBook } from "./rental-book";
 import { CycleTargets } from "./cycle-targets";
@@ -106,6 +107,7 @@ export function ProfileSummary() {
         <Accumulation onPosted={() => { setBookPosts((n) => n + 1); setBookSaves((n) => n + 1); }} />
         <NewMoney />
         <CycleTargets refresh={`${riskChanges}-${bookSaves}`} />
+        <PhaseStocks />
       </div>
     </>
   );

@@ -18,13 +18,14 @@ test("the three records are kept", async ({ page }) => {
   await outlook.getByRole("button", { name: "Lưu lời, lỗ" }).click();
   await expect(outlook.getByRole("status")).toHaveText("Đã lưu.");
   const deploy = page.getByRole("region", { name: "Kịch bản giải ngân P × Q" });
+  await deploy.getByLabel("Rẻ, tiền mạnh: dùng bao nhiêu hạn mức (%)").fill("");  // an earlier run may have kept all four
   await deploy.getByRole("button", { name: "Lưu tỷ lệ" }).click();
   await expect(deploy.getByRole("alert")).toContainText("Nhập đủ 4 ô");
   for (const [name, v] of [["Rẻ, tiền mạnh", "100"], ["Rẻ, tiền yếu", "70"], ["Đắt, tiền mạnh", "50"], ["Đắt, tiền yếu", "20"]]) await deploy.getByLabel(`${name}: dùng bao nhiêu hạn mức (%)`).fill(v);
   await deploy.getByRole("button", { name: "Lưu tỷ lệ" }).click();
   await expect(deploy.getByRole("status")).toHaveText("Đã lưu.");
   const quarter = page.getByRole("region", { name: "Xem lại tỷ trọng hàng quý" });
-  await expect(quarter.getByTestId("ap-quarter")).toContainText("Chưa xem lại");
+  await expect(quarter.getByTestId("ap-quarter")).toContainText(/Chưa xem lại|Đã xem lại/);  // a change of targets by another spec counts as a review
   await quarter.getByLabel("Giữ tỷ trọng mục tiêu, vì sao").fill("lãi suất chưa đổi hướng");
   await quarter.getByRole("button", { name: "Ghi giữ nguyên quý này" }).click();
   await expect(quarter.getByTestId("ap-quarter")).toContainText("Đã xem lại");

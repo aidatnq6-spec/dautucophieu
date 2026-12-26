@@ -52,7 +52,7 @@ def test_banks_and_insurers_go_where_the_lesson_puts_them_and_lack_sales():
 def test_too_little_is_said_not_guessed():
     assert stock_groups({}, sector=None)["year"] is None
     short = stock_groups(book([100, 110]), sector=None)
-    assert short["groups"] == [] and short["missing"] == ["profit_growth", "sales_growth", "efficiency", "cyclical", "defensive", "mature"]
+    assert short["groups"] == [] and short["missing"] == ["profit_growth", "sales_growth", "efficiency", "cyclical", "defensive", "mature", "recovery"]
 
 
 def test_the_share_of_the_stocks_held():
@@ -60,3 +60,24 @@ def test_the_share_of_the_stocks_held():
     out = group_shares(placed, {"AAA": Decimal(60), "BBB": Decimal(20), "CCC": Decimal(20), "DDD": None})
     assert out["groups"]["cyclical"] == "0.6000" and out["groups"]["mature"] == "0.6000" and out["none"] == "0.2000" and out["unread"] == ["CCC"] and out["unpriced"] == ["DDD"]
     assert group_shares({}, {})["none"] is None
+
+
+def quarters(old, new):
+    return {f"{2024 + i // 4}-Q{i % 4 + 1}": {"npat": str(v)} for i, v in enumerate([old] * 4 + [new] * 4)}
+
+
+def test_return_on_assets_alone_can_show_the_third_kind():
+    slow = book([100] * 7 + [100, 110, 120, 190], [1000] * 8 + [900, 850, 900])  # margin up, turnover down, ROA 5% to 9,5%
+    why = next(g["why"] for g in stock_groups(slow, sector=None)["groups"] if g["id"] == "efficiency")
+    assert why == "Lợi nhuận trên tổng tài sản (ROA) 5,0% năm 2022 lên 9,5%."
+    assert "efficiency" not in ids(stock_groups(book([100] * 8 + [110, 120, 150], [1000] * 8 + [900, 850, 900]), sector=None))  # up, but only to 7,5%
+
+
+def test_a_fallen_company_on_its_way_back():
+    profits = [100, 100, 100, 100, 100, 200, 180, 60, 40, 70, 110]  # peak 2020, low 2023
+    out = stock_groups(book(profits), sector=None, quarters=quarters(20, 30))
+    why = next(g["why"] for g in out["groups"] if g["id"] == "recovery")
+    assert why == "Lợi nhuận từ đỉnh 2020 còn 20% năm 2023; năm 2025 đã lên 55% đỉnh, bốn quý gần nhất cao hơn bốn quý trước."
+    assert "recovery" not in ids(stock_groups(book(profits), sector=None, quarters=quarters(30, 20)))  # already turning down again
+    assert "recovery" not in ids(stock_groups(book(profits[:-1] + [210]), sector=None, quarters=quarters(20, 30)))  # past its peak: no longer coming back
+    assert "recovery" in stock_groups(book(profits), sector=None)["missing"]  # no quarters, no answer

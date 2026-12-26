@@ -45,11 +45,13 @@ test("a question gets its answer and a gap, a catalyst is added and marked as ha
   await expect(card.getByLabel(`Xong: ${gap}`)).toBeChecked();
   await box.getByLabel("Thời điểm mốc").fill("Q1/2027");
   const text = `Ký hợp đồng lớn ${Date.now()}`;
+  await box.getByLabel("Yếu tố thành công của mốc").selectOption({ label: "Chiến lược" });
   await box.getByLabel("Nội dung mốc").fill(text);
   await box.getByRole("button", { name: "Thêm mốc" }).click();
   // the editor shows its catalysts as the same timeline as the one-page thesis, each with its buttons
   const row = box.getByRole("list", { name: "Mốc và chất xúc tác" }).getByRole("listitem").filter({ hasText: text });
   await expect(row).toContainText("Q1/2027");
+  await expect(row).toContainText("Chiến lược");
   await row.getByRole("button", { name: "Đã xảy ra" }).click();
   await expect(row.getByRole("button", { name: "Mở lại" })).toBeVisible();
   await expect(row).toContainText("đã xảy ra");

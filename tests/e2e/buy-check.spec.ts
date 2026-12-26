@@ -17,6 +17,9 @@ test("a large buy shows the check with numbers and the question, and can still b
   const check = form.getByRole("region", { name: "Kiểm tra trước khi mua" });
   await expect(check).toContainText(/FPT sẽ chiếm [\d,]+% (vốn dành cho cổ phiếu|vốn có thể đầu tư) \(ngưỡng 25%\)/);
   await expect(check).toContainText("Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?");
+  const context = check.getByRole("group", { name: "Hai câu hỏi trước khi mua" });
+  await expect(context).toContainText("1. Thị trường chung đang ở đâu?");
+  await expect(context).toContainText("2. Giá đã đủ chiết khấu chưa?");
   await expect(form.getByRole("button", { name: "Ghi vào sổ" })).toBeEnabled();
 });
 

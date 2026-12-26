@@ -4,11 +4,13 @@ with the figures that put it there; one whose figures are missing is never guess
 
 from decimal import ROUND_HALF_UP, Decimal
 
-GROUPS = ("profit_growth", "sales_growth", "efficiency", "cyclical", "defensive", "mature")
+GROUPS = ("profit_growth", "sales_growth", "efficiency", "cyclical", "defensive", "mature", "recovery")
 GROWTH, FLAT, ONCE = Decimal("0.15"), Decimal("0.05"), Decimal("0.10")  # a year: fast now, flat now, fast once
 ROE = Decimal("0.15")
 FELL, CRASHED, PAID = Decimal("-0.30"), Decimal("-0.50"), Decimal("0.40")
 SHORT, LONG, CYCLE = 3, 5, 10  # years
+ROA = Decimal("0.08")      # buổi 4 reads the third kind by return on assets
+HALVED, BACK = Decimal("0.50"), Decimal("1.30")  # buổi 4, the sixth kind's other half: profit once under half its peak, now 30% over the low
 BANK, INSURER = "Ngân hàng", "Bảo hiểm"
 
 
@@ -26,8 +28,29 @@ def _rows(annual: dict) -> dict[int, dict[str, Decimal]]:
     return {int(y): {k: Decimal(str(v)) for k, v in r.items() if k in ("profit", "revenue", "equity", "total_assets", "cfo", "dividends_paid") and v not in (None, "")} for y, r in annual.items()}
 
 
-def stock_groups(annual: dict, *, sector: str | None) -> dict:
-    """annual: {year: {profit, revenue, …}} as stored. Returns {year, groups: [{id, why}], missing: the kinds that could not be judged}."""
+def _recovery(rows: dict, year: int, quarters: dict | None) -> str | None | bool:
+    """Why a company looks like the lesson's turnaround (HVN); False when it does not, None when it cannot be told. The low lies in the four years before the last one, the
+    peak in the five before the low; the last statement is over the low but still under the peak, and the last four quarters earned more than the four before."""
+    profit = {y: r["profit"] for y, r in rows.items() if "profit" in r}
+    if any(y not in profit for y in range(year - LONG, year + 1)):
+        return None
+    low = min(range(year - LONG + 1, year), key=lambda y: profit[y])
+    before = [y for y in range(low - LONG, low) if y in profit]
+    peak = max(before, key=lambda y: profit[y])
+    now = profit[year]
+    if profit[peak] <= 0 or profit[low] > profit[peak] * HALVED or now <= 0 or now >= profit[peak] or now < profit[low] * BACK or now <= profit[year - 1]:
+        return False
+    recent = [Decimal(str(v["npat"])) for _, v in sorted((quarters or {}).items())[-8:] if v.get("npat") not in (None, "")]
+    if len(recent) < 8:
+        return None
+    if sum(recent[4:]) <= sum(recent[:4]):
+        return False
+    fell = "chuyển lỗ" if profit[low] < 0 else f"còn {_pct(profit[low] / profit[peak])}"
+    return f"Lợi nhuận từ đỉnh {peak} {fell} năm {low}; năm {year} đã lên {_pct(now / profit[peak])} đỉnh, bốn quý gần nhất cao hơn bốn quý trước."
+
+
+def stock_groups(annual: dict, *, sector: str | None, quarters: dict | None = None) -> dict:
+    """annual: {year: {profit, revenue, …}} and quarters: {quarter: {npat}} as stored. Returns {year, groups: [{id, why}], missing: the kinds that could not be judged}."""
     rows = _rows(annual)
     year = max((y for y, r in rows.items() if "profit" in r), default=None)
     if year is None:
@@ -58,9 +81,13 @@ def stock_groups(annual: dict, *, sector: str | None) -> dict:
         missing.append("efficiency")
     else:
         margin, turn = [(r["profit"] / r["revenue"]) for r in (then, now)], [(r["revenue"] / r["total_assets"]) for r in (then, now)]
+        roa = [m * t for m, t in zip(margin, turn)]
         if margin[1] > margin[0] and turn[1] > turn[0]:
             two = lambda v: format(v.quantize(Decimal("0.01"), ROUND_HALF_UP), "f").replace(".", ",")  # noqa: E731
             put("efficiency", f"So với {year - SHORT}: biên lợi nhuận ròng {_pct(margin[0], '0.1')} lên {_pct(margin[1], '0.1')}, vòng quay tài sản {two(turn[0])} lên {two(turn[1])}.")
+
+        elif roa[1] > roa[0] and roa[1] >= ROA:
+            put("efficiency", f"Lợi nhuận trên tổng tài sản (ROA) {_pct(roa[0], '0.1')} năm {year - SHORT} lên {_pct(roa[1], '0.1')}.")
 
     moves = {y: b / a - 1 for y in range(year - CYCLE + 1, year + 1) if (a := get(y - 1, "profit")) and a > 0 and (b := get(y, "profit")) is not None}
     falls = {y: m for y, m in moves.items() if m <= FELL}
@@ -89,6 +116,11 @@ def stock_groups(annual: dict, *, sector: str | None) -> dict:
         missing.append("mature")
     elif sales < FLAT and (profit is None or profit < FLAT) and once[0] >= ONCE:
         put("mature", f"{LONG} năm gần nhất doanh thu {_pct(sales)} một năm, " + (f"lợi nhuận {_pct(profit)}" if profit is not None else "lợi nhuận đã về lỗ") + f"; trước đó từng tăng {_pct(once[0])} một năm ({once[1] - LONG}–{once[1]}).")
+    recovery = _recovery(rows, year, quarters)
+    if recovery is None:
+        missing.append("recovery")
+    elif recovery:
+        put("recovery", recovery)
     return {"year": year, "groups": groups, "missing": missing}
 
 

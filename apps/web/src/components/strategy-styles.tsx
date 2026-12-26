@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatDecimal } from "../lib/format";
+import { percent } from "../lib/format";
 
 type Fall = { deepest: string; peak: string; trough: string; now: string } | null;
 type Record_ = { since: string | null; falls: Record<string, Fall> };
@@ -27,8 +27,6 @@ const UNKNOWN: Record<string, string> = { stocks: "cổ phiếu đang nắm", se
 const FACT: Record<string, string> = { age: "Tuổi", risk: "Khẩu vị rủi ro", saving: "Tỷ lệ tích lũy", experience: "Kinh nghiệm", time: "Thời gian cho thị trường" };
 const CHECK = { ok: ["Khớp", "good"], mismatch: ["Lệch", "bad"], unknown: ["Chưa rõ", ""], info: ["Số liệu", ""] } as const;
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
-/** Rounded half up; formatRatio cuts, which would show a 42,09% fall as 42,0%. The figures come with four decimals, so two after the shift lose nothing. */
-export const percent = (v: string) => `${formatDecimal((Number(v) * 100).toFixed(2), 1)}%`;
 const signed = (v: string | null) => v === null ? "—" : `${Number(v) > 0 ? "+" : ""}${percent(v)}`;
 
 export function ownText(own: Own): string {

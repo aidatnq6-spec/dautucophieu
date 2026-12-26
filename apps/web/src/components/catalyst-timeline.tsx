@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Catalyst } from "./thesis-questions";
+import { type Catalyst, FACTORS } from "./thesis-questions";
 
 type Item = Catalyst & { auto?: boolean };
 const SIGN: Record<Catalyst["sign"], [string, string]> = { "+": ["+ Thuận lợi", "good"], "-": ["− Bất lợi", "bad"], "?": ["? Chưa đánh giá", ""] };
@@ -29,7 +29,7 @@ export function CatalystTimeline({ items, today, label, due = [], actions, lead 
         {c.on && c.when && !c.when.includes("/") ? <span>{c.when}</span> : c.on && c.when && c.when !== dmy(c.on) ? <span>{c.when}</span> : null}
         <span className="ct-days">{daysText(c.days, c.done)}</span></div>
       <div className="ct-body">
-        <div>{lead?.(c)}<span className={`pill ct-sign ${SIGN[c.sign][1]}`}>{SIGN[c.sign][0]}</span>{c.auto && <span className="pill ct-auto">tự động</span>}
+        <div>{lead?.(c)}<span className={`pill ct-sign ${SIGN[c.sign][1]}`}>{SIGN[c.sign][0]}</span>{c.factor && <span className="pill">{FACTORS[c.factor]}</span>}{c.auto && <span className="pill ct-auto">tự động</span>}
           {due.includes(c.id) && <span className="pill warn">đã đến mốc</span>}</div>
         <p className="ct-text">{c.text}</p>
         {c.source && <p className="caption">Nguồn: {c.source}</p>}

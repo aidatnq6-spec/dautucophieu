@@ -11,7 +11,7 @@ from investment_agent.domain.return_sources import ledger_years, year_sources
 from investment_agent.domain.strategy_styles import fund_record, own_against_funds, own_style, resource_fit, without_spikes
 from investment_agent.market.fund_holdings import fund_holdings
 from investment_agent.market.fund_nav import fund_profiles
-from investment_agent.market.sector_closes import read_sector_closes
+from investment_agent.market.sector_closes import read_sectors
 from investment_agent.market.strategy_funds import FUNDS, strategy_fund_days
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.services.deposit_book import book_quotes, read_book
@@ -64,7 +64,7 @@ def styles_view(repo, owner, *, data_dir: Path | None, market, today: date) -> d
     lists = load_watchlist(Path(data_dir) if data_dir is not None else None)
     years = [y for n in ledger_years(events, today=today) if (y := year_sources(events, series, year=n, today=today, debt=None))["reason"] is None]
     own = own_style(stocks=[{"symbol": s, "value": n * p.price} for s, (n, p) in points.items() if p], vn30=set(lists.groups["VN30"]) if lists.groups.get("VN30") else None,
-                    sectors=read_sector_closes(Path(data_dir))[1] if data_dir is not None else {}, years=years, mix=_mix(repo, owner, quotes, data_dir, today),
+                    sectors=read_sectors(Path(data_dir)) if data_dir is not None else {}, years=years, mix=_mix(repo, owner, quotes, data_dir, today),
                     published={c: v for c in FUNDS if (v := _stock_share(published.get(c))) is not None})
     risk, wealth, chosen = read(("risk_versions", "main")), read(WEALTH_CHECK), read(STRATEGY)
     survey = StoredRisk.model_validate(risk.payload).assessment if risk else None

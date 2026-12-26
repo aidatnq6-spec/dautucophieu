@@ -23,6 +23,7 @@ QUESTIONS = ("business", "strategy", "industry", "valuation", "monitoring", "tim
 STATUSES = ("good", "watch", "bad")
 MAX_POINTS, MAX_GAPS, MAX_CATALYSTS = 8, 10, 20
 SIGNS = ("+", "-", "?")
+FACTORS = ("environment", "industry", "strategy", "operations")  # My Portfolio buổi 4: the four kinds of critical success factor
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 
@@ -199,7 +200,8 @@ def _catalysts(raw: list) -> list:
         if not _ID.fullmatch(str(c.get("id") or "")) or not _text(c.get("text"), 200) or c.get("sign") not in SIGNS:
             raise ModelError("invalid_catalyst", "Mỗi mốc cần nội dung và dấu +, − hoặc ?.")
         out.append({"id": c["id"], "when": _text(c.get("when"), 20), "on": _day(c.get("on"), "Ngày nhắc"), "sign": c["sign"], "text": _text(c.get("text"), 200),
-                    "source": _text(c.get("source"), 120), "done": bool(c.get("done"))})
+                    "source": _text(c.get("source"), 120), "done": bool(c.get("done")),
+                    "factor": c.get("factor") if c.get("factor") in FACTORS else None})
     return out
 
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { leanText } from "./stock-groups";
 
-const zero = { profit_growth: "0.0000", sales_growth: "0.0000", efficiency: "0.0000", cyclical: "0.0000", defensive: "0.0000", mature: "0.0000" };
+const zero = { profit_growth: "0.0000", sales_growth: "0.0000", efficiency: "0.0000", cyclical: "0.0000", defensive: "0.0000", mature: "0.0000", recovery: "0.0000" };
 
 describe("nhóm cổ phiếu đang nắm", () => {
   it("names the largest kind and says when nothing is defensive", () => {

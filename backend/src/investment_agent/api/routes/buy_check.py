@@ -13,6 +13,8 @@ from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.deposit_book import book_quotes
 from investment_agent.services.equity_budget import budget_view
+from investment_agent.services.overview import compose_overview
+from investment_agent.services.portfolio_links import twins_before_buy
 from investment_agent.services.records import LedgerBook, read_version
 from investment_agent.services.theses import read_theses
 from investment_agent.services.weekly_brief import VN
@@ -65,8 +67,9 @@ def buy_check(request: Request, symbol: str, amount: str):
     try:
         events = list(LedgerBook(read_version(repo, owner, "ledger_events", "main", None)).effective().events)
         down = buying_down(events, symbol, points=[(t.date(), v) for t, v in points], theses=read_theses(repo, owner)[0], today=now(request).astimezone(VN).date())
+        twins = twins_before_buy(symbol, compose_overview(repo, owner, request.app.state.market, now(request))["holdings"], Path(data_dir)) if data_dir is not None else []
     except RepositoryUnavailable:
         return unavailable()
     flags = buy_flags(ticker=ticker, sector=sector, limit=after.get("limit", "0.25"), pyramid_warnings=warnings, stocks_over=stocks_over,
-                      momentum=momentum, fomo=FOMO, down=down)
+                      momentum=momentum, fomo=FOMO, down=down, twins=twins)
     return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "momentum": momentum, "basis": after.get("basis")}

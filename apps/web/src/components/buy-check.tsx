@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatRatio } from "../lib/format";
+import { BuyContext } from "./buy-context";
+import { type Twin, twinText } from "./portfolio-links";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
-type Flag = { kind: "average_down" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo"; symbol?: string; sector?: string; weight?: string; limit?: string;
-  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState };
+type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo"; symbol?: string; sector?: string; weight?: string; limit?: string;
+  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[] };
 type Check = { symbol: string; flags: Flag[]; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
@@ -19,6 +21,7 @@ function text(f: Flag, c: Check) {
   const capital = c.basis === "equity_budget" ? "vốn dành cho cổ phiếu" : "vốn có thể đầu tư";
   switch (f.kind) {
     case "average_down": return `${c.symbol} đang lỗ ${formatRatio(f.loss!.replace("-", ""), 1)} so với giá vốn: đây là mua bình quân giá xuống, lần thứ ${f.nth} trong đợt nắm này; ${thesisText(f.thesis!)}. Có điều gì mới ngoài việc giá rẻ hơn không?`;
+    case "twins": return `${c.symbol} đi sát với mã bạn đang giữ: ${twinText(f.twins!)}. Mua thêm thì số mã tăng nhưng rủi ro ít được chia ra.`;
     case "ticker": return `${f.symbol} sẽ chiếm ${formatRatio(f.weight!, 1)} ${capital} (ngưỡng ${pct(f.limit!)}).`;
     case "sector": return `Ngành ${f.sector} sẽ chiếm ${formatRatio(f.weight!, 1)} ${capital} (ngưỡng ${pct(f.limit!)}).`;
     case "stocks_layer": return "Lớp Cổ phiếu trong tháp tài sản sẽ vượt mục tiêu theo khẩu vị rủi ro.";
@@ -53,6 +56,7 @@ export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | 
         <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}</li>)}</ul>
         <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
       </>)}
+      <BuyContext key={symbol} symbol={symbol} />
     </section>
   );
 }

@@ -13,6 +13,9 @@ type View = { years: FloorYear[]; missing: { year: number; layers: Layer[] }[] }
 type Targets = { phase: "up" | "down" | "flat" | null; targets: Record<"up" | "down" | "flat", (Typed & { crypto: string }) | null> };
 
 const LESSON: Typed = { deposit: "30", bond: "10", gold: "10", stocks: "50" };
+/** My Portfolio buổi 2's four standard mixes, with the "least" yearly return the lesson writes for each. */
+export const PROFILES: { name: string; mix: Weights; lesson: string }[] = [{ name: "Thận trọng", mix: { deposit: 80, bond: 10, gold: 10, stocks: 0 }, lesson: "8,8%" }, { name: "Thận trọng vừa phải", mix: { deposit: 50, bond: 15, gold: 15, stocks: 20 }, lesson: "9,0%" },
+  { name: "Cân bằng", mix: { deposit: 30, bond: 20, gold: 10, stocks: 40 }, lesson: "9,5%" }, { name: "Tăng trưởng mạnh", mix: { deposit: 25, bond: 10, gold: 5, stocks: 60 }, lesson: "9,57%" }];
 const NAME = Object.fromEntries(LAYERS) as Record<Layer, string>;
 const WINDOWS = [1, 3, 5];
 const pct = (v: number, signed = false) => { const t = (Math.abs(v) * 100).toFixed(1).replace(".", ","); return `${v < 0 && t !== "0,0" ? "−" : signed && v > 0 ? "+" : ""}${t}%`; };
@@ -86,6 +89,25 @@ function Result({ years, weights }: { years: FloorYear[]; weights: Weights }) {
   );
 }
 
+/** The standard mix whose stocks are nearest the share of the owner's risk group; the lower one when two are as near. */
+export function nearestProfile(ratio: number): string {
+  return PROFILES.reduce((a, b) => (Math.abs(b.mix.stocks - ratio * 100) < Math.abs(a.mix.stocks - ratio * 100) ? b : a)).name;
+}
+
+function Profiles({ years, ratio, use }: { years: FloorYear[]; ratio: number | null; use: (mix: Weights) => void }) {
+  const near = ratio === null ? null : nearestProfile(ratio);
+  return (
+    <>
+      <h3>Bốn hồ sơ mẫu của bài</h3>
+      <table className="fv-table" aria-label="Bốn hồ sơ mẫu của bài"><thead><tr><th>Hồ sơ</th><th>Tiền gửi, trái phiếu, vàng, cổ phiếu</th><th className="num">Bài ghi tối thiểu</th><th className="num">Bình quân thật</th><th className="num">Năm tệ nhất</th><th></th></tr></thead>
+        <tbody>{PROFILES.map((p) => { const r = run(years, p.mix, true), worst = Math.min(...r.years); return <tr key={p.name}><td data-label="Hồ sơ">{p.name}{near === p.name && <>{" "}<span className="pill good">gần nhóm rủi ro của bạn</span></>}</td>
+          <td data-label="Tỷ trọng">{LAYERS.map(([l]) => p.mix[l]).join(", ")}%</td><td data-label="Bài ghi tối thiểu" className="num">{p.lesson}</td><td data-label="Bình quân thật" className="num">{pct(annual(r.net, years.length), true)}</td>
+          <td data-label="Năm tệ nhất" className={`num ${tone(worst)}`}>{pct(worst, true)} ({years[r.years.indexOf(worst)].year})</td><td><button type="button" className="btn" aria-label={`Dùng tỷ trọng ${p.name}`} onClick={() => use(p.mix)}>Dùng</button></td></tr>; })}</tbody></table>
+      <p className="caption">My Portfolio buổi 2, chia lại mỗi cuối năm. &quot;Tối thiểu&quot; là số của bài, không phải mức sàn: năm tệ nhất bên cạnh là số thật.{near && ` Nhóm rủi ro của bạn để cổ phiếu ${pct(ratio!)}, gần hồ sơ ${near} nhất.`} Bấm Dùng chỉ thử ở mục này, không đổi mục tiêu của bạn.</p>
+    </>
+  );
+}
+
 function Against({ rows, weights }: { rows: OwnSpan[]; weights: Weights }) {
   const short = rows.filter((r) => !r.whole);
   return (
@@ -110,6 +132,7 @@ function Against({ rows, weights }: { rows: OwnSpan[]; weights: Weights }) {
 export function FloorReturn({ against }: { against: OwnSpan[] }) {
   const [view, setView] = useState<View | null>(null);
   const [mine, setMine] = useState<Typed | null>(null);
+  const [ratio, setRatio] = useState<number | null>(null);
   const [typed, setTyped] = useState<Typed>(LESSON);
   const [from, setFrom] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -117,6 +140,7 @@ export function FloorReturn({ against }: { against: OwnSpan[] }) {
     let live = true;
     api<View>("history-stats/floor").then((v) => { if (live) setView(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
     api<Targets>("cycle-targets").then((t) => { if (live && t.phase) setMine(fromTargets(t.targets[t.phase])); }, () => {});  // only the shortcut is lost
+    api<{ effective?: { equity_ratio: string } }>("risk").then((r) => { if (live && r.effective) setRatio(Number(r.effective.equity_ratio)); }, () => {});  // only the mark is lost
     return () => { live = false; };
   }, []);
   const weights = readWeights(typed);
@@ -135,6 +159,7 @@ export function FloorReturn({ against }: { against: OwnSpan[] }) {
         <div className="actions"><button type="button" className="btn" onClick={() => setTyped(LESSON)}>Tỷ trọng của bài</button>
           {mine && <button type="button" className="btn" onClick={() => setTyped(mine)}>Mục tiêu của tôi</button>}</div>
         {"error" in weights ? <p className="errors" role="alert">{weights.error}</p> : <><Result years={years} weights={weights.ok} /><Against rows={against} weights={weights.ok} /></>}
+        <Profiles years={years} ratio={ratio} use={(mix) => setTyped(Object.fromEntries(LAYERS.map(([l]) => [l, String(mix[l])])) as Typed)} />
       </>}
       <p className="caption">Tiền gửi: lãi 12 tháng cuối năm trước (Ngân hàng Nhà nước, qua Ngân hàng Phát triển châu Á). Trái phiếu: mức giữa của các quỹ trái phiếu còn bán trên Fmarket, đã trừ phí quản lý; hai, ba năm đầu chỉ có 2 quỹ, và quỹ đã đóng
         không có trong số này. Vàng: mua ở giá bán ra SJC, bán ở giá mua vào cuối kỳ; phần vàng chia lại giữa kỳ chưa trừ chênh lệch. Cổ phiếu: VN-Index cộng cổ tức tiền mặt cả năm chia vốn hóa cuối năm (VNDirect; 2014–2016 ứng dụng tính cùng cách từ báo cáo của các mã còn niêm yết),

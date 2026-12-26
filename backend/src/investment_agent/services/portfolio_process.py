@@ -23,7 +23,8 @@ FORECASTS, JOURNAL = ("settings", "forecasts"), ("journal", "main")
 # step → records only the owner writes, so the day each was last saved is a day the step was worked on; records a nightly run also writes are left out
 SAVED = {"goal": (("Hồ sơ tài chính", ("profile_versions", "main")), ("Khảo sát rủi ro", ("risk_versions", "main")), ("Chiến lược", STRATEGY),
                   ("Mục tiêu lớn", ("settings", "goal_timeline"))),
-         "assets": (("Phân bổ mục tiêu theo chu kỳ", ("settings", "cycle_targets")), ("Vốn cho cổ phiếu", ("settings", "equity_budget"))),
+         "assets": (("Phân bổ mục tiêu theo chu kỳ", ("settings", "cycle_targets")), ("Vốn cho cổ phiếu", ("settings", "equity_budget")),
+                    ("Lời kỳ vọng, lỗ tối đa", ("settings", "layer_outlook")), ("Kịch bản giải ngân", ("settings", "deploy_plan")), ("Phiếu quý", ("settings", "quarter_notes"))),
          "structure": (("Rổ cổ phiếu", ("settings", "trade_baskets")), ("Ngưỡng tập trung", ("settings", "portfolio"))),
          "orders": (("Quy trình đầu tư", ("settings", "idea_board")),)}
 VN = ZoneInfo("Asia/Ho_Chi_Minh")

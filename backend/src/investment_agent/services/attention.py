@@ -12,6 +12,7 @@ from investment_agent.domain.thesis import KINDS
 from investment_agent.market.fundamentals import FundamentalsStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.watchlist import load_watchlist
+from investment_agent.services.allocation_plan import quarter_line
 from investment_agent.services.allocation_reasons import KIND as REASON_KIND, due_lines as reason_lines
 from investment_agent.services.baskets import rule_label
 from investment_agent.services.drawdown import held_costs, held_levels
@@ -77,6 +78,8 @@ def attention_items(repo, owner, data_dir: Path, *, now: datetime) -> list[dict]
     items += [{"level": "low", "kind": "accumulation", "symbol": None, "text": line, "href": "/profile?tab=ke-hoach"}
               for line in due_lines(repo, owner, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())]
     items += [{"level": "low", "kind": REASON_KIND, "symbol": None, "text": line, "href": "/profile?tab=ke-hoach"} for line in reason_lines(repo, owner, today=vn_today)]
+    quarter = quarter_line(repo, owner, today=vn_today)
+    items += [{"level": "low", "kind": REASON_KIND, "symbol": None, "text": quarter, "href": "/allocation"}] if quarter else []
     gold = gold_rebalance_line(budget_view(repo, owner, quotes=book_quotes(data_dir))[0].get("pyramid"))  # the layers Tháp tài sản shows
     items += [{"level": "low", "kind": "gold_rebalance", "symbol": None, "text": gold, "href": "/profile?tab=tai-san"}] if gold else []
     short = short_line(repo, owner, property_book, vn_today)

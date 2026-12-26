@@ -12,9 +12,8 @@ from pydantic import Field
 from investment_agent.domain.allocation_reasons import MAX_ENTRIES, MAX_REASON, changes, needs_reason
 from investment_agent.domain.cycle_targets import CycleTargets, compare_mix
 from investment_agent.domain.models import ContractModel
-from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
-from investment_agent.market.leading import MacroStore
 from investment_agent.repositories.personal import RepositoryUnavailable, VersionConflict
+from investment_agent.services.allocation_plan import TARGETS as RECORD, current_cycle
 from investment_agent.services.allocation_reasons import RECORD as REASONS, figures_now, read_reasons, reasons_view
 from investment_agent.services.deposit_book import book_quotes
 from investment_agent.services.equity_budget import budget_view
@@ -24,7 +23,6 @@ from ..auth import require_owner
 from .common import WRITE_ERRORS, error, now, unavailable, write_error
 
 router = APIRouter(prefix="/internal")
-RECORD = ("settings", "cycle_targets")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
@@ -47,8 +45,7 @@ def _today(request: Request) -> date:
 
 
 def _cycle(request: Request) -> dict:
-    store = MacroStore(request.app.state.data_dir)
-    return rate_cycle({i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}, today=_today(request))
+    return current_cycle(request.app.state.data_dir, today=_today(request))
 
 
 def _view(request: Request, repo, owner) -> dict:

@@ -26,7 +26,7 @@ a{color:var(--link)}
 .nav-group[class*=nav-tone-] .nav-head::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--nav-tone)}
 .nav-tone-assets{--nav-tone:var(--good)}.nav-tone-market{--nav-tone:var(--brand)}.nav-tone-stocks{--nav-tone:var(--orange)}
 .nav-tone-news{--nav-tone:var(--rsi)}.nav-tone-sectors{--nav-tone:var(--brand-2)}.nav-tone-tools{--nav-tone:var(--muted)}
-@media(min-width:651px){.side{padding-top:20px}.side .nav a{padding-top:2px;padding-bottom:2px}.side .brand{margin-bottom:10px}.side .nav-group[class*=nav-tone-]{margin-top:4px}.side .nav-group[class*=nav-tone-] .nav-head{margin-top:4px}}  /* twenty links and six headings fit a 900px-high screen */
+@media(min-width:651px){.side{padding-top:20px}.side .nav a{padding-top:1px;padding-bottom:1px}.side .brand{margin-bottom:10px}.side .nav-group[class*=nav-tone-]{margin-top:4px}.side .nav-group[class*=nav-tone-] .nav-head{margin-top:4px}}  /* twenty-two links and six headings fit a 900px-high screen */
 @media(max-width:650px){.nav-group[class*=nav-tone-] .nav-head{display:none}}  /* the phone's one-row menu has no headings */
 .nav a{text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:7px;display:flex;gap:12px;align-items:center;white-space:nowrap}
 .nav a[aria-current=page]{background:var(--nav-on-bg);color:var(--nav-on-ink);font-weight:600}
@@ -619,3 +619,4 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .cc-dpo{fill:var(--op3);background:var(--op3)}.cc-ccc{fill:var(--ink);stroke:var(--paper);stroke-width:1.5;background:var(--ink)}
 .cc-value,.cc-year{font-size:12px;fill:var(--muted)}.cash-cycle .pb-legend i.cc-ccc{border-radius:50%;width:10px}
 .at-bar{display:flex;justify-content:center;min-width:120px}.at-bar span{height:14px;border-radius:3px;background:var(--brand);min-width:2px}.at-bar .at-top{background:var(--warn-ink)}
+.ap-in input{width:110px;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--field);color:var(--ink);font:inherit}  /* Kịch bản phân bổ: numbers typed in a table */

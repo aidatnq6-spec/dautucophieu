@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { seedOwner, signIn } from "./helpers";
+
+// Kịch bản phân bổ (My Portfolio buổi 2, 26/12/2026): the synthetic owner; the sums have their own tests.
+test.beforeEach(async ({ context }) => signIn(context));
+const wide = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test("the three records are kept", async ({ page }) => {
+  await seedOwner(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/allocation");
+  const outlook = page.getByRole("region", { name: "Lời kỳ vọng và lỗ tối đa của cả danh mục" });
+  await outlook.getByRole("button", { name: "Điền số của bài" }).click();
+  await outlook.getByLabel("Vàng: lỗ tối đa (%)").fill("");
+  await outlook.getByRole("button", { name: "Lưu lời, lỗ" }).click();
+  await expect(outlook.getByRole("alert")).toContainText("Vàng: nhập cả lời kỳ vọng");
+  await outlook.getByLabel("Vàng: lỗ tối đa (%)").fill("7");
+  await outlook.getByRole("button", { name: "Lưu lời, lỗ" }).click();
+  await expect(outlook.getByRole("status")).toHaveText("Đã lưu.");
+  const deploy = page.getByRole("region", { name: "Kịch bản giải ngân P × Q" });
+  await deploy.getByRole("button", { name: "Lưu tỷ lệ" }).click();
+  await expect(deploy.getByRole("alert")).toContainText("Nhập đủ 4 ô");
+  for (const [name, v] of [["Rẻ, tiền mạnh", "100"], ["Rẻ, tiền yếu", "70"], ["Đắt, tiền mạnh", "50"], ["Đắt, tiền yếu", "20"]]) await deploy.getByLabel(`${name}: dùng bao nhiêu hạn mức (%)`).fill(v);
+  await deploy.getByRole("button", { name: "Lưu tỷ lệ" }).click();
+  await expect(deploy.getByRole("status")).toHaveText("Đã lưu.");
+  const quarter = page.getByRole("region", { name: "Xem lại tỷ trọng hàng quý" });
+  await expect(quarter.getByTestId("ap-quarter")).toContainText("Chưa xem lại");
+  await quarter.getByLabel("Giữ tỷ trọng mục tiêu, vì sao").fill("lãi suất chưa đổi hướng");
+  await quarter.getByRole("button", { name: "Ghi giữ nguyên quý này" }).click();
+  await expect(quarter.getByTestId("ap-quarter")).toContainText("Đã xem lại");
+  await page.reload();
+  await expect(quarter.getByRole("list", { name: "Các quý giữ nguyên" })).toContainText("lãi suất chưa đổi hướng");
+  await expect(outlook.getByLabel("Cổ phiếu: lỗ tối đa (%)")).toHaveValue("10");
+  await expect(deploy.getByLabel("Rẻ, tiền yếu: dùng bao nhiêu hạn mức (%)")).toHaveValue("70");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+});
+
+test("the loss is set beside the year that was, the cell beside the budget, a change beside keeping", async ({ page }) => {
+  const shares = { deposit: "0.1000", bond: "0.1500", gold: "0.1500", stocks: "0.6000", crypto: "0.0000" };
+  const typed = { deposit: { gain: "4", loss: "0" }, bond: { gain: "10", loss: "5" }, gold: { gain: "15", loss: "7" }, stocks: { gain: "20", loss: "10" }, crypto: null };
+  const mix = { shares, assumed: { gain: "0.1615", loss: "0.0780", missing: [], parts: [{ id: "stocks", share: "0.6000", gain: "0.1200", loss: "0.0600" }] },
+    past: { from: 2014, to: 2025, covered: "1.0000", average: "0.1266", losing: 2, worst: { year: 2022, rate: "-0.1640", parts: [{ id: "stocks", points: "-0.1896" }] }, layers: { stocks: { year: 2022, rate: "-0.3159" } } },
+    limit: { limit: "15", over: null }, past_limit: { limit: "15", over: "0.0140" } };
+  const bond = { date: "2026-12-25", value: "4.49", change: null, from: null };
+  await page.route("**/api/internal/allocation-plan", (route) => route.fulfill({ json: { versions: { outlook: 1, deploy: 1, quarter: 0 }, phase: "up", budget_status: "ok", limit: "15", outlook: typed, held: mix, target: null,
+    deploy: { plan: { cheap_strong: 100, cheap_weak: 70, dear_strong: 50, dear_weak: 20 }, now: { cell: "cheap_weak", date: "2026-12-25", since: "2026-07-06", pe: "9.91", median: "13.65", fast: "8726547023151", slow: "12363247480637" },
+      record: [{ cell: "cheap_weak", sessions: 563, spells: 6, median: "0.1370", up: "0.7780" }], from: "2018-02-13", cap: "100000000", held: "40000000", position: { percent: 70, allowed: "70000000", room: "30000000", over: null } },
+    quarter: { now: "2026-Q4", reviewed: true, bond, rows: [], notes: [], changes: [{ id: "a", on: "2026-10-01", why: "vàng còn tăng", to: "2026-12-26", days: 86, moved: [{ id: "gold", by: "10", growth: "-0.0500", points: "-0.0050" }], difference: "-0.0050", reason: null }] } } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/allocation");
+  const held = page.getByRole("article", { name: "Tỷ trọng đang có" });
+  await expect(held).toContainText("lời +16,2% một năm, lỗ tối đa 7,8%. Trong mức 15% bạn chịu được.");
+  await expect(held).toContainText("năm tệ nhất −16,4% (2022)");
+  await expect(held).toContainText("Vượt mức 15% bạn chịu được 1,4 điểm. Phần lớn nhất là cổ phiếu (−19,0 điểm)");
+  await expect(held).toContainText("Cổ phiếu: bạn đặt lỗ tối đa 10%, năm 2022 đã là −31,6%");
+  await expect(page.getByTestId("ap-cell")).toHaveText("Đang ở: rẻ, tiền yếu, từ 06/07/2026.");
+  await expect(page.getByRole("table", { name: "Bốn ô P × Q" }).getByRole("row", { name: /đang ở đây/ })).toContainText("78%");
+  await expect(page.getByTestId("ap-position")).toContainText("ô này bạn đặt 70%");
+  await expect(page.getByRole("list", { name: "Các lần đổi so với giữ nguyên" })).toContainText("kém giữ nguyên 0,5 điểm, chưa đủ một quý nên chưa kết luận");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  if (process.env.SHOT) { await page.setViewportSize({ width: 1440, height: 900 }); await page.screenshot({ path: process.env.SHOT, fullPage: true }); }
+});

@@ -78,3 +78,15 @@ def span_returns(year: int, start: date, end: date, *, deposit: dict[int, str], 
     saved = Decimal(str((1 + float(deposit[year - 1]) / 100) ** ((end - start).days / 365) - 1)) if year - 1 in deposit else None
     row = {"deposit": saved, "bond": median(rises) if rises else None, "gold": grew(gold), "stocks": grew({d.isoformat(): v for d, v in index.items()})}
     return {**{k: _s(v) if v is not None else None for k, v in row.items()}, "funds": len(rises), "dividend": None}
+
+
+def growth_between(start: date, end: date, **days) -> dict[str, str | None]:
+    """Each layer's own growth between two days of any years: span_returns chained at the year ends, no dividends."""
+    level: dict[str, Decimal | None] = dict.fromkeys(LAYERS, Decimal(1))
+    while start < end:
+        year = start.year + (start.month == 12 and start.day == 31)
+        stop = min(end, date(year, 12, 31))
+        part = span_returns(year, start, stop, **days)
+        level = {k: v * (1 + Decimal(part[k])) if v is not None and part[k] is not None else None for k, v in level.items()}
+        start = stop
+    return {k: _s(v - 1) if v is not None else None for k, v in level.items()}

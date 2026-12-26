@@ -1,0 +1,100 @@
+"""Kịch bản phân bổ (My Portfolio buổi 2; owner, 26/12/2026): the page's one read — lời kỳ vọng và lỗ tối đa of the mix, the P × Q cell with the owner's share for it, and
+the quarter's note. Personal data; never sent to a model."""
+
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from investment_agent.domain.cycle_targets import LAYERS, CycleTargets, compare_mix
+from investment_agent.domain.deploy_scenario import DeployPlan, cell_now, cell_record, deploy_position, readings
+from investment_agent.domain.floor_returns import growth_between
+from investment_agent.domain.mix_outlook import Outlook, against_limit, outlook, past
+from investment_agent.domain.portfolio_strategy import Strategy
+from investment_agent.domain.quarter_review import change_effects, months_change, quarter_of, reviewed
+from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
+from investment_agent.market.index_turnover import turnover
+from investment_agent.market.leading import MacroStore
+from investment_agent.market.series import SeriesStore
+from investment_agent.repositories.personal import prefetch
+from investment_agent.services.allocation_reasons import RECORD as REASONS, read_reasons
+from investment_agent.services.equity_budget import budget_view
+from investment_agent.services.floor import floor_view, span_inputs
+from investment_agent.services.records import read_version
+
+OUTLOOK, DEPLOY, NOTES = ("settings", "layer_outlook"), ("settings", "deploy_plan"), ("settings", "quarter_notes")
+TARGETS, STRATEGY = ("settings", "cycle_targets"), ("settings", "strategy")
+
+
+def current_cycle(data_dir: Path, *, today: date) -> dict:
+    store = MacroStore(data_dir)
+    return rate_cycle({i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}, today=today)
+
+
+def _index(data_dir: Path) -> dict[date, float]:
+    return {t.date(): v for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")}
+
+
+def _cells(data_dir: Path) -> list[dict]:
+    """VNDirect's own P/E from 15/12/2017, the app's before it."""
+    store = SeriesStore(Path(data_dir) / "index-valuation")
+    pe = {t.date(): v for key in ("VNINDEX-pe-calc-1d", "VNINDEX-pe-1d") for t, v in store.read(key) if v}
+    return readings(pe, turnover(data_dir))
+
+
+def _rows(budget: dict, mix) -> list[dict]:
+    """Every layer now against the target in force, or alone when none is set."""
+    pyramid = budget.get("pyramid")
+    if pyramid is None:
+        return []
+    zero = {k: "0" for k in LAYERS}
+    rows = compare_mix(pyramid["layers"], base=Decimal(pyramid["base"]), mix=mix or CycleTargets.model_validate({"up": {**zero, "deposit": "100"}}).up)
+    return rows if mix else [{**r, "target": None, "gap": None} for r in rows]
+
+
+def _mix_view(share: dict[str, Decimal] | None, typed: Outlook, years: list[dict], limit: Decimal | None) -> dict | None:
+    if share is None:
+        return None
+    assumed, was = outlook(share, typed), past(share, years)
+    fell = format(-Decimal(was["worst"]["rate"]), "f") if was and Decimal(was["worst"]["rate"]) < 0 else None
+    return {"shares": {k: format(v, "f") for k, v in share.items()}, "assumed": assumed, "past": was, "limit": against_limit(assumed["loss"], limit), "past_limit": against_limit(fell, limit)}
+
+
+def allocation_view(repo, owner, *, data_dir: Path, quotes: dict, today: date) -> dict:
+    data_dir = Path(data_dir)  # the app may hold it as text
+    prefetch(getattr(repo, "authoritative", repo), owner, [OUTLOOK, DEPLOY, NOTES, TARGETS, STRATEGY, REASONS])
+    read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
+    stored = {"outlook": read(OUTLOOK), "deploy": read(DEPLOY), "quarter": read(NOTES)}
+    typed = Outlook.model_validate(stored["outlook"].payload) if stored["outlook"] else Outlook()
+    plan = DeployPlan.model_validate(stored["deploy"].payload) if stored["deploy"] else None
+    notes = list(stored["quarter"].payload.get("entries", [])) if stored["quarter"] else []
+    targets, strategy = read(TARGETS), read(STRATEGY)
+    limit = Strategy.model_validate(strategy.payload).max_loss if strategy else None
+    phase = current_cycle(data_dir, today=today)["phase"]
+    mix = getattr(CycleTargets.model_validate(targets.payload), phase) if targets and phase else None
+    budget, _ = budget_view(repo, owner, quotes=quotes)
+    rows, years = _rows(budget, mix), floor_view(data_dir, today=today)["years"]
+    held = {r["id"]: Decimal(r["share"]) for r in rows} if rows and all(r["share"] is not None for r in rows) else None
+    cells, index = _cells(data_dir), _index(data_dir)
+    now, ok = cell_now(cells), budget["status"] == "ok"
+    cap, stocks = (Decimal(budget["budget"]), Decimal(budget["held_value"])) if ok else (None, Decimal(0))
+    changes, _ = read_reasons(repo, owner)
+    days = span_inputs(data_dir, index)
+    bond = [(date.fromisoformat(o["date"]), o["value"]) for o in MacroStore(data_dir).read("vn10y")]
+    return {"versions": {k: r.version if r else 0 for k, r in stored.items()}, "phase": phase, "budget_status": budget["status"], "limit": format(limit.normalize(), "f") if limit is not None else None,
+            "outlook": typed.model_dump(mode="json"), "held": _mix_view(held, typed, years, limit),
+            "target": _mix_view({k: getattr(mix, k) / 100 for k in LAYERS} if mix else None, typed, years, limit),
+            "deploy": {"plan": plan.model_dump() if plan else None, "now": now, "record": cell_record(cells, index), "from": cells[0]["date"].isoformat() if cells else None,
+                       "cap": format(cap, "f") if ok else None, "held": format(stocks, "f") if ok else None,
+                       "position": deploy_position(plan, now["cell"] if now else None, cap=cap, held=stocks)},
+            "quarter": {"now": quarter_of(today), "reviewed": reviewed(notes, changes, today=today), "bond": months_change(bond, today=today), "rows": rows,
+                        "notes": notes[::-1], "changes": change_effects(changes, growth=lambda a, b: growth_between(a, b, **days), today=today)[::-1]}}
+
+
+def quarter_line(repo, owner, *, today: date) -> str | None:
+    """For Cần để ý, once the owner has kept a note at least once: nobody is asked for something they never began."""
+    record = read_version(repo, owner, *NOTES, None)
+    notes = record.payload.get("entries", []) if record else []
+    if not notes or reviewed(notes, read_reasons(repo, owner)[0], today=today):
+        return None
+    year, quarter = quarter_of(today).split("-Q")
+    return f"Phiếu xem lại tỷ trọng quý {quarter}/{year} chưa ghi: giữ hay đổi, và vì sao."

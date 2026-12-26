@@ -1756,6 +1756,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["vn_deposit_year"] = refresh_vn_deposit_year(Path(data_dir), today=today)
     from investment_agent.market.sjc_year_end import refresh_sjc_daily  # Mức lời khi để yên (owner, 26/12/2026), once a day
     out["sjc_daily"] = refresh_sjc_daily(Path(data_dir), today=today)
+    from investment_agent.market.index_turnover import refresh_turnover  # Kịch bản giải ngân P × Q (owner, 26/12/2026)
+    out["index_turnover"] = refresh_turnover(Path(data_dir))
     from investment_agent.market.vnindex_dividend import refresh_dividend_years  # its stocks' dividends, once a year
     out["vnindex_dividend"] = refresh_dividend_years(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))

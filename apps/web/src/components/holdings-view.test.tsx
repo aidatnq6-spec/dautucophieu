@@ -18,6 +18,17 @@ it("adds a holding with a purchase form", () => {
   expect((screen.getByLabelText("Loại giao dịch") as HTMLSelectElement).value).toBe("buy");
 });
 
+it("buys more of a holding or sells it with the ticker filled in and only the figures of the order left to type", () => {
+  show();
+  const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+  fireEvent.click(screen.getByRole("button", { name: "Mua thêm HPG" }));
+  expect([value("Loại giao dịch"), value("Mã cổ phiếu"), value("Số lượng"), value("Giá thực hiện (đ/cp)")]).toEqual(["buy", "HPG", "", ""]);
+  expect(screen.queryByText(/bán được/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Bán FPT" }));  // from one row to another: a fresh form
+  expect([value("Loại giao dịch"), value("Mã cổ phiếu"), value("Số lượng")]).toEqual(["sell", "FPT", ""]);
+  expect(screen.getByText("Sổ đang có 100 cổ phiếu FPT bán được.")).toBeTruthy();
+});
+
 it("opens the only line of a holding directly, and lists the lines when there are several", () => {
   show();
   fireEvent.click(screen.getByRole("button", { name: "Sửa cổ phiếu HPG" }));

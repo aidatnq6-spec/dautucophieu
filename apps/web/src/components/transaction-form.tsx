@@ -46,14 +46,14 @@ export function sameLine(events: LedgerEvent[], line: LedgerEvent): LedgerEvent 
 
 /** A new or corrected ledger line. `draft` pre-fills a new line (a dividend drafted from the Lịch sự kiện) that the owner checks against
  * the broker's papers before saving; `editing` corrects an existing one. */
-export function TransactionForm({ ledgerVersion, events, editing, draft = null, initialType = "deposit", onSaved, onCancel }:
-  { ledgerVersion: number; events: LedgerEvent[]; editing: LedgerEvent | null; draft?: LedgerEvent | null; initialType?: string; onSaved: () => void; onCancel?: () => void }) {
+export function TransactionForm({ ledgerVersion, events, editing, draft = null, initialType = "deposit", initialTicker = "", onSaved, onCancel }:
+  { ledgerVersion: number; events: LedgerEvent[]; editing: LedgerEvent | null; draft?: LedgerEvent | null; initialType?: string; initialTicker?: string; onSaved: () => void; onCancel?: () => void }) {
   const seed = editing ?? draft;
   const today = hanoiDate();
   const [type, setType] = useState(seed?.type ?? initialType);
   const [day, setDay] = useState(seed?.effective_at ?? today);
   const [sequence, setSequence] = useState(String(editing?.sequence ?? nextSequence(events, seed?.effective_at || today)));
-  const [ticker, setTicker] = useState(seed?.security_id ?? "");
+  const [ticker, setTicker] = useState(seed?.security_id ?? initialTicker);
   const [quantity, setQuantity] = useState(seed?.quantity ? String(seed.quantity) : "");
   const [price, setPrice] = useState(seed?.price ?? "");
   const [fee, setFee] = useState(seed?.fee ?? "0");

@@ -34,7 +34,7 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
                              "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
                              "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None,
-                             "pe_sector": None, "pb_sector": None, "implied_growth": None}
+                             "pe_sector": None, "pb_sector": None, "implied_growth": None, "beat3y": None, "fall3y": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -188,3 +188,11 @@ def test_a_pb_high_because_of_its_roe_is_its_own_value_owner_16_12_2026():
 def test_a_pe_high_on_a_sunken_profit_is_its_own_value_owner_16_12_2026():
     from investment_agent.domain.screener import CRITERIA
     assert CRITERIA["pe_sector"][1]["high_drop"] == "Cao vì lợi nhuận 4 quý giảm mạnh"
+
+
+def test_steadiness_over_three_years_is_two_criteria_with_the_figures_beside_them():
+    rows = _rows(steady={"FPT": {"beat": 21, "windows": 25, "fall": "0.2500", "from": "2023-11", "to": "2026-11"}, "HPG": {"reason": "Chưa đủ 3 năm giá (có từ 28/04/2024)"}})
+    assert rows["FPT"]["values"]["beat3y"] == "most" and rows["FPT"]["values"]["fall3y"] == "mild" and rows["FPT"]["steady"]["beat"] == 21
+    assert rows["HPG"]["values"]["beat3y"] is None and rows["HPG"]["missing"]["fall3y"] == "Chưa đủ 3 năm giá (có từ 28/04/2024)" and rows["HPG"]["steady"] is None
+    assert rows["VCB"]["missing"]["beat3y"] == "Chưa có giá dài hạn"
+    assert match({"beat3y": ["most"], "fall3y": ["mild", "mid"]}, rows["FPT"]) == (True, [])

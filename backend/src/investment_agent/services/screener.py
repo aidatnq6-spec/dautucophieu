@@ -9,9 +9,12 @@ from pathlib import Path
 
 from investment_agent.api.routes.value_chains import chain_labels
 from investment_agent.domain.screener import CRITERIA, MAX_SCREENS, ScreenError, build_rows, entered, match, validate_screen
+from investment_agent.domain.steadiness import index_months, steadiness
 from investment_agent.market.corporate_events import EventStore
+from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.sector_compare import compare_sector
 from investment_agent.market.sectors import load_sectors
+from investment_agent.market.series import SeriesStore
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
@@ -102,6 +105,18 @@ def _costs(data_dir: Path, repo, owner, symbols: list[str]) -> dict:
     return out
 
 
+def _steady(data_dir: Path, symbols: list[str], today: date) -> dict:
+    """Each ticker's last three years against VN-Index (Cổ phiếu bền bỉ 3 năm, owner 26/12/2026), from the long adjusted price store."""
+    index = index_months([(t.date(), v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")], today)
+    store, out = PriceHistoryStore(data_dir), {}
+    for s in symbols:
+        try:
+            out[s] = steadiness((store.read(s) or {}).get("closes") or [], index)
+        except (OSError, ValueError):
+            out[s] = {"reason": "Không đọc được giá dài hạn"}
+    return out
+
+
 def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, market=None) -> list[dict]:
     """The watched tickers with every criterion's value, from stored data; raises RepositoryUnavailable."""
     data_dir = Path(data_dir)
@@ -121,7 +136,8 @@ def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, mar
                       trend_meta={"session_date": snapshot.get("session_date"), "previous_date": snapshot.get("previous_date")},
                       chains=chains, foreign=foreign_by_symbol(data_dir), events=store.events(symbols),
                       events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today,
-                      strategy=_strategy_views(data_dir, symbols), costs=_costs(data_dir, repo, owner, symbols))
+                      strategy=_strategy_views(data_dir, symbols), costs=_costs(data_dir, repo, owner, symbols),
+                      steady=_steady(data_dir, symbols, today))
     sectors = load_sectors(data_dir)[0]
     return [{**r, "sector": sectors.get(r["symbol"])} for r in rows]
 

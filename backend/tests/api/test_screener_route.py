@@ -33,3 +33,17 @@ def test_rows_criteria_and_saved_screens(tmp_path):
 def test_without_personal_store_the_screener_is_unavailable(tmp_path):
     clock = Clock()
     assert call(client(tmp_path, clock, repo=False), clock, "GET", "/internal/screener").status_code == 503
+
+
+def test_the_three_year_figures_come_from_the_long_price_store(tmp_path):
+    from datetime import datetime
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.market.series import SeriesStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\nHPG\n", encoding="utf-8")
+    days = [datetime(2023 + i // 12, i % 12 + 1, 28) for i in range(48)]  # to 28/12/2026, the clock being in 01/2027
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(d, "1000") for d in days])
+    PriceHistoryStore(tmp_path).save("FPT", {"symbol": "FPT", "closes": [[d.date().isoformat(), str(10 + i)] for i, d in enumerate(days)]})
+    clock = Clock()
+    rows = {r["symbol"]: r for r in call(client(tmp_path, clock), clock, "GET", "/internal/screener").json()["rows"]}
+    assert rows["FPT"]["values"]["beat3y"] == "most" and rows["FPT"]["steady"] == {"beat": 25, "windows": 25, "fall": "0.0000", "from": "2023-12", "to": "2026-12"}
+    assert rows["HPG"]["missing"]["beat3y"] == "Chưa có giá dài hạn"

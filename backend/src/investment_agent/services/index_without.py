@@ -1,15 +1,15 @@
-"""VN-Index khi bỏ nhóm Vingroup: reads every ticker's stored prices and share counts for domain.index_without. The price store is refreshed in turns
-over about a week, so the period ends on the newest session every ticker has been read for. In memory for an hour. Public data only."""
+"""VN-Index khi bỏ nhóm Vingroup: reads every ticker's stored prices and share counts for domain.index_without. The 20:00 run adds
+each new session to every ticker (price_history.top_up); the period ends on the newest session every ticker has been read for. In memory for an hour. Public data only."""
 
 from __future__ import annotations
 
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.index_without import index_without, price_on, start_day
-from investment_agent.market.price_history import CLOSED_AT, VN, PriceHistoryStore
+from investment_agent.market.price_history import PriceHistoryStore, read_to
 from investment_agent.market.series import SeriesStore
 
 from .cheap_moments import index_records
@@ -17,11 +17,6 @@ from .cheap_moments import index_records
 READ_WITHIN = timedelta(days=14)  # a ticker not read for longer is left out rather than holding everyone's end date back
 _CACHE: dict = {}
 TTL_SECONDS = 3600
-
-
-def _read_to(record: dict) -> date:
-    at = datetime.fromisoformat(record["fetched_at"]).astimezone(VN)
-    return at.date() if at.time() >= CLOSED_AT else at.date() - timedelta(days=1)
 
 
 def _cap(record: dict | None, day: date) -> tuple[Decimal | None, bool]:
@@ -43,10 +38,10 @@ def vnindex_without(data_dir: Path, *, period: str, today: date) -> dict:
     store = PriceHistoryStore(data_dir)
     read = {p.stem: r for p in sorted(store.root.glob("*.json")) if (r := store.read(p.stem)) and r.get("closes") and r.get("fetched_at")}
     index = [(t.date(), Decimal(str(v))) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")]
-    fresh = {s: r for s, r in read.items() if _read_to(r) >= today - READ_WITHIN}
+    fresh = {s: r for s, r in read.items() if read_to(r) >= today - READ_WITHIN}
     if not fresh or not index:
         return {"reason": "no_prices" if not fresh else "no_index"}
-    until = min(_read_to(r) for r in fresh.values())
+    until = min(read_to(r) for r in fresh.values())
     end = max((d for d, _ in index if d <= until), default=None)
     if end is None:
         return {"reason": "no_index"}

@@ -8,7 +8,7 @@ from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.holdings_view import held_from_repo
 
 from ..auth import require_owner
-from .common import unavailable
+from .common import error, now, unavailable
 
 router = APIRouter(prefix="/internal")
 
@@ -69,6 +69,22 @@ def market_overview(request: Request):
             "sectors": sector_rows(rows, sectors), "sectors_as_of": sectors_as_of, "groups_as_of": wl.groups_as_of,
             # GDP, CPI, rates, money supply and FDI are paid-tier data in Vnstock; nothing is estimated in their place.
             "macro": {"available": False, "reason": "source_not_entitled"}}
+
+
+@router.get("/market/without-vingroup/{period}")
+def market_without_vingroup(request: Request, period: str):
+    """VN-Index khi bỏ nhóm Vingroup (spec 2026-12-26 dự đoán 2027): period starts at a quarter's end. Public prices only."""
+    from pathlib import Path
+    from zoneinfo import ZoneInfo
+
+    from investment_agent.domain.index_without import PERIODS
+    from investment_agent.services.index_without import vnindex_without
+    require_owner(request)
+    if period not in PERIODS:
+        return error(422, "invalid_period", "Chọn từ đầu quý này, quý trước, năm nay hoặc năm trước.")
+    if request.app.state.data_dir is None:
+        return unavailable()
+    return vnindex_without(Path(request.app.state.data_dir), period=period, today=now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
 
 
 @router.get("/market/sector-correlation")

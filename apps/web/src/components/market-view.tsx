@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { IndexWithout } from "./index-without";
 import { SectorCorrelation } from "./sector-correlation";
 import { Change } from "./watchlist-view";
 
@@ -32,6 +33,7 @@ export function MarketView() {
         <p>Trong {b.up + b.down + b.flat + b.missing} mã đang theo dõi: {b.up} mã tăng, {b.down} mã giảm, {b.flat} mã đứng giá
           {b.missing ? `, ${b.missing} mã chưa có giá` : ""}.</p>
       </section>
+      <IndexWithout />
       <section className="surface">
         <h2>Diễn biến theo ngành</h2>
         <p className="caption">Trung bình cộng các mã đang theo dõi trong ngành (không theo vốn hóa), xếp theo mức thay đổi 20 phiên.</p>

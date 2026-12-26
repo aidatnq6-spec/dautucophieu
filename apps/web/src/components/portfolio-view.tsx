@@ -8,6 +8,7 @@ import { FormErrors } from "./form-errors";
 import { HoldingsView, type Holding } from "./holdings-view";
 import { LEDGER_ERRORS, TYPE_LABEL, TransactionForm, type LedgerEvent } from "./transaction-form";
 import { ConcentrationView } from "./concentration-view";
+import { PortfolioLinks } from "./portfolio-links";
 import { DrawdownView } from "./drawdown-view";
 import { GivebackView } from "./giveback-view";
 import { BasketsView } from "./baskets-view";
@@ -102,6 +103,7 @@ export function PortfolioView() {
       </section>
 
       <ConcentrationView />
+      <PortfolioLinks key={`links-${ledger.version}`} />
       <PerformanceView />
       <ReturnHurdle ledgerVersion={ledger.version} />
       <DailyCalendar />

@@ -7,10 +7,11 @@ import { formatRatio } from "../lib/format";
 const GROUPS = {
   profit_growth: ["Tăng trưởng lợi nhuận", "Lợi nhuận tăng cả 3 năm, bình quân từ 15% một năm, và ROE từ 15%."],
   sales_growth: ["Tăng trưởng doanh thu", "Doanh thu tăng bình quân từ 15% một năm trong 3 năm."],
-  efficiency: ["Tăng trưởng hiệu quả", "Biên lợi nhuận ròng và vòng quay tài sản cùng cao hơn 3 năm trước."],
+  efficiency: ["Tăng trưởng hiệu quả", "Biên lợi nhuận ròng và vòng quay tài sản cùng cao hơn 3 năm trước, hoặc ROA cao hơn 3 năm trước và từ 8%."],
   cyclical: ["Chu kỳ và ngân hàng", "Trong 10 năm có một năm lợi nhuận giảm từ 50%, hoặc hai năm giảm từ 30%; và mọi ngân hàng."],
   defensive: ["Phòng thủ", "5 năm liền dòng tiền kinh doanh dương, trả cổ tức tiền mặt từ 40% lợi nhuận và không năm nào lợi nhuận giảm từ 30%; và mọi công ty bảo hiểm."],
   mature: ["Hết đà tăng trưởng", "5 năm gần nhất doanh thu và lợi nhuận tăng dưới 5% một năm, dù trước đó từng tăng từ 10%."],
+  recovery: ["Cơ hội phục hồi", "Lợi nhuận từng rơi dưới nửa đỉnh, năm gần nhất hơn đáy từ 30% nhưng chưa về đỉnh, bốn quý gần nhất vẫn tăng. Buổi 4 xếp vào nhóm 6."],
 } as const;
 type Id = keyof typeof GROUPS;
 type Stock = { symbol: string; held: boolean; year: number; why: string };
@@ -39,7 +40,7 @@ export function StockGroups() {
   return (
     <section className="surface" aria-label="Sáu nhóm cổ phiếu">
       <h2>Sáu nhóm cổ phiếu</h2>
-      <p className="caption">Xếp mã theo sáu nhóm của bài My Portfolio buổi 3, từ báo cáo năm đã lưu. Một mã có thể thuộc nhiều nhóm hoặc không nhóm nào.</p>
+      <p className="caption">Xếp mã theo sáu nhóm của bài My Portfolio buổi 3 và buổi 4, từ báo cáo năm đã lưu. Một mã có thể thuộc nhiều nhóm hoặc không nhóm nào.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view && <>
@@ -52,7 +53,7 @@ export function StockGroups() {
         {view.none.length > 0 && <p className="caption">Chưa rơi vào nhóm nào: {view.none.join(", ")}.</p>}
         {view.unread.length > 0 && <p className="notice">Chưa có báo cáo năm trong kho: {view.unread.join(", ")}.</p>}
         {view.partial.length > 0 && <p className="caption">Thiếu số để xét đủ sáu nhóm (ngân hàng, bảo hiểm không có dòng doanh thu; công ty mới niêm yết chưa đủ năm): {view.partial.join(", ")}.</p>}
-        <p className="caption">Bài chỉ mô tả các nhóm bằng lời; các mốc phần trăm là của ứng dụng, thử lại đúng với ví dụ của bài (FPT, ngân hàng, GAS, VNM). Tỷ trọng các nhóm không cộng thành 100%. Số của những năm đã qua, năm sau mã có thể đổi nhóm. Mô tả, không phải khuyến nghị.</p>
+        <p className="caption">Bài chỉ mô tả các nhóm bằng lời; các mốc phần trăm là của ứng dụng, thử lại đúng với ví dụ của buổi 3 (FPT, ngân hàng, GAS, VNM) và nhóm 3 của buổi 4 (PNJ, MWG). Buổi 4 xếp GAS, PVT vào tăng trưởng lợi nhuận, số hiện nay không cho thấy vậy. Tỷ trọng các nhóm không cộng thành 100%. Số của những năm đã qua, năm sau mã có thể đổi nhóm. Mô tả, không phải khuyến nghị.</p>
       </>}
     </section>
   );

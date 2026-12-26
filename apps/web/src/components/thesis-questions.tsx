@@ -8,7 +8,10 @@ export type QKey = "business" | "strategy" | "industry" | "valuation" | "monitor
 type Status = "good" | "watch" | "bad" | null;
 export type Gap = { id: string; text: string; ref: string; done: boolean };
 export type Question = { status: Status; summary: string; points: string[]; gaps: Gap[] };
-export type Catalyst = { id: string; when: string; on: string | null; sign: "+" | "-" | "?"; text: string; source: string; done: boolean };
+export type Catalyst = { id: string; when: string; on: string | null; sign: "+" | "-" | "?"; text: string; source: string; done: boolean; factor?: Factor | null };
+/** My Portfolio buổi 4: the four kinds of critical success factor (CSF). */
+export const FACTORS = { environment: "Môi trường", industry: "Ngành", strategy: "Chiến lược", operations: "Vận hành" } as const;
+export type Factor = keyof typeof FACTORS;
 type Parts = { questions: Record<string, Question>; catalysts: Catalyst[]; stage: "draft" | "reviewed" };
 
 export const QUESTIONS: [QKey, string][] = [["business", "Doanh nghiệp kiếm tiền thế nào"], ["strategy", "Chiến lược và động lực tăng trưởng"],
@@ -81,7 +84,7 @@ export function ThesisQuestions<M extends Parts>({ model, save, busy, facts = {}
   );
 }
 
-const BLANK: Omit<Catalyst, "id"> = { when: "", on: null, sign: "+", text: "", source: "", done: false };
+const BLANK: Omit<Catalyst, "id"> = { when: "", on: null, sign: "+", text: "", source: "", done: false, factor: null };
 
 export function ThesisCatalysts<M extends Parts>({ model, save, busy, due, auto = [] }: { model: M; save: (m: M) => Promise<void>; busy: boolean; due: string[];
   auto?: AutoCatalyst[] }) {
@@ -104,6 +107,8 @@ export function ThesisCatalysts<M extends Parts>({ model, save, busy, due, auto 
         <label className="field">Ngày nhắc<input aria-label="Ngày nhắc mốc" type="date" value={draft.on ?? ""} onChange={(e) => setDraft({ ...draft, on: e.target.value || null })} /></label>
         <label className="field">Dấu<select aria-label="Dấu mốc" value={draft.sign} onChange={(e) => setDraft({ ...draft, sign: e.target.value as Catalyst["sign"] })}>
           <option value="+">+ thuận lợi</option><option value="-">− bất lợi</option><option value="?">? chưa rõ</option></select></label>
+        <label className="field">Yếu tố thành công<select aria-label="Yếu tố thành công của mốc" value={draft.factor ?? ""} onChange={(e) => setDraft({ ...draft, factor: (e.target.value || null) as Factor | null })}>
+          <option value="">Chưa xếp</option>{Object.entries(FACTORS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label className="field">Nội dung<input aria-label="Nội dung mốc" maxLength={200} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /></label>
         <label className="field">Nguồn<input aria-label="Nguồn mốc" maxLength={120} value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} /></label>
         <button type="submit" className="btn" disabled={busy || !draft.text.trim()}>Thêm mốc</button>

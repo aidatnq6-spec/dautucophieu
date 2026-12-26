@@ -62,6 +62,12 @@ def test_the_six_questions_keep_their_answers_and_gaps_and_count_the_open_ones()
         validate_model({"scenarios": [], "indicators": [], "questions": {"business": {"gaps": [{"id": "g", "text": " "}]}}})
 
 
+def test_a_catalyst_may_say_which_success_factor_it_is():
+    m = validate_model({"scenarios": [], "indicators": [], "catalysts": [{"id": "a", "text": "Giá quặng giảm", "sign": "+", "factor": "industry"}, {"id": "b", "text": "cũ", "sign": "?"},
+                                                                        {"id": "c", "text": "lạ", "sign": "?", "factor": "luck"}]})
+    assert [c["factor"] for c in m["catalysts"]] == ["industry", None, None]
+
+
 def test_catalysts_have_a_sign_and_are_due_on_their_day_until_marked_done():
     m = validate_model({"scenarios": [], "indicators": [], "catalysts": [
         {"id": "c1", "when": "Q4/2026", "on": "2026-11-10", "sign": "+", "text": "Bàn giao hạ tầng đợt 3", "source": "ĐHĐCĐ 2026"},

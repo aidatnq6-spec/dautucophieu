@@ -22,13 +22,15 @@ def three_month_change(points: list[tuple[datetime, float]]) -> dict | None:
 
 
 def buy_flags(*, ticker: dict | None, sector: dict | None, limit: str, pyramid_warnings: list[dict], stocks_over: bool,
-              momentum: dict | None, fomo: str, down: dict | None = None) -> list[dict]:
-    """down: average_down.buying_down()."""
+              momentum: dict | None, fomo: str, down: dict | None = None, twins: list[dict] = ()) -> list[dict]:
+    """down: average_down.buying_down(); twins: portfolio_links.twins_of()."""
     flags = [{"kind": "average_down", **down}] if down else []
     if ticker and ticker.get("over"):
         flags.append({"kind": "ticker", "symbol": ticker["symbol"], "weight": ticker["weight"], "limit": limit})
     if sector and sector.get("over"):
         flags.append({"kind": "sector", "sector": sector["sector"], "weight": sector["weight"], "limit": limit})
+    if twins:
+        flags.append({"kind": "twins", "twins": list(twins)})
     if stocks_over:
         flags.append({"kind": "stocks_layer"})
     for w in pyramid_warnings:

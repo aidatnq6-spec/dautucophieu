@@ -1,5 +1,6 @@
 import { FlowBoard } from "../../../components/flow-board";
 import { ScreenerView } from "../../../components/screener-view";
+import { DividendDeposit } from "../../../components/dividend-deposit";
 import { StockGroups } from "../../../components/stock-groups";
 import { WatchQuadrant } from "../../../components/watch-quadrant";
 import { WatchlistView } from "../../../components/watchlist-view";
@@ -12,6 +13,7 @@ export default function WatchlistPage() {
       <FlowBoard />
       <WatchlistView />
       <StockGroups />
+      <DividendDeposit />
       <WatchQuadrant />
     </>
   );

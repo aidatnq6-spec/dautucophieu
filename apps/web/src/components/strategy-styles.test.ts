@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Fit, type Own, fitText, ownText, percent } from "./strategy-styles";
+import { type Fit, type Own, fitText, ownText } from "./strategy-styles";
+import { percent } from "../lib/format";
 
 const OWN: Own = { strategy: 3, traits: [], unknown: [], unpriced: [] };
 const FIT: Fit = { rows: [], votes: { A: 0, B: 4, C: 1 }, known: 5, profiles: ["B"], strategies: [2, 1], target: [15, 20] };

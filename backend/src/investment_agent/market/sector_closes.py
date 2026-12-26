@@ -8,12 +8,17 @@ from pathlib import Path
 from .price_history import PriceHistoryStore
 
 
-def read_sector_closes(data_dir: Path) -> tuple[dict[str, list[list[str]]], dict[str, str]]:
-    """(ticker -> [[ISO day, close]] oldest first, ticker -> sector name); a file that does not read is a ticker without prices."""
+def read_sectors(data_dir: Path) -> dict[str, str]:
+    """ticker -> ICB level-2 sector name, as the stored HOSE listing has it."""
     path = Path(data_dir) / "hose-listing.json"
     listing = (json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}).get("listing") or {}
     names = listing.get("icb_names") or {}
-    sectors = {s: names.get(c, c) for s, c in (listing.get("icb_codes") or {}).items()}
+    return {s: names.get(c, c) for s, c in (listing.get("icb_codes") or {}).items()}
+
+
+def read_sector_closes(data_dir: Path) -> tuple[dict[str, list[list[str]]], dict[str, str]]:
+    """(ticker -> [[ISO day, close]] oldest first, ticker -> sector name); a file that does not read is a ticker without prices."""
+    sectors = read_sectors(data_dir)
     store, closes = PriceHistoryStore(data_dir), {}
     for s in sectors:
         try:

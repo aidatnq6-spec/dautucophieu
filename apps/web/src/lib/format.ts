@@ -23,6 +23,9 @@ export function formatRatio(value: string | null | undefined, digits = 1): strin
   return `${sign}${whole}${digits ? `,${frac}` : ""}%`;
 }
 
+/** A ratio with at most four decimals as a percentage rounded half up; formatRatio cuts, which shows 0.4209 as 42,0%. */
+export const percent = (v: string) => `${formatDecimal((Number(v) * 100).toFixed(2), 1)}%`;
+
 /** A non-money decimal string (e.g. index points) with Vietnamese grouping, rounded half up to `digits` places on the string. */
 export function formatDecimal(value: string | null | undefined, digits: number): string {
   if (value === null || value === undefined || value === "") return "—";

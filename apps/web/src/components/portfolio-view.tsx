@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Pencil, Plus, Undo2, XCircle } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
 import { formatVnd } from "../lib/format";
@@ -49,13 +49,17 @@ export function PortfolioView() {
     (e) => { if (e instanceof ApiError) setFailure(e.failure); }), []);
   useEffect(() => { void load(); }, [load]);
 
+  const amendIds = useRef(new Map<string, string>());  // kept until saved: pressing again sends the same amendment
   async function amend(action: "cancel" | "restore", target: string) {
     if (!ledger) return;
     const label = action === "cancel" ? "Hủy giao dịch này? Có thể khôi phục sau." : "Khôi phục giao dịch đã hủy?";
     if (!window.confirm(label)) return;
+    const key = `${action} ${target}`, id = amendIds.current.get(key) ?? `am-${requestId().slice(0, 20)}`;
+    amendIds.current.set(key, id);
     try {
-      await api("ledger/amendments", { method: "POST", body: { amendment: { amendment_id: `am-${requestId().slice(0, 20)}`, action, target_event_id: target,
+      await api("ledger/amendments", { method: "POST", body: { amendment: { amendment_id: id, action, target_event_id: target,
         reason: action === "cancel" ? "Chủ sở hữu hủy" : "Chủ sở hữu khôi phục" }, expected_version: ledger.version, request_id: requestId() } });
+      amendIds.current.delete(key);
       await load();
     } catch (e) { if (e instanceof ApiError) setFailure({ ...e.failure, message: LEDGER_ERRORS[e.failure.code] ?? e.failure.message }); }
   }

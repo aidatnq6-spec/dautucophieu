@@ -8,11 +8,11 @@ from pydantic import Field
 from investment_agent.domain.models import ContractModel
 from investment_agent.domain.screener import CRITERIA, ScreenError
 from investment_agent.repositories.personal import RepositoryUnavailable
-from investment_agent.services.screener import change_screens, gather_rows, read_screens, signal_dates
+from investment_agent.services.screener import RECORD, change_screens, gather_rows, read_screens, signal_dates
 from investment_agent.services.weekly_brief import VN
 
 from ..auth import require_owner
-from .common import WRITE_ERRORS, error, now, unavailable, write_error
+from .common import WRITE_ERRORS, committed_retry, error, now, unavailable, write_error
 from .watchlist import held_tickers
 
 router = APIRouter(prefix="/internal")
@@ -52,6 +52,8 @@ def screener_change(request: Request, body: ScreenChange):
     if repo is None:
         return unavailable()
     try:
+        if committed_retry(repo, owner, *RECORD, body.expected_version, body.request_id) is not None:  # sent again after a lost answer
+            return _view(request, *read_screens(repo, owner))
         screens, version = change_screens(repo, owner, body.model_dump(exclude={"expected_version", "request_id"}),
                                           expected_version=body.expected_version, request_id=body.request_id)
         return _view(request, screens, version)

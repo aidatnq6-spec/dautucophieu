@@ -20,17 +20,27 @@ export const LEDGER_ERRORS: Record<string, string> = {
   ledger_oversell: "Số lượng bán vượt số cổ phiếu đang có.", ledger_cash_negative: "Tiền trong sổ sẽ âm: cần ghi nộp tiền trước.",
   ledger_ambiguous_order: "Đã có giao dịch cùng ngày và cùng thứ tự: đổi thứ tự trong ngày.", ledger_duplicate_event: "Mã giao dịch đã tồn tại.",
   ledger_nothing_to_import: "Không có lệnh mới để thêm.",
-  version_conflict: "Sổ đã thay đổi ở nơi khác: tải lại trang rồi nhập lại.",
+  version_conflict: "Sổ đã thay đổi từ lúc mở trang: tải lại trang, xem dòng này đã có trong sổ chưa rồi mới nhập lại.",
   ledger_eligible_exceeds_holding: "Số cổ phiếu hưởng quyền lớn hơn số đang có trong sổ vào ngày này: kiểm tra ngày và thứ tự so với lệnh bán cùng ngày.",
   ledger_duplicate_action: "Sự kiện này đã được ghi quyền trong sổ.", ledger_action_already_settled: "Sự kiện này đã được ghi nhận tiền/cổ phiếu về.",
   ledger_unknown_action: "Chưa có dòng quyền với mã sự kiện này: ghi quyền trước.",
   ledger_action_type_mismatch: "Mã sự kiện này thuộc loại khác (cổ tức tiền hay cổ phiếu thưởng).",
 };
 
+const newId = () => requestId().slice(0, 20);
+
 /** The order number for a new line on `day`: after the highest already used that day (a cancelled line can leave a gap). */
 export function nextSequence(events: { effective_at: string; sequence: number }[], day: string): number {
   const used = events.filter((e) => e.effective_at === day).map((e) => e.sequence);
   return used.length ? Math.max(...used) + 1 : 0;
+}
+
+/** An active line with the same day, type, ticker, quantity, price and amount as the new one: probably the same transaction entered twice. */
+export function sameLine(events: LedgerEvent[], line: LedgerEvent): LedgerEvent | undefined {
+  const number = (v: unknown) => (v === undefined || v === null ? null : Number(v));
+  return events.find((e) => e.event_id !== line.event_id && e.type === line.type && e.effective_at.slice(0, 10) === line.effective_at.slice(0, 10)
+    && (e.security_id ?? "") === (line.security_id ?? "") && (e.action_id ?? "") === (line.action_id ?? "")
+    && number(e.quantity) === number(line.quantity) && number(e.price) === number(line.price) && number(e.amount) === number(line.amount));
 }
 
 /** A new or corrected ledger line. `draft` pre-fills a new line (a dividend drafted from the Lịch sự kiện) that the owner checks against
@@ -69,6 +79,8 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [local, setLocal] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // One id per line, kept until it is saved: pressing save again sends the same line, not a second one.
+  const [lineId, setLineId] = useState(newId);
   const trade = type === "buy" || type === "sell";
   // Quantity × price + fee, for the check before a buy; null until both are valid.
   const buyCost = () => {
@@ -82,7 +94,7 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
     const seq = Number(sequence);
     if (!day) problems.push("Cần ngày giao dịch (theo chứng từ)");
     if (!Number.isInteger(seq) || seq < 0) problems.push("Thứ tự trong ngày phải là số nguyên không âm");
-    const base: LedgerEvent = { event_id: editing?.event_id ?? `ev-${requestId().slice(0, 20)}`, type, effective_at: day, sequence: seq,
+    const base: LedgerEvent = { event_id: editing?.event_id ?? `ev-${lineId}`, type, effective_at: day, sequence: seq,
       settlement_date: settlement || null };
     if (trade) {
       const q = Number(quantity);
@@ -138,10 +150,12 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
     const ev = event();
     setFailure(null);
     if (!ev) return;
+    if (!editing && sameLine(events, ev) && !window.confirm(
+      "Trong sổ đã có một dòng giống hệt (cùng ngày, loại, mã, số lượng, giá, số tiền). Vẫn ghi thêm dòng này?")) return;
     setBusy(true);
     try {
       if (editing) {
-        await api("ledger/amendments", { method: "POST", body: { amendment: { amendment_id: `am-${requestId().slice(0, 20)}`, action: "replace",
+        await api("ledger/amendments", { method: "POST", body: { amendment: { amendment_id: `am-${lineId}`, action: "replace",
           target_event_id: editing.event_id, replacement: ev, reason: reason.trim() }, expected_version: ledgerVersion, request_id: requestId() } });
       } else {
         await api("ledger/events", { method: "POST", body: { event: ev, expected_version: ledgerVersion, request_id: requestId() } });
@@ -151,6 +165,7 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
             ledger_event_id: ev.event_id }).catch(() => undefined);
         }
       }
+      setLineId(newId());
       onSaved();
     } catch (e) {
       if (e instanceof ApiError) setFailure({ ...e.failure, message: LEDGER_ERRORS[e.failure.code] ?? e.failure.message });

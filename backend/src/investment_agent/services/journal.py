@@ -12,6 +12,7 @@ from investment_agent.market.fundamentals import FundamentalsStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.notifications.render import _num, vnd
+from investment_agent.repositories.personal import IdempotencyConflict
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version
 from investment_agent.valuation.reference import metrics, year_end_prices
@@ -61,7 +62,10 @@ def append_note(repo, owner, entry_id: str, *, text: str, on: date, request_id: 
     if not any(e.entry_id == entry_id for e in entries):
         raise EntryNotFound(entry_id)
     updated = [add_note(e, text=text, on=on) if e.entry_id == entry_id else e for e in entries]
-    _write(repo, owner, updated, version, request_id)
+    try:
+        _write(repo, owner, updated, version, request_id)
+    except IdempotencyConflict:  # the same request sent again after its answer was lost: the note is already there
+        updated = read_journal(repo, owner)[0]
     return next(e for e in updated if e.entry_id == entry_id)
 
 

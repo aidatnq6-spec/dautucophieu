@@ -8,12 +8,12 @@ from pydantic import Field
 
 from investment_agent.domain.models import ContractModel
 from investment_agent.domain.thesis import KINDS, REASON_VI, ThesisError, describe, evaluate, target_progress
-from investment_agent.repositories.personal import RepositoryUnavailable
-from investment_agent.services.theses import company_of, edit, gather, hold, read_theses, save
+from investment_agent.repositories.personal import RepositoryUnavailable, VersionConflict
+from investment_agent.services.theses import COLLECTION, RECORD, company_of, edit, gather, hold, read_theses, save
 from investment_agent.services.weekly_brief import VN
 
 from ..auth import require_owner
-from .common import WRITE_ERRORS, error, now, unavailable, write_error
+from .common import WRITE_ERRORS, committed_retry, error, now, unavailable, write_error
 from .watchlist import held_tickers
 
 router = APIRouter(prefix="/internal")
@@ -86,7 +86,11 @@ def change_theses(request: Request, body: ThesisChange):
     today = now(request).astimezone(VN).date()
     try:
         held = held_tickers(request)
-        theses = read_theses(repo, owner)[0]
+        theses, version = read_theses(repo, owner)
+        if committed_retry(repo, owner, COLLECTION, RECORD, body.expected_version, body.request_id) is not None:  # sent again after a lost answer
+            return _view(request, theses, version, held, today)
+        if version != body.expected_version:  # before the services add a Nhật ký entry for a change that would be refused
+            return write_error(VersionConflict())
         symbol = body.symbol if body.action == "save" else next((t["symbol"] for t in theses if t["id"] == body.thesis_id), None)
         if symbol is None:
             raise ThesisError("thesis_not_found", "Không tìm thấy luận điểm này; hãy tải lại.")

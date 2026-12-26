@@ -1,0 +1,7 @@
+# Bấm lưu lại không ghi trùng (26/12/2026)
+
+Khi câu trả lời của một lần lưu bị mất (mạng, máy chủ web hoặc Firestore lỗi, quá 15 giây), dữ liệu có thể đã vào hoặc chưa. Trước đây bấm lưu lại tạo dòng thứ hai ở Nhật ký, ghi chú Nhật ký, Tài sản vô hình, "Giữ tiếp, có lý do" và Bộ lọc; Sổ giao dịch bị trùng nếu tải lại trang rồi nhập lại.
+
+1. **Trang web** (`lib/api.ts`): lần lưu (thân có `request_id`) hỏng mà chưa rõ kết quả (không kết nối, 5xx) được nhớ trong bộ nhớ của trang 30 phút. Bấm lại với cùng nội dung (không kể `request_id`, `expected_version`) thì gửi lại nguyên yêu cầu cũ. Máy chủ trả `version_conflict` nghĩa là yêu cầu cũ chưa vào: nếu trang đã có phiên bản mới thì gửi tiếp với phiên bản đó. Đổi nội dung hoặc tải lại trang là một lần lưu khác. Thông báo: "Chưa rõ đã lưu hay chưa… Giữ nguyên nội dung và bấm lưu lại, sẽ không ghi trùng." Xem trước file nhập và đọc PDF không lưu gì nên giữ thông báo cũ.
+2. **Máy chủ:** yêu cầu cũ gửi lại nhận bản đã lưu ở Bộ lọc, Luận điểm, ghi chú Nhật ký. "Giữ tiếp" và luận điểm mới kiểm tra phiên bản trước khi thêm mục Nhật ký.
+3. **Sổ giao dịch:** một biểu mẫu giữ một mã giao dịch cho tới khi lưu được. Dòng mới trùng ngày, loại, mã, số lượng, giá và số tiền với một dòng đang hiệu lực thì hỏi lại; chủ sở hữu vẫn lưu được (hai lệnh giống nhau là có thật). Phí, thuế, thứ tự không tính. Khi sổ đã đổi, thông báo nhắc xem dòng đó đã có chưa rồi mới nhập lại.

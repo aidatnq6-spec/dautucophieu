@@ -14,7 +14,7 @@ def error(status, code, message):
 
 
 def unavailable():
-    return error(503, "personal_repository_unavailable", "Chưa kết nối được kho dữ liệu cá nhân; không ghi thay đổi.")
+    return error(503, "personal_repository_unavailable", "Chưa kết nối được kho dữ liệu cá nhân.")
 
 
 def now(request: Request) -> datetime:
@@ -31,7 +31,7 @@ def write_error(exc):
     if isinstance(exc, VersionConflict):
         return error(409, "version_conflict", "Dữ liệu đã được cập nhật ở nơi khác; hãy tải lại.")
     if isinstance(exc, IdempotencyConflict):
-        return error(409, "request_reused", "Mã yêu cầu đã dùng cho nội dung khác.")
+        return error(409, "request_reused", "Lần lưu trước đã được ghi; hãy tải lại trang để xem.")
     if isinstance(exc, RepositoryUnavailable):
         return unavailable()
     raise exc

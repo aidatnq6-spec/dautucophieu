@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectText, readOutlook, tooHopeful } from "./allocation-plan";
+import { effectText, fallText, readOutlook, tooHopeful, verdict } from "./allocation-plan";
 
 const blank = { gain: "", loss: "" };
 const grid = { deposit: { gain: "4", loss: "0" }, bond: blank, gold: { gain: "15", loss: "7,5" }, stocks: { gain: "20", loss: "10" }, crypto: blank };
@@ -25,5 +25,18 @@ describe("đổi so với giữ nguyên", () => {
     expect(effectText({ ...e, days: 120, difference: "-0.0150" })).toContain("kém giữ nguyên 1,5 điểm.");
     expect(effectText({ ...e, days: 120, difference: "0.0002" })).toContain("ngang với giữ nguyên.");
     expect(effectText({ ...e, difference: null, reason: "first" })).toContain("Đặt lần đầu");
+  });
+});
+
+describe("giảm sâu nhất từ đỉnh", () => {
+  const f = { rate: "-0.1986", peak: "2018-03", trough: "2020-03", back: "2020-11", missing: 1 };
+  it("names the peak, the trough and the way back, and what was left out", () => {
+    expect(fallText(f)).toBe("Từ đỉnh cuối tháng 03/2018 đến đáy cuối tháng 03/2020, về lại mức cũ vào tháng 11/2020. 1 tháng thiếu giá nên không tính.");
+    expect(fallText({ ...f, back: null, missing: 0 })).toContain("chưa về lại mức cũ trong các năm này.");
+    expect(fallText({ ...f, rate: "0.0000", missing: 0 })).toBe("Tính theo cuối tháng, chưa lần nào giảm từ đỉnh.");
+  });
+  it("says plainly when the store does not back the rule", () => {
+    expect(verdict(false)).toContain("chưa ủng hộ rõ");
+    expect(verdict(null)).toBe("Chưa đủ số để kiểm.");
   });
 });

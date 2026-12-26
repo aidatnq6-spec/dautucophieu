@@ -34,6 +34,13 @@ def gold_year_ends(data_dir: Path) -> dict[int, dict]:
     return {**read, **checked}
 
 
+def gold_months(data_dir: Path) -> dict[str, str]:
+    """"YYYY-MM" → the selling price at the month's end: read once from a public page for 2013–2024 (config/sjc-month-end.json), from the days since."""
+    checked = {r["month"]: r["sell"] for r in json.loads((CONFIG_DIR / "sjc-month-end.json").read_text(encoding="utf-8"))["months"]}
+    ends = {f"{y}-12": p["sell"] for y, p in gold_year_ends(data_dir).items()}
+    return {**{d[:7]: p["sell"] for d, p in sorted(_days(data_dir).items()) if d[8:] >= "22"}, **checked, **ends}
+
+
 def refresh_sjc_daily(data_dir: Path, *, get: Callable[[str], str | dict] = default_get, today: date) -> dict | str:
     path = Path(data_dir).joinpath(*FILE)
     saved = _read(path, {"days": {}})

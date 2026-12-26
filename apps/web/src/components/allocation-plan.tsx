@@ -11,13 +11,17 @@ type Cell = (typeof CELLS)[number][0];
 type Typed = Record<Layer, { gain: string; loss: string } | null>;
 type Limit = { limit: string; over: string | null } | null;
 type Past = { from: number; to: number; covered: string; average: string; losing: number; worst: { year: number; rate: string; parts: { id: Layer; points: string }[] }; layers: Partial<Record<Layer, { year: number; rate: string }>> };
-type MixView = { shares: Record<Layer, string>; assumed: { gain: string | null; loss: string | null; missing: Layer[]; parts: { id: Layer; share: string; gain: string; loss: string }[] }; past: Past | null; limit: Limit; past_limit: Limit };
+type Fall = { rate: string; peak: string; trough: string; back: string | null; missing: number };
+type Direction = "up" | "flat" | "down";
+type Counted = { months: number; spells: number; median: string | null; rose: string | null };
+type Span = { back: number; from: string | null; now: { direction: Direction; date: string; value: string; change: string } | null; rows: (Counted & { direction: Direction })[]; all: Counted | null };
+type MixView = { shares: Record<Layer, string>; assumed: { gain: string | null; loss: string | null; missing: Layer[]; parts: { id: Layer; share: string; gain: string; loss: string }[] }; past: Past | null; fall: Fall | null; limit: Limit; past_limit: Limit };
 type Moved = { id: Layer; by: string; growth: string | null; points: string | null };
 type Effect = { id: string; on: string; why: string; to: string | null; days: number | null; moved: Moved[]; difference: string | null; reason: string | null };
 type Bond = { date: string; value: string; change: string | null; from: string | null } | null;
 type Note = { id: string; quarter: string; on: string; reason: string; bond: Bond; cell: Cell | null; off: Partial<Record<Layer, string>> };
 type Row = { id: Layer; share: string | null; target: string | null };
-type View = { versions: Record<"outlook" | "deploy" | "quarter", number>; phase: string | null; budget_status: string; limit: string | null; outlook: Typed; held: MixView | null; target: MixView | null;
+type View = { versions: Record<"outlook" | "deploy" | "quarter", number>; phase: string | null; budget_status: string; limit: string | null; outlook: Typed; held: MixView | null; target: MixView | null; index_fall: { rate: string; peak: string; trough: string } | null; yield_rule: { spans: Span[]; supported: boolean | null };
   deploy: { plan: Record<Cell, number> | null; now: { cell: Cell; date: string; since: string; pe: string; median: string; fast: string; slow: string } | null;
     record: { cell: Cell; sessions: number; spells: number; median: string | null; up: string | null }[]; from: string | null; cap: string | null; held: string | null;
     position: { percent: number; allowed: string; room: string | null; over: string | null } | null };
@@ -36,6 +40,7 @@ const comma = (v: string) => v.replace(".", ",");
 const signed = (v: number, digits = 1) => { const t = Math.abs(v).toFixed(digits).replace(".", ","); return Number(t.replace(",", ".")) === 0 ? t : `${v < 0 ? "−" : "+"}${t}`; };
 const pct = (ratio: string) => `${signed(Number(ratio) * 100)}%`;
 const points = (ratio: string) => `${signed(Number(ratio) * 100)} điểm`;
+const monthName = (m: string) => m.split("-").reverse().join("/");
 const quarterName = (q: string) => `quý ${q.slice(6)}/${q.slice(0, 4)}`;
 
 /** What is typed to the API's shape: a layer left blank is unset, one half filled or out of range is refused with its name. */
@@ -60,8 +65,15 @@ function limitText(l: Limit): string {
   return !l ? "" : l.over === null ? ` Trong mức ${comma(l.limit)}% bạn chịu được.` : ` Vượt mức ${comma(l.limit)}% bạn chịu được ${(Number(l.over) * 100).toFixed(1).replace(".", ",")} điểm.`;
 }
 
+/** The deepest fall from a peak, for a year's closing figure hides it. */
+export function fallText(f: Fall): string {
+  const short = f.missing ? ` ${f.missing} tháng thiếu giá nên không tính.` : "";
+  if (Number(f.rate) > -0.0005) return `Tính theo cuối tháng, chưa lần nào giảm từ đỉnh.${short}`;
+  return `Từ đỉnh cuối tháng ${monthName(f.peak)} đến đáy cuối tháng ${monthName(f.trough)}, ${f.back ? `về lại mức cũ vào tháng ${monthName(f.back)}` : "chưa về lại mức cũ trong các năm này"}.${short}`;
+}
+
 function MixResult({ title, mix, typed }: { title: string; mix: MixView; typed: Typed }) {
-  const { assumed, past } = mix, most = [...assumed.parts].sort((a, b) => Number(b.loss) - Number(a.loss))[0];
+  const { assumed, past, fall } = mix, most = [...assumed.parts].sort((a, b) => Number(b.loss) - Number(a.loss))[0];
   const hope = tooHopeful(typed, past);
   return (
     <article aria-label={title}>
@@ -72,12 +84,37 @@ function MixResult({ title, mix, typed }: { title: string; mix: MixView; typed: 
           {mix.limit?.over && most ? ` Phần lớn nhất là ${NAME[most.id].toLowerCase()} (${(Number(most.loss) * 100).toFixed(1).replace(".", ",")} điểm).` : ""}</p>
         : <p className="notice">Chưa tính được: chưa đặt lời, lỗ cho {assumed.missing.map((l) => NAME[l].toLowerCase()).join(", ")}.</p>}
       {past ? <>
-        <p><strong>Đúng tỷ trọng này đã từng: năm tệ nhất {pct(past.worst.rate)} ({past.worst.year})</strong>, bình quân {pct(past.average)} một năm từ {past.from} đến {past.to}, {past.losing} năm lỗ.{limitText(mix.past_limit)}
-          {mix.past_limit?.over ? ` Phần lớn nhất là ${NAME[past.worst.parts[0].id].toLowerCase()} (${points(past.worst.parts[0].points)}).` : ""}</p>
+        <p><strong>Đúng tỷ trọng này đã từng: năm tệ nhất {pct(past.worst.rate)} ({past.worst.year})</strong>, bình quân {pct(past.average)} một năm từ {past.from} đến {past.to}, {past.losing} năm lỗ.
+          {Number(past.worst.rate) < 0 ? ` Phần lớn nhất của năm tệ nhất là ${NAME[past.worst.parts[0].id].toLowerCase()} (${points(past.worst.parts[0].points)}).` : ""}</p>
+        {fall && <p><strong>Giảm sâu nhất từ đỉnh: {pct(fall.rate)}.</strong> {fallText(fall)}{limitText(mix.past_limit)}</p>}
         {Number(past.covered) < 0.9999 && <p className="caption">Tiền số không có số nhiều năm, nên phần đã xảy ra chỉ tính trên {formatRatio(past.covered, 1)} còn lại.</p>}
         {hope.length > 0 && <ul className="bm-list" aria-label={`Giả định nhẹ hơn thực tế: ${title}`}>{hope.map((h) => <li key={h.id}>{NAME[h.id]}: bạn đặt lỗ tối đa {String(h.typed).replace(".", ",")}%, năm {h.year} đã là {pct(String(h.rate))}.</li>)}</ul>}
       </> : <p className="caption">Chưa có số từng năm của các lớp này.</p>}
     </article>
+  );
+}
+
+const DIRECTION: Record<Direction, string> = { up: "tăng", flat: "đi ngang", down: "giảm" };
+
+export function verdict(supported: boolean | null): string {
+  return supported === null ? "Chưa đủ số để kiểm." : supported ? "Kho ủng hộ quy tắc này: sau khi lợi suất tăng, VN-Index kém hơn mọi tháng ở cả hai cách đo." : "Kho chưa ủng hộ rõ quy tắc này: sau khi lợi suất tăng, VN-Index không kém hơn một cách nhất quán.";
+}
+
+function YieldBlock({ rule }: { rule: View["yield_rule"] }) {
+  const [main] = rule.spans, now = main.now;
+  const cells = (r: Counted) => <><td data-label="VN-Index sau 12 tháng" className="num">{r.median ? pct(r.median) : "chưa có"}</td><td data-label="Tỷ lệ tăng" className="num">{r.rose ? `${Math.round(Number(r.rose) * 100)}%` : "chưa có"}</td><td data-label="Số tháng" className="num">{r.months}</td><td data-label="Số đợt" className="num">{r.spells}</td></>;
+  return (
+    <section className="surface" aria-label="Lợi suất 10 năm tăng thì giảm cổ phiếu?">
+      <h2>Lợi suất 10 năm tăng thì giảm cổ phiếu?</h2>
+      <p className="caption">Bài học dùng lợi suất trái phiếu Chính phủ 10 năm để chuyển tỷ trọng giữa cổ phiếu và tài sản an toàn. Phần này đếm xem VN-Index đã làm gì trong 12 tháng sau mỗi chiều của lợi suất.</p>
+      {main.all === null || main.all.months === 0 ? <p className="notice">Chưa có lợi suất cuối tháng trong kho; lượt 20:00 sẽ đọc từ HNX.</p> : <>
+        <p data-testid="ap-yield"><strong>{verdict(rule.supported)}</strong>{now ? ` Hiện lợi suất ${comma(Number(now.value).toFixed(2))}% (${dmy(now.date)}), ${DIRECTION[now.direction]} trong 6 tháng (${signed(Number(now.change), 2)} điểm).` : ""}</p>
+        {rule.spans.map((s) => <div key={s.back}><h3>Chiều của lợi suất đo trong {s.back} tháng</h3>
+          <table className="fv-table" aria-label={`VN-Index sau mỗi chiều lợi suất, đo ${s.back} tháng`}><thead><tr><th>Lợi suất</th><th className="num">VN-Index sau 12 tháng (mức giữa)</th><th className="num">Tỷ lệ tăng</th><th className="num">Số tháng</th><th className="num">Số đợt</th></tr></thead>
+            <tbody>{s.rows.map((r) => <tr key={r.direction}><td data-label="Lợi suất">{DIRECTION[r.direction][0].toUpperCase() + DIRECTION[r.direction].slice(1)}</td>{cells(r)}</tr>)}{s.all && <tr><td data-label="Lợi suất">Mọi tháng</td>{cells({ ...s.all })}</tr>}</tbody></table></div>)}
+        <p className="caption">Tăng, giảm là đổi hơn 0,25 điểm. Ủng hộ khi ở cả hai cách đo, sau khi lợi suất tăng VN-Index vừa có mức giữa thấp hơn vừa ít lần tăng hơn so với mọi tháng. Lợi suất danh nghĩa cuối tháng của HNX từ 03/2013; VN-Index chưa gồm cổ tức.
+          Các tháng gối lên nhau nên số đợt mới là số lần thật sự khác nhau. Mô tả quá khứ, không phải dự báo hay khuyến nghị.</p></>}
+    </section>
   );
 }
 
@@ -109,7 +146,8 @@ function OutlookBlock({ view, send }: { view: View; send: Send }) {
         {s.note}
       </form>
       <p className="caption">Lỗ tối đa là khi mọi lớp cùng lỗ hết mức bạn đặt. Phần đã xảy ra: chia lại mỗi cuối năm, cùng số với Mức lời khi để yên ở <Link href="/process">Quy trình danh mục</Link> (cổ phiếu là VN-Index gồm cổ tức, trái phiếu là quỹ trái phiếu);
-        mã bạn giữ có thể giảm sâu hơn VN-Index, và mức giảm giữa năm có thể sâu hơn số cuối năm. Không gồm quỹ dự phòng. Tính toán trên giả định của bạn, không phải dự báo hay khuyến nghị.</p>
+        mức giảm từ đỉnh đọc theo cuối tháng, nên trong tháng có thể còn sâu hơn{view.index_fall ? `: riêng VN-Index tính theo từng phiên đã giảm ${pct(view.index_fall.rate).replace("−", "")} từ ${dmy(view.index_fall.peak)} đến ${dmy(view.index_fall.trough)}` : ""}.
+        Mức chịu được ở Chiến lược là mức giảm từ đỉnh nên so với số này. Mã bạn giữ có thể giảm sâu hơn VN-Index. Không gồm quỹ dự phòng. Tính toán trên giả định của bạn, không phải dự báo hay khuyến nghị.</p>
     </section>
   );
 }
@@ -143,7 +181,7 @@ function DeployBlock({ view, send }: { view: View; send: Send }) {
         {s.note}
       </form>
       <p className="caption">Rẻ: P/E không quá mức giữa của 5 năm gần nhất tính tới phiên đó. Tiền mạnh: 20 phiên gần nhất khớp lệnh không kém bình quân 120 phiên.{d.from ? ` Đếm từ ${dmy(d.from)}.` : ""} Các phiên gối lên nhau, nên cột Số đợt mới là số
-        lần thật sự khác nhau (cách nhau hơn 60 phiên): vài đợt chưa đủ làm bằng chứng. Hạn mức lấy từ Vốn dành cho cổ phiếu ở Hồ sơ &amp; rủi ro. Mô tả quá khứ, không phải dự báo hay khuyến nghị.</p>
+        lần thật sự khác nhau (cách nhau hơn 60 phiên): vài đợt chưa đủ làm bằng chứng. Hạn mức lấy từ Vốn dành cho cổ phiếu ở Hồ sơ &amp; rủi ro. Khi đã lưu tỷ lệ, bạn được nhắc qua Telegram lúc thị trường sang ô khác và ở đó đủ 10 phiên. Mô tả quá khứ, không phải dự báo hay khuyến nghị.</p>
     </section>
   );
 }
@@ -208,5 +246,5 @@ export function AllocationPlan() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><OutlookBlock view={view} send={send} /><DeployBlock view={view} send={send} /><QuarterBlock view={view} send={send} /></>;
+  return <><OutlookBlock view={view} send={send} /><DeployBlock view={view} send={send} /><YieldBlock rule={view.yield_rule} /><QuarterBlock view={view} send={send} /></>;
 }

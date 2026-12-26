@@ -6,28 +6,39 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.cycle_targets import LAYERS, CycleTargets, compare_mix
-from investment_agent.domain.deploy_scenario import DeployPlan, cell_now, cell_record, deploy_position, readings
+from investment_agent.domain.deploy_scenario import DeployPlan, cell_change, cell_now, cell_record, deploy_position, readings
 from investment_agent.domain.floor_returns import growth_between
+from investment_agent.domain.mix_fall import deepest_fall, index_fall
 from investment_agent.domain.mix_outlook import Outlook, against_limit, outlook, past
 from investment_agent.domain.portfolio_strategy import Strategy
 from investment_agent.domain.quarter_review import change_effects, months_change, quarter_of, reviewed
 from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
+from investment_agent.domain.yield_rule import yield_rule
+from investment_agent.market.hnx_yield import yield_months
 from investment_agent.market.index_turnover import turnover
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import prefetch
 from investment_agent.services.allocation_reasons import RECORD as REASONS, read_reasons
 from investment_agent.services.equity_budget import budget_view
-from investment_agent.services.floor import floor_view, span_inputs
+from investment_agent.services.floor import floor_view, month_growths, span_inputs
 from investment_agent.services.records import read_version
 
 OUTLOOK, DEPLOY, NOTES = ("settings", "layer_outlook"), ("settings", "deploy_plan"), ("settings", "quarter_notes")
+CELL_NAMES = {"cheap_strong": "rẻ, tiền mạnh", "cheap_weak": "rẻ, tiền yếu", "dear_strong": "đắt, tiền mạnh", "dear_weak": "đắt, tiền yếu"}
+TOLD = ("settings", "deploy_cell_told")
 TARGETS, STRATEGY = ("settings", "cycle_targets"), ("settings", "strategy")
 
 
 def current_cycle(data_dir: Path, *, today: date) -> dict:
     store = MacroStore(data_dir)
     return rate_cycle({i: [(date.fromisoformat(o["date"]), o["value"]) for o in store.read(i)] for i in (*VIETNAM, *US)}, today=today)
+
+
+def bond_points(data_dir: Path) -> list[tuple[date, str]]:
+    """The daily ten-year yield, and HNX's month ends (the same par yield) before its first day."""
+    daily = [(date.fromisoformat(o["date"]), o["value"]) for o in MacroStore(data_dir).read("vn10y")]
+    return [p for p in yield_months(data_dir) if not daily or p[0] < daily[0][0]] + daily
 
 
 def _index(data_dir: Path) -> dict[date, float]:
@@ -51,12 +62,13 @@ def _rows(budget: dict, mix) -> list[dict]:
     return rows if mix else [{**r, "target": None, "gap": None} for r in rows]
 
 
-def _mix_view(share: dict[str, Decimal] | None, typed: Outlook, years: list[dict], limit: Decimal | None) -> dict | None:
+def _mix_view(share: dict[str, Decimal] | None, typed: Outlook, years: list[dict], months: dict[str, dict], limit: Decimal | None) -> dict | None:
     if share is None:
         return None
     assumed, was = outlook(share, typed), past(share, years)
-    fell = format(-Decimal(was["worst"]["rate"]), "f") if was and Decimal(was["worst"]["rate"]) < 0 else None
-    return {"shares": {k: format(v, "f") for k, v in share.items()}, "assumed": assumed, "past": was, "limit": against_limit(assumed["loss"], limit), "past_limit": against_limit(fell, limit)}
+    fall = deepest_fall(share, months)
+    fell = format(-Decimal(fall["rate"]), "f") if fall and Decimal(fall["rate"]) < 0 else None  # the limit is a fall from the peak, so it is weighed against one
+    return {"shares": {k: format(v, "f") for k, v in share.items()}, "assumed": assumed, "past": was, "fall": fall, "limit": against_limit(assumed["loss"], limit), "past_limit": against_limit(fell, limit)}
 
 
 def allocation_view(repo, owner, *, data_dir: Path, quotes: dict, today: date) -> dict:
@@ -75,19 +87,46 @@ def allocation_view(repo, owner, *, data_dir: Path, quotes: dict, today: date) -
     rows, years = _rows(budget, mix), floor_view(data_dir, today=today)["years"]
     held = {r["id"]: Decimal(r["share"]) for r in rows} if rows and all(r["share"] is not None for r in rows) else None
     cells, index = _cells(data_dir), _index(data_dir)
+    months = month_growths(data_dir, years, index)
     now, ok = cell_now(cells), budget["status"] == "ok"
     cap, stocks = (Decimal(budget["budget"]), Decimal(budget["held_value"])) if ok else (None, Decimal(0))
     changes, _ = read_reasons(repo, owner)
     days = span_inputs(data_dir, index)
-    bond = [(date.fromisoformat(o["date"]), o["value"]) for o in MacroStore(data_dir).read("vn10y")]
+    bond = bond_points(data_dir)
     return {"versions": {k: r.version if r else 0 for k, r in stored.items()}, "phase": phase, "budget_status": budget["status"], "limit": format(limit.normalize(), "f") if limit is not None else None,
-            "outlook": typed.model_dump(mode="json"), "held": _mix_view(held, typed, years, limit),
-            "target": _mix_view({k: getattr(mix, k) / 100 for k in LAYERS} if mix else None, typed, years, limit),
+            "outlook": typed.model_dump(mode="json"), "held": _mix_view(held, typed, years, months, limit),
+            "target": _mix_view({k: getattr(mix, k) / 100 for k in LAYERS} if mix else None, typed, years, months, limit),
+            "index_fall": index_fall(index, first=years[0]["year"], last=years[-1]["year"]) if years else None,
             "deploy": {"plan": plan.model_dump() if plan else None, "now": now, "record": cell_record(cells, index), "from": cells[0]["date"].isoformat() if cells else None,
                        "cap": format(cap, "f") if ok else None, "held": format(stocks, "f") if ok else None,
                        "position": deploy_position(plan, now["cell"] if now else None, cap=cap, held=stocks)},
+            "yield_rule": yield_rule(yield_months(data_dir), index),
             "quarter": {"now": quarter_of(today), "reviewed": reviewed(notes, changes, today=today), "bond": months_change(bond, today=today), "rows": rows,
                         "notes": notes[::-1], "changes": change_effects(changes, growth=lambda a, b: growth_between(a, b, **days), today=today)[::-1]}}
+
+
+def cell_remind_run(repo, owner, *, data_dir: Path, today: date, send, request_id: str) -> dict:
+    """Nhắc đổi ô P × Q: one note when the market has settled in another cell than the one last told, with the owner's own share for it; marked only once sent.
+    Nothing without a plan, and the first cell met is kept without a word."""
+    read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
+    stored = read(DEPLOY)
+    if stored is None:
+        return {"due": 0, "sent": False}
+    plan, record, now = DeployPlan.model_validate(stored.payload), read(TOLD), cell_now(_cells(data_dir))
+    old = record.payload.get("cell") if record else None
+    step = cell_change(now, old)
+    if step is None:
+        return {"due": 0, "sent": False}
+    if step == "tell":
+        day, was, share = date.fromisoformat(now["since"]), getattr(plan, old), getattr(plan, now["cell"])
+        moved = "vẫn như ô cũ" if share == was else f"ô cũ {was}%"
+        lines = [f"P × Q đổi ô: {CELL_NAMES[old]} → {CELL_NAMES[now['cell']]}, từ {day:%d/%m/%Y} ({now['sessions']} phiên).",
+                 f"• P/E VN-Index {now['pe']}, mức giữa 5 năm {now['median']}".replace(".", ","),
+                 f"• Bạn đặt dùng {share}% hạn mức cổ phiếu ở ô này, {moved}.", "Mô tả thị trường, không phải khuyến nghị. Xem ở Kịch bản phân bổ."]
+        if not send("\n".join(lines)):
+            return {"due": 1, "sent": False}
+    repo.write(owner, *TOLD, {"cell": now["cell"], "on": today.isoformat()}, expected_version=record.version if record else 0, request_id=request_id)
+    return {"due": int(step == "tell"), "sent": step == "tell"}
 
 
 def quarter_line(repo, owner, *, today: date) -> str | None:

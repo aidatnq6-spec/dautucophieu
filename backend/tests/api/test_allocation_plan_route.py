@@ -3,6 +3,7 @@
 from datetime import date, datetime, timedelta
 
 from investment_agent.domain.deploy_scenario import WINDOW
+from investment_agent.market.hnx_yield import refresh_yield_months
 from investment_agent.market.index_turnover import refresh_turnover
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
@@ -32,6 +33,7 @@ def test_an_empty_store_opens_and_says_what_is_not_there(tmp_path):
     c, clock = client(tmp_path)
     body = call(c, clock, "GET", PATH).json()
     assert body["versions"] == {"outlook": 0, "deploy": 0, "quarter": 0} and body["held"] is None and body["target"] is None and body["budget_status"] == "no_total"
+    assert body["index_fall"] is None and body["yield_rule"]["supported"] is None
     assert body["deploy"]["now"] is None and body["deploy"]["position"] is None and body["quarter"]["now"] == "2027-Q1" and body["quarter"]["reviewed"] is False
 
 
@@ -71,6 +73,14 @@ def test_a_quarters_note_keeps_that_days_figures_and_one_a_quarter(tmp_path):
     assert body["reviewed"] is True and note["quarter"] == "2027-Q1" and note["bond"]["change"] == "0.30" and note["cell"] is None
     body = send(c, clock, "POST", "quarter", {"reason": "nghĩ lại"}, 1, "ap2").json()["quarter"]
     assert [n["reason"] for n in body["notes"]] == ["nghĩ lại"]
+
+
+def test_the_change_of_the_yield_reaches_back_to_hnx_month_ends(tmp_path):
+    c, clock = client(tmp_path)
+    refresh_yield_months(tmp_path, sessions=[date(2026, 9, 30)], post=lambda d: "<tr><td>10 năm</td><td>4,4</td><td>4,40</td><td>4,5</td></tr>", today=date(2026, 10, 1), sleep=lambda s: None)
+    MacroStore(tmp_path).upsert("vn10y", [(date(2026, 10, 20), "4.50"), (date(2027, 1, 14), "4.80")], entry="auto")
+    bond = call(c, clock, "GET", PATH).json()["quarter"]["bond"]
+    assert bond["from"] == "2026-09-30" and bond["change"] == "0.40"
 
 
 def test_a_change_of_targets_counts_as_the_quarters_review(tmp_path):

@@ -1758,6 +1758,9 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["sjc_daily"] = refresh_sjc_daily(Path(data_dir), today=today)
     from investment_agent.market.index_turnover import refresh_turnover  # Kịch bản giải ngân P × Q (owner, 26/12/2026)
     out["index_turnover"] = refresh_turnover(Path(data_dir))
+    from investment_agent.market.hnx_yield import refresh_yield_months  # Lợi suất 10 năm cuối tháng (owner, 26/12/2026), a month asked once
+    from investment_agent.market.series import SeriesStore
+    out["hnx_yield"] = refresh_yield_months(Path(data_dir), sessions=[t.date() for t, _ in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")], today=today)
     from investment_agent.market.vnindex_dividend import refresh_dividend_years  # its stocks' dividends, once a year
     out["vnindex_dividend"] = refresh_dividend_years(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
@@ -1941,6 +1944,7 @@ def wealth_alerts_cli(data_dir: Path) -> int:
 
         from investment_agent.domain.pinned import CONFIG_DIR
         from investment_agent.services import year_end
+        from investment_agent.services.allocation_plan import cell_remind_run
         from investment_agent.services.deposit_book import stored_market
         from investment_agent.services.financial_level import level_snapshot_run
         from investment_agent.services.plan_review import review_remind_run
@@ -1972,6 +1976,7 @@ def wealth_alerts_cli(data_dir: Path) -> int:
                                                    request_id=_rid("level"), send=s)),
             ("half_review", lambda s: review_remind_run(repo, owner, data_dir=data_dir, today=today, send=s, request_id=_rid("half-review"))),
             ("process", lambda s: process_remind_run(repo, owner, today=today, send=s, request_id=_rid("process"))),
+            ("deploy_cell", lambda s: cell_remind_run(repo, owner, data_dir=data_dir, today=today, send=s, request_id=_rid("deploy-cell"))),
             ("year_end", year_end_part),
             ("goals", lambda s: year_end.goals_remind_run(repo, owner, today=today, send=s, request_id=_rid("goals"), data_dir=data_dir, quotes=quotes)),
         ]

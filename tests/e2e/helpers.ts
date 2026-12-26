@@ -30,3 +30,19 @@ export async function seedOwner(page: Page) {
 export async function signIn(context: import("@playwright/test").BrowserContext) {
   await context.addCookies([{ name: "investment_session", value: process.env.INVESTMENT_E2E_SESSION!, domain: "127.0.0.1", path: "/" }]);
 }
+
+/** Runs `check` on every path, four tabs at a time, for tests that only read each page (26/12/2026: one after another took half a minute). */
+export async function onEachPage(context: import("@playwright/test").BrowserContext, size: { width: number; height: number }, paths: string[],
+  check: (page: Page, path: string) => Promise<void>) {
+  const left = [...paths];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    const page = await context.newPage();
+    await page.setViewportSize(size);
+    for (let path = left.shift(); path !== undefined; path = left.shift()) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await check(page, path);
+    }
+    await page.close();
+  }));
+}

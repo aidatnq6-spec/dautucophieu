@@ -31,6 +31,8 @@ tiêu theo chu kỳ (Hồ sơ & rủi ro → Kế hoạch), nơi tỷ trọng đ
 ## 4. Bảng 8 bước (`domain/process_steps.py`)
 - Mỗi bước: lần làm gần nhất, lấy từ ngày của các bản ghi bạn đã lưu, hoặc ngày bạn bấm "Đã làm hôm nay"; quá hạn theo số tháng của bước, mặc định 6 (nhịp của Rà soát 6 tháng), sửa được từng bước.
 - Bước 6 (thực thi) không có hạn: không mua bán không phải là trễ. Mở trang không được tính là đã làm. Lưu ở `settings/process_steps`.
+- Bước quá hạn được nhắc một lần trong tin Telegram "Việc tài chính hôm nay" (chủ sở hữu yêu cầu 26/12/2026); làm lại rồi quá hạn lần nữa thì nhắc lại. Bước chưa từng làm không nhắc.
+  Lưu ở `settings/process_reminded`.
 
 ## Để sau
 Mức sàn "không làm gì" (mục 5.2 của bài): kho chưa có giá vàng dài hạn và lợi suất trái phiếu doanh nghiệp.

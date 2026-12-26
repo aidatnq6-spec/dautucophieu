@@ -17,6 +17,7 @@ from investment_agent.services.records import LedgerBook, read_version
 
 LEDGER = ("ledger_events", "main")
 DEBT, STRATEGY, STEPS = ("settings", "margin_debt"), ("settings", "strategy"), ("settings", "process_steps")
+REMINDED = ("settings", "process_reminded")
 FORECASTS, JOURNAL = ("settings", "forecasts"), ("journal", "main")
 # step → records only the owner writes, so the day each was last saved is a day the step was worked on; records a nightly run also writes are left out
 SAVED = {"goal": (("Hồ sơ tài chính", ("profile_versions", "main")), ("Khảo sát rủi ro", ("risk_versions", "main")), ("Chiến lược", STRATEGY),
@@ -42,6 +43,29 @@ def _done(read, events: list) -> dict[str, list[tuple[str, date]]]:
     return out
 
 
+def _steps(read, events: list, today: date) -> list[dict]:
+    stored = read(STEPS)
+    return process_steps(StepTerms.model_validate(stored.payload) if stored else StepTerms(), _done(read, events), today=today)
+
+
+def process_remind_run(repo, owner, *, today: date, send, request_id: str) -> dict:
+    """Nhắc bước quá hạn: one note naming the steps newly past their day, each told once for that day and marked only once sent. A step never done has no day to
+    pass, so it is only on the page."""
+    read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
+    events = list(LedgerBook(read(LEDGER)).effective().events)
+    record = read(REMINDED)
+    told = dict(record.payload.get("due", {})) if record else {}
+    due = [(i, s) for i, s in enumerate(_steps(read, events, today), 1) if s["status"] == "overdue" and told.get(s["id"]) != s["due"]]
+    if not due:
+        return {"due": 0, "sent": False}
+    day = lambda iso: f"{date.fromisoformat(iso):%d/%m/%Y}"  # noqa: E731
+    lines = [f"• {i}. {s['name']}: lần gần nhất {day(s['last'])}, hạn {day(s['due'])}" for i, s in due]
+    if not send("\n".join(["Bảng 8 bước, quá hạn làm lại:", *lines, "Xem ở Quy trình danh mục."])):
+        return {"due": len(due), "sent": False}
+    repo.write(owner, *REMINDED, {"due": {**told, **{s["id"]: s["due"] for _, s in due}}}, expected_version=record.version if record else 0, request_id=request_id)
+    return {"due": len(due), "sent": True}
+
+
 def process_view(repo, owner, *, data_dir: Path | None, today: date) -> dict:
     prefetch(getattr(repo, "authoritative", repo), owner, [LEDGER, DEBT, STEPS, FORECASTS, JOURNAL, REASONS, *(key for rows in SAVED.values() for _, key in rows)])
     read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
@@ -57,7 +81,6 @@ def process_view(repo, owner, *, data_dir: Path | None, today: date) -> dict:
     years = [year_sources(events, series, year=y, today=today, debt=debts.get(y)) for y in ledger_years(events, today=today)]
     strategy = Strategy.model_validate(chosen.payload) if chosen else None
     rows = [{**y, "debt": "undeclared" if y["debt"] is None else "some" if Decimal(y["debt"]["average"]) else "none"} for y in years if y["reason"] is None][:CHECKED_YEARS]
-    terms = StepTerms.model_validate(steps.payload) if steps else StepTerms()
     return {"versions": {k: r.version if r else 0 for k, r in (("debt", debt), ("strategy", chosen), ("steps", steps))}, "years": years,
             "strategy": strategy.model_dump(mode="json") if strategy else None, "checks": strategy_checks(strategy, rows, fall(series)) if strategy else [],
-            "steps": process_steps(terms, _done(read, events), today=today)}
+            "steps": _steps(read, events, today)}

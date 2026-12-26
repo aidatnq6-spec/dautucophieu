@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedOwner, signIn } from "./helpers";
+import { onEachPage, seedOwner, signIn } from "./helpers";
 
 // Long pages: the menu stays reachable, a back-to-top button appears once scrolled, and the scrollbar matches the app.
 test.describe.configure({ mode: "serial" });
@@ -63,15 +63,13 @@ test("the page scrollbar uses the app's colours", async ({ page }) => {
   expect(color).not.toBe("auto");
 });
 
-test("every tab shows the back-to-top button after a short scroll", async ({ page }) => {
+test("every tab shows the back-to-top button after a short scroll", async ({ page, context }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   const hrefs = await nav(page).getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
   expect(hrefs.length).toBeGreaterThan(10);
-  for (const href of hrefs) {
-    await page.goto(href);
-    await page.waitForLoadState("networkidle");
+  await onEachPage(context, { width: 1280, height: 800 }, hrefs, async (page, href) => {
     await page.evaluate(() => { (document.querySelector("main") as HTMLElement).style.minHeight = "2000px"; window.scrollTo(0, 400); });
     await expect(page.getByRole("button", { name: "Lên đầu trang" }), href).toBeVisible();
-  }
+  });
 });

@@ -3,6 +3,7 @@ labelled synthetic market (one priced issuer with one document). Synthetic data 
 
 import json
 import os
+import socket
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -49,7 +50,20 @@ TREND = {"session_date": "2026-10-23", "generated_at": "2026-10-23T08:35:00+00:0
                         "D1": _c("up,>0", 72, "overbought", macd_changed=True, previous_macd="down,<0", rsi_changed=True, previous_zone="neutral"),
                         "H4": _c("down,<0", 45, "neutral"), "H1": _c(None, None, None, "Chưa có giá của phiên")}}]}]}
 
+def stay_offline() -> None:
+    """Refuse every address but this machine's: a ticker without stored figures would otherwise be asked of the live source (26/12/2026)."""
+    resolve = socket.getaddrinfo
+
+    def local_only(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name not in (None, "", "127.0.0.1", "localhost", "::1"):
+            raise socket.gaierror(f"browser tests stay offline: {name}")
+        return resolve(host, *args, **kwargs)
+    socket.getaddrinfo = local_only
+
+
 if __name__ == "__main__":
+    stay_offline()
     repository = PersonalRepository(os.environ["FIREBASE_OWNER_UID"], MemoryDocumentStore())
     data = tempfile.mkdtemp(prefix="investment-e2e-")  # job leases and outbox for this run only
     deliveries = DeliveryStore(os.path.join(data, "deliveries.sqlite"))

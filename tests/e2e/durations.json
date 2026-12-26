@@ -45,6 +45,7 @@
   "profile-tabs.spec.ts": 14,
   "profit-bridge.spec.ts": 5,
   "property-book.spec.ts": 16,
+  "pyramid-tiers.spec.ts": 5,
   "rental-book.spec.ts": 5,
   "rental-compare.spec.ts": 4,
   "report-market.spec.ts": 16,

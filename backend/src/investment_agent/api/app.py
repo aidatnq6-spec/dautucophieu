@@ -30,6 +30,7 @@ from .routes.fixed_asset_notes import router as fixed_asset_notes_router
 from .routes.funds import router as funds_router
 from .routes.weekly_brief import router as weekly_brief_router
 from .routes.asset_views import router as asset_views_router
+from .routes.asset_tiers import router as asset_tiers_router
 from .routes.idea_board import router as idea_board_router
 from .routes.buy_plan import router as buy_plan_router
 from .routes.thesis_model import router as thesis_model_router
@@ -206,6 +207,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(funds_router)
     app.include_router(weekly_brief_router)
     app.include_router(asset_views_router)
+    app.include_router(asset_tiers_router)
     app.include_router(idea_board_router)
     app.include_router(buy_plan_router)
     app.include_router(thesis_model_router)

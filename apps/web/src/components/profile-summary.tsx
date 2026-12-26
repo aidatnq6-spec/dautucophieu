@@ -22,6 +22,7 @@ import { RiskSection } from "./risk-section";
 import { GoalTimeline } from "./goal-timeline";
 import { HealthRadar } from "./health-radar";
 import { FinancialLevel } from "./financial-level";
+import { AssetTiers } from "./asset-tiers";
 import { HouseholdStress } from "./household-stress";
 
 type ProfileView = { version: number; assessment: Assessment; confirmed_at: string; freshness: { status: string; allows_new_recommendations: boolean } };
@@ -87,6 +88,7 @@ export function ProfileSummary() {
         <PropertyBook refresh={`${riskChanges}-${bookSaves}`} onSaved={() => setPropertySaves((n) => n + 1)} />
         <RentalBook />
         <EquityBudget refresh={`${riskChanges}-${intangibleChanges}-${bookSaves}`} />
+        <AssetTiers refresh={`${riskChanges}-${bookSaves}-${propertySaves}`} />
         <HouseholdStress refresh={`${riskChanges}-${bookSaves}-${propertySaves}-${wealthSaves}-${cashflowSaves}`} />
         <Intangibles onChanged={() => setIntangibleChanges((n) => n + 1)} />
       </div>

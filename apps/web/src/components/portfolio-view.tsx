@@ -12,6 +12,7 @@ import { DrawdownView } from "./drawdown-view";
 import { GivebackView } from "./giveback-view";
 import { BasketsView } from "./baskets-view";
 import { StressView } from "./stress-view";
+import { ReturnHurdle } from "./return-hurdle";
 import { PerformanceView } from "./performance-view";
 import { AssetMapView, MonthBridgeView } from "./asset-views";
 import { BuyPlan } from "./buy-plan";
@@ -102,6 +103,7 @@ export function PortfolioView() {
 
       <ConcentrationView />
       <PerformanceView />
+      <ReturnHurdle ledgerVersion={ledger.version} />
       <DailyCalendar />
       <HeldCharts />
       <MonthBridgeView />

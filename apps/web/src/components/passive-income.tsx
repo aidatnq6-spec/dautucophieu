@@ -4,6 +4,7 @@ import { Target } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { GrowthPath } from "./growth-path";
+import { SavingsScenarios } from "./savings-scenarios";
 import { WealthPlan } from "./wealth-plan";
 import { WithdrawalHistory, type WithdrawalHistoryData } from "./withdrawal-history";
 
@@ -187,6 +188,7 @@ export function PassiveIncome({ refresh }: { refresh?: string } = {}) {
       {r && (view!.capital
         ? <GrowthPath key={r.rate} capital={Number(view!.capital)} monthly={Number(view!.contribution)} rate={Number(r.rate)} required={Number(r.required)} />
         : <p className="caption">Nhập Tháp tài sản để xem đường tăng trưởng tài sản.</p>)}
+      {r && view!.capital && <SavingsScenarios key={`ss-${r.rate}`} capital={Number(view!.capital)} rate={Number(r.rate)} refresh={refresh} />}
       {r && <WealthPlan monthly={view!.contribution} rate={r.rate} refresh={refresh} />}
     </section>
   );

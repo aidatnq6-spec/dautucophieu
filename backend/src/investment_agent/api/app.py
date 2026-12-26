@@ -93,6 +93,7 @@ from .routes.valuation_assumptions import router as valuation_router
 from .routes.watchlist import router as watchlist_router
 from .routes.wealth_check import router as wealth_check_router
 from .routes.closed_loop import router as closed_loop_router
+from .routes.process import router as process_router
 from .routes.phase_stocks import router as phase_stocks_router
 from .routes.retirement_gap import router as retirement_gap_router
 from .routes.return_hurdle import router as return_hurdle_router
@@ -234,6 +235,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(year_end_router)
     app.include_router(plan_review_router)
     app.include_router(closed_loop_router)
+    app.include_router(process_router)
     app.include_router(passive_income_router)
     app.include_router(financial_level_router)
     app.include_router(household_stress_router)

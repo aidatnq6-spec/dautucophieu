@@ -61,3 +61,47 @@ def test_a_stale_version_and_a_mix_not_at_100_are_refused(tmp_path):
     assert save(c, clock, down=MIX).status_code == 200
     assert save(c, clock, version=0, rid="ct2", down=MIX).status_code == 409
     assert save(c, clock, version=1, rid="ct3", down={**MIX, "stocks": "30"}).status_code == 422
+
+
+MOVED = {**MIX, "deposit": "50", "stocks": "25"}
+
+
+def test_changing_a_mix_needs_a_reason_and_keeps_it_with_the_days_figures(tmp_path):
+    c, clock = client(tmp_path)
+    falling(tmp_path)
+    assert save(c, clock, down=MIX).json()["reasons"] == []  # the first one may go without
+    refused = save(c, clock, 1, "ct2", down=MOVED)
+    assert refused.status_code == 422 and refused.json()["code"] == "reason_needed"
+    body = save(c, clock, 1, "ct3", down=MOVED, reason="Lãi tiền gửi tăng lại").json()
+    (r,) = body["reasons"]
+    assert body["version"] == 2 and r["reason"] == "Lãi tiền gửi tăng lại" and r["status"] == "waiting" and r["due_on"] == "2027-07-15"
+    assert r["changes"] == [{"phase": "down", "before": MIX, "after": MOVED}] and r["phase"] == "down"
+    deposit = next(f for f in r["figures"] if f["id"] == "M:deposit_12m")
+    assert (deposit["value"], deposit["date"], deposit["now"]["value"]) == ("5", "2027-01-14", "5")
+    assert "VN-Index" in r["missing"]
+    again = save(c, clock, 1, "ct3", down=MOVED, reason="Lãi tiền gửi tăng lại")  # the same request sent twice
+    assert again.status_code == 200 and len(again.json()["reasons"]) == 1
+
+
+def test_a_stale_page_is_told_so_before_it_is_asked_for_a_reason(tmp_path):
+    c, clock = client(tmp_path)
+    save(c, clock, down=MIX)
+    assert save(c, clock, 0, "ct2", down=MOVED).status_code == 409
+
+
+def test_a_due_reason_is_on_the_attention_list_until_it_is_answered(tmp_path):
+    c, clock = client(tmp_path)
+    falling(tmp_path)
+    save(c, clock, down=MIX, reason="Lãi suất đang giảm")
+    due = lambda: [i for i in call(c, clock, "GET", "/internal/glance").json()["attention"]["items"] if i["kind"] == "allocation_review"]  # noqa: E731
+    assert due() == []
+    clock.now += 200 * 86400
+    (item,) = due()
+    assert item["href"] == "/profile?tab=ke-hoach" and "15/01/2027" in item["text"]
+    entry = call(c, clock, "GET", "/internal/cycle-targets").json()
+    body = call(c, clock, "POST", "/internal/cycle-targets/review", {"id": entry["reasons"][0]["id"], "holds": True, "note": "vẫn giảm",
+                                                                    "expected_version": entry["reasons_version"], "request_id": "rv1"}).json()
+    assert body["reasons"][0]["status"] == "waiting" and body["reasons"][0]["reviews"][0]["note"] == "vẫn giảm"
+    assert due() == []
+    gone = call(c, clock, "POST", "/internal/cycle-targets/review", {"id": "0" * 16, "holds": True, "note": "", "expected_version": 2, "request_id": "rv2"})
+    assert gone.status_code == 404

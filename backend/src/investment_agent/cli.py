@@ -1929,6 +1929,7 @@ def wealth_alerts_cli(data_dir: Path) -> int:
         from investment_agent.services import year_end
         from investment_agent.services.deposit_book import stored_market
         from investment_agent.services.financial_level import level_snapshot_run
+        from investment_agent.services.plan_review import review_remind_run
         today = _today()
         quotes, cache = book_quotes(data_dir), {}
 
@@ -1953,7 +1954,8 @@ def wealth_alerts_cli(data_dir: Path) -> int:
             ("accumulation", lambda s: accumulation.remind_run(repo, owner, today=today, send=s, request_id=_rid("accumulation"))),
             ("snapshot", lambda s: year_end.snapshot_run(repo, owner, pyramid=pyramid(), today=today, request_id=_rid("snapshot"))),
             ("level", lambda s: level_snapshot_run(repo, owner, data_dir=data_dir, market=stored_market(data_dir), now=datetime.now(timezone.utc),
-                                                   request_id=_rid("level"))),
+                                                   request_id=_rid("level"), send=s)),
+            ("half_review", lambda s: review_remind_run(repo, owner, data_dir=data_dir, today=today, send=s, request_id=_rid("half-review"))),
             ("year_end", year_end_part),
             ("goals", lambda s: year_end.goals_remind_run(repo, owner, today=today, send=s, request_id=_rid("goals"), data_dir=data_dir, quotes=quotes)),
         ]

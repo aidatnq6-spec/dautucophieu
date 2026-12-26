@@ -14,6 +14,10 @@ from investment_agent.services.passive_income import RECORD as GOAL
 from investment_agent.services.records import LedgerBook, read_version
 
 LEDGER = ("ledger_events", "main")
+REVIEW_REMINDED = ("settings", "half_review_reminded")
+REVIEW_MONTHS, INDEX_WAIT_DAYS = (1, 7), 5
+VERDICT = {"on_track": "Không thấp hơn kế hoạch: chưa cần đổi gì.", "goal": "Thấp hơn kế hoạch, phần lớn do thị trường: nên xem lại mục tiêu hoặc thời hạn.",
+           "habits": "Thấp hơn kế hoạch, phần lớn do chọn mã, quản trị danh mục hoặc góp vốn: nên xem lại cách làm."}
 
 
 def _payload(repo, owner, key) -> dict | None:
@@ -96,3 +100,28 @@ def half_review_view(repo, owner, *, data_dir, today: date) -> dict:
     return {"status": "ok", "from": window["start"].isoformat(), "to": window["end"].isoformat(), "months": window["months"], "rate": rate, "rate_from": rate_from,
             **out, "savings": _savings(repo, owner, window["months"]),
             "inflation": {"assumed": (goal or {}).get("inflation"), "latest": latest["value"] if latest else None, "date": latest["date"] if latest else None}}
+
+
+def review_remind_run(repo, owner, *, data_dir, today: date, send, request_id: str) -> dict:
+    """Nhắc rà soát 6 tháng: one note in January and one in July, marked only once sent. It waits up to five days for VN-Index of the month just
+    over; without a ledger there is nothing to review. No amounts in the note."""
+    if today.month not in REVIEW_MONTHS:
+        return {"due": None, "sent": False}
+    due = f"{today:%Y-%m}"
+    record = read_version(repo, owner, *REVIEW_REMINDED, None)
+    if record and record.payload.get("month") == due:
+        return {"due": None, "sent": False}
+    view = half_review_view(repo, owner, data_dir=data_dir, today=today)
+    if view["status"] != "ok":
+        if view["reason"] == "no_ledger":
+            return {"due": None, "sent": False}
+        if view["reason"] == "no_index" and today.day <= INDEX_WAIT_DAYS:
+            return {"due": due, "sent": False}
+        body = "Phần tính chưa tính được vì còn thiếu số; trang ghi rõ thiếu gì."
+    else:
+        months = len(view["months"])
+        body = VERDICT[view["verdict"]] + (f" Mới tính trên {months} tháng." if months < 6 else "")
+    if not send(f"Rà soát 6 tháng {today:%d/%m/%Y}\n{body}\nXem ở Năm tài chính → Rà soát 6 tháng. So sánh, không phải khuyến nghị."):
+        return {"due": due, "sent": False}
+    repo.write(owner, *REVIEW_REMINDED, {"month": due}, expected_version=record.version if record else 0, request_id=request_id)
+    return {"due": due, "sent": True}

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { retryRefused } from "./net-retry";
 import { SESSION_COOKIE, SessionError, assertRequestOrigin, verifyOwnerSession, type SessionAuth, type SessionConfig } from "./session";
 
 type BridgeConfig = { origin: string; token: string; hmacSecret: string };
@@ -35,7 +36,7 @@ export async function proxyIdentity(request: NextRequest, auth: SessionAuth, con
   const target = "/internal/identity";
   const headers = signInternalRequest(bridge, { uid: owner.uid, method: "GET", target, body: "", timestamp: Math.floor(Date.now() / 1000), nonce: randomBytes(16).toString("hex"), correlationId: randomUUID() });
   try {
-    const response = await fetcher(bridge.origin + target, { method: "GET", headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
+    const response = await retryRefused(() => fetcher(bridge.origin + target, { method: "GET", headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) }));
     if (!response.ok) throw new Error();
     const data: unknown = await response.json();
     if (!data || typeof data !== "object" || !("uid" in data) || data.uid !== owner.uid || !("role" in data) || data.role !== "owner" || !("correlation_id" in data) || typeof data.correlation_id !== "string") throw new Error();

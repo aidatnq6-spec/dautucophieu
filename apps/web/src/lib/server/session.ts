@@ -1,5 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
+import { retryRefused } from "./net-retry";
 
 export const SESSION_COOKIE = "investment_session";
 export const CSRF_COOKIE = "investment_csrf";
@@ -59,17 +60,17 @@ function assertOwner(claims: Claims, config: SessionConfig) {
 export async function createOwnerSession(idToken: string, auth: SessionAuth, config: SessionConfig, now = Date.now() / 1000) {
   try {
     if (!idToken || idToken.length > 16384) throw new SessionError();
-    const claims = await auth.verifyIdToken(idToken, true);
+    const claims = await retryRefused(() => auth.verifyIdToken(idToken, true));
     assertOwner(claims, config);
     if (!Number.isFinite(claims.auth_time) || now - claims.auth_time > 300 || claims.auth_time > now + 30) throw new SessionError();
-    return await auth.createSessionCookie(idToken, { expiresIn: SESSION_SECONDS * 1000 });
+    return await retryRefused(() => auth.createSessionCookie(idToken, { expiresIn: SESSION_SECONDS * 1000 }));
   } catch { throw new SessionError(); }
 }
 
 export async function verifyOwnerSession(cookie: string | undefined, auth: SessionAuth, config: SessionConfig) {
   try {
     if (!cookie || cookie.length > 16384) throw new SessionError();
-    const claims = await auth.verifySessionCookie(cookie, true);
+    const claims = await retryRefused(() => auth.verifySessionCookie(cookie, true));
     assertOwner(claims, config);
     return { uid: claims.uid, role: "owner" as const };
   } catch { throw new SessionError(); }

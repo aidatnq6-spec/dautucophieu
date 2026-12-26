@@ -248,6 +248,7 @@ if __name__ == "__main__":
     import httpx
     import uvicorn
 
+    from investment_agent import net_retry
     from investment_agent.jobs.runner import JobStore
     from investment_agent.notifications.outbox import DeliveryStore
     from investment_agent.notifications.telegram import TelegramSender
@@ -255,6 +256,7 @@ if __name__ == "__main__":
     from investment_agent.repositories.personal import RepositoryUnavailable
     from investment_agent.settings import Settings
 
+    net_retry.install("api")
     try:
         repository = personal_repository_from_env()
     except RepositoryUnavailable:

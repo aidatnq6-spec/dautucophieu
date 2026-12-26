@@ -15,13 +15,15 @@ type Fall = { rate: string; peak: string; trough: string; back: string | null; m
 type Direction = "up" | "flat" | "down";
 type Counted = { months: number; spells: number; median: string | null; rose: string | null };
 type Span = { back: number; from: string | null; now: { direction: Direction; date: string; value: string; change: string } | null; rows: (Counted & { direction: Direction })[]; all: Counted | null };
+type GapRow = "wide" | "narrow" | "cheap" | "dear" | "dear_wide" | "all";
+type Gap = { now: { date: string; pe: string; earnings: string; yield: string; yield_date: string; gap: string; middle: string | null; wide: boolean | null } | null; from: string | null; rows: (Counted & { id: GapRow })[]; gap_parts: boolean | null; pe_parts: boolean | null };
 type MixView = { shares: Record<Layer, string>; assumed: { gain: string | null; loss: string | null; missing: Layer[]; parts: { id: Layer; share: string; gain: string; loss: string }[] }; past: Past | null; fall: Fall | null; limit: Limit; past_limit: Limit };
 type Moved = { id: Layer; by: string; growth: string | null; points: string | null };
 type Effect = { id: string; on: string; why: string; to: string | null; days: number | null; moved: Moved[]; difference: string | null; reason: string | null };
 type Bond = { date: string; value: string; change: string | null; from: string | null } | null;
 type Note = { id: string; quarter: string; on: string; reason: string; bond: Bond; cell: Cell | null; off: Partial<Record<Layer, string>> };
 type Row = { id: Layer; share: string | null; target: string | null };
-type View = { versions: Record<"outlook" | "deploy" | "quarter", number>; phase: string | null; budget_status: string; limit: string | null; outlook: Typed; held: MixView | null; target: MixView | null; index_fall: { rate: string; peak: string; trough: string } | null; yield_rule: { spans: Span[]; supported: boolean | null };
+type View = { versions: Record<"outlook" | "deploy" | "quarter", number>; phase: string | null; budget_status: string; limit: string | null; outlook: Typed; held: MixView | null; target: MixView | null; index_fall: { rate: string; peak: string; trough: string } | null; yield_rule: { spans: Span[]; supported: boolean | null }; yield_gap: Gap;
   deploy: { plan: Record<Cell, number> | null; now: { cell: Cell; date: string; since: string; pe: string; median: string; fast: string; slow: string } | null;
     record: { cell: Cell; sessions: number; spells: number; median: string | null; up: string | null }[]; from: string | null; cap: string | null; held: string | null;
     position: { percent: number; allowed: string; room: string | null; over: string | null } | null };
@@ -100,9 +102,38 @@ export function verdict(supported: boolean | null): string {
   return supported === null ? "Chưa đủ số để kiểm." : supported ? "Kho ủng hộ quy tắc này: sau khi lợi suất tăng, VN-Index kém hơn mọi tháng ở cả hai cách đo." : "Kho chưa ủng hộ rõ quy tắc này: sau khi lợi suất tăng, VN-Index không kém hơn một cách nhất quán.";
 }
 
+const GAP_ROWS: Record<GapRow, string> = { wide: "Khoảng cách rộng", narrow: "Khoảng cách hẹp", cheap: "P/E rẻ", dear: "P/E đắt", dear_wide: "P/E đắt nhưng khoảng cách rộng", all: "Mọi tháng" };
+
+export function gapVerdict(gap: boolean | null, pe: boolean | null): string {
+  if (gap === null) return "Chưa đủ số để kiểm.";
+  const own = gap ? "Khoảng cách rộng từng đi trước những năm tốt hơn khoảng cách hẹp." : "Khoảng cách chưa báo trước được gì: sau khi rộng, VN-Index không tốt hơn sau khi hẹp một cách nhất quán.";
+  return pe === null ? own : `${own} ${pe ? "Riêng P/E rẻ hay đắt thì có tách được." : "Riêng P/E rẻ hay đắt cũng không tách được."}`;
+}
+
+function CountCells({ r }: { r: Counted }) {
+  return <><td data-label="VN-Index sau 12 tháng" className="num">{r.median ? pct(r.median) : "chưa có"}</td><td data-label="Tỷ lệ tăng" className="num">{r.rose ? `${Math.round(Number(r.rose) * 100)}%` : "chưa có"}</td><td data-label="Số tháng" className="num">{r.months}</td><td data-label="Số đợt" className="num">{r.spells}</td></>;
+}
+
+function GapBlock({ gap }: { gap: Gap }) {
+  const now = gap.now;
+  return (
+    <section className="surface" aria-label="Cổ phiếu trả hơn trái phiếu bao nhiêu">
+      <h2>Cổ phiếu trả hơn trái phiếu bao nhiêu</h2>
+      <p className="caption">E/P là lợi nhuận các công ty làm ra trên mỗi 100 đồng giá cổ phiếu, tức 100 chia P/E. Khoảng cách là E/P của VN-Index trừ lợi suất trái phiếu Chính phủ 10 năm.</p>
+      {now ? <><p data-testid="ap-gap"><strong>Khoảng cách hiện tại: {signed(Number(now.gap), 2)} điểm</strong>{now.middle !== null ? `, ${now.wide ? "rộng" : "hẹp"} so với mức giữa 5 năm ${signed(Number(now.middle), 2)} điểm` : ", chưa đủ 5 năm để so"}.</p>
+        <p className="caption">E/P {comma(now.earnings)}% (P/E {comma(now.pe)}, phiên {dmy(now.date)}); lợi suất 10 năm {comma(now.yield)}% (ngày {dmy(now.yield_date)}).</p></>
+        : <p className="notice">Chưa có P/E của VN-Index hoặc lợi suất 10 năm cùng ngày trong kho.</p>}
+      <p data-testid="ap-gap-past"><strong>{gapVerdict(gap.gap_parts, gap.pe_parts)}</strong></p>
+      {gap.from && <table className="fv-table" aria-label="VN-Index sau khoảng cách rộng, hẹp"><thead><tr><th>Lúc đó</th><th className="num">VN-Index sau 12 tháng (mức giữa)</th><th className="num">Tỷ lệ tăng</th><th className="num">Số tháng</th><th className="num">Số đợt</th></tr></thead>
+        <tbody>{gap.rows.map((r) => <tr key={r.id}><td data-label="Lúc đó">{GAP_ROWS[r.id]}</td><CountCells r={r} /></tr>)}</tbody></table>}
+      <p className="caption">Rộng: không dưới mức giữa của 60 cuối tháng gần nhất tính tới lúc đó; P/E rẻ xếp cùng cách, như ô P × Q.{gap.from ? ` Đếm từ ${dmy(gap.from)}.` : ""} Khoảng cách rộng ra có thể vì lợi suất giảm chứ không phải vì cổ phiếu rẻ, nên P/E được đặt bên cạnh.
+        E/P là lợi nhuận đã qua, không phải tiền bạn nhận và không chắc giữ được; lợi suất thì cố định nếu giữ đến đáo hạn. P/E trước 15/12/2017 do ứng dụng tính, sau đó của VNDirect. VN-Index chưa gồm cổ tức. Các tháng gối lên nhau, vài đợt chưa đủ làm bằng chứng. Mô tả quá khứ, không phải dự báo hay khuyến nghị.</p>
+    </section>
+  );
+}
+
 function YieldBlock({ rule }: { rule: View["yield_rule"] }) {
   const [main] = rule.spans, now = main.now;
-  const cells = (r: Counted) => <><td data-label="VN-Index sau 12 tháng" className="num">{r.median ? pct(r.median) : "chưa có"}</td><td data-label="Tỷ lệ tăng" className="num">{r.rose ? `${Math.round(Number(r.rose) * 100)}%` : "chưa có"}</td><td data-label="Số tháng" className="num">{r.months}</td><td data-label="Số đợt" className="num">{r.spells}</td></>;
   return (
     <section className="surface" aria-label="Lợi suất 10 năm tăng thì giảm cổ phiếu?">
       <h2>Lợi suất 10 năm tăng thì giảm cổ phiếu?</h2>
@@ -111,7 +142,7 @@ function YieldBlock({ rule }: { rule: View["yield_rule"] }) {
         <p data-testid="ap-yield"><strong>{verdict(rule.supported)}</strong>{now ? ` Hiện lợi suất ${comma(Number(now.value).toFixed(2))}% (${dmy(now.date)}), ${DIRECTION[now.direction]} trong 6 tháng (${signed(Number(now.change), 2)} điểm).` : ""}</p>
         {rule.spans.map((s) => <div key={s.back}><h3>Chiều của lợi suất đo trong {s.back} tháng</h3>
           <table className="fv-table" aria-label={`VN-Index sau mỗi chiều lợi suất, đo ${s.back} tháng`}><thead><tr><th>Lợi suất</th><th className="num">VN-Index sau 12 tháng (mức giữa)</th><th className="num">Tỷ lệ tăng</th><th className="num">Số tháng</th><th className="num">Số đợt</th></tr></thead>
-            <tbody>{s.rows.map((r) => <tr key={r.direction}><td data-label="Lợi suất">{DIRECTION[r.direction][0].toUpperCase() + DIRECTION[r.direction].slice(1)}</td>{cells(r)}</tr>)}{s.all && <tr><td data-label="Lợi suất">Mọi tháng</td>{cells({ ...s.all })}</tr>}</tbody></table></div>)}
+            <tbody>{s.rows.map((r) => <tr key={r.direction}><td data-label="Lợi suất">{DIRECTION[r.direction][0].toUpperCase() + DIRECTION[r.direction].slice(1)}</td><CountCells r={r} /></tr>)}{s.all && <tr><td data-label="Lợi suất">Mọi tháng</td><CountCells r={s.all} /></tr>}</tbody></table></div>)}
         <p className="caption">Tăng, giảm là đổi hơn 0,25 điểm. Ủng hộ khi ở cả hai cách đo, sau khi lợi suất tăng VN-Index vừa có mức giữa thấp hơn vừa ít lần tăng hơn so với mọi tháng. Lợi suất danh nghĩa cuối tháng của HNX từ 03/2013; VN-Index chưa gồm cổ tức.
           Các tháng gối lên nhau nên số đợt mới là số lần thật sự khác nhau. Mô tả quá khứ, không phải dự báo hay khuyến nghị.</p></>}
     </section>
@@ -246,5 +277,5 @@ export function AllocationPlan() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><OutlookBlock view={view} send={send} /><DeployBlock view={view} send={send} /><YieldBlock rule={view.yield_rule} /><QuarterBlock view={view} send={send} /></>;
+  return <><OutlookBlock view={view} send={send} /><DeployBlock view={view} send={send} /><YieldBlock rule={view.yield_rule} /><GapBlock gap={view.yield_gap} /><QuarterBlock view={view} send={send} /></>;
 }

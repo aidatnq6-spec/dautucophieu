@@ -33,7 +33,7 @@ def test_an_empty_store_opens_and_says_what_is_not_there(tmp_path):
     c, clock = client(tmp_path)
     body = call(c, clock, "GET", PATH).json()
     assert body["versions"] == {"outlook": 0, "deploy": 0, "quarter": 0} and body["held"] is None and body["target"] is None and body["budget_status"] == "no_total"
-    assert body["index_fall"] is None and body["yield_rule"]["supported"] is None
+    assert body["index_fall"] is None and body["yield_rule"]["supported"] is None and body["yield_gap"]["now"] is None
     assert body["deploy"]["now"] is None and body["deploy"]["position"] is None and body["quarter"]["now"] == "2027-Q1" and body["quarter"]["reviewed"] is False
 
 
@@ -60,6 +60,9 @@ def test_the_cell_and_the_owners_share_of_the_budget(tmp_path):
     save_layers(c, clock)
     market(tmp_path)
     body = send(c, clock, "PUT", "deploy", PLAN).json()["deploy"]
+    MacroStore(tmp_path).upsert("vn10y", [(date(2027, 1, 14), "4.80")], entry="auto")
+    gap = call(c, clock, "GET", PATH).json()["yield_gap"]["now"]
+    assert (gap["earnings"], gap["yield"], gap["gap"]) == ("12.50", "4.80", "7.70")
     assert body["now"]["cell"] == "cheap_strong" and body["now"]["pe"] == "8.00" and body["position"]["percent"] == 100 and body["position"]["allowed"] == body["cap"]
     assert send(c, clock, "PUT", "deploy", {**PLAN, "dear_weak": 120}, 1, "ap2").status_code == 422
 

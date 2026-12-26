@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+import { seedOwner, signIn } from "./helpers";
+
+// Quy trình danh mục (spec 2026-12-26): the synthetic owner's ledger; the sums have their own tests.
+test.beforeEach(async ({ context }) => signIn(context));
+const wide = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test("a step is marked done, a strategy is kept and checked", async ({ page }) => {
+  await seedOwner(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/process");
+  const steps = page.getByRole("region", { name: "Bảng 8 bước" });
+  await expect(steps.getByRole("row")).toHaveCount(8);  // the head is hidden on a phone
+  const evaluate = steps.getByRole("row", { name: /Đánh giá hiệu quả/ });
+  await expect(evaluate).toContainText("Chưa làm");
+  await evaluate.getByRole("button", { name: "Đã làm hôm nay: Đánh giá hiệu quả" }).click();
+  await expect(evaluate).toContainText("bạn đánh dấu");
+  const plan = page.getByRole("region", { name: "Chiến lược đã chọn và việc đã làm" });
+  await plan.getByRole("button", { name: "Lưu chiến lược" }).click();
+  await expect(plan.getByRole("alert")).toContainText("Chọn chiến lược");
+  await plan.getByLabel("Chiến lược", { exact: true }).selectOption("margin");
+  await plan.getByLabel("Thời gian dành cho thị trường").selectOption("weekly");
+  await plan.getByLabel("Mức giảm chịu được (% từ đỉnh)").fill("20");
+  await plan.getByRole("button", { name: "Lưu chiến lược" }).click();
+  await expect(plan.getByRole("list", { name: "Đối chiếu" })).toBeVisible();
+  await page.reload();
+  await expect(plan.getByLabel("Chiến lược", { exact: true })).toHaveValue("margin");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+});
+
+test("a year's return is split only as far as the declared debt allows", async ({ page }) => {
+  const year = { year: 2026, reason: null, from: "2025-12-31", to: "2026-12-25", partial: true, gain: "20000000", net: "20000000", bought: "200000000", sold: "200000000", traded: "200000000",
+    average: "150000000", own: null as string | null, margin: "0.1000", turnover: "1.3333", leverage: null as string | null, portfolio_return: "0.1333", own_return: null as string | null, fast: false,
+    strategy: null as string | null, debt: null as object | null, debt_problem: null, trade_days: 9 };
+  const view = (v: number, y: object) => ({ versions: { debt: v, strategy: 0, steps: 0 }, years: [y], strategy: null, checks: [], steps: [] });
+  const sent: object[] = [];
+  await page.route("**/api/internal/process", (route) => route.fulfill({ json: view(0, year) }));
+  await page.route("**/api/internal/process/debt", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: view(1, { ...year, own: "100000000", leverage: "1.5000", own_return: "0.2000", strategy: "leverage", debt: { average: "50000000", interest: "0" } }) });
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/process");
+  const box = page.getByRole("region", { name: "Lợi nhuận của bạn đến từ đâu" });
+  await expect(box.getByTestId("ps-source-2026")).toContainText("Chưa khai vay ký quỹ");
+  await box.getByText("Vay ký quỹ năm 2026: chưa khai").click();
+  await box.getByLabel("Dư nợ bình quân trong năm (đồng)").fill("50000000");
+  await box.getByLabel("Lãi vay đã trả (đồng)").fill("0");
+  await box.getByRole("button", { name: "Lưu số vay 2026" }).click();
+  await expect(box.getByTestId("ps-source-2026")).toHaveText("Biên lãi 10,0% × vòng quay 133,3% × đòn bẩy 150,0% = 20,0% trên vốn tự có.");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ year: 2026, debt: { average: "50000000", interest: "0" }, expected_version: 0 });
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+});

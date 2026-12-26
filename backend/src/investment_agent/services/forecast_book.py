@@ -42,7 +42,7 @@ def metrics(data_dir: Path) -> list[dict]:
     return [m for m in out if m["latest"]]
 
 
-def _named(metric: str) -> dict:
+def metric_name(metric: str) -> dict:
     if metric in INDEX:
         return {"label": INDEX[metric][2], "unit": INDEX[metric][3]}
     kind, name = metric.split(":", 1)
@@ -59,7 +59,7 @@ def book_view(data_dir: Path, entries: list[dict]) -> dict:
         f = Forecast.model_validate(e["forecast"])
         if f.metric not in read:
             read[f.metric] = points_of(data_dir, f.metric)
-        rows.append({"id": e["id"], "entered_on": e["entered_on"], **f.model_dump(mode="json"), "metric_name": _named(f.metric), "result": settle(f, read[f.metric])})
+        rows.append({"id": e["id"], "entered_on": e["entered_on"], **f.model_dump(mode="json"), "metric_name": metric_name(f.metric), "result": settle(f, read[f.metric])})
     rows.sort(key=lambda r: (r["result"]["status"] in ("right", "wrong"), r["due"], r["id"]))
     return {"forecasts": rows, "people": scoreboard([(r["who"], r["result"]["status"]) for r in rows]), "metrics": metrics(data_dir)}
 

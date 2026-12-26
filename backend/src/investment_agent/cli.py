@@ -2499,4 +2499,7 @@ def insights_cli(data_dir: Path, calendar_path: Path, *, min_hours: float = 6) -
 
 
 if __name__ == "__main__":
+    import sys
+    from investment_agent import net_retry
+    net_retry.install(" ".join(["cli", *sys.argv[1:2]]))  # the command only: its arguments may name tickers
     raise SystemExit(main())

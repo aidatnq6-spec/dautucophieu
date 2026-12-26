@@ -104,3 +104,11 @@ it("lets through every area a component reads, so a new page section is never an
   for (const area of areas) if ((await proxyInternal(request("GET", area), [area], auth, config, bridge, fetcher)).status === 404) refused.push(area);
   expect(refused).toEqual([]);
 });
+
+it("sends a mutation again, body and all, only when Windows refused the connection before anything was sent", async () => {
+  const body = JSON.stringify({ kind: "buy" });
+  fetcher.mockRejectedValueOnce(new TypeError("fetch failed", { cause: Object.assign(new Error("connect ENOBUFS 127.0.0.1:8000"), { code: "ENOBUFS", syscall: "connect" }) }));
+  const response = await proxyInternal(request("POST", "ledger/events", { body }), ["ledger", "events"], auth, config, bridge, fetcher);
+  expect(response.status).toBe(200);
+  expect(fetcher.mock.calls.map(([, options]) => options?.body)).toEqual([body, body]);
+});

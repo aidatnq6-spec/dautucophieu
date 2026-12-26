@@ -77,6 +77,7 @@ Nhật ký: `logs\scheduler.log` chỉ ghi thời điểm, mã thoát và tóm t
 - Ba bước chạy mỗi 5 phút (cảnh báo giá, luận điểm theo giá, tình trạng hệ thống) dùng `--quiet`. Kết quả không có gì mới (ngoài phiên, không kích hoạt, không gửi, tình trạng không đổi) thì không ghi. Lỗi, tin đã gửi và lượt đầu mỗi giờ luôn được ghi. Lượt tốt đầu tiên sau một lượt lỗi cũng được ghi (dấu trong `data/alerts/failed-steps/`), để hai lỗi cách quãng không bị đếm là hai lần liên tiếp (25/12/2026).
 - Bước theo lịch đọc Firestore gặp lỗi mạng (DNS, không kết nối, quá 10 giây) thì đọc lại sau 5 rồi 15 giây; hết hai lần chờ thì các lần đọc sau trong cùng bước chỉ thử một lần. Lệnh ghi và trang web không thử lại. Dòng lỗi ghi loại lỗi gốc, ví dụ `Personal repository unavailable (DeadlineExceeded)`, không ghi nội dung.
 - Đầu mỗi lượt sau phiên, `log-rotate` chuyển nhật ký sang `scheduler-YYYY-MM.log` khi dòng đầu thuộc tháng trước. Tệp mới mang theo 200 dòng cuối để Tình trạng hệ thống vẫn thấy lượt "finish" gần nhất. Giữ 6 tháng.
+- Mỗi lần cổng tạm của Windows chạy hết vòng (65535 về 49152), Windows từ chối đúng một kết nối mới (lỗi 10055); gọi lại ngay là được. API, các bước theo lịch và máy chủ web thử lại một lần khi gặp đúng lỗi này, trước khi gửi gì nên không ghi trùng giao dịch (`net_retry.py`, `net-retry.ts`; 26/12/2026). Mỗi lần thử lại ghi một dòng vào `logs\net-retry.log`: giờ, tiến trình, kết quả. Chưa có tệp này nghĩa là chưa gặp lần nào. Kết nối gRPC của Firestore nằm ngoài phần này.
 
 ### Tự cập nhật ứng dụng
 

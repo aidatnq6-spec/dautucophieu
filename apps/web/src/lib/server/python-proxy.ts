@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { CSRF_COOKIE, SESSION_COOKIE, SessionError, assertMutation, assertRequestOrigin, verifyOwnerSession, type SessionAuth, type SessionConfig } from "./session";
+import { retryRefused } from "./net-retry";
 import { signInternalRequest } from "./python-client";
 import { apiError } from "./session-handlers";
 
@@ -42,8 +43,8 @@ export async function proxyInternal(request: NextRequest, segments: string[], au
       nonce: randomBytes(16).toString("hex"), correlationId: randomUUID() });
     let upstream: Response;
     try {
-      upstream = await fetcher(bridge.origin + target, { method, headers: body ? { ...headers, "content-type": "application/json" } : headers,
-        body: body || undefined, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(segments.at(-1) === "read-pdf" ? PDF_READ_MS : DEFAULT_MS) });
+      upstream = await retryRefused(() => fetcher(bridge.origin + target, { method, headers: body ? { ...headers, "content-type": "application/json" } : headers,
+        body: body || undefined, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(segments.at(-1) === "read-pdf" ? PDF_READ_MS : DEFAULT_MS) }));
     } catch { throw new SessionError(502, "bridge_unavailable", "Dịch vụ nội bộ chưa sẵn sàng."); }
     let data: unknown;
     try { data = await upstream.json(); } catch { throw new SessionError(502, "bridge_unavailable", "Dịch vụ nội bộ trả dữ liệu không hợp lệ."); }

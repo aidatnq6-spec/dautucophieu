@@ -136,3 +136,22 @@ def test_the_return_needed_by_the_target_year_is_set_beside_deposits_vn_index_an
         assert need["at_vnindex"]["reached_on"] is not None or need["at_vnindex"]["contribution"] is not None
     bad = call(c, clock, "PUT", "/internal/passive-income", {"target": "20000000", "by_year": 2020, "expected_version": 1, "request_id": "pi2"})
     assert bad.status_code == 422
+
+
+def test_the_goal_is_tried_against_the_stored_history(tmp_path):
+    """Thử mốc tự do bằng lịch sử (spec 2026-12-26): said missing without the files, a table with them."""
+    import json
+    from datetime import datetime
+    from investment_agent.market.series import SeriesStore
+    from investment_agent.market.vn_cpi_year import FILE
+    c, clock = client(tmp_path)
+    call(c, clock, "PUT", "/internal/passive-income", {"target": "10000000", "rate": None, "expected_version": 0, "request_id": "pi1"})
+    history = call(c, clock, "GET", "/internal/passive-income").json()["result"]["history"]
+    assert history == {"status": "missing", "reason": "no_index", "missing": None}
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(y, m, 28), "100") for y in range(2000, 2026) for m in range(1, 13)])
+    path = tmp_path.joinpath(*FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"years": [{"year": y, "value": "0"} for y in range(2000, 2026)]}), encoding="utf-8")
+    history = call(c, clock, "GET", "/internal/passive-income").json()["result"]["history"]
+    assert history["status"] == "ok" and [r["rate"] for r in history["rows"]] == ["3", "4", "5", "6", "7"]
+    assert history["rows"][1]["capital"] == "3000000000" and history["own"] is None  # no Tháp tài sản yet

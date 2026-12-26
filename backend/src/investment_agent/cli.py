@@ -1744,6 +1744,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["vn_gdp"] = "today" if gdp_fresh else refresh_vn_gdp(Path(data_dir), today=today)
     from investment_agent.market.public_debt import refresh_external  # Nợ công (spec 2026-12-20): the World Bank's external part, once a day
     out["public_debt"] = refresh_external(Path(data_dir), today=today)
+    from investment_agent.market.vn_cpi_year import refresh_vn_cpi_year  # Thử mốc tự do bằng lịch sử (spec 2026-12-26), once a day
+    out["vn_cpi_year"] = refresh_vn_cpi_year(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

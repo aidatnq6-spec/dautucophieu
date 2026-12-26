@@ -114,6 +114,7 @@ def _view(request: Request, repo, owner) -> dict:
                       **_real(data_dir, record.payload, rate=Decimal(rate), capital=capital, contribution=contribution, today=today)}
             result["needed"] = _needed(data_dir, repo, owner, record.payload, result, deposit=default_rate, capital=capital,
                                        contribution=contribution, today=today)
+            result["history"] = _history(data_dir, spending=Decimal(record.payload["target"]), capital=capital)
     goal = {**record.payload, "bond_rate": record.payload.get("bond_rate") or BOND_RATE} if record else None
     return {"version": record.version if record else 0, "goal": goal, "default_rate": default_rate, "default_bond_rate": BOND_RATE,
             "income": income, "levels": _levels(repo, owner, income, record.payload if record else {}, today) if income else None, "result": result, "capital": format(capital, "f") if capital is not None else None, "contribution": format(contribution, "f")}
@@ -137,6 +138,15 @@ def _real(data_dir, goal: dict, *, rate: Decimal, capital, contribution: Decimal
     fx = latest("usd_vnd_vcb")
     return {"real": real, "four": {**rule_of_four(target=target, usd_vnd=Decimal(fx["value"]) if fx else None)},
             "four_fx_date": fx["date"] if fx else None}
+
+
+def _history(data_dir, *, spending: Decimal, capital) -> dict:
+    """Thử mốc tự do bằng lịch sử (spec 2026-12-26): the goal's spending taken out of capital that followed VN-Index in the past."""
+    from investment_agent.domain.withdrawal_history import withdrawal_history
+    from investment_agent.market.series import SeriesStore
+    from investment_agent.market.vn_cpi_year import cpi_years
+    points = SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d") if data_dir is not None else []
+    return withdrawal_history([(t.date(), v) for t, v in points], cpi_years(Path(data_dir)) if data_dir is not None else [], spending=spending, capital=capital)
 
 
 def _own_yearly(data_dir, repo, owner, today) -> dict:

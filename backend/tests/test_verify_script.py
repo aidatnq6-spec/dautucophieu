@@ -58,6 +58,8 @@ def test_each_part_of_the_browser_tests_has_its_own_ports_and_folders_owner_25_1
     script = (ROOT / "scripts" / "windows" / "test-e2e.ps1").read_text(encoding="utf-8-sig")
     assert "(3100 + $lane), (8765 + $lane)" in script and '".next-e2e-$lane"' in script
     code = "\n".join(l for l in script.splitlines() if not l.startswith("#"))
+    # another program on this computer holding the API port (owner, 26/12/2026): the next free one ten up, never that program stopped
+    assert "$apiPort += 10" in code and code.index("$apiPort += 10") < code.index("$env:PYTHON_API_ORIGIN")
     assert "3100\\s" not in code and "'3100'" not in code and ":8765" not in code
     assert "test-results/lane-" in (WEB / "playwright.config.ts").read_text(encoding="utf-8")
     assert "process.env.APP_ORIGIN" in (ROOT / "tests" / "e2e" / "helpers.ts").read_text(encoding="utf-8")

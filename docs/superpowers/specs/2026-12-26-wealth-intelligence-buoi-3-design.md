@@ -32,3 +32,9 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
 
 ## Thứ tự
 1 → 2 → 3 → 4, mỗi phần một nhánh nối tiếp, TDD, verify ở nhánh cuối rồi merge.
+
+## Đã làm (26/12/2026)
+- Phần 1: `domain/closed_loop.py`, `/internal/closed-loop` (`settings/closed_loop`), `closed-loop.tsx`.
+- Phần 2: `domain/return_hurdle.py`, `/internal/return-hurdle` (`settings/return_hurdle`), `return-hurdle.tsx`.
+- Phần 3: `domain/phase_stocks.py`, `/internal/phase-stocks`, `phase-stocks.tsx`.
+- Phần 4: `savings-scenarios.tsx` (chỉ tính trên trang).

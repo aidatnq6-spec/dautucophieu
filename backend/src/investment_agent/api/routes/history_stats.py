@@ -56,6 +56,17 @@ def get_buying_ways(request: Request, years: int, drop: int, rate: str):
             "today_rate": latest["value"] if latest else None, "options": {"years": list(YEARS), "drops": list(DROPS)}}
 
 
+@router.get("/history-stats/cheap")
+def get_cheap_moments(request: Request):
+    """Rẻ như 2022, nhưng khác gì?: today beside VN-Index's earlier falls of 20% or more."""
+    from investment_agent.services.cheap_moments import cheap_moments
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return cheap_moments(Path(data_dir), today=now(request).astimezone(VN).date())
+
+
 @router.get("/history-stats/{h}")
 def get_history_stats(request: Request, h: int):
     """h: sessions ahead, as a path segment (the web proxy forwards no query string)."""

@@ -17,6 +17,8 @@ test("criteria narrow the watched tickers, missing data is counted apart, and a 
   await expect(count).toContainText("mã thiếu dữ liệu");
   await box.getByText(/Mã thiếu dữ liệu \(/).click();
   await expect(box).toContainText("Chưa đủ 20 phiên khối ngoại");
+  await expect(box.locator("fieldset", { hasText: "Vốn hóa" }).getByLabel("Từ 1.500 tỷ", { exact: true })).toBeVisible();
+  await expect(box.locator("fieldset", { hasText: "Thanh khoản trung bình 15 phiên" }).getByLabel("Từ 100.000 cp", { exact: true })).toBeVisible();
   const save = box.getByRole("form", { name: "Lưu bộ lọc" });
   await save.getByLabel("Tên bộ lọc").fill("Ngoại mua");
   await save.getByLabel(/Nhắn Telegram/).check();

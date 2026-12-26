@@ -1380,6 +1380,7 @@ def industries(symbols: list[str], output: Path, provider=None, today=None, get=
 
 
 MINUTE_LIMIT_WAIT = 60  # Vnstock Cộng đồng: 60 calls a minute; a ticker refused for it is tried once more after the minute has passed
+GAP_DAYS = 45  # a watched ticker lacking a session this recent is read from that session on (owner, 26/12/2026)
 TRANSIENT_WAIT = 5  # seconds before a ticker that timed out is asked again (owner, 23/12/2026)
 
 
@@ -1397,9 +1398,18 @@ def market_sync(symbols: list[str], data_dir: Path, calendar_path: Path, days: i
     loaded, failed = 0, []
     sleep = sleep or time.sleep
 
+    def since(symbol: str) -> date:
+        """`start`, or the first session of the last GAP_DAYS the store lacks: a ticker new to the watchlist, or back on it, has no
+        volume for the weeks it was away. A session it did not trade only makes the one call wider."""
+        floor, before = max(today - timedelta(days=GAP_DAYS), cal.first), min(start - timedelta(days=1), cal.last)
+        if index or before < floor:
+            return start
+        stored = store.latest(symbol.strip().upper())
+        return next((d for d in cal.sessions(floor, before) if d not in stored), start)
+
     def one(symbol: str) -> int:
-        fetch = provider.fetch_index if index else provider.fetch_prices
-        bars = [b for b in fetch(symbol, start, today) if cal.first <= b.session_date <= cal.last and cal.is_session(b.session_date)]
+        fetch, begin = provider.fetch_index if index else provider.fetch_prices, since(symbol)
+        bars = [b for b in fetch(symbol, begin, today) if cal.first <= b.session_date <= cal.last and cal.is_session(b.session_date)]
         if not bars:
             return 0
         # The scheduler syncs several times a day: unchanged prices add nothing, restated ones
@@ -1408,7 +1418,7 @@ def market_sync(symbols: list[str], data_dir: Path, calendar_path: Path, days: i
         if all(b.session_date in stored and _same_bar(b, stored[b.session_date][0]) for b in bars):
             return 0
         observed = bars[0].observed_at.astimezone(timezone.utc)
-        ingest(store, cal, bars, revision_id=f"vnstock-{observed:%Y%m%dT%H%M%S}-{start:%Y%m%d}")
+        ingest(store, cal, bars, revision_id=f"vnstock-{observed:%Y%m%dT%H%M%S}-{begin:%Y%m%d}")
         return len(bars)
 
     from investment_agent.market.leading import _transient

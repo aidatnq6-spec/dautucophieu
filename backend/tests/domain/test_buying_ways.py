@@ -26,7 +26,7 @@ def test_a_rising_index_favours_buying_at_once():
 
 
 def test_waiting_money_earns_the_rate_and_all_of_it_ends_up_invested():
-    value, _ = _run([100.0] * 13, [1] * 12, 1.01)
+    value, _ = _run([100.0] * 13, [1] * 12, [1.01] * 13)
     assert abs(value - sum(1.01 ** i for i in range(12)) / 12) < 1e-9
 
 
@@ -57,3 +57,18 @@ def test_the_month_under_way_is_left_out_and_a_missing_month_is_named():
 def test_too_short_or_no_history_says_so():
     assert buying_ways(series([100] * 40), years=3, drop=10, rate=0, today=TODAY)["reason"] == "too_short"
     assert buying_ways([], years=3, drop=10, rate=0, today=TODAY)["reason"] == "no_index"
+
+
+def test_each_years_own_rate_is_used_and_a_period_needing_a_missing_year_is_left_out():
+    points = series([100] * 72)  # 01/2000 to 12/2005
+    same = buying_ways(points, years=3, drop=10, rate={y: 6.0 for y in range(2000, 2006)}, today=TODAY)
+    assert same["ways"] == buying_ways(points, years=3, drop=10, rate=6, today=TODAY)["ways"] and same["left_out"] == 0
+    out = buying_ways(points, years=3, drop=10, rate={y: 6.0 for y in range(2000, 2005)}, today=TODAY)
+    assert out["left_out"] == 12 and out["periods"] == same["periods"] - 12 and out["last"] == "2001-12"  # that one ends 12/2004
+    higher = buying_ways(points, years=3, drop=10, rate={2000: 6.0, 2001: 6.0, 2002: 12.0, 2003: 6.0, 2004: 6.0, 2005: 6.0}, today=TODAY)
+    assert float(ways(higher)["monthly"]["median"]) > float(ways(same)["monthly"]["median"])
+
+
+def test_no_period_with_every_rate_known_says_so():
+    out = buying_ways(series([100] * 60), years=3, drop=10, rate={2001: 5.0}, today=TODAY)
+    assert out["reason"] == "no_rates" and out["ways"] == [] and out["left_out"] == 13

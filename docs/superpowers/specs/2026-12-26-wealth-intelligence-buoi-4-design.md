@@ -12,7 +12,8 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
 - Chọn 3, 5 hoặc 10 năm và mức giảm 10, 20 hoặc 30%. Thử mọi tháng bắt đầu trong kho VN-Index, giá cuối tháng, chỉ tháng đã xong.
 - Ba cách, cùng tổng tiền chia thành số phần bằng số tháng: mua hết tháng đầu; mỗi tháng một phần; mỗi tháng một phần, tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất
   x% thì mua hai phần (hết tiền sớm hơn).
-- Tiền chưa mua hưởng lãi tiền gửi 12 tháng hiện tại cho mọi thời kỳ, vì kho chưa có lãi tiền gửi các năm trước; bạn đổi được mức này. Không lưu.
+- Tiền chưa mua hưởng lãi tiền gửi bình quân của chính năm đó: Ngân hàng Thế giới FR.INR.DPST (từ IMF, không riêng kỳ hạn 12 tháng), `market/vn_deposit_year.py`, đọc mỗi ngày một lần
+  vào `data/macro/vn-deposit-year.json`. Kỳ rơi vào năm chưa có lãi (12/2026: từ 2024) không tính, chỉ đếm; bạn nhập một mức lãi thì dùng mức đó cho mọi kỳ. Không lưu.
 - Mỗi cách: lãi giữa (trung vị), lần tệ nhất, lần tốt nhất (tháng bắt đầu), số kỳ lỗ, lúc thấp nhất trên đường đi, số kỳ đứng đầu. Ghi số kỳ và số kỳ không chồng lấn. Chỉ giá,
   chưa gồm cổ tức, phí, thuế.
 
@@ -38,7 +39,7 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
 1 → 2 → 3 → 4, mỗi phần một nhánh nối tiếp, TDD, verify ở nhánh cuối rồi merge.
 
 ## Đã làm (26/12/2026)
-- Phần 1: `domain/buying_ways.py`, `/internal/history-stats/buying/{năm}/{mức giảm}/{lãi hoặc now}`, `buying-ways.tsx`.
+- Phần 1: `domain/buying_ways.py`, `/internal/history-stats/buying/{năm}/{mức giảm}/{lãi hoặc years}`, `buying-ways.tsx`.
 - Phần 2: `domain/steadiness.py`, tiêu chí `beat3y`, `fall3y` của `domain/screener.py`.
 - Phần 3: `domain/retirement_gap.py`, `/internal/passive-income/retirement` (`settings/retirement`), `retirement-gap.tsx`.
 - Phần 4: `domain/fund_timing.py`, `/internal/funds/timing`, `fund-timing.tsx`.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
-import { FloorReturn } from "./floor-return";
+import { FloorReturn, type OwnSpan } from "./floor-return";
 
 type Choice = "margin" | "turnover" | "leverage" | "both";
 type Debt = { average: string; interest: string };
@@ -14,7 +14,7 @@ type NoYear = { year: number; reason: "no_sessions" | "no_value" };
 type Strategy = { choice: Choice; time: "daily" | "weekly" | "monthly"; max_loss: string; note: string };
 type Check = { id: string; status: "ok" | "mismatch" | "unknown"; text: string };
 type Step = { id: string; name: string; href: string; what: string | null; last: string | null; months: number | null; due: string | null; status: "ok" | "overdue" | "never" };
-type View = { versions: { debt: number; strategy: number; steps: number }; years: (Year | NoYear)[]; strategy: Strategy | null; checks: Check[]; steps: Step[] };
+type View = { versions: { debt: number; strategy: number; steps: number }; years: (Year | NoYear)[]; strategy: Strategy | null; checks: Check[]; steps: Step[]; against_floor: OwnSpan[] };
 type Save = (part: "debt" | "strategy" | "steps", body: object) => Promise<string | null>;
 
 const CHOICES: [Choice, string][] = [["margin", "Nắm giữ dài hạn, không vay"], ["turnover", "Mua bán năng động, không vay"], ["leverage", "Nắm giữ, có vay ký quỹ"], ["both", "Mua bán năng động và vay ký quỹ"]];
@@ -183,5 +183,5 @@ export function PortfolioProcess() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><Sources years={view.years} save={save} /><FloorReturn /></>;
+  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
 }

@@ -22,6 +22,7 @@ import { RiskSection } from "./risk-section";
 import { GoalTimeline } from "./goal-timeline";
 import { HealthRadar } from "./health-radar";
 import { FinancialLevel } from "./financial-level";
+import { HouseholdStress } from "./household-stress";
 
 type ProfileView = { version: number; assessment: Assessment; confirmed_at: string; freshness: { status: string; allows_new_recommendations: boolean } };
 const FRESHNESS: Record<string, string> = { current: "Còn hiệu lực", refresh_soon: "Sắp đến hạn rà soát tháng",
@@ -86,6 +87,7 @@ export function ProfileSummary() {
         <PropertyBook refresh={`${riskChanges}-${bookSaves}`} onSaved={() => setPropertySaves((n) => n + 1)} />
         <RentalBook />
         <EquityBudget refresh={`${riskChanges}-${intangibleChanges}-${bookSaves}`} />
+        <HouseholdStress refresh={`${riskChanges}-${bookSaves}-${propertySaves}-${wealthSaves}-${cashflowSaves}`} />
         <Intangibles onChanged={() => setIntangibleChanges((n) => n + 1)} />
       </div>
       <div role="tabpanel" id="panel-dong-tien" aria-labelledby="tab-dong-tien" hidden={tab !== "dong-tien"}>

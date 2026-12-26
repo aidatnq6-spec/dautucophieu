@@ -54,6 +54,7 @@ from .routes.bank_figures import router as bank_figures_router
 from .routes.journal import router as journal_router
 from .routes.journal_repeats import router as journal_repeats_router
 from .routes.financial_level import router as financial_level_router
+from .routes.household_stress import router as household_stress_router
 from .routes.passive_income import router as passive_income_router
 from .routes.performance import router as performance_router
 from .routes.insights import router as insights_router
@@ -222,6 +223,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(plan_review_router)
     app.include_router(passive_income_router)
     app.include_router(financial_level_router)
+    app.include_router(household_stress_router)
     app.include_router(intangibles_router)
     app.include_router(bank_figures_router)
     app.include_router(system_health_router)

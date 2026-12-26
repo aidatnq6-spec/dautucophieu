@@ -36,3 +36,9 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
 
 ## Thứ tự
 1 → 2 → 3 → 4, mỗi phần một nhánh nối tiếp, TDD, verify ở nhánh cuối rồi merge.
+
+## Đã làm (26/12/2026)
+- Phần 1: `domain/buying_ways.py`, `/internal/history-stats/buying/{năm}/{mức giảm}/{lãi hoặc now}`, `buying-ways.tsx`.
+- Phần 2: `domain/steadiness.py`, tiêu chí `beat3y`, `fall3y` của `domain/screener.py`.
+- Phần 3: `domain/retirement_gap.py`, `/internal/passive-income/retirement` (`settings/retirement`), `retirement-gap.tsx`.
+- Phần 4: `domain/fund_timing.py`, `/internal/funds/timing`, `fund-timing.tsx`.

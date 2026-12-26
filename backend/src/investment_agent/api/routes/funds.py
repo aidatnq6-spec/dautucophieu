@@ -62,6 +62,24 @@ def get_funds(request: Request):
             "history_days": {code: len(points) for code, points in fund_history(data_dir).items()}}
 
 
+@router.get("/funds/timing")
+def get_fund_timing(request: Request):
+    """Bạn lãi bao nhiêu so với chính quỹ bạn mua (spec 2026-12-26 WI buổi 4): the purchases of Kế hoạch tích sản against each fund's NAV."""
+    from investment_agent.domain.fund_timing import fund_timing
+    from investment_agent.services.accumulation import read_data
+    owner, repo = require_owner(request), request.app.state.personal_repository
+    if repo is None:
+        return unavailable()
+    try:
+        data, _ = read_data(repo, owner)
+    except RepositoryUnavailable:
+        return unavailable()
+    data_dir = request.app.state.data_dir
+    stored = FundNavStore(Path(data_dir)).read() if data_dir is not None else {}
+    today = now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    return {**fund_timing(data.plans, data.buys, stored.get("funds", {}), today=today), "source": stored.get("source")}
+
+
 @router.get("/funds/holding/{symbol}")
 def get_funds_holding(request: Request, symbol: str):
     """The owner's funds whose published top holdings include this stock (Qua quỹ bạn giữ on the stock page)."""

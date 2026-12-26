@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
+import { FundTiming } from "./fund-timing";
 
 export type Kind = "STOCK" | "BALANCED" | "BOND";
 type Returns = { ytd: string | null; m1: string | null; m3: string | null; m6: string | null; m12: string | null; m36: string | null; m60: string | null; annual36: string | null };
@@ -227,6 +228,7 @@ export function FundsView() {
   return (
     <>
       <MineSection mine={board.mine} />
+      <FundTiming />
       {board.through && <ThroughSection through={board.through} />}
       <BuyCheckSection funds={board.funds} />
       <section className="surface" aria-label="Bảng quỹ mở">

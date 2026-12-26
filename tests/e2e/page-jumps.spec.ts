@@ -20,8 +20,11 @@ test("Danh mục lists its sections and a shortcut scrolls to one", async ({ pag
 });
 
 test("a page with fewer than three sections has no shortcut strip", async ({ page }) => {
-  await page.goto("/journal");
-  await expect(page.getByRole("form", { name: "Ghi lý do đang giữ" })).toBeVisible();
+  // The list of tickers has two sections. Nhật ký, read here before, has three once loaded: it only passed when looked at early.
+  await page.goto("/research");
+  await page.waitForLoadState("networkidle");  // every section in, and the strip has had its look at them
+  await page.waitForTimeout(500);
+  await expect(page.locator("#main h2")).toHaveCount(2);
   await expect(jumps(page)).toHaveCount(0);
 });
 

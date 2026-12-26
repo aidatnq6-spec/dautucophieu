@@ -1617,6 +1617,8 @@ def fund_nav_sync_cli(data_dir: Path, *, post=None) -> int:
         from investment_agent.market.fund_nav import fund_history, fund_profiles
         record_scores(data_dir, now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m"),
                       fund_scores(fund_profiles(data_dir), fund_history(data_dir)))
+        from investment_agent.market.bond_fund_years import refresh_bond_fund_years  # Mức lời khi để yên (owner, 26/12/2026), about once a month
+        out["bond_years"] = refresh_bond_fund_years(Path(data_dir), post=post, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
     print(json.dumps(out))
     return 1 if out["status"] == "error" else 0
 
@@ -1752,6 +1754,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["vn_cpi_year"] = refresh_vn_cpi_year(Path(data_dir), today=today)
     from investment_agent.market.vn_deposit_year import refresh_vn_deposit_year  # Mua một lần, mua đều (owner, 26/12/2026), once a day
     out["vn_deposit_year"] = refresh_vn_deposit_year(Path(data_dir), today=today)
+    from investment_agent.market.sjc_year_end import refresh_sjc_year_end  # Mức lời khi để yên (owner, 26/12/2026), once a year
+    out["sjc_year_end"] = refresh_sjc_year_end(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

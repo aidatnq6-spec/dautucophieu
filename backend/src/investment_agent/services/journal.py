@@ -18,6 +18,7 @@ from investment_agent.services.records import read_version
 from investment_agent.valuation.reference import metrics, year_end_prices
 
 COLLECTION, RECORD = "journal", "main"
+REPEATS = ("settings", "journal_repeats")  # the owner's marks on identical imported lines (domain/journal_repeats.py)
 
 
 class EntryNotFound(LookupError):
@@ -30,6 +31,11 @@ def read_journal(repo, owner) -> tuple[list[JournalEntry], int]:
     if record is None:
         return [], 0
     return [JournalEntry.model_validate(e) for e in record.payload.get("entries", [])], record.version
+
+
+def read_repeat_marks(repo, owner) -> tuple[dict, int]:
+    record = read_version(repo, owner, *REPEATS, None)
+    return (dict(record.payload.get("marks", {})), record.version) if record else ({}, 0)
 
 
 def _write(repo, owner, entries, version, request_id):

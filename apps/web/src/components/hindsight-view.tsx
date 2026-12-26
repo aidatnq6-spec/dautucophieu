@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { REPEATS_CHANGED } from "./journal-repeats";
 import { formatDecimal } from "../lib/format";
 import { Pager } from "./journal-view";
 import { pageOf } from "./journal-tools";
@@ -14,7 +15,7 @@ type Break = { symbol: string; kind: string; label: string; broken_on: string; b
   how: string; change: string | null };
 type Group = { key: string; count: number; matured: number; enough: boolean; mean: string | null; mean_diff: string | null };
 type OldTrade = Omit<Trade, "event_id" | "price" | "quantity"> & { entry_id: string; price: string | null; quantity: string | null };
-type Imported = { trades: OldTrade[]; count: number; measured: number; missing_symbols: string[]; biases: { chasing: { chasing: Group; other: Group }; sold: { gain: Group; loss: Group } } };
+type Imported = { trades: OldTrade[]; count: number; repeats_left_out?: number; measured: number; missing_symbols: string[]; biases: { chasing: { chasing: Group; other: Group }; sold: { gain: Group; loss: Group } } };
 type Data = { imported?: Imported | null; pyramids?: Pyramids; trades: Trade[]; opening_skipped: number; loss_holds: LossHold[]; breaks: Break[]; threshold: string;
   biases: { disposition: { days: number; pgr: string | null; plr: string | null; enough: boolean }; by_emotion: Group[]; by_reason: Group[];
     chasing: { chasing: Group; other: Group } } };
@@ -49,7 +50,12 @@ function GroupRows({ title, rows, label }: { title: string; rows: Group[]; label
 export function HindsightView() {
   const [data, setData] = useState<Data | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => { api<Data>("hindsight").then(setData, (e) => setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải hậu kiểm.")); }, []);
+  useEffect(() => {
+    const load = () => { api<Data>("hindsight").then(setData, (e) => setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải hậu kiểm.")); };
+    load();
+    window.addEventListener(REPEATS_CHANGED, load);
+    return () => window.removeEventListener(REPEATS_CHANGED, load);
+  }, []);
   const d = data?.biases.disposition;
   const [oldPage, setOldPage] = useState(1);
   const old = data?.imported;
@@ -111,7 +117,7 @@ export function HindsightView() {
         {old && <>
           <h3>Lệnh cũ từ nhật ký đã nhập</h3>
           <p className="caption">Tách riêng khỏi Sổ giao dịch: file cũ không có phí, thuế và không dựng lại được vị thế, nên không tính tỷ lệ chốt lãi/lỗ theo Odean hay các lần giữ khi lỗ.
-            Đo được {old.measured}/{old.count} lệnh cổ phiếu.{old.missing_symbols.length > 0 && ` Chưa có giá đã lưu của ${old.missing_symbols.length} mã (phần mềm chỉ lưu giá mã đang theo dõi): ${old.missing_symbols.join(", ")}.`}</p>
+            Đo được {old.measured}/{old.count} lệnh cổ phiếu.{old.repeats_left_out ? ` Không tính ${old.repeats_left_out} dòng bạn đã đánh dấu ghi lặp.` : ""}{old.missing_symbols.length > 0 && ` Chưa có giá đã lưu của ${old.missing_symbols.length} mã (phần mềm chỉ lưu giá mã đang theo dõi): ${old.missing_symbols.join(", ")}.`}</p>
           <div className="tablewrap"><table aria-label="Thói quen lệnh cũ">
             <thead><tr><th>Nhóm</th><th className="num">Số lần</th><th>Kết quả</th></tr></thead>
             <tbody>
@@ -121,7 +127,7 @@ export function HindsightView() {
               <GroupRows title="Các lần mua khác" rows={[old.biases.chasing.other]} label={() => "còn lại"} />
             </tbody>
           </table></div>
-          <p className="caption">Với lệnh bán, kết quả dương nghĩa là giá còn đi lên sau khi bạn bán. Lãi/lỗ ghi bằng 0 hoặc để trống không xếp vào nhóm nào. Mỗi dòng trong file là một lần quan sát.</p>
+          <p className="caption">Với lệnh bán, kết quả dương nghĩa là giá còn đi lên sau khi bạn bán. Lãi/lỗ ghi bằng 0 hoặc để trống không xếp vào nhóm nào. Mỗi dòng trong file là một lần quan sát, trừ dòng bạn đánh dấu ghi lặp.</p>
           <div className="tablewrap"><table aria-label="Từng lệnh cũ">
             <thead><tr><th>Ngày</th><th>Lệnh</th><th className="num">Giá ghi</th><th>Sau 3 tháng</th><th>Sau 6 tháng</th><th>Sau 12 tháng</th></tr></thead>
             <tbody>{oldView.items.map((t) => <tr key={t.entry_id}><td>{day(t.date)}</td><td>{t.type === "buy" ? "Mua" : "Bán"} {t.symbol}</td>

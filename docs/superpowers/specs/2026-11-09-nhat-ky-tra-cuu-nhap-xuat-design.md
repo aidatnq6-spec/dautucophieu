@@ -17,6 +17,9 @@ Nhận file Excel mà trang HTML cũ xuất ra, hoặc CSV cùng cột (phẩy h
 - Không đoán: ngày không tồn tại, ngày tương lai, lệnh không rõ, số không đọc được, thiếu giá trị, mã không hợp lệ thì báo số dòng và bỏ dòng đó (trang cũ tự ghi ngày hôm nay).
 - Tài sản khác cổ phiếu có tên tự do được giữ dưới mã thay thế (BDS, BTC, TIENGUI, TRAIPHIEU, VANG, KHAC), tên gốc lưu cùng mục.
 - Mã mục sinh từ nội dung dòng, nên nhập lại không trùng; hai dòng giống hệt vẫn là hai mục.
+- Dòng giống hệt nhau (26/12/2026, chủ sở hữu duyệt): trang Nhật ký liệt kê các nhóm dòng nhập từ file trùng ngày, lệnh, mã, số lượng, giá, giá trị, lãi/lỗ và lý do. Chủ sở hữu đánh dấu "lệnh thật" hoặc
+  "ghi lặp" (`settings/journal_repeats`), bấm lại để bỏ. Nhóm "ghi lặp" chỉ tính một lần trong Hậu kiểm quyết định; nhóm chưa đánh dấu tính đủ. Không xóa dòng nào, các số tổng của Nhật ký không đổi.
+  Dấu chỉ có giá trị cho đúng số dòng lúc đánh dấu: nhập thêm dòng giống nữa thì hỏi lại.
 - Mục nhập vào có ngày của file, không có bối cảnh thị trường và không nhắc xem lại theo giá. Chỉ vào Nhật ký, không vào Sổ giao dịch: file cũ không có phí, thuế và lãi/lỗ là số ghi tay.
 - Dữ liệu cá nhân: chỉ đi giữa trình duyệt, máy chủ nội bộ và kho của chủ sở hữu, không gửi AI.
 

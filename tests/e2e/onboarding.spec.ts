@@ -95,6 +95,33 @@ test("trades show moving-average cost and realised gain; a correction replays th
   await expect(page.getByText("1 lần sửa/hủy/khôi phục được lưu vết.")).toBeVisible();
 });
 
+test("a holding is added, corrected and removed from its own table, and restored from the ledger", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/portfolio");  // the cash of the test above pays for it
+  await page.getByRole("button", { name: "Thêm cổ phiếu" }).click();
+  const add = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await add.getByLabel("Ngày giao dịch").fill("2026-01-08");
+  await add.getByLabel("Mã cổ phiếu").fill("HPG");
+  await add.getByLabel("Số lượng").fill("100");
+  await add.getByLabel("Giá thực hiện (đ/cp)").fill("20000");
+  await add.getByRole("button", { name: "Ghi vào sổ" }).click();
+  await expect(page.getByTestId("avg-HPG")).toHaveText("20.000");
+  await page.getByRole("button", { name: "Sửa cổ phiếu HPG" }).click();
+  const edit = page.getByRole("form", { name: "Sửa giao dịch" });
+  await edit.getByLabel("Giá thực hiện (đ/cp)").fill("21000");
+  await edit.getByLabel("Lý do sửa").fill("Sửa theo sao kê");
+  await edit.getByRole("button", { name: "Lưu bản sửa" }).click();
+  await expect(page.getByTestId("avg-HPG")).toHaveText("21.000");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  page.on("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();
+  await expect(page.getByTestId("holding-HPG")).toHaveCount(0);
+  await page.getByRole("row").filter({ hasText: "đã hủy" }).filter({ hasText: "HPG" }).getByRole("button", { name: "Khôi phục" }).click();
+  await expect(page.getByTestId("avg-HPG")).toHaveText("21.000");
+  await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();  // the steps after this one start without it
+  await expect(page.getByTestId("holding-HPG")).toHaveCount(0);
+});
+
 test("an impossible sale is refused with a field-level message", async ({ page }) => {
   await page.goto("/portfolio");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();

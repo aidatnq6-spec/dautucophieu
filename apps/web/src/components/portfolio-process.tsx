@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ModelPortfolios } from "./model-portfolios";
+import { Sideways } from "./sideways";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { FloorReturn, type OwnSpan } from "./floor-return";
@@ -201,5 +202,5 @@ export function PortfolioProcess() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><StrategyStyles key={view.versions.strategy} /><ModelPortfolios /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
+  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><StrategyStyles key={view.versions.strategy} /><ModelPortfolios /><Sideways /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
 }

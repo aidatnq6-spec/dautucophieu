@@ -16,9 +16,9 @@ def _s(v, places: str = "0.01") -> str:
     return format(abs(v) if v == 0 else v, "f")
 
 
-def moves(closes: dict[str, dict[str, float]], index: dict[str, float]) -> dict:
-    """{index: {day: move}, stocks: {symbol: {day: move}}} over the last WINDOW sessions of VN-Index."""
-    days = sorted(index)[-WINDOW - 1:]
+def moves(closes: dict[str, dict[str, float]], index: dict[str, float], *, window: int = WINDOW) -> dict:
+    """{index: {day: move}, stocks: {symbol: {day: move}}} over the last `window` sessions of VN-Index."""
+    days = sorted(index)[-window - 1:]
     steps = list(zip(days, days[1:]))
     walk = lambda c: {b: c[b] / c[a] - 1 for a, b in steps if c.get(a, 0) > 0 and c.get(b, 0) > 0}  # noqa: E731
     return {"index": walk(index), "stocks": {s: walk(c) for s, c in closes.items()}}

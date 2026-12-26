@@ -1,6 +1,7 @@
 import { MacroChain } from "../../../components/macro-chain";
 import { IndicatorGroups } from "../../../components/indicator-groups";
 import { MacroSignals } from "../../../components/macro-signals";
+import { RiskBook } from "../../../components/risk-book";
 import { UsChain } from "../../../components/us-chain";
 import { SjcGap } from "../../../components/sjc-gap";
 import { AsiaMarkets } from "../../../components/asia-markets";
@@ -33,6 +34,7 @@ export default function MacroPage() {
       <div className="pagehead"><h1>Chỉ báo vĩ mô đang tốt hay xấu?</h1><p className="muted">Leading indicator: giá trị hiện tại, xu hướng so với kỳ trước và đánh giá theo quy tắc của bạn.</p></div>
       <MacroSummary />
       <MacroSignals />
+      <RiskBook />
       <IndicatorGroups />
       <MacroChain />
       <UsChain />

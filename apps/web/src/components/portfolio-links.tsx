@@ -1,6 +1,7 @@
 "use client";
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { Restructure } from "./restructure";
 import { StockLevels } from "./stock-levels";
 import { formatDecimal, formatVnd, groupDigitsInput, parseMoneyInput, percent } from "../lib/format";
 
@@ -137,6 +138,7 @@ export function PortfolioLinks() {
         {risk && (riskText(risk) ? <p className="notice" data-testid="pl-risk">{riskText(risk)}</p> : <p data-testid="pl-risk">Sổ của bạn từ {dmy(risk.from!)} đến {dmy(risk.to!)}, quy ra một năm: alpha {signed(risk.alpha!)}, Sharpe {risk.sharpe ? two(risk.sharpe) : "—"},
           Sortino {risk.sortino ? two(risk.sortino) : "—"}; dao động {percent(risk.volatility!)} so với {percent(risk.market_volatility!)} của VN-Index.</p>)}
         <TryChange key={view.beta.rows.map((r) => r.symbol).join()} held={view.beta.rows.map((r) => r.symbol)} />
+        <Restructure />
         {reached && <><h3>Mã đã chạm mức định giá</h3>
           {reached.rows.length === 0 ? <p className="muted">{reached.judged ? `Chưa mã nào trong ${reached.judged} mã định giá được chạm mức định giá của ứng dụng.` : "Chưa mã nào đang nắm có đủ số để định giá."}</p> : <>
             <p>Chạm định giá chưa phải lý do đủ để bán: bài khuyên xét cả vai trò của mã trong danh mục.</p>

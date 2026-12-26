@@ -113,10 +113,19 @@ test("a holding is added, corrected and removed from its own table, and restored
   await edit.getByRole("button", { name: "Lưu bản sửa" }).click();
   await expect(page.getByTestId("avg-HPG")).toHaveText("21.000");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  for (const [button, day, shares] of [["Mua thêm HPG", "2026-01-09", "200"], ["Bán HPG", "2026-01-10", "100"]]) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(add.getByLabel("Mã cổ phiếu")).toHaveValue("HPG");
+    await add.getByLabel("Ngày giao dịch").fill(day);
+    await add.getByLabel("Số lượng").fill("100");
+    await add.getByLabel("Giá thực hiện (đ/cp)").fill("21000");
+    await add.getByRole("button", { name: "Ghi vào sổ" }).click();
+    await expect(page.getByTestId("holding-HPG").getByRole("cell").nth(1)).toHaveText(shares);
+  }
   page.on("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();
   await expect(page.getByTestId("holding-HPG")).toHaveCount(0);
-  await page.getByRole("row").filter({ hasText: "đã hủy" }).filter({ hasText: "HPG" }).getByRole("button", { name: "Khôi phục" }).click();
+  await page.getByRole("row").filter({ hasText: "đã hủy" }).filter({ hasText: "2026-01-08" }).getByRole("button", { name: "Khôi phục" }).click();
   await expect(page.getByTestId("avg-HPG")).toHaveText("21.000");
   await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();  // the steps after this one start without it
   await expect(page.getByTestId("holding-HPG")).toHaveCount(0);

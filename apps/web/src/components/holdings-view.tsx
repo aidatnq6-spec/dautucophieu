@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Plus, Trash2, XCircle } from "lucide-react";
+import { Minus, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
 import { formatVnd } from "../lib/format";
 import { FormErrors } from "./form-errors";
@@ -15,7 +15,7 @@ export function linesOf(events: LedgerEvent[], symbol: string): LedgerEvent[] {
   return events.filter((e) => e.security_id === symbol || (!e.security_id && !!e.action_id && actions.has(e.action_id)));
 }
 const isTrade = (e: LedgerEvent) => e.type === "buy" || e.type === "sell";
-type Task = { kind: "add" } | { kind: "lines"; symbol: string } | { kind: "edit"; line: LedgerEvent };
+type Task = { kind: "add"; type: "buy" | "sell"; symbol: string } | { kind: "lines"; symbol: string } | { kind: "edit"; line: LedgerEvent };
 
 /** Cổ phiếu đang nắm giữ. Shares and cost always come from Sổ giao dịch, so adding, correcting and removing here all write to the ledger.
  * `open` is false while another form of the page is in use. */
@@ -45,10 +45,12 @@ export function HoldingsView({ positions, events, version, stale, open, onOpen, 
   return (
     <section className="surface">
       <div className="row"><h2>Cổ phiếu đang nắm giữ</h2>
-        <button type="button" className="btn primary" disabled={stale} onClick={() => start({ kind: "add" })}><Plus size={16} aria-hidden="true" />Thêm cổ phiếu</button></div>
-      <p className="caption">Số lượng và giá vốn tính từ Sổ giao dịch. Thêm là ghi một lệnh mua; Sửa mở các dòng sổ của mã; Xóa hủy các dòng đó, khôi phục được.</p>
+        <button type="button" className="btn primary" disabled={stale} onClick={() => start({ kind: "add", type: "buy", symbol: "" })}><Plus size={16} aria-hidden="true" />Thêm cổ phiếu</button></div>
+      <p className="caption">Số lượng và giá vốn tính từ Sổ giao dịch. Thêm và Mua thêm ghi một lệnh mua, Bán ghi một lệnh bán; Sửa mở các dòng sổ của mã; Xóa hủy các dòng đó, khôi phục được.</p>
       <FormErrors failure={failure} />
-      {now?.kind === "add" && <div className="surface"><TransactionForm key="add" initialType="buy" ledgerVersion={version} events={events} editing={null} onSaved={saved} onCancel={close} /></div>}
+      {now?.kind === "add" && <div className="surface">
+        {now.type === "sell" && <p className="caption">Sổ đang có {(positions.find((h) => h.security_id === now.symbol)?.quantity ?? 0).toLocaleString("vi-VN")} cổ phiếu {now.symbol} bán được.</p>}
+        <TransactionForm key={`${now.type} ${now.symbol}`} initialType={now.type} initialTicker={now.symbol} ledgerVersion={version} events={events} editing={null} onSaved={saved} onCancel={close} /></div>}
       {now?.kind === "edit" && <div className="surface"><TransactionForm key={now.line.event_id} ledgerVersion={version} events={events} editing={now.line} onSaved={saved} onCancel={close} /></div>}
       {now?.kind === "lines" && <div className="surface">
         <h3>Sửa {now.symbol}: chọn dòng cần sửa</h3>
@@ -71,7 +73,9 @@ export function HoldingsView({ positions, events, version, stale, open, onOpen, 
               <td className="num" data-testid={`avg-${h.security_id}`}>{formatVnd(h.average_cost, { unit: false })}</td>
               <td className="num">{formatVnd(h.total_cost)}</td>
               <td className="wrap">{h.blocked_by.length ? `Có sự kiện chưa hỗ trợ: ${h.blocked_by.join(", ")}` : ""}</td>
-              <td><button type="button" className="btn text" disabled={stale || busy} aria-label={`Sửa cổ phiếu ${h.security_id}`} onClick={() => edit(h.security_id)}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
+              <td><button type="button" className="btn text" disabled={stale || busy} aria-label={`Mua thêm ${h.security_id}`} onClick={() => start({ kind: "add", type: "buy", symbol: h.security_id })}><Plus size={15} aria-hidden="true" />Mua thêm</button>{" "}
+                <button type="button" className="btn text" disabled={stale || busy} aria-label={`Bán ${h.security_id}`} onClick={() => start({ kind: "add", type: "sell", symbol: h.security_id })}><Minus size={15} aria-hidden="true" />Bán</button>{" "}
+                <button type="button" className="btn text" disabled={stale || busy} aria-label={`Sửa cổ phiếu ${h.security_id}`} onClick={() => edit(h.security_id)}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
                 <button type="button" className="btn text" disabled={stale || busy} aria-label={`Xóa cổ phiếu ${h.security_id}`} onClick={() => void remove(h.security_id)}><Trash2 size={15} aria-hidden="true" />Xóa</button></td>
             </tr>))}</tbody>
         </table></div>

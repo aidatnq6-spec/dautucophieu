@@ -17,8 +17,8 @@ Thiếu số thì ghi thiếu kèm lý do; không ước lượng. Mọi kết q
   chưa gồm cổ tức, phí, thuế.
 
 ## 2. Cổ phiếu bền bỉ 3 năm (Bộ lọc tín hiệu)
-- Hai tiêu chí mới, 36 tháng đã xong gần nhất, giá đã điều chỉnh: số kỳ 12 tháng (25 kỳ, mỗi tháng một kỳ) mã tăng hơn VN-Index (từ 20; 13–19; dưới 13) và lần giảm sâu nhất từ
-  đỉnh (dưới 30%; 30–50%; trên 50%). Bảng kết quả hiện cả số.
+- Hai tiêu chí mới, 36 tháng đã xong gần nhất, giá đã điều chỉnh: số kỳ 12 tháng (25 kỳ, mỗi tháng một kỳ) mã tăng hơn VN-Index (từ 18; 15–17; dưới 15, chủ sở hữu chọn 26/12/2026) và lần giảm sâu nhất từ
+  đỉnh (dưới 30%; 30–50%; trên 50%). Bảng kết quả hiện cả số và luôn xếp mã có nhiều kỳ hơn VN-Index lên đầu, bằng nhau thì mã giảm nông hơn, mã chưa có số xuống cuối.
 - Chưa đủ 3 năm giá, thiếu một tháng, hoặc giá đã cũ: ghi thiếu kèm lý do.
 
 ## 3. Khoảng thiếu khi nghỉ hưu (Hồ sơ → Dòng tiền & mục tiêu)

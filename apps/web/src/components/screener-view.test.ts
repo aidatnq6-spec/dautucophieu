@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matches, savedScreenId, steadyText } from "./screener-view";
+import { matches, savedScreenId, steadiestFirst, steadyText } from "./screener-view";
 
 const row = { symbol: "FPT", values: { verdict: "cheap", quality: null, chain: ["tailwind", "neutral"] }, missing: { quality: "Chưa có F-Score" } };
 
@@ -19,6 +19,11 @@ it("finds the screen just saved by its new id, not by a name another screen may 
 });
 
 describe("Cổ phiếu bền bỉ 3 năm", () => {
+  it("puts the steadiest first: more periods, then the shallower fall, tickers without the figures last", () => {
+    const r = (symbol: string, beat?: number, fall = "0.3000") => ({ row: { symbol, values: {}, missing: {}, steady: beat === undefined ? null : { beat, windows: 25, fall, from: "2023-11", to: "2026-11" } } });
+    const list = [r("DDD"), r("AAA", 4), r("BBB", 21, "0.4000"), r("CCC", 21, "0.2000"), r("AAB")];
+    expect(steadiestFirst(list).map((x) => x.row.symbol)).toEqual(["CCC", "BBB", "AAA", "AAB", "DDD"]);
+  });
   it("shows the figure behind each of the two criteria, and nothing for the others", () => {
     const s = { beat: 21, windows: 25, fall: "0.3120", from: "2023-11", to: "2026-11" };
     expect(steadyText("beat3y", s)).toBe(" (21/25)");

@@ -13,6 +13,7 @@ from investment_agent.domain.mix_outlook import Outlook, against_limit, outlook,
 from investment_agent.domain.portfolio_strategy import Strategy
 from investment_agent.domain.quarter_review import change_effects, months_change, quarter_of, reviewed
 from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
+from investment_agent.domain.yield_gap import gap_now, gap_record
 from investment_agent.domain.yield_rule import yield_rule
 from investment_agent.market.hnx_yield import yield_months
 from investment_agent.market.index_turnover import turnover
@@ -45,11 +46,14 @@ def _index(data_dir: Path) -> dict[date, float]:
     return {t.date(): v for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")}
 
 
-def _cells(data_dir: Path) -> list[dict]:
+def _pe(data_dir: Path) -> dict[date, float]:
     """VNDirect's own P/E from 15/12/2017, the app's before it."""
     store = SeriesStore(Path(data_dir) / "index-valuation")
-    pe = {t.date(): v for key in ("VNINDEX-pe-calc-1d", "VNINDEX-pe-1d") for t, v in store.read(key) if v}
-    return readings(pe, turnover(data_dir))
+    return {t.date(): v for key in ("VNINDEX-pe-calc-1d", "VNINDEX-pe-1d") for t, v in store.read(key) if v}
+
+
+def _cells(data_dir: Path) -> list[dict]:
+    return readings(_pe(data_dir), turnover(data_dir))
 
 
 def _rows(budget: dict, mix) -> list[dict]:
@@ -100,7 +104,7 @@ def allocation_view(repo, owner, *, data_dir: Path, quotes: dict, today: date) -
             "deploy": {"plan": plan.model_dump() if plan else None, "now": now, "record": cell_record(cells, index), "from": cells[0]["date"].isoformat() if cells else None,
                        "cap": format(cap, "f") if ok else None, "held": format(stocks, "f") if ok else None,
                        "position": deploy_position(plan, now["cell"] if now else None, cap=cap, held=stocks)},
-            "yield_rule": yield_rule(yield_months(data_dir), index),
+            "yield_rule": yield_rule(yield_months(data_dir), index), "yield_gap": {"now": gap_now(_pe(data_dir), bond), **gap_record(_pe(data_dir), yield_months(data_dir), index)},
             "quarter": {"now": quarter_of(today), "reviewed": reviewed(notes, changes, today=today), "bond": months_change(bond, today=today), "rows": rows,
                         "notes": notes[::-1], "changes": change_effects(changes, growth=lambda a, b: growth_between(a, b, **days), today=today)[::-1]}}
 

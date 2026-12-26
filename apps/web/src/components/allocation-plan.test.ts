@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectText, fallText, readOutlook, tooHopeful, verdict } from "./allocation-plan";
+import { effectText, fallText, gapVerdict, readOutlook, tooHopeful, verdict } from "./allocation-plan";
 
 const blank = { gain: "", loss: "" };
 const grid = { deposit: { gain: "4", loss: "0" }, bond: blank, gold: { gain: "15", loss: "7,5" }, stocks: { gain: "20", loss: "10" }, crypto: blank };
@@ -38,5 +38,13 @@ describe("giảm sâu nhất từ đỉnh", () => {
   it("says plainly when the store does not back the rule", () => {
     expect(verdict(false)).toContain("chưa ủng hộ rõ");
     expect(verdict(null)).toBe("Chưa đủ số để kiểm.");
+  });
+});
+
+describe("E/P so với lợi suất 10 năm", () => {
+  it("says what each yardstick did, or that it cannot tell", () => {
+    expect(gapVerdict(false, true)).toBe("Khoảng cách chưa báo trước được gì: sau khi rộng, VN-Index không tốt hơn sau khi hẹp một cách nhất quán. Riêng P/E rẻ hay đắt thì có tách được.");
+    expect(gapVerdict(true, false)).toContain("cũng không tách được");
+    expect(gapVerdict(null, true)).toBe("Chưa đủ số để kiểm.");
   });
 });

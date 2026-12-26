@@ -45,6 +45,8 @@ test("the loss is set beside the year that was, the cell beside the budget, a ch
   const span = (back: number, median: string, rose: string) => ({ back, from: "2013-09-30", now, all, rows: [{ direction: "up", months: 37, spells: 9, median, rose }] });
   const bond = { date: "2026-12-25", value: "4.49", change: null, from: null };
   await page.route("**/api/internal/allocation-plan", (route) => route.fulfill({ json: { versions: { outlook: 1, deploy: 1, quarter: 0 }, phase: "up", budget_status: "ok", limit: "15", outlook: typed, held: mix, target: null, index_fall: { rate: "-0.4526", peak: "2018-04-09", trough: "2020-03-24" }, yield_rule: { supported: false, spans: [span(6, "0.0643", "0.7838"), span(3, "0.0502", "0.6757")] },
+    yield_gap: { now: { date: "2026-12-25", pe: "9.91", earnings: "10.09", yield: "4.49", yield_date: "2026-12-25", gap: "5.60", middle: "4.20", wide: true }, from: "2018-02-28", gap_parts: false, pe_parts: true,
+      rows: [{ id: "wide", months: 86, spells: 4, median: "0.0530", rose: "0.6500" }, { id: "dear_wide", months: 38, spells: 6, median: "-0.0320", rose: "0.3900" }] },
     deploy: { plan: { cheap_strong: 100, cheap_weak: 70, dear_strong: 50, dear_weak: 20 }, now: { cell: "cheap_weak", date: "2026-12-25", since: "2026-07-06", pe: "9.91", median: "13.65", fast: "8726547023151", slow: "12363247480637" },
       record: [{ cell: "cheap_weak", sessions: 563, spells: 6, median: "0.1370", up: "0.7780" }], from: "2018-02-13", cap: "100000000", held: "40000000", position: { percent: 70, allowed: "70000000", room: "30000000", over: null } },
     quarter: { now: "2026-Q4", reviewed: true, bond, rows: [], notes: [], changes: [{ id: "a", on: "2026-10-01", why: "vàng còn tăng", to: "2026-12-26", days: 86, moved: [{ id: "gold", by: "10", growth: "-0.0500", points: "-0.0050" }], difference: "-0.0050", reason: null }] } } }));
@@ -56,6 +58,9 @@ test("the loss is set beside the year that was, the cell beside the budget, a ch
   await expect(held).toContainText("Phần lớn nhất của năm tệ nhất là cổ phiếu (−19,0 điểm)");
   await expect(held).toContainText("Giảm sâu nhất từ đỉnh: −19,9%. Từ đỉnh cuối tháng 03/2018 đến đáy cuối tháng 03/2020");
   await expect(held).toContainText("Vượt mức 15% bạn chịu được 4,9 điểm.");
+  await expect(page.getByTestId("ap-gap")).toHaveText("Khoảng cách hiện tại: +5,60 điểm, rộng so với mức giữa 5 năm +4,20 điểm.");
+  await expect(page.getByTestId("ap-gap-past")).toContainText("chưa báo trước được gì");
+  await expect(page.getByRole("table", { name: "VN-Index sau khoảng cách rộng, hẹp" }).getByRole("row", { name: /P\/E đắt nhưng/ })).toContainText("−3,2%");
   await expect(page.getByTestId("ap-yield")).toContainText("chưa ủng hộ rõ quy tắc này");
   await expect(page.getByTestId("ap-yield")).toContainText("Hiện lợi suất 4,45% (30/11/2026), đi ngang trong 6 tháng (+0,16 điểm)");
   await expect(page.getByRole("table", { name: "VN-Index sau mỗi chiều lợi suất, đo 6 tháng" }).getByRole("row", { name: /Tăng/ })).toContainText("+6,4%");

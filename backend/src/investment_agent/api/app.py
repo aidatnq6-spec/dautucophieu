@@ -16,6 +16,7 @@ from .routes.usage import router as usage_router
 from .routes.history_stats import router as history_stats_router
 from .routes.concentration import router as concentration_router
 from .routes.contributions import router as contributions_router
+from .routes.plan_review import router as plan_review_router
 from .routes.year_end import router as year_end_router
 from .routes.corporate import router as corporate_router
 from .routes.accumulation import router as accumulation_router
@@ -51,6 +52,7 @@ from .routes.quarter_forecast import router as quarter_forecast_router
 from .routes.operating import router as operating_router
 from .routes.bank_figures import router as bank_figures_router
 from .routes.journal import router as journal_router
+from .routes.financial_level import router as financial_level_router
 from .routes.passive_income import router as passive_income_router
 from .routes.performance import router as performance_router
 from .routes.insights import router as insights_router
@@ -215,7 +217,9 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(wealth_check_router)
     app.include_router(contributions_router)
     app.include_router(year_end_router)
+    app.include_router(plan_review_router)
     app.include_router(passive_income_router)
+    app.include_router(financial_level_router)
     app.include_router(intangibles_router)
     app.include_router(bank_figures_router)
     app.include_router(system_health_router)

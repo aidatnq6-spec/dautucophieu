@@ -17,6 +17,7 @@ test("a monthly income goal shows the capital needed and the estimate, in today'
   await expect(box.getByTestId("pi-required")).toHaveText("2.000.000.000 đ");  // 10 tr × 12 / 6%
   await expect(box.getByTestId("pi-when")).toHaveText(/Đã đạt|khoảng \d+ năm|khoảng \d+ tháng|Chưa đạt trong 50 năm/);
   await expect(box).toContainText("trừ lạm phát khỏi tỷ suất");  // the real-return line (22/11/2026)
+  await expect(box).toContainText("Thử mốc tự do bằng lịch sử: chưa tính được, chưa có CPI bình quân năm");  // the fixture has no such file: said, not guessed
 });
 
 test("no horizontal scroll on the profile page at 375px with the goal", async ({ page }) => {

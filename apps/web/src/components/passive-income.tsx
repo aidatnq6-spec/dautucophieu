@@ -4,6 +4,7 @@ import { Target } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { GrowthPath } from "./growth-path";
+import { WithdrawalHistory, type WithdrawalHistoryData } from "./withdrawal-history";
 
 export type Real = { required: string | null; real_rate: string; months: number | null; reached_on: string | null; reason: string | null; inflation: string;
   inflation_from: { source: string; date: string } | null; margin: string };
@@ -12,7 +13,7 @@ export type Needed = { by_year: number; goal: string; goal_from: "real" | "nomin
   deposit: string | null; vnindex: { rate: string | null; from: string; to: string } | null; own: { rate: string | null; reason: string | null; since?: string };
   at_vnindex: { reached_on: string | null; contribution: string | null } | null };
 type Result = { required: string; income_now: string | null; progress: string | null; months: number | null; reached_on: string | null; rate: string;
-  real?: Real | null; four?: Four; four_fx_date?: string | null; needed?: Needed | null };
+  real?: Real | null; four?: Four; four_fx_date?: string | null; needed?: Needed | null; history?: WithdrawalHistoryData };
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
@@ -181,6 +182,7 @@ export function PassiveIncome({ refresh }: { refresh?: string } = {}) {
         {view.levels.actual && <p className="caption" data-testid="pi-actual">Thực nhận: trung bình {formatVnd(view.levels.actual)}/tháng thu nhập trả đều (tiền thuê, lãi tiền gửi, trái phiếu) trong {view.levels.actual_months?.length} tháng gần nhất ở Thu chi hằng tháng.</p>}
         {view.levels.rent_missing.length > 0 && <p className="notice">Chưa nhập tiền thuê nên chưa tính: {view.levels.rent_missing.join(", ")}.</p>}
       </section> : <p className="caption">Ba mức tự do tài chính: cần Tháp tài sản và lãi tiền gửi 12 tháng để tính dòng tiền hiện tại.</p>)}
+      {r?.history && view?.goal && <WithdrawalHistory data={r.history} spending={view.goal.target} />}
       {r && (view!.capital
         ? <GrowthPath key={r.rate} capital={Number(view!.capital)} monthly={Number(view!.contribution)} rate={Number(r.rate)} required={Number(r.required)} />
         : <p className="caption">Nhập Tháp tài sản để xem đường tăng trưởng tài sản.</p>)}

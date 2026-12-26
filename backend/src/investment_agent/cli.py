@@ -1744,6 +1744,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["vn_gdp"] = "today" if gdp_fresh else refresh_vn_gdp(Path(data_dir), today=today)
     from investment_agent.market.public_debt import refresh_external  # Nợ công (spec 2026-12-20): the World Bank's external part, once a day
     out["public_debt"] = refresh_external(Path(data_dir), today=today)
+    from investment_agent.market.vn_cpi_year import refresh_vn_cpi_year  # Thử mốc tự do bằng lịch sử (spec 2026-12-26), once a day
+    out["vn_cpi_year"] = refresh_vn_cpi_year(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 
@@ -1925,6 +1927,8 @@ def wealth_alerts_cli(data_dir: Path) -> int:
 
         from investment_agent.domain.pinned import CONFIG_DIR
         from investment_agent.services import year_end
+        from investment_agent.services.deposit_book import stored_market
+        from investment_agent.services.financial_level import level_snapshot_run
         today = _today()
         quotes, cache = book_quotes(data_dir), {}
 
@@ -1948,6 +1952,8 @@ def wealth_alerts_cli(data_dir: Path) -> int:
             ("contribution", lambda s: contributions.remind_run(repo, owner, today=today, send=s, request_id=_rid("contribution"))),
             ("accumulation", lambda s: accumulation.remind_run(repo, owner, today=today, send=s, request_id=_rid("accumulation"))),
             ("snapshot", lambda s: year_end.snapshot_run(repo, owner, pyramid=pyramid(), today=today, request_id=_rid("snapshot"))),
+            ("level", lambda s: level_snapshot_run(repo, owner, data_dir=data_dir, market=stored_market(data_dir), now=datetime.now(timezone.utc),
+                                                   request_id=_rid("level"))),
             ("year_end", year_end_part),
             ("goals", lambda s: year_end.goals_remind_run(repo, owner, today=today, send=s, request_id=_rid("goals"), data_dir=data_dir, quotes=quotes)),
         ]

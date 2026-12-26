@@ -49,22 +49,23 @@ def book_quotes(data_dir: Path | None, market=None) -> dict:
     """Public prices the book's rows are valued at: {"funds": fund NAVs (Fmarket), "gold": Phú Quý prices}; empty before the first sync.
     "stocks": a held ticker's latest stored close (symbol → PricePoint or None), from the app's market when given, else the price store
     under data_dir, for Tháp tài sản at market price (owner, 21/11/2026)."""
-    return {"funds": fund_navs(data_dir), "gold": gold_prices(data_dir), "stocks": market.price if market is not None else _stored_prices(data_dir)}
+    return {"funds": fund_navs(data_dir), "gold": gold_prices(data_dir), "stocks": market.price if market is not None else stored_market(data_dir).price}
 
 
 _PRICE_STORES: dict[Path, object] = {}  # one per data folder: its merged views are kept while the files are unchanged
 
 
-def _stored_prices(data_dir: Path | None):
+def stored_market(data_dir: Path | None):
+    """The app's market read from the price store alone, for work outside the app (the scheduled notes); an empty one without a store."""
+    from investment_agent.market.view import EmptyMarket, StoreMarket
     if data_dir is None or not (Path(data_dir) / "prices").exists():
-        return lambda symbol: None
+        return EmptyMarket()
     from datetime import datetime
     from zoneinfo import ZoneInfo
     from investment_agent.market.prices import PriceStore
-    from investment_agent.market.view import StoreMarket
     root = Path(data_dir).resolve()
     store = _PRICE_STORES.setdefault(root, PriceStore(root))
-    return StoreMarket(store, None, today=lambda: datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()).price
+    return StoreMarket(store, None, today=lambda: datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date())
 
 
 def gold_price_moves(data_dir: Path | None, *, today: date) -> dict:

@@ -41,5 +41,5 @@ def test_what_is_missing_is_said_never_filled():
 
 def test_the_levels_change_at_the_limits():
     level = lambda beat, fall: levels({"beat": beat, "fall": fall})  # noqa: E731
-    assert [level(b, "0")[0] for b in (20, 19, 13, 12)] == ["most", "half", "half", "few"]
+    assert [level(b, "0")[0] for b in (18, 17, 15, 14)] == ["most", "half", "half", "few"]
     assert [level(0, f)[1] for f in ("0.2999", "0.3000", "0.5000", "0.5001")] == ["mild", "mid", "mid", "deep"]

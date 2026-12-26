@@ -1,5 +1,5 @@
 """Mua một lần, mua đều hay mua thêm khi giảm sâu (spec 2026-12-26 WI buổi 4): the same money put into VN-Index in three ways from every past
-month. Money still waiting earns the deposit rate given. Price only (no dividends, fees or tax), month-end closes, periods overlapping: what
+month. Money still waiting earns each year's own deposit rate, or one rate given. Price only (no dividends, fees or tax), month-end closes, periods overlapping: what
 happened, never a forecast."""
 
 from datetime import date
@@ -22,13 +22,14 @@ def _next(key: str) -> str:
     return f"{year + month // 12}-{month % 12 + 1:02d}"
 
 
-def _run(closes: list[float], buys: list[int], monthly: float) -> tuple[float, float]:
-    """(value at the end, lowest month-end value), both as a share of the whole money; buys[i]: portions bought at closes[i], one portion a month in all."""
+def _run(closes: list[float], buys: list[int], interest: list[float]) -> tuple[float, float]:
+    """(value at the end, lowest month-end value), both as a share of the whole money; buys[i]: portions bought at closes[i], one portion a month in all;
+    interest[i]: the growth of waiting money in the month ending at closes[i]."""
     total = len(closes) - 1
     cash, units, lowest = float(total), 0.0, float("inf")
     for i, close in enumerate(closes):
         if i:
-            cash *= monthly
+            cash *= interest[i]
         if i < total and buys[i]:
             # The last purchase takes whatever interest the waiting money has earned: all of it ends up invested.
             spend = cash if sum(buys[: i + 1]) >= total else cash * buys[i] / (total - sum(buys[:i]))
@@ -46,11 +47,12 @@ def _dip_buys(falls: list[bool]) -> list[int]:
     return out
 
 
-def buying_ways(points: list[tuple[date, float]], *, years: int, drop: int, rate: float, today: date) -> dict:
-    """points: VN-Index daily closes; rate: percent a year on the waiting money, the same for every period."""
+def buying_ways(points: list[tuple[date, float]], *, years: int, drop: int, rate: float | dict[int, float], today: date) -> dict:
+    """points: VN-Index daily closes; rate: percent a year on the waiting money, one for every period or {year: rate}. A period with a month in a year
+    without a rate is left out and counted, never given another year's."""
     ends = {k: v for k, v in month_ends(points).items() if k < f"{today:%Y-%m}"}  # the month under way has no month end yet
     keys = sorted(ends)
-    base = {"years": years, "drop": drop, "from": keys[0] if keys else None, "to": keys[-1] if keys else None}
+    base = {"years": years, "drop": drop, "from": keys[0] if keys else None, "to": keys[-1] if keys else None, "left_out": 0}
     gap = next((_next(a) for a, b in zip(keys, keys[1:]) if _next(a) != b), None)
     if gap:
         return {**base, "reason": "index_gap", "missing": gap, "periods": 0, "ways": []}
@@ -58,13 +60,19 @@ def buying_ways(points: list[tuple[date, float]], *, years: int, drop: int, rate
     starts = range(LOOKBACK - 1, len(closes) - months)
     if not len(starts):
         return {**base, "reason": "too_short" if keys else "no_index", "missing": None, "periods": 0, "ways": []}
+    yearly = [rate.get(int(k[:4])) if isinstance(rate, dict) else rate for k in keys]
+    known = [s for s in starts if None not in yearly[s + 1: s + months + 1]]
+    base["left_out"], starts = len(starts) - len(known), known
+    if not starts:
+        return {**base, "reason": "no_rates", "missing": None, "periods": 0, "ways": []}
     fell = [i >= LOOKBACK - 1 and closes[i] <= max(closes[i - LOOKBACK + 1: i + 1]) * (1 - drop / 100) for i in range(len(closes))]
-    monthly, results, extra = (1 + rate / 100) ** (1 / 12), {w: [] for w in WAYS}, 0
+    interest = [1.0 if r is None else (1 + r / 100) ** (1 / 12) for r in yearly]
+    results, extra = {w: [] for w in WAYS}, 0
     for s in starts:
         window, dips = closes[s: s + months + 1], _dip_buys(fell[s: s + months])
         extra += 2 in dips
         for way, buys in (("lump", [months] + [0] * (months - 1)), ("monthly", [1] * months), ("dip", dips)):
-            results[way].append((*_run(window, buys, monthly), keys[s]))
+            results[way].append((*_run(window, buys, interest[s: s + months + 1]), keys[s]))
     best = [max(results[w][i][0] for w in WAYS) for i in range(len(starts))]
     ways = []
     for way in WAYS:

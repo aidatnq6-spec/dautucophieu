@@ -44,7 +44,7 @@ CRITERIA = {
     # DCF ngược (owner, 16/12/2026): the FCFF growth today's price implies against the owner's long-term growth
     "implied_growth": ("Tăng trưởng ngầm định", {"negative": "Âm", "low": "Từ 0 đến tăng trưởng dài hạn", "high": "Trên tăng trưởng dài hạn"}),
     # Cổ phiếu bền bỉ 3 năm (owner, 26/12/2026; WI buổi 4): domain.steadiness over the last 36 finished months
-    "beat3y": ("Hơn VN-Index trong 3 năm (25 kỳ 12 tháng)", {"most": "Từ 20 kỳ", "half": "13–19 kỳ", "few": "Dưới 13 kỳ"}),
+    "beat3y": ("Hơn VN-Index trong 3 năm (25 kỳ 12 tháng)", {"most": "Từ 18 kỳ", "half": "15–17 kỳ", "few": "Dưới 15 kỳ"}),
     "fall3y": ("Lần giảm sâu nhất 3 năm", {"mild": "Dưới 30%", "mid": "30–50%", "deep": "Trên 50%"}),
 }
 NO_PEER_GROUP = "Chưa có nhóm cùng ngành trên HOSE"

@@ -1746,6 +1746,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["public_debt"] = refresh_external(Path(data_dir), today=today)
     from investment_agent.market.vn_cpi_year import refresh_vn_cpi_year  # Thử mốc tự do bằng lịch sử (spec 2026-12-26), once a day
     out["vn_cpi_year"] = refresh_vn_cpi_year(Path(data_dir), today=today)
+    from investment_agent.market.vn_deposit_year import refresh_vn_deposit_year  # Mua một lần, mua đều (owner, 26/12/2026), once a day
+    out["vn_deposit_year"] = refresh_vn_deposit_year(Path(data_dir), today=today)
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

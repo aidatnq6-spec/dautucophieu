@@ -5,7 +5,7 @@ from datetime import date
 
 MONTHS, PERIOD = 36, 12
 WINDOWS = MONTHS - PERIOD + 1
-MANY, HALF = 20, 13  # of the 25 periods: from four in five, more than half
+MANY, HALF = 18, 15  # of the 25 periods (owner, 26/12/2026)
 MILD, DEEP = 0.30, 0.50
 
 

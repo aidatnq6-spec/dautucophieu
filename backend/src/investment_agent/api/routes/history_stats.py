@@ -32,24 +32,28 @@ def get_history_states(request: Request, h: int, a: str, b: str, fx: str):
 
 @router.get("/history-stats/buying/{years}/{drop}/{rate}")
 def get_buying_ways(request: Request, years: int, drop: int, rate: str):
-    """Mua một lần, mua đều hay mua thêm khi giảm sâu; rate: percent a year on the money waiting, "now" for today's 12-month deposit rate."""
+    """Mua một lần, mua đều hay mua thêm khi giảm sâu; rate: percent a year on the money waiting, "years" for each
+    year's own deposit rate (World Bank)."""
     from investment_agent.domain.buying_ways import DROPS, YEARS, buying_ways
     from investment_agent.market.leading import MacroStore
     from investment_agent.market.series import SeriesStore
+    from investment_agent.market.vn_deposit_year import deposit_years
     require_owner(request)
-    typed = None if rate == "now" else Decimal(rate) if re.fullmatch(r"\d{1,2}(\.\d{1,2})?", rate) else Decimal(-1)
+    typed = None if rate == "years" else Decimal(rate) if re.fullmatch(r"\d{1,2}(\.\d{1,2})?", rate) else Decimal(-1)
     if years not in YEARS or drop not in DROPS or (typed is not None and not 0 <= typed <= 30):
         return error(422, "invalid_choice", "Chọn 3, 5 hoặc 10 năm, mức giảm 10, 20 hoặc 30%, và lãi tiền chờ từ 0 đến 30%/năm.")
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
-    latest = (MacroStore(Path(data_dir)).read("deposit_12m") or [None])[-1] if typed is None else None
-    used = rate if typed is not None else latest["value"] if latest else None
+    latest = (MacroStore(Path(data_dir)).read("deposit_12m") or [None])[-1]
+    stored = deposit_years(Path(data_dir)) if typed is None else []
     points = [(t.date(), v) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")]
-    out = buying_ways(points, years=years, drop=drop, rate=float(used or 0), today=now(request).astimezone(VN).date())
-    if used is None:
-        out = {**out, "reason": "no_rate", "periods": 0, "ways": []}
-    return {**out, "rate": used, "rate_date": latest["date"] if latest else None, "options": {"years": list(YEARS), "drops": list(DROPS)}}
+    out = buying_ways(points, years=years, drop=drop, rate=float(typed) if typed is not None else {y["year"]: float(y["value"]) for y in stored},
+                      today=now(request).astimezone(VN).date())
+    used = [y for y in stored if out["from"] and y["year"] >= int(out["from"][:4])]
+    by_rate = sorted((y["value"] for y in used), key=Decimal)
+    return {**out, "rate": rate if typed is not None else None, "rates": {"from": used[0]["year"], "to": used[-1]["year"], "low": by_rate[0], "high": by_rate[-1]} if used else None,
+            "today_rate": latest["value"] if latest else None, "options": {"years": list(YEARS), "drops": list(DROPS)}}
 
 
 @router.get("/history-stats/{h}")

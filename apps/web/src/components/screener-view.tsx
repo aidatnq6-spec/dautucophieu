@@ -35,6 +35,9 @@ const same = (a: Record<string, string[]>, b: Record<string, string[]>) =>
 /** The figure behind a three-year criterion, beside its group: "21/25", "giảm 31,2%". */
 export const steadyText = (key: string, s: Steady | null | undefined): string =>
   !s ? "" : key === "beat3y" ? ` (${s.beat}/${s.windows})` : key === "fall3y" ? ` (giảm ${formatRatio(s.fall, 1)})` : "";
+/** Mã bền nhất lên đầu (owner, 26/12/2026): more periods ahead of VN-Index, then the shallower fall; tickers without the figures last. */
+export const steadiestFirst = <T extends { row: Row }>(list: T[]): T[] => [...list].sort(({ row: a }, { row: b }) =>
+  (b.steady?.beat ?? -1) - (a.steady?.beat ?? -1) || Number(a.steady?.fall ?? 0) - Number(b.steady?.fall ?? 0) || a.symbol.localeCompare(b.symbol));
 const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "chưa có");
 
 /** Bộ lọc tín hiệu: the watched tickers narrowed by several stored signals at once, saved as screens. */
@@ -74,7 +77,7 @@ export function ScreenerView() {
   const show = (key: string, v: Value) => (v === null || v === undefined ? "—" : Array.isArray(v) ? v.map((x) => data?.criteria[key].values[x] ?? x).join(", ")
     : data?.criteria[key].values[v] ?? v);
   const results = data ? data.rows.map((r) => ({ row: r, ...matches(criteria, r) })) : [];
-  const found = results.filter((r) => r.ok);
+  const found = steadiestFirst(results.filter((r) => r.ok));
   const lacking = results.filter((r) => !r.ok && r.lacking.length);
   const keys = Object.keys(criteria);
   return (
@@ -83,7 +86,7 @@ export function ScreenerView() {
       <p className="caption">Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”.
         Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng
         (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và
-        lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
+        lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Kết quả xếp mã có nhiều kỳ hơn VN-Index lên đầu. Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!data && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {data && <>
@@ -101,8 +104,9 @@ export function ScreenerView() {
         </div>
         <p role="status" data-testid="screen-count"><strong>{found.length} mã khớp</strong>{lacking.length > 0 && ` · ${lacking.length} mã thiếu dữ liệu cho tiêu chí đang dùng`}</p>
         {found.length > 0 && <div className="tablewrap"><table aria-label="Kết quả bộ lọc">
-          <thead><tr><th>Mã</th>{keys.map((k) => <th key={k}>{data.criteria[k].label}</th>)}</tr></thead>
+          <thead><tr><th>Mã</th>{!criteria.beat3y && <th className="num">Kỳ hơn VN-Index (3 năm)</th>}{keys.map((k) => <th key={k}>{data.criteria[k].label}</th>)}</tr></thead>
           <tbody>{found.map(({ row }) => <tr key={row.symbol}><td><strong>{row.symbol}</strong></td>
+            {!criteria.beat3y && <td className="num">{row.steady ? `${row.steady.beat}/${row.steady.windows}` : "—"}</td>}
             {keys.map((k) => <td key={k}>{show(k, row.values[k])}{steadyText(k, row.steady)}{k === "foreign20" && row.foreign20_bn ? ` (${Number(row.foreign20_bn).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ)` : ""}</td>)}</tr>)}</tbody>
         </table></div>}
         {lacking.length > 0 && <details><summary className="caption">Mã thiếu dữ liệu ({lacking.length})</summary>

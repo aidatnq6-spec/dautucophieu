@@ -35,6 +35,10 @@ class AmendRequest(_Mutation):
     amendment: Amendment
 
 
+class RemoveHoldingRequest(_Mutation):
+    security_id: str = Field(min_length=1, max_length=64)
+
+
 class TcbsImportRequest(_Mutation):
     content_base64: str = Field(min_length=1, max_length=1_000_000)
     commit: bool = False
@@ -163,6 +167,33 @@ def import_tcbs(request: Request, body: TcbsImportRequest):
     book = LedgerBook(record)
     plan = plan_import(book.events, list(book.effective().events), orders)
     return {"version": record.version if record else 0, "rows": plan["rows"], "counts": plan["counts"], "blocked": plan["blocked"], "problems": problems}
+
+
+def _removal(events, security: str, request_id: str) -> list[Amendment]:
+    """Cancels every line of one security (dividend receipts name only their entitlement) and takes it out of the opening balance.
+    The ids come from the request, so the same request sent again builds the same amendments."""
+    actions = {e.action_id for e in events if getattr(e, "security_id", None) == security and getattr(e, "action_id", None)}
+    out = []
+    for e in events:
+        common = {"amendment_id": f"rm-{request_id[:40]}-{len(out)}", "target_event_id": e.event_id, "reason": "Chủ sở hữu xóa cổ phiếu khỏi sổ"}
+        if e.type == "opening_balance" and any(p.security_id == security for p in e.positions):
+            rest = tuple(p for p in e.positions if p.security_id != security)
+            out.append(Amendment(action="replace", replacement=e.model_copy(update={"positions": rest}), **common))
+        elif getattr(e, "security_id", None) == security or getattr(e, "action_id", None) in actions:
+            out.append(Amendment(action="cancel", **common))
+    return out
+
+
+@router.post("/holdings/remove")
+def remove_holding(request: Request, body: RemoveHoldingRequest):
+    """Xóa on Cổ phiếu đang nắm giữ: all of the security's lines or none; each cancelled line can be restored in Sổ giao dịch."""
+    def change(book):
+        amendments = _removal(book.effective().events, body.security_id, body.request_id)
+        if not amendments:
+            raise LedgerError("unknown_security")
+        book.amendments.extend(amendments)
+        return min(a.affected_from for a in book.effective().audit[-len(amendments):])
+    return _mutate(request, body, change)
 
 
 @router.post("/amendments")

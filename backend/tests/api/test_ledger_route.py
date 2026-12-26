@@ -167,3 +167,52 @@ def test_a_statement_the_ledger_cannot_hold_writes_nothing(client, clock):
     assert r.status_code == 422 and r.json()["code"] == "ledger_oversell"
     assert len(call(client, clock, "GET", "/internal/ledger").json()["events"]) == 1
     assert call(client, clock, "POST", url, {"content_base64": "bm90IHppcA==", "expected_version": 1, "request_id": "b1"}).json()["code"] == "invalid_file"
+
+
+def remove(client, clock, security, *, version, request_id="rm1"):
+    return call(client, clock, "POST", "/internal/ledger/holdings/remove",
+                {"security_id": security, "expected_version": version, "request_id": request_id})
+
+
+def test_removing_a_holding_cancels_all_its_lines_at_once_and_each_can_be_restored(client, clock):
+    add(client, clock, DEPOSIT, version=0, request_id="r1")
+    add(client, clock, BUY, version=1, request_id="r2")
+    add(client, clock, {**BUY, "event_id": "b2", "effective_at": "2027-01-06"}, version=2, request_id="r3")
+    add(client, clock, {**BUY, "event_id": "s1", "type": "sell", "effective_at": "2027-01-07", "quantity": 50}, version=3, request_id="r4")
+    add(client, clock, {**BUY, "event_id": "o1", "security_id": "ent-hpg", "effective_at": "2027-01-08"}, version=4, request_id="r5")
+    for _ in range(2):  # a lost answer sent again changes nothing
+        out = remove(client, clock, "ent-fpt", version=5)
+        assert out.status_code == 200 and out.json()["version"] == 6
+    body = out.json()
+    assert [p["security_id"] for p in body["state"]["positions"]] == ["ent-hpg"] and body["state"]["cash"] == "7997000"
+    assert [e["event_id"] for e in body["events"]] == ["d1", "o1"] and len(body["original_events"]) == 5 and len(body["audit"]) == 3
+    assert body["changes"][-1]["affected_from"] == "2027-01-05"
+    back = amend(client, clock, {"amendment_id": "back", "action": "restore", "target_event_id": "b1", "reason": "khôi phục"}, version=6, request_id="r7").json()
+    assert {p["security_id"]: p["quantity"] for p in back["state"]["positions"]} == {"ent-fpt": 100, "ent-hpg": 100}
+
+
+def test_removing_a_holding_takes_its_dividends_and_its_opening_position(client, clock):
+    add(client, clock, {"event_id": "op", "type": "opening_balance", "effective_at": "2027-01-01", "sequence": 0, "cash": "5000000", "positions": [
+        {"security_id": "ent-fpt", "quantity": 100, "total_cost": "2000000"}, {"security_id": "ent-hpg", "quantity": 10, "total_cost": "200000"}]},
+        version=0, request_id="r1")
+    add(client, clock, {"event_id": "q1", "type": "cash_dividend_entitlement", "effective_at": "2027-01-05", "sequence": 0, "action_id": "div-1",
+                        "security_id": "ent-fpt", "record_date": "2027-01-05", "payment_date": None, "eligible_quantity": 100,
+                        "expected_gross": "100000", "expected_tax": "5000"}, version=1, request_id="r2")
+    paid = add(client, clock, {"event_id": "q2", "type": "cash_dividend_payment", "effective_at": "2027-01-10", "sequence": 0, "action_id": "div-1",
+                               "received_net": "95000", "tax_withheld": "5000"}, version=2, request_id="r3")
+    assert paid.status_code == 200
+    body = remove(client, clock, "ent-fpt", version=3).json()
+    assert [p["security_id"] for p in body["state"]["positions"]] == ["ent-hpg"]
+    assert body["state"]["cash"] == "5000000" and body["state"]["dividend_income"] == "0" and [e["event_id"] for e in body["events"]] == ["op"]
+
+
+def test_a_removal_that_would_break_the_ledger_changes_nothing(client, clock):
+    add(client, clock, DEPOSIT, version=0, request_id="r1")
+    add(client, clock, BUY, version=1, request_id="r2")
+    add(client, clock, {**BUY, "event_id": "s1", "type": "sell", "effective_at": "2027-01-06", "price": "200000"}, version=2, request_id="r3")
+    add(client, clock, {**BUY, "event_id": "o1", "security_id": "ent-hpg", "effective_at": "2027-01-07", "price": "250000"}, version=3, request_id="r4")
+    refused = remove(client, clock, "ent-fpt", version=4)  # the other purchase was paid for with this sale
+    assert refused.status_code == 422 and refused.json()["code"] == "ledger_cash_negative"
+    assert remove(client, clock, "ent-xyz", version=4, request_id="rm2").json()["code"] == "ledger_unknown_security"
+    assert remove(client, clock, "ent-fpt", version=3, request_id="rm3").status_code == 409
+    assert call(client, clock, "GET", "/internal/ledger").json()["version"] == 4

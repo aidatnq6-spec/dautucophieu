@@ -5,6 +5,7 @@ import { Download, Pencil, Plus, Undo2, XCircle } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
 import { formatVnd } from "../lib/format";
 import { FormErrors } from "./form-errors";
+import { HoldingsView, type Holding } from "./holdings-view";
 import { LEDGER_ERRORS, TYPE_LABEL, TransactionForm, type LedgerEvent } from "./transaction-form";
 import { ConcentrationView } from "./concentration-view";
 import { DrawdownView } from "./drawdown-view";
@@ -22,7 +23,6 @@ import { TradeBehaviour } from "./trade-behaviour";
 import { download, filterLedger, spreadsheet, type LedgerFilter } from "./journal-tools";
 import { CorporateView } from "./corporate-view";
 
-type Holding = { security_id: string; quantity: number; pending_quantity: number; total_cost: string; average_cost: string; blocked_by: string[] };
 type LedgerView = { version: number; events: LedgerEvent[]; original_events: LedgerEvent[]; audit: { amendment_id: string; action: string; target_event_id: string }[];
   state: { cash: string; realized_gain: string; dividend_income: string; dividend_receivable: string; net_contributions: string; positions: Holding[];
     realized_before_start_unknown: boolean }; stale: boolean };
@@ -42,6 +42,7 @@ export function PortfolioView() {
   const [personal, setPersonal] = useState<{ profile: boolean; risk: boolean } | null>(null);
   const [editing, setEditing] = useState<LedgerEvent | null>(null);
   const [adding, setAdding] = useState(false);
+  const [inHoldings, setInHoldings] = useState(false);  // one transaction form at a time: the holdings table's or the ledger's
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>({ symbol: "", type: "", from: "", to: "" });
 
@@ -111,29 +112,15 @@ export function PortfolioView() {
       <BasketsView />
       <StressView ledgerVersion={ledger.version} />
 
-      <section className="surface">
-        <h2>Cổ phiếu đang nắm giữ</h2>
-        {s.positions.length === 0 ? <p className="muted">Chưa có cổ phiếu trong sổ.</p> : (
-          <div className="tablewrap"><table aria-label="Cổ phiếu đang nắm giữ">
-            <thead><tr><th>Mã</th><th className="num">Số lượng</th><th className="num">Chờ về</th><th className="num">Giá vốn bình quân (đ/cp)</th><th className="num">Tổng giá vốn</th><th>Ghi chú</th></tr></thead>
-            <tbody>{s.positions.map((h) => (
-              <tr key={h.security_id} data-testid={`holding-${h.security_id}`}>
-                <td><strong>{h.security_id}</strong></td><td className="num">{h.quantity.toLocaleString("vi-VN")}</td>
-                <td className="num">{h.pending_quantity.toLocaleString("vi-VN")}</td>
-                <td className="num" data-testid={`avg-${h.security_id}`}>{formatVnd(h.average_cost, { unit: false })}</td>
-                <td className="num">{formatVnd(h.total_cost)}</td>
-                <td className="wrap">{h.blocked_by.length ? `Có sự kiện chưa hỗ trợ: ${h.blocked_by.join(", ")}` : ""}</td>
-              </tr>))}</tbody>
-          </table></div>
-        )}
-      </section>
+      <HoldingsView positions={s.positions} events={ledger.events} version={ledger.version} stale={ledger.stale} open={inHoldings}
+        onOpen={() => { setAdding(false); setEditing(null); setInHoldings(true); }} onSaved={saved} onCancelLine={(id) => void amend("cancel", id)} />
 
       <ThesisView />
       <CorporateView ledgerVersion={ledger.version} events={ledger.events} onSaved={() => void load()} />
 
       <section className="surface">
         <div className="row"><h2>Sổ giao dịch</h2>
-          {!adding && !editing && <button className="btn primary" onClick={() => setAdding(true)} disabled={ledger.stale}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
+          {!adding && !editing && <button className="btn primary" onClick={() => { setInHoldings(false); setAdding(true); }} disabled={ledger.stale}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
         {(adding || editing) && <div className="surface"><TransactionForm key={editing?.event_id ?? "new"} ledgerVersion={ledger.version} events={ledger.events}
           editing={editing} onSaved={saved} onCancel={() => { setAdding(false); setEditing(null); }} /></div>}
         <TcbsImport onDone={() => void load()} />
@@ -157,7 +144,7 @@ export function PortfolioView() {
                 <td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? e.amount ?? null)}</td>
                 <td className="num">{e.fee !== undefined ? `${formatVnd(e.fee, { unit: false })} / ${formatVnd(e.tax ?? "0", { unit: false })}` : ""}</td>
                 <td>{["buy", "sell", "deposit", "withdrawal"].includes(e.type) && <>
-                  <button className="btn text" onClick={() => { setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
+                  <button className="btn text" onClick={() => { setInHoldings(false); setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
                   <button className="btn text" onClick={() => void amend("cancel", e.event_id)} aria-label={`Hủy giao dịch ${e.event_id}`}><XCircle size={15} aria-hidden="true" />Hủy</button></>}</td>
               </tr>
             ))}

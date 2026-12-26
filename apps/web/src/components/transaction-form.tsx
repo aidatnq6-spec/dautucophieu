@@ -19,6 +19,7 @@ export const TYPE_LABEL: Record<string, string> = Object.fromEntries([...TYPES, 
 export const LEDGER_ERRORS: Record<string, string> = {
   ledger_oversell: "Số lượng bán vượt số cổ phiếu đang có.", ledger_cash_negative: "Tiền trong sổ sẽ âm: cần ghi nộp tiền trước.",
   ledger_ambiguous_order: "Đã có giao dịch cùng ngày và cùng thứ tự: đổi thứ tự trong ngày.", ledger_duplicate_event: "Mã giao dịch đã tồn tại.",
+  ledger_unknown_security: "Sổ không còn dòng nào của mã này: tải lại trang.",
   ledger_nothing_to_import: "Không có lệnh mới để thêm.",
   version_conflict: "Sổ đã thay đổi từ lúc mở trang: tải lại trang, xem dòng này đã có trong sổ chưa rồi mới nhập lại.",
   ledger_eligible_exceeds_holding: "Số cổ phiếu hưởng quyền lớn hơn số đang có trong sổ vào ngày này: kiểm tra ngày và thứ tự so với lệnh bán cùng ngày.",
@@ -45,11 +46,11 @@ export function sameLine(events: LedgerEvent[], line: LedgerEvent): LedgerEvent 
 
 /** A new or corrected ledger line. `draft` pre-fills a new line (a dividend drafted from the Lịch sự kiện) that the owner checks against
  * the broker's papers before saving; `editing` corrects an existing one. */
-export function TransactionForm({ ledgerVersion, events, editing, draft = null, onSaved, onCancel }:
-  { ledgerVersion: number; events: LedgerEvent[]; editing: LedgerEvent | null; draft?: LedgerEvent | null; onSaved: () => void; onCancel?: () => void }) {
+export function TransactionForm({ ledgerVersion, events, editing, draft = null, initialType = "deposit", onSaved, onCancel }:
+  { ledgerVersion: number; events: LedgerEvent[]; editing: LedgerEvent | null; draft?: LedgerEvent | null; initialType?: string; onSaved: () => void; onCancel?: () => void }) {
   const seed = editing ?? draft;
   const today = hanoiDate();
-  const [type, setType] = useState(seed?.type ?? "deposit");
+  const [type, setType] = useState(seed?.type ?? initialType);
   const [day, setDay] = useState(seed?.effective_at ?? today);
   const [sequence, setSequence] = useState(String(editing?.sequence ?? nextSequence(events, seed?.effective_at || today)));
   const [ticker, setTicker] = useState(seed?.security_id ?? "");

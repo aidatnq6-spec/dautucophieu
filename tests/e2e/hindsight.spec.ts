@@ -34,3 +34,24 @@ test("orders imported from an older journal are followed apart from the ledger's
   await expect(box.getByRole("table", { name: "Thói quen lệnh cũ" })).toContainText("Bán khi đang lãi");
   await expect(box.getByRole("table", { name: "Từng lệnh", exact: true })).not.toContainText("ZZZ");  // the ledger's own list stays the ledger's
 });
+
+// Last: its ticker without prices would be counted by the test above.
+test("identical imported lines are marked by the owner, and lines written twice leave the hindsight at once", async ({ page }) => {
+  await seedOwner(page);
+  const line = `Cổ phiếu,2026-03-04,Mua,YYY,100,10000,,,Ghi hai lần`;
+  const csv = `STT,Loại tài sản,Ngày giao dịch,Lệnh,Mã,SL tổng,Giá vốn,Giá trị vốn,Lãi/Lỗ,Lý do mua/ bán\n1,${line}\n2,${line}\n`;
+  expect((await call(page, "POST", "journal/import", { content: csv, commit: true, request_id: `lap-${Date.now()}` })).ok()).toBe(true);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/journal");
+  const old = page.getByRole("region", { name: "Hậu kiểm quyết định" }).getByRole("table", { name: "Từng lệnh cũ" }).getByText("Mua YYY");
+  await expect(old).toHaveCount(2);
+  const box = page.getByRole("group", { name: "Dòng giống hệt nhau" });
+  await box.locator("summary").click();
+  const marks = box.getByRole("group", { name: "Mua YYY 04/03/2026" });
+  await marks.getByRole("button", { name: "Ghi lặp" }).click();
+  await expect(marks.getByRole("button", { name: "Ghi lặp" })).toHaveAttribute("aria-pressed", "true");
+  await expect(old).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await marks.getByRole("button", { name: "Ghi lặp" }).click();  // pressed again: not reviewed
+  await expect(old).toHaveCount(2);
+});

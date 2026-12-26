@@ -52,6 +52,7 @@ from .routes.quarter_forecast import router as quarter_forecast_router
 from .routes.operating import router as operating_router
 from .routes.bank_figures import router as bank_figures_router
 from .routes.journal import router as journal_router
+from .routes.journal_repeats import router as journal_repeats_router
 from .routes.financial_level import router as financial_level_router
 from .routes.passive_income import router as passive_income_router
 from .routes.performance import router as performance_router
@@ -188,6 +189,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(fairvalue_router)
     app.include_router(events_router)
     app.include_router(journal_router)
+    app.include_router(journal_repeats_router)
     app.include_router(equity_budget_router)
     app.include_router(deposit_book_router)
     app.include_router(cycle_targets_router)

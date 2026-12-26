@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
-import { formatRatio } from "../lib/format";
+import { formatDecimal, formatRatio } from "../lib/format";
 import { SignalMatrix } from "./signal-matrix";
 
 type Value = string | string[] | null;
 type Steady = { beat: number; windows: number; fall: string; from: string; to: string };
-type Row = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string>; foreign20_bn?: string | null; steady?: Steady | null };
+type Row = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string>; foreign20_bn?: string | null; steady?: Steady | null; cap?: string | null; volume15?: number | null };
 type Criterion = { label: string; values: Record<string, string> };
 type Screen = { id: string; name: string; criteria: Record<string, string[]>; notify: boolean };
 type Data = { version: number; screens: Screen[]; rows: Row[]; criteria: Record<string, Criterion>; as_of: { trend: string | null; foreign: string | null } };
@@ -35,6 +35,9 @@ const same = (a: Record<string, string[]>, b: Record<string, string[]>) =>
 /** The figure behind a three-year criterion, beside its group: "21/25", "giảm 31,2%". */
 export const steadyText = (key: string, s: Steady | null | undefined): string =>
   !s ? "" : key === "beat3y" ? ` (${s.beat}/${s.windows})` : key === "fall3y" ? ` (giảm ${formatRatio(s.fall, 1)})` : "";
+/** The market cap or the 15-session volume behind its group: "36.912 tỷ", "46.355 cp". */
+export const sizeText = (key: string, r: { cap?: string | null; volume15?: number | null }): string =>
+  key === "cap" && r.cap ? ` (${formatDecimal((Number(r.cap) / 1e9).toFixed(0), 0)} tỷ)` : key === "volume15" && r.volume15 != null ? ` (${formatDecimal(String(r.volume15), 0)} cp)` : "";
 /** Mã bền nhất lên đầu (owner, 26/12/2026): more periods ahead of VN-Index, then the shallower fall; tickers without the figures last. */
 export const steadiestFirst = <T extends { row: Row }>(list: T[]): T[] => [...list].sort(({ row: a }, { row: b }) =>
   (b.steady?.beat ?? -1) - (a.steady?.beat ?? -1) || Number(a.steady?.fall ?? 0) - Number(b.steady?.fall ?? 0) || a.symbol.localeCompare(b.symbol));
@@ -86,7 +89,7 @@ export function ScreenerView() {
       <p className="caption">Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”.
         Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng
         (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và
-        lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Kết quả xếp mã có nhiều kỳ hơn VN-Index lên đầu. Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
+        lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Vốn hóa từ VNDirect và khối lượng khớp lệnh trung bình 15 phiên theo vòng lọc quy mô của My Portfolio buổi 4; mã ít thanh khoản khó bán đúng giá khi cần. Kết quả xếp mã có nhiều kỳ hơn VN-Index lên đầu. Chỉ để thu hẹp danh sách; phần mềm không khuyên mua hay bán.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!data && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {data && <>
@@ -107,7 +110,7 @@ export function ScreenerView() {
           <thead><tr><th>Mã</th>{!criteria.beat3y && <th className="num">Kỳ hơn VN-Index (3 năm)</th>}{keys.map((k) => <th key={k}>{data.criteria[k].label}</th>)}</tr></thead>
           <tbody>{found.map(({ row }) => <tr key={row.symbol}><td><strong>{row.symbol}</strong></td>
             {!criteria.beat3y && <td className="num">{row.steady ? `${row.steady.beat}/${row.steady.windows}` : "—"}</td>}
-            {keys.map((k) => <td key={k}>{show(k, row.values[k])}{steadyText(k, row.steady)}{k === "foreign20" && row.foreign20_bn ? ` (${Number(row.foreign20_bn).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ)` : ""}</td>)}</tr>)}</tbody>
+            {keys.map((k) => <td key={k}>{show(k, row.values[k])}{steadyText(k, row.steady)}{sizeText(k, row)}{k === "foreign20" && row.foreign20_bn ? ` (${Number(row.foreign20_bn).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ)` : ""}</td>)}</tr>)}</tbody>
         </table></div>}
         {lacking.length > 0 && <details><summary className="caption">Mã thiếu dữ liệu ({lacking.length})</summary>
           <ul className="sc-missing">{lacking.map(({ row, lacking: miss }) => <li key={row.symbol}><strong>{row.symbol}</strong>:{" "}

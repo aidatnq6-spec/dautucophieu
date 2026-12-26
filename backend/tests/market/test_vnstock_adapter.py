@@ -142,6 +142,26 @@ def test_cli_audit_writes_report(tmp_path):
     assert [r["symbol"] for r in rows] == ["FPT", "VCB"] and rows[0]["meets_40_quarters"] is False
 
 
+def test_cli_market_sync_reads_from_the_first_session_a_ticker_lacks(tmp_path):
+    import json as _json
+    from investment_agent.cli import market_sync
+    cal_path = tmp_path / "cal.json"
+    cal_path.write_text(_json.dumps({"version": "x", "source": "test", "holidays": [], "first": "2026-01-01", "last": "2026-12-31"}), encoding="utf-8")
+    today, asked, gone = date(2026, 10, 23), [], {date(2026, 9, 30), date(2026, 10, 1)}
+
+    class Spy:
+        def fetch_prices(self, symbol, start, end):
+            asked.append(start)
+            [bar] = [b for b in provider().fetch_prices("FPT", end, end) if b.session_date == end][:1]
+            return [bar.model_copy(update={"session_date": d}) for d in CAL.sessions(start, end)]
+
+    ingest(PriceStore(tmp_path), CAL, [b for b in Spy().fetch_prices("FPT", date(2026, 9, 1), today) if b.session_date not in gone], revision_id="r1")
+    asked.clear()
+    assert market_sync(["fpt"], tmp_path, cal_path, 7, provider=Spy(), today=today) == 0
+    assert market_sync(["fpt"], tmp_path, cal_path, 7, provider=Spy(), today=today) == 0
+    assert asked == [date(2026, 9, 30), date(2026, 10, 16)] and gone <= set(PriceStore(tmp_path).latest("FPT"))
+
+
 class RestatedEquity(FakeEquity):
     def ohlcv(self, *a, **kw):
         df = super().ohlcv(*a, **kw)

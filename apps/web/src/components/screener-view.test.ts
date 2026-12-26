@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matches, savedScreenId, steadiestFirst, steadyText } from "./screener-view";
+import { matches, savedScreenId, sizeText, steadiestFirst, steadyText } from "./screener-view";
 
 const row = { symbol: "FPT", values: { verdict: "cheap", quality: null, chain: ["tailwind", "neutral"] }, missing: { quality: "Chưa có F-Score" } };
 
@@ -30,4 +30,11 @@ describe("Cổ phiếu bền bỉ 3 năm", () => {
     expect(steadyText("fall3y", s)).toBe(" (giảm 31,2%)");
     expect(steadyText("verdict", s) + steadyText("beat3y", null)).toBe("");
   });
+});
+
+it("shows the market cap and the average volume beside their groups", () => {
+  const r = { cap: "36912400000000", volume15: 46355 };
+  expect(sizeText("cap", r)).toBe(" (36.912 tỷ)");
+  expect(sizeText("volume15", r)).toBe(" (46.355 cp)");
+  expect(sizeText("verdict", r) + sizeText("cap", { cap: null })).toBe("");
 });

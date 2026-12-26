@@ -46,7 +46,12 @@ CRITERIA = {
     # Cổ phiếu bền bỉ 3 năm (owner, 26/12/2026; WI buổi 4): domain.steadiness over the last 36 finished months
     "beat3y": ("Hơn VN-Index trong 3 năm (25 kỳ 12 tháng)", {"most": "Từ 18 kỳ", "half": "15–17 kỳ", "few": "Dưới 15 kỳ"}),
     "fall3y": ("Lần giảm sâu nhất 3 năm", {"mild": "Dưới 30%", "mid": "30–50%", "deep": "Trên 50%"}),
+    # Vòng lọc quy mô và thanh khoản (owner, 26/12/2026; My Portfolio buổi 4)
+    "cap": ("Vốn hóa", {"from": "Từ 1.500 tỷ", "under": "Dưới 1.500 tỷ"}),
+    "volume15": ("Thanh khoản trung bình 15 phiên", {"from": "Từ 100.000 cp", "under": "Dưới 100.000 cp"}),
 }
+CAP_FLOOR, VOLUME_FLOOR, VOLUME_SESSIONS = Decimal(1_500_000_000_000), 100_000, 15
+NO_VOLUME = "Chưa có khối lượng khớp lệnh trong kho"
 NO_PEER_GROUP = "Chưa có nhóm cùng ngành trên HOSE"
 BCG_CELLS = {"Ngôi sao": "star", "Dấu hỏi": "question", "Bò sữa": "cow", "Con chó": "dog"}
 NO_SECTOR = "Chỉ xếp cho doanh nghiệp thường có So sánh ngành"
@@ -99,15 +104,32 @@ def _dmy(iso: str) -> str:
     return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
 
 
+def average_volume(volumes: dict[date, int], sessions: list[date], *, today: date) -> dict:
+    """The matched volume averaged over the last 15 of the market's sessions up to the ticker's newest bar; every one of them must be
+    stored: {"average"} or {"reason"}."""
+    if not volumes:
+        return {"reason": NO_VOLUME}
+    last = max(volumes)
+    if last < today - timedelta(days=FRESH_DAYS):
+        return {"reason": f"Khối lượng đã lưu chỉ tới {last:%d/%m/%Y}"}
+    span = sorted(d for d in sessions if d <= last)[-VOLUME_SESSIONS:]
+    if len(span) < VOLUME_SESSIONS:
+        return {"reason": f"Chưa đủ {VOLUME_SESSIONS} phiên ({len(span)})"}
+    gap = next((d for d in span if d not in volumes), None)
+    if gap:
+        return {"reason": f"Thiếu khối lượng phiên {gap:%d/%m}"}
+    return {"average": int((Decimal(sum(volumes[d] for d in span)) / VOLUME_SESSIONS).quantize(Decimal(1), ROUND_HALF_UP))}
+
+
 def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: dict, chains: dict | None, foreign: dict, events: list[dict],
                events_known: set[str], held: set[str], today: date, strategy: dict | None = None, costs: dict | None = None,
-               steady: dict | None = None) -> list[dict]:
+               steady: dict | None = None, caps: dict | None = None, volumes: dict | None = None) -> list[dict]:
     """Each ticker's value for every criterion (None with a reason when the data is missing or stale). `trend` holds the Xu hướng
     cells by frame and `trend_meta` that board's session and the one it was compared with; `foreign` the stored sessions (oldest
     first) and each ticker's net foreign value (billion đồng) per session; `events_known` the tickers whose events were read; `strategy`
     each general company's sector comparison (sector_compare.compare_sector), for Ma trận BCG and Cấu trúc vốn; `costs` each ticker's
     cost of capital (market.cost_of_capital), for ROIC so với WACC; `steady` each ticker's
-    three years against VN-Index (domain.steadiness)."""
+    three years against VN-Index (domain.steadiness); `caps` VNDirect's market cap (đồng) with its day, `volumes` each average_volume."""
     fresh = (today - timedelta(days=FRESH_DAYS)).isoformat()
     trend_date = trend_meta.get("session_date")
     trend_stale = None if trend_date and trend_date >= fresh else f"Bảng Xu hướng chỉ tới {_dmy(trend_date)}" if trend_date else None
@@ -189,7 +211,17 @@ def build_rows(*, symbols: list[str], valuation: dict, trend: dict, trend_meta: 
         values["beat3y"], values["fall3y"] = levels(years) if "beat" in years else (None, None)
         if "beat" not in years:
             missing["beat3y"] = missing["fall3y"] = years["reason"]
-        rows.append({"symbol": s, "values": values, "missing": missing, "steady": years if "beat" in years else None,
+        cap = (caps or {}).get(s)
+        amount = None if cap is None or cap["date"] < fresh else Decimal(cap["value"])
+        values["cap"] = None if amount is None else "from" if amount >= CAP_FLOOR else "under"
+        if amount is None:
+            missing["cap"] = "VNDirect chưa có vốn hóa của mã" if cap is None else f"Vốn hóa đã lưu chỉ tới {_dmy(cap['date'])}"
+        traded = (volumes or {}).get(s) or {"reason": NO_VOLUME}
+        average = traded.get("average")
+        values["volume15"] = None if average is None else "from" if average >= VOLUME_FLOOR else "under"
+        if average is None:
+            missing["volume15"] = traded["reason"]
+        rows.append({"symbol": s, "cap": None if amount is None else format(amount.quantize(Decimal(1)), "f"), "volume15": average, "values": values, "missing": missing, "steady": years if "beat" in years else None,
                      "foreign20_bn": None if total is None else format(total.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")})
     return rows
 

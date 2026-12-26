@@ -23,5 +23,10 @@ Nguồn: bài "Lựa chọn cổ phiếu và cấu trúc danh mục". Chủ sở
 - Danh mục liệt kê mã đang nắm đã chạm mức định giá, kèm tỷ trọng, beta, cổ tức, mã đi sát, vì bài không coi chạm định giá là đủ để bán.
 - Mốc và chất xúc tác có thể gắn một trong bốn yếu tố thành công: môi trường, ngành, chiến lược, vận hành. Không bắt buộc, mốc cũ giữ nguyên.
 
+## 5. Quy mô và thanh khoản trong Bộ lọc tín hiệu (chủ sở hữu chọn 26/12/2026)
+- Hai tiêu chí theo bài: vốn hóa từ 1.500 tỷ (VNDirect, cũ quá 7 ngày thì ghi thiếu) và khối lượng khớp lệnh trung bình 15 phiên từ 100.000 cổ phiếu.
+- 15 phiên lấy theo ngày VN-Index giao dịch, tới phiên mới nhất của mã; hụt một phiên thì ghi thiếu phiên nào, không tính trên số phiên còn lại. Lượt lấy giá đọc lại từ phiên hụt đầu tiên trong 45 ngày, để mã mới thêm hoặc thêm lại có đủ khối lượng ngay.
+- Bảng kết quả hiện cả con số cạnh nhóm. Chỉ lọc các mã đang theo dõi, như mọi tiêu chí khác.
+
 ## Không làm
-Bộ lọc 68 công ty của bài; vốn hóa từ 1.500 tỷ và thanh khoản từ 100.000 cổ phiếu một phiên để dành cho Bộ lọc nếu chủ sở hữu chọn.
+Bộ lọc 68 công ty của bài.

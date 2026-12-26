@@ -8,8 +8,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 from investment_agent.api.routes.value_chains import chain_labels
-from investment_agent.domain.screener import CRITERIA, MAX_SCREENS, ScreenError, build_rows, entered, match, validate_screen
+from investment_agent.domain.screener import CRITERIA, MAX_SCREENS, ScreenError, average_volume, build_rows, entered, match, validate_screen
 from investment_agent.domain.steadiness import index_months, steadiness
+from investment_agent.market.beta import BetaStore
 from investment_agent.market.corporate_events import EventStore
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.sector_compare import compare_sector
@@ -19,6 +20,7 @@ from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
+from investment_agent.services.flow_board import stored_bars
 from investment_agent.services.holdings_view import fair_value_board
 from investment_agent.services.records import read_version, valuation_settings
 from investment_agent.services.weekly_brief import VN
@@ -117,6 +119,18 @@ def _steady(data_dir: Path, symbols: list[str], today: date) -> dict:
     return out
 
 
+def _volumes(data_dir: Path, symbols: list[str], today: date, store=None) -> dict:
+    """Each ticker's matched volume averaged over 15 sessions, the sessions being VN-Index's own (My Portfolio buổi 4)."""
+    sessions = [t.date() for t, _ in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")]
+    bars, out = stored_bars(data_dir, store), {}
+    for s in symbols:
+        try:
+            out[s] = average_volume({b[0]: b[4] for b in bars(s)}, sessions, today=today)
+        except (OSError, ValueError):
+            out[s] = {"reason": "Không đọc được khối lượng khớp lệnh"}
+    return out
+
+
 def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, market=None) -> list[dict]:
     """The watched tickers with every criterion's value, from stored data; raises RepositoryUnavailable."""
     data_dir = Path(data_dir)
@@ -137,7 +151,8 @@ def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, mar
                       chains=chains, foreign=foreign_by_symbol(data_dir), events=store.events(symbols),
                       events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today,
                       strategy=_strategy_views(data_dir, symbols), costs=_costs(data_dir, repo, owner, symbols),
-                      steady=_steady(data_dir, symbols, today))
+                      steady=_steady(data_dir, symbols, today), caps=BetaStore(data_dir).read().get("market_caps"),
+                      volumes=_volumes(data_dir, symbols, today, getattr(market, "store", None)))
     sectors = load_sectors(data_dir)[0]
     return [{**r, "sector": sectors.get(r["symbol"])} for r in rows]
 

@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from investment_agent.domain.screener import ScreenError, build_rows, entered, match, validate_screen
+from investment_agent.domain.screener import ScreenError, average_volume, build_rows, entered, match, validate_screen
 
 TODAY = date(2026, 11, 2)
 SESSIONS = [(date(2026, 9, 1) + timedelta(days=i)).isoformat() for i in range(20)]
@@ -34,7 +34,7 @@ def test_each_ticker_gets_its_signal_values_or_none_with_a_reason():
     assert fpt["values"] == {"verdict": "cheap", "quality": "strong", "macd_d": "up", "macd_w": "up", "macd_w_cross_up": "yes", "rsi_d": "neutral",
                              "chain": ["tailwind"], "foreign20": "buy", "event14": "no", "held": "no", "forensic": None,
                              "bcg": None, "capital": None, "short_funds": None, "roic_wacc": None,
-                             "pe_sector": None, "pb_sector": None, "implied_growth": None, "beat3y": None, "fall3y": None}
+                             "pe_sector": None, "pb_sector": None, "implied_growth": None, "beat3y": None, "fall3y": None, "cap": None, "volume15": None}
     assert fpt["foreign20_bn"] == "30.00"
     assert hpg["values"]["foreign20"] is None and hpg["missing"]["foreign20"] == f"Thiếu khối ngoại phiên {RECENT[0][8:10]}/{RECENT[0][5:7]}"
     assert hpg["values"]["rsi_d"] == "oversold" and hpg["values"]["event14"] == "yes" and hpg["values"]["held"] == "yes"
@@ -196,3 +196,27 @@ def test_steadiness_over_three_years_is_two_criteria_with_the_figures_beside_the
     assert rows["HPG"]["values"]["beat3y"] is None and rows["HPG"]["missing"]["fall3y"] == "Chưa đủ 3 năm giá (có từ 28/04/2024)" and rows["HPG"]["steady"] is None
     assert rows["VCB"]["missing"]["beat3y"] == "Chưa có giá dài hạn"
     assert match({"beat3y": ["most"], "fall3y": ["mild", "mid"]}, rows["FPT"]) == (True, [])
+
+
+def test_market_cap_and_the_fifteen_session_volume_are_two_criteria_of_the_lesson():
+    fresh = {"date": "2026-10-30"}
+    rows = _rows(caps={"FPT": {"value": "1500000000000.0", **fresh}, "HPG": {"value": "1499999999999", **fresh}, "VCB": {"value": "9e14", "date": "2026-10-20"}},
+                 volumes={"FPT": {"average": 100000}, "HPG": {"average": 99999}, "VCB": {"reason": "Thiếu khối lượng phiên 28/10"}})
+    assert [rows[s]["values"]["cap"] for s in ("FPT", "HPG", "VCB")] == ["from", "under", None]
+    assert [rows[s]["values"]["volume15"] for s in ("FPT", "HPG", "VCB")] == ["from", "under", None]
+    assert rows["FPT"]["cap"] == "1500000000000" and rows["HPG"]["volume15"] == 99999 and rows["VCB"]["cap"] is None
+    assert rows["VCB"]["missing"]["cap"] == "Vốn hóa đã lưu chỉ tới 20/10/2026" and rows["VCB"]["missing"]["volume15"] == "Thiếu khối lượng phiên 28/10"
+    bare = _rows()["FPT"]
+    assert bare["missing"]["cap"] == "VNDirect chưa có vốn hóa của mã" and bare["missing"]["volume15"] == "Chưa có khối lượng khớp lệnh trong kho"
+
+
+def test_the_average_needs_every_one_of_the_last_fifteen_sessions():
+    days = [TODAY - timedelta(days=i) for i in range(20, 0, -1)]
+    bars = {d: 1000 * (i + 1) for i, d in enumerate(days)}
+    assert average_volume(bars, days, today=TODAY) == {"average": 13000}  # sessions 6 to 20
+    assert average_volume({d: v for d, v in bars.items() if d != days[10]}, days, today=TODAY) == {"reason": f"Thiếu khối lượng phiên {days[10]:%d/%m}"}
+    assert average_volume({d: v for d, v in bars.items() if d != days[2]}, days, today=TODAY) == {"average": 13000}
+    assert average_volume(bars, [*days, TODAY], today=TODAY) == {"average": 13000}  # today's bar is not in yet
+    assert average_volume({d: bars[d] for d in days[:5]}, days, today=TODAY)["reason"].startswith("Khối lượng đã lưu chỉ tới")
+    assert average_volume({d: bars[d] for d in days[10:]}, days[10:], today=TODAY) == {"reason": "Chưa đủ 15 phiên (10)"}
+    assert average_volume({}, days, today=TODAY) == {"reason": "Chưa có khối lượng khớp lệnh trong kho"}

@@ -47,3 +47,21 @@ def test_the_three_year_figures_come_from_the_long_price_store(tmp_path):
     rows = {r["symbol"]: r for r in call(client(tmp_path, clock), clock, "GET", "/internal/screener").json()["rows"]}
     assert rows["FPT"]["values"]["beat3y"] == "most" and rows["FPT"]["steady"] == {"beat": 25, "windows": 25, "fall": "0.0000", "from": "2023-12", "to": "2026-12"}
     assert rows["HPG"]["missing"]["beat3y"] == "Chưa có giá dài hạn"
+
+
+def test_market_cap_and_volume_come_from_the_stored_files(tmp_path):
+    import json
+    from datetime import date, datetime, timedelta, timezone
+    from investment_agent.market.prices import PriceBar, PriceStore
+    from investment_agent.market.series import SeriesStore
+    (tmp_path / "market-symbols.txt").write_text("FPT\nHPG\n", encoding="utf-8")
+    days = [date(2027, 1, 14) - timedelta(days=i) for i in range(16, -1, -1)]
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(d.year, d.month, d.day), "1000") for d in days])
+    (tmp_path / "beta.json").write_text(json.dumps({"values": {}, "market_caps": {"FPT": {"value": "2000000000000.0", "date": "2027-01-14"}}}), encoding="utf-8")
+    p = "50000"
+    PriceStore(tmp_path).write_revision("FPT", "r1", [PriceBar(entity_id="FPT", session_date=d, open=p, high=p, low=p, close=p, volume=120000, currency="VND", source_id="test",
+                                                               observed_at=datetime(2027, 1, 14, tzinfo=timezone.utc), provenance_mode="synthetic") for d in days])
+    clock = Clock()
+    rows = {r["symbol"]: r for r in call(client(tmp_path, clock), clock, "GET", "/internal/screener").json()["rows"]}
+    assert rows["FPT"]["values"]["cap"] == rows["FPT"]["values"]["volume15"] == "from" and rows["FPT"]["volume15"] == 120000 and rows["FPT"]["cap"] == "2000000000000"
+    assert rows["HPG"]["values"]["cap"] is None and rows["HPG"]["missing"]["volume15"] == "Chưa có khối lượng khớp lệnh trong kho"

@@ -52,7 +52,7 @@ export function StockGroups() {
         {view.none.length > 0 && <p className="caption">Chưa rơi vào nhóm nào: {view.none.join(", ")}.</p>}
         {view.unread.length > 0 && <p className="notice">Chưa có báo cáo năm trong kho: {view.unread.join(", ")}.</p>}
         {view.partial.length > 0 && <p className="caption">Thiếu số để xét đủ sáu nhóm (ngân hàng, bảo hiểm không có dòng doanh thu; công ty mới niêm yết chưa đủ năm): {view.partial.join(", ")}.</p>}
-        <p className="caption">Bài chỉ mô tả các nhóm bằng lời; các mốc phần trăm là của ứng dụng, thử lại đúng với ví dụ của bài (FPT, ngân hàng, GAS, VNM). Tỷ trọng các nhóm không cộng thành 100%. Số của những năm đã qua, năm sau mã có thể đổi nhóm. Mô tả, không phải khuyến nghị mua bán.</p>
+        <p className="caption">Bài chỉ mô tả các nhóm bằng lời; các mốc phần trăm là của ứng dụng, thử lại đúng với ví dụ của bài (FPT, ngân hàng, GAS, VNM). Tỷ trọng các nhóm không cộng thành 100%. Số của những năm đã qua, năm sau mã có thể đổi nhóm. Mô tả, không phải khuyến nghị.</p>
       </>}
     </section>
   );

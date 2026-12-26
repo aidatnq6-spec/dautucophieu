@@ -38,3 +38,9 @@ nằm trong MCP công khai. Thiếu số thì ghi thiếu kèm lý do; không ư
 
 ## Thứ tự
 1 → 2 → 3 → 4, mỗi phần một nhánh nối tiếp, TDD, verify ở nhánh cuối rồi merge.
+
+## Đã làm (26/12/2026)
+- Phần 1: `domain/household_stress.py`, `services/household_stress.py`, `/internal/household-stress` (POST chỉ tính, không lưu), `household-stress.tsx`.
+- Phần 2: `domain/wealth_plan.py`, `/internal/wealth-plan` (`settings/wealth_plan`), `wealth-plan.tsx`. Tháng đang chạy hiện số nhưng chưa so, vì số kế hoạch là của cuối tháng.
+- Phần 3: `domain/asset_tiers.py`, `/internal/asset-tiers`, `asset-tiers.tsx`. Quỹ xếp theo loại của Fmarket; chưa biết loại thì nêu tên và chưa kết luận.
+- Phần 4: `domain/debt_use.py`, danh sách `consumables`, `purpose` của khoản vay và `debt_ceiling` trong `settings/property_book`, `debt-use.tsx`.

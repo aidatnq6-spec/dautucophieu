@@ -68,16 +68,21 @@ def process_remind_run(repo, owner, *, today: date, send, request_id: str) -> di
     return {"due": len(due), "sent": True}
 
 
-def process_view(repo, owner, *, data_dir: Path | None, today: date) -> dict:
-    prefetch(getattr(repo, "authoritative", repo), owner, [LEDGER, DEBT, STEPS, FORECASTS, JOURNAL, REASONS, *(key for rows in SAVED.values() for _, key in rows)])
-    read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
+def read_ledger(read, data_dir: Path | None, *, today: date) -> tuple[list, list[dict], dict[date, float]]:
+    """(events, performance series, VN-Index closes) of the owner's ledger."""
     events = list(LedgerBook(read(LEDGER)).effective().events)
     closes, index = {}, {}
     if data_dir is not None:
         store = SeriesStore(Path(data_dir) / "trend-sources")
         closes = {s: {t.date(): v * 1000 for t, v in store.read(f"{s}-1d")} for s in {e.security_id for e in events if getattr(e, "security_id", None)}}
         index = {t.date(): v for t, v in store.read("VNINDEX-1d")}
-    series = performance(events, closes=closes, index=index, today=today)["series"]
+    return events, performance(events, closes=closes, index=index, today=today)["series"], index
+
+
+def process_view(repo, owner, *, data_dir: Path | None, today: date) -> dict:
+    prefetch(getattr(repo, "authoritative", repo), owner, [LEDGER, DEBT, STEPS, FORECASTS, JOURNAL, REASONS, *(key for rows in SAVED.values() for _, key in rows)])
+    read = lambda key: read_version(repo, owner, *key, None)  # noqa: E731
+    events, series, index = read_ledger(read, data_dir, today=today)
     debt, chosen, steps = read(DEBT), read(STRATEGY), read(STEPS)
     debts = MarginDebts.model_validate(debt.payload).years if debt else {}
     years = [year_sources(events, series, year=y, today=today, debt=debts.get(y)) for y in ledger_years(events, today=today)]

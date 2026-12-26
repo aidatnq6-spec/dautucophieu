@@ -1,5 +1,6 @@
 """Quy trình danh mục over HTTP; the clock reads 15/01/2027. Synthetic figures."""
 
+import json
 from datetime import datetime
 
 from investment_agent.market.series import SeriesStore
@@ -44,7 +45,8 @@ def test_declared_debt_gives_the_return_on_own_money_and_can_be_taken_back(tmp_p
 def test_a_strategy_is_kept_and_checked(tmp_path):
     c, clock = client(tmp_path)
     body = put(c, clock, "strategy", {"choice": "margin", "time": "monthly", "max_loss": "20", "note": "giữ lâu"}).json()
-    assert body["strategy"] == {"choice": "margin", "time": "monthly", "max_loss": "20", "note": "giữ lâu"}
+    assert body["strategy"] == {"choice": "margin", "time": "monthly", "max_loss": "20", "note": "giữ lâu", "style": None, "goal": None, "method": "", "skills": "", "plan": "",
+                                "capital": None}  # a record written before the four parts reads the same way
     assert {k["id"]: k["status"] for k in body["checks"]} == {"turnover-2027": "ok", "debt-2027": "unknown", "time-2027": "ok", "loss": "ok"}
     assert next(s for s in body["steps"] if s["id"] == "goal")["what"]
     assert put(c, clock, "strategy", {"choice": "none", "time": "monthly", "max_loss": "20"}, 1, "pr2").status_code == 422
@@ -72,3 +74,17 @@ def test_the_ledgers_year_stands_beside_what_each_layer_earned_over_the_same_day
     (row,) = call(c, clock, "GET", PATH).json()["against_floor"]
     assert (row["year"], row["from"], row["to"], row["own"], row["whole"]) == (2027, "2027-01-05", "2027-01-07", "0.0100", False)
     assert row["layers"]["stocks"] == "0.0300" and row["layers"]["gold"] is None and row["layers"]["dividend"] is None
+
+
+def test_the_six_strategies_read_the_owner_s_own_books(tmp_path):
+    c, clock = client(tmp_path)
+    (tmp_path / "strategy-funds.json").write_text(json.dumps({"funds": {"VIBF": {"2025-12-31": "100", "2026-12-31": "110", "2027-01-05": "111", "2027-01-07": "112"}}}), encoding="utf-8")
+    body = call(c, clock, "GET", f"{PATH}/styles").json()
+    assert body["funds"]["years"] == [{"year": 2026, "index": None, "funds": {"VIBF": "0.1000"}}]
+    assert body["against"]["years"][0]["funds"]["VIBF"] is not None and body["checks"] == []
+    assert body["own"]["traits"][0]["id"] == "sectors" and "vay" not in str(body["own"])
+    assert body["fit"]["rows"][1]["profiles"] and body["fit"]["rows"][0]["profiles"] == []  # the survey is done, the birth year is not given
+    put(c, clock, "strategy", {"choice": "margin", "time": "monthly", "max_loss": "20", "style": 3, "goal": "12", "method": "từ dưới lên", "capital": "own"})
+    checks = {k["id"]: k for k in call(c, clock, "GET", f"{PATH}/styles").json()["checks"]}
+    assert "2/4" in checks["parts"]["text"] and "VIBF 0/1 năm" in checks["goal-funds"]["text"] and "3 hoặc 5" in checks["capital"]["text"]
+    assert put(c, clock, "strategy", {"choice": "margin", "time": "monthly", "max_loss": "20", "style": 6}, 1, "pr9").status_code == 422

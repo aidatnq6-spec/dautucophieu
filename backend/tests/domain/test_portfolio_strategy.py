@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from investment_agent.domain.portfolio_strategy import Strategy, strategy_checks
+from investment_agent.domain.portfolio_strategy import Strategy, strategy_checks, style_checks
 
 
 def chosen(**over):
@@ -58,3 +58,25 @@ def test_a_loss_outside_one_to_a_hundred_is_refused():
     for bad in ("0", "101"):
         with pytest.raises(ValidationError):
             chosen(max_loss=bad)
+
+
+def styled(own=3, profiles=("C",), strategies=(3, 5), target=(10, 15), **over):
+    record = {"falls": {"VIBF": {}, "index": {}}, "years": [{"year": 2025, "funds": {"VIBF": "0.1500"}}, {"year": 2024, "funds": {"VIBF": "0.0500"}}, {"year": 2023, "funds": {"VIBF": None}}]}
+    checks = style_checks(chosen(**over), {"strategy": own}, {"profiles": list(profiles), "strategies": list(strategies), "target": list(target) if target else None}, record)
+    return {c["id"]: c for c in checks}
+
+
+def test_the_four_parts_and_the_chosen_strategy_against_what_is_done():
+    out = styled(style=3, goal="12", method="a", skills="b", plan="c")
+    assert [out[k]["status"] for k in ("parts", "done", "fit", "goal")] == ["ok"] * 4
+    assert out["goal-funds"]["text"] == "Các quỹ thật đạt từ 12% trở lên: VIBF 1/2 năm."
+    out = styled(own=2, style=1, goal="30", method=" ")
+    assert [out[k]["status"] for k in ("parts", "done", "fit", "goal")] == ["unknown", "mismatch", "mismatch", "mismatch"]
+    assert "thiếu cách làm, năng lực, kế hoạch hành động" in out["parts"]["text"] and "giống chiến lược 2 (năng động theo kịch bản thị trường) hơn." in out["done"]["text"]
+
+
+def test_a_strategy_is_not_judged_on_what_is_not_known():
+    out = styled(own=None, profiles=("A", "C"), target=None, style=3, goal="12")
+    assert out["done"]["status"] == out["fit"]["status"] == "unknown" and "goal" not in out
+    assert styled(profiles=(), strategies=(), target=None, style=3)["fit"]["status"] == "unknown"
+    assert set(styled()) == {"parts"}

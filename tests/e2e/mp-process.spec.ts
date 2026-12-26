@@ -52,3 +52,18 @@ test("a year's return is split only as far as the declared debt allows", async (
   expect(sent[0]).toMatchObject({ year: 2026, debt: { average: "50000000", interest: "0" }, expected_version: 0 });
   expect(await wide(page)).toBeLessThanOrEqual(0);
 });
+
+test("the floor return follows the mix typed, and says when it is not 100%", async ({ page }) => {
+  const y = (year: number, stocks: string) => ({ year, deposit: "0.0600", bond: "0.0800", gold: "0.1000", stocks, funds: 4, cpi: "0.0300" });
+  await page.route("**/api/internal/history-stats/floor", (route) => route.fulfill({ json: { years: [y(2023, "0.1200"), y(2024, "-0.3000"), y(2025, "0.4000")], missing: [] } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/process");
+  const box = page.getByRole("region", { name: "Mức lời khi chỉ chia tài sản rồi để yên" });
+  await expect(box.getByTestId("fr-lead")).toContainText("từ cuối 2022 đến cuối 2025");
+  await box.getByLabel("Cổ phiếu (%)").fill("40");
+  await expect(box.getByRole("alert")).toContainText("Tổng đang là 90%");
+  await box.getByLabel("Tiền gửi (%)").fill("100");
+  for (const l of ["Trái phiếu (quỹ) (%)", "Vàng (%)", "Cổ phiếu (%)"]) await box.getByLabel(l).fill("0");
+  await expect(box.getByTestId("fr-lead")).toContainText("+6,0% mỗi năm");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+});

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
+import { FloorReturn } from "./floor-return";
 
 type Choice = "margin" | "turnover" | "leverage" | "both";
 type Debt = { average: string; interest: string };
@@ -182,5 +183,5 @@ export function PortfolioProcess() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><Sources years={view.years} save={save} /></>;
+  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><Sources years={view.years} save={save} /><FloorReturn /></>;
 }

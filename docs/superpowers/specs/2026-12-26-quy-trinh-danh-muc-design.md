@@ -34,8 +34,12 @@ tiêu theo chu kỳ (Hồ sơ & rủi ro → Kế hoạch), nơi tỷ trọng đ
 - Bước quá hạn được nhắc một lần trong tin Telegram "Việc tài chính hôm nay" (chủ sở hữu yêu cầu 26/12/2026); làm lại rồi quá hạn lần nữa thì nhắc lại. Bước chưa từng làm không nhắc.
   Lưu ở `settings/process_reminded`.
 
-## Để sau
-Mức sàn "không làm gì" (mục 5.2 của bài): kho chưa có giá vàng dài hạn và lợi suất trái phiếu doanh nghiệp.
+## 5. Mức lời khi chỉ chia tài sản rồi để yên (`domain/floor_returns.py`, chủ sở hữu yêu cầu 26/12/2026)
+- Lãi từng năm của bốn lớp, từ cuối năm trước đến cuối năm: tiền gửi 12 tháng (ADB, mức cuối năm trước); trái phiếu là trung vị các quỹ trái phiếu có giá ở cả hai cuối năm (Fmarket,
+  `market/bond_fund_years.py`, đọc lại khoảng mỗi tháng); vàng là giá bán ra SJC (`config/sjc-year-end.json` 2009–2025, năm sau đọc từ CafeF, `market/sjc_year_end.py`); VN-Index chưa gồm cổ tức.
+- Trang tính theo tỷ trọng người dùng nhập (không lưu): để yên, chia lại mỗi cuối năm, từng lớp riêng, và kỳ 1, 3, 5 năm tệ nhất. Chỉ dùng dải năm liên tục đủ bốn lớp; năm thiếu thì nêu lớp thiếu.
+- Lợi suất phát hành trái phiếu doanh nghiệp không có chuỗi công khai theo năm, và không phải lãi người mua nhận được khi có trái phiếu chậm trả, nên dùng quỹ trái phiếu. Giá mua vào SJC cuối 2016,
+  2017 của hai nguồn lệch khoảng 3% nên dùng giá bán ra (lệch dưới 0,5%).
 
 ## Đã làm (26/12/2026)
 - Phần 1, 2, 4: `services/portfolio_process.py`, `/internal/process` (PUT `debt`, `strategy`, `steps`), `portfolio-process.tsx`.

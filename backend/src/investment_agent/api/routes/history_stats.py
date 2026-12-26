@@ -30,6 +30,25 @@ def get_history_states(request: Request, h: int, a: str, b: str, fx: str):
     return history_states(Path(data_dir), a=a, b=b, h=h, fx=fx, today=now(request).astimezone(VN).date())
 
 
+@router.get("/history-stats/floor")
+def get_floor(request: Request):
+    """Mức lời khi chỉ chia tài sản rồi để yên: each layer's return by year. The mix stays on the page; nothing personal is read."""
+    from investment_agent.domain.floor_returns import floor_years
+    from investment_agent.market.bond_fund_years import bond_fund_years
+    from investment_agent.market.series import SeriesStore
+    from investment_agent.market.sjc_year_end import gold_year_ends
+    from investment_agent.market.vn_cpi_year import cpi_years
+    from investment_agent.market.vn_deposit_year import deposit_years
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    by_year = lambda rows: {r["year"]: r["value"] for r in rows}  # noqa: E731
+    return floor_years(deposit=by_year(deposit_years(data_dir)), gold=gold_year_ends(data_dir), funds=bond_fund_years(data_dir),
+                       index=[(t.date(), v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")],
+                       cpi=by_year(cpi_years(data_dir)), today=now(request).astimezone(VN).date())
+
+
 @router.get("/history-stats/buying/{years}/{drop}/{rate}")
 def get_buying_ways(request: Request, years: int, drop: int, rate: str):
     """Mua một lần, mua đều hay mua thêm khi giảm sâu; rate: percent a year on the money waiting, "years" for each

@@ -1,0 +1,107 @@
+{
+ "note": "Giá bán ra vàng miếng SJC, đồng một lượng, lần cập nhật cuối của năm. Đối chiếu 26/12/2026: 2016–2023 giữa giavang.org và 24h.com.vn lệch dưới 0,5% ở giá bán ra (giá mua vào cuối 2016 và 2017 lệch khoảng 3% nên không dùng). Các năm sau 2025 đọc từ CafeF vào data/macro/sjc-year-end.json.",
+ "years": [
+  {
+   "year": 2009,
+   "date": "2009-12-31",
+   "sell": "26740000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2009-12-31.html"
+  },
+  {
+   "year": 2010,
+   "date": "2010-12-31",
+   "sell": "36000000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2010-12-31.html"
+  },
+  {
+   "year": 2011,
+   "date": "2011-12-30",
+   "sell": "41800000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2011-12-31.html"
+  },
+  {
+   "year": 2012,
+   "date": "2012-12-29",
+   "sell": "46300000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2012-12-31.html"
+  },
+  {
+   "year": 2013,
+   "date": "2013-12-31",
+   "sell": "34780000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2013-12-31.html"
+  },
+  {
+   "year": 2014,
+   "date": "2014-12-31",
+   "sell": "35130000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2014-12-31.html"
+  },
+  {
+   "year": 2015,
+   "date": "2015-12-31",
+   "sell": "32700000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2015-12-31.html"
+  },
+  {
+   "year": 2016,
+   "date": "2016-12-31",
+   "sell": "36100000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2016-12-31.html"
+  },
+  {
+   "year": 2017,
+   "date": "2017-12-30",
+   "sell": "36440000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2017-12-31.html"
+  },
+  {
+   "year": 2018,
+   "date": "2018-12-31",
+   "sell": "36570000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2018-12-31.html"
+  },
+  {
+   "year": 2019,
+   "date": "2019-12-31",
+   "sell": "42750000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2019-12-31.html"
+  },
+  {
+   "year": 2020,
+   "date": "2020-12-31",
+   "sell": "56100000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2020-12-31.html"
+  },
+  {
+   "year": 2021,
+   "date": "2021-12-31",
+   "sell": "61650000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2021-12-31.html"
+  },
+  {
+   "year": 2022,
+   "date": "2022-12-31",
+   "sell": "67000000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2022-12-31.html"
+  },
+  {
+   "year": 2023,
+   "date": "2023-12-30",
+   "sell": "74000000",
+   "source": "https://giavang.org/trong-nuoc/sjc/lich-su/2023-12-31.html"
+  },
+  {
+   "year": 2024,
+   "date": "2024-12-31",
+   "sell": "84200000",
+   "source": "https://www.24h.com.vn/gia-vang-hom-nay-c425.html?ngaythang=2024-12-31"
+  },
+  {
+   "year": 2025,
+   "date": "2025-12-31",
+   "sell": "152800000",
+   "source": "https://cafef.vn/du-lieu/Ajax/ajaxgoldpricehistory.ashx?index=all"
+  }
+ ]
+}

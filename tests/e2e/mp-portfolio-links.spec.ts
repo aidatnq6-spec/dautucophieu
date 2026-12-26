@@ -4,8 +4,9 @@ import { seedOwner, signIn } from "./helpers";
 // Cấu trúc danh mục và Cổ tức so với tiền gửi (My Portfolio buổi 4): the server's own answer first, then a full one with made-up tickers.
 const groups = { groups: { cyclical: "1.0000" }, none: "0.0000", unread: [], unpriced: [] };
 const look = { count: 2, size: "few", effective: "1.9", short: [], pairs: [{ a: "AAA", b: "BBB", correlation: "0.82", twin: true, same_sector: false }],
-  volatility: { portfolio: "0.3010", alone: "0.3204", sessions: 250, from: "2025-12-23", to: "2026-12-25" }, sectors: [{ name: "Tài nguyên cơ bản", weight: "0.6000" }],
-  beta: { portfolio: "1.12", rows: [{ symbol: "AAA", weight: "0.6000", beta: "1.20", measured: false, part: "0.72" }, { symbol: "BBB", weight: "0.4000", beta: "1.00", measured: true, part: "0.40" }], missing: [] }, groups };
+  volatility: { portfolio: "0.3010", alone: "0.3204", sessions: 250, from: "2025-12-23", to: "2026-12-25" }, sectors: [{ name: "Tài nguyên cơ bản", weight: "0.6000" }], market_volatility: "0.1910", kinds: { AAA: ["cyclical"], BBB: [] },
+  beta: { portfolio: "1.12", level: "market", rows: [{ symbol: "AAA", weight: "0.6000", beta: "1.30", measured: false, part: "0.78", level: "attack", volatility: "0.3500", index_correlation: "0.71" },
+    { symbol: "BBB", weight: "0.4000", beta: "1.00", measured: true, part: "0.40", level: "market", volatility: "0.2800", index_correlation: "0.66" }], missing: [] }, groups };
 const flat = () => document.documentElement.scrollWidth - window.innerWidth;
 
 test("the portfolio's twins, beta and a tried change show and fit a phone", async ({ page, context }) => {

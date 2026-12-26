@@ -84,9 +84,10 @@ def cell_record(rows: list[dict], closes: dict[date, float]) -> list[dict]:
 
 
 def deploy_position(plan: DeployPlan | None, cell: str | None, *, cap: Decimal | None, held: Decimal) -> dict | None:
-    if plan is None or cell is None or cap is None:
-        return None
-    percent = getattr(plan, cell)
+    return None if plan is None or cell is None or cap is None else share_position(getattr(plan, cell), cap=cap, held=held)
+
+
+def share_position(percent: int, *, cap: Decimal, held: Decimal) -> dict:
     allowed = (cap * percent / 100).quantize(Decimal(1), ROUND_HALF_UP)
     whole = lambda v: format(v.quantize(Decimal(1), ROUND_HALF_UP), "f")  # noqa: E731
     return {"percent": percent, "allowed": whole(allowed), "room": whole(allowed - held) if held <= allowed else None, "over": whole(held - allowed) if held > allowed else None}

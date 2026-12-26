@@ -43,6 +43,11 @@ def _swing(values: list[float]) -> float:
     return (sum((v - m) ** 2 for v in values) / (len(values) - 1) * YEAR) ** 0.5
 
 
+def beta_level(beta: Decimal | None) -> str | None:
+    """The lesson's four marks (My Portfolio buổi 5): over 1.2 attacks, 1.0 to 1.2 is the market, 0.8 to 1.0 is low, under 0.8 defends."""
+    return None if beta is None else "attack" if beta > Decimal("1.2") else "market" if beta >= 1 else "low" if beta >= Decimal("0.8") else "defend"
+
+
 def twins_of(symbol: str, held: list[str], m: dict) -> list[dict]:
     """The held stocks this one moves with at TWIN or more, closest first."""
     own, out = m["stocks"].get(symbol, {}), []
@@ -56,7 +61,7 @@ def snapshot(values: dict[str, Decimal], m: dict, *, sectors: dict[str, str], be
     """values: the priced holdings, in đồng; betas: VNDirect's, measured here for a stock without one."""
     total, n = sum(values.values(), Decimal(0)), len(values)
     if not total:
-        return {"count": 0, "size": None, "effective": None, "short": [], "pairs": [], "volatility": None, "sectors": [], "beta": {"portfolio": None, "rows": [], "missing": []}}
+        return {"count": 0, "size": None, "effective": None, "short": [], "pairs": [], "volatility": None, "sectors": [], "market_volatility": None, "beta": {"portfolio": None, "level": None, "rows": [], "missing": []}}
     weights = {s: v / total for s, v in sorted(values.items(), key=lambda x: (-x[1], x[0]))}
     stocks = {s: m["stocks"].get(s, {}) for s in weights}
     short = [{"symbol": s, "sessions": len(x)} for s, x in stocks.items() if len(x) < MIN_MOVES]
@@ -81,8 +86,10 @@ def snapshot(values: dict[str, Decimal], m: dict, *, sectors: dict[str, str], be
         beta = Decimal(betas[s]) if betas.get(s) else Decimal(repr(measured[1])) if measured else None
         if beta is None:
             missing.append(s)
-        rows.append({"symbol": s, "weight": _s(w, "0.0001"), "beta": _s(beta) if beta is not None else None, "measured": measured is not None, "part": _s(beta * w) if beta is not None else None, "_": beta})
-    whole = None if missing else _s(sum((r["_"] * weights[r["symbol"]] for r in rows), Decimal(0)))
+        rows.append({"symbol": s, "weight": _s(w, "0.0001"), "beta": _s(beta) if beta is not None else None, "measured": measured is not None, "part": _s(beta * w) if beta is not None else None, "level": beta_level(beta),
+                     "volatility": _s(_swing(list(stocks[s].values())), "0.0001") if s in ready else None, "index_correlation": _s(own[0]) if (own := _link(stocks[s], m["index"])) else None, "_": beta})
+    beta = None if missing else sum((r["_"] * weights[r["symbol"]] for r in rows), Decimal(0))
+    whole = None if beta is None else _s(beta)
     for r in rows:
         del r["_"]
     by_sector: dict[str, Decimal] = {}
@@ -90,7 +97,7 @@ def snapshot(values: dict[str, Decimal], m: dict, *, sectors: dict[str, str], be
         by_sector[sectors.get(s, "Chưa phân ngành")] = by_sector.get(sectors.get(s, "Chưa phân ngành"), Decimal(0)) + w
     return {"count": n, "size": "few" if n < FEWEST else "near" if n < LOW else "ok" if n <= HIGH else "many", "effective": _s(1 / sum(w * w for w in weights.values()), "0.1"),
             "short": short, "pairs": pairs, "volatility": volatility, "sectors": [{"name": k, "weight": _s(v, "0.0001")} for k, v in sorted(by_sector.items(), key=lambda x: (-x[1], x[0]))],
-            "beta": {"portfolio": whole, "rows": rows, "missing": missing}}
+            "market_volatility": _s(_swing(list(m["index"].values())), "0.0001") if len(m["index"]) >= MIN_MOVES else None, "beta": {"portfolio": whole, "level": beta_level(beta), "rows": rows, "missing": missing}}
 
 
 def risk_figures(series: list[dict], *, rf: Decimal | None) -> dict:

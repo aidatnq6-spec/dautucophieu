@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Look, changeRows, pairText, riskText, sizeText } from "./portfolio-links";
 
 const LOOK: Look = { count: 6, size: "ok", effective: "5.8", short: [], pairs: [{ a: "HPG", b: "SSI", correlation: "0.63", twin: true, same_sector: false }, { a: "FPT", b: "REE", correlation: "0.21", twin: false, same_sector: false }],
-  volatility: { portfolio: "0.2134", alone: "0.3163", sessions: 250, from: "2025-12-23", to: "2026-12-25" }, sectors: [{ name: "Thép", weight: "0.4000" }], beta: { portfolio: "0.79", rows: [], missing: [] },
+  volatility: { portfolio: "0.2134", alone: "0.3163", sessions: 250, from: "2025-12-23", to: "2026-12-25" }, sectors: [{ name: "Thép", weight: "0.4000" }], market_volatility: "0.1910", kinds: {}, beta: { portfolio: "0.79", level: "defend", rows: [], missing: [] },
   groups: { groups: { cyclical: "0.5000", defensive: "0.1000" } } };
 
 describe("cấu trúc danh mục", () => {
@@ -21,7 +21,7 @@ describe("cấu trúc danh mục", () => {
     expect(riskText({ sessions: 260, needed: 250, reason: null })).toBeNull();
   });
   it("sets before beside after, only for the kinds that move", () => {
-    const after: Look = { ...LOOK, count: 7, beta: { portfolio: null, rows: [], missing: ["ZZZ"] }, groups: { groups: { cyclical: "0.6000", defensive: "0.1000" } } };
+    const after: Look = { ...LOOK, count: 7, beta: { portfolio: null, level: null, rows: [], missing: ["ZZZ"] }, groups: { groups: { cyclical: "0.6000", defensive: "0.1000" } } };
     const rows = changeRows({ before: LOOK, after, twins: [] });
     expect(rows).toContainEqual(["Beta danh mục", "0,79", "thiếu beta ZZZ"]);
     expect(rows).toContainEqual(["Nhóm chu kỳ và ngân hàng", "50,0%", "60,0%"]);

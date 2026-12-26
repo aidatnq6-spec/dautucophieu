@@ -24,9 +24,11 @@ FORECASTS, JOURNAL = ("settings", "forecasts"), ("journal", "main")
 SAVED = {"goal": (("Hồ sơ tài chính", ("profile_versions", "main")), ("Khảo sát rủi ro", ("risk_versions", "main")), ("Chiến lược", STRATEGY),
                   ("Mục tiêu lớn", ("settings", "goal_timeline"))),
          "assets": (("Phân bổ mục tiêu theo chu kỳ", ("settings", "cycle_targets")), ("Vốn cho cổ phiếu", ("settings", "equity_budget")),
-                    ("Lời kỳ vọng, lỗ tối đa", ("settings", "layer_outlook")), ("Kịch bản giải ngân", ("settings", "deploy_plan")), ("Phiếu quý", ("settings", "quarter_notes"))),
-         "structure": (("Rổ cổ phiếu", ("settings", "trade_baskets")), ("Ngưỡng tập trung", ("settings", "portfolio"))),
-         "orders": (("Quy trình đầu tư", ("settings", "idea_board")),)}
+                    ("Lời kỳ vọng, lỗ tối đa", ("settings", "layer_outlook")), ("Kịch bản giải ngân", ("settings", "deploy_plan")), ("Phiếu quý", ("settings", "quarter_notes")),
+                    ("Kịch bản VN-Index", ("settings", "index_zones"))),
+         "structure": (("Rổ cổ phiếu", ("settings", "trade_baskets")), ("Ngưỡng tập trung", ("settings", "portfolio")),
+                       ("Danh mục mẫu", ("settings", "model_portfolios"))),
+         "orders": (("Quy trình đầu tư", ("settings", "idea_board")), ("Hai mức giá từng mã", ("settings", "price_actions")))}
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 CHECKED_YEARS = 2
 

@@ -17,7 +17,8 @@ BASE = "http://127.0.0.1:8000"
 WARM_PATHS = ("/internal/glance", "/internal/overview", "/internal/equity-budget", "/internal/earnings", "/internal/passive-income",
               "/internal/contributions", "/internal/deposit-book", "/internal/theses", "/internal/performance", "/internal/month-bridge",
               "/internal/asset-map", "/internal/performance-daily", "/internal/held-charts", "/internal/watchlist", "/internal/watchlist/quadrant",
-              "/internal/funds", "/internal/fairvalue", "/internal/concentration", "/internal/wealth-check")
+              "/internal/funds", "/internal/fairvalue", "/internal/concentration", "/internal/wealth-check",
+              "/internal/monthly-check")  # after fairvalue, whose board it reads
 KEEP_ALIVE_SECONDS = 20 * 60
 STARTUP_WAIT_SECONDS = 60
 

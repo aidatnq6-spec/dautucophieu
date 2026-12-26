@@ -87,6 +87,21 @@ def market_without_vingroup(request: Request, period: str):
     return vnindex_without(Path(request.app.state.data_dir), period=period, today=now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
 
 
+@router.get("/market/associate-split/{span}")
+def market_associate_split(request: Request, span: str):
+    """Lợi nhuận từ công ty liên kết on Mùa báo cáo: every watched ticker's profit change split by where it came from. Public figures only."""
+    from pathlib import Path
+
+    from investment_agent.domain.associate_split import SPANS
+    from investment_agent.services.associate_split import associate_board
+    require_owner(request)
+    if span not in SPANS:
+        return error(422, "invalid_span", "Chọn quý gần nhất hoặc 4 quý gần nhất.")
+    if request.app.state.data_dir is None:
+        return unavailable()
+    return associate_board(Path(request.app.state.data_dir), span)
+
+
 @router.get("/market/sector-correlation")
 def sector_correlation(request: Request):
     """Tương quan ngành với VN-Index (MAI buổi 5, owner 20/12/2026): every HOSE ticker by sector, public closes only."""

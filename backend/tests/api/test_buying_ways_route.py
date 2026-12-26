@@ -1,4 +1,3 @@
-import json
 from datetime import date, datetime
 
 from investment_agent.market.leading import MacroStore
@@ -14,7 +13,7 @@ URL = "/internal/history-stats/buying"
 def seed(tmp_path, years=range(2010, 2017)):
     SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2010 + i // 12, i % 12 + 1, 28), str(100 + i)) for i in range(96)])  # to 12/2017
     if years:
-        page = json.dumps([{"lastupdated": "2026-12-16"}, [{"date": str(y), "value": 6 + (y == 2012)} for y in years]])
+        page = "\n".join(["FREQ,INDICATOR,ECONOMY_CODE,TIME_PERIOD,OBS_VALUE", *(f"A,FMIR_OD_T12_XPA_PS,VIE,{y},{6 + (y == 2012)}" for y in years)])
         refresh_vn_deposit_year(tmp_path, get=lambda url: page, today=date(2026, 12, 26))
 
 

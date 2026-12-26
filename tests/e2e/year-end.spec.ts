@@ -60,3 +60,20 @@ test("Gia tốc đầu tư shows the years or says what is missing", async ({ pa
   await page.goto("/year");
   await expect(page.getByRole("region", { name: "Gia tốc đầu tư" })).toContainText(/Chưa tính được: |mốc tăng ít nhất 1 điểm|chưa có năm liền trước/);
 });
+
+test("Rà soát 6 tháng splits the gap against the plan, or says what is missing", async ({ page }) => {
+  await page.route("**/api/internal/half-review", (route) => route.fulfill({ json: { status: "ok", from: "2026-05-29", to: "2026-11-30",
+    months: ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], rate: "8", rate_from: "goal", start: "100000000", end: "95000000", planned_end: "106000000", gap: "-11000000",
+    put_in: "0", planned_put_in: "6000000", parts: { market: "10000000", own: "-15000000", contribution: "-6000000" }, verdict: "habits",
+    savings: { rate: "0.4000", goal: "0.5", months: 5, missing: ["2026-11"] }, inflation: { assumed: "3", latest: "4.1", date: "2026-11-30" } } }));
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/year");
+  const box = page.getByRole("region", { name: "Rà soát 6 tháng" });
+  await expect(box.getByTestId("hr-verdict")).toContainText("xem lại cách làm");
+  await expect(box.getByRole("row", { name: /Danh mục so với VN-Index/ })).toContainText("−15.000.000");
+  await expect(box).toContainText("bạn giả định 3%");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await page.unroute("**/api/internal/half-review");
+  await page.reload();  // the fixture's own ledger: whichever it is, the card says so
+  await expect(box).toContainText(/Chưa rà soát được: |theo kế hoạch là/);
+});

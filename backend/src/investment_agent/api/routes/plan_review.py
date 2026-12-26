@@ -23,3 +23,14 @@ def get_invest_rate(request: Request):
         return plan_review.invest_rate_view(repo, owner, today=now(request).astimezone(VN).date())
     except RepositoryUnavailable:
         return unavailable()
+
+
+@router.get("/half-review")
+def get_half_review(request: Request):
+    owner, repo = require_owner(request), request.app.state.personal_repository
+    if repo is None:
+        return unavailable()
+    try:
+        return plan_review.half_review_view(repo, owner, data_dir=request.app.state.data_dir, today=now(request).astimezone(VN).date())
+    except RepositoryUnavailable:
+        return unavailable()

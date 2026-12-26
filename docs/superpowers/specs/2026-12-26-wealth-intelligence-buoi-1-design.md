@@ -49,3 +49,9 @@ công khai. Thiếu số thì ghi thiếu kèm lý do; không ước lượng. M
 
 ## Thứ tự
 1 → 2 → 3 → 4, mỗi phần một nhánh nối tiếp, TDD, verify ở nhánh cuối rồi merge.
+
+## Đã làm (26/12/2026)
+- Phần 1: `market/vn_cpi_year.py`, `domain/withdrawal_history.py`, `withdrawal-history.tsx`.
+- Phần 2: `domain/financial_level.py`, `services/financial_level.py`, `/internal/financial-level`, `financial-level.tsx`; dấu đánh cấp 8 ở `settings/financial_level_gives`.
+- Phần 3: `domain/invest_rate.py`, `services/plan_review.py`, `/internal/invest-rate`, `invest-rate.tsx`.
+- Phần 4: `domain/half_review.py`, `/internal/half-review`, `half-review.tsx`. Chưa đặt Góp vốn đều thì bỏ phần góp vốn; chưa đặt tỷ suất thì dùng lãi tiền gửi 12 tháng và ghi rõ.

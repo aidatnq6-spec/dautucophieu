@@ -447,6 +447,25 @@ def corridor_route(request: Request):
                     **{k: _points(data_dir, f"vn_interbank_{k2}") for k, k2 in (("on", "on"), ("w1", "1w"), ("m1", "1m"))})
 
 
+@router.get("/rate-rises")
+def rate_rises_route(request: Request):
+    """Lãi suất đạt đỉnh và chứng khoán tạo đáy (spec 2026-12-26 dự đoán 2027): past runs of rising deposit rates beside VN-Index's bottoms."""
+    from investment_agent.domain.rate_rises import moved, rises, with_lows
+    from investment_agent.market.policy_rates import PolicyRateStore
+    from investment_agent.market.series import SeriesStore
+    from investment_agent.market.vn_deposit_year import deposit_years
+    require_owner(request)
+    if _store(request) is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    years = [(y["year"], Decimal(y["value"])) for y in deposit_years(data_dir)]
+    closes = [(t.date(), Decimal(str(v))) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d") if v]
+    policy = (PolicyRateStore(data_dir).read().get("refinancing") or [None])[-1]
+    return {"spells": with_lows(rises(years), closes) if years else [], "from": years[0][0] if years else None, "to": years[-1][0] if years else None,
+            "now": {k: moved([(d, Decimal(v)) for d, v in _points(data_dir, k)]) for k in ("deposit_12m", "vn_interbank_1m", "vn10y")},
+            "refinancing": {"value": policy["value"], "applied": policy["applied"]} if policy else None}
+
+
 @router.get("/fx-pressure")
 def fx_pressure_route(request: Request):
     """Áp lực tỷ giá và cán cân thanh toán (MAI buổi 4, owner 20/12/2026)."""

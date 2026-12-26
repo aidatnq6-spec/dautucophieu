@@ -10,6 +10,7 @@ import { MacroCalendar, RateSpread } from "../../../components/macro-extras";
 import { MacroLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
+import { RateRises } from "../../../components/rate-rises";
 import { FiscalPolicy } from "../../../components/fiscal-policy";
 import { RateCorridor } from "../../../components/rate-corridor";
 import { FxPressure } from "../../../components/fx-pressure";
@@ -40,6 +41,7 @@ export default function MacroPage() {
       <AsiaMarkets />
       <Sensitivity />
       <RateCycle />
+      <RateRises />
       <MonetaryTransmission />
       <RateCorridor />
       <FxPressure />

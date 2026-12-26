@@ -16,6 +16,7 @@ export const DESTINATIONS: Destination[] = [
   { label: "Lịch lãi/lỗ hằng ngày", href: "/portfolio", keys: ["lich lai lo", "lai lo hang ngay", "lich nhiet"] },
   { label: "Kế hoạch giải ngân", href: "/portfolio", keys: ["giai ngan", "ke hoach mua", "dot mua"] },
   { label: "Luận điểm đầu tư", href: "/portfolio", keys: ["luan diem"] },
+  { label: "Lượt xem hằng tháng", href: "/review", keys: ["luot xem", "xem hang thang", "viec thang nay"] },
   { label: "Bản tổng kết tháng để in", href: "/monthly", keys: ["tong ket thang", "bao cao thang", "in thang"] },
   { label: "Hồ sơ & rủi ro", href: "/profile", keys: ["ho so", "rui ro", "khau vi"] },
   { label: "Sổ tài sản, tháp tài sản", href: "/profile?tab=tai-san", keys: ["so tai san", "thap tai san", "so tiet kiem", "tien gui", "vang", "trai phieu"] },

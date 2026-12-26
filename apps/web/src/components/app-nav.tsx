@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BookOpenText, Building2, CalendarCheck, ClipboardList, Briefcase, CalendarDays, ChartLine, Eye, FlaskConical, Grid3x3, Globe, House, ListChecks, Newspaper, NotebookPen, PiggyBank, Scale, Settings, UserRound, Workflow, ChartPie } from "lucide-react";
+import { Activity, BookOpenText, Building2, CalendarCheck, ClipboardList, Briefcase, CalendarDays, ChartLine, Eye, FlaskConical, Grid3x3, Globe, House, ListChecks, ListTodo, Newspaper, NotebookPen, PiggyBank, Scale, Settings, UserRound, Workflow, ChartPie } from "lucide-react";
 
 // Six short groups, each with its own accent colour (nav-tone-*), so the eye finds where a group starts.
 const GROUPS = [
@@ -10,6 +10,7 @@ const GROUPS = [
     { href: "/portfolio", label: "Danh mục & Giao dịch", icon: Briefcase },
     { href: "/profile", label: "Hồ sơ & rủi ro", icon: UserRound },
     { href: "/year", label: "Năm tài chính", icon: CalendarCheck },
+    { href: "/review", label: "Lượt xem hằng tháng", icon: ListTodo },
     { href: "/process", label: "Quy trình danh mục", icon: ListChecks },
     { href: "/allocation", label: "Kịch bản phân bổ", icon: ChartPie }] },
   { title: "Vĩ mô & thị trường", tone: "market", links: [

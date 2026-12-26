@@ -1,3 +1,4 @@
+import { InvestRate } from "../../../components/invest-rate";
 import { YearEnd } from "../../../components/year-end";
 import { YearGoals } from "../../../components/year-goals";
 import { YearReview } from "../../../components/year-review";
@@ -9,6 +10,7 @@ export default function YearPage() {
         này và kho cá nhân, không gửi cho AI.</p></div>
       <YearEnd />
       <YearReview />
+      <InvestRate />
       <YearGoals />
     </>
   );

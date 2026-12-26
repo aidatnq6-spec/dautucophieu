@@ -55,3 +55,8 @@ test("Việc cuối năm reads without a sideways scroll on a phone", async ({ p
   await expect(page.getByRole("region", { name: "Việc cuối năm" })).toContainText("Còn 5 việc.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
+
+test("Gia tốc đầu tư shows the years or says what is missing", async ({ page }) => {
+  await page.goto("/year");
+  await expect(page.getByRole("region", { name: "Gia tốc đầu tư" })).toContainText(/Chưa tính được: |mốc tăng ít nhất 1 điểm|chưa có năm liền trước/);
+});

@@ -17,7 +17,7 @@ const REASON: Record<string, string> = { no_figures: "Kho chưa có số của c
   late_start: "Kho chỉ có số từ sau ngày dự báo quá 45 ngày, nên không biết trọn khoảng thời gian." };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 /** A stored figure without its needless zeros, at most two decimals, with its unit. */
-const figure = (v: string, unit: string) => { const s = formatDecimal(v, 2).replace(/,?0+$/, (z) => (z.startsWith(",") ? "" : z)).replace(/(,\d)0$/, "$1"); return unit === "%" ? `${s}%` : `${s}${unit ? ` ${unit}` : ""}`; };
+const figure = (v: string, unit: string) => { const s = formatDecimal(v, 2).replace(/,?0+$/, (z) => (z.startsWith(",") ? "" : z)).replace(/(,\d)0$/, "$1"); return unit.startsWith("%") ? `${s}${unit}` : `${s}${unit ? ` ${unit}` : ""}`; };
 
 /** What would make the forecast right, in words. */
 export function ruleText(f: Pick<Forecast, "kind" | "low" | "high" | "level" | "direction" | "window_from" | "window_to" | "due" | "metric_name">): string {
@@ -102,7 +102,7 @@ export function ForecastBook() {
   return (
     <section className="surface" aria-label="Sổ dự báo">
       <h2>Sổ dự báo</h2>
-      <p className="caption">Ghi lại dự báo của chuyên gia, podcast hoặc của chính bạn theo cách chấm được. Đến hạn, ứng dụng tự chấm đúng hay sai bằng số trong kho. Đã ghi thì không sửa được, chỉ xóa.</p>
+      <p className="caption">Ghi lại dự báo của chuyên gia, podcast hoặc của chính bạn theo cách chấm được. Đến hạn, ứng dụng tự chấm đúng hay sai bằng số trong kho và nhắn Telegram (khi bật gửi theo lịch). Đã ghi thì không sửa được, chỉ xóa.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view && <>

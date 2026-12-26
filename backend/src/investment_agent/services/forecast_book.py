@@ -11,8 +11,11 @@ from investment_agent.domain.forecast_book import Forecast, scoreboard, settle
 from investment_agent.market.leading import MacroStore, load_indicators
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.series import SeriesStore
+from investment_agent.notifications.render import _num
+from investment_agent.services.records import read_version
 
 RECORD = ("settings", "forecasts")
+A_NOTE = 10  # forecasts in one note; any more wait for the next run
 INDEX = {"VNINDEX": ("trend-sources", "VNINDEX-1d", "VN-Index", "điểm"), "VNINDEX_PE": ("index-valuation", "VNINDEX-pe-1d", "P/E của VN-Index", "lần"),
          "VNINDEX_PB": ("index-valuation", "VNINDEX-pb-1d", "P/B của VN-Index", "lần")}
 
@@ -59,3 +62,44 @@ def book_view(data_dir: Path, entries: list[dict]) -> dict:
         rows.append({"id": e["id"], "entered_on": e["entered_on"], **f.model_dump(mode="json"), "metric_name": _named(f.metric), "result": settle(f, read[f.metric])})
     rows.sort(key=lambda r: (r["result"]["status"] in ("right", "wrong"), r["due"], r["id"]))
     return {"forecasts": rows, "people": scoreboard([(r["who"], r["result"]["status"]) for r in rows]), "metrics": metrics(data_dir)}
+
+
+def _figure(value: str, unit: str) -> str:
+    text = _num(value).rstrip("0").rstrip(",")
+    return f"{text}{unit}" if unit.startswith("%") else f"{text} {unit}".strip()  # "4,6%/năm", "1.573 điểm"
+
+
+def _line(row: dict) -> str:
+    r, m = row["result"], row["metric_name"]
+    day = lambda iso: date.fromisoformat(iso).strftime("%d/%m/%Y")  # noqa: E731
+    head = {"right": "✅ Đúng", "wrong": "❌ Sai"}.get(r["status"], "⚪ Không chấm được")
+    if r["status"] == "unknown":
+        why = f"{m['label']}: kho không đủ số cho khoảng thời gian này"
+    elif r["decided_by"] is None:
+        why = f"{m['label']} không lần nào chạm {_figure(row['level'], m['unit'])} đến {day(row['due'])}"
+    else:
+        what = {"at": "", "touch": " đã chạm", "bottom": " thấp nhất", "top": " cao nhất"}[row["kind"]]
+        why = f"{m['label']}{what} {_figure(r['decided_by']['value'], m['unit'])} ngày {day(r['decided_by']['date'])}"
+    return f"{head}: {row['text']}\n   {row['who']}, dự báo ngày {day(row['made_on'])}. {why}."
+
+
+def notify_settled(repo, owner, data_dir: Path, *, send, today: date, request_id: str) -> dict:
+    """One note for the forecasts whose result has not been told yet: settled, or past their day with no figures to settle them. A result a revised
+    figure turns over is told again. Marked only once sent, so a note that fails is tried again on the next run."""
+    record = read_version(repo, owner, *RECORD, None)
+    entries = list(record.payload.get("entries", [])) if record else []
+    if not entries:
+        return {"status": "ok", "due": 0, "sent": False}
+    view = book_view(data_dir, entries)
+    told = {e["id"]: (e.get("told") or {}).get("status") for e in entries}
+    due = [r for r in view["forecasts"] if r["result"]["status"] != told[r["id"]]
+           and (r["result"]["status"] in ("right", "wrong") or (r["result"]["status"] == "unknown" and r["due"] < today.isoformat()))][:A_NOTE]
+    if not due:
+        return {"status": "ok", "due": 0, "sent": False}
+    names = {r["who"] for r in due}
+    score = [f"{p['who']}: đúng {p['right']}/{p['right'] + p['wrong']} dự báo đã chấm" for p in view["people"] if p["who"] in names and p["right"] + p["wrong"]]
+    if not send("\n".join(["🎯 Sổ dự báo có kết quả", *(_line(r) for r in due), *score])):
+        return {"status": "ok", "due": len(due), "sent": False}
+    now_told = {r["id"]: {"status": r["result"]["status"], "on": today.isoformat()} for r in due}
+    repo.write(owner, *RECORD, {"entries": [{**e, "told": now_told[e["id"]]} if e["id"] in now_told else e for e in entries]}, expected_version=record.version, request_id=request_id)
+    return {"status": "ok", "due": len(due), "sent": True}

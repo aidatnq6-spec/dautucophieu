@@ -177,6 +177,8 @@ def main() -> int:
     folio = commands.add_parser("portfolio-alerts", help="Danh mục hôm nay: buy plan, insider notices, drawdowns and theses in one Telegram note")
     folio.add_argument("--data-dir", type=Path, required=True)
     folio.add_argument("--calendar", type=Path, required=True)
+    fc = commands.add_parser("forecast-alerts", help="Sổ dự báo: one Telegram note when a forecast is settled right or wrong")
+    fc.add_argument("--data-dir", type=Path, required=True)
     journal = commands.add_parser("journal-review", help="Nhật ký: Telegram reminder when a price moved another threshold step")
     journal.add_argument("--data-dir", type=Path, required=True)
     events = commands.add_parser("events-sync", help="corporate events of watched tickers; Telegram reminder 5 days ahead")
@@ -308,6 +310,8 @@ def main() -> int:
         return wealth_alerts_cli(args.data_dir)
     if args.command == "portfolio-alerts":
         return portfolio_alerts_cli(args.data_dir, args.calendar)
+    if args.command == "forecast-alerts":
+        return forecast_alerts_cli(args.data_dir)
     if args.command == "journal-review":
         return journal_cli(args.data_dir)
     if args.command == "events-sync":
@@ -2255,6 +2259,12 @@ def _thesis_run(data_dir: Path, calendar_path: Path, scope: str, repo, owner, *,
     out = thesis_check_run(repo, owner, data_dir, scope=scope, facts=facts, shares=position_shares(repo, owner), held=held, send=send, now=now,
                            today=today, request_id=f"thesis-check-{uuid.uuid4().hex[:16]}", lesson=(lambda t, c: own) if own else None)
     return {**out, "errors": errors}
+
+
+def forecast_alerts_cli(data_dir: Path) -> int:
+    """Sổ dự báo: one Telegram note for the forecasts newly settled (or past their day with no figures to settle them)."""
+    from investment_agent.services.forecast_book import notify_settled
+    return _telegram_step(data_dir, lambda send, repo, owner: notify_settled(repo, owner, Path(data_dir), send=send, today=_today(), request_id=_rid("forecasts")))
 
 
 def journal_cli(data_dir: Path) -> int:

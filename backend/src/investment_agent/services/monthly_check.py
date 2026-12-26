@@ -7,7 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from investment_agent.domain.monthly_check import Round, check, marked, month_of
-from investment_agent.repositories.personal import RepositoryUnavailable, prefetch
+from investment_agent.repositories.personal import RepositoryUnavailable, prefetch, read_scope
 from investment_agent.services.allocation_plan import NOTES, quarter_line
 from investment_agent.services.buy_context import at_fair_value
 from investment_agent.services.deposit_book import book_quotes
@@ -19,7 +19,8 @@ from investment_agent.services.portfolio_process import process_view
 from investment_agent.services.records import read_version
 from investment_agent.services.risk_book import RECORD as RISKS, read_lights, risk_book_view
 
-RECORD = ("settings", "monthly_check")
+RECORD, TOLD = ("settings", "monthly_check"), ("settings", "monthly_check_told")
+FIRST_DAYS = 10  # the note goes on the first run of the month; later than this it would no longer be the start of one
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 log = logging.getLogger(__name__)
 
@@ -163,3 +164,30 @@ def month_view(repo, owner, checks: list[dict], *, now: datetime) -> dict:
     current = next((r for r in rounds if r.month == month), None)
     return {"version": version, "month": month, "checks": marked(checks, current), "closed_on": current.closed_on.isoformat() if current and current.closed_on else None, "note": current.note if current else "",
             "past": [{"month": r.month, "closed_on": r.closed_on.isoformat() if r.closed_on else None, "note": r.note, "left": r.left} for r in reversed(rounds) if r.closed_on]}
+
+
+def month_remind_run(repo, owner, *, data_dir: Path, market, now: datetime, send, request_id: str) -> dict:
+    """One note at the start of a month: how many lines need a look and their names, never the amounts. Nothing once told, or once the month is closed; marked only once sent."""
+    today = now.astimezone(VN).date()
+    month, record = month_of(today), read_version(repo, owner, *TOLD, None)
+    if today.day > FIRST_DAYS or (record and record.payload.get("month") == month):
+        return {"due": 0, "sent": False}
+    rounds, _ = read_rounds(repo, owner)
+    if any(r.month == month and r.closed_on for r in rounds):
+        return {"due": 0, "sent": False}
+    with read_scope():
+        checks = run_checks(repo, owner, data_dir=data_dir, market=market, now=now)
+    names = lambda status: [c["name"] for c in checks if c["status"] == status]  # noqa: E731
+    todo, unread, unset = names("todo"), names("error"), names("setup")
+    lines = [f"Lượt xem tháng {today:%m/%Y}: " + (f"{len(todo)} việc cần xem." if todo else "không có việc nào cần xem."), *(f"• {n}" for n in todo)]
+    if unread:
+        lines.append(f"Chưa đọc được: {', '.join(unread)}.")
+    if unset:
+        lines.append(f"Chưa đặt hoặc chưa làm: {', '.join(unset)}.")
+    last = next((r for r in reversed(rounds) if r.month < month and r.closed_on), None)
+    if last and last.left:
+        lines.append(f"Lượt tháng {'/'.join(reversed(last.month.split('-')))} còn để lại: {', '.join(last.left)}.")
+    if not send("\n".join([*lines, "Mở menu Tài sản, mục Lượt xem hằng tháng."])):
+        return {"due": 1, "sent": False}
+    repo.write(owner, *TOLD, {"month": month}, expected_version=record.version if record else 0, request_id=request_id)
+    return {"due": 1, "sent": True}

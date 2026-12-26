@@ -1,5 +1,8 @@
 """Lượt xem hằng tháng over HTTP; the owner holds FPT, the clock reads 15/01/2027. Synthetic prices."""
 
+from datetime import datetime, timezone
+
+from investment_agent.api.auth import OwnerContext
 from investment_agent.services import monthly_check
 
 from signed_client import call
@@ -44,3 +47,25 @@ def test_a_tool_that_fails_is_named_and_hides_no_other(tmp_path, monkeypatch):
     monkeypatch.setattr(monthly_check, "sideways_view", broken)
     seen = rows(call(c, clock, "GET", "/internal/monthly-check").json())
     assert seen["sideways"]["status"] == "error" and set(seen) == IDS
+
+
+def test_one_note_at_the_start_of_a_month_without_amounts(tmp_path):
+    c, clock = client(tmp_path)
+    put(c, clock, "risk-book", {"risk": {"id": "m1", "name": "Tỷ giá", "likely": True, "heavy": True, "review_on": "2027-01-10"}}, 0, "mc1")
+    repo, owner, seen = c.app.state.personal_repository, OwnerContext("owner-1", "owner", "test"), []
+    at = lambda m, d, h=3: datetime(2027, m, d, h, tzinfo=timezone.utc)  # noqa: E731
+    run = lambda when, rid, ok=True: monthly_check.month_remind_run(repo, owner, data_dir=tmp_path, market=c.app.state.market, now=when, send=lambda t: seen.append(t) or ok, request_id=rid)  # noqa: E731
+    assert run(at(1, 26), "mt0") == {"due": 0, "sent": False} and seen == []
+    assert run(at(1, 31, 18), "mt1", ok=False) == {"due": 1, "sent": False}  # already 1 February in Vietnam
+    assert run(at(2, 1), "mt2")["sent"] and run(at(2, 2), "mt3")["due"] == 0 and len(seen) == 2
+    assert seen[-1].startswith("Lượt xem tháng 02/2027: ") and "• Sổ rủi ro" in seen[-1] and "Chưa đặt hoặc chưa làm: " in seen[-1] and " đ" not in seen[-1].replace(" đặt", "").replace(" đọc", "").replace(" để", "").replace(" đã", "").replace(" đi", "")
+
+
+def test_no_note_for_a_month_already_closed_and_the_last_one_left_open_is_named(tmp_path):
+    c, clock = client(tmp_path)
+    put(c, clock, "risk-book", {"risk": {"id": "m1", "name": "Tỷ giá", "likely": True, "heavy": True, "review_on": "2027-01-10"}}, 0, "mc1")
+    put(c, clock, "monthly-check", {"action": "close"}, 0, "mc2")
+    repo, owner, seen = c.app.state.personal_repository, OwnerContext("owner-1", "owner", "test"), []
+    run = lambda m, d, rid: monthly_check.month_remind_run(repo, owner, data_dir=tmp_path, market=c.app.state.market, now=datetime(2027, m, d, 3, tzinfo=timezone.utc), send=lambda t: seen.append(t) or True, request_id=rid)  # noqa: E731
+    assert run(1, 5, "mt1")["due"] == 0 and run(2, 1, "mt2")["sent"]
+    assert "Lượt tháng 01/2027 còn để lại: " in seen[0] and "Sổ rủi ro" in seen[0].split("còn để lại")[1]

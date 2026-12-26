@@ -3,17 +3,22 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatRatio } from "../lib/format";
 
-type Flag = { kind: "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo"; symbol?: string; sector?: string; weight?: string; limit?: string;
-  short?: string; over?: string[]; change?: string; from?: string };
+export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
+type Flag = { kind: "average_down" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo"; symbol?: string; sector?: string; weight?: string; limit?: string;
+  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState };
 type Check = { symbol: string; flags: Flag[]; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
+/** What the owner's thesis said on the day of the buy. */
+export const thesisText = (t: ThesisState) => (t.state === "none" ? "chưa ghi luận điểm" : t.state === "held" ? "luận điểm chưa bị phá" : `luận điểm đã bị phá từ ${day(t.on!)} (${t.label!.toLowerCase()})`);
+
 function text(f: Flag, c: Check) {
   const capital = c.basis === "equity_budget" ? "vốn dành cho cổ phiếu" : "vốn có thể đầu tư";
   switch (f.kind) {
+    case "average_down": return `${c.symbol} đang lỗ ${formatRatio(f.loss!.replace("-", ""), 1)} so với giá vốn: đây là mua bình quân giá xuống, lần thứ ${f.nth} trong đợt nắm này; ${thesisText(f.thesis!)}. Có điều gì mới ngoài việc giá rẻ hơn không?`;
     case "ticker": return `${f.symbol} sẽ chiếm ${formatRatio(f.weight!, 1)} ${capital} (ngưỡng ${pct(f.limit!)}).`;
     case "sector": return `Ngành ${f.sector} sẽ chiếm ${formatRatio(f.weight!, 1)} ${capital} (ngưỡng ${pct(f.limit!)}).`;
     case "stocks_layer": return "Lớp Cổ phiếu trong tháp tài sản sẽ vượt mục tiêu theo khẩu vị rủi ro.";

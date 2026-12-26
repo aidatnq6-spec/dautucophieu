@@ -22,6 +22,12 @@ def test_flags_name_each_concern_with_its_numbers():
     assert flags[-1] == {"kind": "fomo", "change": "0.3500", "from": "2026-07-28", "threshold": "0.30"}
 
 
+def test_a_holding_in_loss_is_told_first():
+    down = {"loss": "-0.1230", "nth": 2, "thesis": {"state": "none", "label": None, "on": None}}
+    flags = buy_flags(ticker=None, sector=None, limit="0.25", pyramid_warnings=[], stocks_over=False, momentum=None, fomo="0.30", down=down)
+    assert flags == [{"kind": "average_down", **down}]
+
+
 def test_nothing_to_flag():
     assert buy_flags(ticker={"symbol": "FPT", "weight": "0.0500", "over": False}, sector=None, limit="0.25", pyramid_warnings=[],
                      stocks_over=False, momentum={"change": "0.1000", "from": "2026-07-28"}, fomo="0.30") == []

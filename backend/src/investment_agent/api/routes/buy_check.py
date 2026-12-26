@@ -7,14 +7,18 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 
 from investment_agent.domain.asset_pyramid import asset_pyramid
+from investment_agent.domain.average_down import buying_down
 from investment_agent.domain.buy_check import buy_flags, three_month_change
 from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.deposit_book import book_quotes
 from investment_agent.services.equity_budget import budget_view
+from investment_agent.services.records import LedgerBook, read_version
+from investment_agent.services.theses import read_theses
+from investment_agent.services.weekly_brief import VN
 
 from ..auth import require_owner
-from .common import error, unavailable
+from .common import error, now, unavailable
 from .concentration import concentration_view
 
 router = APIRouter(prefix="/internal")
@@ -56,7 +60,13 @@ def buy_check(request: Request, symbol: str, amount: str):
         warnings = later["warnings"]
         stocks_over = any(l["id"] == "stocks" and l["status"] == "over" for l in later["layers"])
     data_dir = request.app.state.data_dir
-    momentum = three_month_change(SeriesStore(Path(data_dir) / "trend-sources").read(f"{symbol}-1d")) if data_dir is not None else None
+    points = SeriesStore(Path(data_dir) / "trend-sources").read(f"{symbol}-1d") if data_dir is not None else []
+    momentum = three_month_change(points)
+    try:
+        events = list(LedgerBook(read_version(repo, owner, "ledger_events", "main", None)).effective().events)
+        down = buying_down(events, symbol, points=[(t.date(), v) for t, v in points], theses=read_theses(repo, owner)[0], today=now(request).astimezone(VN).date())
+    except RepositoryUnavailable:
+        return unavailable()
     flags = buy_flags(ticker=ticker, sector=sector, limit=after.get("limit", "0.25"), pyramid_warnings=warnings, stocks_over=stocks_over,
-                      momentum=momentum, fomo=FOMO)
+                      momentum=momentum, fomo=FOMO, down=down)
     return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "momentum": momentum, "basis": after.get("basis")}

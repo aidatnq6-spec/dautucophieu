@@ -51,3 +51,6 @@ tiêu theo chu kỳ (Hồ sơ & rủi ro → Kế hoạch), nơi tỷ trọng đ
 ## Đã làm (26/12/2026)
 - Phần 1, 2, 4: `services/portfolio_process.py`, `/internal/process` (PUT `debt`, `strategy`, `steps`), `portfolio-process.tsx`.
 - Phần 3: `services/allocation_reasons.py`, `/internal/cycle-targets` (thêm `reason`, POST `review`), `cycle-targets.tsx`.
+
+## Bổ sung từ My Portfolio buổi 3 (chủ sở hữu chọn thứ tự 2 → 1 → 3 → 4, 26/12/2026)
+- **Mua thêm khi đang lỗ** (`domain/average_down.py`, trong Hậu kiểm quyết định): mỗi ngày mua thêm một mã khi giá đóng cửa thấp hơn giá vốn từ 5% (giá điều chỉnh, như Hậu kiểm), lần thứ mấy trong đợt nắm, có lý do ở Nhật ký không, luận điểm hôm đó chưa ghi, còn đứng hay đã bị phá; kết quả 6 tháng cạnh các lần mua khác, dưới 5 lần không kết luận. Kiểm tra trước khi mua nhắc cùng điều đó trước khi ghi lệnh, không chặn.

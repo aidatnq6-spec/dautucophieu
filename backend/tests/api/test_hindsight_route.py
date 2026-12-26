@@ -73,3 +73,18 @@ def test_hindsight_carries_the_pyramid_of_each_period_with_two_buys(tmp_path):
     out = call(c, clock, "GET", "/internal/hindsight").json()["pyramids"]
     assert out["rows"][0]["key"] == "FPT@2026-02-02" and out["rows"][0]["label"] == "inverted"
     assert out["summary"]["counts"] == {"upright": 0, "inverted": 1, "mixed": 0}
+
+
+def test_a_second_buy_in_loss_is_told_before_and_after(tmp_path):
+    store = SeriesStore(tmp_path / "trend-sources")
+    store.upsert("HPG-1d", [(datetime(2026, 1, 1) + timedelta(days=i), "20" if i < 100 else "15") for i in range(380)])
+    clock = Clock()  # 15/01/2027
+    c = client(tmp_path, clock)
+    trade = {"type": "buy", "sequence": 0, "security_id": "HPG", "quantity": 100, "fee": "0", "tax": "0"}
+    for i, e in enumerate([{"event_id": "d1", "type": "deposit", "effective_at": "2026-02-02", "sequence": 0, "amount": "100000000"},
+                           {**trade, "event_id": "b1", "effective_at": "2026-02-03", "price": "20000"}, {**trade, "event_id": "b2", "effective_at": "2026-06-03", "price": "15000"}]):
+        call(c, clock, "POST", "/internal/ledger/events", {"event": e, "expected_version": i, "request_id": f"l{i}"})
+    flag = call(c, clock, "GET", "/internal/buy-check/HPG/1500000").json()["flags"][0]
+    assert (flag["kind"], flag["nth"], flag["loss"], flag["thesis"]["state"]) == ("average_down", 2, "-0.1429", "none")  # 15 against 17,5
+    downs = call(c, clock, "GET", "/internal/hindsight").json()["average_downs"]
+    assert [(r["date"], r["loss"]) for r in downs["rows"]] == [("2026-06-03", "-0.2500")] and downs["unexplained"] == 1

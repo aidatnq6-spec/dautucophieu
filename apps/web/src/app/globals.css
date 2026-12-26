@@ -618,3 +618,4 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .cc-zero{stroke:var(--ink);stroke-width:1;opacity:.5}.cc-dio{fill:var(--op1);background:var(--op1)}.cc-dso{fill:var(--op2);background:var(--op2)}
 .cc-dpo{fill:var(--op3);background:var(--op3)}.cc-ccc{fill:var(--ink);stroke:var(--paper);stroke-width:1.5;background:var(--ink)}
 .cc-value,.cc-year{font-size:12px;fill:var(--muted)}.cash-cycle .pb-legend i.cc-ccc{border-radius:50%;width:10px}
+.at-bar{display:flex;justify-content:center;min-width:120px}.at-bar span{height:14px;border-radius:3px;background:var(--brand);min-width:2px}.at-bar .at-top{background:var(--warn-ink)}

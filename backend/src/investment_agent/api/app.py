@@ -30,6 +30,7 @@ from .routes.fixed_asset_notes import router as fixed_asset_notes_router
 from .routes.funds import router as funds_router
 from .routes.weekly_brief import router as weekly_brief_router
 from .routes.asset_views import router as asset_views_router
+from .routes.asset_tiers import router as asset_tiers_router
 from .routes.idea_board import router as idea_board_router
 from .routes.buy_plan import router as buy_plan_router
 from .routes.thesis_model import router as thesis_model_router
@@ -54,6 +55,7 @@ from .routes.bank_figures import router as bank_figures_router
 from .routes.journal import router as journal_router
 from .routes.journal_repeats import router as journal_repeats_router
 from .routes.financial_level import router as financial_level_router
+from .routes.household_stress import router as household_stress_router
 from .routes.passive_income import router as passive_income_router
 from .routes.performance import router as performance_router
 from .routes.insights import router as insights_router
@@ -89,6 +91,7 @@ from .routes.system_health import router as system_health_router
 from .routes.valuation_assumptions import router as valuation_router
 from .routes.watchlist import router as watchlist_router
 from .routes.wealth_check import router as wealth_check_router
+from .routes.wealth_plan import router as wealth_plan_router
 
 
 UPLOAD_PATH, UPLOAD_LIMIT = "/internal/cashflow/import", 9_000_000  # a spending workbook with pictures, sent as base64
@@ -204,6 +207,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(funds_router)
     app.include_router(weekly_brief_router)
     app.include_router(asset_views_router)
+    app.include_router(asset_tiers_router)
     app.include_router(idea_board_router)
     app.include_router(buy_plan_router)
     app.include_router(thesis_model_router)
@@ -217,11 +221,13 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(baskets_router)
     app.include_router(buy_check_router)
     app.include_router(wealth_check_router)
+    app.include_router(wealth_plan_router)
     app.include_router(contributions_router)
     app.include_router(year_end_router)
     app.include_router(plan_review_router)
     app.include_router(passive_income_router)
     app.include_router(financial_level_router)
+    app.include_router(household_stress_router)
     app.include_router(intangibles_router)
     app.include_router(bank_figures_router)
     app.include_router(system_health_router)

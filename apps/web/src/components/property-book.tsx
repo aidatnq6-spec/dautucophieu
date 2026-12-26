@@ -4,23 +4,25 @@ import { useEffect, useState } from "react";
 import { Calculator, Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
+import { DebtUse, type DebtUseView } from "./debt-use";
 
 type Row = Record<string, string | number | null> & { id: string; name: string };
-type Book = { properties: Row[]; loans: Row[]; policies: Row[]; ventures: Row[]; ceiling: string; debt_first: string };
+type Book = { properties: Row[]; loans: Row[]; policies: Row[]; ventures: Row[]; consumables: Row[]; ceiling: string; debt_first: string; debt_ceiling: string };
 type Picture = { financial: string | null; property_total: string; property_missing: string[]; stale: string[]; debt: string; debt_missing: string[]; payments: string; payments_missing: string[];
   rent: string; rent_less_payments: string | null; loans: Record<string, string | null>; ceiling: string; complete: boolean; total_assets: string | null; net_worth: string | null;
   ventures: string; ventures_missing: string[]; ventures_at_cost: string[]; ventures_excluded: string[]; ventures_unpapered: string[]; ventures_stale: string[];
   venture_fees_yearly: string; venture_due: Record<string, string | null>; ventures_share: string | null; ventures_of_invest: string | null; insurance: string; insurance_missing: string[]; insurance_at_account: string[]; insurance_stale: string[]; premiums_yearly: string; premiums_missing: string[];
   policy_due: Record<string, string | null>; insurance_share: string | null; insurance_of_invest: string | null; liquid_share: string | null; clear_share: string | null; unclear_share: string | null; property_share: string | null; debt_ratio: string | null; over: boolean; yields: Record<string, string | null>; live_total: string | null; invest_total: string | null; invest_property_total: string | null;
   live_share: string | null; invest_share: string | null; invest_property_of_invest: string | null; financial_of_invest: string | null };
-type View = { version: number; book: Book; picture: Picture; financial_reason: string | null; unpriced: string[] };
-type List = "properties" | "loans" | "policies" | "ventures";
+type View = { version: number; book: Book; picture: Picture; debt_use: DebtUseView; financial_reason: string | null; unpriced: string[] };
+type List = "properties" | "loans" | "policies" | "ventures" | "consumables";
 type Draft = Record<string, string>;
 type Editing = { list: List; draft: Draft; isNew: boolean } | null;
-type Field = { key: string; label: string; type: "text" | "money" | "date" | "percent" | "int" | "select"; options?: [string, string][]; blank?: boolean };
+type Field = { key: string; label: string; type: "text" | "money" | "date" | "percent" | "int" | "select"; options?: [string, string][]; blank?: string };
 
 const KIND: [string, string][] = [["home", "Nhà ở"], ["apartment", "Căn hộ"], ["land", "Đất"], ["other", "Khác"]];
 const PURPOSE: [string, string][] = [["live", "Để ở"], ["rent", "Cho thuê"], ["invest", "Đầu tư"]];
+const LOAN_PURPOSE: [string, string][] = [["live", "Nhà để ở"], ["invest", "Đầu tư"], ["consume", "Tiêu dùng (ô tô, đồ dùng, thẻ)"]];
 const LEGAL: [string, string][] = [["certificate", "Có sổ"], ["contract", "Hợp đồng mua bán"], ["unknown", "Chưa rõ"]];
 const METHOD: [string, string][] = [["declining", "Dư nợ giảm dần"], ["annuity", "Trả đều hàng tháng"]];
 const label = (options: [string, string][], v: unknown) => options.find(([k]) => k === v)?.[1] ?? "—";
@@ -34,7 +36,8 @@ const loanFields = (properties: Row[]): Field[] => [
   { key: "name", label: "Tên khoản vay", type: "text" }, { key: "bank", label: "Ngân hàng", type: "text" }, { key: "balance", label: "Dư nợ hiện tại (đ)", type: "money" }, { key: "balance_on", label: "Ngày cập nhật dư nợ", type: "date" },
   { key: "rate", label: "Lãi hiện tại (%/năm)", type: "percent" }, { key: "promo_ends", label: "Ngày hết ưu đãi", type: "date" }, { key: "after_rate", label: "Lãi sau ưu đãi (%/năm)", type: "percent" },
   { key: "months_left", label: "Số tháng còn lại", type: "int" }, { key: "method", label: "Cách trả", type: "select", options: METHOD },
-  { key: "collateral", label: "Thế chấp bằng", type: "select", blank: true, options: properties.map((p) => [p.id, p.name]) },
+  { key: "collateral", label: "Thế chấp bằng", type: "select", blank: "Không có", options: properties.map((p) => [p.id, p.name]) },
+  { key: "purpose", label: "Vay để làm gì", type: "select", blank: "Chưa chọn", options: LOAN_PURPOSE },
 ];
 const COVER: [string, string][] = [["life", "Nhân thọ"], ["property", "Tài sản, nhà"], ["health", "Sức khỏe"], ["other", "Khác"]];
 const FREQUENCY: [string, string][] = [["year", "Hằng năm"], ["half", "Nửa năm"], ["quarter", "Hằng quý"], ["month", "Hằng tháng"]];
@@ -53,7 +56,12 @@ const VENTURE_FIELDS: Field[] = [
   { key: "term_note", label: "Thời hạn hoặc cách rút vốn", type: "text" }, { key: "annual_fee", label: "Phí thường niên (đ)", type: "money" }, { key: "fee_due", label: "Một ngày đóng phí thường niên", type: "date" },
   { key: "ends", label: "Ngày hết hạn", type: "date" },
 ];
-const DEFAULTS: Record<List, Draft> = { properties: { kind: "home", purpose: "live", legal: "unknown" }, loans: { method: "declining" }, policies: { kind: "life", frequency: "year" }, ventures: { kind: "rent_share", papers: "none" } };
+const GOODS_KIND: [string, string][] = [["car", "Ô tô, xe máy"], ["other", "Đồ dùng khác"]];
+const GOODS_FIELDS: Field[] = [
+  { key: "name", label: "Tên tài sản tiêu dùng", type: "text" }, { key: "kind", label: "Loại tài sản tiêu dùng", type: "select", options: GOODS_KIND },
+  { key: "value", label: "Giá trị còn lại tự ước tính (đ)", type: "money" }, { key: "valued_on", label: "Ngày ước tính giá trị còn lại", type: "date" },
+];
+const DEFAULTS: Record<List, Draft> = { consumables: { kind: "car" }, properties: { kind: "home", purpose: "live", legal: "unknown" }, loans: { method: "declining" }, policies: { kind: "life", frequency: "year" }, ventures: { kind: "rent_share", papers: "none" } };
 const day = (v: string | null | undefined) => (v ? `${v.slice(8)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : "—");
 
 function toDraft(fields: Field[], row: Row): Draft {
@@ -86,7 +94,7 @@ function RowForm({ fields, draft, onDraft, onSave, onCancel, busy, error }: { fi
     <form className="pv-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <div className="formgrid">{fields.map((f) => <label key={f.key} className="field">{f.label}
         {f.type === "select"
-          ? <select value={draft[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)}>{f.blank && <option value="">Không có</option>}{f.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          ? <select value={draft[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)}>{f.blank && <option value="">{f.blank}</option>}{f.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           : f.type === "date" ? <input type="date" value={draft[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} />
             : <input inputMode={f.type === "text" ? undefined : f.type === "percent" ? "decimal" : "numeric"} value={draft[f.key] ?? ""} onChange={(e) => set(f.key, f.type === "money" ? groupDigitsInput(e.target.value) : e.target.value)} />}
       </label>)}</div>
@@ -103,6 +111,7 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
   const [editing, setEditing] = useState<Editing>(null);
   const [ceiling, setCeiling] = useState<string | null>(null);
   const [debtLine, setDebtLine] = useState<string | null>(null);
+  const [payLine, setPayLine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -122,7 +131,7 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
     } catch (e) { setMessage(e instanceof ApiError ? e.failure.message : "Lỗi lưu."); return false; }
     finally { setBusy(false); }
   }
-  const fieldsOf = (list: List) => (list === "properties" ? PROPERTY_FIELDS : list === "policies" ? POLICY_FIELDS : list === "ventures" ? VENTURE_FIELDS : loanFields(view?.book.properties ?? []));
+  const fieldsOf = (list: List) => (list === "properties" ? PROPERTY_FIELDS : list === "policies" ? POLICY_FIELDS : list === "ventures" ? VENTURE_FIELDS : list === "consumables" ? GOODS_FIELDS : loanFields(view?.book.properties ?? []));
   async function saveRow() {
     if (!view || !editing) return;
     const id = editing.draft.id || requestId();
@@ -151,7 +160,13 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
     if (v === null || Number(v) <= 0 || Number(v) > 100) { setMessage("Ngưỡng trả nợ từ trên 0 đến 100%/năm."); return; }
     if (await put({ ...view.book, debt_first: v })) setDebtLine(null);
   }
-  const start = (list: List, row?: Row) => { setMessage(null); setCeiling(null); setDebtLine(null); setEditing(row ? { list, draft: { ...toDraft(fieldsOf(list), row), id: row.id }, isNew: false } : { list, draft: { ...DEFAULTS[list] }, isNew: true }); };
+  async function savePayLine() {
+    if (!view || payLine === null) return;
+    const v = parseMoneyInput(payLine);
+    if (v === null || Number(v) <= 0 || Number(v) > 100) { setMessage("Ngưỡng trả nợ so với thu nhập từ trên 0 đến 100%."); return; }
+    if (await put({ ...view.book, debt_ceiling: v })) setPayLine(null);
+  }
+  const start = (list: List, row?: Row) => { setMessage(null); setCeiling(null); setDebtLine(null); setPayLine(null); setEditing(row ? { list, draft: { ...toDraft(fieldsOf(list), row), id: row.id }, isNew: false } : { list, draft: { ...DEFAULTS[list] }, isNew: true }); };
   const locked = !view || busy || editing !== null;
   const p = view?.picture;
   const actions = (list: List, row: Row) => <td className="db-actions">
@@ -220,12 +235,21 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
       <h3>Khoản vay</h3>
       {view && view.book.loans.length > 0 && <table className="fv-table" aria-label="Khoản vay">
         <thead><tr><th>Tên</th><th className="num">Dư nợ</th><th className="num">Lãi hiện tại</th><th className="num">Tháng còn lại</th><th>Cách trả</th><th className="num">Khoản trả tháng này</th><th /></tr></thead>
-        <tbody>{view.book.loans.map((r) => <tr key={r.id}><td data-label="Tên">{r.name}{r.bank ? <div className="caption">{r.bank}</div> : null}</td><td data-label="Dư nợ" className="num">{money(r.balance)}</td>
+        <tbody>{view.book.loans.map((r) => <tr key={r.id}><td data-label="Tên">{r.name}{r.bank ? <div className="caption">{r.bank}</div> : null}<div className="caption">{r.purpose ? label(LOAN_PURPOSE, r.purpose) : "chưa chọn mục đích"}</div></td><td data-label="Dư nợ" className="num">{money(r.balance)}</td>
           <td data-label="Lãi hiện tại" className="num">{r.rate === null ? "Chưa nhập" : `${String(r.rate).replace(".", ",")}%`}{r.promo_ends ? <div className="caption">hết ưu đãi {r.promo_ends}</div> : null}</td><td data-label="Tháng còn lại" className="num">{r.months_left ?? "Chưa nhập"}</td><td data-label="Cách trả">{label(METHOD, r.method)}</td>
           <td data-label="Khoản trả" className="num">{p?.loans[r.id] ? formatVnd(p.loans[r.id]!) : "Chưa đủ số"}</td>{actions("loans", r)}</tr>)}</tbody>
       </table>}
       {form("loans")}
       <button type="button" className="btn" disabled={locked} onClick={() => start("loans")}><Plus size={14} aria-hidden="true" />Thêm khoản vay</button>
+      <h3>Tài sản tiêu dùng</h3>
+      {view && view.book.consumables.length > 0 && <table className="fv-table" aria-label="Tài sản tiêu dùng">
+        <thead><tr><th>Tên</th><th>Loại</th><th className="num">Giá trị còn lại tự ước tính</th><th>Ngày ước tính</th><th /></tr></thead>
+        <tbody>{view.book.consumables.map((r) => <tr key={r.id}><td data-label="Tên">{r.name}</td><td data-label="Loại">{label(GOODS_KIND, r.kind)}</td><td data-label="Giá trị" className="num">{money(r.value)}</td>
+          <td data-label="Ngày ước tính">{r.valued_on ? day(String(r.valued_on)) : "Chưa nhập"}</td>{actions("consumables", r)}</tr>)}</tbody>
+      </table>}
+      {form("consumables")}
+      <button type="button" className="btn" disabled={locked} onClick={() => start("consumables")}><Plus size={14} aria-hidden="true" />Thêm tài sản tiêu dùng</button>
+      {view && (view.book.loans.length > 0 || view.book.consumables.length > 0) && <DebtUse view={view.debt_use} />}
       <h3>Bảo hiểm</h3>
       {view && view.book.policies.length > 0 && <table className="fv-table" aria-label="Bảo hiểm">
         <thead><tr><th>Tên</th><th>Loại</th><th className="num">Phí mỗi kỳ</th><th>Kỳ đóng tới</th><th className="num">Giá trị tích lũy</th><th /></tr></thead>
@@ -256,6 +280,12 @@ export function PropertyBook({ refresh, onSaved }: { refresh?: string; onSaved?:
           <button type="button" className="btn" aria-label="Sửa ngưỡng trả nợ" disabled={locked} onClick={() => { setMessage(null); setDebtLine(String(view!.book.debt_first).replace(".", ",")); }}><Pencil size={14} aria-hidden="true" />Sửa</button></div>
         : <form className="db-reserve" onSubmit={(e) => { e.preventDefault(); void saveDebtLine(); }}><label className="field">Trả trước khoản vay có lãi từ (%/năm)<input inputMode="decimal" value={debtLine} onChange={(e) => setDebtLine(e.target.value)} /></label>
           <button type="submit" className="btn primary" disabled={busy}>Lưu ngưỡng trả nợ</button><button type="button" className="btn" onClick={() => { setDebtLine(null); setMessage(null); }}>Hủy</button></form>}
+      <h3>Ngưỡng trả nợ so với thu nhập</h3>
+      {payLine === null
+        ? <div className="db-reserve"><span>Báo khi tiền trả nợ tháng này vượt <strong data-testid="nw-pay-line">{view ? String(view.book.debt_ceiling).replace(".", ",") : ""}%</strong> thu nhập. Mức bạn tự đặt, không phải quy định của ngân hàng.</span>
+          <button type="button" className="btn" aria-label="Sửa ngưỡng so với thu nhập" disabled={locked} onClick={() => { setMessage(null); setPayLine(String(view!.book.debt_ceiling).replace(".", ",")); }}><Pencil size={14} aria-hidden="true" />Sửa</button></div>
+        : <form className="db-reserve" onSubmit={(e) => { e.preventDefault(); void savePayLine(); }}><label className="field">Báo khi trả nợ vượt (% thu nhập)<input inputMode="decimal" value={payLine} onChange={(e) => setPayLine(e.target.value)} /></label>
+          <button type="submit" className="btn primary" disabled={busy}>Lưu ngưỡng so với thu nhập</button><button type="button" className="btn" onClick={() => { setPayLine(null); setMessage(null); }}>Hủy</button></form>}
       <h3>Ngưỡng cảnh báo</h3>
       {ceiling === null
         ? <div className="db-reserve"><span>Cảnh báo khi bất động sản vượt <strong data-testid="nw-ceiling">{view ? String(view.book.ceiling).replace(".", ",") : ""}%</strong> tổng tài sản. Mức bạn tự đặt, không phải chuẩn nào cả.</span>

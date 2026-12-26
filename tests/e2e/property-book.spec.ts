@@ -103,3 +103,29 @@ test("a share without papers counts at what was put in, and a holiday right is l
   await expect(box.getByTestId("nw-ventures")).toHaveText("50.000.000 đ");
   await expect(box).toContainText("Phí thường niên cả năm: 6.000.000 đ");
 });
+
+test("a car and the purpose of its loan give what the debt paid for, and the line on income is the owner's", async ({ page }) => {
+  await seedOwner(page);
+  const { version } = await (await call(page, "GET", "property-book")).json();
+  const loan = { id: "du-l", name: "Vay xe", balance: "120000000", rate: "12", months_left: 12, method: "declining" };
+  await call(page, "PUT", "property-book", { properties: [], loans: [loan], ceiling: "70", expected_version: version, request_id: `pb-du-${Date.now()}` });
+  await page.goto("/profile?tab=tai-san");
+  const box = region(page), use = box.getByRole("region", { name: "Nợ tiêu dùng và nợ đầu tư" });
+  await expect(use.getByTestId("du-unset")).toContainText("Vay xe");
+  await box.getByRole("button", { name: "Thêm tài sản tiêu dùng" }).click();
+  await box.getByLabel("Tên tài sản tiêu dùng").fill("Xe thử");
+  await box.getByLabel("Giá trị còn lại tự ước tính (đ)").fill("240000000");
+  await box.getByRole("button", { name: "Lưu" }).click();
+  await expect(box.getByRole("table", { name: "Tài sản tiêu dùng" })).toContainText("240.000.000 đ");
+  await box.getByRole("button", { name: "Sửa Vay xe" }).click();
+  await box.getByLabel("Vay để làm gì").selectOption({ label: "Tiêu dùng (ô tô, đồ dùng, thẻ)" });
+  await box.getByRole("button", { name: "Lưu" }).click();
+  await expect(use).toContainText("120.000.000 đ · bằng 50,0% nhà để ở và tài sản tiêu dùng (240.000.000 đ)");
+  await expect(use.getByTestId("du-unset")).toHaveCount(0);
+  await box.getByRole("button", { name: "Sửa ngưỡng so với thu nhập" }).click();
+  await box.getByLabel("Báo khi trả nợ vượt (% thu nhập)").fill("35");
+  await box.getByRole("button", { name: "Lưu ngưỡng so với thu nhập" }).click();
+  await expect(box.getByTestId("nw-pay-line")).toHaveText("35%");
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

@@ -21,6 +21,7 @@
   "flow-board.spec.ts": 5,
   "funds.spec.ts": 6,
   "giveback.spec.ts": 7,
+  "household-stress.spec.ts": 6,
   "goal-timeline.spec.ts": 4,
   "hindsight.spec.ts": 4,
   "history-stats.spec.ts": 3,
@@ -44,6 +45,7 @@
   "profile-tabs.spec.ts": 14,
   "profit-bridge.spec.ts": 5,
   "property-book.spec.ts": 16,
+  "pyramid-tiers.spec.ts": 5,
   "rental-book.spec.ts": 5,
   "rental-compare.spec.ts": 4,
   "report-market.spec.ts": 16,
@@ -68,6 +70,7 @@
   "value-chains.spec.ts": 10,
   "watchlist.spec.ts": 12,
   "wealth-check.spec.ts": 4,
+  "wealth-plan.spec.ts": 7,
   "weekly-briefs.spec.ts": 1,
   "year-end.spec.ts": 2
 }

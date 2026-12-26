@@ -6,11 +6,13 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from investment_agent.domain.debt_use import debt_use
 from investment_agent.domain.property_book import PropertyBook
 from investment_agent.domain.required_return import yearly_growth
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
+from investment_agent.services.financial_level import VN, monthly_flow
 from investment_agent.services.property_book import RECORD, property_view
 
 from ..auth import require_owner
@@ -25,7 +27,9 @@ class BookRequest(PropertyBook):
 
 
 def _view(request: Request, repo, owner) -> dict:
-    return property_view(repo, owner, market=request.app.state.market, data_dir=request.app.state.data_dir, now=now(request))
+    view = property_view(repo, owner, market=request.app.state.market, data_dir=request.app.state.data_dir, now=now(request))
+    income, _, source = monthly_flow(repo, owner, now(request).astimezone(VN).date())
+    return {**view, "debt_use": {**debt_use(PropertyBook.model_validate(view["book"]), view["picture"], income=income), "income_from": source}}
 
 
 @router.get("/property-book")

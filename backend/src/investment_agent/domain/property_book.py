@@ -45,6 +45,7 @@ class Loan(ContractModel):
     months_left: int | None = Field(default=None, ge=1, le=600)
     method: Literal["declining", "annuity"]
     collateral: str | None = Field(default=None, pattern=_ID)  # a Property id
+    purpose: Literal["live", "invest", "consume"] | None = None  # what the money paid for; never guessed from the collateral
 
     _whole_balance = field_validator("balance")(_whole)
 
@@ -99,6 +100,17 @@ class Venture(ContractModel):
     _whole_amounts = field_validator("contributed", "value", "annual_fee")(_whole)
 
 
+class Consumable(ContractModel):
+    """Tài sản tiêu dùng: a car or household goods, at the owner's own estimate. Shown beside the debt that paid for it, never in net worth."""
+    id: str = Field(pattern=_ID)
+    name: str = Field(min_length=1, max_length=80, pattern=r"\S")
+    kind: Literal["car", "other"]
+    value: UnsignedAmount | None = None
+    valued_on: date | None = None
+
+    _whole_value = field_validator("value")(_whole)
+
+
 PROPERTY_SHARES = ("rent_share", "resort")
 
 
@@ -107,12 +119,15 @@ class PropertyBook(ContractModel):
     loans: tuple[Loan, ...] = Field(default=(), max_length=30)
     policies: tuple[Policy, ...] = Field(default=(), max_length=30)
     ventures: tuple[Venture, ...] = Field(default=(), max_length=30)
+    consumables: tuple[Consumable, ...] = Field(default=(), max_length=30)
     ceiling: Decimal = Field(default=Decimal(70), gt=0, le=100, allow_inf_nan=False)  # percent of all assets; the owner's own warning line
     debt_first: Decimal = Field(default=Decimal(15), gt=0, le=100, allow_inf_nan=False)  # percent a year: new money pays a loan from here up before the layers (owner, 20/12/2026)
 
+    debt_ceiling: Decimal = Field(default=Decimal(40), gt=0, le=100, allow_inf_nan=False)  # percent of income going to loan payments, as on Tính khoản vay
+
     @model_validator(mode="after")
     def _consistent(self):
-        if any(n > 1 for n in Counter(x.id for x in (*self.properties, *self.loans, *self.policies, *self.ventures)).values()):
+        if any(n > 1 for n in Counter(x.id for x in (*self.properties, *self.loans, *self.policies, *self.ventures, *self.consumables)).values()):
             raise ValueError("row ids must be unique")
         known = {p.id for p in self.properties}
         if any(x.collateral is not None and x.collateral not in known for x in self.loans):

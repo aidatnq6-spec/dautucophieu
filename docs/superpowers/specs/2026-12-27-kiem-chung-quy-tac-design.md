@@ -50,6 +50,17 @@ sáng sau thử lại.
   hơn 0,6 điểm % sau 20 phiên) nhưng chỉ rõ ở 3/5 cách và gần như chỉ trước 7/2021. Ba quy tắc còn lại "Không thấy"; đáy bắt đầu chỉ có 51 lần nên phép đo chỉ bắt được khác biệt lớn.
 - Đã thử khoảng 20 cách đo trước khi chọn sáu quy tắc này, nên một vài kết quả có thể do may rủi. Không đưa vào: đếm sóng WXY (chưa có luật đếm máy làm được chắc chắn), Ichimoku (chính bài nói gây nhiễu và chậm với cổ phiếu riêng lẻ).
 
+## Thêm Bài 08 (chủ sở hữu duyệt 27/12/2026)
+- 10 quy tắc cổ phiếu (`domain/lesson_eight.py`, `domain/retest.py`) và 2 quy tắc VN-Index: thử lại đáy khối lượng thấp rồi vượt đỉnh hồi, vượt đỉnh cũ với khối lượng từ 2 lần, nhóm giao dịch nhiều và nhóm vừa vượt đỉnh cũ, nhóm vừa về sát
+  đáy cũ, bộ lọc trung hạn (MACD tháng, MA50, MA200), MACD tuần cắt lên, cắt lên từ nhịp thứ hai, phiên tăng từ 5% với khối lượng từ 1,5 lần, hai nến phân phối trong 5 phiên; số mã tăng gấp 4 lần ở vùng thấp, số mã giảm gấp 4 lần
+  khi đi ngang gần đỉnh.
+- "Đầu ngành" và "trung bình" của bài thay bằng nhóm 1/3 theo giá trị giao dịch 60 phiên trước trong cùng ngày, chỉ những ngày có từ 30 mã. Nến phân phối: biên độ từ 2%, có lúc cao hơn hôm trước 1%, đóng cửa ở 40% dưới của nến, khối
+  lượng từ 1,5 lần; bài nói đến buổi chiều nhưng ứng dụng chỉ có nến ngày.
+- Hai quy tắc VN-Index so với các phiên khác ở cùng vị trí (vùng thấp, hoặc đi ngang gần đỉnh), không so với mọi phiên.
+- Đã đo 27/12/2026: "Có" ở 20 phiên: thử lại đáy (88 lần, hơn 5,1 điểm %), vượt đỉnh khối lượng lớn (819, hơn 1,4), tăng áp đảo ở vùng thấp (38 phiên, hơn 2,2; đổi ngưỡng thì hầu như không còn rõ). "Ngược lại": nhóm vừa vượt đỉnh cũ (679,
+  hơn 1,9 trong khi bài nói dễ hỏng). Tám quy tắc còn lại "Không thấy". Không quy tắc nào rõ ở 60 phiên.
+- Không đưa vào: lợi nhuận tăng từ 15% ba quý liền (kho chỉ có số quý của mã theo dõi; đo trên 54 mã hơn 0,5 điểm % sau 20 phiên nhưng từ giữa 2021 không còn).
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

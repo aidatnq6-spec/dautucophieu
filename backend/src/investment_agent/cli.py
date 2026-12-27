@@ -290,9 +290,9 @@ def main() -> int:
     if args.command == "filings-sync":
         return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes, catch_up=args.catch_up, held=_held_tickers)
     if args.command == "audit-opinions-sync":
-        return audit_opinions_sync(args.data_dir)
+        return audit_opinions_sync(args.data_dir, held=_held_tickers)
     if args.command == "statement-texts-sync":
-        return statement_texts_sync(args.data_dir)
+        return statement_texts_sync(args.data_dir, held=_held_tickers)
     if args.command == "esop-news-sync":
         return esop_news_sync(args.data_dir)
     if args.command == "holders-sync":
@@ -1060,6 +1060,16 @@ def _held_tickers() -> set[str]:
     return set(held_costs(personal_repository_from_env(), OwnerContext(os.environ["FIREBASE_OWNER_UID"], "owner", "scheduler")))
 
 
+def _read_held(held) -> tuple[set[str], bool]:
+    """What `held` gives and whether it could be read: the owner's records out of reach never stop the reading of public files."""
+    if held is None:
+        return set(), False
+    try:
+        return held(), True
+    except Exception:  # noqa: BLE001 - the usual order stands; the reason may carry personal details, so it is not told
+        return set(), False
+
+
 def _nothing_to_catch_up(data_dir: Path, now) -> str | None:
     from zoneinfo import ZoneInfo
 
@@ -1102,12 +1112,7 @@ def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up
             if notes and not any(p.strip() for p in pages):
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
             return pages, len(read_by_ocr), [i + 1 for i, text in enumerate(pages) if needs_ocr(text)], sure  # said, never hidden
-    first, held_first = set(), False
-    if held is not None:
-        try:
-            first, held_first = held(), True
-        except Exception:  # noqa: BLE001 - the owner's records out of reach never stop the reading
-            pass
+    first, held_first = _read_held(held)
     out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), held=first, get_text=get_text or _filings_get_text,
                        get_bytes=get_bytes or _filings_get_bytes,
                        read_pdf=read_pdf, now=now, sleep=sleep, max_files=limit, budget_seconds=minutes * 60)
@@ -1228,9 +1233,9 @@ def _whole_reader(data_dir: Path, seconds: float):
     return lambda data: read_whole(data, read=whole_ocr, seconds=seconds, folder=Path(data_dir) / FOLDER)
 
 
-def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_all=None, now=None, sleep=None) -> int:
+def statement_texts_sync(data_dir: Path, *, held=None, get_text=None, get_bytes=None, read_all=None, now=None, sleep=None) -> int:
     """Kho toàn văn BCTC (owner, 21/12/2026): exit 0 when every file tried was kept or left for good, 1 when one failed or the machine
-    has no Tesseract with Vietnamese."""
+    has no Tesseract with Vietnamese. held: as filings_sync, the tickers held first (owner, 27/12/2026)."""
     from datetime import datetime, timezone
 
     from investment_agent.market.statement_text import FILE_SECONDS, sync_statement_texts
@@ -1242,19 +1247,21 @@ def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_
             return 1
         read_all = _whole_reader(data_dir, FILE_SECONDS - 20)
     from investment_agent.market.fin_income_notes import wanted_years
-    symbols = list(load_watchlist(data_dir).symbols)
+    first, held_first = _read_held(held)
+    symbols = sorted(load_watchlist(data_dir).symbols, key=lambda s: s not in first)  # stable: the usual order inside each part
     out = sync_statement_texts(data_dir, symbols, get_text=get_text or _filings_get_text, get_bytes=get_bytes or _filings_get_bytes,
                                read_all=read_all, now=now or datetime.now(timezone.utc), sleep=sleep,
                                wanted=wanted_years(data_dir, symbols))  # Kho toàn văn năm cũ (owner, 23/12/2026)
     failed = bool(out["errors"])
-    print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
+    print(json.dumps({"status": "partial" if failed else "ok", **out, "held_first": held_first}, ensure_ascii=False))
     return 1 if failed else 0
 
 
-def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_pdf=None, read_all=None, now=None, sleep=None) -> int:
+def audit_opinions_sync(data_dir: Path, *, held=None, get_text=None, get_bytes=None, read_pdf=None, read_all=None, now=None, sleep=None) -> int:
     """Ý kiến kiểm toán (13/12/2026): exit 0 when every file tried was read or left for good, 1 when a file or a list failed or the
     machine has no Tesseract with Vietnamese (nothing is read then). Then the latest annual file of each ticker whose comparative column
-    says restated is read whole (Thuyết minh Số liệu so sánh, owner 21/12/2026: four files, 15 minutes a night), counted as doc_tron."""
+    says restated is read whole (Thuyết minh Số liệu so sánh, owner 21/12/2026: four files, 15 minutes a night), counted as doc_tron. held: as
+    filings_sync, the tickers held first, the latest year still before older ones (owner, 27/12/2026)."""
     from datetime import datetime, timezone
 
     from investment_agent.market.audit_opinions import FULL_FILE_SECONDS, PAGES, sync_audit_opinions, sync_comparative_notes
@@ -1272,14 +1279,15 @@ def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_p
             # read the next night, never left out of the report kept (27/12/2026: 15 to 41 s of the 60 on an idle machine)
             return read_whole(data, read=ocr, seconds=60, folder=Path(data_dir) / FOLDER, max_pages=PAGES, enough=0)
     read_all = read_all or _whole_reader(data_dir, FULL_FILE_SECONDS - 20)
-    symbols = list(load_watchlist(data_dir).symbols)
+    first, held_first = _read_held(held)
+    symbols = sorted(load_watchlist(data_dir).symbols, key=lambda s: s not in first)  # stable: the usual order inside each part
     now = now or datetime.now(timezone.utc)
     out = sync_audit_opinions(data_dir, symbols, get_text=get_text or _filings_get_text,
                               get_bytes=get_bytes or _filings_get_bytes, read_pdf=read_pdf, now=now, sleep=sleep)
     whole = sync_comparative_notes(data_dir, symbols, get_text=get_text or _filings_get_text, get_bytes=get_bytes or _filings_get_bytes,
                                    read_all=read_all, now=now, sleep=sleep)
     failed = bool(out["errors"]) or bool(whole["errors"])
-    print(json.dumps({"status": "partial" if failed else "ok", **out, "doc_tron": whole}, ensure_ascii=False))
+    print(json.dumps({"status": "partial" if failed else "ok", **out, "doc_tron": whole, "held_first": held_first}, ensure_ascii=False))
     return 1 if failed else 0
 
 

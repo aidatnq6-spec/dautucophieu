@@ -69,3 +69,9 @@ hoạt động liên tục ghi trong chi tiết, không bật nhãn (bật thêm
 - Không đọc báo cáo soát xét bán niên (không thuộc điều kiện hủy niêm yết).
 - Không kết luận cổ phiếu sẽ bị hủy niêm yết; chỉ ghi số năm và căn cứ.
 - Không dùng AI, không tóm tắt.
+
+## Bổ sung 27/12/2026: mã đang nắm giữ đọc trước
+
+- Chủ sở hữu duyệt 27/12/2026, như Văn bản công bố ([spec](2026-11-28-van-ban-cong-bo-design.md), "Bổ sung 27/12/2026 (2)"), có ích nhất vào tháng 3 khi
+  báo cáo kiểm toán ra dồn dập. Năm mới nhất vẫn đọc trước năm cũ; trong cùng một năm, mã đang nắm đọc trước. Phần đọc trọn BCTC trình bày lại cũng vậy.
+- Danh sách đang nắm chỉ dùng để xếp thứ tự, không ghi vào nhật ký hay `data/`; không đọc được sổ thì dùng thứ tự cũ, kết quả ghi `held_first: false`.

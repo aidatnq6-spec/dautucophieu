@@ -97,3 +97,56 @@ def test_statement_texts_sync_also_reads_the_years_whose_notes_were_left_out_own
     assert json.loads(capsys.readouterr().out)["read"] == 1  # the year's end is read from the latest file, kept first
     statement_texts_sync(tmp_path, get_text=get_text, get_bytes=lambda u: u.encode(), read_all=lambda d: ["x"], sleep=lambda s: None)
     assert json.loads(capsys.readouterr().out)["read"] == 1 and read_text(tmp_path, "AAA", "2023") is not None
+
+
+def _two_tickers(tmp_path):
+    """AAA and BBB watched, each with audited statements of two years; the file's address names its ticker."""
+    (tmp_path / "market-symbols.txt").write_text("AAA\nBBB\n", encoding="utf-8")
+
+    def text(url):
+        if url.endswith("/robots.txt"):
+            return "User-agent: *\nAllow: /\n"
+        ma = "BBB" if "BBB" in url else "AAA"
+        return json.dumps({"Data": [{**r, "Link": r["Link"].replace("x.vn/", f"x.vn/{ma}")} for r in ROWS]})
+    return text
+
+
+def test_held_tickers_reports_are_read_first_the_latest_year_still_before_older_ones(tmp_path, capsys):
+    """Owner, 27/12/2026: in March, when the audited statements come together."""
+    text, asked, whole = _two_tickers(tmp_path), [], []
+    first = ["Trách nhiệm của Kiểm toán viên", "BÁO CÁO KẾT QUẢ KINH DOANH\nChỉ tiêu Năm nay Năm trước (trình bày lại)\nLợi nhuận sau thuế 60 5 4"]
+    code = audit_opinions_sync(tmp_path, get_text=text, get_bytes=lambda u: asked.append(u[13:-4]) or u.encode(), read_pdf=lambda d: first,
+                               read_all=lambda d: whole.append(d.decode()[13:-4]) or ["52. SỐ LIỆU SO SÁNH\nđã được trình bày lại"],
+                               sleep=lambda s: None, held=lambda: {"BBB"})
+    out = capsys.readouterr().out
+    assert code == 0 and asked[:4] == ["BBB25", "AAA25", "BBB24", "AAA24"] and whole == ["BBB25", "AAA25"]
+    assert json.loads(out)["held_first"] is True and "BBB" not in out
+
+
+def test_held_tickers_statements_are_kept_whole_first_and_their_older_years_too(tmp_path, capsys, monkeypatch):
+    from investment_agent.cli import statement_texts_sync
+    from investment_agent.market.audit_opinions import AuditStore
+    text, asked = _two_tickers(tmp_path), []
+    for ma in ("AAA", "BBB"):
+        AuditStore(tmp_path / "audit-opinions").save(ma, {"ma": ma, "years": {y: {"nguon": f"https://x.vn/{ma}{y[2:]}.pdf"} for y in ("2025", "2023")}})
+    monkeypatch.setattr("investment_agent.market.fin_income_notes.wanted_years", lambda d, s: {"AAA": ["2023"], "BBB": ["2023"]})
+
+    def down():
+        raise OSError("secret detail")
+    run = lambda held: statement_texts_sync(tmp_path, get_text=text, get_bytes=lambda u: asked.append(u[13:-4]) or b"x",  # noqa: E731
+                                            read_all=lambda d: ["Trang"] * 30, sleep=lambda s: None, held=held)
+    assert run(lambda: {"BBB"}) == 0 and asked == ["BBB25", "AAA25", "BBB23", "AAA23"]
+    assert json.loads(capsys.readouterr().out)["held_first"] is True
+    assert run(down) == 0
+    out = capsys.readouterr().out
+    assert json.loads(out)["held_first"] is False and "secret" not in out
+
+
+def test_the_scheduled_commands_ask_for_the_holdings(tmp_path, monkeypatch):
+    from investment_agent.cli import _held_tickers
+    seen = []
+    for name in ("audit_opinions_sync", "statement_texts_sync"):
+        monkeypatch.setattr(f"investment_agent.cli.{name}", lambda data_dir, **kw: seen.append(kw["held"]) or 0)
+        monkeypatch.setattr("sys.argv", ["cli", name.replace("_", "-"), "--data-dir", str(tmp_path)])
+        assert main() == 0
+    assert seen == [_held_tickers, _held_tickers]

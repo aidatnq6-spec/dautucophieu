@@ -257,10 +257,12 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
     read_pdf(bytes) -> the texts of the first PAGES pages. A year read is kept even without an auditor's report found (said when shown);
     a file failing is tried again on three nights, a file over 30 MB never."""
     import time
+
+    from investment_agent.insights.whole_file import StillReading, why
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     start = clock()
     store = AuditStore(Path(data_dir) / DIR)
-    state, robots, todo, errors, skipped = store.state(), {}, [], {}, {}
+    state, robots, todo, errors, skipped, reading = store.state(), {}, [], {}, {}, {}
     for ma in symbols:
         if not _SYMBOL.fullmatch(ma or "") or not _due(store.read(ma), now):
             continue
@@ -304,8 +306,13 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
                 store.save_state(state)
                 continue
             pages = [unicodedata.normalize("NFC", p) for p in read_pdf(data)][:PAGES]
+        except StillReading as exc:  # goes on the next night, uses up no try
+            entry["attempts"] -= 1
+            store.save_state(state)
+            reading[label] = str(exc)
+            continue
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
-            errors[label] = f"error:{type(exc).__name__}"
+            errors[label] = why(exc)
             continue
         section = audit_section(pages) or {"pages": [], "text": []}
         record = store.read(r["ma"]) or {"ma": r["ma"], "years": {}}
@@ -319,7 +326,7 @@ def sync_audit_opinions(data_dir: Path, symbols: list[str], *, get_text, get_byt
         state.pop(key, None)
         store.save_state(state)
         read += 1
-    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
+    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried} | ({"dang_doc": reading} if reading else {})
 
 
 def _rows(part: dict, review: bool) -> list[dict]:

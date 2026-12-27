@@ -1209,23 +1209,20 @@ def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_p
     says restated is read whole (Thuyết minh Số liệu so sánh, owner 21/12/2026: four files, 15 minutes a night), counted as doc_tron."""
     from datetime import datetime, timezone
 
-    from investment_agent.market.audit_opinions import FULL_FILE_SECONDS, PAGES, STAMP_CHARS, sync_audit_opinions, sync_comparative_notes
+    from investment_agent.market.audit_opinions import FULL_FILE_SECONDS, PAGES, sync_audit_opinions, sync_comparative_notes
     from investment_agent.market.watchlist import load_watchlist
     if read_pdf is None:
-        from investment_agent.insights.ocr import default_reader, with_ocr
-        from investment_agent.insights.pdf import pages_or_blank
+        from investment_agent.insights.ocr import default_reader
+        from investment_agent.insights.whole_file import FOLDER, read_whole
         ocr = default_reader()
         if ocr is None:
             print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
             return 1
 
         def read_pdf(data):
-            # a page with a few lines of text only (a signing stamp over a scan, 13/12/2026) is read by OCR too
-            pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=PAGES)]
-            pages, read_by_ocr, notes = with_ocr(data, pages, read=ocr, max_pages=PAGES, max_seconds=60)
-            if notes and not read_by_ocr:
-                raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
-            return pages
+            # a page with a few lines of text only (a signing stamp over a scan, 13/12/2026) is read by OCR too; pages time ran out on are
+            # read the next night, never left out of the report kept (27/12/2026: 15 to 41 s of the 60 on an idle machine)
+            return read_whole(data, read=ocr, seconds=60, folder=Path(data_dir) / FOLDER, max_pages=PAGES, enough=0)
     read_all = read_all or _whole_reader(data_dir, FULL_FILE_SECONDS - 20)
     symbols = list(load_watchlist(data_dir).symbols)
     now = now or datetime.now(timezone.utc)

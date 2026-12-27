@@ -44,7 +44,7 @@ def test_pages_with_only_a_stamp_line_are_read_by_ocr(monkeypatch, tmp_path, cap
     monkeypatch.setattr(pdf, "pages_or_blank", lambda data, max_pages: ["Văn bản này được xác thực tại https://e.vn với số định danh: 1",
                                                                          "Đây là một trang báo cáo dài " * 40])
 
-    def with_ocr(data, pages, *, read, max_pages, max_seconds):
+    def with_ocr(data, pages, *, read, max_pages, max_seconds, only, late):
         seen["pages"] = pages
         return pages, frozenset(), []
     monkeypatch.setattr(ocr, "with_ocr", with_ocr)

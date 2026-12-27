@@ -164,10 +164,11 @@ def _pgm(page) -> bytes:
 
 def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: int = MAX_OCR_PAGES,
              max_seconds: float = MAX_OCR_SECONDS, only: frozenset[int] | None = None,
-             sure: dict[int, float] | None = None) -> tuple[list[str], frozenset[int], list[str]]:
+             sure: dict[int, float] | None = None, late: set[int] | None = None) -> tuple[list[str], frozenset[int], list[str]]:
     """The pages with each image page's text replaced by OCR; the 0-based pages read that way; notes for the owner.
     only: read these 0-based pages, whatever their text is. sure, when given, is filled with how sure the reader is (0-100) of each page
-    whose words alone do not say whether it was read well."""
+    whose words alone do not say whether it was read well. late, when given, is filled with the pages time ran out on: not read, as opposed
+    to read without finding a word."""
     wanted = [i for i, text in enumerate(pages) if needs_ocr(text)] if only is None else sorted(i for i in only if i < len(pages))
     if not wanted:
         return pages, frozenset(), []
@@ -204,6 +205,8 @@ def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: i
                             sure[running[future]] = value
             for future in pending:
                 future.cancel()
+            if late is not None:
+                late |= (set(wanted) - set(running.values())) | {running[f] for f in pending}
     finally:
         document.close()
     if len(read_ok) < len(wanted):

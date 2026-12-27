@@ -201,3 +201,24 @@ def test_every_page_drawn_is_closed_on_the_drawing_thread(monkeypatch):
         monkeypatch.setattr(kind, "close", close)
     with_ocr(_blank_pdf(3), ["", "", ""], read=lambda image: "chữ")
     assert sorted(closed) == [("PdfBitmap", True)] * 3 + [("PdfPage", True)] * 3
+
+
+def test_the_pages_time_ran_out_on_are_told_apart_from_the_blank_ones_owner_27_12_2026(monkeypatch):
+    import time
+
+    import investment_agent.insights.ocr as ocr
+
+    class Document(list):
+        def close(self):
+            pass
+    import pypdfium2
+    monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"text", b"blank", b"slow"]))
+    monkeypatch.setattr(ocr, "_pgm", lambda page: page)
+
+    def read(image):
+        if image == b"slow":
+            time.sleep(0.6)
+        return "" if image == b"blank" else "chữ"
+    late = set()
+    _, done, notes = ocr.with_ocr(b"x", ["", "", ""], read=read, max_seconds=0.3, late=late)
+    assert done == {0} and late == {2} and notes

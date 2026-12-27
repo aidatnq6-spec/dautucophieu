@@ -32,6 +32,12 @@ it("each channel runs from its first joining point to the last finished bar, the
   expect(segs.find((s) => s.key === "final-lower")!.width).toBeGreaterThan(segs.find((s) => s.key === "basic-lower")!.width);
 });
 
+it("the Key Level is drawn only once the price has left the channel", () => {
+  const status = { state: "below" as const, since: "2026-10-05", close: "25", lower: "26.69", upper: "35.30", key: { date: "2026-03-23", price: "22.54", under: false } };
+  expect(channelSegments({ ...data, status }).find((s) => s.key === "key-level")!.points).toEqual([{ t: "2026-03-23", p: 22.54 }, { t: "2026-11-02", p: 22.54 }]);
+  expect(channelSegments({ ...data, status: { ...status, state: "inside" } }).some((s) => s.key === "key-level")).toBe(false);
+});
+
 it("each base zone is a level at its low from the zone's start to its bullish cross", () => {
   expect(channelSegments(data).filter((s) => s.key.startsWith("zone")).map((s) => s.points)).toEqual([
     [{ t: "2022-10-31", p: 7.98 }, { t: "2022-12-05", p: 7.98 }],

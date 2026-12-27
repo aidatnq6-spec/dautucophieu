@@ -21,7 +21,12 @@ export function PriceAlerts({ symbol, canAlert }: { symbol: string; canAlert: bo
   const [op, setOp] = useState<"above" | "below">("above");
   const [level, setLevel] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => { api<View>("trend/alerts").then(setView, (e) => setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải cảnh báo.")); }, []);
+  useEffect(() => {
+    const load = () => { api<View>("trend/alerts").then(setView, (e) => setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải cảnh báo.")); };
+    load();
+    window.addEventListener("price-alerts", load);  // an alert set from another block of the page (Key Level)
+    return () => window.removeEventListener("price-alerts", load);
+  }, []);
 
   async function change(body: Record<string, string>) {
     if (!view) return;

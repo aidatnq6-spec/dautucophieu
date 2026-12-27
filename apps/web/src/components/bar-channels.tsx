@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { KeyLevel } from "./key-level";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 export type T = string | number;  // a date (weekly, daily bars) or Hà Nội wall-clock seconds (hourly bars), as the chart keys them
 type Price = { date: T; price: string };
 type Base = { cross: T; low_date: T; low: string; zone_from: T; zone_to: T; vs_prev: "higher" | "lower" | null };
 type Channel = { kind: string; from: Price; to: Price; slope: string; top: Price; lower_now: string; upper_now: string; double_now: string };
-type Status = { state: "below" | "inside" | "above"; since: T; close: string; lower: string; upper: string };
-type Break = { date: T; close: string; lower: string; from: Price; to: Price };
+type Status = { state: "below" | "inside" | "above"; since: T; close: string; lower: string; upper: string; key?: Price & { under: boolean } };
+type Break = { date: T; close: string; lower: string; from: Price; to: Price; key?: Price; fate?: "under" | "new_high" | "open"; fate_on?: T | null };
 export type Frame = "1W" | "1D" | "1H";
 export type Channels = { symbol: string; label: string; unit: string | null; basis: "ohlc" | "close"; note: string | null; frame: "W" | "D" | "H"; n: number;
   reason: string | null; bases: Base[]; zero: number | null; points: Partial<Record<"0" | "1" | "2", Price>>; channels: Channel[]; status: Status | null;
@@ -47,6 +48,13 @@ export function statusLine(s: Status, lastBar: T, word: string): string {
   return `Nến ${word} ${fmtT(lastBar)} đóng cửa ${num(s.close)} — ${where} từ ${fmtT(s.since)}`;
 }
 
+/** What came first after the channel was left. */
+export function fateText(b: Break): string {
+  if (!b.key || !b.fate) return "—";
+  const level = `Key Level ${fixed2(b.key.price)}`;
+  return b.fate === "under" ? `thủng ${level} (${fmtT(b.fate_on!)})` : b.fate === "new_high" ? `lên đỉnh mới (${fmtT(b.fate_on!)})` : `còn trên ${level}, chưa lên đỉnh mới`;
+}
+
 export function BarChannels() {
   const [rows, setRows] = useState<{ id: string; label: string; group?: string }[] | null>(null);
   const [held, setHeld] = useState<string[] | null>(null);
@@ -61,8 +69,10 @@ export function BarChannels() {
       .then((d) => { setRows(d.rows); setHeld(d.held ?? null); }, () => setRows([]));
   }, []);
   useEffect(() => {
+    let alive = true;  // a slow answer for the ticker before must not replace this one's
     api<Channels>(`trend/channels/${encodeURIComponent(symbol)}/${frame}/${n[frame]}`)
-      .then((d) => { setData(d); setError(null); }, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải."));
+      .then((d) => { if (alive) { setData(d); setError(null); } }, (e) => { if (alive) setError(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    return () => { alive = false; };
   }, [symbol, frame, n]);
   const look = LOOKBACK[frame];
   const shown = data && data.symbol === symbol && `1${data.frame}` === frame && data.n === n[frame] ? data : null;
@@ -88,6 +98,7 @@ export function BarChannels() {
       {!error && !shown && <p className="muted fx-loading" role="status">Đang tải kênh…</p>}
       {shown && <>
         {shown.status && shown.last_bar !== null && <p className={`wc-status ${shown.status.state}`}>{statusLine(shown.status, shown.last_bar, look.word)}.</p>}
+        <KeyLevel data={shown} />
         {shown.reason && <p className="muted">Chưa có kênh: {shown.reason}.</p>}
         {Object.keys(shown.points).length > 0 && <p className="caption wrap">
           {(["0", "1", "2"] as const).filter((k) => shown.points[k]).map((k) => `Điểm ${k}: ${num(shown.points[k]!.price)} (${fmtT(shown.points[k]!.date)})`).join(" · ")}</p>}
@@ -110,8 +121,8 @@ export function BarChannels() {
         {shown.breaks.length > 0 && <details className="mc-table">
           <summary>Các lần phá kênh final ({shown.breaks.length})</summary>
           <div className="pb-scroll"><table className="pb-table">
-            <thead><tr><th>Nến</th><th className="num">Đóng cửa</th><th className="num">Cạnh dưới lúc đó</th><th>Kênh final lúc đó</th></tr></thead>
-            <tbody>{shown.breaks.map((b) => <tr key={String(b.date)}><td>{fmtT(b.date)}</td><td className="num">{num(b.close)}</td><td className="num">{fixed2(b.lower)}</td>
+            <thead><tr><th>Nến</th><th className="num">Đóng cửa</th><th className="num">Cạnh dưới lúc đó</th><th>Sau đó</th><th>Kênh final lúc đó</th></tr></thead>
+            <tbody>{shown.breaks.map((b) => <tr key={String(b.date)}><td>{fmtT(b.date)}</td><td className="num">{num(b.close)}</td><td className="num">{fixed2(b.lower)}</td><td>{fateText(b)}</td>
               <td>{num(b.from.price)} ({fmtT(b.from.date)}) → {num(b.to.price)} ({fmtT(b.to.date)})</td></tr>)}</tbody>
           </table></div>
         </details>}
@@ -121,6 +132,7 @@ export function BarChannels() {
           nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước;
           cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra
           tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kênh final đang có hiệu lực lúc đó (chỉ dùng các đáy đã xác nhận tới nến đó).
+          Key Level = đáy đã xác nhận gần nhất.
           {shown.in_progress && ` Nến ${fmtT(shown.in_progress.t)} chưa kết thúc (giá ${num(shown.in_progress.c)}) nên chưa tính.`}
           {shown.note && ` ${shown.note}`} Chỉ là đường kẻ theo luật, không phải tín hiệu mua bán.
         </p>

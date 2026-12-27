@@ -146,6 +146,18 @@ def _state(close: Decimal, lower: Decimal, upper: Decimal) -> str:
     return "below" if close < lower else "above" if close > upper else "inside"
 
 
+def _after_break(bars: list[dict], i: int, base: dict) -> tuple[str, int | None]:
+    """Key Level (DHE Bài 05): after the channel was left at bar i, which came first, a close under the newest confirmed low or one over the
+    highest close since that low."""
+    peak = max(b["c"] for b in bars[base["low_i"]:i + 1])
+    for j in range(i, len(bars)):
+        if bars[j]["c"] < base["low"]:
+            return "under", j
+        if bars[j]["c"] > peak:
+            return "new_high", j
+    return "open", None
+
+
 def channels(raw: list[dict], *, frame: str, now: datetime, n: int) -> dict:
     word, unit = WORDS[frame]
     bars = frame_bars(raw, frame)
@@ -212,7 +224,9 @@ def channels(raw: list[dict], *, frame: str, now: datetime, n: int) -> dict:
         lower = line_at(hp[-2], hp[-1], i)
         below = bars[i]["c"] < lower
         if below and not was_below:
-            breaks.append({"date": t(i), "close": _plain(bars[i]["c"]), "lower": _q(lower), "from": price(*hp[-2]), "to": price(*hp[-1])})
+            newest = chain[known - 1]
+            fate, on = _after_break(bars, i, newest)
+            breaks.append({"key": price(newest["low_i"], newest["low"]), "fate": fate, "fate_on": None if on is None else t(on), "date": t(i), "close": _plain(bars[i]["c"]), "lower": _q(lower), "from": price(*hp[-2]), "to": price(*hp[-1])})
         was_below = below
 
     status = None
@@ -225,6 +239,7 @@ def channels(raw: list[dict], *, frame: str, now: datetime, n: int) -> dict:
         state, start = at(last), last
         while start - 1 > b[0] and at(start - 1) == state:
             start -= 1
-        status = {"state": state, "since": t(start), "close": _plain(bars[last]["c"]), "lower": out[-1]["lower_now"], "upper": out[-1]["upper_now"]}
+        status = {"state": state, "since": t(start), "close": _plain(bars[last]["c"]), "lower": out[-1]["lower_now"], "upper": out[-1]["upper_now"],
+                  "key": {**price(chain[-1]["low_i"], chain[-1]["low"]), "under": bars[last]["c"] < chain[-1]["low"]}}
     return {**empty, "bases": listed, "zero": zero, "points": points, "channels": out, "status": status, "breaks": breaks,
             "reason": None if out else "Cần ít nhất 2 đáy vùng từ điểm 0 để có kênh"}

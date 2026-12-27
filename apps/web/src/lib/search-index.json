@@ -133,11 +133,25 @@
   "text": ""
  },
  {
+  "title": "Tiến độ mùa báo cáo",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "Mọi mã theo dõi đã có báo cáo . Ngày bên cạnh là ngày VNDirect đưa số lên, không phải ngày công ty công bố. “Quá ngày của năm trước” chỉ để biết mà xem, không có nghĩa là công ty nộp trễ."
+ },
+ {
+  "title": "Chưa có",
+  "level": 3,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": ""
+ },
+ {
   "title": "Kết quả",
   "level": 2,
   "page": "/earnings",
   "label": "Mùa báo cáo",
-  "text": "Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến . Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. Không phải khuyến nghị."
+  "text": "Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến . Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. “Số lên ngày” là ngày VNDirect đưa số lên. Không phải khuyến nghị. “Nhãn đổi” so nhãn Chất lượng báo cáo của năm nay với năm trước, theo số chưa kiểm toán, có thể đổi khi có BCTC năm kiểm toán. Chỉ tính nhãn đánh giá được ở cả hai năm. Không so các nhãn không dựa trên số trong năm: ý kiến kiểm toán, đổi lãnh đạo, đổi phạm vi hợp nhất, cổ đông, văn bản công bố. Không có mã nào khớp bộ lọc."
  },
  {
   "title": "Tăng trưởng theo ngành (lũy kế từ đầu năm)",
@@ -158,7 +172,7 @@
   "level": 2,
   "page": "/earnings",
   "label": "Mùa báo cáo",
-  "text": "Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở Danh mục & Giao dịch. Phần mềm không kết luận thay bạn. Không có mã đang nắm nào đã ra báo cáo ."
+  "text": "Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở Danh mục & Giao dịch. Mã chưa rà xếp trên, trong đó mã có điều kiện bị phá lên đầu. Phần mềm không kết luận thay bạn. Không có mã đang nắm nào đã ra báo cáo ."
  },
  {
   "title": "Lợi nhuận từ công ty liên kết",

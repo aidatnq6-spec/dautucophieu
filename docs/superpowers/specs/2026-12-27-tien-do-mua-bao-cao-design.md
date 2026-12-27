@@ -92,3 +92,10 @@ CCC                       không có ngày
 ## Thứ tự làm
 
 Bước 1 (đọc trong đêm) làm trước và đưa vào chạy riêng, vì thiếu nó thì phần còn lại hiện số chậm. Sau đó bước 2, 3, 4.
+
+## Kết quả khi làm (27/12/2026)
+
+- Đếm lại trên 59 mã, năm 2025 so với 2024: chỉ cắt số cả năm thì ra đúng 74 nhãn mới bật và 76 nhãn hết bật như lần thử. Bản đưa vào dùng cắt cả số
+  quý theo từng năm nên có thêm các nhãn đọc báo cáo quý (ví dụ quý 4 tăng vọt, tồn kho tăng nhanh), và bỏ 4 mã có năm tài chính không kết thúc 31/12
+  (nhãn của các mã đó theo năm tài chính riêng, không so ở mùa này): 85 mới bật, 92 hết bật, nhiều nhất 8 nhãn mới một mã.
+- "Mới trong 3 ngày" tính theo ngày VNDirect đưa số lên, từ ba ngày trước đến hôm nay.

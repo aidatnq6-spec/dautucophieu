@@ -5,24 +5,42 @@ import { Save } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio } from "../lib/format";
 
+type Label = { id: string; label: string; detail: string };
+type Labels = { on: Label[]; off: Label[]; reason: string | null };
+type Waiting = { symbol: string; held: boolean; posted_ago: string | null; overdue: boolean };
 type Row = { symbol: string; sector: string | null; held: boolean; reported: boolean; npat: string | null; yoy: string | null; qoq: string | null; ytd: string | null;
-  ytd_yoy: string | null; plan_ratio: string | null; plan_label: string | null; forecast: string | null; vs_forecast: string | null; seasonal_share: string | null; review: string | null };
+  ytd_yoy: string | null; plan_ratio: string | null; plan_label: string | null; forecast: string | null; vs_forecast: string | null; seasonal_share: string | null; review: string | null;
+  posted: string | null; labels: Labels | null; broken: string[] };
 type Sector = { sector: string; count: number; reported: number; compared: number; ytd_growth: string | null; up: number; down: number; top: string | null; top_share: string | null;
   ytd_growth_without_top: string | null };
 type Cash = { symbol: string; npat: string; cfo: string; ratio: string | null; kind: "paper_profit" | "cash_above" | null; other_liabilities_change: string | null };
 type Review = { symbol: string; quarter: string; verdict: string; note: string; at: string };
 type View = { quarter: string | null; label?: string; version: number; rows: Row[]; sectors: Sector[]; cash: Cash[]; reviews: Review[]; verdicts: Record<string, string>;
-  watched: number; reported: number };
+  watched: number; reported: number; label_ago?: string; waiting: Waiting[]; fresh: string[]; with_labels: boolean; review_order: string[] };
 
 const ty = (v: string | null) => (v === null ? "—" : `${(Number(v) / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷ`);
 const pct = (v: string | null) => (v === null ? "—" : `${Number(v) > 0 ? "+" : ""}${formatRatio(v, 1)}`);
 const tone = (v: string | null) => (v === null ? undefined : Number(v) > 0 ? "positive" : Number(v) < 0 ? "negative" : undefined);
 const qLabel = (q: string) => `Q${q.slice(-1)}/${q.slice(0, 4)}`;
 
-/** Mùa báo cáo: the watched tickers' latest quarter, sectors with and without their biggest mover, profit against cash, and the owner's review of held tickers. */
+const dmy = (iso: string | null) => (iso === null ? "—" : iso.split("-").reverse().join("/"));
+
+/** Nhãn đổi: "+2 · −1", opened to the names and what each says. */
+function ChangedLabels({ symbol, labels }: { symbol: string; labels: Labels | null }) {
+  if (!labels) return <>—</>;
+  if (labels.reason) return <span className="caption">{labels.reason}</span>;
+  if (!labels.on.length && !labels.off.length) return <span className="muted">không đổi</span>;
+  const part = (name: string, list: Label[]) => list.length > 0 && <><strong>{name}</strong><ul>{list.map((l) => <li key={l.id}>{l.label}<span className="caption">{l.detail}</span></li>)}</ul></>;
+  return <details className="er-labels"><summary aria-label={`Nhãn đổi của ${symbol}: ${labels.on.length} mới bật, ${labels.off.length} hết bật`}>
+    {[labels.on.length ? `+${labels.on.length}` : null, labels.off.length ? `−${labels.off.length}` : null].filter(Boolean).join(" · ")}</summary>
+    {part("Mới bật", labels.on)}{part("Hết bật", labels.off)}<Link href={`/research/${symbol}#rui-ro`}>Mở {symbol}</Link></details>;
+}
+
+/** Mùa báo cáo: how far the season is, the watched tickers' latest quarter, sectors with and without their biggest mover, profit against cash, and the owner's review of held tickers. */
 export function EarningsView() {
   const [view, setView] = useState<View | null>(null);
   const [onlyHeld, setOnlyHeld] = useState(false);
+  const [onlyFresh, setOnlyFresh] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, { verdict: string; note: string }>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -41,18 +59,32 @@ export function EarningsView() {
   if (message && !view) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   if (!view.quarter) return <p className="muted">Chưa có báo cáo quý nào của danh sách theo dõi.</p>;
-  const rows = view.rows.filter((r) => !onlyHeld || r.held);
-  const held = view.rows.filter((r) => r.held && r.reported);
+  const rows = view.rows.filter((r) => (!onlyHeld || r.held) && (!onlyFresh || view.fresh.includes(r.symbol)));
+  const place = (s: string) => { const at = view.review_order.indexOf(s); return at < 0 ? view.review_order.length : at; };
+  const held = view.rows.filter((r) => r.held && r.reported).sort((a, b) => place(a.symbol) - place(b.symbol));
   const flagged = view.cash.filter((c) => c.kind);
   return (
     <>
+      <section className="surface" aria-label="Tiến độ mùa báo cáo">
+        <h2>Tiến độ mùa báo cáo {view.label}</h2>
+        <p><strong>{view.reported}/{view.watched}</strong> mã đã có báo cáo · mới trong 3 ngày: <strong>{view.fresh.length}</strong> mã</p>
+        {view.waiting.length === 0 ? <p className="muted">Mọi mã theo dõi đã có báo cáo {view.label}.</p> : <>
+          <h3>Chưa có ({view.waiting.length})</h3>
+          <p className="caption">Ngày bên cạnh là ngày VNDirect đưa số {view.label_ago} lên, không phải ngày công ty công bố. “Quá ngày của năm trước” chỉ để biết mà xem, không có nghĩa là công ty nộp trễ.</p>
+          <ul className="er-waiting">{view.waiting.map((w) => <li key={w.symbol} data-testid={`ew-${w.symbol}`}><Link href={`/research/${w.symbol}`}><strong>{w.symbol}</strong></Link>
+            {w.held && <span className="pill">đang nắm</span>}<span>{w.posted_ago ? dmy(w.posted_ago) : <span className="muted">không có ngày</span>}</span>
+            {w.overdue && <span className="pill warn">quá ngày của năm trước</span>}</li>)}</ul></>}
+      </section>
+
       <section className="surface" aria-label="Kết quả từng mã">
         <h2>Kết quả {view.label}: {view.reported}/{view.watched} mã đã có báo cáo</h2>
-        <p className="caption">Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến {view.label}. Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. Không phải khuyến nghị.</p>
+        <p className="caption">Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến {view.label}. Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. “Số lên ngày” là ngày VNDirect đưa số lên. Không phải khuyến nghị.</p>
+        {view.with_labels && <p className="caption">“Nhãn đổi” so nhãn Chất lượng báo cáo của năm nay với năm trước, theo số chưa kiểm toán, có thể đổi khi có BCTC năm kiểm toán. Chỉ tính nhãn đánh giá được ở cả hai năm. Không so các nhãn không dựa trên số trong năm: ý kiến kiểm toán, đổi lãnh đạo, đổi phạm vi hợp nhất, cổ đông, văn bản công bố.</p>}
         <label className="db-check"><input type="checkbox" checked={onlyHeld} onChange={(e) => setOnlyHeld(e.target.checked)} /> Chỉ mã đang nắm</label>
-        <div className="tablewrap"><table className="fv-table" aria-label={`Kết quả ${view.label}`}>
+        <label className="db-check"><input type="checkbox" checked={onlyFresh} onChange={(e) => setOnlyFresh(e.target.checked)} /> Mới trong 3 ngày ({view.fresh.length})</label>
+        <div className="tablewrap"><table className="fv-table er-results" aria-label={`Kết quả ${view.label}`}>
           <thead><tr><th>Mã</th><th>Ngành</th><th className="num">LNST quý</th><th className="num">So cùng kỳ</th><th className="num">So quý trước</th><th className="num">Lũy kế so cùng kỳ</th>
-            <th className="num">% kế hoạch năm</th><th className="num">So dự phóng của bạn</th><th className="num">Quý này thường chiếm</th></tr></thead>
+            <th className="num">% kế hoạch năm</th><th className="num">So dự phóng của bạn</th><th className="num">Quý này thường chiếm</th><th>Số lên ngày</th>{view.with_labels && <th>Nhãn đổi</th>}</tr></thead>
           <tbody>{rows.map((r) => <tr key={r.symbol} data-testid={`er-${r.symbol}`}>
             <td data-label="Mã"><Link href={`/research/${r.symbol}`}><strong>{r.symbol}</strong></Link>{r.held && <span className="pill">đang nắm</span>}</td>
             <td data-label="Ngành">{r.sector ?? "—"}</td>
@@ -61,8 +93,10 @@ export function EarningsView() {
             <td data-label="Lũy kế so cùng kỳ" className={`num ${tone(r.ytd_yoy) ?? ""}`}>{pct(r.ytd_yoy)}</td>
             <td data-label="% kế hoạch năm" className="num">{r.plan_ratio ? `${formatRatio(r.plan_ratio, 0)}${r.plan_label && r.plan_label !== "LNST" ? ` (${r.plan_label})` : ""}` : "—"}</td>
             <td data-label="So dự phóng của bạn" className={`num ${tone(r.vs_forecast) ?? ""}`}>{r.vs_forecast ? `${Number(r.vs_forecast) >= 0 ? "hơn" : "kém"} ${formatRatio(String(Math.abs(Number(r.vs_forecast))), 0)}` : "—"}</td>
-            <td data-label="Quý này thường chiếm" className="num">{r.seasonal_share ? formatRatio(r.seasonal_share, 0) : "—"}</td></tr>)}</tbody>
+            <td data-label="Quý này thường chiếm" className="num">{r.seasonal_share ? formatRatio(r.seasonal_share, 0) : "—"}</td>
+            <td data-label="Số lên ngày">{dmy(r.posted)}</td>{view.with_labels && <td data-label="Nhãn đổi"><ChangedLabels symbol={r.symbol} labels={r.labels} /></td>}</tr>)}</tbody>
         </table></div>
+        {rows.length === 0 && <p className="muted">Không có mã nào khớp bộ lọc.</p>}
       </section>
 
       <section className="surface" aria-label="Tăng trưởng theo ngành">
@@ -92,14 +126,16 @@ export function EarningsView() {
 
       <section className="surface" id="ra-soat" aria-label="Rà luận điểm sau báo cáo">
         <h2>Rà luận điểm sau báo cáo {view.label}</h2>
-        <p className="caption">Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở <Link href="/portfolio#ke-hoach">Danh mục & Giao dịch</Link>. Phần mềm không kết luận thay bạn.</p>
+        <p className="caption">Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở <Link href="/portfolio#ke-hoach">Danh mục & Giao dịch</Link>. Mã chưa rà xếp trên, trong đó mã có điều kiện bị phá{view.with_labels ? " hoặc nhãn mới bật" : ""} lên đầu. Phần mềm không kết luận thay bạn.</p>
         {message && <p className="errors" role="alert">{message}</p>}
         {held.length === 0 ? <p className="muted">Không có mã đang nắm nào đã ra báo cáo {view.label}.</p> : <div className="tablewrap"><table className="fv-table" aria-label="Kết luận sau báo cáo">
-          <thead><tr><th>Mã</th><th className="num">So cùng kỳ</th><th>Kết luận</th><th>Ghi chú</th><th /></tr></thead>
+          <thead><tr><th>Mã</th><th className="num">So cùng kỳ</th><th>Điều kiện bị phá</th>{view.with_labels && <th>Nhãn mới bật</th>}<th>Kết luận</th><th>Ghi chú</th><th /></tr></thead>
           <tbody>{held.map((r) => {
             const d = drafts[r.symbol] ?? { verdict: r.review ?? "", note: "" };
             return <tr key={r.symbol} data-testid={`rv-${r.symbol}`}><td data-label="Mã"><strong>{r.symbol}</strong>{r.review ? <span className="pill good">đã rà</span> : <span className="pill warn">chưa rà</span>}</td>
               <td data-label="So cùng kỳ" className={`num ${tone(r.yoy) ?? ""}`}>{pct(r.yoy)}</td>
+              <td data-label="Điều kiện bị phá">{r.broken.length ? r.broken.join("; ") : "—"}</td>
+              {view.with_labels && <td data-label="Nhãn mới bật">{r.labels?.on.length ? r.labels.on.map((l) => l.label).join("; ") : r.labels?.reason ? <span className="caption">{r.labels.reason}</span> : "—"}</td>}
               <td data-label="Kết luận"><select aria-label={`Kết luận ${r.symbol}`} value={d.verdict} disabled={busy} onChange={(e) => setDrafts({ ...drafts, [r.symbol]: { ...d, verdict: e.target.value } })}>
                 <option value="">Chọn…</option>{Object.entries(view.verdicts).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td data-label="Ghi chú"><input aria-label={`Ghi chú ${r.symbol}`} maxLength={500} value={d.note} disabled={busy} onChange={(e) => setDrafts({ ...drafts, [r.symbol]: { ...d, note: e.target.value } })} /></td>

@@ -3,9 +3,11 @@ the same quarter a year before, the quarter before and the year so far; the owne
 carries. Per sector: the year so far, how much the biggest contributor carried, and the growth without it. Profit against cash from operations
 for the year so far. A comparison missing a figure is None, never filled in. Not advice."""
 
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 _Q4 = Decimal("0.0001")
+FRESH_DAYS = 3  # "Mới trong 3 ngày" (owner, 27/12/2026)
 CASH_ABOVE = Decimal(2)  # cash from operations at least twice the profit: worth reading the notes (the application's own line)
 
 
@@ -84,6 +86,43 @@ def season_rows(records: dict[str, dict], sectors: dict[str, str], *, target: st
                     "forecast": _s(forecast), "vs_forecast": _r(_growth(now, forecast)), "seasonal_share": _r(_seasonal_share(quarters, target)),
                     "review": reviews.get(symbol)})
     return out
+
+
+def year_ago(quarter: str) -> str:
+    y, n = _split(quarter)
+    return f"{y - 1}-Q{n}"
+
+
+def _same_day_next_year(day: date) -> date:
+    try:
+        return day.replace(year=day.year + 1)
+    except ValueError:  # 29/02
+        return date(day.year + 1, 2, 28)
+
+
+def progress(rows: list[dict], created: dict[str, dict[str, str]], *, target: str, today: date) -> dict:
+    """Tiến độ (spec 27/12/2026, phần 2). created: symbol → quarter → the day VNDirect posted its figures (not the day the company
+    published). waiting: tickers still without `target`, the held ones first, then by the day last year's same quarter was posted, the ones
+    with no such day last; overdue: that day of the year has passed, nothing more. fresh: posted within three days."""
+    ago = year_ago(target)
+    waiting, posted = [], {}
+    for r in rows:
+        days = created.get(r["symbol"]) or {}
+        if r["reported"]:
+            if days.get(target):
+                posted[r["symbol"]] = days[target]
+            continue
+        before = days.get(ago)
+        waiting.append({"symbol": r["symbol"], "held": r["held"], "posted_ago": before,
+                        "overdue": before is not None and today > _same_day_next_year(date.fromisoformat(before))})
+    waiting.sort(key=lambda w: (not w["held"], w["posted_ago"] or "9999", w["symbol"]))
+    return {"waiting": waiting, "posted": posted, "fresh": sorted(s for s, d in posted.items() if 0 <= (today - date.fromisoformat(d)).days <= FRESH_DAYS)}
+
+
+def review_order(row: dict) -> tuple:
+    """Rà luận điểm: not reviewed first; among those, a broken condition or a newly-on label first."""
+    marked = bool(row["broken"] or (row["labels"] or {}).get("on"))
+    return row["review"] is not None, not marked, row["symbol"]
 
 
 def sector_table(rows: list[dict]) -> list[dict]:

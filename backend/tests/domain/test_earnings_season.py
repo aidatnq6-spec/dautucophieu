@@ -78,3 +78,32 @@ def test_profit_without_cash_and_cash_far_above_profit_are_named_with_other_liab
     assert (c["PAPER"]["npat"], c["PAPER"]["cfo"], c["PAPER"]["kind"]) == (str(28 * B), str(-16 * B), "paper_profit")
     assert (c["CASHY"]["kind"], c["CASHY"]["ratio"], c["CASHY"]["other_liabilities_change"]) == ("cash_above", "4.2857", str(80 * B))
     assert "BIG" not in c  # no cash flow stored: not judged
+
+
+def test_progress_lists_who_is_still_awaited_with_last_years_day_held_first():
+    from datetime import date
+    from investment_agent.domain.earnings_season import progress
+    rows = [{"symbol": s, "reported": r, "held": h} for s, r, h in [("AAA", True, False), ("BBB", True, False), ("CCC", False, False), ("DDD", False, True),
+                                                                   ("EEE", False, False), ("FFF", False, False), ("GGG", True, False)]]
+    created = {"AAA": {"2026-Q4": "2027-01-25"}, "BBB": {"2026-Q4": "2027-01-24"}, "CCC": {"2025-Q4": "2026-01-30"}, "DDD": {"2025-Q4": "2026-02-02"},
+               "EEE": {"2025-Q4": "2026-01-22"}, "GGG": {}}
+    got = progress(rows, created, target="2026-Q4", today=date(2027, 1, 28))
+    assert [(w["symbol"], w["posted_ago"], w["overdue"]) for w in got["waiting"]] == [
+        ("DDD", "2026-02-02", False), ("EEE", "2026-01-22", True), ("CCC", "2026-01-30", False), ("FFF", None, False)]  # no day: last, never late
+    assert got["posted"] == {"AAA": "2027-01-25", "BBB": "2027-01-24"} and got["fresh"] == ["AAA"]  # three days back, not four
+
+
+def test_a_day_of_29_february_and_the_same_day_are_not_late():
+    from datetime import date
+    from investment_agent.domain.earnings_season import progress
+    rows = [{"symbol": "AAA", "reported": False, "held": False}]
+    late = lambda ago, target, today: progress(rows, {"AAA": {f"{int(target[:4]) - 1}{target[4:]}": ago}}, target=target, today=today)["waiting"][0]["overdue"]
+    assert late("2028-02-29", "2028-Q4", date(2029, 2, 28)) is False and late("2028-02-29", "2028-Q4", date(2029, 3, 1)) is True
+    assert late("2026-01-30", "2026-Q4", date(2027, 1, 30)) is False
+
+
+def test_the_review_order_puts_unreviewed_then_broken_or_newly_flagged_first():
+    from investment_agent.domain.earnings_season import review_order
+    rows = [{"symbol": "AAA", "review": "keep", "broken": ["x"], "labels": None}, {"symbol": "BBB", "review": None, "broken": [], "labels": {"on": [], "off": [{}]}},
+            {"symbol": "CCC", "review": None, "broken": [], "labels": {"on": [{}], "off": []}}, {"symbol": "DDD", "review": None, "broken": ["y"], "labels": None}]
+    assert [r["symbol"] for r in sorted(rows, key=review_order)] == ["CCC", "DDD", "BBB", "AAA"]

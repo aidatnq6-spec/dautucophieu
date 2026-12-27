@@ -53,3 +53,40 @@ def test_a_held_ticker_with_a_new_report_and_no_review_is_in_vic_can_xem(tmp_pat
     call(c, clock, "PUT", "/internal/earnings/reviews", {"symbol": "FPT", "quarter": "2026-Q3", "verdict": "keep", "note": "", "expected_version": 0, "request_id": "rv1"})
     items = attention_items(repo, owner, tmp_path, now=datetime(2027, 1, 15, 3, tzinfo=timezone.utc))
     assert not any(i["kind"] == "thesis_review" for i in items)
+
+
+def season_q4(tmp_path):
+    c, clock = client(tmp_path)
+    store = StatementStore(tmp_path / "statements")
+    for s, q in (("FPT", {"2025-Q4": 10, "2026-Q3": 15, "2026-Q4": 16}), ("HPG", {"2025-Q4": 20, "2026-Q3": 20})):
+        store.save({"symbol": s, "quarters": quarters(q), "years": {}, "quarters_created": {"2025-Q4": "2026-01-30", **({"2026-Q4": "2026-12-26"} if s == "FPT" else {})}})
+    return c, clock
+
+
+def test_the_fourth_quarter_season_shows_progress_and_changed_labels(tmp_path, monkeypatch):
+    from investment_agent.services import earnings_season
+    monkeypatch.setattr(earnings_season, "label_changes", lambda record, sector, year, **k: {"on": [{"id": "a", "label": "Nhãn A", "detail": f"năm {year}"}], "off": [], "reason": None})
+    c, clock = season_q4(tmp_path)
+    body = call(c, clock, "GET", "/internal/earnings").json()
+    assert body["quarter"] == "2026-Q4" and body["with_labels"] is True and body["label_ago"] == "Q4/2025"
+    assert body["waiting"] == [{"symbol": "HPG", "held": False, "posted_ago": "2026-01-30", "overdue": False}]
+    fpt, hpg = (next(r for r in body["rows"] if r["symbol"] == s) for s in ("FPT", "HPG"))
+    assert fpt["posted"] == "2026-12-26" and fpt["labels"]["on"][0]["detail"] == "năm 2026" and fpt["broken"] == []
+    assert hpg["posted"] is None and hpg["labels"] is None  # not out yet: nothing to compare
+
+
+def test_other_quarters_have_no_label_column(tmp_path):
+    c, clock = client(tmp_path)
+    body = call(c, clock, "GET", "/internal/earnings").json()
+    assert body["with_labels"] is False and all(r["labels"] is None for r in body["rows"])
+
+
+def test_a_broken_thesis_condition_shows_on_the_held_ticker(tmp_path, monkeypatch):
+    from investment_agent.services import earnings_season
+    broken = {"id": "c1", "kind": "loss_pct", "params": {"pct": "10"}, "status": "broken"}
+    monkeypatch.setattr(earnings_season, "read_theses", lambda repo, owner: ([{"symbol": "FPT", "closed_on": None, "conditions": [broken, {**broken, "id": "c2", "status": "ok"}]},
+                                                                             {"symbol": "HPG", "closed_on": "2026-01-01", "conditions": [broken]}], 1))
+    monkeypatch.setattr(earnings_season, "describe", lambda c: f"điều kiện {c['id']}")
+    c, clock = client(tmp_path)
+    rows = {r["symbol"]: r["broken"] for r in call(c, clock, "GET", "/internal/earnings").json()["rows"]}
+    assert rows == {"FPT": ["điều kiện c1"], "HPG": []}

@@ -45,3 +45,34 @@ test("the season page adds no sideways scroll at 375px", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Kết quả từng mã" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("in the fourth-quarter season the page says who is awaited, what is new and which labels changed", async ({ page }) => {
+  await seedOwner(page);
+  await page.route("**/api/internal/earnings", async (route) => {
+    const response = await route.fetch(), body = await response.json();
+    const row = body.rows.find((r: { symbol: string }) => r.symbol === "FPT"), other = { ...row, symbol: "AAA", review: null, broken: [], labels: { on: [], off: [], reason: null }, reported: true, posted: "2027-01-20" };
+    const labels = { on: [{ id: "a", label: "Phải thu tăng nhanh hơn doanh thu", detail: "Năm 2026: +40%" }], off: [{ id: "b", label: "Khả năng trả lãi thấp", detail: "Năm 2026: 6 lần" }], reason: null };
+    await route.fulfill({ response, json: { ...body, quarter: "2026-Q4", label: "Q4/2026", label_ago: "Q4/2025", with_labels: true, fresh: ["FPT"], reported: 2, watched: 4, review_order: ["FPT", "AAA"],
+      waiting: [{ symbol: "BBB", held: true, posted_ago: "2026-01-22", overdue: true }, { symbol: "CCC", held: false, posted_ago: null, overdue: false }],
+      rows: [other, { ...row, reported: true, review: null, posted: "2027-01-30", broken: ["Lỗ so với giá vốn (10%)"], labels }] } });
+  });
+  await page.goto("/earnings");
+  const progress = page.getByRole("region", { name: "Tiến độ mùa báo cáo" });
+  await expect(progress).toContainText("2/4 mã đã có báo cáo · mới trong 3 ngày: 1 mã");
+  await expect(progress.getByTestId("ew-BBB")).toContainText(/đang nắm.*22\/01\/2026.*quá ngày của năm trước/);
+  await expect(progress.getByTestId("ew-CCC")).toContainText("không có ngày");
+  const results = page.getByRole("region", { name: "Kết quả từng mã" });
+  await expect(results.getByTestId("er-AAA")).toContainText("không đổi");
+  await results.getByLabel(/Mới trong 3 ngày/).check();
+  await expect(results.getByTestId("er-AAA")).toHaveCount(0);
+  await results.getByTestId("er-FPT").getByText("+1 · −1").click();
+  await expect(results.getByTestId("er-FPT")).toContainText("Phải thu tăng nhanh hơn doanh thu");
+  for (const width of [1440, 1280]) {  // eleven columns, with the labels opened, stay inside their frame
+    await page.setViewportSize({ width, height: 900 });
+    expect(await results.locator(".tablewrap").evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  const review = page.getByRole("region", { name: "Rà luận điểm sau báo cáo" });
+  await expect(review.getByRole("row").nth(1)).toContainText(/FPT.*Lỗ so với giá vốn \(10%\).*Phải thu tăng nhanh hơn doanh thu/);
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

@@ -42,6 +42,7 @@ def test_filings_sync_takes_a_file_limit_and_minutes_for_a_run_by_hand(tmp_path,
     monkeypatch.setattr("investment_agent.market.filings.sync_filings",
                         lambda *a, **kw: seen.append((kw["max_files"], kw["budget_seconds"])) or {"read": [], "errors": {}})
     monkeypatch.setattr("investment_agent.insights.ocr.default_reader", lambda: object())
+    monkeypatch.setattr("investment_agent.cli._held_tickers", lambda: set())
     (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
     for extra in ([], ["--limit", "700", "--minutes", "200"]):
         monkeypatch.setattr("sys.argv", ["cli", "filings-sync", "--data-dir", str(tmp_path), *extra])
@@ -171,3 +172,28 @@ def test_the_morning_command_asks_for_the_catch_up(tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", ["cli", "filings-sync", "--data-dir", str(tmp_path), *extra])
         assert main() == 0
     assert seen == [False, True]
+
+
+def test_held_tickers_are_read_first_in_each_round_and_never_named(tmp_path, capsys):
+    """Owner, 27/12/2026: in a season night the reports of what is held come first; the order of groups and the turns stay."""
+    from investment_agent.market.filings import _in_turns
+    file = lambda ma, ngay, loai="bctc": {"ma": ma, "ngay": ngay, "loai": loai, "nhan": f"{ma} {ngay}", "url": f"u/{ma}/{ngay}"}  # noqa: E731
+    todo = [file("AAA", "2027-01-30"), file("BBB", "2027-01-20"), file("BBB", "2026-10-20"), file("CCC", "2027-01-25"), file("BBB", "2027-01-31", "nghi_quyet")]
+    order = lambda held: [(c["ma"], c["ngay"]) for c in _in_turns(todo, held)]  # noqa: E731
+    assert order(frozenset()) == [("AAA", "2027-01-30"), ("CCC", "2027-01-25"), ("BBB", "2027-01-20"), ("BBB", "2026-10-20"), ("BBB", "2027-01-31")]
+    assert order({"BBB"}) == [("BBB", "2027-01-20"), ("AAA", "2027-01-30"), ("CCC", "2027-01-25"), ("BBB", "2026-10-20"), ("BBB", "2027-01-31")]
+
+
+def test_the_holdings_out_of_reach_leave_the_usual_order_and_are_said_without_names(tmp_path, capsys, monkeypatch):
+    seen = []
+    monkeypatch.setattr("investment_agent.market.filings.sync_filings", lambda *a, **kw: seen.append(kw["held"]) or {"read": [], "errors": {}, "pending": 0})
+    (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
+
+    def down():
+        raise OSError("secret detail")
+    for held in (lambda: {"KDH"}, down):
+        assert filings_sync(tmp_path, read_pdf=lambda data: (["x"], 0), held=held) == 0
+    first, second = capsys.readouterr().out.strip().splitlines()
+    assert seen == [{"KDH"}, set()]
+    assert "KDH" not in first and json.loads(first)["held_first"] is True
+    assert json.loads(second)["held_first"] is False and "secret" not in second

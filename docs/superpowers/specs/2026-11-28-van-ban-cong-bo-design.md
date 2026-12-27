@@ -177,3 +177,10 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
   60 sau khi hết quý) và khi lượt đọc gần nhất còn tệp chờ (`data/filings-waiting.json`); nếu không thì bỏ qua, không gọi nguồn nào.
 - Nhật ký ghi tên riêng `filings-catch-up`, để một buổi sáng bỏ qua không che chuỗi lỗi của `filings-sync` buổi tối.
 - Tệp lỗi vẫn được thử tối đa 3 lần; trong mùa, lần thử buổi sáng cũng được tính.
+
+## Bổ sung 27/12/2026 (2): mã đang nắm giữ đọc trước
+
+- Chủ sở hữu duyệt 27/12/2026: thứ tự nhóm và xoay vòng theo mã giữ nguyên; trong mỗi vòng, tệp của mã đang nắm giữ đọc trước, rồi mới nhất trước.
+  Áp dụng cho cả lượt 20:00 và lượt đọc bù 08:30.
+- Danh sách đang nắm đọc từ sổ trên máy, chỉ để xếp thứ tự: không ghi vào nhật ký, `data/` hay gửi đi đâu. Không đọc được sổ thì dùng thứ tự cũ và kết
+  quả ghi `held_first: false`.

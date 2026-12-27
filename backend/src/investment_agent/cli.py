@@ -288,7 +288,7 @@ def main() -> int:
     if args.command == "share-docs-sync":
         return share_docs_sync(args.data_dir)
     if args.command == "filings-sync":
-        return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes, catch_up=args.catch_up)
+        return filings_sync(args.data_dir, limit=args.limit, minutes=args.minutes, catch_up=args.catch_up, held=_held_tickers)
     if args.command == "audit-opinions-sync":
         return audit_opinions_sync(args.data_dir)
     if args.command == "statement-texts-sync":
@@ -1050,6 +1050,16 @@ def _filings_get_bytes(url: str, *, client=None) -> bytes:
 FILINGS_WAITING = "filings-waiting.json"  # how many files the last filings-sync left, for the morning's catch-up
 
 
+def _held_tickers() -> set[str]:
+    """The tickers held, from the owner's own records: used on this machine for an order of reading only, never printed or stored."""
+    import os
+
+    from investment_agent.api.auth import OwnerContext
+    from investment_agent.repositories.firestore import personal_repository_from_env
+    from investment_agent.services.drawdown import held_costs
+    return set(held_costs(personal_repository_from_env(), OwnerContext(os.environ["FIREBASE_OWNER_UID"], "owner", "scheduler")))
+
+
 def _nothing_to_catch_up(data_dir: Path, now) -> str | None:
     from zoneinfo import ZoneInfo
 
@@ -1060,11 +1070,12 @@ def _nothing_to_catch_up(data_dir: Path, now) -> str | None:
     return None if path.is_file() and json.loads(path.read_text(encoding="utf-8"))["pending"] else "nothing_waiting"
 
 
-def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up: bool = False, get_text=None, get_bytes=None, read_pdf=None, now=None,
+def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up: bool = False, held=None, get_text=None, get_bytes=None, read_pdf=None, now=None,
                  sleep=None) -> int:
     """Văn bản công bố (28/11/2026): exit 0 when every file tried was read or skipped for good, 1 when a file or a source page failed
     or the machine has no Tesseract with Vietnamese (nothing is read then). catch_up (Đọc bù văn bản, owner, 27/12/2026): the 08:30
-    run, skipped outside a reporting season and when the last run left nothing waiting."""
+    run, skipped outside a reporting season and when the last run left nothing waiting. held: gives the tickers held, read first; when it
+    fails the usual order stands (held_first says which)."""
     from datetime import datetime, timezone
 
     from investment_agent.market.filings import MAX_PAGES, sync_filings
@@ -1091,11 +1102,18 @@ def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up
             if notes and not any(p.strip() for p in pages):
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
             return pages, len(read_by_ocr), [i + 1 for i, text in enumerate(pages) if needs_ocr(text)], sure  # said, never hidden
-    out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), get_text=get_text or _filings_get_text,
+    first, held_first = set(), False
+    if held is not None:
+        try:
+            first, held_first = held(), True
+        except Exception:  # noqa: BLE001 - the owner's records out of reach never stop the reading
+            pass
+    out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), held=first, get_text=get_text or _filings_get_text,
                        get_bytes=get_bytes or _filings_get_bytes,
                        read_pdf=read_pdf, now=now, sleep=sleep, max_files=limit, budget_seconds=minutes * 60)
     (Path(data_dir) / FILINGS_WAITING).write_text(json.dumps({"at": now.isoformat(), "pending": out.get("pending", 0)}), encoding="utf-8")
     failed = bool(out["errors"] or out.get("page_errors"))
+    out = {**out, "held_first": held_first}
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0
 

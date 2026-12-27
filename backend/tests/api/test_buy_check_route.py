@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -49,3 +49,22 @@ def test_a_buy_that_pushes_the_stock_layer_over_its_target_is_flagged_with_the_b
                                                      "expected_version": 0, "request_id": "eb1"})
     kinds = {f["kind"]: f for f in call(c, clock, "GET", "/internal/buy-check/FPT/90000000").json()["flags"]}
     assert "stocks_layer" in kinds and kinds["bottom_up"] == {"kind": "bottom_up", "short": "gold", "over": ["stocks"]}
+
+
+def test_a_burst_in_the_stored_bars_is_flagged_and_bars_older_than_the_close_are_missing(tmp_path, monkeypatch):
+    from decimal import Decimal
+
+    from investment_agent.services import flow_board
+    c, clock = client(tmp_path)
+    SeriesStore(tmp_path / "trend-sources").upsert("FPT-1d", [(datetime(2026, 10, 1), "58")])
+    until = [date(2027, 1, 14)]
+
+    def stored(data_dir, store=None):
+        rows = [(100, 100, 100, 1000)] * 25 + [(107, 100, 107, 3000)]
+        return lambda symbol: [(until[0] - timedelta(days=len(rows) - 1 - i), Decimal(h), Decimal(lo), Decimal(cl), v) for i, (h, lo, cl, v) in enumerate(rows)]
+    monkeypatch.setattr(flow_board, "stored_bars", stored)
+    body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
+    assert [f["kind"] for f in body["flags"]] == ["burst"] and body["flags"][0]["half"] == "104" and body["burst"] == "seen"
+    until[0] = date(2027, 1, 11)
+    body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
+    assert body["flags"] == [] and body["burst"] == "missing"

@@ -1,6 +1,9 @@
 from datetime import datetime
+from decimal import Decimal
 
-from investment_agent.domain.buy_check import buy_flags, three_month_change
+import pytest
+
+from investment_agent.domain.buy_check import burst, buy_flags, three_month_change
 
 
 def closes(*pairs):
@@ -31,3 +34,36 @@ def test_a_holding_in_loss_is_told_first():
 def test_nothing_to_flag():
     assert buy_flags(ticker={"symbol": "FPT", "weight": "0.0500", "over": False}, sector=None, limit="0.25", pyramid_warnings=[],
                      stocks_over=False, momentum={"change": "0.1000", "from": "2026-07-28"}, fomo="0.30") == []
+
+
+def bars(*rows):
+    """Twenty quiet sessions at 100 with volume 1000, then the given (high, low, close, volume)."""
+    from datetime import date, timedelta
+    every = [(100, 100, 100, 1000)] * 20 + list(rows)
+    return [(date(2026, 1, 1) + timedelta(days=i), *(Decimal(v) for v in r[:3]), r[3]) for i, r in enumerate(every)]
+
+
+def test_a_burst_gives_its_half_and_base_and_where_the_price_is_now():
+    seen = burst(bars((107, 101, "106.5", 2000), (108, 105, 107, 1500)))
+    assert seen == {"status": "seen", "on": "2026-01-21", "sessions_ago": 1, "change": "0.0650", "volume_ratio": "2.0", "close": "107", "half": "103", "base": "100",
+                    "last": "107", "last_on": "2026-01-22", "place": "above"}  # the base is the close before when the candle opened with a gap
+
+
+@pytest.mark.parametrize("last, place", [(105, "upper"), (102, "lower"), (99, "under")])
+def test_where_the_price_is_against_the_burst_candle(last, place):
+    assert burst(bars((107, 101, 107, 2000), (last, last, last, 900)))["place"] == place
+
+
+@pytest.mark.parametrize("row", [(106, 100, "105.9", 5000), (107, 100, 107, 1999), (120, 100, 120, 9000)])
+def test_a_small_rise_a_usual_volume_or_a_jump_past_the_daily_limit_is_no_burst(row):
+    assert burst(bars(row)) == {"status": "none"}
+
+
+def test_only_the_last_15_sessions_count_and_the_newest_burst_is_told():
+    assert burst(bars((107, 100, 107, 2000), *[(107, 107, 107, 1000)] * 15)) == {"status": "none"}
+    two = burst(bars((107, 100, 107, 2000), *[(107, 107, 107, 1000)] * 5, (114, 107, 114, 3000)))
+    assert two["sessions_ago"] == 0 and two["base"] == "107"
+
+
+def test_too_few_bars_says_missing():
+    assert burst(bars()[:20]) == {"status": "missing"} and burst([]) == {"status": "missing"}

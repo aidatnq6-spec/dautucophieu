@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatRatio } from "../lib/format";
+import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
 import { type Twin, twinText } from "./portfolio-links";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
-type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo"; symbol?: string; sector?: string; weight?: string; limit?: string;
-  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[] };
-type Check = { symbol: string; flags: Flag[]; basis: "equity_budget" | "investable_capital" | null };
+type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst"; symbol?: string; sector?: string; weight?: string; limit?: string;
+  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[] } & Partial<Burst>;
+/** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
+export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
+  place: "above" | "upper" | "lower" | "under" };
+type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
@@ -16,6 +19,16 @@ const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice
 
 /** What the owner's thesis said on the day of the buy. */
 export const thesisText = (t: ThesisState) => (t.state === "none" ? "chưa ghi luận điểm" : t.state === "held" ? "luận điểm chưa bị phá" : `luận điểm đã bị phá từ ${day(t.on!)} (${t.label!.toLowerCase()})`);
+
+const PLACE: Record<Burst["place"], string> = { above: "vẫn từ giá đóng cửa phiên đó trở lên", upper: "đã lùi vào nửa trên cây nến", lower: "đã về nửa dưới cây nến", under: "đã xuống dưới chân nến" };
+export function burstText(symbol: string, b: Burst): string {
+  const vnd = (v: string) => formatVnd(v, { unit: false });
+  return `${symbol} vừa có phiên bùng nổ ${day(b.on)}: tăng ${formatRatio(b.change, 1)}, khối lượng gấp ${formatDecimal(b.volume_ratio, 1)} lần trung bình 20 phiên. `
+    + `Đóng cửa phiên đó ${vnd(b.close)}, nửa nến ${vnd(b.half)}, chân nến ${vnd(b.base)}. Giá đóng cửa ${day(b.last_on)} là ${vnd(b.last)}, ${PLACE[b.place]}.`;
+}
+// Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-phien-bung-no-design.md); a fixed record, not worked out on the page.
+export const BURST_RECORD = "Đã đo 1.235 phiên như vậy của các mã VN100 từ 2016 đến 9/2026: một nửa có đóng cửa về tới nửa nến trong 15 phiên sau. So với VN-Index sau 60 phiên (mức đứng giữa): "
+  + "mua ngay phiên đó thì ngang bằng; chờ về nửa nến rồi mua thì kém 1,3%; những mã không quay về thì hơn 5,9%, người chờ bị lỡ. Chờ được giá thấp hơn, nhưng số liệu không cho thấy chờ là lợi hơn.";
 
 function text(f: Flag, c: Check) {
   const capital = c.basis === "equity_budget" ? "vốn dành cho cổ phiếu" : "vốn có thể đầu tư";
@@ -27,10 +40,11 @@ function text(f: Flag, c: Check) {
     case "stocks_layer": return "Lớp Cổ phiếu trong tháp tài sản sẽ vượt mục tiêu theo khẩu vị rủi ro.";
     case "bottom_up": return `${LAYER[f.short!]} đang thiếu trong khi ${f.over!.map((o) => LAYER[o]).join(", ")} vượt mục tiêu: theo nguyên tắc tháp tài sản, lớp dưới nên được bổ sung trước.`;
     case "fomo": return `${c.symbol} đã tăng ${formatRatio(f.change!, 1)} từ ${day(f.from!)} (khoảng 3 tháng).`;
+    case "burst": return burstText(c.symbol, f as Burst);
   }
 }
 
-/** Before a buy is saved: concentration and the asset pyramid after it, and a three-month run-up. A prompt to look again; never a block. */
+/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up and a burst session. A prompt to look again; never a block. */
 export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | null }) {
   const ready = /^[A-Z0-9]{3,10}$/.test(symbol) && amount !== null && amount > 0;
   const key = ready ? `${symbol}/${Math.round(amount!)}` : null;
@@ -53,9 +67,10 @@ export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | 
       {error && <p className="caption">{error}</p>}
       {!check && !error && <p className="caption fx-loading">Đang kiểm tra…</p>}
       {check && (check.flags.length === 0 ? <p className="caption">Không có cảnh báo.</p> : <>
-        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}</li>)}</ul>
+        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{f.kind === "burst" && <span className="caption"> {BURST_RECORD}</span>}</li>)}</ul>
         <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
       </>)}
+      {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
       <BuyContext key={symbol} symbol={symbol} />
     </section>
   );

@@ -33,3 +33,20 @@ test("the check is only for buys", async ({ page }) => {
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toHaveCount(0);
 });
+
+test("a burst session is told with its half and base and what waiting did in the past, and fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000", basis: null, momentum: null, burst: "seen",
+    flags: [{ kind: "burst", on: "2026-12-18", sessions_ago: 5, change: "0.0650", volume_ratio: "2.3", close: "107000", half: "103500", base: "100000", last: "102000", last_on: "2026-12-25", place: "lower" }] } }));
+  await page.goto("/portfolio#tat-ca");
+  await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
+  const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await form.getByLabel("Loại giao dịch").selectOption("buy");
+  await form.getByLabel("Mã cổ phiếu").fill("FPT");
+  await form.getByLabel("Số lượng").fill("1");
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
+  const check = form.getByRole("region", { name: "Kiểm tra trước khi mua" });
+  await expect(check).toContainText("nửa nến 103.500, chân nến 100.000");
+  await expect(check).toContainText("Đã đo 1.235 phiên như vậy");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

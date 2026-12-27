@@ -11,7 +11,7 @@ from pathlib import Path
 from investment_agent.api.routes.value_chains import chain_labels
 from investment_agent.domain.journal import JournalEntry
 from investment_agent.domain.ledger import realised_sells, replay
-from investment_agent.domain.thesis import (DOW, KINDS, REASON_VI, ThesisError, advance, exit_result, describe, edit_thesis, evaluate, hold_condition, mark_sent, new_thesis,
+from investment_agent.domain.thesis import (ADJUSTED, KINDS, REASON_VI, ThesisError, advance, exit_result, describe, edit_thesis, evaluate, hold_condition, mark_sent, new_thesis,
                                             scenario, similar, validate_thesis)
 from investment_agent.market.financial_ratios import kind_of
 from investment_agent.market.fundamentals import FundamentalsStore
@@ -191,7 +191,7 @@ def _first(thesis: dict, cond: dict, facts: dict, shares: int | None, lesson: st
     else:
         loss = f"; nếu lặp lại từ giá hiện tại, vị thế hiện tại lỗ thêm {vnd(deep['loss'])}" if deep["loss"] and shares else ""
         lines.append(f"  Đợt giảm sâu nhất từng có {_num(Decimal(deep['depth']) * 100, 1)}% ({_dm(deep['peak'])} → {_dm(deep['trough'])}){loss}.")
-    seen = similar((facts.get("adjusted") or []) if cond["kind"] in DOW else points, cond["kind"], cond.get("params", {}))
+    seen = similar((facts.get("adjusted") or []) if cond["kind"] in ADJUSTED else points, cond["kind"], cond.get("params", {}))
     if seen is not None:
         lines.append(f"  Những lần trước mã này rơi vào điều kiện tương tự: " + (
             f"6 tháng sau giá thay đổi trung vị {_num(Decimal(seen['median']) * 100, 1, sign=True)}% ({seen['count']} lần)."

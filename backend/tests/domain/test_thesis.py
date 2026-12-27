@@ -365,3 +365,39 @@ def test_past_changes_of_the_dow_trend_are_counted_for_the_note():
     cycle = [100, 120, 105, 130, 115, 140, 114, 126, 100] + [100] * 130
     points = _points([v for _ in range(6) for v in cycle])
     assert similar(points, "dow_down", {})["count"] >= 5 and similar(points, "dow_not_up", {}) is not None
+
+
+def _weekdays(weekly):
+    """Five closes a week, all at the week's level, from Monday 06/01/2025."""
+    return [(date(2025, 1, 6) + timedelta(days=7 * w + d), float(v)) for w, v in enumerate(weekly) for d in range(5)]
+
+
+WEEKLY_LEVELS = [100 + i for i in range(12)] + [90, 88, 86]  # rising, then MA6 falls under MA10 some weeks after the price
+
+
+def test_the_week_down_condition_breaks_only_on_a_finished_week_that_turned_since_it_was_set():
+    """Tuần xác nhận giảm (DHE Bài 03, owner 27/12/2026)."""
+    from investment_agent.domain.moving_averages import week_states
+    turned = week_states([float(v) for v in WEEKLY_LEVELS]).index("down")
+    days = _weekdays(WEEKLY_LEVELS)
+    friday = days[turned * 5 + 4][0]
+    facts = lambda n: {"adjusted": days[:n]}  # noqa: E731
+    c = cond("week_down", set_on="2025-03-03")
+    assert evaluate(c, facts(60))["state"] == "ok" and "xác nhận tăng" in evaluate(c, facts(60))["reading"]
+    assert evaluate(c, facts(turned * 5 + 4))["state"] == "ok"           # Thursday: the week is still running
+    out = evaluate(c, facts(turned * 5 + 5))
+    assert out["state"] == "broken" and f"bắt đầu từ tuần đến {friday.strftime('%d/%m/%Y')}" in out["reading"]
+    assert evaluate(cond("week_down", set_on=friday.isoformat()), facts(75))["state"] == "broken"
+    late = evaluate(cond("week_down", set_on=(friday + timedelta(days=1)).isoformat()), facts(turned * 5 + 5))
+    assert late["state"] == "ok" and "đã vậy từ trước khi đặt" in late["reading"]
+
+
+def test_the_week_down_condition_is_unknown_without_ten_weeks():
+    assert evaluate(cond("week_down"), {})["reason"] == "Kho giá dài hạn chưa có mã này"
+    assert evaluate(cond("week_down"), {"adjusted": _weekdays([100] * 9)})["reason"] == "Chưa đủ 10 tuần giá để tính MA10 tuần"
+
+
+def test_past_weeks_that_turned_down_are_counted_for_the_note():
+    cycle = [100 + i for i in range(20)] + [118 - 2 * i for i in range(20)]
+    points = [(datetime.combine(d, datetime.min.time()), v) for d, v in _weekdays(cycle * 7)]
+    assert similar(points, "week_down", {})["count"] >= 5

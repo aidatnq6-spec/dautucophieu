@@ -77,3 +77,17 @@ test("a change of the Dow trend can be a condition of a thesis (27/12/2026)", as
   await form.getByRole("button", { name: "Lưu luận điểm" }).click();
   await expect(card.getByRole("listitem").filter({ hasText: "Xu hướng đỉnh, đáy chuyển sang giảm" })).toContainText(/Chưa kiểm được|Đạt/);
 });
+
+test("a week confirmed falling can be a condition of a thesis (DHE Bài 03, 27/12/2026)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/portfolio#tat-ca");
+  const card = page.getByRole("region", { name: "Luận điểm đầu tư" }).getByRole("article", { name: "Luận điểm FPT" });
+  await card.getByRole("button", { name: "Sửa" }).click();
+  const form = card.getByRole("form", { name: "Luận điểm FPT" });
+  await form.getByRole("button", { name: "Thêm điều kiện" }).click();
+  await form.getByRole("combobox").last().selectOption("week_down");
+  await expect(form).toContainText("Chỉ tính tuần đã xong");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await form.getByRole("button", { name: "Lưu luận điểm" }).click();
+  await expect(card.getByRole("listitem").filter({ hasText: "Tuần xác nhận giảm" })).toContainText(/Chưa kiểm được|Đạt/);
+});

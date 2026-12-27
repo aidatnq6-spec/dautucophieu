@@ -145,6 +145,8 @@ def main() -> int:
     phist.add_argument("--data-dir", type=Path, required=True)
     phist.add_argument("--limit", type=int, default=60, help="tickers per run: never fetched first, then those older than a week")
     phist.add_argument("--symbols", help="comma-separated tickers to fetch now, however recent")
+    rcs = commands.add_parser("rule-checks-sync", help="Kiểm chứng quy tắc kỹ thuật: once a month, VNDirect's candles of VN100 since 2016 and what followed each rule of the course, the results into data/rule-checks.json")
+    rcs.add_argument("--data-dir", type=Path, required=True)
     fsync = commands.add_parser("foreign-sync", help="HOSE foreign trading by session (VNDirect) into data/foreign, about a year, for the brief")
     fsync.add_argument("--data-dir", type=Path, required=True)
     fsync.add_argument("--limit", type=int, default=260, help="sessions per run: newest first; a missing one asked again while among the last 20")
@@ -229,6 +231,8 @@ def main() -> int:
         return general_ratios_sync(args.data_dir, limit=args.limit, symbols=args.symbols.split(",") if args.symbols else None)
     if args.command == "price-history-sync":
         return price_history_sync(args.data_dir, limit=args.limit, symbols=args.symbols.split(",") if args.symbols else None)
+    if args.command == "rule-checks-sync":
+        return rule_checks_sync(args.data_dir)
     if args.command == "beta-sync":
         return beta_sync(args.data_dir)
     if args.command == "erp-sync":
@@ -1360,6 +1364,23 @@ def price_history_sync(data_dir: Path, *, limit: int = 60, symbols: list[str] | 
         out["index_sessions"] = f"error:{type(exc).__name__}"
     print(json.dumps(out))
     return 0 if out["status"] == "ok" else 1
+
+
+def rule_checks_sync(data_dir: Path, *, get=None, now=None, sleep=None) -> int:
+    """Exit 0 when this month's results are kept or already were, 1 when they could not be made."""
+    import time
+    from datetime import datetime, timezone
+    from investment_agent.market.rule_checks import sync_rule_checks
+    if get is None:
+        import httpx
+
+        def get(url):
+            response = httpx.get(url, timeout=60, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+            response.raise_for_status()
+            return response.text
+    out = sync_rule_checks(data_dir, get=get, now=now or datetime.now(timezone.utc), sleep=sleep or time.sleep)
+    print(json.dumps(out))
+    return 1 if out["status"] == "error" else 0
 
 
 def index_valuation_sync(data_dir: Path, get=None, today=None) -> int:

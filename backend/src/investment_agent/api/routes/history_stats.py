@@ -77,6 +77,18 @@ def get_cheap_moments(request: Request):
     return cheap_moments(Path(data_dir), today=now(request).astimezone(VN).date())
 
 
+@router.get("/history-stats/rules")
+def get_rule_checks(request: Request):
+    """Kiểm chứng quy tắc kỹ thuật: the results kept by the monthly step, as they are."""
+    from investment_agent.market.rule_checks import read_rule_checks
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    kept = read_rule_checks(Path(data_dir))
+    return {**kept, "reason": None} if kept else {"reason": "not_yet"}
+
+
 @router.get("/history-stats/{h}")
 def get_history_stats(request: Request, h: int):
     """h: sessions ahead, as a path segment (the web proxy forwards no query string)."""

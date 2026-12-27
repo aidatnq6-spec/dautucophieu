@@ -1,0 +1,24 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+// Kiểm chứng quy tắc kỹ thuật (DHE Bài 01, 02, spec 2026-12-27): nothing computed yet, then a kept result.
+test("each rule stands beside what usually happens, and fits a phone", async ({ page, context }) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/history");
+  const box = page.getByRole("region", { name: "Kiểm chứng quy tắc kỹ thuật" });
+  await expect(box).toContainText("Chưa tính lần nào");
+  const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict });
+  await page.route("**/api/internal/history-stats/rules", (route) => route.fulfill({ json: { reason: null, month: "2026-12", tickers: 99, missing: 1, group_as_of: "2026-08-03",
+    from: "2016-01-04", to: "2026-12-25", index_from: "2009-01-02", index_to: "2026-12-25", rules: [
+      { id: "burst_chase", lesson: "Bài 01", scope: "stocks", expect: "worse", text: "Mua đuổi ngay phiên bùng nổ", h: { "20": o("opposite", 0.0047, 0.0141), "60": o("none", -0.0015, 0.0211) }, verdict: "opposite" },
+      { id: "dow_up", lesson: "Bài 02", scope: "stocks", expect: "better", text: "Đỉnh và đáy cao dần thì tăng tiếp", h: { "20": o("none", -0.004, 0), "60": o("none", -0.005, -0.0046) }, verdict: "none" }],
+    strategies: [{ id: "hold", grew: 5.02, worst: -0.4605, changes: 0, inside: 1 }, { id: "only_up", grew: 2.2, worst: -0.4051, changes: 58, inside: 0.4378 }] } }));
+  await page.reload();
+  await expect(box.getByTestId("rc-lead")).toHaveText("2 quy tắc: không quy tắc nào cho kết quả như bài nói, 1 ngược lại, 1 không thấy khác biệt.");
+  await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" }).getByRole("row", { name: /Mua đuổi/ })).toContainText("Ngược lại");
+  await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" })).toContainText("5,02");
+  await box.getByText("Cách tính").click();
+  await expect(box).toContainText("1 mã không đọc được giá");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

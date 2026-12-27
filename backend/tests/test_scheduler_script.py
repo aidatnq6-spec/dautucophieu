@@ -373,3 +373,11 @@ def test_the_morning_catches_up_on_filings_before_the_statement_texts_under_its_
     assert "-lt 12" in ls[guard] and step - guard < 3
     assert "filings-catch-up exit=$LASTEXITCODE" in ls[step + 1]
     assert step < next(i for i, l in enumerate(ls) if " statement-texts-sync " in l)
+
+
+def test_the_rules_of_the_course_are_checked_in_the_morning_slot():
+    """Kiểm chứng quy tắc kỹ thuật (owner, 27/12/2026): about two minutes of candles once a month, apart from the crowded evening."""
+    ls = lines()
+    step = next(i for i, l in enumerate(ls) if "jobs.step rule-checks-sync --data-dir $data" in l)
+    guard = max(i for i in range(step) if "(Get-Date).Hour" in ls[i])
+    assert "-lt 12" in ls[guard] and step - guard < 3 and "rule-checks-sync exit=$LASTEXITCODE" in ls[step + 1]

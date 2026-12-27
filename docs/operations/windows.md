@@ -38,6 +38,7 @@ Mỗi bước ghi một dòng `<thời điểm> <tên bước> exit=<mã>` vào 
 | (trong `wealth-alerts`) | Mỗi lượt | Báo Telegram một lần cho mỗi khoản vay khi còn 90 ngày hoặc ít hơn là hết ưu đãi, kèm khoản trả trước và sau theo dư nợ hiện tại | `data\alerts\loans.json` (chỉ mã khoản vay và ngày) |
 | `lights-check` | Mỗi lượt | Báo Telegram khi một chỉ báo của Bảng đèn đổi màu; màu thấy lần đầu chỉ được ghi nhớ | `data\alerts\lights.json` |
 | `backup-drill` | Mỗi lượt, tự bỏ qua nếu chưa đủ 7 ngày | Khôi phục bản sao lưu mới nhất vào thư mục tạm rồi xóa | `data\alerts\restore-drill.json` |
+| `rule-checks-sync` | Lượt 08:30, mỗi tháng tính một lần | Kiểm chứng quy tắc kỹ thuật: tải nến VN100 từ 2016 (VNDirect, khoảng 1,5 phút), chỉ giữ kết quả | `data\rule-checks.json` |
 | `health-check` | Mỗi lượt và trong tác vụ `InvestmentAgent-Alerts` | Xem mục Tình trạng hệ thống bên dưới | `data\alerts\system-health.json` |
 
 ### Tình trạng hệ thống

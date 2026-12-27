@@ -1345,7 +1345,7 @@ def general_ratios_sync(data_dir: Path, *, limit: int = 60, symbols: list[str] |
     return 0 if out["status"] == "ok" else 1
 
 
-def price_history_sync(data_dir: Path, *, limit: int = 60, symbols: list[str] | None = None, get=None, now=None) -> int:
+def price_history_sync(data_dir: Path, *, limit: int = 60, symbols: list[str] | None = None, get=None, now=None, fetch=None, sleep=None) -> int:
     """Exit 0 when every ticker asked for came back or was empty, 1 when some failed (each is reported)."""
     from datetime import datetime, timezone
     from investment_agent.market.price_history import sync_index_sessions, sync_price_history
@@ -1362,8 +1362,26 @@ def price_history_sync(data_dir: Path, *, limit: int = 60, symbols: list[str] | 
         out["index_sessions"] = sync_index_sessions(data_dir, get=get, now=now)["status"]  # one call: VN-Index days for phien_thieu
     except Exception as exc:  # noqa: BLE001 - reported; the price run still counts
         out["index_sessions"] = f"error:{type(exc).__name__}"
+    try:
+        out["trend_scale"] = _realign(data_dir, fetch, now, sleep)
+    except Exception as exc:  # noqa: BLE001 - reported; the price run still counts
+        out["trend_scale"] = f"error:{type(exc).__name__}"
     print(json.dumps(out))
     return 0 if out["status"] == "ok" else 1
+
+
+def _realign(data_dir: Path, fetch, now, sleep) -> dict:
+    """Kho giá Xu hướng: tickers whose stored past is on another scale than the long store's are read again whole."""
+    import time
+    from zoneinfo import ZoneInfo
+    from investment_agent.market.trend_scale import realign
+    if fetch is None:
+        from investment_agent.market.providers.vnstock_adapter import VnstockProvider
+        provider = VnstockProvider()
+
+        def fetch(symbol, start, end):
+            return provider.fetch_closes(symbol, start, end, interval="1D", index=False)
+    return realign(data_dir, fetch=fetch, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date(), sleep=sleep or time.sleep)
 
 
 def rule_checks_sync(data_dir: Path, *, get=None, now=None, sleep=None) -> int:

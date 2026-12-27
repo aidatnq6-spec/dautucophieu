@@ -1,5 +1,5 @@
 """Tỷ suất cổ tức của VN-Index cuối mỗi năm (owner, 26/12/2026), so that the stocks of Mức lời khi để yên count their dividends: 2014–2025 kept in
-config/vnindex-dividend-yield.json with where each figure comes from; a later year is read once in January from VNDirect's public ratios (cash dividends of the
+config/vnindex-dividend-yield.json with where each figure comes from; a later year is read in January, until the figure of 31/12 is there or 10/1 has passed, from VNDirect's public ratios (cash dividends of the
 last four quarters ÷ market capitalisation) into data/macro/vnindex-dividend-yield.json. None at the year end means no figure."""
 
 import json
@@ -23,7 +23,10 @@ def dividend_years(data_dir: Path) -> dict[int, str]:
 
 def refresh_dividend_years(data_dir: Path, *, get: Callable[[str], str | dict] = default_get, today: date) -> dict | str:
     year = today.year - 1
-    if year in dividend_years(data_dir):
+    path = Path(data_dir) / "macro" / NAME
+    kept = _read(path, {"years": []})["years"]
+    early = any(r["year"] == year and r["date"] < f"{year}-12-31" for r in kept) and today <= date(today.year, 1, 10)
+    if year in dividend_years(data_dir) and not early:
         return "fresh"
     try:
         answer = get(URL.format(year=year))
@@ -35,7 +38,6 @@ def refresh_dividend_years(data_dir: Path, *, get: Callable[[str], str | dict] =
             raise ValueError("yield")
     except Exception:
         return {"status": "error", "year": year}
-    path = Path(data_dir) / "macro" / NAME
-    kept = _read(path, {"years": []})["years"]
+    kept = [r for r in kept if r["year"] != year]
     _write(path, {"updated_on": today.isoformat(), "years": [*kept, {"year": year, "date": last["reportDate"], "percent": str(percent), "source": URL.format(year=year)}]})
     return {"status": "ok", "year": year}

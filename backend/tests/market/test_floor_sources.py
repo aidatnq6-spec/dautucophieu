@@ -102,3 +102,23 @@ def test_month_ends_of_the_funds_and_of_gold(tmp_path):
     refresh_sjc_daily(tmp_path, get=lambda u: gold(("SJC", 135.5, "2026-11-28T10:00:00Z"), ("SJC", 120, "2026-10-10T10:00:00Z")), today=TODAY)
     ends = gold_months(tmp_path)
     assert ends["2024-10"] == "90000000" and ends["2023-12"] == "74000000" and ends["2026-11"] == "135500000" and "2026-10" not in ends and "2025-01" not in ends
+
+
+def test_a_yield_older_than_31_december_is_read_again_until_10_january_owner_27_12_2026(tmp_path):
+    asked = []
+    answers = {"now": yields(("2026-12-30", 0.0228))}
+    get = lambda u: asked.append(u) or answers["now"]  # noqa: E731
+    assert refresh_dividend_years(tmp_path, get=get, today=date(2027, 1, 1))["status"] == "ok" and dividend_years(tmp_path)[2026] == "2.28"
+    answers["now"] = {"data": []}
+    assert refresh_dividend_years(tmp_path, get=get, today=date(2027, 1, 2))["status"] == "error" and dividend_years(tmp_path)[2026] == "2.28"
+    answers["now"] = yields(("2026-12-30", 0.0228), ("2026-12-31", 0.0235))
+    assert refresh_dividend_years(tmp_path, get=get, today=date(2027, 1, 4))["status"] == "ok" and dividend_years(tmp_path)[2026] == "2.35"
+    assert refresh_dividend_years(tmp_path, get=get, today=TODAY) == "fresh" and len(asked) == 3
+    kept = json.loads((tmp_path / "macro" / "vnindex-dividend-yield.json").read_text(encoding="utf-8"))["years"]
+    assert [(y["year"], y["date"]) for y in kept] == [(2026, "2026-12-31")]  # replaced, not added beside
+
+
+def test_a_year_whose_last_session_was_before_31_december_is_kept_after_10_january_owner_27_12_2026(tmp_path):
+    get = lambda u: yields(("2026-12-30", 0.0228))  # noqa: E731
+    refresh_dividend_years(tmp_path, get=get, today=date(2027, 1, 10))
+    assert refresh_dividend_years(tmp_path, get=get, today=date(2027, 1, 11)) == "fresh"

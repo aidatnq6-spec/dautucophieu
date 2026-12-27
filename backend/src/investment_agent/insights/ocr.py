@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import time
 import unicodedata
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
@@ -193,20 +193,18 @@ def with_ocr(data: bytes, pages: list[str], *, read: Reader | None, max_pages: i
                 if time.monotonic() > deadline:
                     break
                 running[pool.submit(_read_upright, read, _pgm(document[i]))] = i
-            pending = set(running)
-            while pending and (left := deadline - time.monotonic()) > 0:
-                done, pending = wait(pending, timeout=left, return_when=FIRST_COMPLETED)
-                for future in done:
-                    text, value = future.result() if future.exception() is None else ("", None)
-                    if text.strip():
-                        out[running[future]] = text
-                        read_ok.add(running[future])
-                        if sure is not None and value is not None:
-                            sure[running[future]] = value
-            for future in pending:
-                future.cancel()
-            if late is not None:
-                late |= (set(wanted) - set(running.values())) | {running[f] for f in pending}
+            wait(running, timeout=max(0.0, deadline - time.monotonic()))
+            looked = {future: i for future, i in running.items() if not future.cancel()}
+        # leaving the pool waits for the pages under way, so they are kept like those done in time (27/12/2026: they were thrown away)
+        for future, i in looked.items():
+            text, value = future.result() if future.exception() is None else ("", None)
+            if text.strip():
+                out[i] = text
+                read_ok.add(i)
+                if sure is not None and value is not None:
+                    sure[i] = value
+        if late is not None:
+            late |= set(wanted) - set(looked.values())
     finally:
         document.close()
     if len(read_ok) < len(wanted):

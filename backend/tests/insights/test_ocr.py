@@ -212,13 +212,36 @@ def test_the_pages_time_ran_out_on_are_told_apart_from_the_blank_ones_owner_27_1
         def close(self):
             pass
     import pypdfium2
-    monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"text", b"blank", b"slow"]))
+    monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"text", b"blank", b"slow", b"text"]))
     monkeypatch.setattr(ocr, "_pgm", lambda page: page)
+    monkeypatch.setattr(ocr.os, "cpu_count", lambda: 1)  # one page at a time
 
     def read(image):
         if image == b"slow":
             time.sleep(0.6)
         return "" if image == b"blank" else "chữ"
     late = set()
-    _, done, notes = ocr.with_ocr(b"x", ["", "", ""], read=read, max_seconds=0.3, late=late)
-    assert done == {0} and late == {2} and notes
+    _, done, notes = ocr.with_ocr(b"x", ["", "", "", ""], read=read, max_seconds=0.3, late=late)
+    assert done == {0, 2} and late == {3} and notes  # the page under way when time ran out is waited for anyway, so it is kept
+
+
+def test_pages_read_while_the_drawing_used_up_the_time_are_kept_owner_27_12_2026(monkeypatch):
+    import time
+
+    import pypdfium2
+
+    import investment_agent.insights.ocr as ocr
+
+    class Document(list):
+        def close(self):
+            pass
+
+    def draw(page):
+        time.sleep(0.2)
+        return page
+    monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"a", b"b", b"c", b"d"]))
+    monkeypatch.setattr(ocr, "_pgm", draw)
+    late = set()
+    texts, done, _ = ocr.with_ocr(b"x", ["", "", "", ""], read=lambda image: "chữ", max_seconds=0.3, late=late)
+    assert 0 in done and {2, 3} <= late and done | late == {0, 1, 2, 3} and not done & late  # page 1 may be stopped before it starts
+    assert [i for i, t in enumerate(texts) if t] == sorted(done)

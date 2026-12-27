@@ -80,6 +80,18 @@ def test_where_a_stop_could_stand_comes_with_the_money_lost_there(tmp_path):
     assert stop["old_low"] == {"level": "50.00", "on": "2027-01-11", "away": "-0.1667", "loss": "1666667"}
 
 
+def test_narrow_room_and_a_price_right_over_the_old_low_are_flagged(tmp_path):
+    from investment_agent.market.price_history import PriceHistoryStore
+    c, clock = client(tmp_path)
+    SeriesStore(tmp_path / "trend-sources").upsert("FPT-1d", [(datetime(2026, 10, 1), "58")])
+    body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
+    assert body["room"] is None and body["flags"] == []
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [["2027-01-08", "60"], ["2027-01-11", "54"], ["2027-01-12", "60"], ["2027-01-13", "54"], ["2027-01-14", "55"]]})
+    body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
+    assert [f["kind"] for f in body["flags"]] == ["narrow_room", "near_low"]
+    assert (body["room"]["above"]["level"], body["room"]["below"]["level"], body["room"]["room"]) == ("60.00", "54.00", "0.1111")
+
+
 def test_a_ticker_far_above_its_ten_week_average_is_flagged(tmp_path):
     c, clock = client(tmp_path)
     last = datetime.fromtimestamp(clock.now).replace(hour=0, minute=0, second=0, microsecond=0)

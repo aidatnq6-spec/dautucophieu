@@ -1,5 +1,5 @@
 """Kiểm tra trước khi mua (shown in the trade form before saving a buy): concentration and the asset pyramid after the buy, and a
-three-month run-up, a week far above its 10-week average or a burst session in the last 15; and where a stop could stand (Điểm dừng lỗ). Path parameters only: the web proxy signs and forwards the path, not a query string."""
+three-month run-up, a week far above its 10-week average or a burst session in the last 15; the room between the old high and low, and where a stop could stand (Điểm dừng lỗ). Path parameters only: the web proxy signs and forwards the path, not a query string."""
 
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from investment_agent.domain.asset_pyramid import asset_pyramid
 from investment_agent.domain.average_down import buying_down
 from investment_agent.domain.buy_check import burst, buy_flags, far_week, three_month_change
+from investment_agent.domain.price_room import price_room
 from investment_agent.domain.stop_levels import stop_levels
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.series import SeriesStore
@@ -81,5 +82,8 @@ def buy_check(request: Request, symbol: str, amount: str):
                       momentum=momentum, fomo=FOMO, down=down, twins=twins, burst=seen,
                       far=far_week(points, now(request).astimezone(VN)))
     kept = (PriceHistoryStore(Path(data_dir)).read(symbol) or {}).get("closes") or [] if data_dir is not None else []
-    stop = stop_levels([(d, float(c)) for d, c in kept if float(c) > 0], bars, cost)
-    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "momentum": momentum, "burst": seen["status"], "basis": after.get("basis")}
+    closes = [(d, float(c)) for d, c in kept if float(c) > 0]
+    stop, room = stop_levels(closes, bars, cost), price_room(closes, cost)
+    if room:
+        flags += [{"kind": kind} for kind, on in (("narrow_room", room["narrow"]), ("near_low", room["near_low"])) if on]
+    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "room": room, "momentum": momentum, "burst": seen["status"], "basis": after.get("basis")}

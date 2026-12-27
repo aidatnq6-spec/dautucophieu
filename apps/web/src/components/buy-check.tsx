@@ -4,15 +4,16 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
 import { type Twin, twinText } from "./portfolio-links";
+import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, type Room } from "./price-room";
 import { type Stop, StopLevels } from "./stop-levels";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
-type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst" | "far_week"; symbol?: string; sector?: string; weight?: string; limit?: string;
+type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst" | "far_week" | "narrow_room" | "near_low"; symbol?: string; sector?: string; weight?: string; limit?: string;
   short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[]; average?: string; away?: string } & Partial<Burst>;
 /** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
 export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
   place: "above" | "upper" | "lower" | "under" };
-type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; basis: "equity_budget" | "investable_capital" | null };
+type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; room?: Room | null; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
@@ -49,8 +50,12 @@ function text(f: Flag, c: Check) {
     case "fomo": return `${c.symbol} đã tăng ${formatRatio(f.change!, 1)} từ ${day(f.from!)} (khoảng 3 tháng).`;
     case "burst": return burstText(c.symbol, f as Burst);
     case "far_week": return farText(c.symbol, f as Parameters<typeof farText>[1]);
+    case "narrow_room": return narrowText(c.symbol, c.room!);
+    case "near_low": return nearLowText(c.symbol, c.room!);
   }
 }
+
+const RECORD: Partial<Record<Flag["kind"], string>> = { burst: BURST_RECORD, far_week: FAR_RECORD, narrow_room: NARROW_RECORD, near_low: NEAR_LOW_RECORD };
 
 /** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session; then where a stop could stand. A prompt to look again; never a block. */
 export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | null }) {
@@ -75,10 +80,11 @@ export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | 
       {error && <p className="caption">{error}</p>}
       {!check && !error && <p className="caption fx-loading">Đang kiểm tra…</p>}
       {check && (check.flags.length === 0 ? <p className="caption">Không có cảnh báo.</p> : <>
-        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{(f.kind === "burst" || f.kind === "far_week") && <span className="caption"> {f.kind === "burst" ? BURST_RECORD : FAR_RECORD}</span>}</li>)}</ul>
+        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{RECORD[f.kind] && <span className="caption"> {RECORD[f.kind]}</span>}</li>)}</ul>
         <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
       </>)}
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
+      {check?.room && <PriceRoom room={check.room} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
       <BuyContext key={symbol} symbol={symbol} />
     </section>

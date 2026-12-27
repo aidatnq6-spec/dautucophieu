@@ -1,6 +1,7 @@
 import { BuyingWays } from "../../../components/buying-ways";
 import { CheapMoments } from "../../../components/cheap-moments";
 import { HistoryStatsView } from "../../../components/history-stats";
+import { RuleChecks } from "../../../components/rule-checks";
 
 export default function HistoryPage() {
   return (
@@ -10,6 +11,7 @@ export default function HistoryPage() {
       <HistoryStatsView />
       <CheapMoments />
       <BuyingWays />
+      <RuleChecks />
     </>
   );
 }

@@ -371,6 +371,20 @@
   "text": "Cùng một số tiền bỏ vào VN-Index theo ba cách, thử từ mọi tháng trong quá khứ: mua hết ngay tháng đầu; chia đều mỗi tháng một phần cho đến hết kỳ; hoặc chia đều nhưng tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất % thì mua hai phần. Tiền chưa mua nằm ở tiền gửi và có lãi. Đang tính… kỳ năm, bắt đầu từ đến ; các kỳ gối lên nhau nên chỉ có khoảng kỳ thật sự tách rời. kỳ có ít nhất một tháng mua hai phần. Lãi giữa: một nửa số kỳ tốt hơn, một nửa kém hơn. Kỳ có hai cách bằng nhau thì cả hai cùng được tính đứng đầu. Mọi mức lãi tính trên tổng số tiền, theo giá VN-Index cuối tháng, chưa gồm cổ tức, phí và thuế. Những năm đầu VN-Index chỉ có vài mã. Kết quả quá khứ, không phải dự báo ha"
  },
  {
+  "title": "Kiểm chứng quy tắc kỹ thuật",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
+ },
+ {
+  "title": "Theo xu hướng Dow của VN-Index hay mua rồi giữ",
+  "level": 3,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": ""
+ },
+ {
   "title": "Thống kê lịch sử",
   "level": 1,
   "page": "/history",

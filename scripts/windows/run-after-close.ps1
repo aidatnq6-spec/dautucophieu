@@ -210,6 +210,12 @@ if ((Get-Date).Hour -lt 12) {
     "$(Get-Date -Format o) statement-texts-sync exit=$LASTEXITCODE $stx" | Add-Content -LiteralPath $log -Encoding UTF8
 }
 
+# Kiem chung quy tac ky thuat (owner, 27/12/2026): once a month, about two minutes of candles; other mornings it only looks at the month.
+if ((Get-Date).Hour -lt 12) {
+    $rcs = & $python -W ignore -m investment_agent.jobs.step rule-checks-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) rule-checks-sync exit=$LASTEXITCODE $rcs" | Add-Content -LiteralPath $log -Encoding UTF8
+}
+
 # At most one backup per day, after the evening slot (or as a catch-up); retention prunes old ones.
 $backup = & $python -W ignore -m investment_agent.jobs.step backup --kind auto --data-dir $data --backup-dir (Join-Path $script:RepoRoot 'backups') 2>$null
 "$(Get-Date -Format o) backup exit=$LASTEXITCODE $backup" | Add-Content -LiteralPath $log -Encoding UTF8

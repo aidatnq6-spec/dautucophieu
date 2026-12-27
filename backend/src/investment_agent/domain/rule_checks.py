@@ -1,0 +1,218 @@
+"""Kiểm chứng quy tắc kỹ thuật (owner, 27/12/2026; spec 2026-12-27): what followed each rule of the owner's course on HOSE prices.
+
+A rule names the moments it speaks of (known on the day) and what the lesson expects: "better" or "worse" than usual. What follows is the
+change over the next 20 and 60 sessions: for tickers, over VN-Index's own; for VN-Index, its own change.
+
+- Tickers move together, so they are not counted one by one: sessions are cut into windows of h, and the rule's mean less the usual's mean of
+  the same window is one observation. The usual is every ticker each GRID sessions. A two-sided 5% t-test on those differences.
+- VN-Index's rules use history_stats.group_summary: independent windows against the rest.
+- "yes": clearly different, the way the lesson says; "opposite": clearly the other way; "none": no clear difference; "few": too few windows.
+
+Pure, public prices only. The past of these tickers, not a forecast; costs and dividends of the index are left out."""
+
+from __future__ import annotations
+
+import statistics
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+
+from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
+from .history_stats import forward_returns, group_summary, t_needed
+from .swings import swings
+
+HORIZONS = (20, 60)
+GRID, WARM = 20, 120             # sessions between two samples of a lasting state; sessions a ticker needs before its first
+MIN_VALUE = 10e9                 # đồng a session on average over 20: smaller tickers' prices move on very few orders
+NEAR, SETTLED, REACH = 0.02, 5, 250   # within 2% of the last high or low, known for 5 sessions, at most 250 old
+MOVE, SHIFT = 0.03, 0.10         # price and volume of 20 sessions against the 20 before: smaller changes say nothing
+RISE = 0.03                      # VN-Index over 20 sessions, as Độ rộng thị trường
+MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends, before "most tickers" or "the banks" is said
+ENOUGH = 8                       # windows a test needs
+COST = 0.002                     # of each change in or out, for following VN-Index's trend
+
+RULES = (
+    {"id": "burst_chase", "lesson": "Bài 01", "scope": "stocks", "expect": "worse", "text": "Mua đuổi ngay phiên bùng nổ (tăng từ 6%, khối lượng gấp đôi)"},
+    {"id": "burst_half", "lesson": "Bài 01", "scope": "stocks", "expect": "better", "text": "Chờ giá về nửa cây nến bùng nổ rồi mua (trong 15 phiên)"},
+    {"id": "burst_half_quiet", "lesson": "Bài 01", "scope": "stocks", "expect": "better", "text": "Như trên, ngày về có khối lượng dưới nửa phiên bùng nổ"},
+    {"id": "index_weak_rise", "lesson": "Bài 01", "scope": "index", "expect": "worse", "text": "VN-Index tăng từ 3% trong 20 phiên mà đa số mã giảm"},
+    {"id": "index_no_banks", "lesson": "Bài 01, 02", "scope": "index", "expect": "worse", "text": "VN-Index tăng từ 3% trong 20 phiên mà nhóm ngân hàng không tăng"},
+    {"id": "dow_up", "lesson": "Bài 02", "scope": "stocks", "expect": "better", "text": "Cổ phiếu có đỉnh và đáy cao dần thì tăng tiếp"},
+    {"id": "dow_down", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Cổ phiếu có đỉnh và đáy thấp dần thì giảm tiếp"},
+    {"id": "index_dow_up", "lesson": "Bài 02", "scope": "index", "expect": "better", "text": "VN-Index có đỉnh và đáy cao dần thì tăng tiếp"},
+    {"id": "index_dow_down", "lesson": "Bài 02", "scope": "index", "expect": "worse", "text": "VN-Index có đỉnh và đáy thấp dần thì giảm tiếp"},
+    {"id": "old_low", "lesson": "Bài 02", "scope": "stocks", "expect": "better", "text": "Giá về sát đáy cũ (hỗ trợ) thì bật lên"},
+    {"id": "old_high", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Giá lên sát đỉnh cũ (kháng cự) thì quay xuống"},
+    {"id": "up_more", "lesson": "Bài 02", "scope": "stocks", "expect": "better", "text": "Giá tăng, khối lượng tăng (20 phiên): tốt"},
+    {"id": "up_less", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Giá tăng, khối lượng giảm: cảnh báo tạo đỉnh"},
+    {"id": "down_more", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Giá giảm, khối lượng tăng: còn giảm tiếp"},
+    {"id": "down_less", "lesson": "Bài 02", "scope": "stocks", "expect": "better", "text": "Giá giảm, khối lượng giảm: điều chỉnh lành mạnh"},
+)
+
+
+def _r(v: float | None) -> float | None:
+    return None if v is None else round(float(v), 4) + 0.0
+
+
+def _verdict(differs: bool | None, gap: float, expect: str) -> str:
+    if differs is None:
+        return "few"
+    if not differs:
+        return "none"
+    return "yes" if (gap > 0) == (expect == "better") else "opposite"
+
+
+def overall(verdicts) -> str:
+    seen = set(verdicts)
+    if {"yes", "opposite"} <= seen:
+        return "mixed"
+    return next((v for v in ("yes", "opposite", "none") if v in seen), "few")
+
+
+def block_test(events: list[tuple[int, float]], usual: list[tuple[int, float]], *, h: int, expect: str) -> dict:
+    """events, usual: (VN-Index session number, what followed)."""
+    mine, theirs = defaultdict(list), defaultdict(list)
+    for i, v in events:
+        mine[i // h].append(v)
+    for i, v in usual:
+        theirs[i // h].append(v)
+    gaps = [statistics.fmean(v) - statistics.fmean(theirs[b]) for b, v in mine.items() if b in theirs]
+    differs = None
+    if len(gaps) >= ENOUGH:
+        spread = statistics.stdev(gaps)
+        differs = spread < 1e-12 or abs(statistics.fmean(gaps)) / (spread / len(gaps) ** 0.5) >= float(t_needed(len(gaps) - 1))
+        differs = differs and statistics.fmean(gaps) != 0
+    values, base = [v for _, v in events], [v for _, v in usual]
+    return {"n": len(values), "windows": len(gaps), "median": _r(statistics.median(values)) if values else None, "usual": _r(statistics.median(base)) if base else None,
+            "won": _r(sum(v > 0 for v in values) / len(values)) if values else None, "usual_won": _r(sum(v > 0 for v in base) / len(base)) if base else None,
+            "gap": _r(statistics.fmean(gaps)) if gaps else None, "verdict": _verdict(differs, statistics.fmean(gaps) if gaps else 0.0, expect)}
+
+
+def _moments(b: dict) -> dict[str, list[int]]:
+    """Rule -> the sessions it speaks of, "usual" included, for one ticker."""
+    c, low, vol, value = b["close"], b["low"], b["volume"], b["value"]
+    n, out = len(c), defaultdict(list)
+    traded = lambda i: sum(value[i - 20:i]) / 20 >= MIN_VALUE  # noqa: E731
+    trend = swings(c)
+    for i in range(WARM, n, GRID):
+        if not traded(i):
+            continue
+        out["usual"].append(i)
+        if trend["state"][i] in ("up", "down"):
+            out[f"dow_{trend['state'][i]}"].append(i)
+        price, volume = c[i] / c[i - 20] - 1, sum(vol[i - 19:i + 1]) / max(1.0, sum(vol[i - 39:i - 19])) - 1
+        if abs(price) >= MOVE and abs(volume) >= SHIFT:
+            out[("up" if price > 0 else "down") + ("_more" if volume > 0 else "_less")].append(i)
+    for k, p in enumerate(trend["pivots"]):  # the first return to each high or low while it is the newest of its kind
+        later = next((q["known"] for q in trend["pivots"][k + 1:] if q["kind"] == p["kind"]), n)
+        for i in range(max(WARM, p["known"] + SETTLED), min(later, n, p["at"] + REACH)):
+            away = c[i] / p["price"] - 1
+            if (0 <= away <= NEAR) if p["kind"] == "low" else (-NEAR <= away < 0):
+                if traded(i):
+                    out["old_low" if p["kind"] == "low" else "old_high"].append(i)
+                break
+    last = -GRID
+    for i in range(max(WARM, BURST_BASE), n):
+        usual = sum(vol[i - BURST_BASE:i]) / BURST_BASE
+        if i - last < GRID or not float(BURST_RISE) <= c[i] / c[i - 1] - 1 <= float(BURST_MOST) or vol[i] < float(BURST_VOLUME) * usual or not traded(i):
+            continue
+        last = i
+        out["burst_chase"].append(i)
+        half = (min(low[i], c[i - 1]) + c[i]) / 2
+        back = next((j for j in range(i + 1, min(n, i + BURST_BACK + 1)) if c[j] <= half), None)
+        if back is not None:
+            out["burst_half"].append(back)
+            if vol[back] < vol[i] / 2:
+                out["burst_half_quiet"].append(back)
+    return out
+
+
+def _index_moments(index: list[tuple[str, float]], whole: dict[str, dict[str, float]], banks: set[str]) -> tuple[dict[str, list[int]], dict[str, set[int]]]:
+    """(rule -> its sessions, rule -> every session at which it could be told)."""
+    days, level = [d for d, _ in index], [v for _, v in index]
+    out: dict[str, list[int]] = defaultdict(list)
+    told: dict[str, set[int]] = defaultdict(set)
+    for i, s in enumerate(swings(level)["state"]):
+        if s:
+            told["index_dow_up"].add(i)
+            told["index_dow_down"].add(i)
+        if s in ("up", "down"):
+            out[f"index_dow_{s}"].append(i)
+    for i in range(20, len(level)):
+        moves = {s: q[days[i]] / q[days[i - 20]] - 1 for s, q in whole.items() if days[i] in q and days[i - 20] in q}
+        held = [m for s, m in moves.items() if s in banks]
+        rose = level[i] / level[i - 20] - 1 >= RISE
+        if len(moves) >= MANY:
+            told["index_weak_rise"].add(i)
+            if rose and sum(m < 0 for m in moves.values()) * 2 > len(moves):
+                out["index_weak_rise"].append(i)
+        if len(held) >= SOME_BANKS:
+            told["index_no_banks"].add(i)
+            if rose and statistics.median(held) <= 0:
+                out["index_no_banks"].append(i)
+    return out, told
+
+
+def _listed(b: dict, index: list[tuple[str, float]]) -> dict:
+    """Only the sessions VN-Index has too."""
+    known = {d for d, _ in index}
+    keep = [i for i, d in enumerate(b["days"]) if d in known]
+    return {k: [v[i] for i in keep] for k, v in b.items()}
+
+
+def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whole: dict[str, dict[str, float]], banks: set[str]) -> list[dict]:
+    """stocks: ticker -> {"days", "close", "low", "volume", "value"} (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
+    ticker's closes by day."""
+    stocks = {s: _listed(b, index) for s, b in stocks.items()}
+    number, level = {d: i for i, (d, _) in enumerate(index)}, dict(index)
+    after: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}
+    for b in stocks.values():
+        for rule, sessions in _moments(b).items():
+            for i in sessions:
+                for h in HORIZONS:
+                    if i + h < len(b["close"]):
+                        a, z = b["days"][i], b["days"][i + h]
+                        after[h][rule].append((number[a], b["close"][i + h] / b["close"][i] - level[z] / level[a]))
+    closes = [(date.fromisoformat(d), Decimal(str(v))) for d, v in index]
+    position = {d: i for i, (d, _) in enumerate(closes)}
+    moments, told = _index_moments(index, whole, banks)
+    returns = {h: forward_returns(closes, h) for h in HORIZONS}
+    out = []
+    for rule in RULES:
+        found = {}
+        for h in HORIZONS:
+            if rule["scope"] == "stocks":
+                found[str(h)] = block_test(after[h][rule["id"]], after[h]["usual"], h=h, expect=rule["expect"])
+                continue
+            mine = set(moments[rule["id"]])
+            days, rest = [closes[i][0] for i in sorted(mine)], [d for d, _ in closes if position[d] in told[rule["id"]] and position[d] not in mine]
+            g, u = group_summary(days, returns[h], position, h=h, rest=rest), group_summary(rest, returns[h], position, h=h)
+            gap = float(g["mean"]) - float(u["mean"]) if g["mean"] and u["mean"] else 0.0
+            few = g["n_independent"] < ENOUGH
+            num = lambda v: None if v is None else float(v)  # noqa: E731
+            found[str(h)] = {"n": g["n"], "windows": g["n_independent"], "median": num(g["median"]), "usual": num(u["median"]), "won": num(g["win_rate"]), "usual_won": num(u["win_rate"]),
+                             "gap": _r(gap) if g["mean"] else None, "verdict": _verdict(None if few else g["differs"], gap, rule["expect"])}
+        out.append({**rule, "h": found, "verdict": overall([f["verdict"] for f in found.values()])})
+    return out
+
+
+def strategies(closes: list[tuple[date, Decimal]]) -> list[dict]:
+    """Holding VN-Index throughout, only while its trend is up, or unless it is down: decided on a close, in force from the next session."""
+    level = [float(v) for _, v in closes]
+    state = swings(level)["state"]
+    out = []
+    for name, keeps in (("hold", {"up", "down", "mixed", None}), ("not_down", {"up", "mixed", None}), ("only_up", {"up"})):
+        grew = peak = 1.0
+        worst, changes, inside, was = 0.0, 0, 0, None
+        for i in range(1, len(level)):
+            on = state[i - 1] in keeps
+            if was is not None and on != was:
+                changes += 1
+                grew *= 1 - COST
+            was = on
+            inside += on
+            grew *= level[i] / level[i - 1] if on else 1.0
+            peak = max(peak, grew)
+            worst = min(worst, grew / peak - 1)
+        out.append({"id": name, "grew": round(grew, 2), "worst": _r(worst), "changes": changes, "inside": _r(inside / max(1, len(level) - 1))})
+    return out

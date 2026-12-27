@@ -29,6 +29,15 @@ def test_a_close_past_the_old_high_is_told_with_its_volume_and_where_the_price_i
     assert row["holds"] is False and row["away"] == pytest.approx(118 / 120 - 1, abs=1e-4)
 
 
+def test_a_close_past_an_old_high_has_two_marks_from_the_fall_before_it():
+    closes = series([*BASE, 123.0, 128.0, 126.0])   # 120 down to 105: a range of 15
+    (row,) = ticker_breaks(closes, bars(closes))
+    assert row["range"] == {"base": 105.0, "base_lost": False, "marks": [{"times": 0.5, "price": 127.5, "reached": closes[-2][0]}, {"times": 1.0, "price": 135.0, "reached": None}]}
+    fell = series([*BASE, 123.0, 104.0])
+    rows = {r["kind"]: r for r in ticker_breaks(fell, bars(fell))}
+    assert rows["high"]["range"]["base_lost"] is True
+
+
 def test_a_wick_alone_is_told_apart_even_when_the_price_store_is_on_an_older_scale():
     closes = series([*BASE, 118.0, 117.0])
     on = closes[-2][0]
@@ -39,7 +48,7 @@ def test_a_wick_alone_is_told_apart_even_when_the_price_store_is_on_an_older_sca
 def test_a_low_lost_and_a_break_older_than_the_window():
     closes = series([*BASE, 116.0, 104.0])   # 116 is 10% over 105, so the low is known
     (row,) = ticker_breaks(closes, bars(closes))
-    assert (row["kind"], row["how"], row["holds"]) == ("low", "close", True)
+    assert (row["kind"], row["how"], row["holds"], row["range"]) == ("low", "close", True, None)
     old = series([*BASE, 123.0] + [122.0] * 25)
     assert ticker_breaks(old, bars(old)) == []
 

@@ -6,7 +6,8 @@ import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import type { Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
-export type Break = { symbol: string; kind: "high" | "low"; how: "close" | "wick"; on: string; ago: number; level: number; level_on: string; volume_ratio: number | null; close: number; away: number; holds: boolean };
+export type Break = { symbol: string; kind: "high" | "low"; how: "close" | "wick"; on: string; ago: number; level: number; level_on: string; volume_ratio: number | null; close: number; away: number; holds: boolean;
+  range?: { base: number; base_lost: boolean; marks: { times: number; price: number; reached: string | null }[] } | null };
 type Board = { date: string | null; recent: number; checked: number; missing: string[]; rows: Break[]; records: Record<"high_closed" | "high_wick" | "low_closed", Rule | null>; held?: string[] | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
@@ -23,6 +24,15 @@ export function placeText(b: Break): string {
   const back = b.how === "close" && !b.holds ? (b.kind === "high" ? ", đã lùi về dưới" : ", đã hồi lên trên") : "";
   return `${num(b.close)}, ${side} mức cũ ${far}${back}`;
 }
+
+/** The two marks of the range before the break, and which has been reached. */
+export function marksText(r: NonNullable<Break["range"]>): string {
+  const marks = r.marks.map((m) => `${formatDecimal(String(m.times), 1).replace(",0", "")} lần: ${num(m.price)}${m.reached ? ` (đã tới ${dmy(m.reached)})` : ""}`).join(" · ");
+  return `Mốc biên độ ${marks}${r.base_lost ? `. Đã đóng cửa dưới đáy biên độ ${num(r.base)}` : ""}`;
+}
+// Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-moc-bien-do-design.md); a fixed record, not worked out on the page.
+export const MARKS_RECORD = "Mốc biên độ = đỉnh cũ cộng 0,5 và 1 lần quãng giảm trước đó, là chỗ để xem lại phần lời. Đã đo 1.811 lần vượt đỉnh của các mã VN100 từ 2016: 77% tới mốc 0,5 lần và 61% tới mốc 1 lần "
+  + "trong 250 phiên, trước khi thủng đáy biên độ. Mua ở một phiên bất kỳ, giá đi được quãng tương tự 69% và 53% số lần, nên vượt đỉnh chỉ hơn đôi chút.";
 
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
 export function OldLevels() {
@@ -51,13 +61,14 @@ export function OldLevels() {
           return rows.length > 0 && <div key={id}>
             <h3>{title} ({rows.length})</h3>
             {record && <p className="caption">{record}</p>}
+            {id === "high_closed" && <p className="caption">{MARKS_RECORD}</p>}
             <table className="fv-table" aria-label={title}>
               <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th>Giá đóng cửa gần nhất</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><strong>{r.symbol}</strong></td>
                 <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
                 <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div></td>
                 <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div></>}</td>
-                <td data-label="Giá đóng cửa gần nhất">{placeText(r)}</td></tr>)}</tbody>
+                <td data-label="Giá đóng cửa gần nhất">{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</td></tr>)}</tbody>
             </table>
           </div>;
         })}

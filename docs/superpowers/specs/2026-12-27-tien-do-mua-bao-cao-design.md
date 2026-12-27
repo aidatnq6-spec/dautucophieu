@@ -22,7 +22,8 @@ mã nào vừa bật thêm nhãn Chất lượng báo cáo; mã đang nắm nào
    Trang chỉ ghi "chưa có", không nói mã đó năm trước ra ngày nào.
 3. **Nhãn đổi cùng lúc với quý 4.** Số cả năm của VNDirect lên cùng ngày với quý 4 (58 mã cùng ngày, 1 mã sau một ngày), nên phần lớn nhãn đổi
    trong mùa này. Thử với năm 2025 so với 2024: 74 nhãn mới bật ở 30 mã, 76 nhãn hết bật, 29 mã không có nhãn mới, nhiều nhất 7 nhãn một mã.
-   Muốn biết nhãn nào mới bật hiện phải mở từng trang mã.
+   Muốn biết nhãn nào mới bật hiện phải mở từng trang mã. (Lần thử này chưa tính các nhãn cần kho riêng như báo cáo đầy đủ của ngân hàng,
+   nên số thật có thể cao hơn.)
 
 ## Các cách làm
 

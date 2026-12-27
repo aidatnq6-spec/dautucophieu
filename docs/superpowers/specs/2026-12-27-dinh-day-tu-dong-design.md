@@ -12,3 +12,11 @@ báo giá, **không phải tín hiệu mua bán**; kết quả đã đo ghi ngay
 - Dòng "Đã đo" lấy từ Kiểm chứng quy tắc kỹ thuật (tháng gần nhất) cho đúng trạng thái đang có; trạng thái lẫn lộn không có dòng này.
 
 `domain/swings.py` (`next_changes`), `/internal/trend/swings/{symbol}`, `swing-marks.tsx`.
+
+## Làm điều kiện của Luận điểm đầu tư (chủ sở hữu yêu cầu 27/12/2026)
+- Hai loại, không có tham số: "Xu hướng đỉnh, đáy không còn tăng" (từ tăng sang lẫn lộn hoặc giảm) và "chuyển sang giảm". Cùng quy tắc đảo chiều 10% với biểu đồ.
+- Chỉ tính lần đổi có phiên từ ngày đặt trở đi: mã đang giảm sẵn lúc đặt thì chờ lần đổi kế tiếp, dòng điều kiện nói rõ. Khi đang đạt thì ghi luôn mức đóng cửa sẽ làm đổi xu hướng.
+- Đọc kho giá dài hạn, không đọc kho Xu hướng: kho Xu hướng giữ giá cũ chưa điều chỉnh sau cổ tức, chia tách. Kho cập nhật lúc 20:00 nên điều kiện được kiểm ở lượt đó.
+- Tin Telegram kèm lịch sử của chính mã như các điều kiện khác (dưới 5 lần thì không nêu trung vị). Giao diện nói đây là lời nhắc xem lại, chưa thấy báo trước được giá.
+
+`domain/thesis.py` (`_dow`, `_trend_changes`), `services/theses.py` (`adjusted`).

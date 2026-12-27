@@ -80,6 +80,8 @@ function ConditionFields({ draft, kinds, company, onChange, onRemove }: { draft:
           .map(([id, k]) => <option key={id} value={id}>{k.label}</option>)}</select></label>
       {kind?.params.map((name) => <label key={name} className="field">{PARAM[name]}<input inputMode="decimal" value={draft.values[name] ?? ""}
         onChange={(e) => onChange({ ...draft, values: { ...draft.values, [name]: e.target.value } })} /></label>)}
+      {draft.kind.startsWith("dow_") && <p className="caption">Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, như trên biểu đồ Xu hướng. Chỉ tính lần đổi xu hướng từ ngày đặt, kiểm sau khi cập nhật giá lúc 20:00.
+        Dùng để nhắc xem lại, chưa thấy báo trước được giá: <Link href="/history">kết quả đã đo</Link>.</p>}
       {onRemove && <button type="button" className="btn" aria-label="Bỏ điều kiện này" onClick={onRemove}><Trash2 size={15} aria-hidden="true" /></button>}
     </div>
   );

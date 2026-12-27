@@ -11,10 +11,11 @@ from pathlib import Path
 from investment_agent.api.routes.value_chains import chain_labels
 from investment_agent.domain.journal import JournalEntry
 from investment_agent.domain.ledger import realised_sells, replay
-from investment_agent.domain.thesis import (KINDS, REASON_VI, ThesisError, advance, exit_result, describe, edit_thesis, evaluate, hold_condition, mark_sent, new_thesis,
+from investment_agent.domain.thesis import (DOW, KINDS, REASON_VI, ThesisError, advance, exit_result, describe, edit_thesis, evaluate, hold_condition, mark_sent, new_thesis,
                                             scenario, similar, validate_thesis)
 from investment_agent.market.financial_ratios import kind_of
 from investment_agent.market.fundamentals import FundamentalsStore
+from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.view import EmptyMarket
@@ -51,12 +52,13 @@ def facts_for(data_dir: Path, symbol: str, *, cost: Decimal | None, row: dict | 
     (the in-session check) a ticker without a matched price has no price, never the last close."""
     daily = SeriesStore(Path(data_dir) / "trend-sources").read(f"{symbol}-1d")
     close = Decimal(str(daily[-1][1])) * 1000 if daily else None
+    adjusted = [(date.fromisoformat(d), float(c)) for d, c in (PriceHistoryStore(Path(data_dir)).read(symbol) or {}).get("closes") or []]
     quality = (row or {}).get("quality") or {}
     record = FundamentalsStore(Path(data_dir) / "fundamentals").read(symbol) or {}
     quarters = {q: Decimal(f["npat"]) for q, f in record.get("quarters", {}).items() if f.get("npat") is not None and "-Q" in q}
     return {"price": live if live is not None or live_only else close, "close": close, "cost": cost, "fair": Decimal(row["fair"]) if row and row.get("fair") else None,
             "quality": quality.get("f_score"), "quality_reason": quality.get("reason"), "quality_signs": quality.get("signs"), "quarters": quarters,
-            "daily": [(t.date(), v) for t, v in daily], "points": daily, "chains": chains, "insider_deals": deals}
+            "daily": [(t.date(), v) for t, v in daily], "adjusted": adjusted, "points": daily, "chains": chains, "insider_deals": deals}
 
 
 def position_shares(repo, owner) -> dict[str, int]:
@@ -189,7 +191,7 @@ def _first(thesis: dict, cond: dict, facts: dict, shares: int | None, lesson: st
     else:
         loss = f"; nếu lặp lại từ giá hiện tại, vị thế hiện tại lỗ thêm {vnd(deep['loss'])}" if deep["loss"] and shares else ""
         lines.append(f"  Đợt giảm sâu nhất từng có {_num(Decimal(deep['depth']) * 100, 1)}% ({_dm(deep['peak'])} → {_dm(deep['trough'])}){loss}.")
-    seen = similar(points, cond["kind"], cond.get("params", {}))
+    seen = similar((facts.get("adjusted") or []) if cond["kind"] in DOW else points, cond["kind"], cond.get("params", {}))
     if seen is not None:
         lines.append(f"  Những lần trước mã này rơi vào điều kiện tương tự: " + (
             f"6 tháng sau giá thay đổi trung vị {_num(Decimal(seen['median']) * 100, 1, sign=True)}% ({seen['count']} lần)."

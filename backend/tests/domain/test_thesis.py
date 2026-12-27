@@ -335,3 +335,33 @@ def test_a_misstatement_model_flagged_breaks_the_condition_owner_12_12_2026():
     assert evaluate(c, {"quality_signs": unscored})["reading"].startswith("M-Score năm gần nhất chưa tính được (bật, ngưỡng −1,78 từ 2/5 năm);")
     assert evaluate(c, {"quality_signs": [{"id": "m_score", "flag": None}]})["state"] == "unknown"
     assert evaluate(c, {"quality_reason": "Chưa có số liệu báo cáo chi tiết"})["reason"] == "Chưa có số liệu báo cáo chi tiết"
+
+
+UP = [100, 120, 105, 130, 115, 140]  # higher highs, higher lows (turns of 10%)
+
+
+def test_the_dow_trend_conditions_break_only_on_a_change_since_they_were_set():
+    """Điều kiện đỉnh, đáy (owner, 27/12/2026)."""
+    closes = [*UP, 114, 126, 100]  # up, then under the last low (mixed), a lower high, then down
+    day = lambda i: _daily(closes)[i][0].isoformat()  # noqa: E731
+    facts = lambda n: {"adjusted": _daily(closes[:n])}  # noqa: E731
+    still = evaluate(cond("dow_not_up", set_on=day(5)), facts(6))
+    assert still["state"] == "ok" and still["reading"] == "đang tăng; đóng cửa dưới 115,00 thì chuyển sang lẫn lộn"
+    out = evaluate(cond("dow_not_up", set_on=day(5)), facts(7))
+    assert out["state"] == "broken" and out["reading"].startswith("chuyển sang lẫn lộn từ 12/01/2025, giá đóng cửa 114,00")
+    assert evaluate(cond("dow_down", set_on=day(5)), facts(7))["state"] == "ok"
+    assert evaluate(cond("dow_down", set_on=day(5)), facts(9))["state"] == "broken"
+    assert evaluate(cond("dow_down", set_on="2027-01-01"), facts(9))["state"] == "ok"      # already down when set: no change yet
+    late = evaluate(cond("dow_not_up", set_on="2027-01-01"), facts(9))
+    assert late["state"] == "ok" and "đang giảm" in late["reading"] and "chỉ tính từ lần tăng kế tiếp" in late["reading"]
+
+
+def test_the_dow_trend_is_unknown_without_enough_turns_or_prices():
+    assert evaluate(cond("dow_down"), {})["reason"] == "Kho giá dài hạn chưa có mã này"
+    assert evaluate(cond("dow_down"), {"adjusted": _daily([100, 101])})["reason"] == "Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng"
+
+
+def test_past_changes_of_the_dow_trend_are_counted_for_the_note():
+    cycle = [100, 120, 105, 130, 115, 140, 114, 126, 100] + [100] * 130
+    points = _points([v for _ in range(6) for v in cycle])
+    assert similar(points, "dow_down", {})["count"] >= 5 and similar(points, "dow_not_up", {}) is not None

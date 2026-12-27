@@ -89,6 +89,19 @@ def get_rule_checks(request: Request):
     return {**kept, "reason": None} if kept else {"reason": "not_yet"}
 
 
+@router.get("/history-stats/cycles")
+def get_index_cycles(request: Request):
+    """Chu kỳ VN-Index bằng ngày thật: its rises and falls of 25% or more since 2009."""
+    from investment_agent.domain.index_cycles import index_cycles
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    out = index_cycles([(t.date(), float(v)) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")])
+    return {**out, "reason": None} if out else {"reason": "no_index"}
+
+
 @router.get("/history-stats/{h}")
 def get_history_stats(request: Request, h: int):
     """h: sessions ahead, as a path segment (the web proxy forwards no query string)."""

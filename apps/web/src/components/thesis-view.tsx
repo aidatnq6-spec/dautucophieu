@@ -6,6 +6,7 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 import { EMOTIONS } from "./journal-view";
 import { levelInput } from "./price-alerts";
+import { clearStop, readStop } from "./stop-levels";
 
 type View = { state: "ok" | "broken" | "unknown"; reading: string | null; reason: string | null };
 type Cond = { id: string; kind: string; params: Record<string, string | number>; label: string; view: View; status: string | null;
@@ -97,6 +98,7 @@ function ThesisForm({ data, symbol, thesis, onSave, onCancel }: { data: Data; sy
   const [targetReturn, setTargetReturn] = useState(thesis?.target ? thesis.target.return.replace(".", ",") : "");
   const [targetMonths, setTargetMonths] = useState(thesis?.target ? String(thesis.target.months) : "");
   const target = targetFrom(targetReturn, targetMonths);
+  const [stop, setStop] = useState(() => readStop(symbol));  // the form only mounts after a click, in the browser
   const [drafts, setDrafts] = useState<Draft[]>(thesis?.conditions.map((c) => ({ id: c.id, kind: c.kind,
     values: Object.fromEntries(Object.entries(c.params).map(([k, v]) => [k, String(v).replace(".", ",")])) })) ?? [{ kind: "loss_vs_cost", values: {} }]);
   const params = drafts.map((d) => conditionParams(data.kinds[d.kind]?.params ?? [], d.values));
@@ -119,6 +121,10 @@ function ThesisForm({ data, symbol, thesis, onSave, onCancel }: { data: Data; sy
         : <ConditionFields key={d.id ?? `new-${i}`} draft={d} kinds={data.kinds} company={company}
           onChange={(next) => setDrafts(drafts.map((x, j) => (j === i ? next : x)))} onRemove={() => setDrafts(drafts.filter((_, j) => j !== i))} />)}
       <button type="button" className="btn" onClick={() => setDrafts([...drafts, { kind: "loss_vs_cost", values: {} }])}><Plus size={15} aria-hidden="true" />Thêm điều kiện</button>
+      {stop && <button type="button" className="btn" onClick={() => {
+        setDrafts([...drafts.filter((d) => d.id || Object.values(d.values).some((v) => v.trim())), { kind: "close_below", values: { level: stop.replace(".", ",") } }]);
+        clearStop(symbol); setStop(null);
+      }}><Plus size={15} aria-hidden="true" />Thêm điểm dừng lỗ đã giữ: giá đóng cửa dưới {formatDecimal(stop, 2)}</button>}
       <fieldset className="th-target"><legend>Mục tiêu của bạn (không bắt buộc)</legend>
         <label className="field">Lợi nhuận kỳ vọng (%)<input inputMode="decimal" value={targetReturn} onChange={(e) => setTargetReturn(e.target.value)} placeholder="vd 40" /></label>
         <label className="field">Thời hạn (tháng)<input inputMode="numeric" value={targetMonths} onChange={(e) => setTargetMonths(e.target.value)} placeholder="vd 6" /></label>

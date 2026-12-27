@@ -34,6 +34,36 @@ test("the check is only for buys", async ({ page }) => {
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toHaveCount(0);
 });
 
+test("a stop level is told with the money lost there, and the one kept becomes a condition of the thesis", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await seedOwner(page);
+  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [],
+    stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
+      old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
+  await page.goto("/portfolio#tat-ca");
+  await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
+  const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await form.getByLabel("Loại giao dịch").selectOption("buy");
+  await form.getByLabel("Mã cổ phiếu").fill("FPT");
+  await form.getByLabel("Số lượng").fill("500");
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("100000");
+  const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
+  await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");
+  await stop.getByRole("button", { name: "Giữ mức 85,50 cho luận điểm" }).click();
+  await expect(stop).toContainText("Đã giữ cho luận điểm");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.goto("/portfolio#tat-ca");
+  const box = page.getByRole("region", { name: "Luận điểm đầu tư" });
+  await box.getByTestId("thesis-missing-FPT").getByRole("button", { name: "Đặt luận điểm" }).click();
+  const thesis = box.getByRole("form", { name: "Luận điểm FPT" });
+  await thesis.getByRole("button", { name: "Thêm điểm dừng lỗ đã giữ: giá đóng cửa dưới 85,50" }).click();
+  await expect(thesis.getByRole("combobox")).toHaveCount(1);
+  await expect(thesis.getByRole("combobox")).toHaveValue("close_below");
+  await expect(thesis.getByLabel("mức giá (nghìn đồng)")).toHaveValue("85,50");
+  await expect(thesis.getByRole("button", { name: "Thêm điểm dừng lỗ đã giữ" })).toHaveCount(0);
+});
+
 test("a burst session is told with its half and base and what waiting did in the past, and fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000", basis: null, momentum: null, burst: "seen",

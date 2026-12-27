@@ -291,3 +291,28 @@ def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path
     assert (out["hinge"]["state"], out["hinge"]["weeks"], out["hinge"]["high"], out["hinge"]["low"], out["close"], out["index"]) == ("inside", 4, 106.0, 96.0, 100.0, False)
     assert out["bar"] == (monday + timedelta(days=7 * 14)).date().isoformat()
     assert call(c, clock, "GET", "/internal/trend/hinge/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/hinge/DXY").status_code == 404
+
+
+def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp_path, monkeypatch):
+    """Thử lại đáy (DHE Bài 08, 27/12/2026)."""
+    from datetime import date, datetime, timedelta
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.price_history import PriceHistoryStore
+    levels = [130.0] * 6 + [115.0, 100.0, 112.0, 120.0, 108.0, 98.0, 108.0]
+    days = [date(2026, 9, 1) + timedelta(days=i) for i in range(len(levels))]
+    asked = []
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            asked.append(symbol)
+            return [{"time": datetime(d.year, d.month, d.day), "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 1000 if i < 9 else 100} for i, (d, v) in enumerate(zip(days, levels))]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [[d.isoformat(), str(v)] for d, v in zip(days, levels)]})
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/retests").json()
+    assert [(r["symbol"], r["state"]) for r in out["rows"]] == [("FPT", "waiting")] and out["held"] == []
+    call(c, clock, "GET", "/internal/trend/retests")
+    assert asked == ["FPT"]

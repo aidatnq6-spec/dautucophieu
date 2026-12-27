@@ -8,7 +8,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await page.goto("/history");
   const box = page.getByRole("region", { name: "Kiểm chứng quy tắc kỹ thuật" });
   await expect(box).toContainText("Chưa tính lần nào");
-  const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict });
+  const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict, rose: 0.53, usual_rose: 0.52 });
   await page.route("**/api/internal/history-stats/rules", (route) => route.fulfill({ json: { reason: null, month: "2026-12", tickers: 99, missing: 1, group_as_of: "2026-08-03",
     from: "2016-01-04", to: "2026-12-25", index_from: "2009-01-02", index_to: "2026-12-25", rules: [
       { id: "burst_chase", lesson: "Bài 01", scope: "stocks", expect: "worse", text: "Mua đuổi ngay phiên bùng nổ", h: { "20": o("opposite", 0.0047, 0.0141), "60": o("none", -0.0015, 0.0211) }, verdict: "opposite" },
@@ -18,6 +18,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await page.reload();
   await expect(box.getByTestId("rc-lead")).toHaveText("2 quy tắc: không quy tắc nào cho kết quả như bài nói, 1 ngược lại, 1 không thấy khác biệt.");
   await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" }).getByRole("row", { name: /Mua đuổi/ })).toContainText("Ngược lại");
+  await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" })).toContainText("giá cao hơn 53% số lần, thường 52%");
   await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" })).toContainText("5,02");
   await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" }).getByRole("row", { name: /MA20/ })).toContainText("từ 2016: 2,29");
   await expect(box.getByTestId("rc-ways")).toContainText("Không cách nào hơn mua rồi giữ");

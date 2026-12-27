@@ -20,7 +20,7 @@ from .series import SeriesStore
 from .watchlist import load_groups
 
 URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?q=code:{symbol}~date:gte:2016-01-01&size=5000&sort=date"
-       "&fields=date,adClose,adLow,nmVolume,nmValue")
+       "&fields=date,adClose,adHigh,adLow,nmVolume,nmValue")
 FILE = "rule-checks.json"
 INDEX_FROM, RECENT = date(2009, 1, 1), date(2016, 1, 1)
 AT_ONCE, KEEP_SHARE = 4, 0.8
@@ -38,10 +38,10 @@ def read_rule_checks(data_dir: Path) -> dict | None:
 
 def _candles(raw: str) -> dict:
     """Sessions with a price and matched trades, oldest first."""
-    rows = sorted((r for r in json.loads(raw)["data"] if r.get("adClose") and r.get("adLow") and r.get("nmVolume")), key=lambda r: r["date"])
+    rows = sorted((r for r in json.loads(raw)["data"] if r.get("adClose") and r.get("adHigh") and r.get("adLow") and r.get("nmVolume")), key=lambda r: r["date"])
     if not rows:
         raise ValueError("no candles")
-    return {"days": [r["date"] for r in rows], "close": [float(r["adClose"]) for r in rows], "low": [float(r["adLow"]) for r in rows],
+    return {"days": [r["date"] for r in rows], "close": [float(r["adClose"]) for r in rows], "high": [float(r["adHigh"]) for r in rows], "low": [float(r["adLow"]) for r in rows],
             "volume": [float(r["nmVolume"]) for r in rows], "value": [float(r.get("nmValue") or 0) for r in rows]}
 
 

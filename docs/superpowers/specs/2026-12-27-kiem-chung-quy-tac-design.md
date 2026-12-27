@@ -22,6 +22,14 @@ sáng sau thử lại.
 - Đã đo 27/12/2026: năm quy tắc phía xấu (giá dưới MA20, MA50, MA200, tuần xác nhận giảm, MA50 cắt xuống MA200) cho kết quả "Có"; năm quy tắc phía tốt "Không thấy"; giá vượt MA10 tuần 15%
   "Ngược lại". Không cách vào ra nào hơn mua rồi giữ ở cả hai giai đoạn: MA20 thành 7,59 so với 4,98 từ 2009, nhưng 2,29 so với 2,72 từ 2016.
 
+## Thêm Bài 04 (chủ sở hữu duyệt 27/12/2026)
+- 12 quy tắc cổ phiếu: bốn trường hợp MACD (dương hay âm, trên hay dưới Signal), "thập diện mai phục" ngày và tuần, đóng cửa vượt đỉnh cũ, chỉ râu nến vượt, đóng cửa dưới đáy cũ, đỉnh cũ
+  thành hỗ trợ, thủng MA20 khi MACD âm hoặc dương. Ba cách vào ra VN-Index theo MACD.
+- Mỗi mốc thêm tỷ lệ "giá cao hơn" của chính mã, cạnh mức thường, để đối chiếu câu "tỷ lệ thắng trên 80%" của bài.
+- Phá đỉnh (`domain/breakouts.py`): phiên đầu đóng cửa qua đỉnh, đáy trong 250 phiên từ khi biết; râu nến chỉ tính khi trước đó chưa đóng cửa qua. Một phiên vượt hai đỉnh tính một lần.
+- Đã đo 27/12/2026: MACD dương trên Signal có giá cao hơn 53% số lần sau 20 phiên, bình thường 52%; đóng cửa vượt đỉnh cũ hơn thường 1,35 điểm phần trăm sau 20 phiên (rõ), 1,65 sau 60 phiên
+  (không rõ); thủng MA20 khi MACD âm kém 0,72 điểm sau 20 phiên (rõ); mai phục, đỉnh cũ thành hỗ trợ và râu nến không thấy khác biệt.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

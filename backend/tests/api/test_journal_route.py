@@ -130,6 +130,24 @@ def test_a_view_keeps_the_choice_with_the_signs_worked_out_here(tmp_path):
         assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "request_id": "j-v2", **bad}).status_code == 422
 
 
+def test_a_view_is_followed_beside_the_index(tmp_path):
+    """Các Nhận định và giá sau đó (27/12/2026)."""
+    from datetime import datetime
+
+    from investment_agent.market.series import SeriesStore
+    c, clock = client(tmp_path)
+    store = PriceHistoryStore(tmp_path)
+    store.save("FPT", {"closes": [["2027-01-14", "60"]]})
+    call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "view", "steps": {"frame": "week", "strategy": "stay_out"}, "request_id": "j-v5"})
+    out = call(c, clock, "GET", "/internal/journal").json()
+    assert out["entries"][0]["view_result"]["status"] == "ok" and out["entries"][0]["view_result"]["now"] is None
+    store.save("FPT", {"closes": [["2027-01-14", "60"], ["2027-01-15", "63"]]})
+    SeriesStore(tmp_path / "trend-sources").replace("VNINDEX-1d", [(datetime(2027, 1, 14), "1000"), (datetime(2027, 1, 15), "1010")])
+    out = call(c, clock, "GET", "/internal/journal").json()
+    assert out["entries"][0]["view_result"]["now"] == {"to": "2027-01-15", "change": 0.05, "excess": 0.04}
+    assert out["views"] == [{"strategy": "stay_out", "written": 1, "h": {h: {"n": 0, "median": None, "beat": None} for h in ("20", "60")}}]
+
+
 def test_an_entry_without_a_plan_has_none_and_a_wrong_plan_is_refused(tmp_path):
     c, clock = client(tmp_path)
     call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "reason": "x", "request_id": "j-p2"})

@@ -25,6 +25,7 @@ export const WORDS: Record<string, string[]> = {
   "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50", "phiên một chiều"],
   "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình", "MACD", "histogram", "nến bản lề", "inside bar"],
   "Mã theo dõi theo các quy tắc có kết quả rõ": ["quy tắc", "tín hiệu", "kiểm chứng", "dấu hiệu", "MA20", "MA200", "MACD", "lọc mã"],
+  "Các Nhận định và giá sau đó": ["nhận định", "đứng ngoài", "mua ngay", "kết quả", "đúng sai", "Sáu bước"],
   "Mã đang đi ngang": ["sideway", "tích lũy", "tắc nghẽn", "nhiễu", "whipsaw", "MA10"],
   "Sáu bước trước khi mua": ["quy trình 6 bước", "VWA", "mua ngay", "chờ mua", "đứng ngoài", "chiến lược giao dịch", "dấu hiệu xấu", "nhận định"],
   "Thử lại đáy khối lượng thấp": ["Wyckoff", "tích lũy", "spring", "test đáy"],

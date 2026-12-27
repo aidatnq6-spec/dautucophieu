@@ -11,7 +11,9 @@ from investment_agent.domain.journal_import import ImportFileError, parse_journa
 from investment_agent.domain.models import ContractModel
 from investment_agent.domain.six_steps import StepsChoice, StepsInput, six_steps
 from investment_agent.domain.trade_plan import PlanInput, anchored, plan_view
+from investment_agent.domain.view_results import by_strategy, view_result
 from investment_agent.market.price_history import PriceHistoryStore
+from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.holdings_view import held_from_repo
 from investment_agent.services.journal import EntryNotFound, append_entry, append_note, capture_context, change, import_entries, read_journal
@@ -41,6 +43,11 @@ class EntryRequest(ContractModel):
 def _closes(request: Request, symbol: str) -> list:
     data_dir = request.app.state.data_dir
     return (PriceHistoryStore(Path(data_dir)).read(symbol) or {}).get("closes") or [] if data_dir is not None else []
+
+
+def _index(request: Request) -> dict[str, float]:
+    data_dir = request.app.state.data_dir
+    return {t.date().isoformat(): float(v) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")} if data_dir is not None else {}
 
 
 def _choice(steps: StepsInput, closes: list, at) -> StepsChoice:
@@ -96,6 +103,8 @@ def get_journal(request: Request):
     except RepositoryUnavailable:
         return unavailable()
     market, rows, prices = request.app.state.market, [], {}
+    index = _index(request) if any(e.steps for e in entries) else {}
+    results = {e.entry_id: view_result(e.steps.on, [(d, float(v)) for d, v in _closes(request, e.symbol) if float(v) > 0], index) for e in entries if e.steps}
     for e in reversed(entries):
         if e.symbol not in prices:  # one price per ticker: hundreds of entries share a few dozen tickers
             point = market.price(e.symbol)
@@ -103,8 +112,8 @@ def get_journal(request: Request):
         current = prices[e.symbol]
         rows.append({**e.model_dump(mode="json"), "current_price": str(current) if current is not None else None,
                      "change": change(e.context.get("price"), current),
-                     "plan_view": plan_view(e.plan, _closes(request, e.symbol)) if e.plan else None})
-    return {"version": version, "threshold": str(settings.journal_review_threshold), "held": held, "entries": rows}
+                     "plan_view": plan_view(e.plan, _closes(request, e.symbol)) if e.plan else None, "view_result": results.get(e.entry_id)})
+    return {"views": by_strategy([(e.steps.strategy, results[e.entry_id]) for e in entries if e.steps]), "version": version, "threshold": str(settings.journal_review_threshold), "held": held, "entries": rows}
 
 
 @router.post("/journal")

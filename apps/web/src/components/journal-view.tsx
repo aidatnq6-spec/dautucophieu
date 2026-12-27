@@ -5,6 +5,7 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { JournalRepeats } from "./journal-repeats";
 import { type StepsChoice, choiceText } from "./six-steps-text";
+import { type ByStrategy, type ViewResult, ViewResults, resultText } from "./view-results";
 import { type Plan, PlanOfEntry, PlanStats, type PlanView } from "./trade-plan";
 import { NO_FILTER, download, filterEntries, pageOf, spreadsheet, summarize, type Imported, type JournalFilter } from "./journal-tools";
 
@@ -16,8 +17,8 @@ const VERDICT: Record<string, string> = { cheap: "Rẻ", fair: "Hợp lý", expe
 
 type Context = { price: string | null; pe: string | null; verdict: string | null; macd_d1: string | null; rsi_d1: number | null; vnindex: string | null };
 type Entry = { entry_id: string; symbol: string; kind: string; created_on: string; reason: string; emotion: string | null; emotion_note: string;
-  context: Partial<Context>; notes: { on: string; text: string }[]; current_price: string | null; change: string | null; imported?: Imported | null; plan?: Plan | null; plan_view?: PlanView | null; steps?: StepsChoice | null };
-type Data = { threshold: string; held: string[]; entries: Entry[] };
+  context: Partial<Context>; notes: { on: string; text: string }[]; current_price: string | null; change: string | null; imported?: Imported | null; plan?: Plan | null; plan_view?: PlanView | null; steps?: StepsChoice | null; view_result?: ViewResult | null };
+type Data = { threshold: string; held: string[]; entries: Entry[]; views?: ByStrategy[] };
 
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const failure = (e: unknown, fallback: string) => (e instanceof ApiError ? e.failure.message : fallback);
@@ -67,6 +68,7 @@ function EntryCard({ e, onChanged }: { e: Entry; onChanged: () => void }) {
       <p className="jr-reason">{e.reason || <span className="muted">Không ghi lý do.</span>}</p>
       {e.emotion && <p className="caption">Cảm xúc lúc đó: <strong>{EMOTION[e.emotion]}</strong>{e.emotion_note && ` — ${e.emotion_note}`}</p>}
       {e.steps && <p className="caption">{choiceText(e.steps)}</p>}
+      {e.view_result && <p className="caption">{resultText(e.view_result)}</p>}
       {e.plan && e.plan_view && <PlanOfEntry plan={e.plan} view={e.plan_view} />}
       {!e.imported && <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>Bối cảnh lúc ghi</button>}
       {open && <ul className="jr-context" aria-label="Bối cảnh lúc ghi">
@@ -220,6 +222,7 @@ export function JournalView() {
       <HoldForm held={d.held} onSaved={load} />
       <ImportBox onDone={load} />
       <PlanStats views={d.entries.flatMap((e) => (e.plan_view ? [e.plan_view] : []))} />
+      <ViewResults rows={d.views ?? []} />
       <JournalRepeats entries={d.entries.length} />
       {d.entries.length > 0 && <section className="surface" aria-label="Tra cứu nhật ký">
         <h2>Tra cứu</h2>

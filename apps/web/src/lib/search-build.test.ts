@@ -22,6 +22,7 @@ describe("the search index", () => {
         "components/forward-valuation.tsx: <h3>Năm {y.year}: EPS {formatVnd(y.eps)} · BVPS {formatVnd(y",
         "components/history-stats.tsx: <h3>{lg.name} {lg.today && <span className="caption">· hôm n",
         "components/idea-board.tsx: <h3>{col.label} <span className="muted">({col.cards.length})",
+        "components/index-delay.tsx: <h3>{r.kind === "low" ? "Đáy" : "Đỉnh"} {dmy(r.on)}, {format",
         "components/indicator-groups.tsx: <h3>{group.ten}</h3>",
         "components/indirect-notes.tsx: <h3>{d.tieu_de} <span className="caption">· {day(d.ngay)}{d.",
         "components/month-check.tsx: <h2 data-testid="mc-lead">{leadText(view)}</h2>",

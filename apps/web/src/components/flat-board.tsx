@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatDecimal, formatRatio } from "../lib/format";
+import { formatDecimal, percent } from "../lib/format";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 export type Flat = { flat: boolean; kept: number; change: number; low: number; high: number; sessions: number; week_changes: number | null };
@@ -10,12 +10,12 @@ type Board = { date: string | null; checked: number; short: string[]; missing: s
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(String(v), 2);
-const signed = (v: number) => `${v > 0 ? "+" : ""}${formatRatio(String(v), 1)}`;
+const signed = (v: number) => `${v > 0 ? "+" : ""}${percent(String(v))}`;
 
 export const changesText = (n: number | null) => (n === null ? "chưa đủ tuần" : n === 0 ? "không lần nào" : `${n} lần`);
 /** One line about a ticker, for the card of Sáu bước. */
 export const flatText = (f: Flat): string =>
-  `${f.flat ? "Đang đi ngang" : "Không đi ngang"}: 60 phiên qua giá đổi ${signed(f.change)}, giữ được ${formatRatio(String(Math.abs(f.kept)), 0)} quãng đường đã đi. Giá đóng cửa tuần đổi bên so với MA10 trong 12 tuần: ${changesText(f.week_changes)}.`;
+  `${f.flat ? "Đang đi ngang" : "Không đi ngang"}: 60 phiên qua giá đổi ${signed(f.change)}, giữ được ${percent(String(Math.abs(f.kept)))} quãng đường đã đi. Giá đóng cửa tuần đổi bên so với MA10 trong 12 tuần: ${changesText(f.week_changes)}.`;
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-di-ngang-design.md); fixed records, not worked out on the page.
 export const FLAT_RECORD = "Đã đo 3.752 lần như vậy của các mã VN100 từ 2016: sau 20 phiên kém ngày thường khoảng 0,8 điểm % so với VN-Index, sau 60 phiên khoảng 1,4 điểm %, đều rõ. Chênh lệch nhỏ: 45% số lần vẫn hơn VN-Index sau 20 phiên, ngày thường là 47%. "
   + "Xét 40 hoặc 120 phiên thay cho 60 thì chênh lệch yếu hơn.";
@@ -46,7 +46,7 @@ export function FlatBoard() {
           <thead><tr><th>Mã</th><th className="num">Đổi bên MA10 tuần</th><th className="num">60 phiên</th><th className="num">Vùng giá 60 phiên</th><th className="num">Đã kéo dài</th></tr></thead>
           <tbody>{shown.map((r) => <tr key={r.symbol}><td data-label="Mã"><strong>{r.symbol}</strong></td>
             <td data-label="Đổi bên MA10 tuần" className="num">{changesText(r.week_changes)}<div className="caption">trong 12 tuần</div></td>
-            <td data-label="60 phiên" className="num">{signed(r.change)}<div className="caption">giữ {formatRatio(String(Math.abs(r.kept)), 0)} quãng đường</div></td>
+            <td data-label="60 phiên" className="num">{signed(r.change)}<div className="caption">giữ {percent(String(Math.abs(r.kept)))} quãng đường</div></td>
             <td data-label="Vùng giá 60 phiên" className="num">{num(r.low)} đến {num(r.high)}<div className="caption">nay {num(r.close)}</div></td>
             <td data-label="Đã kéo dài" className="num">{r.sessions} phiên</td></tr>)}</tbody>
         </table>}

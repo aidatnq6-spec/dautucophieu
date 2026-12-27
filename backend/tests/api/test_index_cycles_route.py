@@ -17,4 +17,6 @@ def test_the_cycles_come_from_the_stored_index(tmp_path):
     SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime.fromisoformat(d), v) for d, v in points])
     out = call(c, clock, "GET", URL).json()
     assert out["reason"] is None and len(out["legs"]) == 4 and out["now"]["from"]["date"] == "2012-01-06"
+    late = call(c, clock, "GET", "/internal/history-stats/delay").json()
+    assert late["reason"] is None and [r["kind"] for r in late["rows"]] == ["low", "high", "low", "high", "low"] and late["rows"][0]["ways"]["macd_month"] == {"state": "late"}
     assert c.get(URL).status_code in (401, 403)

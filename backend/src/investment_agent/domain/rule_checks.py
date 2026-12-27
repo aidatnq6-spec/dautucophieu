@@ -22,6 +22,7 @@ from investment_agent.market.indicators import macd
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .history_stats import forward_returns, group_summary, t_needed
+from .lesson_five import channel_moments, room_moments, turn_moments
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
@@ -76,6 +77,16 @@ RULES = (
     {"id": "high_retest", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Đỉnh cũ đã phá thành hỗ trợ khi giá quay về"},
     {"id": "ma20_lost_neg", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "Thủng MA20 khi MACD âm: giảm thật"},
     {"id": "ma20_lost_pos", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Thủng MA20 khi MACD dương: chỉ là nhiễu"},
+    {"id": "room_narrow", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Đáy cũ và đỉnh cũ cách nhau dưới 15%: không đủ dư địa"},
+    {"id": "low_near", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Giá trong 3% trên đáy cũ: vùng nguy hiểm, chưa nên mua"},
+    {"id": "high_near", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Giá trong 3% dưới đỉnh cũ: vùng nguy hiểm, chưa nên mua"},
+    {"id": "high_small", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Nến nhỏ dần khi tới đỉnh cũ: dễ đảo chiều"},
+    {"id": "high_large", "lesson": "Bài 05", "scope": "stocks", "expect": "better", "text": "Nến lớn khi tới đỉnh cũ: dễ vượt"},
+    {"id": "key_lost", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Ra khỏi kênh tuần và đóng cửa dưới Key Level: đảo chiều"},
+    {"id": "key_held", "lesson": "Bài 05", "scope": "stocks", "expect": "better", "text": "Ra khỏi kênh tuần mà còn trên Key Level: đi ngang rồi tăng tiếp"},
+    {"id": "short_high", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Hụt kênh tăng (đỉnh không tới cạnh trên): sau đó giảm mạnh"},
+    {"id": "short_low", "lesson": "Bài 05", "scope": "stocks", "expect": "better", "text": "Hụt kênh giảm (đáy không tới cạnh dưới): sau đó tăng mạnh"},
+    {"id": "third_leg", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Đỉnh cao dần lần thứ ba (đủ 3 nhịp): sắp đảo chiều"},
 )
 
 
@@ -178,6 +189,9 @@ def _moments(b: dict) -> dict[str, list[int]]:
                     break
     for rule, sessions in found.items():
         out[rule] += [i for i in sorted(sessions) if i >= WARM and traded(i)]
+    for group in (room_moments(c, high, low, trend["pivots"], warm=WARM, grid=GRID), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"])):
+        for rule, sessions in group.items():
+            out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     for i, way in crosses(c):
         if traded(i):
             out["golden" if way == "up" else "death"].append(i)

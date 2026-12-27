@@ -30,6 +30,12 @@ sáng sau thử lại.
 - Đã đo 27/12/2026: MACD dương trên Signal có giá cao hơn 53% số lần sau 20 phiên, bình thường 52%; đóng cửa vượt đỉnh cũ hơn thường 1,35 điểm phần trăm sau 20 phiên (rõ), 1,65 sau 60 phiên
   (không rõ); thủng MA20 khi MACD âm kém 0,72 điểm sau 20 phiên (rõ); mai phục, đỉnh cũ thành hỗ trợ và râu nến không thấy khác biệt.
 
+## Thêm Bài 05 (chủ sở hữu duyệt 27/12/2026)
+- 10 quy tắc cổ phiếu (`domain/lesson_five.py`): dư địa dưới 15%, sát đáy cũ, sát đỉnh cũ (3%), nến nhỏ hoặc lớn khi tới đỉnh cũ (biên độ 3 phiên so với 20 phiên trước: dưới 0,8 hoặc trên 1,25 lần),
+  ra khỏi kênh tuần dưới hoặc trên Key Level, hụt kênh tăng, hụt kênh giảm (kênh ngày qua ba điểm xoay trước, đi chưa tới 67% bề rộng), đỉnh cao dần lần thứ ba. Kênh tuần dựng lại từng tuần, điểm 0 trong 5 năm.
+- Đã đo 27/12/2026: dư địa hẹp và sát đáy cũ kém ngày thường (rõ ở 20 và 60 phiên, yếu đi từ giữa 2021); hụt kênh giảm "Ngược lại" ở 20 phiên nhưng chỉ 3 trong 10 cách cắt đợt thấy rõ; bảy quy tắc còn lại "Không thấy".
+- Không đưa vào vì không phải mốc mua bán: Fibonacci (1.703 nhịp điều chỉnh: quanh 38,2%, 50%, 61,8% có 95, 96, 88 lần dừng; quanh 35%, 44%, 68% có 99, 110, 99) và bội số bề rộng kênh.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

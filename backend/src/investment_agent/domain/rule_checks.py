@@ -23,6 +23,7 @@ from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .history_stats import forward_returns, group_summary, t_needed
 from .lesson_five import channel_moments, room_moments, turn_moments
+from .lesson_six import breakout_moments, pace_moments
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
@@ -87,6 +88,12 @@ RULES = (
     {"id": "short_high", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Hụt kênh tăng (đỉnh không tới cạnh trên): sau đó giảm mạnh"},
     {"id": "short_low", "lesson": "Bài 05", "scope": "stocks", "expect": "better", "text": "Hụt kênh giảm (đáy không tới cạnh dưới): sau đó tăng mạnh"},
     {"id": "third_leg", "lesson": "Bài 05", "scope": "stocks", "expect": "worse", "text": "Đỉnh cao dần lần thứ ba (đủ 3 nhịp): sắp đảo chiều"},
+    {"id": "first_fall", "lesson": "Bài 06", "scope": "stocks", "expect": "worse", "text": "Mua ở nhịp rơi đầu tiên của điều chỉnh: quá sớm"},
+    {"id": "break_line", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Điểm vào 1: đóng cửa vượt cạnh trên kênh điều chỉnh"},
+    {"id": "break_high", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Điểm vào 2: đóng cửa vượt đỉnh gần nhất trong nhịp điều chỉnh"},
+    {"id": "thrust", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Kiếm Thrust: phá kênh ngày khi MACD tuần dương và MACD ngày cất lên"},
+    {"id": "pace_fast", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Nhóm 1/3 mã tăng nhanh nhất 60 phiên (thay cho góc trên 45°): tăng tiếp"},
+    {"id": "pace_slow", "lesson": "Bài 06", "scope": "stocks", "expect": "worse", "text": "Nhóm 1/3 mã tăng chậm nhất 60 phiên (thay cho góc dưới 45°): nên bỏ qua"},
 )
 
 
@@ -197,7 +204,13 @@ def _moments(b: dict) -> dict[str, list[int]]:
             out["golden" if way == "up" else "death"].append(i)
     done = weeks([(date.fromisoformat(d), v) for d, v in zip(b["days"], c)])
     closes = [v for _, _, v in done]
-    out["macd_ambush_week"] = [done[k][0] for k in ambushes([macd_case(a, s) for a, s in zip(*macd(closes))]) if done[k][0] >= WARM and traded(done[k][0])]
+    week_cases, seen, k = [macd_case(a, s) for a, s in zip(*macd(closes))], [], 0
+    for i in range(n):
+        k += k < len(done) and done[k][0] == i
+        seen.append(week_cases[k - 1] if k else None)
+    for rule, sessions in breakout_moments(c, trend["pivots"], cases, seen).items():
+        out[rule] += [i for i in sessions if i >= WARM and traded(i)]
+    out["macd_ambush_week"] = [done[k][0] for k in ambushes(week_cases) if done[k][0] >= WARM and traded(done[k][0])]
     slow, was = sma(closes, 10), False
     for k, state in enumerate(week_states(closes)):
         i = done[k][0]
@@ -264,8 +277,10 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
     number, level = {d: i for i, (d, _) in enumerate(index)}, dict(index)
     after: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}
     own: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}  # the ticker's own change, for the lesson's win rates
-    for b in stocks.values():
-        for rule, sessions in _moments(b).items():
+    pace = pace_moments(stocks, number, warm=WARM, grid=GRID)
+    for s, b in stocks.items():
+        fast = {rule: [i for i in sessions if sum(b["value"][i - 20:i]) / 20 >= MIN_VALUE] for rule, sessions in pace.get(s, {}).items()}
+        for rule, sessions in (_moments(b) | fast).items():
             for i in sessions:
                 for h in HORIZONS:
                     if i + h < len(b["close"]):

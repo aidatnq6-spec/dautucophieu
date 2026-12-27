@@ -273,6 +273,25 @@ def old_level_breaks(request: Request):
     return {**out, "records": {k: rules.get(k) for k in ("high_closed", "high_wick", "low_closed")}, "held": _held(request)}
 
 
+@router.get("/trend/retests")
+def quiet_retests(request: Request):
+    """Thử lại đáy: the watched tickers back at a deep low on little volume. The candles are asked for only when the ones kept for the charts do
+    not reach over the two lows, so few tickers are read again."""
+    from investment_agent.market.retests import retest_board
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    charts, at = ChartStore(Path(data_dir)), now(request)
+
+    def volumes(symbol: str, first: str, last: str) -> dict[str, int]:
+        bars = (charts.read(symbol, "1D") or {}).get("bars") or []
+        if not bars or bars[0]["t"] > first or bars[-1]["t"] < last:
+            bars = chart(charts, symbol, "1D", fetch=_source().ohlcv, now=at, index=False)["bars"]
+        return {b["t"]: b["v"] for b in bars if b.get("v")}
+    return {**retest_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), volumes), "held": _held(request)}
+
+
 CHANNEL_FRAMES = {"1W": ("W", "1D", 20), "1D": ("D", "1D", 60), "1H": ("H", "1H", 52)}  # frame, candles read, longest lookback
 
 

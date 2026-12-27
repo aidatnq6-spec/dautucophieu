@@ -3211,6 +3211,13 @@
   "text": "Mã theo dõi vừa đi qua đỉnh cũ hoặc đáy cũ trong 20 phiên gần nhất. Chỉ giá đóng cửa mới tính là phá; râu nến vượt rồi rút lại được ghi riêng. Đang tính… Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên. Dùng để xem lại, không phải tín hiệu mua bán."
  },
  {
+  "title": "Thử lại đáy khối lượng thấp",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": "Mô hình tích lũy Wyckoff của bài: mã theo dõi đã giảm từ 20%, hồi lên, rồi quay về gần đáy cũ với khối lượng thấp hơn hẳn. Hai mức cần canh là đỉnh hồi và đáy vừa thử. Đang tính… Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng). Đáy vừa thử lệch đáy đầu không quá 7%, chỉ biết sau khi giá đã bật 10%. Mã đã vượt đỉnh hồi hoặc thủng đáy được giữ phiên. Không phải tín hiệu mua bán."
+ },
+ {
   "title": "Đáy nhịp và kênh tăng",
   "level": 2,
   "page": "/trend",

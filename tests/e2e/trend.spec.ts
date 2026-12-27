@@ -230,3 +230,17 @@ test("Lọc theo mã đang nắm narrows the price list's stocks and the Cổ ph
   const channels = page.getByRole("region", { name: "Đáy nhịp và kênh tăng" });
   await expect(channels.getByRole("group", { name: "Lọc theo mã đang nắm" }).getByRole("button", { name: "Đang nắm" })).toBeEnabled();
 });
+
+test("the candles turn black and white, stay so after a reload, and turn back (DHE Bài 01, 27/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  const canvas = box.getByTestId("tb-canvas"), look = box.getByRole("group", { name: "Màu nến" });
+  await expect(canvas).toHaveAttribute("data-look", "colour");
+  await look.getByRole("button", { name: "Trắng đen" }).click();
+  await expect(canvas).toHaveAttribute("data-look", "mono");
+  await expect(look).toContainText("Thân trắng là nến tăng, thân đen là nến giảm");
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-look", "mono");
+  await look.getByRole("button", { name: "Xanh đỏ" }).click();
+  await expect(canvas).toHaveAttribute("data-look", "colour");
+});

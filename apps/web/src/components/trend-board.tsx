@@ -30,6 +30,16 @@ export function periodStart(day: string, interval: Interval): string {
   return d.toISOString().slice(0, 10);
 }
 
+const MONO_KEY = "trend-mono-candles";
+export type CandleLook = { up: string; down: string; upEdge: string; downEdge: string; upWick: string; downWick: string; volUp: string; volDown: string; histUp: string; histDown: string };
+/** Nến trắng đen (DHE Bài 01, 27/12/2026): white rising and black falling bodies, one colour for volume and the MACD bars, so no red or green.
+ * Every body has an edge in the ink colour: white shows on the light page and black on the dark one. */
+export function candleLook(mono: boolean, c: { up: string; down: string; ink: string }): CandleLook {
+  return mono ? { up: "#ffffff", down: "#000000", upEdge: c.ink, downEdge: c.ink, upWick: c.ink, downWick: c.ink, volUp: c.ink, volDown: c.ink, histUp: c.ink, histDown: c.ink }
+    : { up: c.up, down: c.down, upEdge: c.up, downEdge: c.down, upWick: c.up, downWick: c.down, volUp: c.up, volDown: c.down, histUp: c.up, histDown: c.down };
+}
+const readMono = () => { try { return typeof window !== "undefined" && window.localStorage.getItem(MONO_KEY) === "1"; } catch { return false; } };
+
 /** Which candle the row's latest price belongs to, keyed like the chart's bars: a date for daily bars (the trading date for stocks,
  * Hà Nội date for indices, UTC date for Coinbase's daily candles) and the week's or month's start for longer ones, Hà Nội
  * wall-clock seconds at the hour's start for hourly bars. Rows read from a daily close have no live price. */
@@ -120,9 +130,9 @@ function applyLive({ box, price, last, latest }: ChartRefs, style: Chart["style"
 
 type Overlay = { segments: Segment[]; markers: Marker[] };
 type ChartProps = { data: Chart; liveT: string | number | null; livePrice: number | null; drawings: Drawing[]; tool: Tool;
-  onDrawn: (add: Add) => void; overlay: Overlay | null };
+  onDrawn: (add: Add) => void; overlay: Overlay | null; mono: boolean };
 
-function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay }: ChartProps) {
+function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay, mono }: ChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const chartRef = useRef<IChartApi | null>(null);
@@ -143,6 +153,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
     void import("lightweight-charts").then(({ createChart, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers }) => {
       if (cancelled || !box.current) return;
       const C = palette();
+      const look = candleLook(mono, C);
       chart = createChart(box.current, {
         autoSize: true, layout: { background: { color: C.bg }, textColor: C.ink, panes: { separatorColor: C.line } },
         grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } }, localization: { locale: "vi-VN" },
@@ -154,15 +165,16 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
         line.setData(data.bars.map((b) => ({ time: t(b.t), value: Number(b.c) })));
         price.current = line;
       } else {
-        const candles = chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down });
+        const candles = chart.addSeries(CandlestickSeries, { upColor: look.up, downColor: look.down, borderVisible: mono, borderUpColor: look.upEdge, borderDownColor: look.downEdge,
+          wickUpColor: look.upWick, wickDownColor: look.downWick });
         candles.setData(data.bars.map((b) => ({ time: t(b.t), open: Number(b.o), high: Number(b.h), low: Number(b.l), close: Number(b.c) })));
         price.current = candles;
         const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false });
         chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-        volume.setData(data.bars.map((b) => ({ time: t(b.t), value: b.v ?? 0, color: alpha(Number(b.c) >= Number(b.o) ? C.up : C.down, 0.35) })));
+        volume.setData(data.bars.map((b) => ({ time: t(b.t), value: b.v ?? 0, color: alpha(Number(b.c) >= Number(b.o) ? look.volUp : look.volDown, 0.35) })));
       }
       const hist = chart.addSeries(HistogramSeries, { lastValueVisible: false, priceLineVisible: false }, 1);
-      hist.setData(data.macd.map((m) => ({ time: t(m.t), value: m.hist, color: alpha(m.hist >= 0 ? C.up : C.down, 0.5) })));
+      hist.setData(data.macd.map((m) => ({ time: t(m.t), value: m.hist, color: alpha(m.hist >= 0 ? look.histUp : look.histDown, 0.5) })));
       chart.addSeries(LineSeries, { color: C.macd, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.macd })));
       chart.addSeries(LineSeries, { color: C.signal, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.signal })));
       const rsi = chart.addSeries(LineSeries, { color: C.rsi, lineWidth: 1, priceLineVisible: false }, 2);
@@ -234,12 +246,13 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay 
       chartRef.current = chart;
       // The frame whose chart takes drawing presses: the chart is rebuilt after an async import, so the caption changes first.
       el.dataset.ready = data.interval;
+      el.dataset.look = mono ? "mono" : "colour";
       LineRef.current = LineSeries;
       MarkersRef.current = createSeriesMarkers;
       setBuilt((n) => n + 1);
     });
     return () => { cancelled = true; unlisten(); if (node) delete node.dataset.ready; price.current = null; last.current = null; chartRef.current = null; chart?.remove(); };
-  }, [data, theme]);
+  }, [data, theme, mono]);
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current;
     if (!chart || !series || !Line) return;
@@ -307,6 +320,8 @@ export function TrendBoard() {
   const tools = useChartDrawings(selected, interval);
   const [channelN, setChannelN] = useState<Record<Frame, number>>({ "1W": 0, "1D": 0, "1H": 0 });  // 0 = off, the default
   const [channels, setChannels] = useState<Channels | null>(null);
+  const [mono, setMono] = useState(readMono);
+  const chooseMono = (on: boolean) => { setMono(on); try { window.localStorage.setItem(MONO_KEY, on ? "1" : "0"); } catch { /* not kept */ } };
   const frameWord = FRAMES.find(([iv]) => iv === interval)?.[2] ?? "";
 
   useEffect(() => {
@@ -381,8 +396,14 @@ export function TrendBoard() {
                 (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
                 mũi tên đỏ: nến phá kênh final. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
             </div>}
+            {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
+              <span className="caption">Màu nến</span>
+              {([[false, "Xanh đỏ"], [true, "Trắng đen"]] as const).map(([on, label]) => <button key={label} type="button" className={`btn ${mono === on ? "primary" : ""}`}
+                aria-pressed={mono === on} onClick={() => chooseMono(on)}>{label}</button>)}
+              {mono && <span className="caption">Thân trắng là nến tăng, thân đen là nến giảm; khối lượng và cột MACD một màu.</span>}
+            </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
-              overlay={frame ? overlay : null} />
+              overlay={frame ? overlay : null} mono={mono && current.style !== "line"} />
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}

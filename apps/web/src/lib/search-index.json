@@ -3229,7 +3229,7 @@
   "level": 2,
   "page": "/watchlist",
   "label": "Theo dõi",
-  "text": "Khối lượng so với trung bình 20 phiên trước, vị trí giá đóng cửa trong biên độ phiên, khối ngoại ròng và số phiên liên tiếp cùng chiều. Đỉnh, đáy 52 tuần và MA20, MA50 tính theo giá đóng cửa. Mã thiếu dữ liệu ghi \"chưa đủ\". Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải… Phiên / / . Không có mã nào khớp bộ lọc."
+  "text": "Khối lượng so với trung bình 20 phiên trước, vị trí giá đóng cửa trong biên độ phiên, khối ngoại ròng và số phiên liên tiếp cùng chiều. Giá trị khớp lệnh so với cả HOSE; \"thường\" là tỷ trọng đứng giữa của 20 phiên trước. Bất thường là từ 2 lần mức đó và từ 10 tỷ đồng: cho biết tiền dồn vào mã, không cho biết ai mua hay bán. Đỉnh, đáy 52 tuần và MA20, MA50 tính theo giá đóng cửa. Mã thiếu dữ liệu ghi \"chưa đủ\". Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải… Phiên / / . Không có mã nào khớp bộ lọc."
  },
  {
   "title": "Sáu nhóm cổ phiếu",

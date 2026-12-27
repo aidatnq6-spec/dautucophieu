@@ -81,6 +81,23 @@ def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list],
             "missing": [s for s in symbols if not read[s] or read[s][-1][0] != newest]}
 
 
+def ticker_rules(data_dir: Path, symbol: str, bars: Callable[[str], list], checks: dict | None, now: datetime, board: dict) -> dict:
+    """One ticker's clear rules for Sáu bước trước khi mua. Whether a rule is shared by the market is always read from the watched list's board,
+    so a ticker off the list is told the same way. reason: no_checks, no_price (none at the board's session) or short."""
+    row, whole = next((r for r in board["rows"] if r["symbol"] == symbol), None), symbol not in board["no_candles"]
+    if not board["month"]:
+        return {"reason": "no_checks"}
+    if row is None:
+        alone = rules_board(data_dir, [symbol], bars, checks, now)
+        if not alone["date"] or (board["date"] and alone["date"] != board["date"]):
+            return {"reason": "no_price"}
+        if not alone["rows"]:
+            return {"reason": "short"}
+        row, whole = alone["rows"][0], not alone["no_candles"]
+    return {"reason": None, "symbol": symbol, "of": len(board["rows"]), "candles": whole, "thin": row["thin"], "matches": row["matches"],
+            "rules": {m["id"]: board["rules"][m["id"]] for m in row["matches"]}}
+
+
 def save_board(data_dir: Path, board: dict) -> str:
     """Keep what each ticker matched at the board's session; the same session again takes the place of the first."""
     if not board["date"] or not board["month"] or not board["rows"]:

@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from investment_agent.domain.rule_checks import COMPARED, RULES, STATES, _moments, matches_now
-from investment_agent.market.clear_rules import BY_CANDLE, FOLDER, board_before, board_changes, clear_rules, rules_board, save_board, ticker_candles
+from investment_agent.market.clear_rules import BY_CANDLE, FOLDER, board_before, board_changes, clear_rules, rules_board, save_board, ticker_candles, ticker_rules
 from investment_agent.market.price_history import PriceHistoryStore
 
 
@@ -119,3 +119,17 @@ def test_the_nightly_step_prints_counts_only(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert json.loads(out) == {"status": "ok", "date": "2026-12-25", "rules": 1, "tickers": 1, "short": 0, "missing": 0} and "DWN" not in out
     assert json.loads((tmp_path / FOLDER / "2026-12-25.json").read_text(encoding="utf-8"))["rows"] == {"DWN": ["ma50_below"]}
+
+
+def test_one_ticker_is_told_beside_the_watched_list(tmp_path):
+    store, days, now = PriceHistoryStore(tmp_path), weekdays(320), datetime(2026, 12, 27, 9, tzinfo=timezone(timedelta(hours=7)))
+    fall = [[d, str(200 - i * 0.3)] for i, d in enumerate(days)]
+    for symbol, closes in {**{f"W{i:02}": fall for i in range(10)}, "OFF": fall, "NEW": fall[-40:], "OLD": fall[:-3]}.items():
+        store.save(symbol, {"closes": closes})
+    checks = {"month": "2026-12", "rules": [told("ma50_below", ("yes", "yes"), (-0.01, -0.02))]}
+    board = rules_board(tmp_path, [f"W{i:02}" for i in range(10)], lambda s: [], checks, now)
+    of = lambda s: ticker_rules(tmp_path, s, lambda _: [], checks, now, board)  # noqa: E731
+    assert of("W00")["matches"] == of("OFF")["matches"] == [{"id": "ma50_below", "ago": 0, "on": "2026-12-25"}]
+    assert of("OFF")["rules"]["ma50_below"]["common"] is True and of("OFF")["rules"]["ma50_below"]["matched"] == 10 and of("OFF")["candles"] is False
+    assert [of(s)["reason"] for s in ("NEW", "OLD", "NONE")] == ["short", "no_price", "no_price"]
+    assert ticker_rules(tmp_path, "OFF", lambda _: [], None, now, rules_board(tmp_path, [], lambda s: [], None, now)) == {"reason": "no_checks"}

@@ -95,3 +95,33 @@ export function ClearRules() {
     </section>
   );
 }
+
+type OfTicker = { reason: "no_checks" | "no_price" | "short" } | { reason: null; symbol: string; of: number; candles: boolean; thin: boolean | null; matches: Match[]; rules: Record<string, ClearRule> };
+const NOT_TOLD = { no_checks: "Chưa có kết quả Kiểm chứng quy tắc kỹ thuật nên chưa xét được quy tắc.", no_price: "Chưa có giá phiên mới nhất của mã này nên chưa xét được quy tắc.", short: "Chưa đủ 250 phiên giá để xét quy tắc." };
+
+/** The rules of its own a ticker matches, on the card of Sáu bước trước khi mua. */
+export function RulesOfTicker({ symbol }: { symbol: string }) {
+  const [got, setGot] = useState<{ symbol: string; view?: OfTicker; error?: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<OfTicker>(`trend/clear-rules/${encodeURIComponent(symbol)}`).then((view) => { if (live) setGot({ symbol, view }); },
+      (e) => { if (live) setGot({ symbol, error: e instanceof ApiError ? e.failure.message : "Chưa xét được quy tắc." }); });
+    return () => { live = false; };
+  }, [symbol]);
+  const now = got?.symbol === symbol ? got : null, v = now?.view;
+  const told = v && v.reason === null ? v : null, s = told && split(told, told.rules);
+  return (
+    <div role="group" aria-label={`Quy tắc có kết quả rõ của ${symbol}`}>
+      <p><strong>Quy tắc có kết quả rõ, riêng của mã</strong></p>
+      {!now && <p className="caption fx-loading" role="status">Đang xét quy tắc, mất vài giây…</p>}
+      {now?.error && <p className="caption">{now.error}</p>}
+      {v && v.reason !== null && <p className="caption">{NOT_TOLD[v.reason]}</p>}
+      {told && s && <>
+        <div><strong>Xấu:</strong> <List found={s.worse} rules={told.rules} /></div>
+        <div><strong>Tốt:</strong> <List found={s.better} rules={told.rules} /></div>
+        <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.
+          {!told.candles && " Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa."}{told.thin && " Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>
+      </>}
+    </div>
+  );
+}

@@ -312,6 +312,22 @@ def clear_rule_board(request: Request):
     return {**board, "changes": board_changes(board, board_before(Path(request.app.state.data_dir), board["date"])), "held": _held(request)}
 
 
+@router.get("/trend/clear-rules/{symbol}")
+def clear_rules_of(symbol: str, request: Request):
+    """The same rules for one HOSE ticker, on the card of Sáu bước trước khi mua."""
+    from investment_agent.market.clear_rules import ticker_rules
+    from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.services.flow_board import stored_bars
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", sym):
+        return error(422, "invalid_symbol", "Mã không hợp lệ.")
+    return ticker_rules(Path(data_dir), sym, stored_bars(Path(data_dir)), read_rule_checks(Path(data_dir)), now(request).astimezone(VN), _rules_board(request))
+
+
 def _rules_board(request: Request) -> dict:
     from investment_agent.market.clear_rules import rules_board
     from investment_agent.market.rule_checks import read_rule_checks

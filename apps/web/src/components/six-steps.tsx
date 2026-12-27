@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { RulesOfTicker } from "./clear-rules";
 import { FLAT_RECORD, flatText } from "./flat-board";
 import { saveJournal } from "./journal-view";
 import { CAVEAT, DIP_RECORD, FRAMES, isDip, levelsText, NO_VERDICT, placeText, signsRecord, signsText, type Steps, STRATEGIES, wayText } from "./six-steps-text";
@@ -59,6 +60,7 @@ export function SixSteps({ symbol }: { symbol: string }) {
         </ol>
         <p><strong>{signsText(d)}</strong></p>
         <p className="caption">{signsRecord(d)} {CAVEAT}</p>
+        <RulesOfTicker symbol={symbol} />
         <p><strong>4 và 5. Khung thời gian, chiến lược.</strong> Bạn chọn.</p>
         <p className="caption">{NO_VERDICT}</p>
         <Choice key={symbol} symbol={symbol} />

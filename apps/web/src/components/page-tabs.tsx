@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ALL, isTab, placeOf, rendersPart, shownTabs, tabFromHash, type TabSet } from "../lib/page-tabs";
+import { follow } from "./page-jumps";
 
 const Tabs = createContext<{ set: TabSet; open: string; keep: boolean } | null>(null);  // outside the tabs (the page failed to load) every part shows
 const Present = createContext<(tab: string, step: 1 | -1) => void>(() => {});
@@ -58,18 +59,18 @@ export function PageTabs({ set, name, label: barLabel, empty, keep = false, chil
   useEffect(() => {  // the block a hash names, once its tab is showing and the block has loaded (for ten seconds at most)
     const box = panel.current;
     if (!target || !box) return;
-    let frame = 0;
+    let frame = 0, stop = () => {};
     const land = () => {
       const el = document.getElementById(target);
       if (!el || el.offsetParent === null) return false;
-      frame = window.requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+      frame = window.requestAnimationFrame(() => { el.scrollIntoView({ block: "start" }); stop = follow(el); });  // blocks above still load and push it
       return true;
     };
-    if (land()) return () => window.cancelAnimationFrame(frame);
+    if (land()) return () => { window.cancelAnimationFrame(frame); stop(); };
     const observer = new MutationObserver(() => { if (land()) observer.disconnect(); });
     observer.observe(box, { childList: true, subtree: true });
     const timer = window.setTimeout(() => observer.disconnect(), WAIT_MS);
-    return () => { observer.disconnect(); window.clearTimeout(timer); window.cancelAnimationFrame(frame); };
+    return () => { observer.disconnect(); window.clearTimeout(timer); window.cancelAnimationFrame(frame); stop(); };
   }, [target, open]);
 
   const value = useMemo(() => ({ set, open, keep }), [set, open, keep]);

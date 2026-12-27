@@ -14,7 +14,7 @@ const FOLLOW_MS = 10_000, SETTLED_MS = 1000;
 /** Sections above the target can still be loading while the page scrolls to it and push it down (or up) by the time the scroll
  * stops: once the page has stood still for a few frames, jump again if the target moved; done once it has stayed put for a second,
  * after ten seconds, or as soon as the reader scrolls by themselves. */
-function follow(target: HTMLElement) {
+export function follow(target: HTMLElement): () => void {
   const started = Date.now();
   const at = () => target.getBoundingClientRect().top + window.scrollY;
   let aimed = at(), last = -1, still = 0, frame = 0, settled = Date.now();
@@ -39,6 +39,7 @@ function follow(target: HTMLElement) {
   };
   for (const e of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(e, stop, { passive: true, once: true });
   frame = window.requestAnimationFrame(check);
+  return stop;
 }
 
 /**

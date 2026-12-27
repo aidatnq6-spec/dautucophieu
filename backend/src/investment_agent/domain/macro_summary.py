@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-NOTE = ("Nhãn và ngưỡng lấy nguyên từ các khối bên dưới, không tính lại. Các dòng có kỳ số liệu khác nhau nên không cộng thành một điểm chung. "
+NOTE = ("Nhãn và ngưỡng lấy nguyên từ các khối của trang này, không tính lại. Các dòng có kỳ số liệu khác nhau nên không cộng thành một điểm chung. "
         "Chỉ mô tả, không khuyến nghị mua bán.")
 
 

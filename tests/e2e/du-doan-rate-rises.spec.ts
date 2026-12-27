@@ -5,7 +5,7 @@ import { signIn } from "./helpers";
 test("past rate rises stand beside the index's bottoms and fit a phone", async ({ page, context }) => {
   await signIn(context);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/macro");
+  await page.goto("/macro#tat-ca");
   const box = page.getByRole("region", { name: "Lãi suất đạt đỉnh và chứng khoán tạo đáy" });
   await expect(box).toContainText("chưa có đợt tăng lãi suất nào");
   await expect(box).toContainText("Lợi suất trái phiếu Chính phủ 10 năm: 4,49%");

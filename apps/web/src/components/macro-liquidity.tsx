@@ -20,37 +20,61 @@ const month = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const TERM: Record<string, string> = { vn_interbank_on: "Qua đêm", vn_interbank_1w: "1 tuần", vn_interbank_1m: "1 tháng" };
 const KIND: Record<string, string> = { repo: "bơm (mua kỳ hạn)", outright: "bơm (mua hẳn)", bill: "hút (tín phiếu)", reverse: "hút (bán kỳ hạn)" };
 
-/** V2, V4 and V3 on Vĩ mô: the central rate and its band, the open market with interbank rates, and the month's trade and FDI. */
-export function MacroLiquidity() {
+let asked: Promise<Liquidity> | null = null;
+/** The three blocks read one answer: those drawn together share the request, a block drawn later asks anew. */
+function ask(): Promise<Liquidity> {
+  asked ??= api<Liquidity>("macro/liquidity").finally(() => { asked = null; });
+  return asked;
+}
+
+function useLiquidity() {
   const [d, setD] = useState<Liquidity | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api<Liquidity>("macro/liquidity").then(setD, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
+  useEffect(() => { ask().then(setD, (e) => setError(e instanceof ApiError ? e.failure.message : "Lỗi tải.")); }, []);
   const state = <>{error && <p className="errors" role="alert">{error}</p>}{!d && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}</>;
+  return { d, state };
+}
+
+/** V2 on Vĩ mô: the central rate and its band. */
+export function CentralRate() {
+  const { d, state } = useLiquidity();
   return (
-    <>
-      <section className="surface" aria-label="Tỷ giá trung tâm và biên độ">
-        <h2>Tỷ giá trung tâm và biên độ</h2>
-        <p className="caption">Ngân hàng chỉ được bán USD trong biên độ ±5% quanh tỷ giá trung tâm của NHNN. Tỷ giá bán của Vietcombank càng gần trần thì
-          áp lực tỷ giá càng lớn; dưới 1% là sát trần và được nhắc qua Telegram một lần.</p>
-        {state}
-        {d && (d.fx.latest ? <FxBand fx={d.fx} /> : <p className="muted">Chưa có tỷ giá trung tâm.</p>)}
-      </section>
-      <section className="surface" aria-label="Thanh khoản hệ thống">
-        <h2>Thanh khoản hệ thống (thị trường mở)</h2>
-        <p className="caption">Lãi suất qua đêm tăng hơn 1 điểm % trong 5 phiên được nhắc qua Telegram một lần.
-          NHNN bơm tiền qua mua kỳ hạn giấy tờ có giá (đến hạn thì tiền quay về) và hút tiền qua bán tín phiếu. Trang NHNN chỉ hiện phiên
-          mới nhất, nên lịch sử là các phiên ứng dụng đã lưu từ mỗi lượt cập nhật.</p>
-        {state}
-        {d && <OmoView omo={d.omo} interbank={d.interbank} />}
-      </section>
-      <section className="surface" aria-label="Cán cân ngoại tệ">
-        <h2>Cán cân ngoại tệ hằng tháng</h2>
-        <p className="caption">Xuất siêu và vốn FDI giải ngân là nguồn cung USD chính; nhập siêu kéo dài làm tăng cầu USD. Số từ báo cáo kinh tế – xã hội tháng
-          của Cục Thống kê (sơ bộ).</p>
-        {state}
-        {d && <External e={d.external} />}
-      </section>
-    </>
+    <section className="surface" aria-label="Tỷ giá trung tâm và biên độ">
+      <h2>Tỷ giá trung tâm và biên độ</h2>
+      <p className="caption">Ngân hàng chỉ được bán USD trong biên độ ±5% quanh tỷ giá trung tâm của NHNN. Tỷ giá bán của Vietcombank càng gần trần thì
+        áp lực tỷ giá càng lớn; dưới 1% là sát trần và được nhắc qua Telegram một lần.</p>
+      {state}
+      {d && (d.fx.latest ? <FxBand fx={d.fx} /> : <p className="muted">Chưa có tỷ giá trung tâm.</p>)}
+    </section>
+  );
+}
+
+/** V4: the open market with interbank rates. */
+export function SystemLiquidity() {
+  const { d, state } = useLiquidity();
+  return (
+    <section className="surface" aria-label="Thanh khoản hệ thống">
+      <h2>Thanh khoản hệ thống (thị trường mở)</h2>
+      <p className="caption">Lãi suất qua đêm tăng hơn 1 điểm % trong 5 phiên được nhắc qua Telegram một lần.
+        NHNN bơm tiền qua mua kỳ hạn giấy tờ có giá (đến hạn thì tiền quay về) và hút tiền qua bán tín phiếu. Trang NHNN chỉ hiện phiên
+        mới nhất, nên lịch sử là các phiên ứng dụng đã lưu từ mỗi lượt cập nhật.</p>
+      {state}
+      {d && <OmoView omo={d.omo} interbank={d.interbank} />}
+    </section>
+  );
+}
+
+/** V3: the month's trade and FDI. */
+export function FxBalance() {
+  const { d, state } = useLiquidity();
+  return (
+    <section className="surface" aria-label="Cán cân ngoại tệ">
+      <h2>Cán cân ngoại tệ hằng tháng</h2>
+      <p className="caption">Xuất siêu và vốn FDI giải ngân là nguồn cung USD chính; nhập siêu kéo dài làm tăng cầu USD. Số từ báo cáo kinh tế – xã hội tháng
+        của Cục Thống kê (sơ bộ).</p>
+      {state}
+      {d && <External e={d.external} />}
+    </section>
   );
 }
 

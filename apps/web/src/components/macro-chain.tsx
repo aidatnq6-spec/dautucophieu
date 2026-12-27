@@ -32,7 +32,7 @@ function Omo({ o }: { o: NonNullable<Node["omo"]> }) {
 }
 
 function Figure({ n }: { n: Node }) {
-  if (n.effect === "missing") return <><p className="muted">Chưa có số liệu{n.id === "inflation" || n.id === "fuel" ? " — nhập tay ở bảng bên dưới" : ""}.</p>
+  if (n.effect === "missing") return <><p className="muted">Chưa có số liệu{(n.id === "inflation" || n.id === "fuel") && <>, nhập tay ở <Link href="/macro#tong-quan">bảng Chỉ số vĩ mô</Link></>}.</p>
     {n.omo && <Omo o={n.omo} />}</>;
   const l = n.latest;
   switch (n.id) {

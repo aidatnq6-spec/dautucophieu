@@ -6,7 +6,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeEach(async ({ context }) => signIn(context));
 
 async function openMacro(page: import("@playwright/test").Page) {
-  await page.goto("/macro");
+  await page.goto("/macro#tat-ca");
   await expect(page.getByText("Đang tải…")).toHaveCount(0);
 }
 
@@ -55,7 +55,7 @@ test("the impact chain shows five links, says what is missing, and reads inflati
     await form.getByRole("button", { name: "Lưu" }).click();
     await expect(form).toHaveCount(0);
   }
-  await openMacro(page);
+  await page.reload();  // the same address again would keep the page as it is
   const inflation = page.getByRole("region", { name: "Chuỗi tác động vĩ mô" }).getByTestId("chain-inflation");
   await expect(inflation).toContainText(/2,9%|3,2%/);
   await expect(inflation).toContainText("Tăng");
@@ -133,7 +133,7 @@ test("the owner logs a macro event with its source and removes it", async ({ pag
 
 
 test("the SJC gap section takes a threshold and turns the alert off again", async ({ page }) => {
-  await page.goto("/macro");
+  await page.goto("/macro#tat-ca");
   const box = page.getByRole("region", { name: "Chênh lệch vàng SJC so với thế giới" });
   await box.getByLabel("Ngưỡng chênh lệch vàng").fill("12,5");
   await box.getByRole("button", { name: "Lưu ngưỡng" }).click();

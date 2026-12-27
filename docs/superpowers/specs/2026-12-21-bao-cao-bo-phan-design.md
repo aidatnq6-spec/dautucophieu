@@ -15,7 +15,7 @@ hoặc khu vực, có cột loại trừ hợp nhất và năm trước.
 ## Các bước (chủ sở hữu chọn cả bốn)
 1. **Kho toàn văn BCTC** (`market/statement_text.py`, `data/bctc-text/<MÃ>/<năm>.json.gz`): BCTC năm gần nhất đã kiểm toán của mỗi mã đang theo
    dõi (tệp của Ý kiến kiểm toán), OCR trọn một lần, giữ chữ từng trang nguyên văn. Chạy riêng ban ngày, cuối lượt 08:30 (chủ sở hữu chọn), tối đa
-   30 phút, mỗi bản tối đa 5 phút, lỗi thì thử lại 3 ngày; tệp nguồn đổi thì đọc lại. Đọc trọn trình bày lại (lượt 20:00) dùng kho khi đã có bản đó.
+   30 phút, mỗi bản tối đa 5 phút, lỗi thì thử lại 3 ngày, hết giờ giữa chừng thì lượt sau đọc tiếp từ trang dở (27/12/2026); tệp nguồn đổi thì đọc lại. Đọc trọn trình bày lại (lượt 20:00) dùng kho khi đã có bản đó.
 2. **Thuyết minh Báo cáo bộ phận** trên trang mã và công cụ MCP: nguyên văn mục; "chỉ một bộ phận" khi công ty nói vậy; có bảng thì doanh thu, LNTT,
    tài sản, nợ theo mảng chỉ khi các mảng (cùng loại trừ) cộng đúng cột Tổng; tỷ trọng, tài sản thuần, LNTT/tài sản thuần, so năm trước.
 3. **Dấu hiệu mảng ngốn vốn** (Chất lượng báo cáo): ngưỡng chủ sở hữu chọn sau khi kho đọc xong, theo số đếm thật. **Đã dừng 25/12/2026** (xem Bước 3).

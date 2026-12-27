@@ -619,18 +619,23 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
                            max_files: int = FULL_FILES, budget_seconds: float = FULL_SECONDS, file_seconds: float = FULL_FILE_SECONDS) -> dict:
     """Read whole, within the budget, the latest annual file of each ticker whose comparative column says restated, then the newer
     half-year's (latest_reports); read_all(bytes) ->
-    every page's text. Kept as "toan_van" of that year; a file failing is tried on three nights."""
+    every page's text. Kept as "toan_van" of that year; a file failing is tried on three nights, then named in "da_bo"; one that raises
+    StillReading (new pages read, more left) goes on the next night, uses up no try and is told in "dang_doc"."""
     import time
+
+    from investment_agent.insights.whole_file import StillReading, why
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     start = clock()
     store = AuditStore(Path(data_dir) / DIR)
     state, robots, errors, skipped, todo = store.state(), {}, {}, {}, []
+    reading, given_up = {}, []
     for ma in symbols:
         if not _SYMBOL.fullmatch(ma or ""):
             continue
         for part, nam in _full_due(store.read(ma)):
             seen = state.get(f"{ma}/TV{PARTS[part][0]}{nam}") or {}
             if seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS:
+                given_up.append(f"{ma} trọn {PARTS[part][0]}{nam}")
                 continue
             todo.append((ma, part, nam))
     todo.sort(key=lambda t: t[1] != "years")  # the annual files first, the half-years after (owner, 21/12/2026)
@@ -661,8 +666,14 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
                     continue
                 pages = [unicodedata.normalize("NFC", p) for p in read_all(data)]
                 sleep(1)
+        except StillReading as exc:
+            entry["attempts"] -= 1
+            store.save_state(state)
+            reading[label] = str(exc)
+            sleep(1)
+            continue
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
-            errors[label] = f"error:{type(exc).__name__}"
+            errors[label] = why(exc)
             sleep(1)
             continue
         record = store.read(ma)
@@ -671,7 +682,8 @@ def sync_comparative_notes(data_dir: Path, symbols: list[str], *, get_text, get_
         state.pop(key, None)
         store.save_state(state)
         read += 1
-    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
+    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried} | (
+        {"dang_doc": reading} if reading else {}) | ({"da_bo": given_up} if given_up else {})
 
 
 # Ghi chú năm tài chính (owner, 23/12/2026): the end of the company's own financial year, from the stored annual pages ("cho năm tài chính

@@ -26,7 +26,8 @@ Không đọc thêm trang ngoài 20 trang đầu để lấy thuyết minh (ch�
 - Thử 21/12/2026: 12 bản đang bật đều là bản scan (59–138 trang). OCR trọn 5 bản (95–236 giây mỗi bản): 2 bản sửa số thật (một bản có thuyết minh
   "Số liệu so sánh" với bảng Số đã trình bày / Điều chỉnh / Số trình bày lại), 3 bản chỉ trình bày lại lãi trên cổ phiếu (VAS 30).
 - Lượt 20:00, sau ý kiến kiểm toán: BCTC năm gần nhất của mã có cột "(trình bày lại)" được OCR trọn, tối đa 4 bản và 15 phút một đêm (chủ sở hữu chọn),
-  mỗi bản tối đa 5 phút; lỗi thì thử lại 3 đêm. Giữ nguyên văn (`toan_van`) các trang ghi trình bày lại ("(trình bày lại)", "Số trình bày lại",
+  mỗi bản tối đa 5 phút; lỗi thì thử lại 3 đêm. Hết giờ giữa chừng (27/12/2026) thì giữ các trang đã đọc trong `data/bctc-text/_dang-doc/` để lượt sau
+  đọc tiếp, không tính là một lần lỗi, ghi ở `dang_doc`; lỗi ghi kèm lý do bằng chữ; tệp đã thôi thử được nêu tên ở `da_bo`. Giữ nguyên văn (`toan_van`) các trang ghi trình bày lại ("(trình bày lại)", "Số trình bày lại",
   "đã được trình bày lại theo…", "điều chỉnh hồi tố số liệu…"; không tính "phi hồi tố", chính sách "điều chỉnh hồi tố những giá trị tạm thời", hay
   "trình bày tại" bị OCR đọc thành "lại") và trang thuyết minh có số thứ tự mang tên "Số liệu so sánh" cùng trang sau nó.
 - Trang có nhắc lãi trên cổ phiếu tính là trình bày lại EPS (kể cả tiêu đề cột của báo cáo kết quả kinh doanh). Báo cáo chỉ trình bày lại EPS thì

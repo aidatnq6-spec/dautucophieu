@@ -120,15 +120,18 @@ def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_by
                          budget_seconds: float = BUDGET_SECONDS, file_seconds: float = FILE_SECONDS,
                          wanted: dict[str, list[str]] | None = None) -> dict:
     """Read whole, within the budget, the latest annual file of each ticker not kept yet (or whose source changed); read_all(bytes) ->
-    every page's text. A file failing is tried on three days, a file over 30 MB never. wanted: the years of a ticker whose notes need
+    every page's text. A file failing is tried on three days, a file over 30 MB never; one that raises StillReading (new pages read, more
+    left) goes on the next day, uses up no try and is told in "dang_doc". wanted: the years of a ticker whose notes need
     its statement (market/fin_income_notes.wanted_years), read after every latest file (_older_files)."""
     import time
+
+    from investment_agent.insights.whole_file import StillReading, why
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     start = clock()
     audit = AuditStore(Path(data_dir) / AUDIT_DIR)
     state_path = _state_path(data_dir)
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
-    robots, errors, skipped, todo = {}, {}, {}, []
+    robots, errors, skipped, reading, todo = {}, {}, {}, {}, []
 
     def save_state():
         state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -171,8 +174,13 @@ def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_by
                 save_state()
                 continue
             pages = [unicodedata.normalize("NFC", p) for p in read_all(data)]
+        except StillReading as exc:
+            entry["attempts"] -= 1
+            save_state()
+            reading[label] = str(exc)
+            continue
         except Exception as exc:  # noqa: BLE001 - one file failing never stops the others
-            errors[label] = f"error:{type(exc).__name__}"
+            errors[label] = why(exc)
             continue
         finally:
             sleep(1)
@@ -180,4 +188,4 @@ def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_by
         state.pop(key, None)
         save_state()
         read += 1
-    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried}
+    return {"read": read, "errors": errors, "skipped": skipped, "pending": len(todo) - tried} | ({"dang_doc": reading} if reading else {})

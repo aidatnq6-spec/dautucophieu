@@ -8,7 +8,7 @@ const wide = (page: import("@playwright/test").Page) => page.evaluate(() => docu
 
 test("a risk is marked, moves to another cell and is taken off", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/macro");
+  await page.goto("/macro#tat-ca");
   const box = page.getByRole("region", { name: "Sổ rủi ro" });
   await box.getByRole("button", { name: "Ghi một rủi ro" }).click();
   await box.getByRole("button", { name: "Lưu rủi ro" }).click();

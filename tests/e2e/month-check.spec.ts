@@ -6,7 +6,7 @@ test("the month's lines are ticked and the month is closed", async ({ page, cont
   await signIn(context);
   await seedOwner(page);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/macro");
+  await page.goto("/macro#tat-ca");
   const book = page.getByRole("region", { name: "Sổ rủi ro" });
   await book.getByRole("button", { name: "Ghi một rủi ro" }).click();
   await book.getByLabel("Rủi ro", { exact: true }).fill("Rủi ro đến hạn");

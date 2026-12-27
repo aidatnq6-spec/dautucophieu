@@ -76,7 +76,8 @@ export function MacroView() {
   const today = hanoiDate();
   const tally = rows.reduce((t, r) => ({ ...t, [r.assessment ?? "—"]: (t[r.assessment ?? "—"] ?? 0) + 1 }), {} as Record<string, number>);
   return (
-    <section className="surface">
+    <section className="surface" aria-label="Bảng chỉ số vĩ mô">
+      <h2>Chỉ số vĩ mô</h2>
       <p className="notice">Tổng hợp: {tally["Tốt"] ?? 0} Tốt · {tally["Xấu"] ?? 0} Xấu · {tally["Trung tính"] ?? 0} Trung tính · {tally["—"] ?? 0} chưa đủ số liệu.
         Đánh giá theo quy tắc trong bảng của bạn (so với kỳ trước), không phải khuyến nghị mua bán.</p>
       <table aria-label="Chỉ số vĩ mô" className="macro-table">

@@ -2,11 +2,23 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALL, isTab, placeOf, tabFromHash } from "./page-tabs";
+import { ANCHORS } from "../components/macro-summary";
+import { MACRO_TABS } from "./macro-tabs";
 import { PORTFOLIO_TABS } from "./portfolio-tabs";
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : []; });
 
-describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx"]] as const)("the tabs of %s", (path, set, page) => {
+it("every row of Bảng tóm tắt vĩ mô leads to the tab holding its block, before that block is drawn", () => {
+  const page = readFileSync("src/app/(private)/macro/page.tsx", "utf8");
+  for (const id of new Set(Object.values(ANCHORS))) {
+    const source = files("src/components").find((f) => readFileSync(f, "utf8").includes(`id="${id}"`))!;
+    const name = /export function (\w+)/.exec(readFileSync(source, "utf8").split(`id="${id}"`)[0].split("\n").filter((l) => l.startsWith("export function")).at(-1)!)![1];
+    const block = new RegExp(`block="([^"]+)"><${name}\\b`).exec(page)![1];
+    expect([id, tabFromHash(MACRO_TABS, `#${id}`)]).toEqual([id, placeOf(MACRO_TABS, block).tab]);
+  }
+});
+
+describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx"], ["/macro", MACRO_TABS, "src/app/(private)/macro/page.tsx"]] as const)("the tabs of %s", (path, set, page) => {
   it("put every block of the page in exactly one tab, and Tất cả last", () => {
     const placed = Object.values(set.blocks).flat() as string[];
     const drawn = [...readFileSync(page, "utf8").matchAll(/<TabPart block="([^"]+)"/g)].map((m) => m[1]);

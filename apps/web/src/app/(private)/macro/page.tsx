@@ -8,7 +8,7 @@ import { AsiaMarkets } from "../../../components/asia-markets";
 import { UsMarkets } from "../../../components/us-markets";
 import { MacroView } from "../../../components/macro-view";
 import { MacroCalendar, RateSpread } from "../../../components/macro-extras";
-import { MacroLiquidity } from "../../../components/macro-liquidity";
+import { CentralRate, FxBalance, SystemLiquidity } from "../../../components/macro-liquidity";
 import { Sensitivity } from "../../../components/sensitivity";
 import { RateCycle } from "../../../components/rate-cycle";
 import { RateRises } from "../../../components/rate-rises";
@@ -26,41 +26,47 @@ import { VnGdp } from "../../../components/vn-gdp";
 import { CpiBasket } from "../../../components/cpi-basket";
 import { CustomsTrade } from "../../../components/customs-trade";
 import { UsCalendar } from "../../../components/us-calendar";
+import { PageTabs, TabPart } from "../../../components/page-tabs";
 import { hanoiDate } from "../../../lib/format";
+import { MACRO_TABS } from "../../../lib/macro-tabs";
 
 export default function MacroPage() {
   return (
     <>
       <div className="pagehead"><h1>Chỉ báo vĩ mô đang tốt hay xấu?</h1><p className="muted">Leading indicator: giá trị hiện tại, xu hướng so với kỳ trước và đánh giá theo quy tắc của bạn.</p></div>
-      <MacroSummary />
-      <MacroSignals />
-      <RiskBook />
-      <IndicatorGroups />
-      <MacroChain />
-      <UsChain />
-      <SjcGap />
-      <UsMarkets />
-      <AsiaMarkets />
-      <Sensitivity />
-      <RateCycle />
-      <RateRises />
-      <MonetaryTransmission />
-      <RateCorridor />
-      <FxPressure />
-      <FiscalPolicy />
-      <MarketPhase />
-      <FedPath />
-      <VnGdp />
-      <MacroShocks />
-      <InvestmentClock />
-      <MacroImpact />
-      <CustomsTrade />
-      <CpiBasket />
-      <RateSpread />
-      <MacroLiquidity />
-      <UsCalendar today={hanoiDate()} />
-      <MacroCalendar />
-      <MacroView />
+      <PageTabs set={MACRO_TABS} name="macro-tab" label="Các phần của Vĩ mô" keep>
+        <TabPart block="summary"><MacroSummary /></TabPart>
+        <TabPart block="signals"><MacroSignals /></TabPart>
+        <TabPart block="risk-book"><RiskBook /></TabPart>
+        <TabPart block="indicator-groups"><IndicatorGroups /></TabPart>
+        <TabPart block="chain"><MacroChain /></TabPart>
+        <TabPart block="us-chain"><UsChain /></TabPart>
+        <TabPart block="sjc-gap"><SjcGap /></TabPart>
+        <TabPart block="us-markets"><UsMarkets /></TabPart>
+        <TabPart block="asia"><AsiaMarkets /></TabPart>
+        <TabPart block="sensitivity"><Sensitivity /></TabPart>
+        <TabPart block="rate-cycle"><RateCycle /></TabPart>
+        <TabPart block="rate-rises"><RateRises /></TabPart>
+        <TabPart block="transmission"><MonetaryTransmission /></TabPart>
+        <TabPart block="corridor"><RateCorridor /></TabPart>
+        <TabPart block="fx-pressure"><FxPressure /></TabPart>
+        <TabPart block="fiscal"><FiscalPolicy /></TabPart>
+        <TabPart block="phase"><MarketPhase /></TabPart>
+        <TabPart block="fed-path"><FedPath /></TabPart>
+        <TabPart block="gdp"><VnGdp /></TabPart>
+        <TabPart block="shocks"><MacroShocks /></TabPart>
+        <TabPart block="clock"><InvestmentClock /></TabPart>
+        <TabPart block="impact"><MacroImpact /></TabPart>
+        <TabPart block="customs"><CustomsTrade /></TabPart>
+        <TabPart block="cpi"><CpiBasket /></TabPart>
+        <TabPart block="rate-spread"><RateSpread /></TabPart>
+        <TabPart block="central-rate"><CentralRate /></TabPart>
+        <TabPart block="omo"><SystemLiquidity /></TabPart>
+        <TabPart block="fx-balance"><FxBalance /></TabPart>
+        <TabPart block="us-calendar"><UsCalendar today={hanoiDate()} /></TabPart>
+        <TabPart block="calendar"><MacroCalendar /></TabPart>
+        <TabPart block="indicators"><MacroView /></TabPart>
+      </PageTabs>
     </>
   );
 }

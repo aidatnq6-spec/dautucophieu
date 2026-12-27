@@ -20,6 +20,10 @@ export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.a
 export const SHARED_RECORD = "Đo lại trên VN100 từ 2016, so mã đang khớp với mã không khớp trong cùng thời gian: lúc quy tắc là riêng của một số mã thì 12 trong 21 phép so còn khác rõ, lúc từ nửa số mã cùng khớp thì chỉ còn 3 trong 21. "
   + "Khi cả thị trường cùng xấu, các quy tắc chung vì vậy hầu như chưa giúp chọn mã nào tốt hơn mã nào. Những lúc đó cũng ít hơn nên phép đo yếu hơn: đây là chưa thấy khác, không phải chắc chắn không khác.";
 
+export const MANY_OWN = 5;
+export const COUNT_RECORD = "Đã đo 9.249 lần trên VN100 từ 2016: mã có từ 5 quy tắc xấu riêng thì sau 20 phiên kém các mã còn lại khoảng 1,3 điểm %, sau 60 phiên khoảng 3 điểm %. Các quy tắc lại được chọn trên chính dữ liệu đó, nên số thật yếu hơn: "
+  + "chọn bằng dữ liệu trước tháng 7/2021 rồi thử trên giai đoạn sau thì còn khoảng 0,9 điểm % sau 20 phiên, sau 60 phiên không còn rõ. Từ 0 đến 4 quy tắc thì ở giai đoạn thử chưa thấy nhiều hơn là kém hơn.";
+
 /** One ticker's matches: its own by side, and how many it shares with half of the list. */
 export function split(row: Pick<Row, "matches">, rules: Record<string, ClearRule>) {
   const own = row.matches.filter((m) => !rules[m.id].common);
@@ -81,11 +85,12 @@ export function ClearRules() {
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
           <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
           <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
-            <td data-label="Mã"><strong>{r.symbol}</strong>{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
+            <td data-label="Mã"><strong>{r.symbol}</strong>{s.worse.length >= MANY_OWN && <div className="caption">{s.worse.length} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
             <td data-label="Riêng mã này: xấu"><List found={s.worse} rules={rules} /></td>
             <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
             <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
         </table> : <p>Không có mã nào khớp bộ lọc.</p>}
+        <p className="caption">Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD}</p>
         <p className="caption">Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
         <p className="caption">Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
           {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
@@ -117,9 +122,9 @@ export function RulesOfTicker({ symbol }: { symbol: string }) {
       {now?.error && <p className="caption">{now.error}</p>}
       {v && v.reason !== null && <p className="caption">{NOT_TOLD[v.reason]}</p>}
       {told && s && <>
-        <div><strong>Xấu:</strong> <List found={s.worse} rules={told.rules} /></div>
+        <div><strong>Xấu{s.worse.length > 0 && ` (${s.worse.length})`}:</strong> <List found={s.worse} rules={told.rules} /></div>
         <div><strong>Tốt:</strong> <List found={s.better} rules={told.rules} /></div>
-        <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.
+        <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.{s.worse.length >= MANY_OWN && ` ${COUNT_RECORD}`}
           {!told.candles && " Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa."}{told.thin && " Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>
       </>}
     </div>

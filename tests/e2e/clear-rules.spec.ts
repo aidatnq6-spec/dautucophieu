@@ -15,6 +15,7 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   const box = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" });
   await expect(box.getByTestId("cr-common")).toContainText("Giá dưới MA50 thì giảm tiếp: 2 trong 2 mã");
   await expect(box.getByTestId("cr-common")).toContainText("chỉ còn 3 trong 21");
+  await expect(box).toContainText("Mã có từ 5 quy tắc xấu riêng đứng đầu bảng");
   const fpt = box.getByRole("row", { name: /FPT/ });
   await expect(fpt).toContainText("−3,3% sau 60 phiên; đang có");
   await expect(fpt).toContainText("+1,4% sau 20 phiên; kết quả trái với bài; 3 phiên trước (22/12/2026)");

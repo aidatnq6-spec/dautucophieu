@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from investment_agent.domain.rule_checks import COMPARED, RULES, STATES, _moments, matches_now
-from investment_agent.market.clear_rules import BY_CANDLE, FOLDER, board_before, board_changes, clear_rules, rules_board, save_board, ticker_candles, ticker_rules
+from investment_agent.market.clear_rules import BY_CANDLE, FOLDER, board_before, board_changes, clear_rules, own_worse, rules_board, save_board, ticker_candles, ticker_rules
 from investment_agent.market.price_history import PriceHistoryStore
 
 
@@ -133,3 +133,23 @@ def test_one_ticker_is_told_beside_the_watched_list(tmp_path):
     assert of("OFF")["rules"]["ma50_below"]["common"] is True and of("OFF")["rules"]["ma50_below"]["matched"] == 10 and of("OFF")["candles"] is False
     assert [of(s)["reason"] for s in ("NEW", "OLD", "NONE")] == ["short", "no_price", "no_price"]
     assert ticker_rules(tmp_path, "OFF", lambda _: [], None, now, rules_board(tmp_path, [], lambda s: [], None, now)) == {"reason": "no_checks"}
+
+
+def test_a_tickers_own_worse_rules_leave_out_the_shared_and_the_better_ones():
+    rules = {"a": {"way": "worse"}, "b": {"way": "worse"}, "c": {"way": "better"}}
+    matched = {f"S{i}": ["a"] for i in range(5)} | {f"T{i}": [] for i in range(4)} | {"X": ["b", "c", "gone"]}
+    assert own_worse(matched, rules) == {f"S{i}": [] for i in range(5)} | {f"T{i}": [] for i in range(4)} | {"X": ["b"]}  # half of ten match a
+    assert own_worse({"S": ["a"], "T": ["a"]}, rules) == {"S": ["a"], "T": ["a"]}  # too few tickers to call it shared
+
+
+def test_only_five_worse_rules_of_its_own_put_a_ticker_first(tmp_path, monkeypatch):
+    from investment_agent.market import clear_rules as module
+    store = PriceHistoryStore(tmp_path)
+    for i, symbol in enumerate(("AAA", "BBB", "CCC", "DDD")):
+        store.save(symbol, {"closes": [[d, str(100 + i)] for d in weekdays(320)]})
+    six = ["ma20_below", "ma50_below", "ma200_below", "macd_neg_down", "low_near", "room_narrow"]
+    count = {100.0: 0, 101.0: 4, 102.0: 5, 103.0: 6}
+    monkeypatch.setattr(module, "matches_now", lambda b, week_over: dict.fromkeys(six[:count[b["close"][-1]]], 0))
+    checks = {"month": "2026-12", "rules": [told(r, ("yes", "yes"), (-0.01, -0.02)) for r in six]}
+    out = rules_board(tmp_path, ["AAA", "BBB", "CCC", "DDD"], lambda s: [], checks, datetime(2026, 12, 27, 9, tzinfo=timezone(timedelta(hours=7))))
+    assert [r["symbol"] for r in out["rows"]] == ["DDD", "CCC", "AAA", "BBB"]

@@ -4,7 +4,7 @@ Chủ sở hữu duyệt ngày 26/11/2026: hiện 12 chỉ số quý do VNDirect
 
 ## Dữ liệu
 
-- Nguồn: `data/financial-ratios-general/<MÃ>.json` do `general-ratios-sync` tải (25 chỉ số VNDirect, từ 2017, mọi mã HOSE ngoài nhóm tài chính, 60 mã mỗi tối). Không đổi `data/financial-ratios/`, điểm sức khỏe hay các route khác.
+- Nguồn: `data/financial-ratios-general/<MÃ>.json` do `general-ratios-sync` tải (tối đa 10 mã rớt kết nối thì hỏi lại một lần ở cuối bước, 27/12/2026; 25 chỉ số VNDirect, từ 2017, mọi mã HOSE ngoài nhóm tài chính, 60 mã mỗi tối). Không đổi `data/financial-ratios/`, điểm sức khỏe hay các route khác.
 - Route `GET /fairvalue/ratios/{mã}`: mã tài chính trả như cũ. Mã khác có tệp chỉ số thì trả `kind: "general"` với 12 dòng dưới đây, mọi quý có trong tệp. Không có tệp thì 404 như cũ.
 
 | Mã VNDirect | Nhãn | Định dạng |

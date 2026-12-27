@@ -68,3 +68,12 @@ def test_a_burst_in_the_stored_bars_is_flagged_and_bars_older_than_the_close_are
     until[0] = date(2027, 1, 11)
     body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
     assert body["flags"] == [] and body["burst"] == "missing"
+
+
+def test_a_ticker_far_above_its_ten_week_average_is_flagged(tmp_path):
+    c, clock = client(tmp_path)
+    last = datetime.fromtimestamp(clock.now).replace(hour=0, minute=0, second=0, microsecond=0)
+    last -= timedelta(days=last.weekday() + 3)   # the Friday before this week
+    SeriesStore(tmp_path / "trend-sources").replace("FPT-1d", [(last - timedelta(days=7 * k), "120" if k == 0 else "100") for k in range(14, -1, -1)])
+    body = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()
+    assert [(f["kind"], f["away"]) for f in body["flags"]] == [("far_week", "0.1765")]

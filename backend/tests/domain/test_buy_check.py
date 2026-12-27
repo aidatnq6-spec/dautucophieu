@@ -67,3 +67,20 @@ def test_only_the_last_15_sessions_count_and_the_newest_burst_is_told():
 
 def test_too_few_bars_says_missing():
     assert burst(bars()[:20]) == {"status": "missing"} and burst([]) == {"status": "missing"}
+
+
+def test_a_week_far_above_its_ten_week_average_is_told_from_finished_weeks_only():
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.domain.buy_check import far_week
+    vn = timezone(timedelta(hours=7))
+    fridays = [datetime(2026, 10, 2) + timedelta(days=7 * i) for i in range(12)]   # the last is 18/12
+    points = [(d, 100.0) for d in fridays[:-1]] + [(fridays[-1], 120.0)]
+    now = datetime(2026, 12, 22, 10, tzinfo=vn)
+    assert far_week(points, now) == {"on": "2026-12-18", "close": "120.00", "average": "102.00", "away": "0.1765"}
+    assert far_week(points + [(datetime(2026, 12, 21), 90.0)], now)["on"] == "2026-12-18"      # the running week is not one yet
+    assert far_week(points[:-1] + [(fridays[-1], 110.0)], now) is None
+    assert far_week(points[3:], now) is None and far_week([], now) is None                     # nine weeks
+    assert far_week(points, now + timedelta(days=14)) is None                                  # closes that stopped weeks ago
+    flags = buy_flags(ticker=None, sector=None, limit="0.25", pyramid_warnings=[], stocks_over=False, momentum=None, fomo="0.30", far=far_week(points, now))
+    assert [f["kind"] for f in flags] == ["far_week"] and flags[0]["away"] == "0.1765"

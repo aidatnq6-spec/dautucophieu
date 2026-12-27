@@ -1,10 +1,12 @@
-"""Kiểm tra trước khi mua: concentration after the buy, the asset pyramid after it, whether the ticker has run up lately (FOMO), and
-whether it has just had a burst session (phiên bùng nổ, DHE Bài 01, spec 2026-12-27).
+"""Kiểm tra trước khi mua: concentration after the buy, the asset pyramid after it, whether the ticker has run up lately (FOMO),
+whether it has just had a burst session (phiên bùng nổ, DHE Bài 01, spec 2026-12-27), and whether it is far above its 10-week average (Bài 03).
 
 It asks the owner to look again; it never blocks a trade or says whether to buy."""
 
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+
+from .moving_averages import monday, sma, weeks
 
 LOOKBACK = timedelta(days=92)  # about three months
 
@@ -32,6 +34,20 @@ def burst(bars: list[tuple[date, Decimal, Decimal, Decimal, int]]) -> dict:
     return {"status": "none"}
 
 
+FAR = 0.15  # above the 10-week average (owner, 27/12/2026)
+
+
+def far_week(points: list[tuple[datetime, float]], now: datetime) -> dict | None:
+    """The last finished week's close when it is FAR or more above the average of its last 10 weeks. None when it is not, when there are not
+    ten weeks, or when the stored closes stop before last week. now: Vietnam's clock."""
+    done = weeks([(t.date(), v) for t, v in points], now)
+    line = sma([v for *_, v in done], 10)
+    if not line or line[-1] is None or done[-1][1] < monday(now.date()) - timedelta(days=7) or done[-1][2] / line[-1] - 1 < FAR:
+        return None
+    i, _, close = done[-1]
+    return {"on": points[i][0].date().isoformat(), "close": f"{close:.2f}", "average": f"{line[-1]:.2f}", "away": f"{close / line[-1] - 1:.4f}"}
+
+
 def three_month_change(points: list[tuple[datetime, float]]) -> dict | None:
     """Last close against the last close on or before three months earlier; None when less than three months are stored."""
     if not points:
@@ -46,8 +62,9 @@ def three_month_change(points: list[tuple[datetime, float]]) -> dict | None:
 
 
 def buy_flags(*, ticker: dict | None, sector: dict | None, limit: str, pyramid_warnings: list[dict], stocks_over: bool,
-              momentum: dict | None, fomo: str, down: dict | None = None, twins: list[dict] = (), burst: dict | None = None) -> list[dict]:
-    """down: average_down.buying_down(); twins: portfolio_links.twins_of(); burst: burst()."""
+              momentum: dict | None, fomo: str, down: dict | None = None, twins: list[dict] = (), burst: dict | None = None,
+              far: dict | None = None) -> list[dict]:
+    """down: average_down.buying_down(); twins: portfolio_links.twins_of(); burst: burst(); far: far_week()."""
     flags = [{"kind": "average_down", **down}] if down else []
     if ticker and ticker.get("over"):
         flags.append({"kind": "ticker", "symbol": ticker["symbol"], "weight": ticker["weight"], "limit": limit})
@@ -61,6 +78,8 @@ def buy_flags(*, ticker: dict | None, sector: dict | None, limit: str, pyramid_w
         flags.append({"kind": "bottom_up", "short": w["short"], "over": w["over"]})
     if momentum and Decimal(momentum["change"]) >= Decimal(fomo):
         flags.append({"kind": "fomo", "change": momentum["change"], "from": momentum["from"], "threshold": fomo})
+    if far:
+        flags.append({"kind": "far_week", **far})
     if burst and burst["status"] == "seen":
         flags.append({"kind": "burst", **{k: v for k, v in burst.items() if k != "status"}})
     return flags

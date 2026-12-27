@@ -12,7 +12,7 @@ export const WORDS: Record<string, string[]> = {
   "Kiểm tra sức chịu đựng": ["stress test"],
   "Các mã có thay nhau tăng không": ["luân phiên"],
   "Cấu trúc danh mục": ["beta", "tương quan"],
-  "Sổ giao dịch": ["kiểm tra trước khi mua", "dư địa giá", "khối lượng theo mức chịu lỗ", "rủi ro khi mua thêm", "tỷ lệ lời lỗ", "risk reward", "sổ lệnh", "lệnh mua", "lệnh bán", "TCBS"],
+  "Sổ giao dịch": ["kiểm tra trước khi mua", "dư địa giá", "khối lượng theo mức chịu lỗ", "rủi ro khi mua thêm", "tỷ lệ lời lỗ", "risk reward", "kế hoạch lúc mua", "lưu mức cắt lỗ", "sổ lệnh", "lệnh mua", "lệnh bán", "TCBS"],
   "Thanh khoản hệ thống (thị trường mở)": ["OMO", "tín phiếu", "bơm hút tiền", "liên ngân hàng"],
   "Lộ trình Fed dự kiến (dot plot)": ["FOMC", "lãi suất Mỹ"],
   "Đóng góp vào CPI theo nhóm hàng": ["lạm phát", "rổ CPI"],

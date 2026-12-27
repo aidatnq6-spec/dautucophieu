@@ -7,6 +7,7 @@ import { type Twin, twinText } from "./portfolio-links";
 import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, type Room } from "./price-room";
 import { type Held, RiskSize } from "./risk-size";
 import { type Stop, StopLevels } from "./stop-levels";
+import type { PlanPick } from "./trade-plan";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
 type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst" | "far_week" | "narrow_room" | "near_low"; symbol?: string; sector?: string; weight?: string; limit?: string;
@@ -59,7 +60,7 @@ function text(f: Flag, c: Check) {
 const RECORD: Partial<Record<Flag["kind"], string>> = { burst: BURST_RECORD, far_week: FAR_RECORD, narrow_room: NARROW_RECORD, near_low: NEAR_LOW_RECORD };
 
 /** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session; then where a stop could stand. A prompt to look again; never a block. */
-export function BuyCheck({ symbol, amount, order }: { symbol: string; amount: number | null; order?: { quantity: number; price: number } }) {
+export function BuyCheck({ symbol, amount, order, onPlan }: { symbol: string; amount: number | null; order?: { quantity: number; price: number }; onPlan?: (plan: PlanPick) => void }) {
   const ready = /^[A-Z0-9]{3,10}$/.test(symbol) && amount !== null && amount > 0;
   const key = ready ? `${symbol}/${Math.round(amount!)}` : null;
   // Results are kept with the inputs they answer, so a stale answer is never shown for new inputs.
@@ -87,7 +88,7 @@ export function BuyCheck({ symbol, amount, order }: { symbol: string; amount: nu
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
       {check?.room && <PriceRoom room={check.room} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
-      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} />}
+      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} onPlan={onPlan && ((p) => onPlan({ ...p, symbol: check.symbol }))} />}
       <BuyContext key={symbol} symbol={symbol} />
     </section>
   );

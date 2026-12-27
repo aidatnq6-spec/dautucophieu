@@ -6,6 +6,7 @@ import { parseMoneyInput, hanoiDate } from "../lib/format";
 import { FormErrors } from "./form-errors";
 import { BuyCheck } from "./buy-check";
 import { EmotionFields, saveJournal } from "./journal-view";
+import { planFor, PlanLine, type PlanPick } from "./trade-plan";
 
 export type LedgerEvent = { event_id: string; type: string; effective_at: string; sequence: number; security_id?: string; quantity?: number;
   price?: string; fee?: string; tax?: string; amount?: string; settlement_date?: string | null; note?: string; [k: string]: unknown };
@@ -77,12 +78,15 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
   const [why, setWhy] = useState("");
   const [emotion, setEmotion] = useState("");
   const [emotionNote, setEmotionNote] = useState("");
+  const [pick, setPick] = useState<PlanPick | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [local, setLocal] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   // One id per line, kept until it is saved: pressing save again sends the same line, not a second one.
   const [lineId, setLineId] = useState(newId);
   const trade = type === "buy" || type === "sell";
+  // The plan belongs to the ticker it was chosen for; another ticker or a sale does not take it.
+  const planned = !editing && type === "buy" && pick?.symbol === ticker.trim().toUpperCase() ? pick : null;
   // Quantity × price + fee, for the check before a buy; null until both are valid.
   const buyCost = () => {
     const q = Number(quantity), p = parseMoneyInput(price), f = parseMoneyInput(fee || "0");
@@ -142,6 +146,7 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
     } else {
       Object.assign(base, { amount: money("Số tiền", amount) });
     }
+    if (planned && !planFor(planned, String(base.price ?? "0"))) problems.push("Mức dừng lỗ của kế hoạch không thấp hơn giá thực hiện: chọn lại hoặc bỏ kế hoạch");
     if (editing && !reason.trim()) problems.push("Cần ghi lý do sửa");
     setLocal(problems);
     return problems.length ? null : base;
@@ -160,10 +165,12 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
           target_event_id: editing.event_id, replacement: ev, reason: reason.trim() }, expected_version: ledgerVersion, request_id: requestId() } });
       } else {
         await api("ledger/events", { method: "POST", body: { event: ev, expected_version: ledgerVersion, request_id: requestId() } });
-        if (trade && (why.trim() || emotion)) {
+        const plan = planned ? planFor(planned, String(ev.price)) : null;
+        if (trade && (why.trim() || emotion || plan)) {
           // The trade is already in the ledger; a journal failure must not undo or repeat it.
           await saveJournal({ symbol: String(ev.security_id), kind: type, reason: why.trim(), emotion: emotion || null, emotion_note: emotionNote.trim(),
-            ledger_event_id: ev.event_id }).catch(() => undefined);
+            ledger_event_id: ev.event_id, ...(plan ? { plan } : {}) })
+            .catch(() => window.alert("Lệnh đã vào sổ, nhưng Nhật ký chưa lưu được lý do hoặc kế hoạch của lệnh. Đừng ghi lại lệnh; hãy ghi tay vào Nhật ký."));
         }
       }
       setLineId(newId());
@@ -188,7 +195,8 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
           <label className="field">Phí thực tế (đ)<input inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
           <label className="field">Thuế thực tế (đ)<input inputMode="numeric" value={tax} onChange={(e) => setTax(e.target.value)} /></label>
           <label className="field">Ngày thanh toán (theo sao kê)<input type="date" value={settlement} onChange={(e) => setSettlement(e.target.value)} /></label>
-          {!editing && type === "buy" && <BuyCheck symbol={ticker.trim().toUpperCase()} amount={buyCost()} order={{ quantity: Number(quantity), price: Number(parseMoneyInput(price) ?? 0) }} />}
+          {!editing && type === "buy" && <BuyCheck symbol={ticker.trim().toUpperCase()} amount={buyCost()} order={{ quantity: Number(quantity), price: Number(parseMoneyInput(price) ?? 0) }} onPlan={setPick} />}
+          {planned && <PlanLine pick={planned} price={Number(parseMoneyInput(price) ?? 0)} onDrop={() => setPick(null)} />}
           {!editing && <>
             <label className="field">Lý do ra quyết định<textarea value={why} maxLength={4000} onChange={(e) => setWhy(e.target.value)}
               placeholder="Không bắt buộc; lưu vào Nhật ký" /></label>

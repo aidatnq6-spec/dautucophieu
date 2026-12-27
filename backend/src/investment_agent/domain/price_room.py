@@ -32,6 +32,17 @@ def wave_target(closes: list[float], pivots: list[dict]) -> float | None:
     return target if top["price"] / start - 1 >= WAVE and low > start and target > closes[-1] else None
 
 
+LOW_BACK = 60    # sessions the newest low is looked for in, today's close included (DHE Bài 07)
+
+
+def recent_low(closes: list[tuple[str, float]]) -> dict | None:
+    """The lowest close of the last LOW_BACK sessions and how far over it the last close is. None with fewer sessions."""
+    if len(closes) < LOW_BACK:
+        return None
+    on, low = min(reversed(closes[-LOW_BACK:]), key=lambda r: r[1])  # the newest when two are equal
+    return {"level": f"{low:.2f}", "on": on, "away": str(Decimal(str(closes[-1][1] / low - 1)).quantize(Decimal("0.0001"), ROUND_HALF_UP))}
+
+
 def price_room(closes: list[tuple[str, float]], amount: Decimal) -> dict | None:
     """closes: (day, adjusted close, nghìn đồng), oldest first. None without closes; a side with no old level is None, never made up."""
     if not closes:
@@ -48,4 +59,4 @@ def price_room(closes: list[tuple[str, float]], amount: Decimal) -> dict | None:
         return {"level": f"{p['price']:.2f}", "on": closes[p["at"]][0], "away": share(away), "money": str((Decimal(str(abs(away))) * amount).quantize(Decimal(1), ROUND_HALF_UP))}
     room = above["price"] / below["price"] - 1 if above and below else None
     return {"on": on, "close": f"{last:.2f}", "above": side(above) if above else None, "below": side(below) if below else None,
-            "room": None if room is None else share(room), "wave": None if wave is None else f"{wave:.2f}", "narrow": room is not None and room < NARROW, "near_low": below is not None and last / below["price"] - 1 <= CLOSE_BY}
+            "room": None if room is None else share(room), "wave": None if wave is None else f"{wave:.2f}", "low60": recent_low(closes), "narrow": room is not None and room < NARROW, "near_low": below is not None and last / below["price"] - 1 <= CLOSE_BY}

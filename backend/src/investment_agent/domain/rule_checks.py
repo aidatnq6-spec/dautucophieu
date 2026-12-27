@@ -26,6 +26,7 @@ from .lesson_eight import distribution, loud, medium_term, retest_passed, size_t
 from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
 from .lesson_seven import hinge_moments, stacked, start_lost
+from .lesson_nine import step_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
@@ -116,6 +117,18 @@ RULES = (
     {"id": "distribution", "lesson": "Bài 08", "scope": "stocks", "expect": "worse", "text": "Hai nến phân phối trong 5 phiên: sắp đảo chiều"},
     {"id": "index_up_low", "lesson": "Bài 08", "scope": "index", "expect": "better", "text": "Số mã tăng gấp 4 lần số mã giảm khi VN-Index thấp hơn đỉnh một năm từ 15%"},
     {"id": "index_down_flat", "lesson": "Bài 08", "scope": "index", "expect": "worse", "text": "Số mã giảm gấp 4 lần số mã tăng khi VN-Index đi ngang gần đỉnh"},
+    {"id": "steps_buy", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Tuần tăng, MACD tuần dương, không sát đỉnh cũ: mua ngay"},
+    {"id": "steps_dip", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Tuần giảm, MACD tuần dương: chỉ là điều chỉnh, chờ mua"},
+    {"id": "steps_sell", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Tuần giảm, MACD tuần âm: bán ngay"},
+    {"id": "steps_bounce", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Tuần không giảm, MACD tuần âm: nhịp hồi để bán"},
+    {"id": "signs_three", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Từ 3 trong 4 dấu hiệu xấu của Sáu bước trước khi mua"},
+    {"id": "flat60", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Đi ngang 60 phiên (giữ dưới 10% quãng đường): đứng ngoài"},
+    {"id": "clear_rise", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Tăng rõ 60 phiên (giữ từ 25% quãng đường): đi theo"},
+    {"id": "week_ma10_lost", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Đóng cửa tuần dưới MA10: xu hướng tăng kết thúc"},
+    {"id": "week_ma10_wick", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Chỉ râu tuần thủng MA10, đóng cửa vẫn trên: tăng tiếp"},
+    {"id": "steep_rise", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Tăng từ 30% trong 20 phiên (thay cho góc trên 60°): bám theo"},
+    {"id": "steep_ma10_lost", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Sau đợt tăng dốc đó, đóng cửa dưới MA10 ngày: bán"},
+    {"id": "old_support", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Giảm từ 25% về ngưỡng cũ hơn một năm sau 3 đáy thấp dần: chờ mua"},
 )
 
 
@@ -219,7 +232,7 @@ def _moments(b: dict) -> dict[str, list[int]]:
     for rule, sessions in found.items():
         out[rule] += [i for i in sorted(sessions) if i >= WARM and traded(i)]
     for group in (room_moments(c, high, low, trend["pivots"], warm=WARM, grid=GRID), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"]),
-                  hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, range(WARM, n, GRID)), "start_lost": start_lost(c, trend["pivots"])}):
+                  hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, range(WARM, n, GRID)), "start_lost": start_lost(c, trend["pivots"])}, step_moments(b["days"], low, c, trend["pivots"], range(WARM, n, GRID))):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     level = medium_term(b["days"], c, range(WARM, n, GRID)) | {"retest_passed": retest_passed(c, vol, trend["pivots"]), "strong_day": strong_days(c, vol),

@@ -61,6 +61,15 @@ sáng sau thử lại.
   hơn 1,9 trong khi bài nói dễ hỏng). Tám quy tắc còn lại "Không thấy". Không quy tắc nào rõ ở 60 phiên.
 - Không đưa vào: lợi nhuận tăng từ 15% ba quý liền (kho chỉ có số quý của mã theo dõi; đo trên 54 mã hơn 0,5 điểm % sau 20 phiên nhưng từ giữa 2021 không còn).
 
+## Thêm Bài 09 (chủ sở hữu duyệt 27/12/2026)
+- 12 quy tắc cổ phiếu (`domain/lesson_nine.py`): bốn chiến lược của bài đọc từ khung tuần và MACD tuần, từ 3 trong 4 dấu hiệu xấu (`domain/bad_signs.py`, dùng chung với Sáu bước trước khi mua), đi ngang và tăng rõ trong 60 phiên (`domain/sideways.py`),
+  đóng cửa tuần dưới MA10 hoặc chỉ râu tuần thủng MA10, tăng dốc và lần đầu đóng cửa dưới MA10 ngày sau đó, về ngưỡng cũ hơn một năm sau 3 đáy thấp dần.
+- Góc 60° đến 80° của bài thay bằng tăng từ 30% trong 20 phiên, vì góc trên biểu đồ đổi theo cách kéo giãn hình. "Từ 3 dấu hiệu xấu" không phải của bài mà của ứng dụng, chọn sau khi đã đo từng dấu hiệu trên cùng dữ liệu.
+- Đã đo 27/12/2026, "Có": từ 3 dấu hiệu xấu (1.290 lần, kém 1,3 điểm % sau 20 phiên và 1,8 sau 60), đi ngang (3.752 lần, kém 0,8 và 1,4), đóng cửa tuần dưới MA10 (3.111 lần, kém 0,8 và 1,0), đều rõ ở cả 5 cách chia khoảng; tăng rõ (1.220 lần, hơn 1,1, chỉ ở 20 phiên);
+  tăng dốc (568 lần, hơn 2,7 ở 20 phiên, rõ 4/5, 60 phiên rõ 2/5).
+- "Ngược lại": tuần giảm khi MACD tuần dương (918 lần, kém 2,4 sau 60 phiên trong khi bài coi là chỗ chờ mua). Sáu quy tắc còn lại "Không thấy", trong đó có mua ngay, bán ngay, và bán khi thủng MA10 sau đợt tăng dốc.
+- Danh sách là VN100 hiện tại nên các mã tăng mạnh rồi rớt nhóm không có mặt: kết quả của "tăng dốc" và "tăng rõ" vì vậy có thể đẹp hơn thực tế.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

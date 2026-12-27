@@ -7,14 +7,13 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
+from .bad_signs import signs
 from .macd_state import case_now
 from .models import ContractModel
 from .moving_averages import sma, week_states, weeks
-from .price_room import CLOSE_BY, NARROW, levels_around
+from .price_room import levels_around
 from .sideways import flat_now
 from .swings import swings
-
-SIGNS = ("week_down", "under_ma50", "near_low", "narrow")
 
 
 class StepsInput(ContractModel):
@@ -27,13 +26,6 @@ class StepsChoice(StepsInput):
     on: date | None = None
     signs: tuple[Literal["week_down", "under_ma50", "near_low", "narrow"], ...] = ()
     unknown: int = 0
-
-
-def signs(close: float, *, average: float | None, above: dict | None, below: dict | None, week: str | None) -> dict[str, bool | None]:
-    """Each of SIGNS: True, False, or None when there is too little price to say. No old level on a side means that sign is not there."""
-    return {"week_down": None if week is None else week == "down", "under_ma50": None if average is None else close < average,
-            "near_low": below is not None and close / below["price"] - 1 <= CLOSE_BY,
-            "narrow": above is not None and below is not None and above["price"] / below["price"] - 1 < NARROW}
 
 
 def six_steps(closes: list[tuple[str, float]], now: datetime) -> dict | None:

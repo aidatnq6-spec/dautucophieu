@@ -43,6 +43,13 @@ sáng sau thử lại.
 - Đã đo 27/12/2026: cả sáu "Không thấy" ở 20 và 60 phiên. Số lần (20 phiên): nhịp rơi đầu 1.226, điểm vào 1 là 286, điểm vào 2 là 195, Kiếm Thrust 145, nhanh nhất 3.131, chậm nhất 2.899. Dời mốc cắt đợt
   10 cách, bốn quy tắc đầu không cách nào thấy rõ. Ba nhóm ít lần nên phép đo chỉ bắt được khác biệt lớn.
 
+## Thêm Bài 07 (chủ sở hữu duyệt 27/12/2026)
+- 6 quy tắc cổ phiếu (`domain/lesson_seven.py`): đóng cửa tuần vượt lên hoặc xuống dưới nến bản lề (ít nhất 3 tuần nằm trọn trong), còn trong nến bản lề ở tuần thứ 5, giá trên MA10 và MA10 trên MA20, đóng cửa dưới đáy
+  bắt đầu của chuỗi từ hai đáy cao dần, vượt cạnh trên kênh điều chỉnh khi MACD ngày âm.
+- Đã đo 27/12/2026: vượt lên nến bản lề "Ngược lại" (245 lần, kém 1,9 điểm % sau 20 phiên; rõ 5/5 cách dời mốc cắt đợt); còn trong nến bản lề "Có" (187 lần, kém 3,3 điểm % sau 60 phiên; 5/5); giá trên MA10 trên MA20 "Có" (3.230 lần,
+  hơn 0,6 điểm % sau 20 phiên) nhưng chỉ rõ ở 3/5 cách và gần như chỉ trước 7/2021. Ba quy tắc còn lại "Không thấy"; đáy bắt đầu chỉ có 51 lần nên phép đo chỉ bắt được khác biệt lớn.
+- Đã thử khoảng 20 cách đo trước khi chọn sáu quy tắc này, nên một vài kết quả có thể do may rủi. Không đưa vào: đếm sóng WXY (chưa có luật đếm máy làm được chắc chắn), Ichimoku (chính bài nói gây nhiễu và chậm với cổ phiếu riêng lẻ).
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

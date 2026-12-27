@@ -244,3 +244,28 @@ test("the candles turn black and white, stay so after a reload, and turn back (D
   await look.getByRole("button", { name: "Xanh đỏ" }).click();
   await expect(canvas).toHaveAttribute("data-look", "colour");
 });
+
+test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
+  const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
+  await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",
+    since: "2026-09-01", below: null, above: { price: "66.20", state: "mixed" }, pivots: [{ kind: "high", t: "2026-08-03", price: "70", known: "2026-08-10" }, { kind: "low", t: "2026-09-01", price: "50", known: "2026-09-08" }],
+    record: { id: "dow_down", lesson: "Bài 02", scope: "stocks", expect: "worse", text: "x", h: { "20": h, "60": h }, verdict: "none" } } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const marks = box.getByRole("group", { name: "Đỉnh, đáy" });
+  await expect(marks.getByTestId("sw-state")).toContainText("Xu hướng giảm từ 01/09/2026");
+  await expect(marks).toContainText("Không thấy khác biệt rõ");
+  await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "2");
+  await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 66,20" }).click();
+  await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 66,20");
+  const alerts = box.getByRole("region", { name: "Cảnh báo giá" });
+  await expect(alerts.getByRole("list", { name: "Danh sách cảnh báo" })).toContainText("FPT ≥ 66,20");
+  await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 66.2" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await marks.getByRole("button", { name: "Ẩn" }).click();
+  await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "0");
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toHaveCount(0);
+});

@@ -33,3 +33,39 @@ def test_the_state_never_changes_when_later_closes_are_added():
 def test_a_close_under_the_last_low_ends_a_rise_at_once(last, state):
     # after 130 the close falls: under the low of 115 the low is lower, whether or not the turn back up is known
     assert swings([100, 120, 105, 130, 115, 140, last], 0.10)["state"][-1] == state
+
+
+def test_the_next_price_that_changes_the_state_is_the_nearest_on_each_side():
+    from investment_agent.domain.swings import next_changes
+    # up: highs 130, 140 and lows 105, 115; at 122 the close under 115 makes a lower low
+    closes = [100, 120, 105, 130, 115, 140, 122]
+    assert next_changes(closes, 0.10) == {"below": {"price": 115, "state": "mixed"}, "above": None}
+    # down: highs 130, 120 and lows 105, 100; the turn up is known at 110 and leaves it down, a close over 120 makes a higher high
+    assert next_changes([140, 115, 130, 105, 120, 100], 0.10)["above"] == {"price": 120, "state": "mixed"}
+
+
+def test_every_level_told_is_where_the_state_really_changes():
+    import random
+
+    from investment_agent.domain.swings import next_changes
+    rng = random.Random(3)
+    for _ in range(60):
+        closes = [100.0]
+        for _ in range(120):
+            closes.append(round(closes[-1] * (1 + rng.uniform(-0.06, 0.06)), 2))
+        now = swings(closes)["state"][-1]
+        if now is None:  # too few turns to have a state: no level is told
+            continue
+        for side, far in (("above", 1), ("below", -1)):
+            got = next_changes(closes)[side]
+            steps = [closes[-1] * (1 + far * k / 400) for k in range(1, 130)]
+            first = next((p for p in steps if swings([*closes, p])["state"][-1] != now), None)
+            if first is None:
+                assert got is None or abs(got["price"] / closes[-1] - 1) > 0.32
+            else:
+                assert got and abs(got["price"] / first - 1) < 0.005
+
+
+def test_no_state_no_level():
+    from investment_agent.domain.swings import next_changes
+    assert next_changes([], 0.10) == next_changes([100, 101], 0.10) == {"below": None, "above": None}

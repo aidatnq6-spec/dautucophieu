@@ -160,3 +160,40 @@ def test_weekly_channels_list_every_trend_board_row(tmp_path):
     rows = call(client(tmp_path, clock), clock, "GET", "/internal/trend/channels").json()["rows"]
     assert rows[0] == {"id": "DXY", "label": "DXY", "group": "macro"} and {"id": "GOLD", "label": "Vàng", "group": "macro"} in rows \
         and {"id": "VNINDEX", "label": "VN-Index", "group": "index"} in rows
+
+
+def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_and_the_measured_record(tmp_path, monkeypatch):
+    """Đỉnh, đáy tự động (DHE Bài 02, 27/12/2026)."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    closes = [100, 120, 105, 130, 115, 140, 122]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": today - timedelta(days=len(closes) - i), "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 5} for i, v in enumerate(closes)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/swings/FPT").json()
+    assert (out["reason"], out["state"], out["turn"]) == (None, "up", 0.1) and out["bar"] == (today - timedelta(days=1)).date().isoformat()
+    assert [(p["kind"], p["price"]) for p in out["pivots"]][-2:] == [("low", "115"), ("high", "140")] and out["since"]
+    assert out["below"] == {"price": "115.00", "state": "mixed"} and out["above"] is None and out["record"] is None
+    kept = {"month": "2026-12", "rules": [{"id": "dow_up", "h": {"60": {"median": -0.005}}, "verdict": "none"}, {"id": "index_dow_up", "h": {}, "verdict": "none"}]}
+    (tmp_path / "rule-checks.json").write_text(json.dumps(kept), encoding="utf-8")
+    assert call(c, clock, "GET", "/internal/trend/swings/FPT").json()["record"]["id"] == "dow_up"
+    assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["record"]["id"] == "index_dow_up"
+    assert call(c, clock, "GET", "/internal/trend/swings/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/swings/DXY").status_code == 404
+
+
+def test_a_candle_still_running_is_not_a_close():
+    from datetime import datetime, timezone
+
+    from investment_agent.api.routes.trend import finished_closes
+    bars = [{"t": "2026-12-24", "c": "10"}, {"t": "2026-12-25", "c": "11"}]
+    assert finished_closes(bars, datetime(2026, 12, 25, 6, tzinfo=timezone.utc)) == [("2026-12-24", "10")]   # 13:00 in Vietnam
+    assert finished_closes(bars, datetime(2026, 12, 25, 8, 30, tzinfo=timezone.utc)) == [("2026-12-24", "10"), ("2026-12-25", "11")]

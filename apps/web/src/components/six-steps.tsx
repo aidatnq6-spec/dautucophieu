@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { FLAT_RECORD, flatText } from "./flat-board";
 import { saveJournal } from "./journal-view";
 import { CAVEAT, DIP_RECORD, FRAMES, isDip, levelsText, NO_VERDICT, placeText, signsRecord, signsText, type Steps, STRATEGIES, wayText } from "./six-steps-text";
 
@@ -53,7 +54,7 @@ export function SixSteps({ symbol }: { symbol: string }) {
       {d && <>
         <ol>
           <li><strong>Kháng cự, hỗ trợ.</strong> {levelsText(d)}</li>
-          <li><strong>Chiều xu hướng.</strong> {wayText(d)}</li>
+          <li><strong>Chiều xu hướng.</strong> {wayText(d)}{d.flat && <> {flatText(d.flat)}{d.flat.flat && <span className="caption"> {FLAT_RECORD}</span>}</>}</li>
           <li><strong>Vị thế xu hướng.</strong> {placeText(d)}{isDip(d) && <span className="caption"> {DIP_RECORD}</span>}</li>
         </ol>
         <p><strong>{signsText(d)}</strong></p>

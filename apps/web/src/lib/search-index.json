@@ -3218,6 +3218,13 @@
   "text": "Đi theo thứ tự của bài: kháng cự và hỗ trợ, chiều, vị thế, khung thời gian, chiến lược, rồi mới tới công thức. Tra được mọi mã HOSE có trong kho giá dài hạn. Đang đọc giá… Kho giá dài hạn chưa có nên chưa điền được các bước. Tính theo giá đóng cửa là (nghìn đồng, đã điều chỉnh), khung tuần chỉ tính tuần đã xong. Không phải khuyến nghị."
  },
  {
+  "title": "Mã đang đi ngang",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": "Mã theo dõi có 60 phiên đi lên đi xuống nhiều nhưng cuối cùng gần như đứng yên: giữ được dưới 10% quãng đường đã đi. Bài học khuyên đứng ngoài ở vùng này vì đường trung bình và kênh giá bị nhiễu. Đang tính… Tính đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng), tuần đã xong. Không phải tín hiệu mua bán."
+ },
+ {
   "title": "Phá đỉnh, thủng đáy",
   "level": 2,
   "page": "/trend",

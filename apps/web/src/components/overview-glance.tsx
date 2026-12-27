@@ -66,7 +66,7 @@ export function QuickNumbers({ g }: { g: Glance }) {
 }
 
 const KIND: Record<string, string> = { dividend_cash: "Cổ tức tiền", issue: "Phát hành", meeting: "Đại hội cổ đông" };
-const JOURNAL_KIND: Record<string, string> = { buy: "mua", sell: "bán", hold: "đang giữ" };
+const JOURNAL_KIND: Record<string, string> = { buy: "mua", sell: "bán", hold: "đang giữ", view: "nhận định" };
 
 /** One list of what deserves a look today, gathered from Lịch sự kiện, Phân bổ and Nhật ký; nothing here is a recommendation. */
 export function WorthALook({ g }: { g: Glance }) {

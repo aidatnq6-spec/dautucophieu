@@ -305,6 +305,20 @@ def test_the_steps_of_any_ticker_in_the_long_store(tmp_path):
     assert call(c, clock, "GET", "/internal/trend/steps/A-B").status_code == 422
 
 
+def test_the_flat_tickers_are_the_watched_ones(tmp_path):
+    """Mã đang đi ngang (DHE Bài 09, 27/12/2026)."""
+    from datetime import date, timedelta
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    saw = [[(date(2026, 1, 1) + timedelta(days=i)).isoformat(), str(100 + i % 2)] for i in range(70)]
+    for symbol in ("FPT", "HPG"):
+        PriceHistoryStore(tmp_path).save(symbol, {"closes": saw})
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    clock = Clock()
+    out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/flat").json()
+    assert [r["symbol"] for r in out["rows"]] == ["FPT"] and out["checked"] == 1 and out["held"] == []
+
+
 def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp_path, monkeypatch):
     """Thử lại đáy (DHE Bài 08, 27/12/2026)."""
     from datetime import date, datetime, timedelta

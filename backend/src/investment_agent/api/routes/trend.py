@@ -290,6 +290,17 @@ def old_level_breaks(request: Request):
     return {**out, "records": {k: rules.get(k) for k in ("high_closed", "high_wick", "low_closed")}, "held": _held(request)}
 
 
+@router.get("/trend/flat")
+def flat_tickers(request: Request):
+    """Mã đang đi ngang: the watched tickers that walked a lot in 60 sessions and went nowhere."""
+    from investment_agent.market.flat_board import flat_board
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return {**flat_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
+
+
 @router.get("/trend/retests")
 def quiet_retests(request: Request):
     """Thử lại đáy: the watched tickers back at a deep low on little volume. The candles are asked for only when the ones kept for the charts do

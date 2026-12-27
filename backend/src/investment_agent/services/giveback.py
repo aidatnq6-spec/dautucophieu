@@ -13,7 +13,7 @@ from investment_agent.domain.models import ContractModel, UnsignedAmount
 from investment_agent.market.series import SeriesStore
 from investment_agent.notifications.render import _num, vnd
 from investment_agent.services.baskets import rule_label, rules_for
-from investment_agent.services.journal import read_journal
+from investment_agent.services.journal import latest_reasons, read_journal
 from investment_agent.services.records import LedgerBook, portfolio_settings, read_version
 
 GOALS = ("settings", "spend_goals")
@@ -151,7 +151,7 @@ def giveback_run(repo, owner, data_dir: Path, *, send, request_id: str, today: d
     sent = False
     if rows or reached:
         entries, _ = read_journal(repo, owner)
-        reasons = {e.symbol: e.reason for e in sorted(entries, key=lambda e: e.created_on) if e.reason}
+        reasons = latest_reasons(entries)
         sent = bool(send(render_note(rows, reached, reasons=reasons)))
         if not sent:  # not delivered: the same crossings are told next run
             alerted -= {f"{r['symbol']}@{r['since']}" for r in rows}

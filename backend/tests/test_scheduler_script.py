@@ -328,6 +328,8 @@ def test_holders_and_insider_notices_are_read_in_the_evening_after_the_esop_news
     ls = lines()
     news = next(i for i, l in enumerate(ls) if "esop-news-sync --data-dir $data" in l)
     kept, prices = (next(i for i, l in enumerate(ls) if f"jobs.step {step} --data-dir $data" in l) for step in ("clear-rules-save", "price-history-sync"))
+    note = next(i for i, l in enumerate(ls) if "jobs.step own-rule-alerts --data-dir $data" in l)
+    assert note > kept and "own-rule-alerts exit=$LASTEXITCODE" in ls[note + 1]  # told from the board just kept
     assert kept > prices and "clear-rules-save exit=$LASTEXITCODE" in ls[kept + 1]  # read from the closes of this session
     holders = next(i for i, l in enumerate(ls) if "jobs.step --timeout 600 holders-sync --data-dir $data" in l)
     assert holders > news and any("holders-sync exit=$LASTEXITCODE" in l for l in ls[holders:holders + 3])

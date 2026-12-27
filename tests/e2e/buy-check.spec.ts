@@ -37,7 +37,9 @@ test("the check is only for buys", async ({ page }) => {
 test("a stop level is told with the money lost there, and the one kept becomes a condition of the thesis", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await seedOwner(page);
-  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [],
+  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [{ kind: "narrow_room" }, { kind: "near_low" }],
+    room: { on: "2026-12-25", close: "100.00", above: { level: "111.00", on: "2026-11-10", away: "0.1100", money: "5500000" }, below: { level: "98.00", on: "2026-12-04", away: "-0.0200", money: "1000000" },
+      room: "0.1327", narrow: true, near_low: true },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
   await page.goto("/portfolio#tat-ca");
@@ -47,6 +49,9 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await form.getByLabel("Mã cổ phiếu").fill("FPT");
   await form.getByLabel("Số lượng").fill("500");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("100000");
+  const room = form.getByRole("group", { name: "Dư địa giá" });
+  await expect(room).toContainText("Khoảng giữa hai mức: 13,2%");
+  await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
   await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");
   await stop.getByRole("button", { name: "Giữ mức 85,50 cho luận điểm" }).click();

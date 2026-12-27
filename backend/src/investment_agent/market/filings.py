@@ -363,9 +363,9 @@ def _priority(c: dict) -> tuple:
     return (c["ngay"] is not None, c["ngay"] or "")
 
 
-def _in_turns(todo: list[dict]) -> list[dict]:
+def _in_turns(todo: list[dict], held=frozenset()) -> list[dict]:
     """Group after group (GROUPS); inside a group each ticker takes a turn (owner, 14/12/2026): round n holds every ticker's n-th file,
-    the newest first, so no ticker's backlog holds the night."""
+    the newest first, so no ticker's backlog holds the night. Within a round the tickers held come first (owner, 27/12/2026)."""
     out = []
     for group in GROUPS:
         queues: dict[str, list[dict]] = {}
@@ -375,7 +375,7 @@ def _in_turns(todo: list[dict]) -> list[dict]:
         for q in queues.values():
             q.sort(key=_priority, reverse=True)
         for n in range(max((len(q) for q in queues.values()), default=0)):
-            out += sorted((q[n] for q in queues.values() if n < len(q)), key=_priority, reverse=True)
+            out += sorted((q[n] for q in queues.values() if n < len(q)), key=lambda c: (c["ma"] in held, *_priority(c)), reverse=True)
     return out
 
 
@@ -385,7 +385,7 @@ def _refused_lately(seen: dict, now) -> bool:
 
 
 def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, read_pdf, now, clock=None, sleep=None,
-                 max_files: int = 60, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE) -> dict:
+                 max_files: int = 60, budget_seconds: float = 1500, file_seconds: float = 600, since: str = SINCE, held=frozenset()) -> dict:
     """Read up to max_files new filings of the given tickers within the time budget (counted from the start, source pages included):
     group after group (GROUPS), each ticker in turn inside a group; a file starts only when file_seconds of the budget are left. read_pdf(bytes) ->
     (page texts, pages read by OCR[, page numbers OCR could not read[, how sure OCR is by 0-based page, as with_ocr says]]). A file over 30 MB or 120 pages is skipped for good; each start
@@ -416,7 +416,7 @@ def sync_filings(data_dir: Path, symbols: list[str], *, get_text, get_bytes, rea
                 skipped[c["id"]] = ROBOTS_NO
                 continue
             todo.append(c)
-    todo = _in_turns(todo)
+    todo = _in_turns(todo, held)
     read, errors, tried = [], {}, 0
     for c in todo:
         if tried >= max_files or budget_seconds - (clock() - start) < file_seconds:

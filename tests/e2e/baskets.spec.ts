@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("a suggested basket is created and the FPT period tagged into it", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Giỏ chiến lược" });
   await box.getByRole("button", { name: "+ Dài hạn" }).click();
   await expect(box.getByRole("status").filter({ hasText: "Đã tạo giỏ «Dài hạn»" })).toBeVisible();
@@ -20,7 +20,7 @@ test("a suggested basket is created and the FPT period tagged into it", async ({
 });
 
 test("a basket's own drawdown level is saved and shown under the holding in Kế hoạch sụt giảm", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Giỏ chiến lược" });
   const levels = box.getByRole("table", { name: "Ngưỡng nhắc theo giỏ" });
   await levels.getByRole("combobox", { name: "Sụt giảm của giỏ Dài hạn" }).selectOption({ label: "Riêng" });
@@ -48,7 +48,7 @@ test("Hậu kiểm shows the pyramid section without advice", async ({ page }) =
 
 test("no horizontal scroll with the baskets block at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Giỏ chiến lược" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

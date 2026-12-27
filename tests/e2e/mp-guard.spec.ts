@@ -37,7 +37,7 @@ test("every weight is tried at once beside only changing the cash, and the accou
   await page.route("**/api/internal/portfolio-links/plan", (r) => r.fulfill({ json: { total: "100000000", now: col, plan: { ...col, cash: "0.2800", beta: "0.95", volatility: "0.2112" }, cash_only: { ...col, cash: "0.2800", beta: "0.99", volatility: "0.2197" },
     orders: [{ symbol: "AAA", before: "0.6000", after: "0.3000", money: "-30000000" }, { symbol: "BBB", before: "0.4000", after: "0.4200", money: "2000000" }], cost: { sold: "30000000", bought: "2000000", tax: "30000", fee: "48000" },
     cash_cost: { sold: "28000000", bought: "0", tax: "28000", fee: "42000" }, short: [], cash_negative: false, span: { from: "2023-12-25", to: "2026-12-25", sessions: 749, index_fall: "0.1900", index_grew: "0.4000" } } }));
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Cấu trúc danh mục" });
   await box.getByRole("button", { name: "Mở bảng tỷ trọng" }).click();
   await expect(box.getByLabel("Tỷ trọng mới AAA")).toHaveValue("60,0");

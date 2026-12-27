@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 async function openPerf(page: import("@playwright/test").Page) {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Hiệu quả danh mục" });
   await expect(box).toBeVisible();
   return box;

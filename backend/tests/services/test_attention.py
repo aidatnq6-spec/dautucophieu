@@ -84,7 +84,7 @@ def test_a_holding_past_both_giveback_thresholds_and_a_covered_goal_need_a_decis
                 expected_version=0, request_id="g1")
     items = [i for i in attention_items(repo, OWNER, data, now=NOW) if i["kind"] in ("giveback", "goal")]
     assert kinds(items) == [("high", "giveback", "KDH")]  # 45 → 15 against 30: the peak gain and as much again went back; 15 000 000 is short of the goal
-    assert items[0]["href"] == "/portfolio" and "200,0%" in items[0]["text"]
+    assert items[0]["href"] == "/portfolio#ke-hoach" and "200,0%" in items[0]["text"]
     SeriesStore(data / "trend-sources").upsert("KDH-1d", [(datetime(2026, 11, 7), "42")])
     items = [i for i in attention_items(repo, OWNER, data, now=NOW) if i["kind"] in ("giveback", "goal")]
     assert kinds(items) == [("high", "goal", None)] and "Mua xe" in items[0]["text"]

@@ -16,7 +16,7 @@ async function scrollToBottomOfALongPage(page: import("@playwright/test").Page) 
 test("the side menu stays in view at the bottom of a long page", async ({ page }) => {
   await seedOwner(page);
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await scrollToBottomOfALongPage(page);
   await expect(nav(page).getByRole("link", { name: "Tổng quan" })).toBeInViewport();
   await expect(nav(page).getByRole("link", { name: "Danh mục & Giao dịch" })).toBeInViewport();
@@ -24,7 +24,7 @@ test("the side menu stays in view at the bottom of a long page", async ({ page }
 
 test("a back-to-top button appears after scrolling and returns to the top", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const up = page.getByRole("button", { name: "Lên đầu trang" });
   await expect(up).toBeHidden();
   await scrollToBottomOfALongPage(page);
@@ -36,7 +36,7 @@ test("a back-to-top button appears after scrolling and returns to the top", asyn
 
 test("a to-the-end button at the top right jumps to the bottom of a long page and goes away there", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const down = page.getByRole("button", { name: "Xuống cuối trang" });
   await expect(down).toBeVisible();
   const box = await down.boundingBox();
@@ -50,7 +50,7 @@ test("a to-the-end button at the top right jumps to the bottom of a long page an
 
 test("on a phone the menu bar stays at the top while scrolling, without horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await scrollToBottomOfALongPage(page);
   await expect(nav(page).getByRole("link", { name: "Tổng quan" })).toBeInViewport();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -68,7 +68,7 @@ def _risks(repo, owner, data_dir, market, holdings, today):
 
 def _levels(repo, owner, data_dir, market, holdings, today):
     rows = risk_cards(repo, owner, holdings)["stocks"]
-    at = ("levels", "Hai mức giá từng mã", "/portfolio")
+    at = ("levels", "Hai mức giá từng mã", "/portfolio#co-cau")
     if not rows:
         return check(*at, "ok", "Chưa nắm mã nào.")
     kept, hit = [s for s, r in rows.items() if r["levels"]], [(s, r) for s, r in rows.items() if r["hit"]]
@@ -83,7 +83,7 @@ def _levels(repo, owner, data_dir, market, holdings, today):
 
 def _fair(repo, owner, data_dir, market, holdings, today):
     v = at_fair_value(repo, owner, holdings, data_dir=data_dir, market=market, today=today)
-    at = ("fair", "Mã đã chạm định giá", "/portfolio")
+    at = ("fair", "Mã đã chạm định giá", "/portfolio#co-cau")
     if v["rows"]:
         over = ", ".join(f"{r['symbol']} cao hơn {_pct(r['gap'])}" for r in v["rows"])
         return check(*at, "todo", f"{over} so với định giá: xem lại vai trò của mã.", "|".join(sorted(r["symbol"] for r in v["rows"])))
@@ -92,7 +92,7 @@ def _fair(repo, owner, data_dir, market, holdings, today):
 
 def _fall(repo, owner, data_dir, market, holdings, today):
     v = fall_view(repo, owner, data_dir, today=today)
-    a, limit, at = v["account"], v["limit"].replace(".", ","), ("fall", "Mức giảm của cả danh mục", "/portfolio")
+    a, limit, at = v["account"], v["limit"].replace(".", ","), ("fall", "Mức giảm của cả danh mục", "/portfolio#co-cau")
     if a is None:
         return check(*at, "setup", "Sổ chưa có phiên nào tính được giá trị cả danh mục.")
     if not Decimal(a["change"]):
@@ -133,8 +133,8 @@ def _quarter(repo, owner, data_dir, market, holdings, today):
     return check(*at, "ok", "Quý này đã xem lại.") if record and record.payload.get("entries") else check(*at, "setup", "Chưa ghi phiếu quý nào.")
 
 
-CHECKS = ((_zone, "Vùng VN-Index", "/allocation"), (_risks, "Sổ rủi ro", "/macro#so-rui-ro"), (_fall, "Mức giảm của cả danh mục", "/portfolio"), (_levels, "Hai mức giá từng mã", "/portfolio"),
-          (_fair, "Mã đã chạm định giá", "/portfolio"), (_sideways, "Mua bán khi thị trường đi ngang", "/process"), (_process, "Tám bước và chiến lược", "/process"), (_quarter, "Xem lại tỷ trọng hàng quý", "/allocation"))
+CHECKS = ((_zone, "Vùng VN-Index", "/allocation"), (_risks, "Sổ rủi ro", "/macro#so-rui-ro"), (_fall, "Mức giảm của cả danh mục", "/portfolio#co-cau"), (_levels, "Hai mức giá từng mã", "/portfolio#co-cau"),
+          (_fair, "Mã đã chạm định giá", "/portfolio#co-cau"), (_sideways, "Mua bán khi thị trường đi ngang", "/process"), (_process, "Tám bước và chiến lược", "/process"), (_quarter, "Xem lại tỷ trọng hàng quý", "/allocation"))
 
 
 def run_checks(repo, owner, *, data_dir: Path, market, now: datetime) -> list[dict]:

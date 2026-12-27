@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 async function openPortfolio(page: import("@playwright/test").Page) {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Phân bổ và rủi ro tập trung" })).toBeVisible();
 }
 

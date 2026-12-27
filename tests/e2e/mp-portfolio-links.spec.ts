@@ -13,7 +13,7 @@ test("the portfolio's twins, beta and a tried change show and fit a phone", asyn
   await signIn(context);
   await seedOwner(page);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Cấu trúc danh mục" });
   await expect(box).toContainText(/Chưa có cổ phiếu nào có giá để tính|Bạn đang nắm/);
   await page.route("**/api/internal/portfolio-links", (r) => r.fulfill({ json: { ...look, unpriced: [] } }));

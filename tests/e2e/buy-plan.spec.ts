@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 test("a planned tranche is added with its condition, shown against the latest close, then dropped and removed", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Kế hoạch giải ngân" });
   await box.getByLabel("Mã").fill("FPT");
   await box.getByLabel("Số tiền").fill("20000000");

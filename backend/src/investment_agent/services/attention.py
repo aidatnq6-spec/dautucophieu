@@ -62,15 +62,15 @@ def attention_items(repo, owner, data_dir: Path, *, now: datetime) -> list[dict]
         for c in t["conditions"]:
             if c.get("status") == "broken" and not c.get("hold"):
                 label = KINDS[c["kind"]][0] if c["kind"] in KINDS else c["kind"]
-                items.append({"level": "high", "kind": "thesis", "symbol": t["symbol"], "text": f"{t['symbol']}: điều kiện luận điểm bị phá ({label})", "href": "/portfolio"})
+                items.append({"level": "high", "kind": "thesis", "symbol": t["symbol"], "text": f"{t['symbol']}: điều kiện luận điểm bị phá ({label})", "href": "/portfolio#ke-hoach"})
     series = SeriesStore(data_dir / "trend-sources")
     costs = held_costs(repo, owner)
     common = portfolio_settings(repo, owner)[0].drawdown_threshold
     alerts, _ = threshold_alerts(held_levels(repo, owner, series, costs, common), threshold=str(common), alerted=set())
-    items += [{"level": "high", "kind": "drawdown", "symbol": a["symbol"], "href": "/portfolio",
+    items += [{"level": "high", "kind": "drawdown", "symbol": a["symbol"], "href": "/portfolio#ke-hoach",
                "text": f"{a['symbol']}: đang {_pct(a['change'])} so với giá vốn, quá ngưỡng sụt giảm ({rule_label(a['rule'], 'drawdown')})"} for a in alerts]
     property_book, vn_today = read_property_book(repo, owner), now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    items += [{"level": "high", "kind": kind, "symbol": symbol, "text": text, "href": "/portfolio"}
+    items += [{"level": "high", "kind": kind, "symbol": symbol, "text": text, "href": "/portfolio#ke-hoach"}
               for kind, symbol, text in giveback_lines(repo, owner, data_dir, today=vn_today)]
     items += [{"level": "high", "kind": "loan_promo", "symbol": None, "text": line, "href": "/profile?tab=tai-san"} for line in promo_lines(property_book, vn_today)]
     items += [{"level": "high", "kind": kind, "symbol": None, "text": line, "href": "/profile?tab=tai-san"} for kind, line in payment_items(property_book, vn_today)]

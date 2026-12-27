@@ -92,7 +92,7 @@ export function EarningsView() {
 
       <section className="surface" id="ra-soat" aria-label="Rà luận điểm sau báo cáo">
         <h2>Rà luận điểm sau báo cáo {view.label}</h2>
-        <p className="caption">Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở <Link href="/portfolio">Danh mục & Giao dịch</Link>. Phần mềm không kết luận thay bạn.</p>
+        <p className="caption">Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở <Link href="/portfolio#ke-hoach">Danh mục & Giao dịch</Link>. Phần mềm không kết luận thay bạn.</p>
         {message && <p className="errors" role="alert">{message}</p>}
         {held.length === 0 ? <p className="muted">Không có mã đang nắm nào đã ra báo cáo {view.label}.</p> : <div className="tablewrap"><table className="fv-table" aria-label="Kết luận sau báo cáo">
           <thead><tr><th>Mã</th><th className="num">So cùng kỳ</th><th>Kết luận</th><th>Ghi chú</th><th /></tr></thead>

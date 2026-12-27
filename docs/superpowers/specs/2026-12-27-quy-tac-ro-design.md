@@ -32,5 +32,11 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Chọn quy tắc bằng dữ liệu trước 7/2021 rồi thử trên giai đoạn sau (6.039 mẫu): từ 5 còn −0,9 sau 20 phiên (rõ), −2,4 sau 60 (không rõ). Từ 3 so với dưới 3: −0,5 và +0,5, không rõ. Chọn bằng nửa sau thử nửa trước thì chỉ có 6 mẫu từ 5 quy tắc, không nói được.
 - Vì vậy bảng chỉ đưa mã có từ 5 quy tắc xấu riêng lên đầu, còn lại xếp theo tên.
 
+## Nhắc qua Telegram (chủ sở hữu chọn ngày 27/12/2026)
+- `own-rule-alerts` (`services/own_rule_alerts.py`), lượt 20:00 ngay sau khi lưu bảng: một tin gộp khi mã đang nắm có từ 5 quy tắc xấu riêng, sau 20 tối đã lưu đều dưới 5. Tin nêu tên các quy tắc và nói rõ giới hạn của số đo.
+- Tối đầu tiên chỉ ghi nhận. Mã chưa có trên bảng nào trước đó, hoặc các bảng trước thiếu nến của mã, thì không coi là vừa chạm mức. Khi chưa đủ 20 bảng thì so với những bảng đã có. Tin Telegram không nhận thì tối sau gửi lại nếu mã vẫn ở mức đó.
+- Đã đo các kiểu nhắc (VN100 từ 2016, số lần một năm mỗi mã, chênh lệch sau 20 và 60 phiên): mỗi khi thêm một quy tắc xấu riêng 64 lần, −0,4 và −0,6 (rõ trên toàn bộ, không rõ ở giai đoạn thử); chạm 3 sau 20 phiên yên 1,8 lần, không rõ; chạm 5 sau 20 phiên yên 2,2 lần, −0,4 và −0,5, không rõ; chạm 6 thì 2,0 lần, −0,8 (rõ) và −1,0 (không rõ), không rõ ở giai đoạn thử.
+- Vì vậy không kiểu nhắc nào báo trước được giá; mức 5 được chọn vì là trạng thái duy nhất còn rõ khi thử ngoài mẫu và số tin ít. Tin là lời nhắc xem lại.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

@@ -147,6 +147,8 @@ def main() -> int:
     phist.add_argument("--symbols", help="comma-separated tickers to fetch now, however recent")
     crs = commands.add_parser("clear-rules-save", help="Quy tắc rõ mỗi tối: which clearly measured rules each watched ticker matches at the newest session, kept to tell the changes; counts only")
     crs.add_argument("--data-dir", type=Path, required=True)
+    ora = commands.add_parser("own-rule-alerts", help="one Telegram note when a held ticker comes to five worse rules of its own after twenty evenings under that")
+    ora.add_argument("--data-dir", type=Path, required=True)
     rcs = commands.add_parser("rule-checks-sync", help="Kiểm chứng quy tắc kỹ thuật: once a month, VNDirect's candles of VN100 since 2016 and what followed each rule of the course, the results into data/rule-checks.json")
     rcs.add_argument("--data-dir", type=Path, required=True)
     fsync = commands.add_parser("foreign-sync", help="HOSE foreign trading by session (VNDirect) into data/foreign, about a year, for the brief")
@@ -235,6 +237,8 @@ def main() -> int:
         return price_history_sync(args.data_dir, limit=args.limit, symbols=args.symbols.split(",") if args.symbols else None)
     if args.command == "clear-rules-save":
         return clear_rules_save(args.data_dir)
+    if args.command == "own-rule-alerts":
+        return own_rule_alerts_cli(args.data_dir)
     if args.command == "rule-checks-sync":
         return rule_checks_sync(args.data_dir)
     if args.command == "beta-sync":
@@ -1803,6 +1807,14 @@ def receivable_alerts_cli(data_dir: Path) -> int:
     from investment_agent.services.sign_alerts import check_signs
     return _telegram_step(data_dir, lambda send, repo, owner: check_signs(data_dir, rows=receivable_signs(data_dir), held=set(held_costs(repo, owner)),
                                                                           titles=dict(SIGNS), send=send))
+
+
+def own_rule_alerts_cli(data_dir: Path) -> int:
+    """Nhắc nhiều quy tắc xấu riêng on held tickers; skipped while scheduled delivery is off. The held tickers are read here only."""
+    from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.services.drawdown import held_costs
+    from investment_agent.services.own_rule_alerts import check_own_rules
+    return _telegram_step(data_dir, lambda send, repo, owner: check_own_rules(data_dir, held=set(held_costs(repo, owner)), checks=read_rule_checks(data_dir), send=send))
 
 
 def source_alerts_cli(data_dir: Path) -> int:

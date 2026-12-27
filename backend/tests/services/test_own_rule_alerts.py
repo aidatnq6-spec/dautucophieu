@@ -1,0 +1,59 @@
+"""Nhắc nhiều quy tắc xấu riêng (spec 2026-12-27-quy-tac-ro-design.md)."""
+
+from investment_agent.market.clear_rules import save_board
+from investment_agent.services.own_rule_alerts import check_own_rules
+
+IDS = ["ma20_below", "ma50_below", "ma200_below", "macd_neg_down", "low_near", "room_narrow"]
+CHECKS = {"month": "2026-12", "rules": [{"id": i, "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": f"quy tắc {i}", "verdict": "yes",
+                                          "h": {h: {"verdict": "yes", "gap": -0.01} for h in ("20", "60")}} for i in IDS]}
+
+
+def evening(tmp_path, day, counts, no_candles=()):
+    save_board(tmp_path, {"date": day, "month": "2026-12", "rules": dict.fromkeys(IDS, {}), "no_candles": list(no_candles),
+                          "rows": [{"symbol": s, "matches": [{"id": i} for i in IDS[:n]]} for s, n in counts.items()]})
+
+
+def run(tmp_path, sent, ok=True, held=("AAA", "BBB")):
+    return check_own_rules(tmp_path, held=set(held), checks=CHECKS, send=lambda text: sent.append(text) or ok)
+
+
+def test_the_first_evening_only_records_and_an_arrival_on_a_held_ticker_is_told_once(tmp_path):
+    sent = []
+    assert run(tmp_path, sent)["status"] == "nothing"
+    evening(tmp_path, "2026-12-01", {"AAA": 4, "BBB": 6, "CCC": 0})
+    assert run(tmp_path, sent) == {"status": "baseline", "new": 0, "sent": False}
+    evening(tmp_path, "2026-12-02", {"AAA": 5, "BBB": 6, "CCC": 6})
+    assert run(tmp_path, sent) == {"status": "ok", "new": 1, "sent": True}
+    assert "AAA: 5 quy tắc" in sent[0] and "BBB" not in sent[0] and "CCC" not in sent[0] and "quy tắc low_near" in sent[0]
+    assert "02/12/2026" in sent[0] and "không phải lệnh bán" in sent[0]
+    assert run(tmp_path, sent)["status"] == "kept" and len(sent) == 1  # the same session again
+    evening(tmp_path, "2026-12-03", {"AAA": 4, "BBB": 6, "CCC": 6})
+    run(tmp_path, sent)
+    evening(tmp_path, "2026-12-04", {"AAA": 6, "BBB": 6, "CCC": 6})
+    assert run(tmp_path, sent)["new"] == 0 and len(sent) == 1  # back within twenty evenings
+
+
+def test_it_is_told_again_after_twenty_quiet_evenings(tmp_path):
+    sent = []
+    evening(tmp_path, "2026-11-01", {"AAA": 6})
+    for d in range(1, 21):
+        evening(tmp_path, f"2026-12-{d:02}", {"AAA": 1})
+    evening(tmp_path, "2026-12-21", {"AAA": 5})
+    assert run(tmp_path, sent)["sent"] is True
+
+
+def test_a_note_telegram_did_not_take_is_tried_again_while_the_ticker_is_still_there(tmp_path):
+    sent = []
+    evening(tmp_path, "2026-12-01", {"AAA": 1, "BBB": 1})
+    evening(tmp_path, "2026-12-02", {"AAA": 5, "BBB": 5})
+    assert run(tmp_path, sent, ok=False) == {"status": "ok", "new": 2, "sent": False}
+    evening(tmp_path, "2026-12-03", {"AAA": 5, "BBB": 2})
+    assert run(tmp_path, sent) == {"status": "ok", "new": 1, "sent": True} and "AAA" in sent[1] and "BBB" not in sent[1]
+    assert run(tmp_path, sent)["status"] == "kept"
+
+
+def test_a_ticker_new_to_the_list_or_without_candles_before_is_not_an_arrival(tmp_path):
+    sent = []
+    evening(tmp_path, "2026-12-01", {"AAA": 1, "CCC": 0}, no_candles=["AAA"])
+    evening(tmp_path, "2026-12-02", {"AAA": 5, "BBB": 5, "CCC": 0})
+    assert run(tmp_path, sent)["new"] == 0 and sent == []

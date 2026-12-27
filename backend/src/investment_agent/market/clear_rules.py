@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
@@ -126,15 +126,18 @@ def save_board(data_dir: Path, board: dict) -> str:
     return "ok"
 
 
-def board_before(data_dir: Path, day: str | None) -> dict | None:
-    """The newest board kept from before `day`; an unreadable file is passed over."""
+def kept_boards(data_dir: Path) -> Iterator[dict]:
+    """The boards kept, newest first; an unreadable file is passed over."""
     for path in sorted((Path(data_dir) / FOLDER).glob("*.json"), reverse=True):
-        if day and path.stem < day:
-            try:
-                return json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
-    return None
+        try:
+            yield json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+
+
+def board_before(data_dir: Path, day: str | None) -> dict | None:
+    """The newest board kept from before `day`."""
+    return next((b for b in kept_boards(data_dir) if day and b["date"] < day), None)
 
 
 def board_changes(board: dict, before: dict | None) -> dict | None:

@@ -80,7 +80,7 @@ def test_thesis_lights_are_checked_on_every_wake_up():
 
 def test_receivable_sign_alerts_follow_the_statement_refresh():
     ls = lines()
-    assert next(i for i, l in enumerate(ls) if "jobs.step statements-sync" in l) < next(i for i, l in enumerate(ls) if "jobs.step receivable-alerts" in l)
+    assert next(i for i, l in enumerate(ls) if " statements-sync " in l) < next(i for i, l in enumerate(ls) if "jobs.step receivable-alerts" in l)
 
 
 def test_source_alerts_follow_the_macro_update():
@@ -358,6 +358,8 @@ def test_a_season_night_has_room_for_the_figures_and_for_the_whole_run():
     """Mùa báo cáo (27/12/2026): 31 tickers in one night, 5 s each and more when connections drop, and a run that may then pass 90 minutes."""
     from investment_agent.services.system_health import RUN_LIMIT
     assert any("jobs.step --timeout 1200 fundamentals-sync" in l for l in lines())
+    # rehearsed 27/12/2026 with all 59 tickers reporting in one night: 527 s for the statements, against the default 600
+    assert any("jobs.step --timeout 1200 statements-sync" in l for l in lines())
     register = (SCRIPT.parent / "register-tasks.ps1").read_text(encoding="utf-8-sig")
     after_close = next(l for l in register.splitlines() if l.startswith("$settings = "))
     assert f"-Minutes {int(RUN_LIMIT.total_seconds() // 60)})" in after_close  # Hệ thống calls a run stopped at the same limit

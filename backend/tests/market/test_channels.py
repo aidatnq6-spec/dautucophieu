@@ -105,6 +105,20 @@ def test_channels_status_and_breaks_on_a_rising_series_with_pullbacks_then_a_fal
     assert all(Decimal(a["slope"]) < Decimal(b["slope"]) for a, b in zip(chans, chans[1:]))
     assert all(Decimal(c["upper_now"]) > Decimal(c["lower_now"]) for c in chans)
     assert out["status"]["state"] == "below" and out["breaks"][-1]["date"] > chans[-1]["to"]["date"]
+    newest = out["bases"][-1]
+    assert out["status"]["key"] == {"date": newest["low_date"], "price": newest["low"], "under": True}   # Key Level: the newest confirmed low
+    gone = out["breaks"][-1]
+    assert gone["key"] == {"date": newest["low_date"], "price": newest["low"]} and gone["fate"] == "under" and gone["fate_on"] >= gone["date"]
+
+
+def test_after_a_channel_is_left_the_first_of_a_close_under_the_key_level_and_a_new_high_is_told():
+    from investment_agent.market.channels import _after_break
+    low = {"low_i": 0, "low": Decimal(100)}
+    path = lambda *closes: bars([90] * len(closes), closes=closes)  # noqa: E731
+    assert _after_break(path(105, 120, 110, 99, 130), 2, low) == ("under", 3)
+    assert _after_break(path(105, 120, 110, 121, 99), 2, low) == ("new_high", 3)
+    assert _after_break(path(105, 120, 110, 100, 120), 2, low) == ("open", None)   # at the level is not past it
+    assert _after_break(path(105, 120, 95), 2, low) == ("under", 2)
 
 
 def test_hourly_bars_keep_their_numeric_keys():

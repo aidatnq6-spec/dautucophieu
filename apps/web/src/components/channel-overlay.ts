@@ -22,6 +22,8 @@ export function channelSegments(d: Channels): Segment[] {
     out.push({ key: `${c.kind}-upper`, color: OVERLAY.channel, width: 1, style, points: [from(1), { t: last, p: Number(c.upper_now) }] });
     if (final) out.push({ key: "final-double", color: OVERLAY.channel, width: 1, style: 1, points: [from(2), { t: last, p: Number(c.double_now) }] });
   }
+  const key = d.status?.state === "below" ? d.status.key : undefined;  // Key Level, once the channel has been left
+  if (key && key.date < last) out.push({ key: "key-level", color: OVERLAY.broken, width: 1, style: 2, points: [{ t: key.date, p: Number(key.price) }, { t: last, p: Number(key.price) }] });
   return out;
 }
 

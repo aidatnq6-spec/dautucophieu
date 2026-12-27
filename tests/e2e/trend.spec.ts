@@ -168,6 +168,33 @@ test("MACD base zones and the rising channels through them, on weekly, daily and
   await expect(box.getByRole("button", { name: "4 tuần" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("once a channel is left, the Key Level tells the lesson's two cases with what was measured, and takes an alert", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  const key = { date: "2026-11-02", price: "24.5" };
+  await page.route("**/api/internal/trend/channels/VNINDEX/**", async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue(); });  // the first ticker answers last
+  await page.route("**/api/internal/trend/channels/FPT/1W/*", (route) => route.fulfill({ json: { symbol: "FPT", label: "FPT", unit: "nghìn đồng", basis: "ohlc", note: null, frame: "W", n: 5, reason: null,
+    bars: 200, last_bar: "2026-12-14", in_progress: null, zero: null, points: {}, bases: [], channels: [],
+    status: { state: "below", since: "2026-12-07", close: "25.1", lower: "26.00", upper: "35.00", key: { ...key, under: false } },
+    breaks: [{ date: "2026-12-07", close: "25.5", lower: "25.90", from: key, to: key, key, fate: "open", fate_on: null },
+      { date: "2026-06-01", close: "20", lower: "21.00", from: key, to: key, key, fate: "new_high", fate_on: "2026-07-06" }] } }));
+  await openTrend(page);
+  const box = page.getByRole("region", { name: "Đáy nhịp và kênh tăng" });
+  await box.getByLabel("Mã", { exact: true }).selectOption("FPT");
+  const level = box.getByRole("group", { name: "Key Level" });
+  await expect(level).toContainText("đã ra khỏi kênh nhưng đóng cửa 25,10 còn trên mức này");
+  await expect(level).toContainText("35% lên đỉnh mới trước, 57% đóng cửa dưới Key Level trước");
+  await box.getByText("Các lần phá kênh final (2)").click();
+  await expect(box).toContainText("còn trên Key Level 24,50, chưa lên đỉnh mới");
+  await expect(box).toContainText("lên đỉnh mới (06/07/2026)");
+  await level.getByRole("button", { name: "Đặt cảnh báo FPT dưới Key Level 24,50" }).click();
+  await expect(level.getByRole("status")).toContainText("Đã đặt cảnh báo FPT ≤ 24,50");
+  const alerts = page.getByRole("region", { name: "Cảnh báo giá" });
+  await expect(alerts.getByRole("list", { name: "Danh sách cảnh báo" })).toContainText("FPT ≤ 24,50");  // the list above reads itself again
+  await alerts.getByRole("button", { name: /Xóa cảnh báo FPT ≤ 24/ }).click();
+  await expect(alerts).not.toContainText("FPT ≤ 24,50");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("no horizontal scroll with the channel tables at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await openTrend(page);

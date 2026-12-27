@@ -9,6 +9,7 @@ import { MacdStateLine } from "./macd-state";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
+import { KeyLevel } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
@@ -406,7 +407,8 @@ export function TrendBoard() {
               {channelData?.reason && <span className="caption">Chưa có kênh: {channelData.reason}.</span>}
               {overlay && <span className="caption" data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
                 (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
-                mũi tên đỏ: nến phá kênh final. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
+                mũi tên đỏ: nến phá kênh final; nét đứt đỏ: Key Level khi giá đã ra khỏi kênh. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
+              {channelData && <KeyLevel data={channelData} />}
             </div>}
             {averageFrame && <MacdStateLine symbol={selected} />}
             {averageFrame && <AverageLines averages={averages} />}

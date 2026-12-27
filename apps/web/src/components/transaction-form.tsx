@@ -188,7 +188,7 @@ export function TransactionForm({ ledgerVersion, events, editing, draft = null, 
           <label className="field">Phí thực tế (đ)<input inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
           <label className="field">Thuế thực tế (đ)<input inputMode="numeric" value={tax} onChange={(e) => setTax(e.target.value)} /></label>
           <label className="field">Ngày thanh toán (theo sao kê)<input type="date" value={settlement} onChange={(e) => setSettlement(e.target.value)} /></label>
-          {!editing && type === "buy" && <BuyCheck symbol={ticker.trim().toUpperCase()} amount={buyCost()} />}
+          {!editing && type === "buy" && <BuyCheck symbol={ticker.trim().toUpperCase()} amount={buyCost()} order={{ quantity: Number(quantity), price: Number(parseMoneyInput(price) ?? 0) }} />}
           {!editing && <>
             <label className="field">Lý do ra quyết định<textarea value={why} maxLength={4000} onChange={(e) => setWhy(e.target.value)}
               placeholder="Không bắt buộc; lưu vào Nhật ký" /></label>

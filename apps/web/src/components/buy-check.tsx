@@ -5,7 +5,7 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
 import { type Twin, twinText } from "./portfolio-links";
 import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, type Room } from "./price-room";
-import { RiskSize } from "./risk-size";
+import { type Held, RiskSize } from "./risk-size";
 import { type Stop, StopLevels } from "./stop-levels";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
@@ -14,7 +14,7 @@ type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_lay
 /** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
 export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
   place: "above" | "upper" | "lower" | "under" };
-type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; room?: Room | null; basis: "equity_budget" | "investable_capital" | null };
+type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; room?: Room | null; held?: Held | null; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
@@ -87,7 +87,7 @@ export function BuyCheck({ symbol, amount, order }: { symbol: string; amount: nu
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
       {check?.room && <PriceRoom room={check.room} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
-      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} />}
+      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} />}
       <BuyContext key={symbol} symbol={symbol} />
     </section>
   );

@@ -92,6 +92,14 @@ def test_narrow_room_and_a_price_right_over_the_old_low_are_flagged(tmp_path):
     assert (body["room"]["above"]["level"], body["room"]["below"]["level"], body["room"]["room"]) == ("60.00", "54.00", "0.1111")
 
 
+def test_a_buy_of_a_held_ticker_comes_with_what_is_held_and_at_what_cost(tmp_path):
+    from decimal import Decimal
+    c, clock = client(tmp_path)
+    held = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()["held"]
+    assert held["quantity"] == 100 and Decimal(held["average_cost"]) >= 50000   # bought 100 at 50.000, its fee included
+    assert call(c, clock, "GET", "/internal/buy-check/VCB/10000000").json()["held"] is None
+
+
 def test_a_ticker_far_above_its_ten_week_average_is_flagged(tmp_path):
     c, clock = client(tmp_path)
     last = datetime.fromtimestamp(clock.now).replace(hour=0, minute=0, second=0, microsecond=0)

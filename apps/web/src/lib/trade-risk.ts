@@ -13,3 +13,9 @@ export function sharesWithin(limit: number, perShare: number): { shares: number;
   const shares = Math.floor(limit / perShare + 1e-9);
   return { shares, lots: Math.floor(shares / LOT) * LOT };
 }
+
+/** The whole holding against its cost at the level, before and after the buy; room: the most shares that can be added with no loss there. */
+export function addRisk(held: { quantity: number; average_cost: string }, order: { quantity: number; price: number }, level: string) {
+  const at = Number(level) * 1000, before = held.quantity * (at - Number(held.average_cost)), per = order.price - at;
+  return { before, after: before - order.quantity * per, room: per > 0 && before > 0 ? sharesWithin(before, per) : null };
+}

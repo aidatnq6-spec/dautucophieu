@@ -75,9 +75,11 @@ def buy_check(request: Request, symbol: str, amount: str):
     try:
         events = list(LedgerBook(read_version(repo, owner, "ledger_events", "main", None)).effective().events)
         down = buying_down(events, symbol, points=[(t.date(), v) for t, v in points], theses=read_theses(repo, owner)[0], today=now(request).astimezone(VN).date())
-        twins = twins_before_buy(symbol, compose_overview(repo, owner, request.app.state.market, now(request))["holdings"], Path(data_dir)) if data_dir is not None else []
+        holdings = compose_overview(repo, owner, request.app.state.market, now(request))["holdings"]
+        twins = twins_before_buy(symbol, holdings, Path(data_dir)) if data_dir is not None else []
     except RepositoryUnavailable:
         return unavailable()
+    mine = next((h for h in holdings if h["security_id"] == symbol and h["quantity"] > 0 and h["average_cost"]), None)
     flags = buy_flags(ticker=ticker, sector=sector, limit=after.get("limit", "0.25"), pyramid_warnings=warnings, stocks_over=stocks_over,
                       momentum=momentum, fomo=FOMO, down=down, twins=twins, burst=seen,
                       far=far_week(points, now(request).astimezone(VN)))
@@ -86,4 +88,5 @@ def buy_check(request: Request, symbol: str, amount: str):
     stop, room = stop_levels(closes, bars, cost), price_room(closes, cost)
     if room:
         flags += [{"kind": kind} for kind, on in (("narrow_room", room["narrow"]), ("near_low", room["near_low"])) if on]
-    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "room": room, "momentum": momentum, "burst": seen["status"], "basis": after.get("basis")}
+    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "room": room,
+            "held": {"quantity": mine["quantity"], "average_cost": mine["average_cost"]} if mine else None, "momentum": momentum, "burst": seen["status"], "basis": after.get("basis")}

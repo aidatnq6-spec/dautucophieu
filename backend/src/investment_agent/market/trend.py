@@ -16,6 +16,7 @@ from investment_agent.domain.pinned import CONFIG_DIR
 
 from .indicators import four_hourly, macd_state, monthly, rsi_value, weekly
 from .series import SeriesStore
+from .trend_scale import SESSIONS, reload
 from .trend_sources import coinbase_closes, ecb_dxy_closes, fred_closes
 from .watchlist import load_watchlist
 
@@ -132,14 +133,19 @@ def _retry(call, pause: float):
 
 
 def _refresh(store: SeriesStore, key: str, fetch, *, today: date, full: int, refresh: int, enough: int, pause: float,
-             fresh_through: date | None = None, pace: float = 0):
+             fresh_through: date | None = None, pace: float = 0, rescaled: bool = False):
     points = store.read(key)
     if fresh_through is not None and points and points[-1][0].date() >= fresh_through:
         return  # already holds this session's bars (a later slot the same day)
     if pace:
         time_module.sleep(pace)  # Vnstock Community allows 60 calls a minute
     start = today - timedelta(days=full if len(points) < enough else refresh)
-    store.upsert(key, _retry(lambda: fetch(start), pause))
+    fresh = _retry(lambda: fetch(start), pause)
+    old = dict(points)
+    if rescaled and sum(t in old and float(v) != old[t] for t, v in fresh) > SESSIONS:  # a dividend or a split: the whole past has moved
+        reload(store, key, lambda first: _retry(lambda: fetch(first), pause))
+    else:
+        store.upsert(key, fresh)
 
 
 def _board(data_dir: Path) -> list[dict]:
@@ -173,7 +179,8 @@ def run_trend(data_dir: Path, cal, *, now: datetime, provider, get, pause: float
             try:
                 if src["kind"] == "vn":
                     _refresh(days, f"{rid}-1d", lambda s: provider.fetch_closes(rid, s, today, interval="1D", index=src["index"]),
-                             today=today, full=FULL_DAYS, refresh=REFRESH_DAYS, enough=400, pause=pause, fresh_through=today, pace=pace)
+                             today=today, full=FULL_DAYS, refresh=REFRESH_DAYS, enough=400, pause=pause, fresh_through=today, pace=pace,
+                             rescaled=not src["index"])
                     hourly = True
                     try:
                         _refresh(hours, f"{rid}-1h", lambda s: provider.fetch_closes(rid, s, today, interval="1H", index=src["index"]),

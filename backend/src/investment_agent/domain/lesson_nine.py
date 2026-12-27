@@ -9,14 +9,12 @@ from datetime import date
 
 from investment_agent.market.indicators import macd
 
-from .bad_signs import signs
+from .bad_signs import many, signs_through
 from .moving_averages import sma, week_states, weeks
-from .price_room import levels_around
 from .sideways import FLAT, kept_share
 
 CLEAR = 0.25                  # kept this share of the way walked in 60 sessions: a clear rise
 NEAR_TOP = 0.05               # an old high this near over the price keeps the lesson from buying at once
-MANY_SIGNS = 3
 STEEP, STEEP_BACK, APART = 0.30, 20, 20   # rise and sessions in place of the lesson's angle, which changes with the chart's shape
 DEEP, YEAR, AT_LEVEL = -0.25, 250, 0.05   # under the high of a year; sessions; this near an old turn
 
@@ -24,18 +22,11 @@ DEEP, YEAR, AT_LEVEL = -0.25, 250, 0.05   # under the high of a year; sessions; 
 def _places(days: list[str], close: list[float], pivots: list[dict], sessions: range, out: dict) -> None:
     done = weeks([(date.fromisoformat(d), c) for d, c in zip(days, close)])
     weekly = [c for *_, c in done]
-    states, average = week_states(weekly), sma(close, 50)
+    states = week_states(weekly)
     place = [None if s is None else a > 0 for a, s in zip(*macd(weekly))]
-    k, known = 0, 0
-    for i in sessions:
-        while k < len(done) and done[k][0] <= i:
-            k += 1
-        while known < len(pivots) and pivots[known]["known"] <= i:
-            known += 1
+    for i, k, above, found in signs_through(close, done, pivots, sessions):
         state, over = (states[k - 1], place[k - 1]) if k else (None, None)
-        above, below = levels_around(pivots[:known], close[i])
-        found = signs(close[i], average=average[i], above=above, below=below, week=state)
-        if None not in found.values() and sum(found.values()) >= MANY_SIGNS:
+        if many(found):
             out["signs_three"].append(i)
         share = kept_share(close, i)
         if share is not None and abs(share) < FLAT:

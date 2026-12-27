@@ -401,3 +401,37 @@ def test_past_weeks_that_turned_down_are_counted_for_the_note():
     cycle = [100 + i for i in range(20)] + [118 - 2 * i for i in range(20)]
     points = [(datetime.combine(d, datetime.min.time()), v) for d, v in _weekdays(cycle * 7)]
     assert similar(points, "week_down", {})["count"] >= 5
+
+
+# one level a week: a long rise, a fall, a rise back, then a slide to the old low: the last leg gathers the signs
+SIGN_PATH = [100 + 0.2 * i for i in range(100)] + [120 - 1.6 * i for i in range(10)] + [105 + 1.2 * i for i in range(10)] + [116 - 0.7 * i for i in range(16)]
+
+
+def test_three_bad_signs_break_the_condition_only_when_reached_since_it_was_set():
+    """Từ 3 trong 4 dấu hiệu xấu (DHE Bài 09, owner 27/12/2026)."""
+    from investment_agent.domain.thesis import _sign_starts, _signs
+    days = _weekdays(SIGN_PATH)
+    start = _sign_starts(_signs(days))[-1]
+    c = cond("signs_three", set_on=days[60][0].isoformat())
+    before = evaluate(c, {"adjusted": days[:start]})
+    assert before["state"] == "ok" and "/4 dấu hiệu xấu" in before["reading"]
+    out = evaluate(c, {"adjusted": days[:start + 1]})
+    assert out["state"] == "broken" and f"từ {days[start][0].strftime('%d/%m/%Y')}" in out["reading"] and "tuần xác nhận giảm" in out["reading"]
+    late = evaluate(cond("signs_three", set_on=(days[start][0] + timedelta(days=1)).isoformat()), {"adjusted": days[:start + 1]})
+    assert late["state"] == "ok" and "đã có trong 20 phiên trước khi đặt" in late["reading"]
+
+
+def test_signs_that_come_and_go_by_the_day_are_one_time():
+    from investment_agent.domain.thesis import _sign_starts
+    on, off = dict.fromkeys(("week_down", "under_ma50", "near_low", "narrow"), True), dict.fromkeys(("week_down", "under_ma50", "near_low", "narrow"), False)
+    assert _sign_starts([off] * 30 + [on, off, on] + [off] * 19 + [on] + [off] * 20 + [on]) == [30, 73]
+
+
+def test_three_bad_signs_are_unknown_with_too_little_price():
+    assert evaluate(cond("signs_three"), {})["reason"] == "Kho giá dài hạn chưa có mã này"
+    assert evaluate(cond("signs_three"), {"adjusted": _weekdays([100] * 9)})["reason"] == "Chưa đủ giá để xét đủ bốn dấu hiệu"
+
+
+def test_past_times_with_three_signs_are_counted_for_the_note():
+    points = [(datetime.combine(d, datetime.min.time()), v) for d, v in _weekdays(SIGN_PATH * 8)]
+    assert similar(points, "signs_three", {})["count"] >= 5

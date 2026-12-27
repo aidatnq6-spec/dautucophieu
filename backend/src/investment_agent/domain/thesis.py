@@ -9,6 +9,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from statistics import median
 
+from investment_agent.domain.bad_signs import SIGN_VI, many, signs_through
 from investment_agent.domain.drawdown import max_drawdown
 from investment_agent.domain.moving_averages import WEEKLY, sma, week_states, weeks
 from investment_agent.domain.swings import next_changes, swings
@@ -31,12 +32,13 @@ KINDS = {
     "dow_not_up": ("Xu hướng đỉnh, đáy không còn tăng", (), "data", None),  # owner, 27/12/2026
     "dow_down": ("Xu hướng đỉnh, đáy chuyển sang giảm", (), "data", None),
     "week_down": ("Tuần xác nhận giảm (giá < MA6 < MA10)", (), "data", None),  # DHE Bài 03 (owner, 27/12/2026)
+    "signs_three": ("Từ 3 trong 4 dấu hiệu xấu", (), "data", None),  # DHE Bài 09 (owner, 27/12/2026)
     "chain_headwind": ("Chuỗi giá trị chuyển sang bất lợi", (), "data", None),
     "insider_sell": ("Người nội bộ hoặc cổ đông lớn bán", (), "data", None),
     "forensic_flag": ("M-Score hoặc F-Score Dechow bật", (), "data", "other"),  # Chất lượng báo cáo (owner, 12/12/2026)
 }
 DOW = ("dow_not_up", "dow_down")
-ADJUSTED = (*DOW, "week_down")  # read from the long store, whose past follows dividends and splits
+ADJUSTED = (*DOW, "week_down", "signs_three")  # read from the long store, whose past follows dividends and splits
 WEEK_VI = {"up": "xác nhận tăng", "down": "xác nhận giảm", "open": "chưa xác nhận"}
 TREND_VI = {"up": "tăng", "down": "giảm", "mixed": "lẫn lộn", None: "chưa rõ"}
 LEVEL_VI = {"strong": "mạnh", "medium": "trung bình", "weak": "yếu"}
@@ -137,6 +139,38 @@ def _week_down(cond: dict, daily: list | None) -> dict:
     return _result("ok", f"{reading}; đã vậy từ trước khi đặt nên chỉ tính từ lần xác nhận giảm kế tiếp")
 
 
+QUIET = 20  # measured 27/12/2026: every single arrival (8 a year a ticker) says nothing; after 20 quiet sessions (2 a year) what follows is worse
+
+
+def _signs(daily: list) -> list[dict]:
+    """The four signs of Sáu bước at every session."""
+    closes = [float(c) for _, c in daily]
+    return [found for *_, found in signs_through(closes, _finished_weeks(daily), swings(closes)["pivots"], range(len(closes)))]
+
+
+def _sign_starts(told: list[dict]) -> list[int]:
+    """The sessions at which three of the four signs were reached after QUIET sessions without: the old low and the room come and go by the day."""
+    met = [many(f) for f in told]
+    return [i for i in range(1, len(met)) if met[i] and met[i - 1] is False and not any(met[max(0, i - QUIET):i])]
+
+
+def _signs_three(cond: dict, daily: list | None) -> dict:
+    """Broken by reaching three signs since the day it was set; a ticker already there waits for the next time, as with the falling week."""
+    if not daily:
+        return _unknown("Kho giá dài hạn chưa có mã này")
+    told = _signs(daily)
+    if many(told[-1]) is None:
+        return _unknown("Chưa đủ giá để xét đủ bốn dấu hiệu")
+    on = [SIGN_VI[k] for k, v in told[-1].items() if v]
+    reading = f"phiên {daily[-1][0].strftime('%d/%m/%Y')}: {len(on)}/4 dấu hiệu xấu" + (f" ({', '.join(on)})" if on else "")
+    if not many(told[-1]):
+        return _result("ok", reading)
+    since = [i for i in _sign_starts(told) if daily[i][0].isoformat() >= cond["set_on"]]
+    if since:
+        return _result("broken", f"{reading}; đủ từ 3 dấu hiệu từ {daily[since[-1]][0].strftime('%d/%m/%Y')}")
+    return _result("ok", f"{reading}; đã có trong 20 phiên trước khi đặt nên chỉ tính từ lần kế tiếp")
+
+
 def evaluate(cond: dict, facts: dict) -> dict:
     kind, p = cond["kind"], cond.get("params", {})
     if kind == "loss_vs_cost":
@@ -216,6 +250,8 @@ def evaluate(cond: dict, facts: dict) -> dict:
         return _dow(cond, facts.get("adjusted"))
     if kind == "week_down":
         return _week_down(cond, facts.get("adjusted"))
+    if kind == "signs_three":
+        return _signs_three(cond, facts.get("adjusted"))
     if kind == "chain_headwind":
         chains = facts.get("chains")
         if not chains:
@@ -296,6 +332,8 @@ def _occurrences(points: list, kind: str, params: dict) -> list[int] | None:
     if kind == "week_down":
         done = _finished_weeks([(d.date() if isinstance(d, datetime) else d, c) for d, c in points])
         return [done[k][0] for k in _week_falls([c for *_, c in done])]
+    if kind == "signs_three":
+        return _sign_starts(_signs([(d.date() if isinstance(d, datetime) else d, c) for d, c in points]))
     return None
 
 

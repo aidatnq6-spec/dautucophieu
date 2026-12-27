@@ -51,6 +51,7 @@ export function EarningsView() {
   const [view, setView] = useState<View | null>(null);
   const [onlyHeld, setOnlyHeld] = useState(false);
   const [onlyFresh, setOnlyFresh] = useState(false);
+  const [full, setFull] = useState(false);  // on a phone: every figure of the cards, not the main ones only
   const [drafts, setDrafts] = useState<Record<string, { verdict: string; note: string }>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -114,7 +115,8 @@ export function EarningsView() {
         {view.with_labels && <p className="caption">“Nhãn đổi” so nhãn Chất lượng báo cáo của năm nay với năm trước, theo số chưa kiểm toán, có thể đổi khi có BCTC năm kiểm toán. Chỉ tính nhãn đánh giá được ở cả hai năm. Không so các nhãn không dựa trên số trong năm: ý kiến kiểm toán, đổi lãnh đạo, đổi phạm vi hợp nhất, cổ đông, văn bản công bố.</p>}
         <label className="db-check"><input type="checkbox" checked={onlyHeld} onChange={(e) => setOnlyHeld(e.target.checked)} /> Chỉ mã đang nắm</label>
         <label className="db-check"><input type="checkbox" checked={onlyFresh} onChange={(e) => setOnlyFresh(e.target.checked)} /> Mới trong 3 ngày ({view.fresh.length})</label>
-        <div className="tablewrap"><table className="fv-table er-results" aria-label={`Kết quả ${view.label}`}>
+        <label className="db-check er-full"><input type="checkbox" checked={full} onChange={(e) => setFull(e.target.checked)} /> Hiện đủ số trên mỗi thẻ</label>
+        <div className="tablewrap"><table className={`fv-table er-results${full ? " er-all" : ""}`} aria-label={`Kết quả ${view.label}`}>
           <thead><tr><th>Mã</th><th>Ngành</th><th className="num">LNST quý</th><th className="num">So cùng kỳ</th><th className="num">So quý trước</th><th className="num">Lũy kế so cùng kỳ</th>
             <th className="num">% kế hoạch năm</th><th className="num">So dự phóng của bạn</th><th className="num">Quý này thường chiếm</th><th>Số lên ngày</th>{view.with_labels && <th>Nhãn đổi</th>}</tr></thead>
           <tbody>{rows.map((r) => <tr key={r.symbol} data-testid={`er-${r.symbol}`}>
@@ -123,10 +125,10 @@ export function EarningsView() {
             <td data-label="LNST quý" className="num">{ty(r.npat)}</td>
             <td data-label="So cùng kỳ" className={`num ${tone(r.yoy) ?? ""}`}>{pct(r.yoy)}</td><td data-label="So quý trước" className={`num ${tone(r.qoq) ?? ""}`}>{pct(r.qoq)}</td>
             <td data-label="Lũy kế so cùng kỳ" className={`num ${tone(r.ytd_yoy) ?? ""}`}>{pct(r.ytd_yoy)}</td>
-            <td data-label="% kế hoạch năm" className="num">{r.plan_ratio ? `${formatRatio(r.plan_ratio, 0)}${r.plan_label && r.plan_label !== "LNST" ? ` (${r.plan_label})` : ""}` : "—"}</td>
-            <td data-label="So dự phóng của bạn" className={`num ${tone(r.vs_forecast) ?? ""}`}>{r.vs_forecast ? `${Number(r.vs_forecast) >= 0 ? "hơn" : "kém"} ${formatRatio(String(Math.abs(Number(r.vs_forecast))), 0)}` : "—"}</td>
-            <td data-label="Quý này thường chiếm" className="num">{r.seasonal_share ? formatRatio(r.seasonal_share, 0) : "—"}</td>
-            <td data-label="Số lên ngày">{dmy(r.posted)}</td>{view.with_labels && <td data-label="Nhãn đổi"><ChangedLabels symbol={r.symbol} labels={r.labels} /></td>}</tr>)}</tbody>
+            <td data-label="% kế hoạch năm" className={`num ${r.plan_ratio ? "" : "er-more"}`}>{r.plan_ratio ? `${formatRatio(r.plan_ratio, 0)}${r.plan_label && r.plan_label !== "LNST" ? ` (${r.plan_label})` : ""}` : "—"}</td>
+            <td data-label="So dự phóng của bạn" className={`num ${tone(r.vs_forecast) ?? ""} ${r.vs_forecast ? "" : "er-more"}`}>{r.vs_forecast ? `${Number(r.vs_forecast) >= 0 ? "hơn" : "kém"} ${formatRatio(String(Math.abs(Number(r.vs_forecast))), 0)}` : "—"}</td>
+            <td data-label="Quý này thường chiếm" className="num er-more">{r.seasonal_share ? formatRatio(r.seasonal_share, 0) : "—"}</td>
+            <td data-label="Số lên ngày" className="er-more">{dmy(r.posted)}</td>{view.with_labels && <td data-label="Nhãn đổi"><ChangedLabels symbol={r.symbol} labels={r.labels} /></td>}</tr>)}</tbody>
         </table></div>
         {rows.length === 0 && <p className="muted">Không có mã nào khớp bộ lọc.</p>}
       </section></TabPart>

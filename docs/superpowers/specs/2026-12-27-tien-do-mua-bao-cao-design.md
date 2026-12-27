@@ -99,6 +99,8 @@ Bước 1 (đọc trong đêm) làm trước và đưa vào chạy riêng, vì t
 - Bảng "Kết quả từng mã" chỉ gồm mã đã có báo cáo; mã chưa có chỉ nằm ở Tiến độ (12 mã đầu, còn lại bấm "Xem thêm").
 - "Rà luận điểm sau báo cáo" đứng ngay sau Tiến độ.
 - Tăng trên 1.000% ghi số lần ("gấp 271 lần").
+- Trên điện thoại, thẻ của bảng Kết quả xếp hai số một dòng: LNST quý, so cùng kỳ, so quý trước, lũy kế, nhãn đổi; % kế hoạch và so dự phóng chỉ hiện khi
+  có số. "Hiện đủ số trên mỗi thẻ" mở hết các cột. Máy tính giữ nguyên bảng đủ cột.
 - Trang chia tab như Danh mục và Vĩ mô ([spec](2026-12-27-tab-danh-muc-vi-mo-design.md)): Tiến độ & rà soát (`#tien-do`, mặc định; `#ra-soat` vẫn dẫn tới
   phần rà), Kết quả (`#ket-qua`), Ngành & dòng tiền (`#nganh`: tăng trưởng theo ngành, lợi nhuận và dòng tiền, lợi nhuận từ công ty liên kết), Tất cả (`#tat-ca`).
 

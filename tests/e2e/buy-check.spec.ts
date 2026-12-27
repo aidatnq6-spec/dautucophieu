@@ -39,7 +39,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await seedOwner(page);
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [{ kind: "narrow_room" }, { kind: "near_low" }],
     room: { on: "2026-12-25", close: "100.00", above: { level: "111.00", on: "2026-11-10", away: "0.1100", money: "5500000" }, below: { level: "98.00", on: "2026-12-04", away: "-0.0200", money: "1000000" },
-      room: "0.1327", narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
+      room: "0.1327", wave: "129.00", narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
   await page.goto("/portfolio#tat-ca");
@@ -57,7 +57,8 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   const size = form.getByRole("group", { name: "Khối lượng theo mức chịu lỗ" });  // 500 shares at 100.000
   await expect(size).toContainText("mỗi cổ phiếu lỗ 14.500 đ, cả lệnh lỗ khoảng 7.250.000 đ");
   await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
-  await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức này, lỗ hơn 2.250.000 đ");
+  await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức chịu lỗ 2.250.000 đ");
+  await expect(size.getByRole("group", { name: "Tỷ lệ lời/lỗ" })).toContainText("Biên độ sóng trước 129,00: lời 29,0%, lỗ 14,5%, tỷ lệ 2,0:1");
   await size.getByLabel("Dừng lỗ ở").selectOption("candle");
   await expect(size).toContainText("tối đa 1.200 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu nằm trong mức này");
   await expect(size.getByRole("group", { name: "Rủi ro khi mua thêm" })).toContainText("đang nắm 1.000 cổ phiếu thì lời 16.000.000 đ so với giá vốn; sau khi mua thêm 500 thì lời 14.000.000 đ");

@@ -17,12 +17,30 @@ def levels_around(pivots: list[dict], close: float) -> tuple[dict | None, dict |
             max((p for p in recent if p["kind"] == "low" and p["price"] < close), key=lambda p: p["price"], default=None))
 
 
+WAVE = 0.20      # a rise before the correction smaller than this gives no target
+
+
+def wave_target(closes: list[float], pivots: list[dict]) -> float | None:
+    """The lesson's second target (DHE Bài 06): the newest known high's rise from the low before it, laid on the lowest close since that high.
+    None when that rise was small, when the fall has undone it, or when the price is already there."""
+    k = next((i for i in range(len(pivots) - 1, 0, -1) if pivots[i]["kind"] == "high"), None)
+    if k is None:
+        return None
+    top, start = pivots[k], pivots[k - 1]["price"]
+    low = min(closes[top["at"]:])
+    target = low + top["price"] - start
+    return target if top["price"] / start - 1 >= WAVE and low > start and target > closes[-1] else None
+
+
 def price_room(closes: list[tuple[str, float]], amount: Decimal) -> dict | None:
     """closes: (day, adjusted close, nghìn đồng), oldest first. None without closes; a side with no old level is None, never made up."""
     if not closes:
         return None
     on, last = closes[-1]
-    above, below = levels_around(swings([c for _, c in closes])["pivots"], last)
+    level = [c for _, c in closes]
+    pivots = swings(level)["pivots"]
+    above, below = levels_around(pivots, last)
+    wave = wave_target(level, pivots)
     share = lambda v: str(Decimal(str(v)).quantize(Decimal("0.0001"), ROUND_HALF_UP))  # noqa: E731
 
     def side(p):
@@ -30,4 +48,4 @@ def price_room(closes: list[tuple[str, float]], amount: Decimal) -> dict | None:
         return {"level": f"{p['price']:.2f}", "on": closes[p["at"]][0], "away": share(away), "money": str((Decimal(str(abs(away))) * amount).quantize(Decimal(1), ROUND_HALF_UP))}
     room = above["price"] / below["price"] - 1 if above and below else None
     return {"on": on, "close": f"{last:.2f}", "above": side(above) if above else None, "below": side(below) if below else None,
-            "room": None if room is None else share(room), "narrow": room is not None and room < NARROW, "near_low": below is not None and last / below["price"] - 1 <= CLOSE_BY}
+            "room": None if room is None else share(room), "wave": None if wave is None else f"{wave:.2f}", "narrow": room is not None and room < NARROW, "near_low": below is not None and last / below["price"] - 1 <= CLOSE_BY}

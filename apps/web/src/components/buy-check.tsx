@@ -87,7 +87,7 @@ export function BuyCheck({ symbol, amount, order }: { symbol: string; amount: nu
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
       {check?.room && <PriceRoom room={check.room} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
-      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} />}
+      {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} />}
       <BuyContext key={symbol} symbol={symbol} />
     </section>
   );

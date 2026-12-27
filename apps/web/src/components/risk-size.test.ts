@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addText, sizeText } from "./risk-size";
+import { addText, RATIO_RECORD, ratioText, sizeText } from "./risk-size";
 
 describe("Khối lượng theo mức chịu lỗ", () => {
   it("tells whether adding turns a gain at the level into a loss", () => {
@@ -10,8 +10,13 @@ describe("Khối lượng theo mức chịu lỗ", () => {
     expect(addText(held, { quantity: 500, price: 100_000 }, "75")).toMatchObject({ over: true, text: expect.stringContaining("mua thêm làm khoản lỗ lớn hơn") });
   });
   it("gives whole lots, and says by how much an order is over", () => {
-    expect(sizeText(500, 14_500, 5_000_000)).toEqual({ over: true, text: "Chịu lỗ 5.000.000 đ thì tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức này, lỗ hơn 2.250.000 đ." });
+    expect(sizeText(500, 14_500, 5_000_000)).toEqual({ over: true, text: "Chịu lỗ 5.000.000 đ thì tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức chịu lỗ 2.250.000 đ." });
     expect(sizeText(300, 14_500, 5_000_000)).toMatchObject({ over: false, text: expect.stringContaining("nằm trong mức này") });
+  });
+  it("tells the ratio of a target, and that a high one is reached less often", () => {
+    expect(ratioText("Đỉnh cũ", "112.00", 100_000, "94")).toBe("Đỉnh cũ 112,00: lời 12,0%, lỗ 6,0%, tỷ lệ 2,0:1.");
+    expect(ratioText("Đỉnh cũ", "99.00", 100_000, "94")).toBe("Đỉnh cũ 99,00: không cao hơn giá nhập.");
+    expect(RATIO_RECORD).toMatch(/70%.*40%.*32%.*21%/);
   });
   it("does not round a small limit up to a lot", () => {
     expect(sizeText(100, 14_500, 1_000_000).text).toContain("chưa đủ một lô 100, chỉ được 68 cổ phiếu lẻ");

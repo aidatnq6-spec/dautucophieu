@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { formatDecimal, formatVnd, parseMoneyInput } from "../lib/format";
-import { addRisk, LOT, lossPerShare, sharesWithin } from "../lib/trade-risk";
+import { addRisk, LOT, lossPerShare, rewardRisk, sharesWithin } from "../lib/trade-risk";
 import { levelInput } from "./price-alerts";
+import type { Room } from "./price-room";
 import type { Stop } from "./stop-levels";
 
 const vnd = (v: number) => formatVnd(String(Math.round(v)));
@@ -12,7 +13,7 @@ const count = (n: number) => formatDecimal(String(n), 0);
 export function sizeText(quantity: number, perShare: number, limit: number): { text: string; over: boolean } {
   const { shares, lots } = sharesWithin(limit, perShare), over = quantity > shares;
   const most = lots > 0 ? `tối đa ${count(lots)} cổ phiếu (tròn lô ${LOT})` : shares > 0 ? `chưa đủ một lô ${LOT}, chỉ được ${count(shares)} cổ phiếu lẻ` : "không mua được cổ phiếu nào";
-  return { over, text: `Chịu lỗ ${vnd(limit)} thì ${most}. Lệnh đang nhập ${count(quantity)} cổ phiếu ${over ? `vượt mức này, lỗ hơn ${vnd(quantity * perShare - limit)}` : "nằm trong mức này"}.` };
+  return { over, text: `Chịu lỗ ${vnd(limit)} thì ${most}. Lệnh đang nhập ${count(quantity)} cổ phiếu ${over ? `vượt mức chịu lỗ ${vnd(quantity * perShare - limit)}` : "nằm trong mức này"}.` };
 }
 
 export type Held = { quantity: number; average_cost: string };
@@ -27,11 +28,22 @@ export function addText(held: Held, order: { quantity: number; price: number }, 
   return { over: after < 0, text: `${head} Muốn cả vị thế không lỗ ở mức này thì mua thêm ${most}.` };
 }
 
+const share = (v: number) => `${formatDecimal((v * 100).toFixed(2), 1)}%`;
+/** One target of the order: what it gains there, what it loses at the stop, and the ratio. */
+export function ratioText(name: string, target: string, price: number, level: string): string {
+  const r = rewardRisk(price, target, level);
+  return r ? `${name} ${formatDecimal(target, 2)}: lời ${share(r.gain)}, lỗ ${share(r.loss)}, tỷ lệ ${formatDecimal(r.ratio.toFixed(3), 1)}:1.` : `${name} ${formatDecimal(target, 2)}: không cao hơn giá nhập.`;
+}
+// Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-ty-le-loi-lo-design.md); a fixed record, not worked out on the page.
+export const RATIO_RECORD = "Bài học đòi tỷ lệ ít nhất 2:1. Đã đo 6.710 lần mua ở phiên bất kỳ của các mã VN100 từ 2016, mốc lời ở đỉnh cũ, dừng lỗ ở đáy cũ, giữ tối đa 120 phiên. "
+  + "Số lần tới mốc lời trước: tỷ lệ dưới 1 là 70%, từ 1 đến 2 là 40%, từ 2 đến 3 là 32%, từ 3 trở lên là 21%. Lời trung bình lần lượt 1,3%, 1,5%, 2,3%, 2,5%. "
+  + "Tỷ lệ cao thì mỗi lần thắng được nhiều hơn, nhưng thua thường xuyên hơn.";
+
 const KEY = "buy-max-loss";
 const readLimit = () => { try { return window.localStorage.getItem(KEY) ?? ""; } catch { return ""; } };
 
 /** Khối lượng theo mức chịu lỗ (DHE Bài 06, 27/12/2026): the loss of this order at a stop level, and the size a loss limit allows. The limit stays in this browser. */
-export function RiskSize({ stop, quantity, price, held }: { stop: Stop | undefined; quantity: number; price: number; held?: Held | null }) {
+export function RiskSize({ stop, quantity, price, held, room }: { stop: Stop | undefined; quantity: number; price: number; held?: Held | null; room?: Room | null }) {
   const levels = stop?.status === "ok" ? [["old", "Đáy cũ", stop.old_low?.level], ["candle", "Đáy nến", stop.candle?.level]].filter((x): x is [string, string, string] => !!x[2]) : [];
   const [picked, setPicked] = useState<string | null>(null);
   const [own, setOwn] = useState("");
@@ -42,6 +54,7 @@ export function RiskSize({ stop, quantity, price, held }: { stop: Stop | undefin
   const perShare = level === null ? null : lossPerShare(price, level);
   const size = perShare !== null && limit !== null ? sizeText(quantity, perShare, limit) : null;
   const add = held && level !== null && perShare !== null ? addText(held, { quantity, price }, level) : null;
+  const targets = ([["Đỉnh cũ", room?.above?.level], ["Biên độ sóng trước", room?.wave]] as const).filter((x): x is ["Đỉnh cũ" | "Biên độ sóng trước", string] => !!x[1]);
   return (
     <div role="group" aria-label="Khối lượng theo mức chịu lỗ">
       <strong>Khối lượng theo mức chịu lỗ</strong>
@@ -55,6 +68,10 @@ export function RiskSize({ stop, quantity, price, held }: { stop: Stop | undefin
       {level !== null && perShare === null && <p>Giá nhập {vnd(price)} không cao hơn mức dừng lỗ {formatDecimal(level, 2)}, nên không tính được khối lượng.</p>}
       {perShare !== null && <p>Về mức {formatDecimal(level!, 2)}: mỗi cổ phiếu lỗ {vnd(perShare)}, cả lệnh lỗ khoảng {vnd(perShare * quantity)}.</p>}
       {size && <p className={size.over ? "notice" : undefined} role={size.over ? "alert" : undefined}>{size.text}</p>}
+      {level !== null && perShare !== null && room && <div role="group" aria-label="Tỷ lệ lời/lỗ"><p><strong>Tỷ lệ lời/lỗ của lệnh</strong></p>
+        {targets.length > 0 ? <ul>{targets.map(([name, t]) => <li key={name}>{ratioText(name, t, price, level)}</li>)}</ul> : <p>Không có mốc lời nào phía trên để so.</p>}
+        <p className="caption">Mốc biên độ: sóng tăng trước (từ 20%) đặt lên giá thấp nhất của nhịp điều chỉnh. Giá không chắc sẽ tới mốc nào.</p>
+        <details><summary>Tỷ lệ cao có tốt hơn không</summary><p className="caption">{RATIO_RECORD}</p></details></div>}
       {add && <div role="group" aria-label="Rủi ro khi mua thêm"><p><strong>Mua thêm có tăng rủi ro không?</strong></p><p className={add.over ? "notice" : undefined}>{add.text}</p>
         <p className="caption">Bài học: chỉ tăng khối lượng, không tăng rủi ro. Giá vốn lấy từ sổ của bạn, chưa tính cổ tức tiền đã nhận.</p></div>}
       <p className="caption">Tính từ giá bạn nhập, chưa gồm phí, thuế. Lỗ thật có thể lớn hơn khi giá mở cửa thấp hơn mức hoặc cổ phiếu chưa về tài khoản (T+2). Số tiền chịu lỗ chỉ lưu trong trình duyệt này.</p>

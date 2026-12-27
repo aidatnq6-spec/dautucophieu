@@ -16,9 +16,15 @@ vào. Bài sau (MA, MACD, kênh giá) chỉ thêm dòng. Mô tả quá khứ, kh
 `rule-checks-sync` ở lượt 08:30, mỗi tháng tính một lần (khoảng 1,5 phút tải nến VNDirect); chỉ giữ kết quả trong `data/rule-checks.json`. Dưới 80% số mã đọc được thì giữ kết quả cũ, báo lỗi và
 sáng sau thử lại.
 
+## Thêm Bài 03 (chủ sở hữu duyệt 27/12/2026)
+- 11 quy tắc cổ phiếu: giá trên, dưới MA20, MA50, MA200; tuần xác nhận tăng, giảm; giá vượt MA10 tuần từ 15%; MA50 cắt lên, cắt xuống MA200. Nút lọc theo bài.
+- Bảng nhỏ thêm sáu cách vào ra VN-Index theo MA, mỗi cách tính từ 2009 và riêng từ 2016; câu đầu chỉ nêu cách hơn mua rồi giữ ở cả hai giai đoạn. Giá trước ngày bắt đầu chỉ dùng để có đủ MA.
+- Đã đo 27/12/2026: năm quy tắc phía xấu (giá dưới MA20, MA50, MA200, tuần xác nhận giảm, MA50 cắt xuống MA200) cho kết quả "Có"; năm quy tắc phía tốt "Không thấy"; giá vượt MA10 tuần 15%
+  "Ngược lại". Không cách vào ra nào hơn mua rồi giữ ở cả hai giai đoạn: MA20 thành 7,59 so với 4,98 từ 2009, nhưng 2,29 so với 2,72 từ 2016.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
-- Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm; 2,20 khi chỉ giữ lúc xu hướng tăng.
+- Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.
 - Hạn chế: VN100 là danh sách hôm nay (mã còn trụ lại); VN-Index chưa có cổ tức; chưa trừ phí cổ phiếu.
 
 `domain/rule_checks.py`, `domain/swings.py`, `market/rule_checks.py`, `/internal/history-stats/rules`, `rule-checks.tsx`.

@@ -72,6 +72,31 @@ def test_following_the_trend_acts_the_session_after_and_pays_for_each_change():
     assert rows["only_up"]["inside"] < 1 and rows["only_up"]["grew"] < 1.5
 
 
+def test_moving_averages_since_a_day_use_the_closes_before_it_and_stay_out_until_there_is_an_average():
+    closes = [(date(2010, 1, 1) + timedelta(days=i), Decimal(100 + i)) for i in range(300)]
+    rows = {r["id"]: r for r in strategies(closes, since=closes[250][0])}
+    assert list(rows) == ["hold", "not_down", "only_up", "ma20", "ma50", "ma200", "ma50_200", "week10", "week_order"]
+    assert all(r["grew"] == pytest.approx(399 / 349, abs=0.01) and r["changes"] == 0 and r["inside"] == 1 for n, r in rows.items() if n not in ("not_down", "only_up"))
+    assert {r["id"]: r for r in strategies(closes)}["ma200"]["inside"] == pytest.approx(100 / 299, abs=1e-3)
+
+
+def test_the_week_acts_from_its_last_session_and_the_order_holds_until_it_turns():
+    first = date(2020, 1, 6)  # a Monday
+    level = [100 + 2 * i for i in range(80)] + [259 - 4 * i for i in range(40)]
+    closes = [(first + timedelta(days=7 * (i // 5) + i % 5), Decimal(v)) for i, v in enumerate(level)]
+    rows = {r["id"]: r for r in strategies(closes)}
+    assert rows["week10"]["changes"] == 2 and rows["week_order"]["changes"] == 2   # in once, out once
+    assert rows["week_order"]["inside"] == pytest.approx((105 - 50) / 119, abs=0.05)   # week 10 to the fifth falling week
+
+
+def test_the_averages_speak_of_their_sessions():
+    index = [(d, 1000.0) for d in DAYS]
+    close = [100.0] * 300 + [100 * 1.02 ** i for i in range(1, 41)] + [100 * 1.02 ** 40 * 0.985 ** i for i in range(1, 201)] + [100.0] * 100
+    by = {r["id"]: r["h"]["20"] for r in check_rules({"AAA": bars(close)}, index, whole={}, banks=set())}
+    assert by["golden"]["n"] == 1 and by["death"]["n"] == 1 and by["week_far"]["n"] >= 1
+    assert by["ma20_above"]["n"] > 0 and by["ma20_below"]["n"] > 0 and by["week_up"]["n"] > 0 and by["week_down"]["n"] > 0
+
+
 def test_a_session_vn_index_does_not_have_is_left_out():
     index = [(d, 1000.0) for d in DAYS if d != DAYS[300]]
     assert check_rules({"AAA": bars([100.0 + i % 9 for i in range(900)])}, index, whole={}, banks=set())

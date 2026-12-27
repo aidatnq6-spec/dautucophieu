@@ -28,7 +28,8 @@ def test_the_results_are_kept_and_the_candles_are_not(tmp_path):
     kept = read_rule_checks(tmp_path)
     assert (kept["month"], kept["tickers"], kept["missing"], kept["group_as_of"]) == ("2026-12", 5, 0, "2026-08-03")
     assert (kept["from"], kept["to"], kept["index_from"]) == ("2022-01-03", DAYS[-1].isoformat(), "2022-01-03")
-    assert kept["rules"][0]["id"] == "burst_chase" and [s["id"] for s in kept["strategies"]] == ["hold", "not_down", "only_up"]
+    assert kept["rules"][0]["id"] == "burst_chase" and [s["id"] for s in kept["strategies"]][:4] == ["hold", "not_down", "only_up", "ma20"]
+    assert kept["recent_from"] == "2016-01-01" and [s["id"] for s in kept["recent"]] == [s["id"] for s in kept["strategies"]]
     assert [p.name for p in tmp_path.glob("*rule*")] == ["rule-checks.json"]
 
 

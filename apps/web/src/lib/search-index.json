@@ -382,10 +382,10 @@
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
-  "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
+  "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Không mua bán thẳng VN-Index được, và cổ phiếu về tài khoản sau hai ngày nên không ra vào nhanh như bảng này. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
  },
  {
-  "title": "Theo xu hướng Dow của VN-Index hay mua rồi giữ",
+  "title": "Vào ra theo VN-Index hay mua rồi giữ",
   "level": 3,
   "page": "/history",
   "label": "Thống kê lịch sử",

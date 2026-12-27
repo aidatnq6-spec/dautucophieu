@@ -476,6 +476,13 @@
   "text": "Tính trên mọi kế hoạch đã lưu cùng lệnh mua, theo giá đóng cửa sau ngày ghi, không phải theo lệnh bán thật. Chưa tính phí, thuế. Ít kế hoạch thì tỷ lệ còn thay đổi nhiều."
  },
  {
+  "title": "Các Nhận định và giá sau đó",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Giá mã sau khi ghi hơn hay kém VN-Index trong cùng số ngày. Nếu “Đứng ngoài” đúng ý thì con số thường âm, “Mua ngay” thì thường dương. Tính theo giá đóng cửa đã điều chỉnh từ phiên của nhận định, chưa tính phí, thuế. Nhiều nhận định ghi cùng thời gian đi theo cùng một thị trường nên không phải là nhiều bằng chứng riêng; vài chục nhận định trải nhiều tháng mới đáng tin."
+ },
+ {
   "title": "Tra cứu",
   "level": 2,
   "page": "/journal",

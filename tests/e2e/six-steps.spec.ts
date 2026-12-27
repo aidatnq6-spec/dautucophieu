@@ -28,4 +28,8 @@ test("the steps of a ticker are read, a strategy is chosen and kept in Nhật k�
   const entry = page.getByRole("article").filter({ hasText: "Chờ hết giảm (sáu bước)" });
   await expect(entry).toContainText("Nhận định");
   await expect(entry).toContainText("Kết luận: Đứng ngoài, khung Tuần (trung hạn)");
+  await expect(entry).toContainText(/Từ đó tới nay|không so được/);
+  const after = page.getByRole("region", { name: "Các Nhận định và giá sau đó" });
+  await expect(after.getByRole("row", { name: /Đứng ngoài/ })).toContainText("chưa có");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

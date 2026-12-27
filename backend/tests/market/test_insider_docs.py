@@ -214,14 +214,46 @@ def test_a_notice_with_one_file_per_person_sums_them_and_needs_every_file():
     assert rec["reason"] is None and rec["read_at"] == NOW.isoformat()
 
 
-def test_a_notice_without_files_or_with_mixed_kinds_is_kept_without_a_volume():
+def test_a_notice_without_files_is_kept_without_a_volume():
     def none(url):
         return {"data": {"list": []}, "success": True}
     rec = read_notice("1", "Báo cáo", get_json=none, get_bytes=None, pdf_text=None, sleep=lambda s: None, now=NOW)
     assert rec["result"] is None and rec["reason"] == "không có tệp đính kèm"
-    get_json, get_bytes, pdf_text = _reader({"a%20sign.pdf": insider(), "b%20sign.pdf": insider(kind="Bán", before="21.273.635", after="20.623.635")}, [])
-    rec = read_notice("2502523", "Báo cáo", get_json=get_json, get_bytes=get_bytes, pdf_text=pdf_text, sleep=lambda s: None, now=NOW)
-    assert rec["result"] is None and rec["reason"] == "các tệp khác loại"
+
+
+def _mixed(third=None):
+    texts = {"a.pdf": insider(), "b.pdf": insider(kind="Bán", before="900.000", traded="400.000", after="500.000"), "c.pdf": third}
+    files = [{"fileType": ".pdf", "fileName": n, "filePath": f"~/{n}"} for n, t in texts.items() if t]
+    return read_notice("2502523", "Báo cáo kết quả", get_json=lambda u: {"data": {"list": files}}, get_bytes=lambda u: u.encode(),
+                       pdf_text=lambda b: [texts[b.decode().rsplit("/", 1)[1]]], sleep=lambda s: None, now=NOW)
+
+
+def test_a_notice_of_buyers_and_sellers_is_kept_as_one_part_per_kind():  # owner, 28/12/2026
+    bought = {"kind": "Mua", "shares": 650000, "files": 1, "rong": False, "before": 20623635, "after": 21273635}
+    sold = {"kind": "Bán", "shares": 400000, "files": 1, "rong": False, "before": 900000, "after": 500000}
+    rec = _mixed()
+    assert rec["result"] == {"parts": [bought, sold]} and rec["reason"] is None
+    more = _mixed(insider(before="0", traded="100.000", after="100.000"))["result"]["parts"]
+    assert more == [{**bought, "shares": 750000, "files": 2, "before": None, "after": None}, sold]
+    bad = _mixed(insider(after="1.000"))  # one file that does not add up: nothing is taken, the others neither
+    assert bad["result"] is None and bad["reason"] == "c.pdf: cộng trừ không khớp"
+
+
+def test_a_mixed_notice_becomes_a_line_for_each_kind(tmp_path):
+    docs, store = DocStore(tmp_path), InsiderStore(tmp_path)
+    docs.save("101", {**_mixed(), "news_id": "101"})
+    mixed, stated = _deal("2026-11-20", "Người A mua, người B bán", DOC.format(101)), _deal("2026-11-19", "VNDirect ghi bán", DOC.format(101), kind="Bán")
+    out = fill_from_docs([mixed, stated], docs)
+    assert [(d["kind"], d["shares"], d["title"]) for d in out] == [("Mua", 650000, mixed["title"]), ("Bán", 400000, mixed["title"]), ("Bán", None, stated["title"])]
+    assert out[1]["tu_van_ban"] == {"truoc": 900000, "sau": 500000, "so_tep": 1, "rong": False, "doc_luc": NOW.isoformat(), "tach": True}
+    store.save("KDH", {"symbol": "KDH", "fetched_at": NOW.isoformat(), "deals": [mixed], "source": "vndirect:finfo"})
+    year = insider_deals(store, "KDH", get=None, now=NOW)["year"]
+    assert (year["bought"], year["buy_reports"], year["sold"], year["sell_reports"], year["without_volume"]) == (650000, 1, 400000, 1, 0)
+
+
+def test_a_notice_refused_for_mixed_kinds_is_read_again():
+    from investment_agent.market.insider_docs import _due
+    assert _due({"reader": READER, "result": None, "reason": "các tệp khác loại"}) and not _due({**_mixed()})
 
 
 def test_one_file_keeps_before_and_after():

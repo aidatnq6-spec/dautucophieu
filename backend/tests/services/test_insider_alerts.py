@@ -55,3 +55,16 @@ def test_a_source_error_is_reported_per_ticker(tmp_path):
         raise RuntimeError("down")
     out = insider_alerts_run(tmp_path, held={"FPT"}, get=broken, send=lambda t: True, now=NOW)
     assert out["errors"] == ["FPT"] and out["baseline"] == []
+
+
+def test_a_notice_of_buyers_and_sellers_is_told_as_two_lines_once(tmp_path, monkeypatch):
+    from investment_agent.services import insider_alerts
+    row = {"date": "2026-11-01", "title": "Báo cáo kết quả của A và B", "url": None}
+    views = [[], [{**row, "kind": "Mua", "shares": 650000}, {**row, "kind": "Bán", "shares": 400000}]]
+    monkeypatch.setattr(insider_alerts, "insider_deals", lambda *a, **k: {"deals": views[-1] if texts is not None else views[0], "reason": None})
+    texts = None
+    insider_alerts_run(tmp_path, held={"ACB"}, get=None, send=lambda t: True, now=NOW)  # the first run: what is there is only recorded
+    texts = []
+    run = lambda: insider_alerts_run(tmp_path, held={"ACB"}, get=None, send=lambda t: texts.append(t) or True, now=NOW)  # noqa: E731
+    assert run()["sent"] and "Mua 650.000 cp — Báo cáo" in texts[0] and "Bán 400.000 cp — Báo cáo" in texts[0]
+    assert run()["notices"] == 0

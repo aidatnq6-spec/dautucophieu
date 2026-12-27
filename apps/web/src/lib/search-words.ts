@@ -32,7 +32,7 @@ export const WORDS: Record<string, string[]> = {
   "Độ trễ khi xác nhận đỉnh, đáy VN-Index": ["độ trễ", "MACD tháng", "MA10 tuần", "đáy 2020", "xác nhận đáy"],
   "Các lần MA50 cắt MA200 của VN-Index": ["golden cross", "death cross", "đường trung bình"],
   "Tỷ lệ thắng của các kế hoạch": ["win rate", "hòa vốn", "tỷ lệ lời/lỗ"],
-  "Kiểm chứng quy tắc kỹ thuật": ["Dow", "đỉnh đáy", "phiên bùng nổ", "hỗ trợ kháng cự", "backtest", "MACD", "mai phục", "phá vỡ", "MA20", "golden cross", "đường trung bình", "Key Level", "hụt kênh", "dư địa", "breakout", "Kiếm Thrust", "góc 45 độ", "nến bản lề", "Wyckoff", "nến phân phối"],
+  "Kiểm chứng quy tắc kỹ thuật": ["Dow", "đỉnh đáy", "phiên bùng nổ", "hỗ trợ kháng cự", "backtest", "MACD", "mai phục", "phá vỡ", "MA20", "golden cross", "đường trung bình", "Key Level", "hụt kênh", "dư địa", "breakout", "Kiếm Thrust", "góc 45 độ", "nến bản lề", "Wyckoff", "nến phân phối", "quy trình 6 bước", "đi ngang"],
   "Chứng khoán Mỹ": ["S&P 500", "Nasdaq", "Dow Jones"],
   "Chứng khoán châu Á": ["Nikkei", "Hang Seng", "Kospi"],
 };

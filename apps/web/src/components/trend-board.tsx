@@ -4,6 +4,7 @@ import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, Series
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
+import { AverageLines, averageOverlay, useAverages } from "./average-lines";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
@@ -280,7 +281,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current, makeMarkers = MarkersRef.current;
     if (!chart || !series || !Line || !makeMarkers || !overlay) {
-      if (box.current) box.current.dataset.overlay = "0";
+      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = "0";
       return;
     }
     const added: ISeriesApi<"Line">[] = [];
@@ -291,7 +292,8 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       added.push(line);
     }
     const markers: ISeriesMarkersPluginApi<Time> = makeMarkers(series, overlay.markers.map((m) => ({ ...m, color: resolveColor(m.color), time: m.time as Time })));
-    if (box.current) box.current.dataset.overlay = String(overlay.segments.length);
+    const lines = overlay.segments.filter((s) => s.key.startsWith("ma-")).length;
+    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.overlay = String(overlay.segments.length - lines); }
     return () => {
       if (chartRef.current !== chart) return;
       markers.detach();
@@ -360,7 +362,10 @@ export function TrendBoard() {
   const row = board?.rows.find((r) => r.symbol === selected);
   const hasSwings = interval === "1D" && row !== undefined && row.kind !== "macro";
   const swings = useSwings(selected, hasSwings);
-  const drawn = useMemo(() => mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null), [frame, overlay, swings.data]);
+  const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
+  const averages = useAverages(selected, averageFrame);
+  const drawn = useMemo(() => mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)),
+    [frame, overlay, swings.data, averages.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -400,6 +405,7 @@ export function TrendBoard() {
                 (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
                 mũi tên đỏ: nến phá kênh final. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
             </div>}
+            {averageFrame && <AverageLines averages={averages} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
               <span className="caption">Màu nến</span>

@@ -1,0 +1,78 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { formatDecimal, formatRatio } from "../lib/format";
+import type { Segment } from "./channel-overlay";
+import type { Rule } from "./rule-checks";
+import { type Overlay, measured } from "./swing-marks";
+
+type Line = { n: number; points: { t: string; p: number }[]; now: number | null; away: number | null };
+type State = "up" | "down" | "open";
+export type Averages = { symbol: string; frame: "1D" | "1W"; reason: string | null; bar: string | null; close: number | null; lines: Line[];
+  state: State | null; since: string | null; cross: { kind: "up" | "down"; on: string } | null; record: Rule | null };
+
+const KEY = "trend-average-lines";
+const COLOUR: Record<number, string> = { 6: "var(--op2)", 10: "var(--op5)", 20: "var(--op2)", 50: "var(--op5)", 200: "var(--ink)" };
+const STATE: Record<State, string> = { up: "Xác nhận tăng", down: "Xác nhận giảm", open: "Chưa xác nhận" };
+const TONE: Record<State, string> = { up: "positive", down: "negative", open: "" };
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const num = (v: number) => formatDecimal(String(v), 2);
+
+/** One line for each average, to the last finished candle. The keys start with "ma-". */
+export function averageOverlay(d: Averages): Overlay {
+  const segments: Segment[] = d.lines.filter((l) => l.points.length > 1).map((l) => ({ key: `ma-${l.n}`, color: COLOUR[l.n], width: l.n === 200 ? 2 : 1, style: 0, points: l.points }));
+  return { segments, markers: [] };
+}
+
+export function awayText(l: Line): string {
+  if (l.now === null || l.away === null) return `MA${l.n}: chưa đủ ${l.n} nến`;
+  const side = l.away === 0 ? "giá đúng ở đường này" : `giá ${l.away > 0 ? "cao" : "thấp"} hơn ${formatRatio(String(Math.abs(l.away)), 1)}`;
+  return `MA${l.n} ${num(l.now)}: ${side}`;
+}
+
+const WHY: Record<State, string> = { up: "giá đóng cửa tuần trên MA6, MA6 trên MA10", down: "giá đóng cửa tuần dưới MA6, MA6 dưới MA10", open: "giá, MA6 và MA10 chưa xếp đúng thứ tự tăng hay giảm" };
+export function crossText({ kind, on }: NonNullable<Averages["cross"]>): string {
+  return `MA50 cắt ${kind === "up" ? "lên trên" : "xuống dưới"} MA200 ngày ${dmy(on)} và vẫn ở ${kind === "up" ? "trên" : "dưới"} đến nay.`;
+}
+
+const readShown = () => { try { return typeof window === "undefined" || window.localStorage.getItem(KEY) !== "0"; } catch { return true; } };
+
+/** The averages of the ticker on its daily or weekly chart; the switch is remembered on this browser. */
+export function useAverages(symbol: string, frame: "1D" | "1W" | null) {
+  const [shown, setShown] = useState(readShown);
+  const key = frame && shown ? `${encodeURIComponent(symbol)}/${frame}` : null;
+  const [got, setGot] = useState<{ key: string; data: Averages | null } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    api<Averages>(`trend/averages/${key}`).then((data) => { if (alive) setGot({ key, data }); }, () => { if (alive) setGot({ key, data: null }); });
+    return () => { alive = false; };
+  }, [key]);
+  const choose = (v: boolean) => { setShown(v); try { window.localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* not kept */ } };
+  const mine = key !== null && got?.key === key ? got : null;
+  return { on: shown, choose, data: mine?.data ?? null, failed: mine !== null && mine.data === null };
+}
+
+/** Đường trung bình (DHE Bài 03, 27/12/2026): the lines, how far the price is from each, and the lesson's weekly state. Not a buy or sell signal. */
+export function AverageLines({ averages }: { averages: ReturnType<typeof useAverages> }) {
+  const { on, choose, data, failed } = averages;
+  const weekly = data?.frame === "1W";
+  const record = data?.state && data.state !== "open" && data.record ? measured(data.record, "20", `có MA tuần ${STATE[data.state].toLowerCase()}`) : null;
+  return (
+    <div className="tb-channels" role="group" aria-label="Đường trung bình">
+      <span className="caption">Đường trung bình</span>
+      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
+      {on && !data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
+      {failed && <span className="caption">Chưa tính được đường trung bình.</span>}
+      {data?.reason && <span className="caption">{data.reason}.</span>}
+      {data && !data.reason && data.bar && <div data-testid="ma-state">
+        {data.state && <p><strong className={TONE[data.state]}>{STATE[data.state]}</strong> từ tuần {dmy(data.since!)}: {WHY[data.state]}.</p>}
+        <ul className="ma-lines">{data.lines.map((l) => <li key={l.n}><span className="ma-key" style={{ background: COLOUR[l.n] }} aria-hidden="true" />{awayText(l)}</li>)}</ul>
+        {data.cross && <p>{crossText(data.cross)}</p>}
+        {record && <p>{record}</p>}
+        <p className="caption">{weekly ? `Trung bình giá đóng cửa 6 và 10 tuần, tính đến tuần đã xong gần nhất (bắt đầu ${dmy(data.bar)}); tuần đang chạy chưa tính.`
+          : `Trung bình giá đóng cửa 20, 50 và 200 phiên, tính đến phiên ${dmy(data.bar)}.`} Đường trung bình đi sau giá, không phải tín hiệu mua bán.</p>
+      </div>}
+    </div>
+  );
+}

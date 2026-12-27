@@ -245,6 +245,33 @@ test("the candles turn black and white, stay so after a reload, and turn back (D
   await expect(canvas).toHaveAttribute("data-look", "colour");
 });
 
+test("the averages are drawn on the daily and weekly charts with the lesson's state (DHE Bài 03, 27/12/2026)", async ({ page }) => {
+  const h = { n: 900, windows: 120, median: -0.0121, usual: -0.0051, won: 0.42, usual_won: 0.46, gap: -0.007, verdict: "yes" };
+  const points = [{ t: "2026-10-19", p: 60 }, { t: "2026-10-23", p: 61 }];
+  await page.route("**/api/internal/trend/averages/*/*", (route) => {
+    const [symbol, frame] = route.request().url().split("/").slice(-2), weekly = frame === "1W";
+    return route.fulfill({ json: { symbol, frame, reason: null, bar: weekly ? "2026-10-19" : "2026-10-23", close: 58, cross: weekly ? null : { kind: "down", on: "2026-09-07" },
+      lines: (weekly ? [6, 10] : [20, 50, 200]).map((n) => ({ n, points: weekly ? [{ t: "2026-10-12", p: 60 }, { t: "2026-10-19", p: 61 }] : points, now: 61, away: -0.0492 })),
+      state: weekly ? "down" : null, since: weekly ? "2026-09-14" : null, record: weekly ? { id: "week_down", lesson: "Bài 03", scope: "stocks", expect: "worse", text: "x", h: { "20": h, "60": h }, verdict: "yes" } : null } });
+  });
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const lines = box.getByRole("group", { name: "Đường trung bình" });
+  await expect(lines.getByTestId("ma-state")).toContainText("MA50 cắt xuống dưới MA200 ngày 07/09/2026");
+  await expect(canvas).toHaveAttribute("data-averages", "3");
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(lines.getByTestId("ma-state")).toContainText("Xác nhận giảm từ tuần 14/09/2026");
+  await expect(lines).toContainText("Đã đo: 20 phiên sau khi cổ phiếu có MA tuần xác nhận giảm");
+  await expect(canvas).toHaveAttribute("data-averages", "2");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await lines.getByRole("button", { name: "Ẩn" }).click();
+  await expect(canvas).toHaveAttribute("data-averages", "0");
+  await box.getByRole("radio", { name: "Tháng" }).click();
+  await expect(lines).toHaveCount(0);
+});
+
 test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
   const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",

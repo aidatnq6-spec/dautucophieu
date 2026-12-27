@@ -22,7 +22,7 @@ export const WORDS: Record<string, string[]> = {
   "Xuất nhập khẩu theo tháng (Hải quan)": ["hải quan"],
   "Chỉ số vĩ mô": ["PMI", "M2", "FDI", "tín dụng"],
   "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50"],
-  "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến"],
+  "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình"],
   "Chu kỳ VN-Index bằng ngày thật": ["thị trường giá lên", "thị trường giá xuống", "bull", "bear", "đỉnh đáy VN-Index"],
   "Kiểm chứng quy tắc kỹ thuật": ["Dow", "đỉnh đáy", "phiên bùng nổ", "hỗ trợ kháng cự", "backtest"],
   "Chứng khoán Mỹ": ["S&P 500", "Nasdaq", "Dow Jones"],

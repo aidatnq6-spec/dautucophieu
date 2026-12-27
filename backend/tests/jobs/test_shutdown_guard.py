@@ -31,10 +31,10 @@ def test_the_guard_leaves_at_once_when_its_run_is_gone():
     assert should_leave(run_alive=False, started=STARTED, now=STARTED)
 
 
-def test_the_guard_stays_while_the_run_lives_and_leaves_after_100_minutes():
-    assert MAX_HOLD == timedelta(minutes=100)
-    assert not should_leave(run_alive=True, started=STARTED, now=STARTED + timedelta(minutes=99))
-    assert should_leave(run_alive=True, started=STARTED, now=STARTED + timedelta(minutes=100))
+def test_the_guard_stays_while_the_run_lives_and_leaves_after_130_minutes():
+    assert MAX_HOLD == timedelta(minutes=130)
+    assert not should_leave(run_alive=True, started=STARTED, now=STARTED + timedelta(minutes=129))
+    assert should_leave(run_alive=True, started=STARTED, now=STARTED + timedelta(minutes=130))
 
 
 def test_main_never_fails_the_run(tmp_path, monkeypatch):
@@ -67,3 +67,8 @@ def test_the_run_is_watched_through_one_handle_kept_from_the_start():
         child.wait()
     assert alive() is False
     assert shutdown_guard.watch_run(0)() is False
+
+
+def test_the_machine_is_held_for_as_long_as_the_task_may_run():
+    from investment_agent.services.system_health import RUN_LIMIT
+    assert MAX_HOLD > RUN_LIMIT  # 90 minutes became 120 on 27/12/2026 while the guard still left after 100

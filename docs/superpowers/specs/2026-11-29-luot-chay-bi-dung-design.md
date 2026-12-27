@@ -15,10 +15,10 @@ Chủ sở hữu muốn hai điều:
 Thêm một vấn đề mới trong `health_report` ([system_health.py](../../../backend/src/investment_agent/services/system_health.py)). Vấn đề này đi qua cơ chế có sẵn: nhắn Telegram một lần khi xuất hiện, nhắn "Đã hồi phục" khi hết.
 
 - **Một lượt** bắt đầu từ dòng `start pid=N` trong `logs/scheduler.log`. Lượt đó **xong** khi có dòng `finish exit=… pid=N` ở sau.
-- **Lượt đang chạy** là lượt mới nhất chưa có `finish` và bắt đầu chưa quá 90 phút (bằng giới hạn của tác vụ). Lượt này không bị tính là dừng.
+- **Lượt đang chạy** là lượt mới nhất chưa có `finish` và bắt đầu chưa quá 120 phút (bằng giới hạn của tác vụ; 90 phút cho tới 27/12/2026). Lượt này không bị tính là dừng.
 - **Có vấn đề** khi lượt mới nhất, không kể lượt đang chạy, chưa xong. Vấn đề hết khi một lượt sau đó chạy xong.
 - **Mã vấn đề:** `after-close-stopped`, nhãn "Lịch sau phiên". Nhãn này giống vấn đề "không xong trong 2 ngày" (`after-close`). Hai vấn đề có thể cùng xuất hiện.
-- **Nội dung tin**, ví dụ: `⚠ Lịch sau phiên: lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 90 phút); các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu`.
+- **Nội dung tin**, ví dụ: `⚠ Lịch sau phiên: lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 120 phút); các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu`.
 - **Bước cuối đã ghi** là dòng cuối có tên bước của lượt đó, tức là trước dòng `start` kế tiếp. Không tính các dòng do tác vụ Alerts ghi xen vào (`price-alerts`, `thesis-check-price`, `health-check`). Đây là lựa chọn của người dựng. Tác vụ Alerts chạy 5 phút một lần trong khung 09:00–16:35 nên dòng của nó có thể chen vào giữa một lượt. Bước `health-check` của chính lượt sau phiên chạy ngay trước `finish`, nên bỏ nó không làm sai bước báo ra. Lượt không có dòng bước nào thì ghi "chưa ghi bước nào".
 - **Khi nào báo:** `health-check` ở cuối lượt kế tiếp, hoặc lượt `health-check` 5 phút một lần trong khung 09:00–16:35. Ví dụ với tối 28/11: lượt chạy bù 06:52 sáng hôm sau sẽ báo. Lượt kế tiếp chạy xong thì vấn đề chuyển sang "Đã hồi phục".
 - Trang Cài đặt đã liệt kê mọi vấn đề trong báo cáo nên không cần sửa giao diện. Nếu có ô "Lần chạy xong gần nhất" thì giữ nguyên.
@@ -33,7 +33,7 @@ Một tiến trình nhỏ chạy kèm mỗi lượt sau phiên, gọi là `shutd
   Dòng chữ được cập nhật bước hiện tại từ đuôi `scheduler.log`, khoảng 10 giây một lần.
 - Khi nhận `WM_QUERYENDSESSION`, nó trả FALSE. Windows sẽ hiện màn hình "This app is preventing shutdown" với hai nút **Shut down anyway** và **Cancel**. Chọn Cancel thì máy chạy tiếp. Chọn Shut down anyway thì máy tắt, và Phần 1 sẽ báo sau.
 - Nó gọi `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)` để máy **không tự ngủ khi để không** trong lúc lượt chạy.
-- Nó tự thoát và gỡ chặn khi tiến trình `--pid` kết thúc, kể cả khi bị Windows dừng vì quá giờ. Nó kiểm tra mỗi khoảng 5 giây. Nó cũng có giới hạn an toàn 100 phút, để không bao giờ giữ máy lâu hơn tác vụ.
+- Nó tự thoát và gỡ chặn khi tiến trình `--pid` kết thúc, kể cả khi bị Windows dừng vì quá giờ. Nó kiểm tra mỗi khoảng 5 giây. Nó cũng có giới hạn an toàn 130 phút (chủ sở hữu duyệt 27/12/2026, khi giới hạn tác vụ lên 120 phút; trước đó 100 phút), dài hơn giới hạn tác vụ để che trọn lượt chạy mà không giữ máy mãi.
 - **Không bao giờ làm hỏng lượt chạy:** guard không khởi động được hay lỗi thì lượt chạy vẫn tiếp tục. `run-after-close.ps1` ghi một dòng `shutdown-guard exit=…` nếu không khởi động được; khởi động được thì không ghi gì, để không làm thêm dòng cho `parse_log`.
 
 ## Không làm (giới hạn của Windows)
@@ -54,11 +54,11 @@ Một tiến trình nhỏ chạy kèm mỗi lượt sau phiên, gọi là `shutd
 - **Phần 1:** test `health_report` với các nhật ký mẫu:
   - lượt bị dừng rồi có lượt đang chạy (báo);
   - lượt bị dừng rồi có lượt xong (không báo);
-  - lượt đang chạy chưa quá 90 phút (không báo);
-  - lượt chưa xong đã quá 90 phút và không có lượt sau (báo);
+  - lượt đang chạy chưa quá 120 phút (không báo);
+  - lượt chưa xong đã quá 120 phút và không có lượt sau (báo);
   - dòng Alerts chen vào giữa (bước cuối đúng);
   - lượt không có dòng bước nào.
-- **Phần 2:** test phần thuần Python, tách khỏi Windows API: ghép dòng chữ từ đuôi nhật ký, điều kiện thoát (pid hết, quá 100 phút). Test nội dung `run-after-close.ps1`: guard được khởi động ngay sau `start` và không chờ. Thử tay một lần trên máy: chạy guard, bấm Restart, thấy màn hình chặn, bấm Cancel.
+- **Phần 2:** test phần thuần Python, tách khỏi Windows API: ghép dòng chữ từ đuôi nhật ký, điều kiện thoát (pid hết, quá 130 phút). Test nội dung `run-after-close.ps1`: guard được khởi động ngay sau `start` và không chờ. Thử tay một lần trên máy: chạy guard, bấm Restart, thấy màn hình chặn, bấm Cancel.
 
 ## Phụ lục 29/11/2026: báo từng lượt bị dừng
 

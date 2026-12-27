@@ -16,7 +16,7 @@ from typing import Callable
 
 from investment_agent.services.system_health import ALERTS_STEPS, _BARE, _NAMED, _STAMP, _when
 
-MAX_HOLD = timedelta(minutes=100)  # past the task's 90-minute limit, so a lost run never holds the machine for long
+MAX_HOLD = timedelta(minutes=130)  # past the task's 120-minute limit, so a lost run never holds the machine for long
 TICK_MS = 5000
 TAIL_LINES = 400
 VN = timezone(timedelta(hours=7))

@@ -371,6 +371,13 @@
   "text": "Các đợt VN-Index tăng hoặc giảm từ 25% trở lên kể từ năm 2009, tính theo giá đóng cửa. Đang tính… Đỉnh hoặc đáy chỉ biết được sau khi VN-Index đã đảo chiều 25%, nên bảng này không báo trước được gì. VN-Index chưa tính cổ tức. Tính đến phiên ."
  },
  {
+  "title": "Các lần MA50 cắt MA200 của VN-Index",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Đường trung bình 50 phiên cắt lên đường 200 phiên (golden cross) hoặc cắt xuống (death cross), kể từ năm 2009. Đang tính… Ít lần, và các khoảng 250 phiên chồng lên nhau, nên đây là mô tả quá khứ chứ không phải bằng chứng hay dự báo. VN-Index chưa tính cổ tức."
+ },
+ {
   "title": "Mua một lần, mua đều hay mua thêm khi giảm sâu?",
   "level": 2,
   "page": "/history",

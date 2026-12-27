@@ -53,3 +53,16 @@ def test_the_two_by_two_refuses_an_unknown_condition_or_threshold(tmp_path):
     assert call(c, clock, "GET", "/internal/history-stats/states/60/oil_up/nope/1").status_code == 422
     assert call(c, clock, "GET", "/internal/history-stats/states/60/oil_up/pe_high/7").status_code == 422
     assert call(c, clock, "GET", "/internal/history-stats/states/60/oil_up/oil_up/1").status_code == 422
+
+
+def test_the_crosses_of_vn_index_or_that_there_is_no_history(tmp_path):
+    from datetime import datetime, timedelta
+
+    from investment_agent.market.series import SeriesStore
+    c, clock = client(tmp_path)
+    (tmp_path / "trend-sources" / "VNINDEX-1d.json").unlink(missing_ok=True)
+    assert call(c, clock, "GET", "/internal/history-stats/crosses").json() == {"reason": "no_index"}
+    level = [100 + i * 0.5 for i in range(300)] + [250 - i for i in range(1, 151)]
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2010, 1, 1) + timedelta(days=i), str(v)) for i, v in enumerate(level)])
+    out = call(c, clock, "GET", "/internal/history-stats/crosses").json()
+    assert out["reason"] is None and [r["kind"] for r in out["rows"]] == ["down"] and out["down"]["count"] == 1

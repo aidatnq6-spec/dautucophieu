@@ -102,6 +102,19 @@ def get_index_cycles(request: Request):
     return {**out, "reason": None} if out else {"reason": "no_index"}
 
 
+@router.get("/history-stats/crosses")
+def get_index_crosses(request: Request):
+    """Các lần MA50 cắt MA200 của VN-Index: each cross since 2009 beside the lesson's two laws."""
+    from investment_agent.domain.index_crosses import index_crosses
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    out = index_crosses([(t.date(), float(v)) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")])
+    return {**out, "reason": None} if out else {"reason": "no_index"}
+
+
 @router.get("/history-stats/{h}")
 def get_history_stats(request: Request, h: int):
     """h: sessions ahead, as a path segment (the web proxy forwards no query string)."""

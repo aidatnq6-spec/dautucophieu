@@ -137,6 +137,43 @@ def weekly_channel_rows(request: Request):
     return {"rows": [{"id": r["id"], "label": r["label"], "group": g["id"]} for g in load_board() for r in g["rows"]], "held": _held(request)}
 
 
+def finished_closes(bars: list[dict], at) -> list[tuple[str, str]]:
+    """(day, close) of the daily candles, without the one still trading."""
+    local = at.astimezone(VN)
+    open_day = local.date().isoformat() if local.hour < 15 else None
+    return [(b["t"], b["c"]) for b in bars if b["t"] != open_day]
+
+
+@router.get("/trend/swings/{symbol}")
+def turns(symbol: str, request: Request):
+    """Đỉnh, đáy tự động: the highs and lows of an index's or a watched ticker's daily closes, the trend they make, the prices that would
+    change it, and what the monthly check found after that trend (Kiểm chứng quy tắc kỹ thuật)."""
+    from investment_agent.domain.swings import TURN, next_changes, swings
+    from investment_agent.market.rule_checks import read_rule_checks
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    rows = finished_closes(candles["bars"], at)
+    head = {"symbol": sym, "turn": TURN, "reason": candles["reason"], "bar": rows[-1][0] if rows else None}
+    closes = [float(c) for _, c in rows]
+    found = swings(closes)
+    state = found["state"][-1] if rows else None
+    since = len(rows)
+    while state and since and found["state"][since - 1] == state:
+        since -= 1
+    levels = {side: {**level, "price": f"{level['price']:.2f}"} if level else None for side, level in next_changes(closes).items()}
+    rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
+            "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
+            "record": rules.get(f"{'index_' if index else ''}dow_{state}")}
+
+
 CHANNEL_FRAMES = {"1W": ("W", "1D", 20), "1D": ("D", "1D", 60), "1H": ("H", "1H", 52)}  # frame, candles read, longest lookback
 
 

@@ -3,7 +3,8 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, SeriesType, Time } from "lightweight-charts";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
-import { type Marker, type Segment, channelMarkers, channelSegments } from "./channel-overlay";
+import { channelMarkers, channelSegments } from "./channel-overlay";
+import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
 import { PriceAlerts } from "./price-alerts";
@@ -128,7 +129,6 @@ function applyLive({ box, price, last, latest }: ChartRefs, style: Chart["style"
   if (box.current) box.current.dataset.liveClose = String(p);
 }
 
-type Overlay = { segments: Segment[]; markers: Marker[] };
 type ChartProps = { data: Chart; liveT: string | number | null; livePrice: number | null; drawings: Drawing[]; tool: Tool;
   onDrawn: (add: Add) => void; overlay: Overlay | null; mono: boolean };
 
@@ -358,6 +358,10 @@ export function TrendBoard() {
     [channelData]);
 
   const row = board?.rows.find((r) => r.symbol === selected);
+  const hasSwings = interval === "1D" && row !== undefined && row.kind !== "macro";
+  const swings = useSwings(selected, hasSwings);
+  const drawn = useMemo(() => mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null), [frame, overlay, swings.data]);
+  const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
   const livePrice = liveT !== null && row?.price ? Number(row.price) : null;
@@ -396,6 +400,7 @@ export function TrendBoard() {
                 (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
                 mũi tên đỏ: nến phá kênh final. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
             </div>}
+            {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
               <span className="caption">Màu nến</span>
               {([[false, "Xanh đỏ"], [true, "Trắng đen"]] as const).map(([on, label]) => <button key={label} type="button" className={`btn ${mono === on ? "primary" : ""}`}
@@ -403,7 +408,7 @@ export function TrendBoard() {
               {mono && <span className="caption">Thân trắng là nến tăng, thân đen là nến giảm; khối lượng và cột MACD một màu.</span>}
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
-              overlay={frame ? overlay : null} mono={mono && current.style !== "line"} />
+              overlay={drawn} mono={mono && current.style !== "line"} />
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}
@@ -434,7 +439,7 @@ export function TrendBoard() {
             {row?.kind === "stock" && row.volume !== null && <p className="caption">KL {selected}: {formatVnd(String(row.volume), { unit: false })} ·
               cao {formatDecimal(row.high, 2)} · thấp {formatDecimal(row.low, 2)} · trần {formatDecimal(row.ceiling, 2)} · sàn {formatDecimal(row.floor, 2)}</p>}
           </>}
-          <PriceAlerts symbol={selected} canAlert={row?.kind !== "macro"} />
+          <PriceAlerts key={alertsRead} symbol={selected} canAlert={row?.kind !== "macro"} />
         </div>
       </div>
     </section>

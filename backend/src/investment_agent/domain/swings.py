@@ -41,3 +41,23 @@ def _trend(highs: list[float], lows: list[float], close: float) -> str | None:
     h1, h2 = (highs[-1], close) if close > highs[-1] else (highs[-2], highs[-1])
     l1, l2 = (lows[-1], close) if close < lows[-1] else (lows[-2], lows[-1])
     return "up" if h2 > h1 and l2 > l1 else "down" if h2 < h1 and l2 < l1 else "mixed"
+
+
+def next_changes(closes: list[float], turn: float = TURN) -> dict:
+    """The nearest price on each side at which the next close would change the state, and the state then; None when no price does.
+    Tried on the levels where anything can change: the last high and low, and the two prices at which a turn becomes known."""
+    now = swings(closes, turn)
+    out: dict = {"below": None, "above": None}
+    if not closes or now["state"][-1] is None:
+        return out
+    last, pivots = closes[-1], now["pivots"]
+    levels = {next(p["price"] for p in reversed(pivots) if p["kind"] == kind) for kind in ("high", "low")}
+    leg = closes[pivots[-1]["at"]:]
+    levels.add(max(leg) * (1 - turn) if pivots[-1]["kind"] == "low" else min(leg) * (1 + turn))
+    for side, way in (("below", -1), ("above", 1)):
+        for level in sorted((v for v in levels if (v - last) * way >= 0), key=lambda v: abs(v - last)):
+            state = swings([*closes, level * (1 + way * 1e-9)], turn)["state"][-1]
+            if state != now["state"][-1]:
+                out[side] = {"price": level, "state": state}
+                break
+    return out

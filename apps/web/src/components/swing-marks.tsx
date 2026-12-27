@@ -1,0 +1,108 @@
+"use client";
+import { useEffect, useState } from "react";
+import { BellPlus } from "lucide-react";
+import { ApiError, api, requestId } from "../lib/api";
+import { formatDecimal, formatRatio } from "../lib/format";
+import { type Marker, OVERLAY, type Segment } from "./channel-overlay";
+import type { Rule } from "./rule-checks";
+
+type State = "up" | "down" | "mixed";
+type Level = { price: string; state: State | null };
+export type Swings = { symbol: string; turn: number; reason: string | null; bar: string | null; state: State | null; since: string | null; below: Level | null; above: Level | null;
+  pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null };
+export type Overlay = { segments: Segment[]; markers: Marker[] };
+
+const WORD: Record<State, string> = { up: "tăng", down: "giảm", mixed: "lẫn lộn" };
+const WHY: Record<State, string> = { up: "đỉnh sau và đáy sau đều cao hơn", down: "đỉnh sau và đáy sau đều thấp hơn", mixed: "đỉnh và đáy không cùng hướng" };
+const TONE: Record<State, string> = { up: "positive", down: "negative", mixed: "" };
+const KEY = "trend-swing-marks";
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const signed = (v: number) => (v > 0 ? `+${formatRatio(String(v), 1)}` : formatRatio(String(v), 1));
+
+/** An arrow at each turn; the last high and the last low as level lines to the last finished candle, never into the future. */
+export function swingOverlay(d: Swings): Overlay {
+  const segments: Segment[] = [];
+  for (const kind of ["high", "low"] as const) {
+    const p = d.pivots.filter((x) => x.kind === kind).at(-1);
+    if (p && d.bar && p.t < d.bar) segments.push({ key: `swing-${kind}`, color: OVERLAY.zone, width: 1, style: 2, points: [{ t: p.t, p: Number(p.price) }, { t: d.bar, p: Number(p.price) }] });
+  }
+  return { segments, markers: d.pivots.map((p) => ({ time: p.t, position: p.kind === "high" ? "aboveBar" : "belowBar", shape: p.kind === "high" ? "arrowDown" : "arrowUp",
+    color: OVERLAY.zone, text: p.kind === "high" ? "đỉnh" : "đáy" })) };
+}
+
+export function mergeOverlays(a: Overlay | null, b: Overlay | null): Overlay | null {
+  if (!a || !b) return a ?? b;
+  return { segments: [...a.segments, ...b.segments], markers: [...a.markers, ...b.markers].sort((x, y) => (x.time < y.time ? -1 : x.time > y.time ? 1 : 0)) };
+}
+
+export const levelText = (side: "above" | "below", level: Level) =>
+  `Đóng cửa ${side === "above" ? "trên" : "dưới"} ${formatDecimal(level.price, 2)}: chuyển sang ${level.state ? WORD[level.state] : "chưa rõ"}`;
+
+export function recordText(d: Swings): string | null {
+  const o = d.record?.h["60"];
+  if (!d.record || !d.state || !o || o.median === null || o.usual === null) return null;
+  const stocks = d.record.scope === "stocks";
+  const end = { yes: "Khác biệt rõ, đúng như bài nói", opposite: "Khác biệt rõ nhưng ngược với bài", none: "Không thấy khác biệt rõ", few: "Chưa đủ lần để kết luận", mixed: "Kết quả lẫn lộn" }[o.verdict];
+  return `Đã đo: 60 phiên sau khi ${stocks ? "cổ phiếu" : "VN-Index"} có xu hướng ${WORD[d.state]}, mức đứng giữa${stocks ? " so với VN-Index" : ""} là ${signed(o.median)}, bình thường ${signed(o.usual)}. ${end}.`;
+}
+
+const readShown = () => { try { return typeof window === "undefined" || window.localStorage.getItem(KEY) !== "0"; } catch { return true; } };
+
+/** The turns of the ticker on the daily chart; the switch is remembered on this browser. */
+export function useSwings(symbol: string, available: boolean) {
+  const [shown, setShown] = useState(readShown);
+  const [got, setGot] = useState<{ symbol: string; data: Swings | null } | null>(null);
+  const on = available && shown;
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    api<Swings>(`trend/swings/${encodeURIComponent(symbol)}`).then((data) => { if (alive) setGot({ symbol, data }); }, () => { if (alive) setGot({ symbol, data: null }); });
+    return () => { alive = false; };
+  }, [symbol, on]);
+  const choose = (v: boolean) => { setShown(v); try { window.localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* not kept */ } };
+  const mine = on && got?.symbol === symbol ? got : null;
+  return { on, choose, data: mine?.data ?? null, failed: mine !== null && mine.data === null };
+}
+
+/** Đỉnh, đáy tự động (DHE Bài 02, 27/12/2026): the state, the closes that would change it, and an alert at them. Not a buy or sell signal. */
+export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useSwings>; onAlert: () => void }) {
+  const { on, choose, data, failed } = swings;
+  const [note, setNote] = useState<{ key: string; text: string; bad: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const key = `${data?.symbol}-${data?.bar}`;
+  async function alertAt(side: "above" | "below", level: Level) {
+    if (!data) return;
+    setBusy(true);
+    try {
+      const { version } = await api<{ version: number }>("trend/alerts");
+      await api("trend/alerts", { method: "PUT", body: { action: "add", symbol: data.symbol, op: side, price: level.price, expected_version: version, request_id: requestId() } });
+      setNote({ key, text: `Đã đặt cảnh báo ${data.symbol} ${side === "above" ? "≥" : "≤"} ${formatDecimal(level.price, 2)}.`, bad: false });
+      onAlert();
+    } catch (e) {
+      setNote({ key, text: e instanceof ApiError ? e.failure.message : "Lỗi lưu cảnh báo.", bad: true });
+    }
+    setBusy(false);
+  }
+  const record = data && recordText(data), levels = data ? (["above", "below"] as const).flatMap((side) => (data[side] ? [[side, data[side]!] as const] : [])) : [];
+  return (
+    <div className="tb-channels" role="group" aria-label="Đỉnh, đáy">
+      <span className="caption">Đỉnh, đáy</span>
+      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
+      {on && !data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
+      {failed && <span className="caption">Chưa tính được đỉnh, đáy.</span>}
+      {data?.reason && !data.state && <span className="caption">{data.reason}.</span>}
+      {data && !data.reason && !data.state && <span className="caption">Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng.</span>}
+      {data?.state && <div data-testid="sw-state">
+        <p>Xu hướng <strong className={TONE[data.state]}>{WORD[data.state]}</strong> từ {dmy(data.since!)}: {WHY[data.state]}.</p>
+        {levels.map(([side, level]) => <p key={side}>{levelText(side, level)}{" "}
+          <button type="button" className="btn" disabled={busy} aria-label={`Đặt cảnh báo ${data.symbol} ${side === "above" ? "trên" : "dưới"} ${formatDecimal(level.price, 2)}`}
+            onClick={() => void alertAt(side, level)}><BellPlus size={15} aria-hidden="true" />Đặt cảnh báo</button></p>)}
+        {levels.length === 0 && <p>Phiên tới chưa có mức giá nào làm đổi trạng thái.</p>}
+        {note?.key === key && <p className={note.bad ? "errors" : "notice"} role={note.bad ? "alert" : "status"}>{note.text}</p>}
+        {record && <p>{record}</p>}
+        <p className="caption">Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ {formatRatio(String(data.turn), 0)}, tính đến phiên {dmy(data.bar!)}; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi
+          phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán.</p>
+      </div>}
+    </div>
+  );
+}

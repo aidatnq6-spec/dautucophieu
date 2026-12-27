@@ -49,6 +49,7 @@ export function PortfolioView() {
   const [editing, setEditing] = useState<LedgerEvent | null>(null);
   const [adding, setAdding] = useState(false);
   const [inHoldings, setInHoldings] = useState(false);  // one transaction form at a time: the holdings table's or the ledger's
+  const [reloading, setReloading] = useState(false);  // after a save: the next one waits for the new ledger version, or it is refused (409)
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>({ symbol: "", type: "", from: "", to: "" });
 
@@ -81,7 +82,7 @@ export function PortfolioView() {
   const excelRow = (e: LedgerEvent, status: string) => [e.effective_at.slice(0, 10), TYPE_LABEL[e.type] ?? e.type, e.security_id ?? "", e.quantity ?? null, e.price !== undefined ? Number(e.price) : e.amount !== undefined ? Number(e.amount) : null,
     e.fee !== undefined ? Number(e.fee) : null, e.tax !== undefined ? Number(e.tax) : null, status];
   const s = ledger.state;
-  const saved = () => { setAdding(false); setEditing(null); void load(); };
+  const saved = () => { setAdding(false); setEditing(null); setReloading(true); void load().finally(() => setReloading(false)); };
 
   return (
     <>
@@ -123,7 +124,7 @@ export function PortfolioView() {
       <TabPart block="baskets"><BasketsView /></TabPart>
       <TabPart block="stress"><StressView ledgerVersion={ledger.version} /></TabPart>
 
-      <TabPart block="holdings"><HoldingsView positions={s.positions} events={ledger.events} version={ledger.version} stale={ledger.stale} open={inHoldings}
+      <TabPart block="holdings"><HoldingsView positions={s.positions} events={ledger.events} version={ledger.version} stale={ledger.stale || reloading} open={inHoldings}
         onOpen={() => { setAdding(false); setEditing(null); setInHoldings(true); }} onSaved={saved} onCancelLine={(id) => void amend("cancel", id)} /></TabPart>
 
       <TabPart block="theses"><ThesisView /></TabPart>
@@ -131,7 +132,7 @@ export function PortfolioView() {
 
       <TabPart block="ledger"><section className="surface">
         <div className="row"><h2>Sổ giao dịch</h2>
-          {!adding && !editing && <button className="btn primary" onClick={() => { setInHoldings(false); setAdding(true); }} disabled={ledger.stale}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
+          {!adding && !editing && <button className="btn primary" onClick={() => { setInHoldings(false); setAdding(true); }} disabled={ledger.stale || reloading}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
         {(adding || editing) && <div className="surface"><TransactionForm key={editing?.event_id ?? "new"} ledgerVersion={ledger.version} events={ledger.events}
           editing={editing} onSaved={saved} onCancel={() => { setAdding(false); setEditing(null); }} /></div>}
         <TcbsImport onDone={() => void load()} />
@@ -155,7 +156,7 @@ export function PortfolioView() {
                 <td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? e.amount ?? null)}</td>
                 <td className="num">{e.fee !== undefined ? `${formatVnd(e.fee, { unit: false })} / ${formatVnd(e.tax ?? "0", { unit: false })}` : ""}</td>
                 <td>{["buy", "sell", "deposit", "withdrawal"].includes(e.type) && <>
-                  <button className="btn text" onClick={() => { setInHoldings(false); setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
+                  <button className="btn text" disabled={reloading} onClick={() => { setInHoldings(false); setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
                   <button className="btn text" onClick={() => void amend("cancel", e.event_id)} aria-label={`Hủy giao dịch ${e.event_id}`}><XCircle size={15} aria-hidden="true" />Hủy</button></>}</td>
               </tr>
             ))}

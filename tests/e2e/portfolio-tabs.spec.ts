@@ -45,3 +45,22 @@ test("Tất cả holds every block", async ({ page }) => {
   await page.goto("/portfolio#tat-ca");
   for (const name of ["Tóm tắt sổ", "Hiệu quả danh mục", "Phân bổ và rủi ro tập trung", "Luận điểm đầu tư", "Cổ tức và quyền", "Sổ giao dịch"]) await expect(title(page, name)).toBeVisible();
 });
+
+test("the next transaction waits for the ledger to reload after a save", async ({ page }) => {
+  await page.goto("/portfolio#giao-dich");
+  const add = page.getByRole("button", { name: "Ghi nhận giao dịch" });
+  await add.click();
+  const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await form.getByLabel("Loại giao dịch").selectOption("deposit");
+  await form.getByLabel("Ngày giao dịch").fill("2026-01-02");
+  await form.getByLabel("Số tiền (đ)").fill("1000000");
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route("**/api/internal/ledger/events", (r) => r.fulfill({ json: {} }));  // nothing is written to the shared fixture
+  await page.route("**/api/internal/ledger", async (r) => { await held; await r.continue(); });
+  await form.getByRole("button", { name: "Ghi vào sổ" }).click();
+  await expect(form).toBeHidden();
+  await expect(add).toBeDisabled();
+  release();
+  await expect(add).toBeEnabled();
+});

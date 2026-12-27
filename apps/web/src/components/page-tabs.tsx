@@ -50,8 +50,9 @@ export function PageTabs({ set, name, label: barLabel, empty, keep = false, chil
     window.addEventListener("hashchange", read);
     window.addEventListener("popstate", read);  // Back to an entry the tab bar pushed
     const nav = (window as { navigation?: EventTarget }).navigation;  // a Next link to another tab of the open page changes the hash with no hashchange
-    nav?.addEventListener("currententrychange", read);
-    return () => { window.removeEventListener("hashchange", read); window.removeEventListener("popstate", read); nav?.removeEventListener("currententrychange", read); };
+    const later = () => window.setTimeout(read);  // fired while React is applying the navigation: state is set just after
+    nav?.addEventListener("currententrychange", later);
+    return () => { window.removeEventListener("hashchange", read); window.removeEventListener("popstate", read); nav?.removeEventListener("currententrychange", later); };
   }, [set]);
 
   useEffect(() => {  // the block a hash names, once its tab is showing and the block has loaded (for ten seconds at most)

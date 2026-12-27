@@ -77,3 +77,19 @@ def test_foreign_selling_share_missing_with_too_few_sessions_or_an_empty_figure(
         f.unlink()
     out = flow_board(tmp_path, ["AAA"], held=set(), bars_for=lambda s: [])
     assert out["foreign_window"] is None and out["rows"][0]["foreign_sell_share"] is None and "foreign_20" in out["rows"][0]["missing"]
+
+
+def test_the_matched_value_comes_from_the_session_snapshots_owner_27_12_2026(tmp_path):
+    """Dấu chân tiền lớn (DHE Bài 01): each session's matched value over the exchange's of the same snapshot, never price times volume."""
+    store_closes(tmp_path, "AAA", ["10"] * 400)
+    store_closes(tmp_path, "BBB", ["10"] * 400)
+    (tmp_path / "brief").mkdir()
+    for i in range(21):
+        day = LAST - timedelta(days=20 - i)
+        symbols = {"AAA": {"value_mn": "100000" if i < 20 else "300000"}, "BBB": {"value_mn": None}}
+        (tmp_path / "brief" / f"{day.isoformat()}.json").write_text(json.dumps({"board": {"status": "ok", "value_matched_bn": "10000", "symbols": symbols}}), encoding="utf-8")
+    out = flow_board(tmp_path, ["AAA", "BBB"], held=set(), bars_for=lambda s: [])
+    rows = {r["symbol"]: r for r in out["rows"]}
+    assert (rows["AAA"]["value_bn"], rows["AAA"]["value_share"], rows["AAA"]["usual_share"]) == ("300.0", "0.0300", "0.0100")
+    assert "money_unusual" in rows["AAA"]["flags"] and out["counts"]["money_unusual"] == 1 and "value_20" not in rows["AAA"]["missing"]
+    assert rows["BBB"]["value_bn"] is None and "value_20" in rows["BBB"]["missing"]

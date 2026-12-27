@@ -5,7 +5,7 @@ never filled."""
 from datetime import date, timedelta
 from decimal import Decimal
 
-from investment_agent.domain.flow_board import FLAGS, flag_counts, stock_row
+from investment_agent.domain.flow_board import FLAGS, flag_counts, matched_row, stock_row
 
 D = Decimal
 LAST = date(2026, 11, 20)
@@ -74,3 +74,25 @@ def test_counts_per_filter():
     rows = [{"flags": ["new_high", "volume_spike"]}, {"flags": ["new_high"]}, {"flags": []}]
     counts = flag_counts(rows)
     assert counts["new_high"] == 2 and counts["volume_spike"] == 1 and counts["new_low"] == 0 and set(counts) == set(FLAGS)
+
+
+def matched(*rows, end=LAST):
+    """(value in tỷ đồng, share of HOSE) a session, oldest first."""
+    return [(d, D(v), D(s)) for d, (v, s) in zip(sessions(len(rows), end), rows)]
+
+
+def test_the_matched_value_is_set_beside_the_tickers_usual_share_of_the_exchange():
+    got = matched_row(matched(*[("100", "0.02")] * 20, ("500", "0.0405")), day=LAST)
+    assert got == {"value_bn": "500.0", "value_share": "0.0405", "usual_share": "0.0200", "unusual": True, "missing": False}
+
+
+def test_twice_the_usual_share_on_little_money_is_not_unusual():
+    assert matched_row(matched(*[("1", "0.0001")] * 20, ("9.9", "0.001")), day=LAST)["unusual"] is False
+    assert matched_row(matched(*[("100", "0.02")] * 20, ("500", "0.0399")), day=LAST)["unusual"] is False
+
+
+def test_without_20_sessions_before_the_share_stands_alone_and_an_older_session_is_not_shown():
+    got = matched_row(matched(*[("100", "0.02")] * 19, ("500", "0.05")), day=LAST)
+    assert got["value_bn"] == "500.0" and got["usual_share"] is None and got["unusual"] is False and got["missing"] is True
+    none = {"value_bn": None, "value_share": None, "usual_share": None, "unusual": False, "missing": True}
+    assert matched_row(matched(*[("100", "0.02")] * 21, end=LAST - timedelta(days=1)), day=LAST) == none and matched_row([], day=LAST) == none

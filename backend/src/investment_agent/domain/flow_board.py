@@ -4,21 +4,26 @@
 - Foreign net of the last session (session snapshots) and how many sessions in a row it kept the same side.
 - 52-week high and low, MA20 and MA50, all on closing prices (the long history has closes only), and the crossings of the last session.
 
+- Matched value of the last session and its share of HOSE's, against the ticker's usual share (Dấu chân tiền lớn, spec 2026-12-27).
+
 A figure that needs more history than is stored is None and named in "missing"; nothing is estimated. Describes; never recommends."""
 
 from __future__ import annotations
 
+import statistics
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 FLAGS = ("volume_spike", "new_high", "new_low", "cross_up_ma20", "cross_up_ma50", "cross_down_ma20", "cross_down_ma50", "foreign_buy_5",
-         "foreign_sell_5", "foreign_sell_focus")
+         "foreign_sell_5", "foreign_sell_focus", "money_unusual")
 SPIKE = Decimal(2)       # volume at least twice the 20-session average
 RUN = 5                  # foreign net on the same side at least this many sessions in a row
 YEAR = timedelta(days=365)
 # Khối ngoại xả tập trung (owner, 15/12/2026; CGBA buổi 3 mục 2.1: HPG a third of the foreign net selling in early 2021): the ticker's
 # foreign net sale over FOCUS_SESSIONS sessions as a share of every net-sold ticker's, from this share up
 FOCUS, FOCUS_SESSIONS = Decimal("0.10"), 20
+# Giá trị khớp bất thường (owner, 27/12/2026; DHE Bài 01): twice the ticker's usual share of HOSE's matched value, on at least MONEY_MIN tỷ đồng
+MONEY, MONEY_MIN, MONEY_SESSIONS = Decimal(2), Decimal(10), 20
 
 Closes = list[tuple[date, Decimal]]          # thousand đồng, oldest first
 Bars = list[tuple[date, Decimal, Decimal, Decimal, int]]  # (day, high, low, close in đồng, volume), oldest first
@@ -98,6 +103,18 @@ def stock_row(symbol: str, *, closes: Closes, bars: Bars, foreign: list[tuple[da
         elif values[-2] >= before and last < now:
             flags.append(f"cross_down_ma{n}")
     return row
+
+
+def matched_row(sessions: list[tuple[date, Decimal, Decimal]], *, day: date | None) -> dict:
+    """sessions: (day, matched value in tỷ đồng, its share of HOSE's), oldest first. The usual share is the middle one of the
+    MONEY_SESSIONS stored sessions before; a share beside the exchange's own does not rise just because the whole market traded more."""
+    if not sessions or sessions[-1][0] != day:
+        return {"value_bn": None, "value_share": None, "usual_share": None, "unusual": False, "missing": True}
+    _, value, share = sessions[-1]
+    before = [s for _, _, s in sessions[-MONEY_SESSIONS - 1:-1]]
+    usual = statistics.median(before) if len(before) == MONEY_SESSIONS else None
+    return {"value_bn": _q(value, "0.1"), "value_share": _q(share, "0.0001"), "usual_share": _q(usual, "0.0001") if usual is not None else None,
+            "unusual": usual is not None and usual > 0 and value >= MONEY_MIN and share >= MONEY * usual, "missing": usual is None}
 
 
 def flag_counts(rows: list[dict]) -> dict[str, int]:

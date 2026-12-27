@@ -4,8 +4,13 @@ matters (ex-rights date, or the meeting day), once per event. Events without tha
 
 import json
 import os
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+import httpx
+
+from .general_ratios import RETRY_AFTER, RETRY_AT_MOST
 
 REMINDED_KINDS = ("dividend_cash", "issue", "meeting")
 _KIND = {"DIV": "dividend_cash", "ISS": "issue", "AGME": "meeting", "EGME": "meeting", "AIS": "listing"}
@@ -160,24 +165,34 @@ def stale(store: EventStore, symbol: str, *, now: datetime, max_age: timedelta =
         return True
 
 
-def events_run(data_dir: Path, *, fetch, notify, now: datetime, pace: float = 1.2, days: int = 5) -> dict:
-    """Refresh stale tickers of the watchlist (one Vnstock call each, paced), then remind the next `days` days once.
-    notify(due) returns True only when the message went out; otherwise the same events are tried again next run."""
-    import time
-
+def events_run(data_dir: Path, *, fetch, notify, now: datetime, pace: float = 1.2, days: int = 5, sleep=time.sleep) -> dict:
+    """Refresh stale tickers of the watchlist (one call each, paced), ask once more the few whose connection dropped, then remind the
+    next `days` days once. notify(due) returns True only when the message went out; otherwise the same events are tried again next run."""
     from .watchlist import load_watchlist
     store, symbols = EventStore(data_dir), list(load_watchlist(Path(data_dir)).symbols)
-    refreshed, errors = 0, {}
-    for symbol in symbols:
-        if not stale(store, symbol, now=now):
-            continue
+    refreshed, errors, dropped = 0, {}, []
+
+    def ask(symbol: str) -> None:
+        nonlocal refreshed
         try:
             store.save(symbol, normalise(fetch(symbol)), fetched_at=now.isoformat())
             refreshed += 1
+            errors.pop(symbol, None)
         except Exception as exc:  # one ticker failing never stops the others
             errors[symbol] = type(exc).__name__
+            if isinstance(exc, httpx.TransportError):
+                dropped.append(symbol)
+
+    for symbol in symbols:
+        if not stale(store, symbol, now=now):
+            continue
+        ask(symbol)
         if pace:
-            time.sleep(pace)
+            sleep(pace)
+    if 0 < len(dropped) <= RETRY_AT_MOST:  # as for the general ratios: more than a few is the source being down
+        for i, symbol in enumerate(list(dropped)):
+            sleep(pace if i else RETRY_AFTER)
+            ask(symbol)
     due = due_reminders(store, symbols=symbols, today=now.date(), days=days)
     reminded = 0
     if due and notify is not None and notify(due):

@@ -12,6 +12,7 @@
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
+    "search-index": "node run-vitest.mjs run src/lib/search-build.test.ts -u",
     "test": "node run-vitest.mjs --passWithNoTests",
     "test:e2e": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/windows/test-e2e.ps1"
   },

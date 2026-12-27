@@ -56,6 +56,7 @@
   "risk-override.spec.ts": 4,
   "screener.spec.ts": 8,
   "scrolling.spec.ts": 37,
+  "search.spec.ts": 22,
   "sectors.spec.ts": 14,
   "security-headers.spec.ts": 13,
   "settings-ai.spec.ts": 4,

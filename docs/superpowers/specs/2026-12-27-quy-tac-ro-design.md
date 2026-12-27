@@ -16,5 +16,11 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Khối so với bảng gần nhất trước phiên đang xem: trạng thái mới có hoặc đã hết, sự kiện xảy ra sau phiên đó. Sự kiện chỉ cũ dần đi thì không gọi là hết.
 - Không so mã hoặc quy tắc chỉ có ở một bên (mã mới theo dõi, quy tắc đổi khi sang tháng), và quy tắc cần nến khi một bên thiếu nến.
 
+## Đã đo: quy tắc chung và quy tắc riêng (chủ sở hữu chọn ngày 27/12/2026)
+- 100 mã VN100 hiện tại từ 2016. Mỗi phiên, tính phần mã đang khớp từng quy tắc (sự kiện tính trong số phiên mà kết quả còn rõ); từ một nửa trở lên là lúc quy tắc chung. Ở mỗi lúc, so mã khớp với mã không khớp trong cùng khoảng thời gian, phần hơn kém VN-Index.
+- 21 phép so (quy tắc và mốc 20 hoặc 60 phiên) có đủ 8 khoảng ở cả hai lúc: còn rõ 12 khi riêng, 3 khi chung (đóng cửa tuần dưới MA10 ở 20 phiên; giá trên MA10 trên MA20 ở cả hai mốc). Tính mọi phép so đủ khoảng khi riêng thì rõ 29 trong 38.
+- Lúc chung có ít khoảng hơn (9 đến 114, so với 17 đến 131), và vài quy tắc có chênh lệch cỡ như lúc riêng mà vẫn chưa rõ (MACD âm dưới Signal: −1,8 và −2,0 điểm %), nên kết luận là chưa thấy, không phải không có.
+- Ngưỡng một nửa chọn trước khi đo và không thử ngưỡng khác. Vì vậy bảng giữ cách tách quy tắc chung ra và chỉ thêm lời nói rõ điều này.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

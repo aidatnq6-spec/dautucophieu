@@ -19,3 +19,9 @@ export function addRisk(held: { quantity: number; average_cost: string }, order:
   const at = Number(level) * 1000, before = held.quantity * (at - Number(held.average_cost)), per = order.price - at;
   return { before, after: before - order.quantity * per, room: per > 0 && before > 0 ? sharesWithin(before, per) : null };
 }
+
+/** The gain to a target and the loss to a stop from the price, and the first over the second; null when either is not on its side. */
+export function rewardRisk(price: number, target: string, level: string): { gain: number; loss: number; ratio: number } | null {
+  const loss = lossPerShare(price, level), gain = Number(target) * 1000 - price;
+  return loss === null || !(gain > 0) ? null : { gain: gain / price, loss: loss / price, ratio: gain / loss };
+}

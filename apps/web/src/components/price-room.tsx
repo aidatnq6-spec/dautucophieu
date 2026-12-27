@@ -1,7 +1,7 @@
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 
 type Side = { level: string; on: string; away: string; money: string };
-export type Room = { on: string; close: string; above: Side | null; below: Side | null; room: string | null; narrow: boolean; near_low: boolean };
+export type Room = { on: string; close: string; above: Side | null; below: Side | null; room: string | null; wave?: string | null; narrow: boolean; near_low: boolean };
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const pct = (v: string) => formatRatio(v.replace("-", ""), 1);
 

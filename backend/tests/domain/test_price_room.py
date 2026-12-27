@@ -21,6 +21,14 @@ def test_narrow_room_and_a_price_right_over_the_old_low_are_marked():
     assert r["narrow"] and r["near_low"]
 
 
+def test_the_wave_before_a_correction_is_laid_on_its_low():
+    assert price_room(closes([100, 80, 120, 100, 104]), Decimal(1))["wave"] == "140.00"   # 80 up to 120, laid on 100
+    assert price_room(closes([100, 80, 120, 100, 95]), Decimal(1))["wave"] == "135.00"    # the low moves on with the fall
+    assert price_room(closes([100, 80, 120, 79]), Decimal(1))["wave"] is None             # the rise is undone
+    assert price_room(closes([100, 88, 104, 93, 95]), Decimal(1))["wave"] is None         # a rise of 18%
+    assert price_room(closes([100, 80]), Decimal(1))["wave"] is None
+
+
 def test_a_side_without_an_old_level_is_none_and_makes_no_room():
     r = price_room(closes([100, 80, 100, 130]), Decimal(1))
     assert r["above"] is None and r["below"]["level"] == "80.00" and r["room"] is None and r["narrow"] is False

@@ -216,6 +216,21 @@ def averages(symbol: str, interval: str, request: Request):
     return out
 
 
+@router.get("/trend/breaks")
+def old_level_breaks(request: Request):
+    """Phá đỉnh, thủng đáy: the watched tickers that passed an old high or low in the last 20 sessions, and what the monthly check found after it."""
+    from investment_agent.market.old_levels import breaks_board
+    from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.services.flow_board import stored_bars
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    out = breaks_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), stored_bars(Path(data_dir), getattr(request.app.state.market, "store", None)))
+    rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    return {**out, "records": {k: rules.get(k) for k in ("high_closed", "high_wick", "low_closed")}, "held": _held(request)}
+
+
 CHANNEL_FRAMES = {"1W": ("W", "1D", 20), "1D": ("D", "1D", 60), "1H": ("H", "1H", 52)}  # frame, candles read, longest lookback
 
 

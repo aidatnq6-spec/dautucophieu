@@ -35,7 +35,7 @@ test("a stock held has two prices with what to do, and the months name who carri
     beta: { portfolio: "0.90", level: "low", missing: [], rows: [{ symbol: "FPT", weight: "1.0000", beta: "0.90", measured: false, part: "0.90", level: "low", volatility: "0.2900", index_correlation: "0.61" }] } } }));
   await page.route("**/api/internal/portfolio-links/turns", (r) => r.fulfill({ json: { months: [{ month: "2026-12", missing: [], total: "8000000", best: { symbol: "AAA", gain: "9000000" }, worst: { symbol: "BBB", gain: "-1000000" }, rose: 1, held: 2 }],
     stocks: [{ symbol: "AAA", gain: "9000000" }, { symbol: "BBB", gain: "-1000000" }], leaders: ["AAA"], top_share: "1.0000" } }));
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Cấu trúc danh mục" });
   await expect(box.getByRole("table", { name: "Hồ sơ rủi ro từng mã" }).getByRole("row", { name: /FPT/ })).toContainText("Beta thấp");
   await box.getByRole("button", { name: "Đặt hai mức FPT" }).click();

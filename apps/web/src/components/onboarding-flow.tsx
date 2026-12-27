@@ -55,7 +55,7 @@ export function OnboardingFlow() {
         <section className="surface">
           <h2>Nhập số dư và giao dịch</h2>
           <p>Hồ sơ và khảo sát đã lưu. Tiếp theo, ghi nộp tiền, mua/bán hoặc số dư đầu kỳ trong sổ.</p>
-          <Link className="btn primary" href="/portfolio">Mở sổ giao dịch</Link>
+          <Link className="btn primary" href="/portfolio#giao-dich">Mở sổ giao dịch</Link>
         </section>
       )}
     </>

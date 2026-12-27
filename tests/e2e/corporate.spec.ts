@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("a past dividend is drafted for the shares held before the ex-date, set aside and brought back", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Cổ tức và quyền" });
   const list = box.getByRole("list", { name: "Gợi ý cổ tức và quyền" });
   const past = list.getByRole("listitem").filter({ hasText: "ghi quyền vào sổ" });
@@ -32,7 +32,7 @@ test("a past dividend is drafted for the shares held before the ex-date, set asi
 test("the dividend section has no horizontal page scroll at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Cổ tức và quyền" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

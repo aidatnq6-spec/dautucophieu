@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("Danh mục shows the deepest fall, the fall now and price against cost for VN-Index and each holding", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Kế hoạch sụt giảm" });
   const table = box.getByRole("table", { name: "Sụt giảm theo mã" });
   await expect(table.getByRole("row", { name: /VN-Index/ })).toBeVisible();
@@ -18,7 +18,7 @@ test("Danh mục shows the deepest fall, the fall now and price against cost for
 });
 
 test("the watched tickers are listed apart, folded until opened", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Kế hoạch sụt giảm" });
   const more = box.getByText(/^Các mã đang theo dõi \(\d+\)$/);
   await expect(more).toBeVisible();
@@ -34,7 +34,7 @@ test("the threshold is set in Cài đặt", async ({ page }) => {
 
 test("no horizontal scroll with the drawdown block at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Kế hoạch sụt giảm" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

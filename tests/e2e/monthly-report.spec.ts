@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 test("the month summary opens from Danh mục & Giao dịch with the waterfall, the map and the goals, ready to print", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("link", { name: "Bản tổng kết tháng để in" }).click();
   await expect(page).toHaveURL(/\/monthly/);
   await expect(page.getByRole("heading", { level: 1, name: /Tổng kết tháng/ })).toBeVisible();

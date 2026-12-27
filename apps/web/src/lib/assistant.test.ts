@@ -25,7 +25,7 @@ describe("assistant", () => {
   it("opens a page by its name", () => {
     const go = parse("mở thác nước", SYMBOLS);
     expect(go.kind).toBe("go");
-    expect(go.kind === "go" && go.matches[0].href).toBe("/portfolio");
+    expect(go.kind === "go" && go.matches[0].href).toBe("/portfolio#hieu-qua");
     const fund = parse("quỹ mở", SYMBOLS);
     expect(fund.kind === "go" && fund.matches[0].href).toBe("/funds");
     expect(parse("xyz abc", SYMBOLS)).toEqual({ kind: "unknown" });

@@ -9,7 +9,7 @@ const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
 
 test("a thesis needs a loss limit when bought out of fear of missing out, shows a broken condition, and holding on needs a reason", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Luận điểm đầu tư" });
   const missing = box.getByTestId("thesis-missing-FPT");
   await missing.getByRole("button", { name: "Đặt luận điểm" }).click();
@@ -43,7 +43,7 @@ test("a thesis needs a loss limit when bought out of fear of missing out, shows 
 });
 
 test("a thesis takes the owner's target and horizon and shows how far it has come", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const card = page.getByRole("region", { name: "Luận điểm đầu tư" }).getByRole("article", { name: "Luận điểm FPT" });
   await card.getByRole("button", { name: "Sửa" }).click();
   const form = card.getByRole("form", { name: "Luận điểm FPT" });
@@ -58,7 +58,7 @@ test("a thesis takes the owner's target and horizon and shows how far it has com
 test("the thesis section has no horizontal scroll at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Luận điểm đầu tư" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

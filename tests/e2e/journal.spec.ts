@@ -8,7 +8,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 test("a buy recorded with a reason and an emotion appears in the journal with its context", async ({ page }) => {
   await seedOwner(page);
   const why = `Mua thêm vì KQKD tốt ${Date.now()}`;
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
   await form.getByLabel("Loại giao dịch").selectOption("buy");
@@ -61,7 +61,7 @@ test("an older journal file is previewed, imported once into the journal only, a
   await seedOwner(page);
   const stamp = Date.now();
   const csv = `STT,Loại tài sản,Ngày giao dịch,Lệnh,Mã,SL tổng,Giá vốn,Giá trị vốn,Lãi/Lỗ,Lý do mua/ bán\n1,Cổ phiếu,2025-03-01,Mua,HPG,1000,20000,,,Định giá rẻ ${stamp}\n2,Vàng,2025-03-02,Mua,,2,8000000,,,Giữ giá trị ${stamp}\n3,Cổ phiếu,31/02/2025,Mua,HPG,1,1,,,hỏng\n`;
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const before = await page.getByRole("table", { name: "Giao dịch" }).locator("tbody tr").count();
   await page.goto("/journal");
   const box = page.getByRole("group", { name: "Nhập từ nhật ký cũ" });
@@ -89,7 +89,7 @@ test("an older journal file is previewed, imported once into the journal only, a
   await box.getByLabel("Chọn file nhật ký").setInputFiles({ name: "cu.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
   await expect(box.getByRole("status").first()).toContainText("0 mục mới");
   await expect(box.getByRole("status").first()).toContainText("2 mục đã có");
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("table", { name: "Giao dịch" }).locator("tbody tr")).toHaveCount(before);
   await page.getByLabel("Tìm mã").fill("ZZZ");
   await expect(page.getByRole("table", { name: "Giao dịch" }).locator("tbody tr")).toHaveCount(0);

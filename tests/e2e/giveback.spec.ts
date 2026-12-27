@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("Danh mục shows the peak gain and what went back for each holding, without advice", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Lãi đã trả lại thị trường" });
   await expect(box.getByRole("table", { name: "Lãi đã trả lại theo mã" }).getByRole("row", { name: /FPT/ })).toBeVisible();
   await expect(box).toContainText("Mức chung chưa đặt: đặt hai ngưỡng trong Cài đặt");
@@ -16,7 +16,7 @@ test("Danh mục shows the peak gain and what went back for each holding, withou
 });
 
 test("a spending goal is added and can be closed", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Lãi đã trả lại thị trường" });
   await box.getByLabel("Tên mục tiêu").fill("Mua xe e2e");
   await box.getByLabel("Số tiền (đ)").fill("1000000");
@@ -38,7 +38,7 @@ test("the two thresholds are set together in Cài đặt", async ({ page }) => {
 
 test("no horizontal scroll with the giveback block at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Lãi đã trả lại thị trường" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

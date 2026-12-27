@@ -20,7 +20,7 @@ test("new money is placed from the bottom of the tower, every đồng of it", as
 
 test("the behaviour of a TCBS file is shown and nothing is saved", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const before = await (await call(page, "GET", "ledger")).json();
   const box = page.getByRole("group", { name: "Soi hành vi giao dịch" });
   await box.locator("summary").click();

@@ -25,7 +25,7 @@ async function enterLayers(box: Locator, { deposit = "0", bond = "0", gold = "0"
 
 test("layers add up to the total, build the pyramid and give the money for stocks", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByText("Chưa nhập tổng tài sản tài chính")).toBeVisible();
   await page.goto("/profile?tab=tai-san");
   const box = page.getByRole("region", { name: "Tháp tài sản" });
@@ -42,7 +42,7 @@ test("layers add up to the total, build the pyramid and give the money for stock
   const budget = (await amount(box, "equity-total") - await amount(box, "equity-deductions")) * BigInt(35) / BigInt(100);
   await expect(box.getByTestId("equity-budget")).toHaveText(`${group(budget)} đ`);
 
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByText(`Tỷ trọng trên vốn dành cho cổ phiếu (${group(budget)} đ)`, { exact: false })).toBeVisible();
   await expect(page.getByText("Chưa nhập tổng tài sản tài chính")).toBeHidden();
 });

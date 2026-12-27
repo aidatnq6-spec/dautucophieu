@@ -67,7 +67,7 @@ async function answer(intent: Intent): Promise<Answer> {
       const lines = [broken.length ? `Có điều kiện bị phá: ${broken.join(", ")}.` : "Không luận điểm nào bị phá điều kiện.",
         ...(overdue.length ? [`Quá hạn mục tiêu mà chưa đạt: ${overdue.join(", ")}.`] : []),
         ...(t.missing.length ? [`Đang nắm nhưng chưa có luận điểm: ${t.missing.join(", ")}.`] : [])];
-      return { title: "Luận điểm cần xem lại", lines, links: [{ label: "Luận điểm (Danh mục)", href: "/portfolio" },
+      return { title: "Luận điểm cần xem lại", lines, links: [{ label: "Luận điểm (Danh mục)", href: "/portfolio#ke-hoach" },
         ...[...broken, ...overdue].slice(0, 3).map((s) => ({ label: `Trang 1 trang ${s}`, href: `/thesis/${s}` }))] };
     }
     case "report": {

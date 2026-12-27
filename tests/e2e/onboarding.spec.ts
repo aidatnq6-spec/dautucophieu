@@ -33,12 +33,12 @@ test("unauthenticated visitors are sent to login", async ({ browser }) => {
 });
 
 test("without profile and survey, personalisation stays locked", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByTestId("personalization-locked")).toBeVisible();
 });
 
 test("a filled but unsubmitted transaction writes nothing", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   await page.getByRole("form", { name: "Ghi nhận giao dịch" }).getByLabel("Số tiền (đ)").fill("5.000.000");
   await page.reload();
@@ -75,7 +75,7 @@ test("onboarding confirms the reviewed capital breakdown and the 13-question sur
 });
 
 test("trades show moving-average cost and realised gain; a correction replays the ledger", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByTestId("personalization-locked")).toHaveCount(0);
   await addEvent(page, { type: "deposit", day: "2026-01-02", amount: "10.000.000" });
   await addEvent(page, { type: "buy", day: "2026-01-05", ticker: "FPT", qty: "100", price: "20000" });
@@ -97,7 +97,7 @@ test("trades show moving-average cost and realised gain; a correction replays th
 
 test("a holding is added, corrected and removed from its own table, and restored from the ledger", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/portfolio");  // the cash of the test above pays for it
+  await page.goto("/portfolio#tat-ca");  // the cash of the test above pays for it
   await page.getByRole("button", { name: "Thêm cổ phiếu" }).click();
   const add = page.getByRole("form", { name: "Ghi nhận giao dịch" });
   await add.getByLabel("Ngày giao dịch").fill("2026-01-08");
@@ -132,7 +132,7 @@ test("a holding is added, corrected and removed from its own table, and restored
 });
 
 test("an impossible sale is refused with a field-level message", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
   await form.getByLabel("Loại giao dịch").selectOption("sell");

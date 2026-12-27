@@ -10,7 +10,7 @@ const jumps = (page: import("@playwright/test").Page) => page.getByRole("navigat
 test("Danh mục lists its sections and a shortcut scrolls to one", async ({ page }) => {
   await seedOwner(page);
   await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const strip = jumps(page);
   await expect(strip.getByRole("button", { name: "Phân bổ và rủi ro tập trung" })).toBeVisible();
   await expect(strip.getByRole("button", { name: "Sổ giao dịch" })).toBeVisible();

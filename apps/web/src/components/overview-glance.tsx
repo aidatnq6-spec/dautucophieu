@@ -57,7 +57,7 @@ export function QuickNumbers({ g }: { g: Glance }) {
         <span className="caption"><Signed ratio={k.vnindex_change_ratio} /></span>{note(n.vnindex)}</div>
       {k.performance && <div><span className="kpi-label">Từ {day(k.performance.since)}</span>
         <strong><Signed ratio={k.performance.portfolio} /></strong>
-        <span className="caption">VN-Index <Signed ratio={k.performance.vnindex} /> · <Link href="/portfolio">chi tiết</Link></span>{note(n.performance)}</div>}
+        <span className="caption">VN-Index <Signed ratio={k.performance.vnindex} /> · <Link href="/portfolio#hieu-qua">chi tiết</Link></span>{note(n.performance)}</div>}
       {(k.room !== null || k.over_budget !== null) && <div><span className="kpi-label">Vốn cho cổ phiếu</span>
         <strong>{k.over_budget ? <span className="negative">Đã vượt {formatVnd(k.over_budget)}</span> : <>Còn trống {formatVnd(k.room)}</>}</strong>{note(n.budget)}</div>}
       </div>
@@ -81,7 +81,7 @@ export function WorthALook({ g }: { g: Glance }) {
         {a.events.map((e) => <li key={`${e.symbol}-${e.key_date}-${e.kind}`}>
           <span className="pill">Sự kiện</span> <strong>{e.symbol}</strong> {KIND[e.kind] ?? e.kind} ngày {day(e.key_date)}: {e.title} · <Link href="/events">Lịch sự kiện</Link></li>)}
         {a.over_limit.map((o) => <li key={o.name}>
-          <span className="pill bad">Vượt ngưỡng</span> {o.kind === "sector" ? "Ngành " : ""}<strong>{o.name}</strong> chiếm {formatRatio(o.weight, 1)} · <Link href="/portfolio">Phân bổ</Link></li>)}
+          <span className="pill bad">Vượt ngưỡng</span> {o.kind === "sector" ? "Ngành " : ""}<strong>{o.name}</strong> chiếm {formatRatio(o.weight, 1)} · <Link href="/portfolio#co-cau">Phân bổ</Link></li>)}
         {a.journal_reviews.map((j) => <li key={j.entry_id}>
           <span className="pill warn">Nhật ký</span> <strong>{j.symbol}</strong> (lúc {JOURNAL_KIND[j.kind] ?? j.kind}) đã đi <Signed ratio={j.change} /> so với lúc ghi · <Link href="/journal">xem lại lý do</Link></li>)}
         {items.filter((i) => i.level === "low").map((i) => <li key={i.text}><span className="pill">Mới</span> <Link href={i.href}>{i.text}</Link></li>)}

@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("a TCBS statement is previewed, added once to Sổ giao dịch, and offered no second time", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const file = path.join(__dirname, "fixtures", "tcbs-mau.xlsx");
   const box = page.getByRole("group", { name: "Nhập sao kê TCBS" });
   await box.locator("summary").click();

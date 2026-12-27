@@ -26,6 +26,8 @@ import { TcbsImport } from "./tcbs-import";
 import { TradeBehaviour } from "./trade-behaviour";
 import { download, filterLedger, spreadsheet, type LedgerFilter } from "./journal-tools";
 import { CorporateView } from "./corporate-view";
+import { PageTabs, TabPart } from "./page-tabs";
+import { PORTFOLIO_TABS } from "../lib/portfolio-tabs";
 
 type LedgerView = { version: number; events: LedgerEvent[]; original_events: LedgerEvent[]; audit: { amendment_id: string; action: string; target_event_id: string }[];
   state: { cash: string; realized_gain: string; dividend_income: string; dividend_receivable: string; net_contributions: string; positions: Holding[];
@@ -47,6 +49,7 @@ export function PortfolioView() {
   const [editing, setEditing] = useState<LedgerEvent | null>(null);
   const [adding, setAdding] = useState(false);
   const [inHoldings, setInHoldings] = useState(false);  // one transaction form at a time: the holdings table's or the ledger's
+  const [reloading, setReloading] = useState(false);  // after a save: the next one waits for the new ledger version, or it is refused (409)
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>({ symbol: "", type: "", from: "", to: "" });
 
@@ -79,7 +82,7 @@ export function PortfolioView() {
   const excelRow = (e: LedgerEvent, status: string) => [e.effective_at.slice(0, 10), TYPE_LABEL[e.type] ?? e.type, e.security_id ?? "", e.quantity ?? null, e.price !== undefined ? Number(e.price) : e.amount !== undefined ? Number(e.amount) : null,
     e.fee !== undefined ? Number(e.fee) : null, e.tax !== undefined ? Number(e.tax) : null, status];
   const s = ledger.state;
-  const saved = () => { setAdding(false); setEditing(null); void load(); };
+  const saved = () => { setAdding(false); setEditing(null); setReloading(true); void load().finally(() => setReloading(false)); };
 
   return (
     <>
@@ -91,7 +94,8 @@ export function PortfolioView() {
           Chưa đủ hồ sơ tài chính và khảo sát rủi ro, nên chưa mở phân bổ và khuyến nghị cá nhân hóa. <Link href="/onboarding">Hoàn tất thiết lập</Link>
         </p>
       )}
-      <section className="surface">
+      <PageTabs set={PORTFOLIO_TABS} name="portfolio-tab" label="Các phần của Danh mục & Giao dịch" keep>
+      <TabPart block="summary"><section className="surface">
         <div className="row"><h2>Tóm tắt sổ</h2><span className="caption">Phiên bản sổ {ledger.version}</span></div>
         <div className="formgrid">
           <div><div className="caption">Tiền trong sổ</div><strong data-testid="cash">{formatVnd(s.cash)}</strong></div>
@@ -102,33 +106,33 @@ export function PortfolioView() {
           <div><div className="caption">Nộp ròng (không phải lợi nhuận)</div><strong>{formatVnd(s.net_contributions)}</strong></div>
         </div>
         <p className="caption">Lãi/lỗ chưa thực hiện cần giá thị trường đã xác minh; chưa có giá thì không tính bằng 0.</p>
-      </section>
+      </section></TabPart>
 
-      <ConcentrationView />
-      <PortfolioLinks key={`links-${ledger.version}`} />
-      <FallWatch key={`fall-${ledger.version}`} />
-      <StockTurns key={`turns-${ledger.version}`} />
-      <PerformanceView />
-      <ReturnHurdle ledgerVersion={ledger.version} />
-      <DailyCalendar />
-      <HeldCharts />
-      <MonthBridgeView />
-      <AssetMapView />
-      <BuyPlan />
-      <DrawdownView />
-      <GivebackView />
-      <BasketsView />
-      <StressView ledgerVersion={ledger.version} />
+      <TabPart block="concentration"><ConcentrationView /></TabPart>
+      <TabPart block="links"><PortfolioLinks key={`links-${ledger.version}`} /></TabPart>
+      <TabPart block="fall-watch"><FallWatch key={`fall-${ledger.version}`} /></TabPart>
+      <TabPart block="stock-turns"><StockTurns key={`turns-${ledger.version}`} /></TabPart>
+      <TabPart block="performance"><PerformanceView /></TabPart>
+      <TabPart block="return-hurdle"><ReturnHurdle ledgerVersion={ledger.version} /></TabPart>
+      <TabPart block="daily-calendar"><DailyCalendar /></TabPart>
+      <TabPart block="held-charts"><HeldCharts /></TabPart>
+      <TabPart block="month-bridge"><MonthBridgeView /></TabPart>
+      <TabPart block="asset-map"><AssetMapView /></TabPart>
+      <TabPart block="buy-plan"><BuyPlan /></TabPart>
+      <TabPart block="drawdown"><DrawdownView /></TabPart>
+      <TabPart block="giveback"><GivebackView /></TabPart>
+      <TabPart block="baskets"><BasketsView /></TabPart>
+      <TabPart block="stress"><StressView ledgerVersion={ledger.version} /></TabPart>
 
-      <HoldingsView positions={s.positions} events={ledger.events} version={ledger.version} stale={ledger.stale} open={inHoldings}
-        onOpen={() => { setAdding(false); setEditing(null); setInHoldings(true); }} onSaved={saved} onCancelLine={(id) => void amend("cancel", id)} />
+      <TabPart block="holdings"><HoldingsView positions={s.positions} events={ledger.events} version={ledger.version} stale={ledger.stale || reloading} open={inHoldings}
+        onOpen={() => { setAdding(false); setEditing(null); setInHoldings(true); }} onSaved={saved} onCancelLine={(id) => void amend("cancel", id)} /></TabPart>
 
-      <ThesisView />
-      <CorporateView ledgerVersion={ledger.version} events={ledger.events} onSaved={() => void load()} />
+      <TabPart block="theses"><ThesisView /></TabPart>
+      <TabPart block="corporate"><CorporateView ledgerVersion={ledger.version} events={ledger.events} onSaved={() => void load()} /></TabPart>
 
-      <section className="surface">
+      <TabPart block="ledger"><section className="surface">
         <div className="row"><h2>Sổ giao dịch</h2>
-          {!adding && !editing && <button className="btn primary" onClick={() => { setInHoldings(false); setAdding(true); }} disabled={ledger.stale}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
+          {!adding && !editing && <button className="btn primary" onClick={() => { setInHoldings(false); setAdding(true); }} disabled={ledger.stale || reloading}><Plus size={16} aria-hidden="true" />Ghi nhận giao dịch</button>}</div>
         {(adding || editing) && <div className="surface"><TransactionForm key={editing?.event_id ?? "new"} ledgerVersion={ledger.version} events={ledger.events}
           editing={editing} onSaved={saved} onCancel={() => { setAdding(false); setEditing(null); }} /></div>}
         <TcbsImport onDone={() => void load()} />
@@ -152,7 +156,7 @@ export function PortfolioView() {
                 <td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? e.amount ?? null)}</td>
                 <td className="num">{e.fee !== undefined ? `${formatVnd(e.fee, { unit: false })} / ${formatVnd(e.tax ?? "0", { unit: false })}` : ""}</td>
                 <td>{["buy", "sell", "deposit", "withdrawal"].includes(e.type) && <>
-                  <button className="btn text" onClick={() => { setInHoldings(false); setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
+                  <button className="btn text" disabled={reloading} onClick={() => { setInHoldings(false); setAdding(false); setEditing(e); }} aria-label={`Sửa giao dịch ${e.event_id}`}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
                   <button className="btn text" onClick={() => void amend("cancel", e.event_id)} aria-label={`Hủy giao dịch ${e.event_id}`}><XCircle size={15} aria-hidden="true" />Hủy</button></>}</td>
               </tr>
             ))}
@@ -165,7 +169,8 @@ export function PortfolioView() {
           </tbody>
         </table></div>
         {ledger.audit.length > 0 && <p className="caption">{ledger.audit.length} lần sửa/hủy/khôi phục được lưu vết.</p>}
-      </section>
+      </section></TabPart>
+      </PageTabs>
     </>
   );
 }

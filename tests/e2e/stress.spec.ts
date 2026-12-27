@@ -6,7 +6,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("a scenario is priced on the holdings with what could not be counted named", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Kiểm tra sức chịu đựng" });
   await box.getByRole("button", { name: "Dầu +30%" }).click();
   await expect(box.getByLabel("Giá dầu (%)")).toHaveValue("30");
@@ -22,7 +22,7 @@ test("a scenario is priced on the holdings with what could not be counted named"
 test("the stress section has no horizontal page scroll at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("region", { name: "Kiểm tra sức chịu đựng" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

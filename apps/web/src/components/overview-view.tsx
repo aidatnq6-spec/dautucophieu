@@ -38,7 +38,7 @@ export function OverviewView() {
       <GoalScorecard />
       <DecisionSummary decision={data.decision} items={data.items} />
       <section className="surface">
-        <div className="row"><h2>Cổ phiếu đang nắm giữ</h2><Link href="/portfolio">Sổ giao dịch</Link></div>
+        <div className="row"><h2>Cổ phiếu đang nắm giữ</h2><Link href="/portfolio#giao-dich">Sổ giao dịch</Link></div>
         <p className="caption">{budget !== null ? `Vốn dành cho cổ phiếu: ${formatVnd(budget)}` : `Vốn có thể đầu tư: ${formatVnd(data.capital?.investable_capital ?? null)}`}
           {" "}· Tiền trong sổ: {formatVnd(data.ledger.cash)}</p>
         <HoldingsTable rows={data.holdings} />

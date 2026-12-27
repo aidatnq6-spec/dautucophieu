@@ -6,7 +6,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 test("pages are titled as the menu names them", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cài đặt");
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Danh mục & Giao dịch");
 });
 

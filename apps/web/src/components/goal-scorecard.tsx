@@ -46,7 +46,7 @@ export function scorecardRows(s: Sources): Row[] {
     const gain = p.gain === null ? null : Number(p.gain) * 100;
     rows.push({ goal: `Luận điểm ${t.symbol}: +${p.return}% trong ${p.months} tháng`, actual: p.gain === null ? "chưa có giá" : `${gain! >= 0 ? "+" : ""}${formatRatio(p.gain, 1)}`,
       target: `+${p.return}% đến ${dmy(p.due)}`, done: gain === null ? null : gain / Number(p.return),
-      status: p.reached ? "ok" : p.overdue ? "over" : "behind", href: "/portfolio" });
+      status: p.reached ? "ok" : p.overdue ? "over" : "behind", href: "/portfolio#ke-hoach" });
   }
   return rows;
 }

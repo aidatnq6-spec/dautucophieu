@@ -10,7 +10,7 @@ from .models import ContractModel
 from .thesis import _add_months
 
 STEPS = {"goal": ("Xác định mục tiêu", "/profile"), "macro": ("Dựng kịch bản vĩ mô", "/macro"), "assets": ("Phân bổ các lớp tài sản", "/profile?tab=ke-hoach"),
-         "structure": ("Cấu trúc danh mục cổ phiếu", "/portfolio"), "orders": ("Chọn mã và cách vào lệnh", "/journal"), "execute": ("Thực thi và nắm giữ", "/portfolio"),
+         "structure": ("Cấu trúc danh mục cổ phiếu", "/portfolio#co-cau"), "orders": ("Chọn mã và cách vào lệnh", "/journal"), "execute": ("Thực thi và nắm giữ", "/portfolio#giao-dich"),
          "evaluate": ("Đánh giá hiệu quả", "/year"), "rebalance": ("Quản trị rủi ro, tái cấu trúc", "/profile?tab=ke-hoach")}
 NO_DUE = {"execute"}  # not trading is not being late
 DEFAULT_MONTHS = 6  # the rhythm Rà soát 6 tháng already has

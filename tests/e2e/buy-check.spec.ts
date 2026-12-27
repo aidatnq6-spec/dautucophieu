@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 test("a large buy shows the check with numbers and the question, and can still be saved", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
   await form.getByLabel("Loại giao dịch").selectOption("buy");
@@ -24,7 +24,7 @@ test("a large buy shows the check with numbers and the question, and can still b
 });
 
 test("the check is only for buys", async ({ page }) => {
-  await page.goto("/portfolio");
+  await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
   await form.getByLabel("Loại giao dịch").selectOption("sell");

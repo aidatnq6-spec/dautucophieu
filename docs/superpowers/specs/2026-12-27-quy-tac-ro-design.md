@@ -22,5 +22,9 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Lúc chung có ít khoảng hơn (9 đến 114, so với 17 đến 131), và vài quy tắc có chênh lệch cỡ như lúc riêng mà vẫn chưa rõ (MACD âm dưới Signal: −1,8 và −2,0 điểm %), nên kết luận là chưa thấy, không phải không có.
 - Ngưỡng một nửa chọn trước khi đo và không thử ngưỡng khác. Vì vậy bảng giữ cách tách quy tắc chung ra và chỉ thêm lời nói rõ điều này.
 
+## Trên thẻ Sáu bước trước khi mua (chủ sở hữu chọn ngày 27/12/2026)
+- `/internal/trend/clear-rules/<MÃ>`: quy tắc riêng của mã đang xem, tốt và xấu; quy tắc chung chỉ đếm. Chung hay riêng luôn lấy theo danh sách theo dõi, kể cả khi mã nằm ngoài danh sách.
+- Tải riêng, sau khi các bước đã hiện, vì lần tính đầu mất vài giây.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

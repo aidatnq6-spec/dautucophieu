@@ -335,6 +335,13 @@ def test_the_clear_rules_of_the_watched_are_worked_out_once_in_ten_minutes(tmp_p
     assert call(c, clock, "GET", "/internal/trend/clear-rules").json()["month"] == "2026-12" and len(ran) == 2
 
 
+def test_the_clear_rules_of_one_ticker(tmp_path):
+    clock = Clock()
+    c = client(tmp_path, clock)
+    assert call(c, clock, "GET", "/internal/trend/clear-rules/fpt").json() == {"reason": "no_checks"}
+    assert call(c, clock, "GET", "/internal/trend/clear-rules/A-B").status_code == 422
+
+
 def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp_path, monkeypatch):
     """Thử lại đáy (DHE Bài 08, 27/12/2026)."""
     from datetime import date, datetime, timedelta

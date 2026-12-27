@@ -118,7 +118,8 @@ $wa = & $python -W ignore -m investment_agent.jobs.step wealth-alerts --data-dir
 # From the 20:00 slot: statements, what is built from them, and the sources read once a day.
 if ((Get-Date).Hour -ge 20) {
     # Bang so tai chinh: full statements of the 8 stalest watched non-financial tickers (VNDirect public API, two calls each).
-    $ss = & $python -W ignore -m investment_agent.jobs.step statements-sync --data-dir $data --limit 8 2>$null
+    # 20 minutes: a night when all 59 watched tickers report takes about 9 (rehearsed 27/12/2026), too close to the default 10.
+    $ss = & $python -W ignore -m investment_agent.jobs.step --timeout 1200 statements-sync --data-dir $data --limit 8 2>$null
     "$(Get-Date -Format o) statements-sync exit=$LASTEXITCODE $ss" | Add-Content -LiteralPath $log -Encoding UTF8
     # Dinh gia: the 8 stalest tickers' fundamentals, built from the statements stored just above (so after them, 20/12/2026).
     # In a reporting season both also take every ticker still without, or just given, the new quarter (27/12/2026): about 6 minutes.

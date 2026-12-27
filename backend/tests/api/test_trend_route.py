@@ -244,3 +244,27 @@ def test_the_breaks_of_the_watched_tickers(tmp_path):
     out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/breaks").json()
     assert [(r["symbol"], r["kind"], r["how"], r["volume_ratio"]) for r in out["rows"]] == [("FPT", "high", "close", None)]
     assert out["records"]["high_closed"]["verdict"] == "yes" and out["records"]["low_closed"] is None and out["held"] == [] and out["checked"] == 1
+
+
+def test_the_macd_case_of_a_ticker_by_day_and_week(tmp_path, monkeypatch):
+    """Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026)."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [d for i in range(500, 0, -1) if (d := today - timedelta(days=i)).weekday() < 5]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": d, "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 5} for d, v in ((d, round(20 * 1.004 ** i, 4)) for i, d in enumerate(days))]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    (tmp_path / "rule-checks.json").write_text(json.dumps({"rules": [{"id": "macd_pos_up", "h": {}, "verdict": "none"}]}), encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/macd/FPT").json()
+    assert (out["day"]["case"], out["week"]["case"], out["record"]["id"], out["month_rising"], out["spell"]) == ("pos_up", "pos_up", "macd_pos_up", None, None)
+    assert out["day"]["bar"] == days[-1].date().isoformat()
+    assert call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["record"] is None and call(c, clock, "GET", "/internal/trend/macd/DXY").status_code == 404

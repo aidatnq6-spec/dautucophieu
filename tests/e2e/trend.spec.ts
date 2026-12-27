@@ -245,6 +245,25 @@ test("the candles turn black and white, stay so after a reload, and turn back (D
   await expect(canvas).toHaveAttribute("data-look", "colour");
 });
 
+test("the lesson's MACD case is named by day and week beside what was measured (DHE Bài 04, 27/12/2026)", async ({ page }) => {
+  const h = { n: 2364, windows: 129, median: -0.0056, usual: -0.0045, won: 0.44, usual_won: 0.46, gap: -0.005, verdict: "none", rose: 0.5034, usual_rose: 0.5199 };
+  const now = { case: "neg_down", since: "2026-10-01", bar: "2026-10-23", line: -1, signal: -0.5 };
+  await page.route("**/api/internal/trend/macd/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), reason: null, day: now, week: { ...now, case: "pos_down" }, month_rising: true,
+    spell: { from: "2026-03-01", open: true, weeks: 2 }, record: { id: "macd_neg_down", lesson: "Bài 04", scope: "stocks", expect: "worse", text: "x", h: { "20": h, "60": h }, verdict: "none" } } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const state = box.getByRole("group", { name: "Trạng thái MACD" });
+  await expect(state).toContainText("Ngày: giảm rất mạnh · Tuần: giảm điều chỉnh");
+  await state.locator("summary").click();
+  await expect(state).toContainText("đến nay đã có 2 nhịp tăng tuần");
+  await expect(state).toContainText("Giá cao hơn 50% số lần, bình thường 52%");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await box.getByRole("radio", { name: "Tháng" }).click();
+  await expect(state).toHaveCount(0);
+});
+
 test("the averages are drawn on the daily and weekly charts with the lesson's state (DHE Bài 03, 27/12/2026)", async ({ page }) => {
   const h = { n: 900, windows: 120, median: -0.0121, usual: -0.0051, won: 0.42, usual_won: 0.46, gap: -0.007, verdict: "yes" };
   const points = [{ t: "2026-10-19", p: 60 }, { t: "2026-10-23", p: 61 }];

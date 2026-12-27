@@ -5,6 +5,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageOverlay, useAverages } from "./average-lines";
+import { MacdStateLine } from "./macd-state";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
@@ -40,6 +41,8 @@ export function candleLook(mono: boolean, c: { up: string; down: string; ink: st
   return mono ? { up: "#ffffff", down: "#000000", upEdge: c.ink, downEdge: c.ink, upWick: c.ink, downWick: c.ink, volUp: c.ink, volDown: c.ink, histUp: c.ink, histDown: c.ink }
     : { up: c.up, down: c.down, upEdge: c.up, downEdge: c.down, upWick: c.up, downWick: c.down, volUp: c.up, volDown: c.down, histUp: c.up, histDown: c.down };
 }
+/** A MACD bar is strong while it grows away from zero (or has just changed side) and pale while it shrinks (DHE Bài 04, 27/12/2026). */
+export const histAlpha = (now: number, before: number | undefined) => (before === undefined || now >= 0 !== before >= 0 || Math.abs(now) > Math.abs(before) ? 0.8 : 0.3);
 const readMono = () => { try { return typeof window !== "undefined" && window.localStorage.getItem(MONO_KEY) === "1"; } catch { return false; } };
 
 /** Which candle the row's latest price belongs to, keyed like the chart's bars: a date for daily bars (the trading date for stocks,
@@ -175,7 +178,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
         volume.setData(data.bars.map((b) => ({ time: t(b.t), value: b.v ?? 0, color: alpha(Number(b.c) >= Number(b.o) ? look.volUp : look.volDown, 0.35) })));
       }
       const hist = chart.addSeries(HistogramSeries, { lastValueVisible: false, priceLineVisible: false }, 1);
-      hist.setData(data.macd.map((m) => ({ time: t(m.t), value: m.hist, color: alpha(m.hist >= 0 ? look.histUp : look.histDown, 0.5) })));
+      hist.setData(data.macd.map((m, i) => ({ time: t(m.t), value: m.hist, color: alpha(m.hist >= 0 ? look.histUp : look.histDown, histAlpha(m.hist, data.macd[i - 1]?.hist)) })));
       chart.addSeries(LineSeries, { color: C.macd, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.macd })));
       chart.addSeries(LineSeries, { color: C.signal, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.signal })));
       const rsi = chart.addSeries(LineSeries, { color: C.rsi, lineWidth: 1, priceLineVisible: false }, 2);
@@ -405,6 +408,7 @@ export function TrendBoard() {
                 (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
                 mũi tên đỏ: nến phá kênh final. Luật xem ở khối Đáy nhịp và kênh tăng bên dưới; không kéo ra tương lai.</span>}
             </div>}
+            {averageFrame && <MacdStateLine symbol={selected} />}
             {averageFrame && <AverageLines averages={averages} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
@@ -419,7 +423,7 @@ export function TrendBoard() {
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}
               {current.interval === "1W" || current.interval === "1M" ? ` · gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy` : ""}
-              {" "}· dưới: MACD (12, 26, 9) và RSI (14), đường 70/30
+              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), đường 70/30
               {current.style === "line" ? " · dữ liệu phần mềm đã lưu cho bảng Xu hướng"
                 : ` · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}
               {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}. Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView.

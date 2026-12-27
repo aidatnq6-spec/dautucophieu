@@ -142,3 +142,32 @@ def test_filings_reread_reads_the_garbled_pages_of_stored_files_and_prints_count
     monkeypatch.setattr("investment_agent.cli.filings_reread", lambda data_dir, **kw: seen.append((data_dir, kw)) or 0)
     monkeypatch.setattr("sys.argv", ["cli", "filings-reread", "--data-dir", str(tmp_path), "--limit", "5"])
     assert main() == 0 and seen == [(tmp_path, {"limit": 5})]
+
+
+def test_the_morning_catches_up_only_in_a_season_and_when_the_evening_left_files_waiting(tmp_path, capsys, monkeypatch):
+    """Đọc bù văn bản (owner, 27/12/2026): a season night with every ticker reporting read 11 files and left 45."""
+    from datetime import datetime, timezone
+    left, runs = [45, 0], []
+    monkeypatch.setattr("investment_agent.market.filings.sync_filings",
+                        lambda *a, **kw: runs.append(kw["now"]) or {"read": [], "errors": {}, "pending": left.pop(0)})
+    (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
+    season, between = datetime(2027, 1, 29, 1, 30, tzinfo=timezone.utc), datetime(2027, 3, 20, 1, 30, tzinfo=timezone.utc)
+
+    def run(now, **kw):
+        code = filings_sync(tmp_path, read_pdf=lambda data: (["x"], 0), now=now, **kw)
+        return code, json.loads(capsys.readouterr().out)
+    assert run(season, catch_up=True) == (0, {"status": "skipped", "reason": "nothing_waiting"})  # no evening has said anything yet
+    assert run(season)[1]["pending"] == 45  # the evening
+    assert run(between, catch_up=True) == (0, {"status": "skipped", "reason": "outside_season"})
+    assert run(season, catch_up=True)[1]["pending"] == 0
+    assert run(season, catch_up=True) == (0, {"status": "skipped", "reason": "nothing_waiting"})  # a second logon that morning
+    assert len(runs) == 2
+
+
+def test_the_morning_command_asks_for_the_catch_up(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr("investment_agent.cli.filings_sync", lambda data_dir, **kw: seen.append(kw["catch_up"]) or 0)
+    for extra in ([], ["--catch-up"]):
+        monkeypatch.setattr("sys.argv", ["cli", "filings-sync", "--data-dir", str(tmp_path), *extra])
+        assert main() == 0
+    assert seen == [False, True]

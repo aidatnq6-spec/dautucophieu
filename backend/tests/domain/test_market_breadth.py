@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from investment_agent.domain.market_breadth import market_breadth
+from investment_agent.domain.market_breadth import lopsided, market_breadth
 
 DAYS = [(date(2025, 1, 1) + timedelta(days=i)).isoformat() for i in range(200)]
 
@@ -60,6 +60,20 @@ def test_the_label_needs_both_a_rise_and_more_falling_tickers(step, tickers, sta
 
 def test_half_the_tickers_falling_is_not_most_of_them():
     assert board(line(1), {"A": line(1), "B": line(-0.1), "C": line(-0.1), "FLAT": [10.0] * 200})["state"] == "broad_rise"
+
+
+def test_lopsided_sessions_are_marked_and_the_low_ones_followed_60_sessions():
+    days = [(date(2024, 1, 1) + timedelta(days=i)).isoformat() for i in range(400)]
+    level = [100.0] * 260 + [80.0] * 20 + [100.0] * 120          # 20% under the year's high, then back
+    up, down = [100] * 400, [100] * 400
+    up[270], down[270] = 160, 40                                  # four to one, while low
+    up[272] = 0                                                   # 100 counted: too few to say
+    up[395], down[395] = 30, 170
+    out = lopsided(list(zip(days, level)), up, down, min_tickers=150)
+    assert out["groups"]["up_low"] == {"counted": 1, "up": 1, "median": 0.25, "median_worst": 0.0}
+    assert out["groups"]["low"]["counted"] == 1 and out["groups"]["down"]["counted"] == 0
+    assert [(r["date"], r["way"], r["low"]) for r in out["recent"]] == [(days[395], "down", False)]
+    assert out["last"] == {"date": days[-1], "up": 100, "down": 100, "way": None, "low": False, "index": 0.0} and out["since"] == days[250]
 
 
 def test_too_few_tickers_gives_no_history_and_too_few_sessions_no_board():

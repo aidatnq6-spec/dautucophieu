@@ -22,7 +22,7 @@ export const WORDS: Record<string, string[]> = {
   "Tài khóa và phối hợp chính sách": ["đầu tư công", "ngân sách"],
   "Xuất nhập khẩu theo tháng (Hải quan)": ["hải quan"],
   "Chỉ số vĩ mô": ["PMI", "M2", "FDI", "tín dụng"],
-  "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50"],
+  "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50", "phiên một chiều"],
   "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình", "MACD", "histogram", "nến bản lề", "inside bar"],
   "Thử lại đáy khối lượng thấp": ["Wyckoff", "tích lũy", "spring", "test đáy"],
   "Phá đỉnh, thủng đáy": ["breakout", "khối lượng phá đỉnh", "phá vỡ", "hỗ trợ", "kháng cự"],

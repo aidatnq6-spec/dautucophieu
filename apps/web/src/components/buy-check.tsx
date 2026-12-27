@@ -6,8 +6,8 @@ import { BuyContext } from "./buy-context";
 import { type Twin, twinText } from "./portfolio-links";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
-type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst"; symbol?: string; sector?: string; weight?: string; limit?: string;
-  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[] } & Partial<Burst>;
+type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst" | "far_week"; symbol?: string; sector?: string; weight?: string; limit?: string;
+  short?: string; over?: string[]; change?: string; from?: string; loss?: string; nth?: number; thesis?: ThesisState; twins?: Twin[]; average?: string; away?: string } & Partial<Burst>;
 /** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
 export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
   place: "above" | "upper" | "lower" | "under" };
@@ -30,6 +30,12 @@ export function burstText(symbol: string, b: Burst): string {
 export const BURST_RECORD = "Đã đo 1.235 phiên như vậy của các mã VN100 từ 2016 đến 9/2026: một nửa có đóng cửa về tới nửa nến trong 15 phiên sau. So với VN-Index sau 60 phiên (mức đứng giữa): "
   + "mua ngay phiên đó thì ngang bằng; chờ về nửa nến rồi mua thì kém 1,3%; những mã không quay về thì hơn 5,9%, người chờ bị lỡ. Chờ được giá thấp hơn, nhưng số liệu không cho thấy chờ là lợi hơn.";
 
+export const farText = (symbol: string, f: { on: string; close: string; average: string; away: string }) =>
+  `${symbol} đang xa đường trung bình 10 tuần: giá đóng cửa tuần đến ${day(f.on)} là ${formatDecimal(f.close, 2)}, cao hơn ${formatRatio(f.away, 1)} so với MA10 tuần ${formatDecimal(f.average, 2)} (nghìn đồng).`;
+// Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-xa-ma10-tuan-design.md); a fixed record, not worked out on the page.
+export const FAR_RECORD = "Đã đo 928 lần như vậy của các mã VN100 từ 2016 đến 12/2026: 738 lần (80%) giá về lại MA10 trong 13 tuần, lúc đó giá thấp hơn 4,9% (mức đứng giữa); 190 lần (20%) không về, "
+  + "và sau 13 tuần giá cao hơn 41% (mức đứng giữa). Chờ thường mua được rẻ hơn một chút, nhưng lỡ đúng những mã tăng mạnh nhất.";
+
 function text(f: Flag, c: Check) {
   const capital = c.basis === "equity_budget" ? "vốn dành cho cổ phiếu" : "vốn có thể đầu tư";
   switch (f.kind) {
@@ -41,10 +47,11 @@ function text(f: Flag, c: Check) {
     case "bottom_up": return `${LAYER[f.short!]} đang thiếu trong khi ${f.over!.map((o) => LAYER[o]).join(", ")} vượt mục tiêu: theo nguyên tắc tháp tài sản, lớp dưới nên được bổ sung trước.`;
     case "fomo": return `${c.symbol} đã tăng ${formatRatio(f.change!, 1)} từ ${day(f.from!)} (khoảng 3 tháng).`;
     case "burst": return burstText(c.symbol, f as Burst);
+    case "far_week": return farText(c.symbol, f as Parameters<typeof farText>[1]);
   }
 }
 
-/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up and a burst session. A prompt to look again; never a block. */
+/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session. A prompt to look again; never a block. */
 export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | null }) {
   const ready = /^[A-Z0-9]{3,10}$/.test(symbol) && amount !== null && amount > 0;
   const key = ready ? `${symbol}/${Math.round(amount!)}` : null;
@@ -67,7 +74,7 @@ export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | 
       {error && <p className="caption">{error}</p>}
       {!check && !error && <p className="caption fx-loading">Đang kiểm tra…</p>}
       {check && (check.flags.length === 0 ? <p className="caption">Không có cảnh báo.</p> : <>
-        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{f.kind === "burst" && <span className="caption"> {BURST_RECORD}</span>}</li>)}</ul>
+        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{(f.kind === "burst" || f.kind === "far_week") && <span className="caption"> {f.kind === "burst" ? BURST_RECORD : FAR_RECORD}</span>}</li>)}</ul>
         <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
       </>)}
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}

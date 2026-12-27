@@ -1,4 +1,4 @@
-import { formatDecimal, formatRatio } from "../lib/format";
+import { formatDecimal, percent } from "../lib/format";
 import type { Flat } from "./flat-board";
 
 type Sign = "week_down" | "under_ma50" | "near_low" | "narrow";
@@ -13,7 +13,7 @@ export const SIGN: Record<Sign, string> = { week_down: "tuần xác nhận giả
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(String(v), 2);
-const pct = (v: number) => formatRatio(String(Math.abs(v)), 1);
+const pct = (v: number) => percent(String(Math.abs(v)));
 
 export function levelsText(d: Steps): string {
   const up = d.above ? `Kháng cự gần nhất ${num(d.above.level)} (${dmy(d.above.on)}), cao hơn ${pct(d.above.away)}.` : "Không có đỉnh cũ nào phía trên.";

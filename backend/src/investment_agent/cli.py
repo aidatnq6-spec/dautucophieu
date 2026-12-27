@@ -1172,22 +1172,12 @@ def holders_sync(data_dir: Path, *, people_fetch=None, get_text=None, now=None, 
     return 1 if status != "ok" else 0
 
 
-def _whole_reader(seconds: float):
-    """Every page's text of a file, a scanned page by OCR; raises when OCR ran out of time on a tenth of the scanned pages (tried again
-    on the next run)."""
-    from investment_agent.insights.ocr import default_reader, with_ocr
-    from investment_agent.insights.pdf import pages_or_blank
-    from investment_agent.market.audit_opinions import STAMP_CHARS
+def _whole_reader(data_dir: Path, seconds: float):
+    """Every page's text of a file, a scanned page by OCR; a file that needs more time goes on from the pages read (whole_file)."""
+    from investment_agent.insights.ocr import default_reader
+    from investment_agent.insights.whole_file import FOLDER, read_whole
     whole_ocr = default_reader()
-
-    def read_all(data):
-        pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pages_or_blank(data, max_pages=2000)]
-        blank = sum(1 for p in pages if not p)
-        pages, read_by_ocr, notes = with_ocr(data, pages, read=whole_ocr, max_pages=2000, max_seconds=seconds)
-        if notes and len(read_by_ocr) < 0.9 * blank:
-            raise RuntimeError(notes[0])
-        return pages
-    return read_all
+    return lambda data: read_whole(data, read=whole_ocr, seconds=seconds, folder=Path(data_dir) / FOLDER)
 
 
 def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_all=None, now=None, sleep=None) -> int:
@@ -1202,7 +1192,7 @@ def statement_texts_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_
         if default_reader() is None:
             print(json.dumps({"status": "error", "reason": "Tesseract with Vietnamese (vie) is not installed"}))
             return 1
-        read_all = _whole_reader(FILE_SECONDS - 20)
+        read_all = _whole_reader(data_dir, FILE_SECONDS - 20)
     from investment_agent.market.fin_income_notes import wanted_years
     symbols = list(load_watchlist(data_dir).symbols)
     out = sync_statement_texts(data_dir, symbols, get_text=get_text or _filings_get_text, get_bytes=get_bytes or _filings_get_bytes,
@@ -1236,7 +1226,7 @@ def audit_opinions_sync(data_dir: Path, *, get_text=None, get_bytes=None, read_p
             if notes and not read_by_ocr:
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: tried again next night
             return pages
-    read_all = read_all or _whole_reader(FULL_FILE_SECONDS - 20)
+    read_all = read_all or _whole_reader(data_dir, FULL_FILE_SECONDS - 20)
     symbols = list(load_watchlist(data_dir).symbols)
     now = now or datetime.now(timezone.utc)
     out = sync_audit_opinions(data_dir, symbols, get_text=get_text or _filings_get_text,

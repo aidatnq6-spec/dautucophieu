@@ -323,7 +323,7 @@ def test_the_whole_file_is_read_for_the_latest_restated_year_only_four_a_night(t
     store.save("GGG", {"ma": "GGG", "years": {"2025": {**restated_year, "nguon": "https://x.vn/GGG.pdf"}}})
     for _ in range(4):
         out = sync_comparative_notes(tmp_path, ["GGG"], get_text=web([]), get_bytes=boom, read_all=lambda d: [], now=NOW, sleep=lambda s: None)
-    assert out == {"read": 0, "errors": {}, "skipped": {}, "pending": 0}  # three nights, then left
+    assert out == {"read": 0, "errors": {}, "skipped": {}, "pending": 0, "da_bo": ["GGG trọn 2025"]}  # three nights, then left
     blocked = sync_comparative_notes(tmp_path, ["GGG"], get_text=web([], "User-agent: *\nDisallow: /\n"), get_bytes=boom,
                                      read_all=lambda d: [], now=NOW, sleep=lambda s: None)
     assert blocked["read"] == 0
@@ -468,3 +468,23 @@ def test_each_annual_report_carries_the_end_of_its_own_year_the_latest_date_its_
                      "2023": {"van_ban": ["Ý kiến kiểm toán viên"], "trang": [3]}}, "ban_nien": {}}
     rows = {r["nam"]: r for r in audit_view(rec)["years"]}
     assert rows["2024"]["ket_thuc"] == {"ngay": 30, "thang": 6, "nam": 2025} and rows["2023"]["ket_thuc"] is None
+
+
+def test_a_whole_file_read_over_several_nights_uses_up_no_try_and_a_file_left_is_named_owner_27_12_2026(tmp_path):
+    from investment_agent.insights.whole_file import StillReading
+    from investment_agent.market.audit_opinions import sync_comparative_notes
+    store = AuditStore(tmp_path / "audit-opinions")
+    store.save("AAA", {"ma": "AAA", "years": {"2025": {"nguon": "https://x.vn/A.pdf", "trang": [9], "van_ban": ["Ý kiến"],
+                                                       "kqkd": {"trang": [12], "van_ban": [INCOME]}}}})
+
+    def run(exc):
+        def read_all(data):
+            raise exc
+        return sync_comparative_notes(tmp_path, ["AAA"], get_text=web([]), get_bytes=lambda u: b"x", read_all=read_all, now=NOW,
+                                      sleep=lambda s: None)
+    for _ in range(4):
+        assert run(StillReading("đã đọc 20/100 trang dạng ảnh")) == {
+            "read": 0, "errors": {}, "skipped": {}, "pending": 0, "dang_doc": {"AAA trọn 2025": "đã đọc 20/100 trang dạng ảnh"}}
+    for _ in range(3):
+        assert run(RuntimeError("hỏng"))["errors"] == {"AAA trọn 2025": "error:RuntimeError: hỏng"}
+    assert run(RuntimeError("hỏng")) == {"read": 0, "errors": {}, "skipped": {}, "pending": 0, "da_bo": ["AAA trọn 2025"]}

@@ -237,3 +237,35 @@ def test_payable_days_are_compared_with_the_sector_after_inventory_days_owner_22
     assert "DPO_TR_AVG5Q" in CODES
     assert SECTOR_CODES.index("DPO_TR_AVG5Q") == SECTOR_CODES.index("DIO_TR_AVG5Q") + 1
     assert SECTOR_CODES.index("CASH_CONVERSION_CYCLE_TR_AVG5Q") == SECTOR_CODES.index("DPO_TR_AVG5Q") + 1
+
+
+def test_a_ticker_whose_connection_dropped_is_asked_once_more_at_the_end_owner_27_12_2026(tmp_path):
+    """Three of four evenings to 26/12/2026 ended partial for one or two tickers of sixty that timed out."""
+    import httpx
+    _setup(tmp_path, ["AAA", "BBB", "CCC", "DDD"], {})
+    asked, waits = [], []
+
+    def get(url):
+        symbol = url.split("code:")[1].split("~")[0]
+        asked.append(symbol)
+        if symbol == "DDD":
+            raise ValueError("bad answer")
+        if symbol == "CCC" or (symbol == "AAA" and asked.count("AAA") == 1):
+            raise httpx.ConnectTimeout("slow")
+        return answer(symbol)
+    out = sync_general_ratios(tmp_path, get=get, now=NOW, limit=10, sleep=waits.append)
+    assert asked == ["AAA", "BBB", "CCC", "DDD", "AAA", "CCC"]  # a bad answer is not asked again
+    assert out == {"status": "partial", "due": 4, "updated": 2, "empty": 0, "failed": {"CCC": "ConnectTimeout", "DDD": "ValueError"}}
+    assert GeneralRatioStore(tmp_path).read("AAA")["quarters"] and max(waits) == 10
+
+
+def test_a_source_that_is_down_is_not_asked_all_over_again_owner_27_12_2026(tmp_path):
+    import httpx
+    _setup(tmp_path, [f"A{i:02}" for i in range(11)], {})
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        raise httpx.ConnectTimeout("down")
+    out = sync_general_ratios(tmp_path, get=get, now=NOW, limit=60, sleep=lambda s: None)
+    assert len(asked) == 11 and len(out["failed"]) == 11

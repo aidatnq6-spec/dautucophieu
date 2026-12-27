@@ -16,6 +16,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Callable
 
+import httpx
+
 from .financial_ratios import FIRST_START, kind_of, parse_ratios
 
 # Return, margins, balance-sheet strength, cash and working capital, growth and payout: quarter-end (AQ), quarter (QR) or four
@@ -167,6 +169,9 @@ def derive_growth(quarters: dict[str, dict[str, str]]) -> dict[str, str]:
     return names
 
 
+RETRY_AT_MOST, RETRY_AFTER = 10, 10.0  # owner, 27/12/2026: tickers asked again at the end of the run, and the seconds waited before
+
+
 def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datetime, symbols: list[str] | None = None, limit: int = 60,
                         sleep: Callable[[float], None] = time.sleep, pace: float = 0.5) -> dict:
     store = GeneralRatioStore(data_dir)
@@ -187,9 +192,10 @@ def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datet
         due, todo = len(pending), pending[:max(0, limit)]
     updated = empty = 0
     failed: dict[str, str] = {}
-    for i, symbol in enumerate(todo):
-        if i:
-            sleep(pace)
+    dropped: list[str] = []
+
+    def ask(symbol: str) -> None:
+        nonlocal updated, empty
         try:
             text = get(URL.format(symbol=symbol, codes=",".join(CODES), start=FIRST_START))
             body = json.loads(text)
@@ -198,12 +204,24 @@ def sync_general_ratios(data_dir: Path, *, get: Callable[[str], str], now: datet
             quarters = parse_ratios(text, symbol=symbol, codes=CODES)
         except Exception as exc:  # noqa: BLE001 - one ticker failing must not stop the run; it is reported
             failed[symbol] = type(exc).__name__
-            continue
+            if isinstance(exc, httpx.TransportError):
+                dropped.append(symbol)
+            return
+        failed.pop(symbol, None)
         if not quarters:
             empty += 1
-            continue
+            return
         derived = derive_growth(quarters)
         store.save(symbol, {"symbol": symbol, "kind": "general", "fetched_at": now.isoformat(), "source": SOURCE, "codes_version": CODES_VERSION,
                             "names": _names(text, symbol=symbol) | derived, "quarters": quarters})
         updated += 1
+
+    for i, symbol in enumerate(todo):
+        if i:
+            sleep(pace)
+        ask(symbol)
+    if 0 < len(dropped) <= RETRY_AT_MOST:  # a few dropped connections, asked once more; more than that is the source being down
+        for i, symbol in enumerate(list(dropped)):
+            sleep(pace if i else RETRY_AFTER)
+            ask(symbol)
     return {"status": "partial" if failed else "ok", "due": due, "updated": updated, "empty": empty, "failed": failed}

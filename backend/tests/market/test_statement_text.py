@@ -133,3 +133,29 @@ def test_a_short_file_is_read_again_only_when_its_source_changes(tmp_path):
     kept(tmp_path, "AAA", {"2025": "https://x.vn/A25.pdf", "2023": "https://x.vn/A23-day-du.pdf"})
     run()
     assert got[2:] == ["https://x.vn/A23-day-du.pdf"]
+
+
+def test_a_file_read_over_several_days_is_not_counted_as_failing_owner_27_12_2026(tmp_path):
+    """VIC's half-year file ran out of time at three tries on a busy machine and was left for good: a run that read new pages uses up no try."""
+    from investment_agent.insights.whole_file import StillReading
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/AAA.pdf"})
+    runs = iter(range(1, 6))
+
+    def read_all(data):
+        if (n := next(runs)) < 5:
+            raise StillReading(f"đã đọc {n * 20}/100 trang dạng ảnh")
+        return ["x"]
+    for n in range(1, 5):
+        out = sync_statement_texts(tmp_path, ["AAA"], get_text=web(), get_bytes=lambda u: b"x", read_all=read_all, now=NOW, sleep=lambda s: None)
+        assert out == {"read": 0, "errors": {}, "skipped": {}, "pending": 0, "dang_doc": {"AAA 2025": f"đã đọc {n * 20}/100 trang dạng ảnh"}}
+    out = sync_statement_texts(tmp_path, ["AAA"], get_text=web(), get_bytes=lambda u: b"x", read_all=read_all, now=NOW, sleep=lambda s: None)
+    assert out == {"read": 1, "errors": {}, "skipped": {}, "pending": 0}
+
+
+def test_a_failed_read_says_why_owner_27_12_2026(tmp_path):
+    kept(tmp_path, "AAA", {"2025": "https://x.vn/AAA.pdf"})
+
+    def read_all(data):
+        raise RuntimeError("Nhận dạng được chữ 0/9 trang dạng ảnh")
+    out = sync_statement_texts(tmp_path, ["AAA"], get_text=web(), get_bytes=lambda u: b"x", read_all=read_all, now=NOW, sleep=lambda s: None)
+    assert out["errors"] == {"AAA 2025": "error:RuntimeError: Nhận dạng được chữ 0/9 trang dạng ảnh"}

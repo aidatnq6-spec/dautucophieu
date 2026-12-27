@@ -216,6 +216,30 @@ def averages(symbol: str, interval: str, request: Request):
     return out
 
 
+@router.get("/trend/macd/{symbol}")
+def macd_story(symbol: str, request: Request):
+    """Trạng thái MACD theo bài: the lesson's case of an index or a watched ticker by day and by finished week, the rising weekly spells inside
+    the running monthly one, and what the monthly check found after the daily case."""
+    from investment_agent.domain.macd_state import case_now, month_rising, month_spells
+    from investment_agent.domain.moving_averages import weeks
+    from investment_agent.market.rule_checks import read_rule_checks
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    rows, local = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)], at.astimezone(VN)
+    day, week = case_now(rows), case_now([(start, close) for _, start, close in weeks(rows, local)])
+    spells = month_spells(rows, local)
+    rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    return {"symbol": sym, "reason": candles["reason"], "day": day, "week": week, "month_rising": month_rising(rows, local),
+            "spell": spells[-1] if spells and spells[-1]["open"] else None, "record": rules.get(f"macd_{day['case']}") if day and not index else None}
+
+
 @router.get("/trend/breaks")
 def old_level_breaks(request: Request):
     """Phá đỉnh, thủng đáy: the watched tickers that passed an old high or low in the last 20 sessions, and what the monthly check found after it."""

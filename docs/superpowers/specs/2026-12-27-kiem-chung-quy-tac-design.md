@@ -36,6 +36,13 @@ sáng sau thử lại.
 - Đã đo 27/12/2026: dư địa hẹp và sát đáy cũ kém ngày thường (rõ ở 20 và 60 phiên, yếu đi từ giữa 2021); hụt kênh giảm "Ngược lại" ở 20 phiên nhưng chỉ 3 trong 10 cách cắt đợt thấy rõ; bảy quy tắc còn lại "Không thấy".
 - Không đưa vào vì không phải mốc mua bán: Fibonacci (1.703 nhịp điều chỉnh: quanh 38,2%, 50%, 61,8% có 95, 96, 88 lần dừng; quanh 35%, 44%, 68% có 99, 110, 99) và bội số bề rộng kênh.
 
+## Thêm Bài 06 (chủ sở hữu duyệt 27/12/2026)
+- 6 quy tắc cổ phiếu (`domain/lesson_six.py`). Nhịp điều chỉnh: sau sóng tăng từ 20%, chưa thủng đáy đầu sóng (đỉnh, đáy đảo chiều 10%). Nhịp rơi đầu: khi đáy đầu tiên được biết. Điểm vào 1, 2:
+  phiên đầu đóng cửa vượt đường qua hai đỉnh thấp dần, hoặc vượt đỉnh thấp hơn đó, trong 120 phiên. Kiếm Thrust: điểm vào 1 khi MACD tuần đã xong dương và MACD ngày trên Signal.
+- Góc 45° phụ thuộc cách kéo biểu đồ nên không đo được; thay bằng nhóm 1/3 mã tăng nhanh nhất và chậm nhất 60 phiên trong cùng ngày, chỉ những ngày có từ 30 mã.
+- Đã đo 27/12/2026: cả sáu "Không thấy" ở 20 và 60 phiên. Số lần (20 phiên): nhịp rơi đầu 1.226, điểm vào 1 là 286, điểm vào 2 là 195, Kiếm Thrust 145, nhanh nhất 3.131, chậm nhất 2.899. Dời mốc cắt đợt
+  10 cách, bốn quy tắc đầu không cách nào thấy rõ. Ba nhóm ít lần nên phép đo chỉ bắt được khác biệt lớn.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

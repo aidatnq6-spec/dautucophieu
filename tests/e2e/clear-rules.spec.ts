@@ -9,7 +9,7 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 } }),
     chase: rule("chase", "Mua đuổi ngay phiên bùng nổ", { way: "better", as_told: false, state: false, gaps: { "20": 0.014 } }) };
   const at = (id: string, ago = 0) => ({ id, ago, on: "2026-12-22" });
-  await page.route("**/api/internal/trend/clear-rules", (route) => route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"],
+  await page.route("**/api/internal/trend/clear-rules", (route) => route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"], changes: { since: "2026-12-24", came: { hinge: ["FPT", "HPG"] }, gone: { ma: ["HPG"] } },
     rows: [{ symbol: "FPT", close: 100, thin: false, matches: [at("ma"), at("hinge"), at("chase", 3)] }, { symbol: "HPG", close: 20, thin: true, matches: [at("ma")] }] } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" });
@@ -20,7 +20,11 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   await expect(fpt).not.toContainText("MA50");
   await expect(box.getByRole("row", { name: /HPG/ })).toContainText("giao dịch dưới 10 tỷ đồng một phiên");
   await expect(box).toContainText("chỉ xét quy tắc theo giá đóng cửa: TCX");
+  const changes = box.getByRole("group", { name: "Thay đổi quy tắc từ phiên trước" });
+  await expect(changes).toContainText("so với phiên 24/12/2026");
+  await expect(changes).toContainText("Hết (xấu) Giá dưới MA50 thì giảm tiếp: HPG");
   await box.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(changes).not.toContainText("HPG");
   await expect(box.getByRole("table")).not.toContainText("HPG");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

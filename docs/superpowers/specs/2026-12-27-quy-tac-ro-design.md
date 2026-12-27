@@ -11,5 +11,10 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Quy tắc mà từ nửa số mã trở lên cùng khớp (khi có từ 10 mã) là quy tắc chung: liệt kê một lần ở đầu, trong bảng chỉ đếm.
 - Kết quả được giữ 10 phút trong bộ nhớ vì phép tính mất vài giây.
 
+## Thay đổi so với phiên trước (chủ sở hữu chọn ngày 27/12/2026)
+- Lượt 20:00, sau kho giá dài hạn (`clear-rules-save`), lưu quy tắc từng mã theo dõi đang khớp vào `data/clear-rules/<phiên>.json`, giữ 250 phiên; nhật ký chỉ ghi số đếm.
+- Khối so với bảng gần nhất trước phiên đang xem: trạng thái mới có hoặc đã hết, sự kiện xảy ra sau phiên đó. Sự kiện chỉ cũ dần đi thì không gọi là hết.
+- Không so mã hoặc quy tắc chỉ có ở một bên (mã mới theo dõi, quy tắc đổi khi sang tháng), và quy tắc cần nến khi một bên thiếu nến.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

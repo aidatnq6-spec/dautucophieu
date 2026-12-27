@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ClearRule, gapText, split, whenText } from "./clear-rules";
+import { type ClearRule, changeLines, gapText, split, whenText } from "./clear-rules";
 
 const rule = (id: string, over: Partial<ClearRule> = {}): ClearRule => ({ id, lesson: "Bài 03", text: id, way: "worse", as_told: true, state: true, gaps: { "20": -0.009, "60": -0.022 }, matched: 1, common: false, ...over });
 
@@ -11,6 +11,9 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
     expect(whenText(rule("a"), m)).toBe("đang có");
     expect(whenText(rule("a", { state: false }), m)).toBe("3 phiên trước (22/12/2026)");
     expect(whenText(rule("a", { state: false }), { ...m, ago: 0 })).toBe("phiên này");
+  });
+  it("lists the changes by rule for the tickers kept by the filter", () => {
+    expect(changeLines({ b: ["HPG"], a: ["FPT", "HPG"] }, { a: rule("a"), b: rule("b") }, (s) => s === "FPT")).toEqual([{ id: "a", text: "a", way: "worse", who: ["FPT"] }]);
   });
   it("keeps the rules half the list matches apart from the ticker's own", () => {
     const rules = { a: rule("a", { common: true }), b: rule("b"), c: rule("c", { way: "better" }) };

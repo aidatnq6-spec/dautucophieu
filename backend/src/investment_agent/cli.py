@@ -145,6 +145,8 @@ def main() -> int:
     phist.add_argument("--data-dir", type=Path, required=True)
     phist.add_argument("--limit", type=int, default=60, help="tickers per run: never fetched first, then those older than a week")
     phist.add_argument("--symbols", help="comma-separated tickers to fetch now, however recent")
+    crs = commands.add_parser("clear-rules-save", help="Quy tắc rõ mỗi tối: which clearly measured rules each watched ticker matches at the newest session, kept to tell the changes; counts only")
+    crs.add_argument("--data-dir", type=Path, required=True)
     rcs = commands.add_parser("rule-checks-sync", help="Kiểm chứng quy tắc kỹ thuật: once a month, VNDirect's candles of VN100 since 2016 and what followed each rule of the course, the results into data/rule-checks.json")
     rcs.add_argument("--data-dir", type=Path, required=True)
     fsync = commands.add_parser("foreign-sync", help="HOSE foreign trading by session (VNDirect) into data/foreign, about a year, for the brief")
@@ -231,6 +233,8 @@ def main() -> int:
         return general_ratios_sync(args.data_dir, limit=args.limit, symbols=args.symbols.split(",") if args.symbols else None)
     if args.command == "price-history-sync":
         return price_history_sync(args.data_dir, limit=args.limit, symbols=args.symbols.split(",") if args.symbols else None)
+    if args.command == "clear-rules-save":
+        return clear_rules_save(args.data_dir)
     if args.command == "rule-checks-sync":
         return rule_checks_sync(args.data_dir)
     if args.command == "beta-sync":
@@ -1382,6 +1386,18 @@ def _realign(data_dir: Path, fetch, now, sleep) -> dict:
         def fetch(symbol, start, end):
             return provider.fetch_closes(symbol, start, end, interval="1D", index=False)
     return realign(data_dir, fetch=fetch, today=now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date(), sleep=sleep or time.sleep)
+
+
+def clear_rules_save(data_dir: Path, *, now=None) -> int:
+    from datetime import datetime, timezone
+    from investment_agent.market.clear_rules import rules_board, save_board
+    from investment_agent.market.rule_checks import VN, read_rule_checks
+    from investment_agent.market.watchlist import load_watchlist
+    from investment_agent.services.flow_board import stored_bars
+    at = (now or datetime.now(timezone.utc)).astimezone(VN)
+    board = rules_board(data_dir, list(load_watchlist(data_dir).symbols), stored_bars(data_dir), read_rule_checks(data_dir), at)
+    print(json.dumps({"status": save_board(data_dir, board), "date": board["date"], "rules": len(board["rules"]), "tickers": len(board["rows"]), "short": len(board["short"]), "missing": len(board["missing"])}))
+    return 0
 
 
 def rule_checks_sync(data_dir: Path, *, get=None, now=None, sleep=None) -> int:

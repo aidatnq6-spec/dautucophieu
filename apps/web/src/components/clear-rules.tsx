@@ -7,7 +7,8 @@ import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean };
 export type Match = { id: string; ago: number; on: string };
 type Row = { symbol: string; close: number; thin: boolean | null; matches: Match[] };
-type Board = { date: string | null; month: string | null; rules: Record<string, ClearRule>; compared: string[]; rows: Row[]; short: string[]; no_candles: string[]; missing: string[]; held?: string[] | null };
+export type Changes = { since: string; came: Record<string, string[]>; gone: Record<string, string[]> };
+type Board = { changes?: Changes | null; date: string | null; month: string | null; rules: Record<string, ClearRule>; compared: string[]; rows: Row[]; short: string[]; no_candles: string[]; missing: string[]; held?: string[] | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const signed = (v: number) => `${v > 0 ? "+" : ""}${percent(String(v))}`;
@@ -19,6 +20,26 @@ export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.a
 export function split(row: Pick<Row, "matches">, rules: Record<string, ClearRule>) {
   const own = row.matches.filter((m) => !rules[m.id].common);
   return { better: own.filter((m) => rules[m.id].way === "better"), worse: own.filter((m) => rules[m.id].way === "worse"), shared: row.matches.length - own.length };
+}
+
+/** Changes of one side by rule, only the tickers the filter keeps. */
+export function changeLines(side: Record<string, string[]>, rules: Record<string, ClearRule>, keep: (symbol: string) => boolean) {
+  return Object.values(rules).flatMap((r) => { const who = (side[r.id] ?? []).filter(keep); return who.length ? [{ id: r.id, text: r.text, way: r.way, who }] : []; });
+}
+
+type Line = { id: string; text: string; way: string; who: string[] };
+function ChangeLine({ verb, line }: { verb: string; line: Line }) {
+  return <li>{verb} ({line.way === "worse" ? "xấu" : "tốt"}) {line.text}: <strong>{line.who.join(", ")}</strong></li>;
+}
+
+function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<string, ClearRule>; keep: (symbol: string) => boolean }) {
+  const came = changeLines(changes.came, rules, keep), gone = changeLines(changes.gone, rules, keep);
+  return (
+    <div role="group" aria-label="Thay đổi quy tắc từ phiên trước">
+      <p><strong>Thay đổi so với phiên {dmy(changes.since)}</strong></p>
+      {came.length + gone.length === 0 ? <p className="caption">Không có thay đổi nào.</p> : <ul>{came.map((l) => <ChangeLine key={l.id} verb="Thêm" line={l} />)}{gone.map((l) => <ChangeLine key={`gone-${l.id}`} verb="Hết" line={l} />)}</ul>}
+    </div>
+  );
 }
 
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
@@ -49,6 +70,7 @@ export function ClearRules() {
       {board?.month && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}
       {board?.month && board.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+        {board.changes ? <ChangeList changes={board.changes} rules={rules} keep={(s) => inHeld(s, board.held, mode)} /> : <p className="caption">Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00.</p>}
         {common.length > 0 && <div data-testid="cr-common"><p>{common.length} quy tắc đang khớp từ nửa số mã trở lên. Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
           <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></div>}
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">

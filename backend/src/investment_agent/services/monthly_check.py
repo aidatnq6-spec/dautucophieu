@@ -103,7 +103,7 @@ def _fall(repo, owner, data_dir, market, holdings, today):
 
 def _sideways(repo, owner, data_dir, market, holdings, today):
     v = sideways_view(repo, owner, data_dir, today=today)
-    run, t, at = v["run"], v["turnover"], ("sideways", "Mua bán khi thị trường đi ngang", "/process")
+    run, t, at = v["run"], v["turnover"], ("sideways", "Mua bán khi thị trường đi ngang", "/process#ket-qua")
     if run is None:
         return check(*at, "error", "Chưa có giá VN-Index trong kho.")
     if not run["sideways"]:
@@ -117,7 +117,7 @@ def _process(repo, owner, data_dir, market, holdings, today):
     v = process_view(repo, owner, data_dir=data_dir, today=today)
     late, never = [s for s in v["steps"] if s["status"] == "overdue"], [s["name"] for s in v["steps"] if s["status"] == "never"]
     off = [c for c in v["checks"] if c["status"] == "mismatch"]
-    steps, plan = ("steps", "Tám bước quản lý danh mục", "/process"), ("strategy", "Chiến lược đã chọn", "/process")
+    steps, plan = ("steps", "Tám bước quản lý danh mục", "/process#chien-luoc"), ("strategy", "Chiến lược đã chọn", "/process#chien-luoc")
     first = check(*steps, "todo", "Quá hạn làm lại: " + ", ".join(f"{s['name']} (hạn {_day(s['due'])})" for s in late) + ".", "|".join(f"{s['id']}:{s['due']}" for s in late)) if late else \
         check(*steps, "setup", f"Chưa làm lần nào: {', '.join(never)}.") if never else check(*steps, "ok", "Không bước nào quá hạn.")
     second = check(*plan, "setup", "Chưa ghi chiến lược của bạn.") if v["strategy"] is None else \
@@ -134,7 +134,7 @@ def _quarter(repo, owner, data_dir, market, holdings, today):
 
 
 CHECKS = ((_zone, "Vùng VN-Index", "/allocation"), (_risks, "Sổ rủi ro", "/macro#so-rui-ro"), (_fall, "Mức giảm của cả danh mục", "/portfolio#co-cau"), (_levels, "Hai mức giá từng mã", "/portfolio#co-cau"),
-          (_fair, "Mã đã chạm định giá", "/portfolio#co-cau"), (_sideways, "Mua bán khi thị trường đi ngang", "/process"), (_process, "Tám bước và chiến lược", "/process"), (_quarter, "Xem lại tỷ trọng hàng quý", "/allocation"))
+          (_fair, "Mã đã chạm định giá", "/portfolio#co-cau"), (_sideways, "Mua bán khi thị trường đi ngang", "/process#ket-qua"), (_process, "Tám bước và chiến lược", "/process#chien-luoc"), (_quarter, "Xem lại tỷ trọng hàng quý", "/allocation"))
 
 
 def run_checks(repo, owner, *, data_dir: Path, market, now: datetime) -> list[dict]:

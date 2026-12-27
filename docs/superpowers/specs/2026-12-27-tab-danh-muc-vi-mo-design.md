@@ -36,6 +36,19 @@ Trang Danh mục xếp dọc 21 khối, trang Vĩ mô 32 khối; dãy nút nhả
 | Lịch & nhật ký (`#lich`) | Lịch vĩ mô Mỹ; Lịch và nhật ký vĩ mô (`#lich-vi-mo`) |
 | Tất cả (`#tat-ca`) | Mọi khối, thứ tự như trước khi chia |
 
+## Quy trình danh mục (`/process`)
+
+Chủ sở hữu duyệt ngày 27/12/2026, sau hai trang trên. Đã cân nhắc 3 tab (gộp "So với để yên" vào phần mẫu: tab đó quá dài) và giữ một trang có nút thu gọn
+(vẫn tải hết khi mở).
+
+| Tab (đường dẫn) | Khối, theo thứ tự |
+|---|---|
+| 8 bước & chiến lược (`#chien-luoc`) | Bảng 8 bước; Chiến lược đã chọn và việc đã làm |
+| Kết quả của tôi (`#ket-qua`) | Lợi nhuận của bạn đến từ đâu; Ngồi yên khi thị trường đi ngang |
+| So với để yên (`#de-yen`) | Mức lời khi chỉ chia tài sản rồi để yên |
+| Chiến lược & danh mục mẫu (`#mau`) | Sáu chiến lược của bài; Danh mục mẫu để đối chiếu |
+| Tất cả (`#tat-ca`) | Mọi khối, thứ tự như trước khi chia |
+
 ## Hành vi
 
 - Như trang mã ([spec](2026-12-22-tab-trang-ma-design.md)): tab nằm ở hash, nút Back quay lại tab trước, hash là id của một khối thì mở tab chứa

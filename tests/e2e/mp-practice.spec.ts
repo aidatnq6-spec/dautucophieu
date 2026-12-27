@@ -50,7 +50,7 @@ test("a stock held has two prices with what to do, and the months name who carri
 
 test("the lesson's samples show, and one of the owner's own is kept and deleted", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/process");
+  await page.goto("/process#mau");
   const box = page.getByRole("region", { name: "Danh mục mẫu để đối chiếu" });
   const table = box.getByRole("table", { name: "Các danh mục mẫu" });
   await expect(table.getByRole("row", { name: /1A: tăng trưởng lợi nhuận/ })).toBeVisible();

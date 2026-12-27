@@ -40,7 +40,7 @@ test("a year's return is split only as far as the declared debt allows", async (
     return route.fulfill({ json: view(1, { ...year, own: "100000000", leverage: "1.5000", own_return: "0.2000", strategy: "leverage", debt: { average: "50000000", interest: "0" } }) });
   });
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/process");
+  await page.goto("/process#ket-qua");
   const box = page.getByRole("region", { name: "Lợi nhuận của bạn đến từ đâu" });
   await expect(box.getByTestId("ps-source-2026")).toContainText("Chưa khai vay ký quỹ");
   await box.getByText("Vay ký quỹ năm 2026: chưa khai").click();
@@ -60,7 +60,7 @@ test("the floor return follows the mix typed, and says when it is not 100%", asy
   await page.route("**/api/internal/process", async (route) => { const answer = await route.fetch(); await route.fulfill({ json: { ...await answer.json(), against_floor: [span(2026, "0.0500", "0.0500"), span(2025, "0.0500", null)] } }); });
   await page.route("**/api/internal/history-stats/floor", (route) => route.fulfill({ json: { years: [y(2023, "0.1200"), y(2024, "-0.3000"), y(2025, "0.4000")], missing: [] } }));
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/process");
+  await page.goto("/process#de-yen");
   const box = page.getByRole("region", { name: "Mức lời khi chỉ chia tài sản rồi để yên" });
   await expect(box.getByTestId("fr-lead")).toContainText("từ cuối 2022 đến cuối 2025");
   const own = box.getByRole("table", { name: "Sổ của bạn so với để yên" });
@@ -85,7 +85,7 @@ test("the floor return follows the mix typed, and says when it is not 100%", asy
 test("the four parts of a strategy are kept and checked against the lesson's six", async ({ page }) => {
   await seedOwner(page);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/process");
+  await page.goto("/process#tat-ca");
   const six = page.getByRole("region", { name: "Sáu chiến lược của bài" });
   await expect(six.getByTestId("ss-own")).toContainText(/chiến lược/);
   await expect(six.getByTestId("ss-fit")).toContainText(/nhà đầu tư/);
@@ -115,11 +115,41 @@ test("the funds stand year by year beside the owner on a phone", async ({ page }
     own: { strategy: 5, traits: [{ id: "sectors", text: "Cổ phiếu đang nắm thuộc 3 ngành.", points: [1, 2, 3, 5] }], unknown: [], unpriced: [] },
     fit: { rows: [{ id: "age", text: "35 tuổi", profiles: ["B"] }], votes: { A: 0, B: 1, C: 0 }, known: 1, profiles: ["B"], strategies: [2, 1], target: [15, 20] }, checks: [] } }));
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/process");
+  await page.goto("/process#mau");
   const six = page.getByRole("region", { name: "Sáu chiến lược của bài" });
   await expect(six.getByRole("table", { name: "Bạn so với các quỹ đại diện" }).getByRole("row", { name: /05\/01\/2024/ })).toContainText("−5,0%");
   await expect(six.getByRole("table", { name: "Mức giảm sâu nhất của các quỹ" }).getByRole("row", { name: /DCDS/ })).toContainText("42,1%");
   await expect(six).toContainText("DCDS: bỏ giá ngày 04/01/2020");
   expect(await wide(page)).toBeLessThanOrEqual(0);
   if (process.env.SHOT) await six.screenshot({ path: process.env.SHOT });
+});
+
+test("the page opens on its first tab, loads a block when its tab opens, and keeps what is being typed", async ({ page }) => {
+  await seedOwner(page);
+  const asked: string[] = [];
+  page.on("request", (r) => { if (/process\/styles|process\/sideways|history-stats\/floor/.test(r.url())) asked.push(r.url()); });
+  const names = ["Bảng 8 bước", "Chiến lược đã chọn và việc đã làm", "Lợi nhuận của bạn đến từ đâu", "Ngồi yên khi thị trường đi ngang", "Mức lời khi chỉ chia tài sản rồi để yên", "Sáu chiến lược của bài", "Danh mục mẫu để đối chiếu"];
+  const block = (i: number) => page.getByRole("heading", { level: 2, name: names[i] });
+  const shows = async (open: number[]) => { for (const i of names.keys()) await expect(block(i)).toBeVisible({ visible: open.includes(i) }); };
+  const tab = (name: string) => page.getByRole("tab", { name });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/process");
+  await expect(tab("8 bước & chiến lược")).toHaveAttribute("aria-selected", "true");
+  await shows([0, 1]);
+  expect(asked).toEqual([]);
+  await page.getByLabel("Ghi chú").fill("đang viết dở");
+  for (const [name, hash, open] of [["Kết quả của tôi", "ket-qua", [2, 3]], ["So với để yên", "de-yen", [4]], ["Chiến lược & danh mục mẫu", "mau", [5, 6]]] as const) {
+    await tab(name).click();
+    await expect(page).toHaveURL(new RegExp(`/process#${hash}$`));
+    await shows([...open]);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+  }
+  await page.goBack();
+  await expect(tab("So với để yên")).toHaveAttribute("aria-selected", "true");
+  await tab("8 bước & chiến lược").click();
+  await expect(page.getByLabel("Ghi chú")).toHaveValue("đang viết dở");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tab("Tất cả").click();
+  await shows([0, 1, 2, 3, 4, 5, 6]);
+  expect(await wide(page)).toBeLessThanOrEqual(0);
 });

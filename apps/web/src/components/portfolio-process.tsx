@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ModelPortfolios } from "./model-portfolios";
+import { PageTabs, TabPart } from "./page-tabs";
 import { Sideways } from "./sideways";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
+import { PROCESS_TABS } from "../lib/process-tabs";
 import { FloorReturn, type OwnSpan } from "./floor-return";
 import { STYLES, StrategyStyles } from "./strategy-styles";
 
@@ -202,5 +204,15 @@ export function PortfolioProcess() {
   };
   if (message) return <p className="errors" role="alert">{message}</p>;
   if (!view) return <p className="muted fx-loading" role="status">Đang tải…</p>;
-  return <><Steps steps={view.steps} save={save} /><StrategyBlock view={view} save={save} /><StrategyStyles key={view.versions.strategy} /><ModelPortfolios /><Sideways /><Sources years={view.years} save={save} /><FloorReturn against={view.against_floor} /></>;
+  return (
+    <PageTabs set={PROCESS_TABS} name="process-tab" label="Các phần của Quy trình danh mục" keep>
+      <TabPart block="steps"><Steps steps={view.steps} save={save} /></TabPart>
+      <TabPart block="strategy"><StrategyBlock view={view} save={save} /></TabPart>
+      <TabPart block="styles"><StrategyStyles key={view.versions.strategy} /></TabPart>
+      <TabPart block="models"><ModelPortfolios /></TabPart>
+      <TabPart block="sideways"><Sideways /></TabPart>
+      <TabPart block="sources"><Sources years={view.years} save={save} /></TabPart>
+      <TabPart block="floor"><FloorReturn against={view.against_floor} /></TabPart>
+    </PageTabs>
+  );
 }

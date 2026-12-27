@@ -468,7 +468,7 @@ STOPPED = ["﻿2026-11-28T20:00:02.0011390+07:00 start pid=7", "2026-11-28T20:16
 def test_a_run_stopped_before_a_run_in_progress_is_announced_with_its_last_step():
     assert stopped_run_problem(STOPPED, now=NOW_RUN) == {
         "id": "after-close-stopped:2026-11-28T20:00", "label": "Lịch sau phiên",
-        "detail": "lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 90 phút); "
+        "detail": "lượt bắt đầu 20:00 28/11 bị dừng giữa chừng, bước cuối đã ghi là insider-docs-sync (tắt máy, máy ngủ hoặc quá 120 phút); "
                   "các bước sau đó chưa chạy, lượt kế tiếp chạy lại từ đầu"}
 
 
@@ -479,12 +479,12 @@ def test_a_stopped_run_followed_by_a_finished_one_is_over():
 RUNNING = ["2026-11-29T06:00:00.0000000+07:00 start pid=9", "2026-11-29T06:01:00.0000000+07:00 health-check exit=0 {}"]
 
 
-def test_a_run_in_progress_under_90_minutes_is_not_stopped():
-    assert stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 0, 29, tzinfo=timezone.utc)) is None
+def test_a_run_in_progress_under_120_minutes_is_not_stopped():
+    assert stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 0, 59, tzinfo=timezone.utc)) is None
 
 
-def test_an_unfinished_run_past_90_minutes_with_none_after_is_stopped():
-    p = stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 0, 31, tzinfo=timezone.utc))
+def test_an_unfinished_run_past_120_minutes_with_none_after_is_stopped():
+    p = stopped_run_problem(RUNNING, now=datetime(2026, 11, 29, 1, 1, tzinfo=timezone.utc))
     assert p["detail"].startswith("lượt bắt đầu 06:00 29/11") and "bước cuối đã ghi là health-check" in p["detail"]
 
 
@@ -536,7 +536,7 @@ LATER = datetime(2026, 11, 29, 1, 0, tzinfo=timezone.utc)  # 08:00 in Vietnam: t
 
 
 def test_every_run_stopped_since_the_last_finished_one_is_its_own_problem():
-    late = datetime(2026, 11, 29, 2, 0, tzinfo=timezone.utc)  # 09:00 in Vietnam, the 06:52 run is past 90 minutes and never finished
+    late = datetime(2026, 11, 29, 2, 0, tzinfo=timezone.utc)  # 09:00 in Vietnam, the 06:52 run is past 120 minutes and never finished
     problems = stopped_run_problems(TWO_STOPPED, now=late)
     assert [p["id"] for p in problems] == ["after-close-stopped:2026-11-28T20:00", "after-close-stopped:2026-11-29T06:52"]
     assert "bước cuối đã ghi là market-sync" in problems[1]["detail"] and problems[1]["label"] == "Lịch sau phiên"

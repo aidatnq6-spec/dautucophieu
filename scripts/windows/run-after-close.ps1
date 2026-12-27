@@ -121,7 +121,8 @@ if ((Get-Date).Hour -ge 20) {
     $ss = & $python -W ignore -m investment_agent.jobs.step statements-sync --data-dir $data --limit 8 2>$null
     "$(Get-Date -Format o) statements-sync exit=$LASTEXITCODE $ss" | Add-Content -LiteralPath $log -Encoding UTF8
     # Dinh gia: the 8 stalest tickers' fundamentals, built from the statements stored just above (so after them, 20/12/2026).
-    $fund = & $python -W ignore -m investment_agent.jobs.step fundamentals-sync --data-dir $data --limit 8 2>$null
+    # In a reporting season both also take every ticker still without, or just given, the new quarter (27/12/2026): about 6 minutes.
+    $fund = & $python -W ignore -m investment_agent.jobs.step --timeout 1200 fundamentals-sync --data-dir $data --limit 8 2>$null
     "$(Get-Date -Format o) fundamentals-sync exit=$LASTEXITCODE $fund" | Add-Content -LiteralPath $log -Encoding UTF8
     # Bao cao quy moi: Telegram note for tickers whose new quarter the sync just found (only when scheduled delivery is on).
     $qa = & $python -W ignore -m investment_agent.jobs.step quarter-alerts --data-dir $data 2>$null

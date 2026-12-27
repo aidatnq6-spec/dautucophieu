@@ -3,6 +3,7 @@
 On 2026-10-26 the 15:30 run was stopped by Windows (0xC000013A) before writing a single log line, so it left no trace.
 """
 
+import re
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "windows" / "run-after-close.ps1"
@@ -217,7 +218,7 @@ def test_the_stock_reminders_go_out_as_one_step_after_the_data_they_read():
     ls = lines()
     step = next(i for i, l in enumerate(ls) if "investment_agent.jobs.step --timeout 900 portfolio-alerts --data-dir $data --calendar $calendar" in l)
     for before in ("statements-sync", "fundamentals-sync", "plans-sync", "events-sync", "gold-price-sync"):
-        assert next(i for i, l in enumerate(ls) if f"investment_agent.jobs.step {before}" in l) < step, before
+        assert next(i for i, l in enumerate(ls) if re.search(rf"investment_agent\.jobs\.step (--timeout \d+ )?{before}", l)) < step, before
     for old in ("buy-plan-check", "insider-alerts", "drawdown-check", "thesis-check"):
         assert not any(f"investment_agent.jobs.step {old}" in l for l in ls), old
 
@@ -334,7 +335,7 @@ def test_statements_are_stored_before_the_fundamentals_built_from_them():
     """fundamentals-sync reads what statements-sync stores: run first, it failed for a newly watched ticker (19/12/2026) and saw a new
     quarter a night late. Báo cáo quý mới comes after both."""
     ls = SCRIPT.read_text(encoding="utf-8").splitlines()
-    at = {step: next(i for i, l in enumerate(ls) if f"jobs.step {step} " in l) for step in ("statements-sync", "fundamentals-sync", "quarter-alerts")}
+    at = {step: next(i for i, l in enumerate(ls) if re.search(rf"jobs\.step (--timeout \d+ )?{step} ", l)) for step in ("statements-sync", "fundamentals-sync", "quarter-alerts")}
     assert at["statements-sync"] < at["fundamentals-sync"] < at["quarter-alerts"]
 
 
@@ -351,3 +352,12 @@ def test_the_forecast_book_is_told_after_the_figures_are_synced():
     ls = lines()
     step = next(i for i, l in enumerate(ls) if "investment_agent.jobs.step forecast-alerts" in l)
     assert step > next(i for i, l in enumerate(ls) if "jobs.step macro-sync" in l) and "forecast-alerts exit=" in ls[step + 1]
+
+
+def test_a_season_night_has_room_for_the_figures_and_for_the_whole_run():
+    """Mùa báo cáo (27/12/2026): 31 tickers in one night, 5 s each and more when connections drop, and a run that may then pass 90 minutes."""
+    from investment_agent.services.system_health import RUN_LIMIT
+    assert any("jobs.step --timeout 1200 fundamentals-sync" in l for l in lines())
+    register = (SCRIPT.parent / "register-tasks.ps1").read_text(encoding="utf-8-sig")
+    after_close = next(l for l in register.splitlines() if l.startswith("$settings = "))
+    assert f"-Minutes {int(RUN_LIMIT.total_seconds() // 60)})" in after_close  # Hệ thống calls a run stopped at the same limit

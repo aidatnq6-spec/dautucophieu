@@ -4,7 +4,7 @@ import { Download, FileUp, NotebookPen, Plus } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { JournalRepeats } from "./journal-repeats";
-import { type Plan, PlanOfEntry, type PlanView } from "./trade-plan";
+import { type Plan, PlanOfEntry, PlanStats, type PlanView } from "./trade-plan";
 import { NO_FILTER, download, filterEntries, pageOf, spreadsheet, summarize, type Imported, type JournalFilter } from "./journal-tools";
 
 export const EMOTIONS: [string, string][] = [["calm", "Bình tĩnh"], ["excited", "Hào hứng"], ["fomo", "Sợ bỏ lỡ (FOMO)"], ["anxious", "Lo lắng"],
@@ -217,6 +217,7 @@ export function JournalView() {
         {" "}{formatRatio(d.threshold, 1).replace(",0%", "%")} so với giá lúc ghi (lên hoặc xuống), ứng dụng nhắc qua Telegram kèm đúng lý do đã ghi. Chỉ để tự xem lại, không phải khuyến nghị.</p>
       <HoldForm held={d.held} onSaved={load} />
       <ImportBox onDone={load} />
+      <PlanStats views={d.entries.flatMap((e) => (e.plan_view ? [e.plan_view] : []))} />
       <JournalRepeats entries={d.entries.length} />
       {d.entries.length > 0 && <section className="surface" aria-label="Tra cứu nhật ký">
         <h2>Tra cứu</h2>

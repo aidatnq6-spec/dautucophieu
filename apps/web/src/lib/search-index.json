@@ -462,6 +462,13 @@
   "text": "Lý do và cảm xúc lúc ra quyết định, để tự xem lại khi giá đã đi xa. Đang tải… Chưa nắm mã nào. Với file HTML cũ: mở file, bấm Xóa bộ lọc rồi Xuất Excel, sau đó chọn file vừa tải ở đây. Phần mềm cho xem trước, chưa lưu gì cho tới khi bạn bấm nhập. Mục nhập vào chỉ nằm trong Nhật ký, không thêm vào Sổ giao dịch (file cũ không có phí, thuế; lãi/lỗ là số ghi tay). Nhập lại cùng file không tạo mục trùng. Đang hiện 20/ mục đầu. Các dòng cùng ngày, lệnh, mã, số lượng, giá và lý do trong file cũ. Có thể là nhiều lệnh thật giống nhau, hoặc một lệnh bị ghi lặp; phần mềm không biết, hãy đối chiếu sao kê. Nhóm “ghi lặp” chỉ tính một lần trong Hậu kiểm quyết định; nhóm chưa xem và “lệnh thật” tính đủ. Kh"
  },
  {
+  "title": "Tỷ lệ thắng của các kế hoạch",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Tính trên mọi kế hoạch đã lưu cùng lệnh mua, theo giá đóng cửa sau ngày ghi, không phải theo lệnh bán thật. Chưa tính phí, thuế. Ít kế hoạch thì tỷ lệ còn thay đổi nhiều."
+ },
+ {
   "title": "Tra cứu",
   "level": 2,
   "page": "/journal",

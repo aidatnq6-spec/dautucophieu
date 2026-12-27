@@ -20,6 +20,9 @@ export function addRisk(held: { quantity: number; average_cost: string }, order:
   return { before, after: before - order.quantity * per, room: per > 0 && before > 0 ? sharesWithin(before, per) : null };
 }
 
+/** The share of trades that must reach the target, not the stop, to break even at a ratio, before fees (DHE Bài 07). */
+export const neededWins = (ratio: number) => 1 / (1 + ratio);
+
 /** The gain to a target and the loss to a stop from the price, and the first over the second; null when either is not on its side. */
 export function rewardRisk(price: number, target: string, level: string): { gain: number; loss: number; ratio: number } | null {
   const loss = lossPerShare(price, level), gain = Number(target) * 1000 - price;

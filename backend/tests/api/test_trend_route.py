@@ -228,3 +228,19 @@ def test_the_averages_of_days_and_of_finished_weeks(tmp_path, monkeypatch):
     assert call(c, clock, "GET", "/internal/trend/averages/VNINDEX/1W").json()["record"] is None
     assert call(c, clock, "GET", "/internal/trend/averages/FPT/1H").status_code == 422
     assert call(c, clock, "GET", "/internal/trend/averages/DXY/1D").status_code == 404 and call(c, clock, "GET", "/internal/trend/averages/ZZZ/1D").status_code == 404
+
+
+def test_the_breaks_of_the_watched_tickers(tmp_path):
+    """Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026)."""
+    import json
+    from datetime import date, timedelta
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    clock = Clock()
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    (tmp_path / "rule-checks.json").write_text(json.dumps({"rules": [{"id": "high_closed", "h": {}, "verdict": "yes"}]}), encoding="utf-8")
+    levels = [100] * 5 + [120, 105] + [110] * 20 + [123]
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [[(date(2026, 9, 1) + timedelta(days=i)).isoformat(), str(v)] for i, v in enumerate(levels)]})
+    out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/breaks").json()
+    assert [(r["symbol"], r["kind"], r["how"], r["volume_ratio"]) for r in out["rows"]] == [("FPT", "high", "close", None)]
+    assert out["records"]["high_closed"]["verdict"] == "yes" and out["records"]["low_closed"] is None and out["held"] == [] and out["checked"] == 1

@@ -1,0 +1,69 @@
+"use client";
+import { useEffect, useState } from "react";
+import { ApiError, api } from "../lib/api";
+import { formatDecimal, formatRatio } from "../lib/format";
+import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import type { Rule } from "./rule-checks";
+import { measured } from "./swing-marks";
+
+export type Break = { symbol: string; kind: "high" | "low"; how: "close" | "wick"; on: string; ago: number; level: number; level_on: string; volume_ratio: number | null; close: number; away: number; holds: boolean };
+type Board = { date: string | null; recent: number; checked: number; missing: string[]; rows: Break[]; records: Record<"high_closed" | "high_wick" | "low_closed", Rule | null>; held?: string[] | null };
+
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const num = (v: number) => formatDecimal(String(v), 2);
+const GROUPS = [["high_closed", "Đóng cửa vượt đỉnh cũ", "high", "close"], ["low_closed", "Đóng cửa dưới đáy cũ", "low", "close"], ["high_wick", "Chỉ râu nến vượt đỉnh cũ", "high", "wick"],
+  ["low_wick", "Chỉ râu nến xuống dưới đáy cũ", "low", "wick"]] as const;
+const MOMENT: Record<string, string> = { high_closed: "đóng cửa vượt đỉnh cũ", low_closed: "đóng cửa dưới đáy cũ", high_wick: "chỉ có râu nến vượt đỉnh cũ" };
+
+/** Where the last close is against the level it passed. */
+export function placeText(b: Break): string {
+  const far = formatRatio(String(Math.abs(b.away)), 1);
+  if (b.away === 0) return "đúng ở mức cũ";
+  const side = b.away > 0 ? "cao hơn" : "thấp hơn";
+  const back = b.how === "close" && !b.holds ? (b.kind === "high" ? ", đã lùi về dưới" : ", đã hồi lên trên") : "";
+  return `${num(b.close)}, ${side} mức cũ ${far}${back}`;
+}
+
+/** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
+export function OldLevels() {
+  const [board, setBoard] = useState<Board | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [mode, setMode] = useState<HeldMode>("all");
+  useEffect(() => {
+    let live = true;
+    api<Board>("trend/breaks").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    return () => { live = false; };
+  }, []);
+  const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];
+  return (
+    <section className="surface" aria-label="Phá đỉnh, thủng đáy">
+      <h2>Phá đỉnh, thủng đáy</h2>
+      <p className="caption">Mã theo dõi vừa đi qua đỉnh cũ hoặc đáy cũ trong 20 phiên gần nhất. Chỉ giá đóng cửa mới tính là phá; râu nến vượt rồi rút lại được ghi riêng.</p>
+      {message && <p className="errors" role="alert">{message}</p>}
+      {!board && !message && <p className="muted fx-loading" role="status">Đang tính…</p>}
+      {board && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}
+      {board?.date && <>
+        <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+        {shown.length === 0 && <p>Không có mã nào trong {board.recent} phiên gần nhất.</p>}
+        {GROUPS.map(([id, title, kind, how]) => {
+          const rows = shown.filter((r) => r.kind === kind && r.how === how), rule = id === "low_wick" ? null : board.records[id];
+          const record = rule ? measured(rule, "20", MOMENT[id]) : null;
+          return rows.length > 0 && <div key={id}>
+            <h3>{title} ({rows.length})</h3>
+            {record && <p className="caption">{record}</p>}
+            <table className="fv-table" aria-label={title}>
+              <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th>Giá đóng cửa gần nhất</th></tr></thead>
+              <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><strong>{r.symbol}</strong></td>
+                <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
+                <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div></td>
+                <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div></>}</td>
+                <td data-label="Giá đóng cửa gần nhất">{placeText(r)}</td></tr>)}</tbody>
+            </table>
+          </div>;
+        })}
+        <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên.
+          {board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Dùng để xem lại, không phải tín hiệu mua bán.</p>
+      </>}
+    </section>
+  );
+}

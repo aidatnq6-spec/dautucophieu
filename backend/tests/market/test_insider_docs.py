@@ -159,9 +159,11 @@ def test_the_long_form_with_labels_broken_across_lines_is_read():
     misread = LONG.format(thuc="thực", before="564,696", traded="350,000", after="214,696").replace("thực\nhiện", "thực\nbiện")
     assert parse_report(misread, "Báo cáo kết quả")["shares"] == 350000
     # a percentage with a comma is never a share count
-    assert "kind" not in parse_report(LONG.format(thuc="thực", before="564,696%", traded="350,000", after="214,696"), "Báo cáo")
-    assert parse_report(LONG.format(thuc="thực", before="14.644.221", traded="2.940.000", after="11.704.231"), "Báo cáo") == {
-        "reason": "cộng trừ không khớp"}
+    percent = LONG.format(thuc="thực", before="564,696%", traded="350,000", after="214,696").replace("14,644,221\nshares", "").replace("11,704,221 shares", "")
+    assert "kind" not in parse_report(percent, "Báo cáo")
+    wrong = LONG.format(thuc="thực", before="14.644.221", traded="2.940.000", after="11.704.231")
+    assert parse_report(wrong, "Báo cáo")["after"] == 11704221  # the English half prints the figure that adds up (28/12/2026)
+    assert parse_report(wrong.replace("11,704,221", "11,704,231"), "Báo cáo") == {"reason": "cộng trừ không khớp"}
     # The executor's own "after" left blank: the next line's total with related persons is not taken in its place
     blank = (LONG.format(thuc="thực", before="564.696", traded="350.000", after="")
              .replace(" cổ phần, chiếm tỷ lệ 2,29% vốn điều lệ/ 11,704,221 shares, accounting for", "")
@@ -484,3 +486,107 @@ def test_the_stated_kind_after_a_label_broken_across_lines_and_giu_without_its_i
         "nắm giữ trước khi", "nắm gữ trước khi")
     assert parse_report(text, "Báo cáo kết quả") == {
         "kind": "Chuyển nhượng", "shares": 65650000, "before": 451293232, "after": 385643232, "rong": False}
+
+
+# The long form (Phụ lục XV) as OCR gives it, both languages; names and figures are made up.
+BILINGUAL = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm nắm giữ trước khi {vn_before}
+dịch/number, ownership percentage oƒ shares/fund certificates/covered warrants held before the
+{en_before}: {before}
+6. Số lượng cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm đăng ký giao dịch/number oƒ shares/fund
+certificates/covered warrants registered for trading: 900.000 cổ phiếu/ 900,000 shares
+7. Số lượng cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm đã giao dịch
+- Loại giao dịch đã thực hiện (mua/ bán/ cho)/type oƒ transaction executed (to purchase/sell/present): {kind}
+- Số lượng cổ phiếu/chứng chỉ _ quỹ/chứng quyền có bảo đảm đã giao dịch/number oƒ shares/fund
+certificates/covered warrants iraded: {traded}
+8. Giá trị đã giao dịch (tính theo mệnh giá): 5.000.000.000 đồng
+9. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm nắm giữ sau khi thực hiện.
+giao dịch của người thực hiện giao dịch/number, ownership percentage of shares/fund certificates/covered
+warranis afier the iransaction held by the person executing the iransaction: {after}
+Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm nắm giữ sau khi thực hiện giao dịch của người
+thực hiện giao dịch và người có liên quan/number, ownership percentage of shares afler the transaction oƒ the
+executor and affiliated person: 94.145.095 cổ phiếu/shares
+"""
+RESULT = "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ A"
+
+
+def bilingual(before="2.276.659 cp/shares", traded="500.000 cổ phiếu/shares", after="2.776.659 cổ phiếu/shares", kind="mua/purchase",
+              vn_before="thực hiện giao", en_before="transaction"):
+    return BILINGUAL.format(before=before, traded=traded, after=after, kind=kind, vn_before=vn_before, en_before=en_before)
+
+
+BOUGHT = {"kind": "Mua", "shares": 500000, "before": 2276659, "after": 2776659, "rong": False}
+
+
+def test_a_label_ocr_broke_is_found_by_its_english_half():
+    assert parse_report(bilingual(), RESULT) == BOUGHT  # "chỉ _ quỹ", "thực hiện.\ngiao dịch"
+    assert parse_report(bilingual(vn_before="thirc hin giao", en_before="ircinsaclion"), RESULT) == BOUGHT
+
+
+def test_a_count_ocr_split_or_misread_is_taken_only_when_the_figures_add_up():
+    for figures in ({"before": "2 276 659 cổ phiếu"}, {"after": "2.776 .659 cổ phiếu"}, {"before": "2.276.859 cổ phiếu/ 2,276,659 shares"},
+                    {"traded": "500.00] cp/shares", "after": "2.776.660 cổ phiếu"}):
+        got = parse_report(bilingual(**figures), RESULT)
+        assert got.get("kind") == "Mua" and got["after"] - got["before"] == got["shares"], figures
+    assert parse_report(bilingual(after="2.776.859 cổ phiếu/ 2,776,859 shares"), RESULT) == {"reason": "cộng trừ không khớp"}
+
+
+def test_two_sets_of_figures_that_both_add_up_are_not_chosen_between():
+    text = bilingual(before="1.276.659 cổ phiếu/ 7,276,659 shares", after="1.776.659 cổ phiếu/ 7,776,659 shares", traded="500.00O/ 500,000 shares")
+    assert parse_report(text, RESULT) == {"reason": "nhiều bộ số cùng khớp"}
+
+
+def test_the_registered_count_is_never_taken_for_the_traded_one():
+    assert parse_report(bilingual(traded="", after="3.176.659 cổ phiếu/shares"), RESULT) == {"reason": "thiếu số trước, đã giao dịch hoặc sau"}
+
+
+def test_figures_found_the_second_way_need_a_kind_that_can_be_read_and_agrees():
+    assert parse_report(bilingual(kind="…"), RESULT) == {"reason": "không đọc được loại giao dịch"}
+    assert parse_report(bilingual(kind="bán/sell"), RESULT) == {"reason": "chiều không khớp"}
+    assert parse_report(bilingual(kind="b.n/sell", after="1.776.659 cổ phiếu/shares"), RESULT)["kind"] == "Bán"
+    assert parse_report(bilingual(kind="được tặng/be presented"), RESULT)["kind"] == "Nhận tặng"
+    dash = bilingual(kind="?").replace("(to purchase/sell/present): ?", "- (to purchase/sell/be transferred/swap)-\nmua/ buy")
+    assert parse_report(dash, RESULT)["kind"] == "Mua"  # the colon read as a dash
+    assert parse_report(bilingual(), "Báo cáo kết quả giao dịch cổ phiếu ESOP của người nội bộ A")["kind"] == "ESOP"
+
+
+def test_the_total_with_related_persons_is_never_the_holding():
+    # the person's own "before" is unreadable; the group's 10 before and 10,5 million after add up with the same traded count
+    text = bilingual(before="?", after="?").replace("94.145.095", "10.500.000").replace("6. Số lượng", """Tổng số lượng cổ phiếu người thực hiện và người
+có liên quan nắm giữ trước khi thực hiện giao dịch/total number of shares held by the person and related persons before the transaction: 10.000.000 cổ phiếu
+6. Số lượng""")
+    assert parse_report(text, RESULT) == {"reason": "thiếu số trước, đã giao dịch hoặc sau"}
+
+
+def test_a_label_joined_or_cut_short_is_read():
+    text = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch: 8.234.495 cổ phiếu, 1,32%.
+7. Số lượng cổ phiếu đã giao dịch (mua/bán):
+- Loại giao dịch đã thực hiện (mua/bán): Mua
+- Sốlượng cổ phiếu đã giao dịch: 10.000 cổ phiếu.
+9. Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao: 8.244.495 cổ phiếu, 1,32%.
+"""
+    assert parse_report(text, RESULT) == {"kind": "Mua", "shares": 10000, "before": 8234495, "after": 8244495, "rong": False}
+
+
+def test_nothing_traded_with_the_same_holding_says_so_in_the_long_form():
+    text = bilingual(traded="0", after="2.276.659 cổ phiếu/shares")
+    assert parse_report(text, RESULT) == {"reason": "không giao dịch cổ phiếu nào"}
+
+
+def test_a_major_shareholders_traded_line_with_every_way_of_trading_is_read():
+    text = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm giữ trước khi thực hiện giao dịch/number: 46.089.592 cổ phiếu, chiếm 4,93%
+6. Số lượng cổ phiếu/chứng chỉ quỹ đã mua/bán/chuyển nhượng/nhận chuyển nhượng/hoán đổi tại ngày
+làm thay đổi tỷ lệ sở hữu/number oƒ shares or fund certificates purchased, sold, transferred or swapped at the
+date that changed the ownership percentage, owning 5% or more: 11.666.816 cổ phiếu, chiếm 1,25%
+7. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm giữ sau khi thực hiện giao dịch: 57.756.408 cổ phiếu, chiếm 6,18%
+"""
+    assert parse_report(text, "Báo cáo về ngày trở thành cổ đông lớn B") == {
+        "kind": "Mua", "shares": 11666816, "before": 46089592, "after": 57756408, "rong": False}
+
+
+def test_what_reader_5_settled_is_not_read_again(tmp_path):
+    from investment_agent.market.insider_docs import _due
+    assert READER == 6
+    assert not _due({"reader": 5, "result": {"kind": "Mua"}, "reason": None})
+    assert not _due({"reader": 5, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
+    assert _due({"reader": 5, "result": None, "reason": "a.pdf: thiếu số trước, đã giao dịch hoặc sau"}) and _due({"reader": 4, "result": {"kind": "Mua"}})
+    assert _due(None) and not _due({"reader": 6, "result": None, "reason": "a.pdf: cộng trừ không khớp"})

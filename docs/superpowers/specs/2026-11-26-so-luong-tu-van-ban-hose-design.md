@@ -38,3 +38,14 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 ## Lịch
 
 - Lượt 20:00 chạy `insider-docs-sync`: tối đa 30 tin mỗi tối, mới trước; nghỉ 1 giây giữa các lần gọi; tệp trên 15 MB hoặc tin trên 8 tệp thì bỏ, ghi lý do.
+
+## Cách đọc thứ hai (bộ đọc 6, chủ sở hữu yêu cầu 28/12/2026)
+
+- Rà 78 văn bản bộ đọc 5 không nhận: 25 văn bản đăng ký mà không giao dịch cổ phiếu nào (bỏ qua là đúng); phần lớn số còn lại do OCR làm hỏng nhãn tiếng Việt hoặc tách
+  số ("327 708"), trong khi nửa tiếng Anh của cùng mục còn đọc được.
+- Chỉ chạy khi cách đọc đầu thiếu số hoặc cộng trừ lệch. Gom mọi số ở các mục trước, đã giao dịch, sau của cả hai thứ tiếng, và chỉ nhận khi **đúng một** bộ ba khớp từng
+  cổ phiếu; nhiều bộ cùng khớp thì loại ("nhiều bộ số cùng khớp").
+- Số đăng ký không bao giờ được dùng thay số đã giao dịch. Tổng gồm người có liên quan không được dùng, dù người giao dịch để trống số của mình.
+- Mẫu có hỏi loại giao dịch thì phải đọc được loại (tiếng Việt hoặc tiếng Anh) và khớp chiều; không đọc được thì loại ("không đọc được loại giao dịch"). Mẫu cổ đông lớn
+  không hỏi loại: lấy chiều từ trước → sau như cũ.
+- Tin bộ đọc 5 đã nhận hoặc đã ghi "không giao dịch cổ phiếu nào" giữ nguyên, không đọc lại; tin còn lại đọc lại một lần.

@@ -14,6 +14,7 @@ SPANS = (20, 60)
 RISE = 0.03          # owner, 27/12/2026
 SPAN, AFTER, APART, AVERAGE = 20, 60, 20, 50
 MIN_TICKERS, MIN_GROUP, SHOWN = 150, 5, 250
+LOPSIDED, YEAR, DEEP = 4, 250, -0.15  # DHE Bài 08: rising over falling tickers; sessions of the high; how far under it VN-Index is low
 
 
 def _r(v: float) -> float:
@@ -26,6 +27,36 @@ def _summary(rows: list[dict]) -> dict:
         return {"counted": 0, "up": 0, "median": None, "median_worst": None}
     return {"counted": len(done), "up": sum(r["after"] > 0 for r in done), "median": _r(statistics.median(r["after"] for r in done)),
             "median_worst": _r(statistics.median(r["worst"] for r in done))}
+
+
+def lopsided(index: list[tuple[str, float]], up: list[int], down: list[int], *, min_tickers: int = MIN_TICKERS) -> dict:
+    """Sessions on which LOPSIDED times as many tickers rose as fell, or fell as rose, and VN-Index 60 sessions later. low: the close before the
+    session was DEEP or more under the highest of the YEAR before. Marks and the usual are at least APART sessions apart."""
+    days, level = [d for d, _ in index], [v for _, v in index]
+    n = len(level)
+    told = [up[i] + down[i] >= min_tickers for i in range(n)]
+    way = ["up" if told[i] and up[i] >= LOPSIDED * down[i] else "down" if told[i] and down[i] >= LOPSIDED * up[i] else None for i in range(n)]
+    low = [i >= YEAR and level[i - 1] / max(level[i - YEAR:i]) - 1 <= DEEP for i in range(n)]
+
+    def after(marks: list[int]) -> dict:
+        rows = []
+        for i in marks:
+            ahead = level[i:i + AFTER + 1]
+            done = len(ahead) > AFTER
+            rows.append({"after": _r(ahead[-1] / level[i] - 1) if done else None, "worst": _r(min(ahead) / level[i] - 1) if done else None})
+        return _summary(rows)
+
+    def apart(ok) -> list[int]:
+        marks: list[int] = []
+        for i in range(YEAR, n):
+            if told[i] and ok(i) and (not marks or i - marks[-1] >= APART):
+                marks.append(i)
+        return marks
+    row = lambda i: {"date": days[i], "up": up[i], "down": down[i], "way": way[i], "low": low[i], "index": _r(level[i] / level[i - 1] - 1)}  # noqa: E731
+    return {"last": row(n - 1), "recent": [row(i) for i in range(max(1, n - AFTER), n) if way[i]],
+            "since": next((days[i] for i in range(YEAR, n) if told[i]), None),
+            "groups": {"up_low": after(apart(lambda i: way[i] == "up" and low[i])), "low": after(apart(lambda i: low[i])),
+                       "up": after(apart(lambda i: way[i] == "up")), "down": after(apart(lambda i: way[i] == "down")), "usual": after(apart(lambda i: True))}}
 
 
 def market_breadth(index: list[tuple[str, float]], closes: dict[str, dict[str, float]], *, banks: Iterable[str], vn30: Iterable[str],
@@ -106,4 +137,4 @@ def market_breadth(index: list[tuple[str, float]], closes: dict[str, dict[str, f
         history = {"from": days[start], "episodes": episodes, "weak": _summary(episodes),
                    "usual": _summary([follow(i) for i in range(start, n, APART)])}
     return {"end": days[last], "above_ma50": {"above": above[last], "counted": averaged[last]}, "moves": moves, "line": line,
-            "state": state, "history": history}
+            "state": state, "history": history, "lopsided": lopsided(index, up, down, min_tickers=min_tickers)}

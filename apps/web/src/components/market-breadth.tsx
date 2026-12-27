@@ -10,7 +10,9 @@ type Episode = { date: string; rise: number; up: number; down: number; after: nu
 type Record60 = { counted: number; up: number; median: number | null; median_worst: number | null };
 export type Breadth = { reason: null; end: string; tickers: number; not_read: number; vn30_as_of: string | null; above_ma50: { above: number; counted: number }; moves: Move[];
   line: { date: string; index: number; ad: number }[]; state: "weak_rise" | "broad_rise" | "no_rise" | null;
-  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null };
+  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null; lopsided?: Lopsided };
+type Session = { date: string; up: number; down: number; way: "up" | "down" | null; low: boolean; index: number };
+export type Lopsided = { last: Session; recent: Session[]; since: string | null; groups: Record<"up_low" | "low" | "up" | "down" | "usual", Record60> };
 type Missing = { reason: "no_prices" | "no_index" };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
@@ -29,6 +31,38 @@ export function breadthLead(b: Breadth): string {
 export function recordText(r: Record60): string {
   if (r.median === null || r.median_worst === null) return "chưa có lần nào đủ 60 phiên";
   return `tăng ${r.up}/${r.counted} lần, đứng giữa ${pct(r.median)}, giảm sâu nhất đứng giữa ${pct(r.median_worst)}`;
+}
+
+const times = (name: string, a: number, b: number) => (b === 0 ? "không có mã nào ở chiều kia" : `số mã ${name} gấp ${formatDecimal((a / b).toFixed(2), 1)} lần`);
+/** One session's rising and falling tickers, and whether one side was at least four times the other. */
+export function sessionText(s: Session): string {
+  const head = `Phiên ${dmy(s.date)}: ${s.up} mã tăng, ${s.down} mã giảm`;
+  if (s.way === "up") return `${head}, ${times("tăng", s.up, s.down)}${s.low ? ", khi VN-Index đang thấp hơn đỉnh một năm từ 15%" : ""}`;
+  if (s.way === "down") return `${head}, ${times("giảm", s.down, s.up)}`;
+  return `${head}, không bên nào gấp 4 lần bên kia`;
+}
+
+/** Phiên một chiều (DHE Bài 08, 27/12/2026): sessions almost every ticker went one way, and VN-Index 60 sessions after the past ones. */
+function OneWay({ d }: { d: Lopsided }) {
+  const g = d.groups;
+  return (
+    <div role="group" aria-label="Phiên một chiều">
+      <h3>Phiên một chiều</h3>
+      <p>{sessionText(d.last)}.</p>
+      {d.recent.length > 0 ? <details><summary>{d.recent.length} phiên một chiều trong 60 phiên gần nhất</summary>
+        <ul>{[...d.recent].reverse().map((s) => <li key={s.date}>{sessionText(s)}; VN-Index {pct(s.index)}.</li>)}</ul></details> : <p>60 phiên gần nhất không có phiên nào một bên gấp 4 lần bên kia.</p>}
+      {d.since && <details><summary>60 phiên sau những phiên như vậy</summary>
+        <ul>
+          <li>Số mã tăng gấp 4 lần khi VN-Index thấp hơn đỉnh một năm từ 15%: {recordText(g.up_low)}. Phiên bất kỳ ở vùng thấp đó: {recordText(g.low)}.</li>
+          <li>Mọi phiên số mã tăng gấp 4 lần: {recordText(g.up)}.</li>
+          <li>Mọi phiên số mã giảm gấp 4 lần: {recordText(g.down)}.</li>
+          <li>Bình thường: {recordText(g.usual)}.</li>
+        </ul>
+        <p className="caption">Tính từ {dmy(d.since)}, các lần trong một nhóm cách nhau ít nhất 20 phiên. Bài học coi phiên tăng áp đảo ở vùng đáy là báo hiệu tăng mạnh, phiên giảm áp đảo ở vùng đỉnh là báo hiệu sụt. Khi làm đã thử 9 cách đặt ngưỡng ở hai mốc:
+          chiều tăng chỉ 1 trong 18 phép so thấy khác biệt rõ, nên mới là gợi ý; chiều giảm không thấy đúng.</p>
+      </details>}
+    </div>
+  );
 }
 
 const W = 600, H = 90;
@@ -63,6 +97,7 @@ export function MarketBreadth() {
         <p>Phiên {dmy(b.end)}: {b.above_ma50.above}/{b.above_ma50.counted} mã đóng cửa trên trung bình 50 phiên của chính mình.</p>
         <Line title={`VN-Index, ${b.line.length} phiên`} values={b.line.map((p) => p.index)} digits={0} />
         <Line title="Đường tăng trừ giảm (A–D), cộng dồn số mã" values={b.line.map((p) => p.ad)} digits={0} />
+        {b.lopsided && <OneWay d={b.lopsided} />}
         <table className="fv-table" aria-label="Mức tăng theo nhóm">
           <thead><tr><th>Mã đứng giữa của nhóm</th>{b.moves.map((m) => <th key={m.sessions} className="num">{m.sessions} phiên</th>)}</tr></thead>
           <tbody>

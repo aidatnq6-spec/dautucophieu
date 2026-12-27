@@ -69,3 +69,26 @@ def test_no_note_for_a_month_already_closed_and_the_last_one_left_open_is_named(
     run = lambda m, d, rid: monthly_check.month_remind_run(repo, owner, data_dir=tmp_path, market=c.app.state.market, now=datetime(2027, m, d, 3, tzinfo=timezone.utc), send=lambda t: seen.append(t) or True, request_id=rid)  # noqa: E731
     assert run(1, 5, "mt1")["due"] == 0 and run(2, 1, "mt2")["sent"]
     assert "Lượt tháng 01/2027 còn để lại: " in seen[0] and "Sổ rủi ro" in seen[0].split("còn để lại")[1]
+
+
+def test_the_note_says_when_last_months_round_was_not_closed_owner_27_12_2026(tmp_path):
+    c, clock = client(tmp_path)
+    put(c, clock, "risk-book", {"risk": {"id": "m1", "name": "Tỷ giá", "likely": True, "heavy": True, "review_on": "2027-01-10"}}, 0, "mc1")
+    repo, owner, seen = c.app.state.personal_repository, OwnerContext("owner-1", "owner", "test"), []
+    run = lambda m, rid: monthly_check.month_remind_run(repo, owner, data_dir=tmp_path, market=c.app.state.market, now=datetime(2027, m, 1, 3, tzinfo=timezone.utc), send=lambda t: seen.append(t) or True, request_id=rid)  # noqa: E731
+    assert run(1, "mt1")["sent"] and "chưa khép" not in seen[0]  # nothing told or begun in December: no round to miss
+    assert run(2, "mt2")["sent"] and "Lượt tháng 01/2027 chưa khép (chưa bấm Xong lượt)." in seen[1].splitlines()
+    assert run(4, "mt3")["sent"] and "chưa khép" not in seen[2]  # March was never told
+
+
+def test_a_round_begun_by_a_tick_and_left_open_is_named_and_a_closed_one_is_not_owner_27_12_2026(tmp_path):
+    c, clock = client(tmp_path)
+    put(c, clock, "risk-book", {"risk": {"id": "m1", "name": "Tỷ giá", "likely": True, "heavy": True, "review_on": "2027-01-10"}}, 0, "mc1")
+    line = rows(call(c, clock, "GET", "/internal/monthly-check").json())["risks"]
+    put(c, clock, "monthly-check", {"action": "tick", "id": "risks", "key": line["key"]}, 0, "mc2")
+    repo, owner, seen = c.app.state.personal_repository, OwnerContext("owner-1", "owner", "test"), []
+    run = lambda ok, rid: monthly_check.month_remind_run(repo, owner, data_dir=tmp_path, market=c.app.state.market, now=datetime(2027, 2, 1, 3, tzinfo=timezone.utc), send=lambda t: seen.append(t) or ok, request_id=rid)  # noqa: E731
+    run(False, "mt1")
+    put(c, clock, "monthly-check", {"action": "close"}, 1, "mc3")
+    run(True, "mt2")
+    assert "Lượt tháng 01/2027 chưa khép" in seen[0] and "chưa khép" not in seen[1]

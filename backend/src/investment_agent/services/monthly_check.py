@@ -1,7 +1,7 @@
 """Lượt xem hằng tháng: each line reads the tool that already works it out, so the page never says something else than the tool's own page. Personal data; never sent to a model."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -184,6 +184,10 @@ def month_remind_run(repo, owner, *, data_dir: Path, market, now: datetime, send
         lines.append(f"Chưa đọc được: {', '.join(unread)}.")
     if unset:
         lines.append(f"Chưa đặt hoặc chưa làm: {', '.join(unset)}.")
+    before = month_of(today.replace(day=1) - timedelta(days=1))
+    begun = next((r for r in rounds if r.month == before), None)
+    if not (begun and begun.closed_on) and (begun or (record and record.payload.get("month") == before)):  # told or begun last month, never closed (owner, 27/12/2026)
+        lines.append(f"Lượt tháng {'/'.join(reversed(before.split('-')))} chưa khép (chưa bấm Xong lượt).")
     last = next((r for r in reversed(rounds) if r.month < month and r.closed_on), None)
     if last and last.left:
         lines.append(f"Lượt tháng {'/'.join(reversed(last.month.split('-')))} còn để lại: {', '.join(last.left)}.")

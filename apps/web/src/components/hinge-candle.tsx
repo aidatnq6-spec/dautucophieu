@@ -29,7 +29,7 @@ export function hingeText(d: HingeView): string {
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-nen-ban-le-tuan-design.md); fixed records, not worked out on the page.
 const RECORD: Record<Hinge["state"], string> = {
   inside: "Đã đo 187 lần giá ở trong vùng này đến tuần thứ 5: sau 60 phiên kém ngày thường khoảng 3,7 điểm % so với VN-Index, rõ cả trước và sau giữa 2021.",
-  up: "Bài học coi vượt lên là điểm mua, số liệu lại ngược: sau 245 lần đóng cửa tuần vượt lên, 20 phiên sau kém ngày thường khoảng 1,8 điểm % so với VN-Index, rõ cả trước và sau giữa 2021. Sau 60 phiên thì không rõ.",
+  up: "Bài học coi vượt lên là điểm mua, số liệu lại ngược: sau 245 lần đóng cửa tuần vượt lên, 20 phiên sau kém ngày thường khoảng 1,8 điểm % so với VN-Index, rõ cả trước và sau giữa 2021. Sau 60 phiên kém khoảng 2,4 điểm % nhưng chỉ rõ ở 2 trong 5 cách đo.",
   down: "Đã đo 212 lần đóng cửa tuần xuống dưới vùng này: không thấy khác ngày thường rõ ở 20 và 60 phiên.",
 };
 export const hingeRecord = (d: HingeView) => (d.hinge && !d.index ? `${RECORD[d.hinge.state]} Đo trên các mã VN100 từ 2016; đã thử khoảng 20 cách đo nên một vài kết quả có thể do may rủi.` : null);

@@ -24,6 +24,7 @@ from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOL
 from .history_stats import forward_returns, group_summary, t_needed
 from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
+from .lesson_seven import hinge_moments, stacked, start_lost
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
@@ -94,6 +95,12 @@ RULES = (
     {"id": "thrust", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Kiếm Thrust: phá kênh ngày khi MACD tuần dương và MACD ngày cất lên"},
     {"id": "pace_fast", "lesson": "Bài 06", "scope": "stocks", "expect": "better", "text": "Nhóm 1/3 mã tăng nhanh nhất 60 phiên (thay cho góc trên 45°): tăng tiếp"},
     {"id": "pace_slow", "lesson": "Bài 06", "scope": "stocks", "expect": "worse", "text": "Nhóm 1/3 mã tăng chậm nhất 60 phiên (thay cho góc dưới 45°): nên bỏ qua"},
+    {"id": "hinge_up", "lesson": "Bài 07", "scope": "stocks", "expect": "better", "text": "Đóng cửa tuần vượt lên khỏi nến bản lề: mua"},
+    {"id": "hinge_down", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Đóng cửa tuần xuống dưới nến bản lề: bỏ"},
+    {"id": "hinge_in", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Còn trong nến bản lề tuần đến tuần thứ 5: đứng ngoài"},
+    {"id": "ma_order", "lesson": "Bài 07", "scope": "stocks", "expect": "better", "text": "Giá trên MA10, MA10 trên MA20 (ngày): tăng tiếp"},
+    {"id": "start_lost", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Đóng cửa dưới đáy bắt đầu của chuỗi đáy cao dần: hết xu hướng tăng"},
+    {"id": "break_line_neg", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Vượt cạnh trên kênh điều chỉnh khi MACD ngày còn âm: cấm mua"},
 )
 
 
@@ -196,7 +203,8 @@ def _moments(b: dict) -> dict[str, list[int]]:
                     break
     for rule, sessions in found.items():
         out[rule] += [i for i in sorted(sessions) if i >= WARM and traded(i)]
-    for group in (room_moments(c, high, low, trend["pivots"], warm=WARM, grid=GRID), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"])):
+    for group in (room_moments(c, high, low, trend["pivots"], warm=WARM, grid=GRID), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"]),
+                  hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, range(WARM, n, GRID)), "start_lost": start_lost(c, trend["pivots"])}):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     for i, way in crosses(c):
@@ -210,6 +218,8 @@ def _moments(b: dict) -> dict[str, list[int]]:
         seen.append(week_cases[k - 1] if k else None)
     for rule, sessions in breakout_moments(c, trend["pivots"], cases, seen).items():
         out[rule] += [i for i in sessions if i >= WARM and traded(i)]
+        if rule == "break_line":
+            out["break_line_neg"] = [i for i in out[rule] if (cases[i] or "").startswith("neg")]
     out["macd_ambush_week"] = [done[k][0] for k in ambushes(week_cases) if done[k][0] >= WARM and traded(done[k][0])]
     slow, was = sma(closes, 10), False
     for k, state in enumerate(week_states(closes)):

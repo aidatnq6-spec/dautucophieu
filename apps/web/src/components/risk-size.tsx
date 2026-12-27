@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { formatDecimal, formatVnd, parseMoneyInput } from "../lib/format";
-import { addRisk, LOT, lossPerShare, rewardRisk, sharesWithin } from "../lib/trade-risk";
+import { addRisk, LOT, lossPerShare, neededWins, rewardRisk, sharesWithin } from "../lib/trade-risk";
 import { levelInput } from "./price-alerts";
 import type { Room } from "./price-room";
 import type { Stop } from "./stop-levels";
@@ -34,6 +34,14 @@ const share = (v: number) => `${formatDecimal((v * 100).toFixed(2), 1)}%`;
 export function ratioText(name: string, target: string, price: number, level: string): string {
   const r = rewardRisk(price, target, level);
   return r ? `${name} ${formatDecimal(target, 2)}: lời ${share(r.gain)}, lỗ ${share(r.loss)}, tỷ lệ ${formatDecimal(r.ratio.toFixed(3), 1)}:1.` : `${name} ${formatDecimal(target, 2)}: không cao hơn giá nhập.`;
+}
+const MET: [number, number][] = [[3, 21], [2, 32], [1, 40], [0, 70]];  // [ratio from, % that reached the old high first], from the record below
+/** Tỷ lệ thắng cần có (DHE Bài 07): what a ratio asks for, and for the old high what such orders did. */
+export function neededText(name: string, target: string, price: number, level: string): string | null {
+  const r = rewardRisk(price, target, level);
+  if (!r) return null;
+  const need = `Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất ${Math.ceil(neededWins(r.ratio) * 100 - 1e-9)}% số lần.`;
+  return name === "Đỉnh cũ" ? `${need} Đã đo: lệnh có tỷ lệ như vậy tới đỉnh cũ trước ở ${MET.find(([from]) => r.ratio >= from)![1]}% số lần.` : need;
 }
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-ty-le-loi-lo-design.md); a fixed record, not worked out on the page.
 export const RATIO_RECORD = "Bài học đòi tỷ lệ ít nhất 2:1. Đã đo 6.710 lần mua ở phiên bất kỳ của các mã VN100 từ 2016, mốc lời ở đỉnh cũ, dừng lỗ ở đáy cũ, giữ tối đa 120 phiên. "
@@ -72,7 +80,7 @@ export function RiskSize({ stop, quantity, price, held, room, onPlan }: { stop: 
       {perShare !== null && <p>Về mức {formatDecimal(level!, 2)}: mỗi cổ phiếu lỗ {vnd(perShare)}, cả lệnh lỗ khoảng {vnd(perShare * quantity)}.</p>}
       {size && <p className={size.over ? "notice" : undefined} role={size.over ? "alert" : undefined}>{size.text}</p>}
       {level !== null && perShare !== null && room && <div role="group" aria-label="Tỷ lệ lời/lỗ"><p><strong>Tỷ lệ lời/lỗ của lệnh</strong></p>
-        {targets.length > 0 ? <ul>{targets.map(([name, t]) => <li key={name}>{ratioText(name, t, price, level)}</li>)}</ul> : <p>Không có mốc lời nào phía trên để so.</p>}
+        {targets.length > 0 ? <ul>{targets.map(([name, t]) => <li key={name}>{ratioText(name, t, price, level)} <span className="caption">{neededText(name, t, price, level)}</span></li>)}</ul> : <p>Không có mốc lời nào phía trên để so.</p>}
         <p className="caption">Mốc biên độ: sóng tăng trước (từ 20%) đặt lên giá thấp nhất của nhịp điều chỉnh. Giá không chắc sẽ tới mốc nào.</p>
         <details><summary>Tỷ lệ cao có tốt hơn không</summary><p className="caption">{RATIO_RECORD}</p></details></div>}
       {perShare !== null && onPlan && <button type="button" className="btn" onClick={keep}>Lưu mức này làm kế hoạch của lệnh</button>}

@@ -1,5 +1,5 @@
 import { formatDecimal, formatRatio } from "../lib/format";
-import { lossPerShare } from "../lib/trade-risk";
+import { lossPerShare, neededWins } from "../lib/trade-risk";
 import { ratioText } from "./risk-size";
 
 export type PlanTarget = { name: "old_high" | "wave"; level: string };
@@ -36,6 +36,42 @@ export function resultText(r: Result, targets: PlanView["targets"]): string[] {
   if (r.status === "waiting") return [`Chưa có phiên nào sau ${day(r.since)} để so.`];
   return [r.stop_on ? `Đóng cửa dưới mức dừng lỗ lần đầu ngày ${day(r.stop_on)}.` : "Chưa phiên nào đóng cửa dưới mức dừng lỗ.",
     ...targets.map((t) => (r.targets[t.name] ? `Tới mốc ${TARGET[t.name].toLowerCase()} lần đầu ngày ${day(r.targets[t.name]!)}.` : `Chưa tới mốc ${TARGET[t.name].toLowerCase()}.`))];
+}
+
+const ENOUGH = 5;  // plans settled before a rate is told
+export type PlanStat = { name: PlanTarget["name"]; won: number; lost: number; open: number; needed: number | null };
+/** For each kind of target: the plans whose closes reached it first, those that closed under the stop first, and what their ratios asked for. */
+export function planStats(views: PlanView[]): PlanStat[] {
+  return (["old_high", "wave"] as const).map((name) => {
+    let won = 0, lost = 0, open = 0, need = 0;
+    for (const { targets, result } of views) {
+      const target = targets.find((t) => t.name === name);
+      if (!target) continue;
+      const at = result.status === "ok" ? result.targets[name] : null, stop = result.status === "ok" ? result.stop_on : null;
+      if (!at && !stop) { open += 1; continue; }
+      if (at && (!stop || at < stop)) won += 1; else lost += 1;
+      need += neededWins(Number(target.ratio));
+    }
+    return { name, won, lost, open, needed: won + lost ? need / (won + lost) : null };
+  }).filter((s) => s.won + s.lost + s.open > 0);
+}
+export function statText(s: PlanStat): string {
+  const done = s.won + s.lost, waiting = s.open ? ` ${s.open} kế hoạch chưa ngã ngũ.` : "";
+  if (done < ENOUGH) return `${TARGET[s.name]}: mới có ${done} kế hoạch đã tới mốc lời hoặc mức dừng lỗ, cần ít nhất ${ENOUGH} để tính tỷ lệ.${waiting}`;
+  return `${TARGET[s.name]}: ${s.won} trong ${done} kế hoạch tới mốc lời trước mức dừng lỗ (${Math.round((s.won / done) * 100)}%); với các tỷ lệ lời/lỗ đã đặt, cần khoảng ${Math.round(s.needed! * 100)}% để hòa vốn.${waiting}`;
+}
+
+/** Kết quả các kế hoạch đã lưu (DHE Bài 07, 27/12/2026): the owner's own rate beside the one the ratios ask for. */
+export function PlanStats({ views }: { views: PlanView[] }) {
+  const stats = planStats(views);
+  if (!stats.length) return null;
+  return (
+    <section className="surface" aria-label="Tỷ lệ thắng của các kế hoạch">
+      <h2>Tỷ lệ thắng của các kế hoạch</h2>
+      <ul>{stats.map((s) => <li key={s.name}>{statText(s)}</li>)}</ul>
+      <p className="caption">Tính trên mọi kế hoạch đã lưu cùng lệnh mua, theo giá đóng cửa sau ngày ghi, không phải theo lệnh bán thật. Chưa tính phí, thuế. Ít kế hoạch thì tỷ lệ còn thay đổi nhiều.</p>
+    </section>
+  );
 }
 
 /** Kế hoạch lúc mua on a Nhật ký entry: the levels chosen then, and which the closes reached first since. */

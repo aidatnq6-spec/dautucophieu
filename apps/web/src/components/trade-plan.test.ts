@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planFor, resultText, type PlanPick, type PlanView } from "./trade-plan";
+import { planFor, planStats, resultText, statText, type PlanPick, type PlanView } from "./trade-plan";
 
 const pick: PlanPick = { symbol: "FPT", stop: "85.50", stop_from: "old_low", targets: [{ name: "old_high", level: "111.00" }, { name: "wave", level: "129.00" }] };
 const targets: PlanView["targets"] = [{ name: "old_high", level: "111", gain: "0.11", ratio: "0.76" }];
@@ -15,6 +15,15 @@ describe("Kế hoạch lúc mua", () => {
       .toEqual(["Đóng cửa dưới mức dừng lỗ lần đầu ngày 05/01/2027.", "Chưa tới mốc đỉnh cũ."]);
     expect(resultText({ status: "ok", since: "2026-12-25", to: "2027-01-06", stop_on: null, targets: { old_high: "2027-01-06" }, stop_now: null }, targets))
       .toEqual(["Chưa phiên nào đóng cửa dưới mức dừng lỗ.", "Tới mốc đỉnh cũ lần đầu ngày 06/01/2027."]);
+  });
+  it("counts a plan once its closes have reached the target or gone under the stop, whichever came first", () => {
+    const view = (at: string | null, stop: string | null): PlanView => ({ loss: "0.05", targets: [{ name: "old_high", level: "111", gain: "0.15", ratio: "3.00" }],
+      result: { status: "ok", since: "2026-12-25", to: "2027-03-01", stop_on: stop, targets: { old_high: at }, stop_now: null } });
+    const views = [view("2027-01-05", null), view("2027-01-05", "2027-02-01"), view("2027-02-05", "2027-02-01"), view(null, "2027-02-01"), view(null, null)];
+    expect(planStats(views)).toEqual([{ name: "old_high", won: 2, lost: 2, open: 1, needed: 0.25 }]);
+    expect(statText(planStats(views)[0])).toBe("Đỉnh cũ: mới có 4 kế hoạch đã tới mốc lời hoặc mức dừng lỗ, cần ít nhất 5 để tính tỷ lệ. 1 kế hoạch chưa ngã ngũ.");
+    expect(statText(planStats([...views, view("2027-01-05", null)])[0])).toBe("Đỉnh cũ: 3 trong 5 kế hoạch tới mốc lời trước mức dừng lỗ (60%); với các tỷ lệ lời/lỗ đã đặt, cần khoảng 25% để hòa vốn. 1 kế hoạch chưa ngã ngũ.");
+    expect(planStats([{ loss: "0.05", targets: [], result: { status: "waiting", since: "2026-12-25" } }])).toEqual([]);
   });
   it("says why nothing can be followed", () => {
     expect(resultText({ status: "missing", reason: "no_price_then" }, targets)[0]).toContain("chưa có giá đã lưu");

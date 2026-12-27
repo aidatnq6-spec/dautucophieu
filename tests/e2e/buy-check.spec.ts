@@ -62,7 +62,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await expect(size).toContainText("mỗi cổ phiếu lỗ 14.500 đ, cả lệnh lỗ khoảng 7.250.000 đ");
   await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
   await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức chịu lỗ 2.250.000 đ");
-  await expect(size.getByRole("group", { name: "Tỷ lệ lời/lỗ" })).toContainText("Biên độ sóng trước 129,00: lời 29,0%, lỗ 14,5%, tỷ lệ 2,0:1");
+  await expect(size.getByRole("group", { name: "Tỷ lệ lời/lỗ" })).toContainText("Biên độ sóng trước 129,00: lời 29,0%, lỗ 14,5%, tỷ lệ 2,0:1. Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 34% số lần.");
   await size.getByLabel("Dừng lỗ ở").selectOption("candle");
   await expect(size).toContainText("tối đa 1.200 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu nằm trong mức này");
   await expect(size.getByRole("group", { name: "Rủi ro khi mua thêm" })).toContainText("đang nắm 1.000 cổ phiếu thì lời 16.000.000 đ so với giá vốn; sau khi mua thêm 500 thì lời 14.000.000 đ");
@@ -117,6 +117,7 @@ test("the stop and targets chosen are saved with the buy and followed in the jou
   await expect(kept).toContainText("giá 50.000 đ, dừng lỗ 46,00 (đáy cũ), thấp hơn 8,0%");
   await expect(kept).toContainText("Đỉnh cũ 56,00: lời 12,0%, lỗ 8,0%, tỷ lệ 1,5:1");
   await expect(kept).toContainText("Từ đó tới nay");
+  await expect(page.getByRole("region", { name: "Tỷ lệ thắng của các kế hoạch" })).toContainText(/Đỉnh cũ: mới có \d kế hoạch .* cần ít nhất 5 để tính tỷ lệ/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 

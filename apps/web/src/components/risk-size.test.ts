@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addText, RATIO_RECORD, ratioText, sizeText } from "./risk-size";
+import { addText, neededText, RATIO_RECORD, ratioText, sizeText } from "./risk-size";
 
 describe("Khối lượng theo mức chịu lỗ", () => {
   it("tells whether adding turns a gain at the level into a loss", () => {
@@ -17,6 +17,11 @@ describe("Khối lượng theo mức chịu lỗ", () => {
     expect(ratioText("Đỉnh cũ", "112.00", 100_000, "94")).toBe("Đỉnh cũ 112,00: lời 12,0%, lỗ 6,0%, tỷ lệ 2,0:1.");
     expect(ratioText("Đỉnh cũ", "99.00", 100_000, "94")).toBe("Đỉnh cũ 99,00: không cao hơn giá nhập.");
     expect(RATIO_RECORD).toMatch(/70%.*40%.*32%.*21%/);
+  });
+  it("sets the wins a ratio asks for beside what was measured, for the old high only", () => {
+    expect(neededText("Đỉnh cũ", "112.00", 100_000, "94")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 34% số lần. Đã đo: lệnh có tỷ lệ như vậy tới đỉnh cũ trước ở 32% số lần.");
+    expect(neededText("Biên độ sóng trước", "118.00", 100_000, "94")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 25% số lần.");
+    expect(neededText("Đỉnh cũ", "99.00", 100_000, "94")).toBeNull();
   });
   it("does not round a small limit up to a lot", () => {
     expect(sizeText(100, 14_500, 1_000_000).text).toContain("chưa đủ một lô 100, chỉ được 68 cổ phiếu lẻ");

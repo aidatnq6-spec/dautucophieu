@@ -10,10 +10,10 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.chain_returns import chain_returns
-from investment_agent.domain.flow_board import FOCUS, FOCUS_SESSIONS, flag_counts, stock_row
+from investment_agent.domain.flow_board import FOCUS, FOCUS_SESSIONS, flag_counts, matched_row, stock_row
 from investment_agent.market.series import SeriesStore
 
-SNAPSHOTS = 30  # the session snapshots read for the foreign run (more than enough for a run of five)
+SNAPSHOTS = 30  # the session snapshots read for the foreign run (more than enough for a run of five; the usual matched value needs 21)
 
 
 def _closes(data_dir: Path, symbol: str) -> list[tuple[date, Decimal]]:
@@ -37,19 +37,38 @@ def stored_bars(data_dir: Path, store=None):
     return bars
 
 
-def _foreign(data_dir: Path) -> dict[str, list[tuple[date, Decimal]]]:
-    """Each ticker's foreign net (tỷ đồng) per stored session snapshot, oldest first; a snapshot without the figure is skipped."""
-    root, out = Path(data_dir) / "brief", {}
-    files = sorted(root.glob("????-??-??.json"))[-SNAPSHOTS:] if root.is_dir() else []
-    for f in files:
+def _boards(data_dir: Path) -> list[tuple[date, dict]]:
+    """The newest stored session snapshots' boards, oldest first; one that does not read is skipped."""
+    root, out = Path(data_dir) / "brief", []
+    for f in sorted(root.glob("????-??-??.json"))[-SNAPSHOTS:] if root.is_dir() else []:
         try:
-            symbols = (json.loads(f.read_text(encoding="utf-8")).get("board") or {}).get("symbols") or {}
+            out.append((date.fromisoformat(f.stem), json.loads(f.read_text(encoding="utf-8")).get("board") or {}))
         except (OSError, ValueError):
             continue
-        day = date.fromisoformat(f.stem)
-        for s, row in symbols.items():
+    return out
+
+
+def _foreign(boards: list[tuple[date, dict]]) -> dict[str, list[tuple[date, Decimal]]]:
+    """Each ticker's foreign net (tỷ đồng) per stored session snapshot, oldest first; a snapshot without the figure is skipped."""
+    out: dict[str, list] = {}
+    for day, board in boards:
+        for s, row in (board.get("symbols") or {}).items():
             if isinstance(row, dict) and row.get("foreign_net_bn") not in (None, ""):
                 out.setdefault(s, []).append((day, Decimal(str(row["foreign_net_bn"]))))
+    return out
+
+
+def _matched(boards: list[tuple[date, dict]]) -> dict[str, list[tuple[date, Decimal, Decimal]]]:
+    """Each ticker's matched value (tỷ đồng) and its share of the exchange's, both from the same snapshot (value_mn, since 20/11/2026)."""
+    out: dict[str, list] = {}
+    for day, board in boards:
+        whole = Decimal(str(board.get("value_matched_bn") or 0))
+        if whole <= 0:
+            continue
+        for s, row in (board.get("symbols") or {}).items():
+            if isinstance(row, dict) and row.get("value_mn") not in (None, ""):
+                value = Decimal(str(row["value_mn"])) / 1000
+                out.setdefault(s, []).append((day, value, value / whole))
     return out
 
 
@@ -88,7 +107,8 @@ def _sell_shares(data_dir: Path) -> tuple[dict | None, dict[str, Decimal], set[s
 
 def flow_board(data_dir: Path, symbols: list[str], *, held: set[str], bars_for=None) -> dict:
     bars_for = bars_for or stored_bars(data_dir)
-    foreign = _foreign(data_dir)
+    boards = _boards(data_dir)
+    foreign, matched = _foreign(boards), _matched(boards)
     rows = [stock_row(s, closes=_closes(data_dir, s), bars=bars_for(s), foreign=foreign.get(s, []), held=s in held) for s in symbols]
     window, shares, skipped = _sell_shares(data_dir)
     for r in rows:
@@ -98,6 +118,12 @@ def flow_board(data_dir: Path, symbols: list[str], *, held: set[str], bars_for=N
             r["missing"].append("foreign_20")
         elif share is not None and share >= FOCUS:
             r["flags"].append("foreign_sell_focus")
+        money = matched_row(matched.get(r["symbol"], []), day=date.fromisoformat(r["date"]) if r["date"] else None)
+        r.update({k: money[k] for k in ("value_bn", "value_share", "usual_share")})
+        if money["unusual"]:
+            r["flags"].append("money_unusual")
+        if money["missing"] and r["date"]:
+            r["missing"].append("value_20")
     ratio = lambda r: Decimal(r["volume_ratio"]) if r["volume_ratio"] else Decimal(-1)  # noqa: E731
     rows.sort(key=lambda r: (not r["held"], -ratio(r), r["symbol"]))
     dates = [r["date"] for r in rows if r["date"]]

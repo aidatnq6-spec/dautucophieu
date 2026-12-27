@@ -38,9 +38,9 @@ def test_the_two_horizons_make_one_word(two, whole):
     assert overall(two) == whole
 
 
-def bars(close, volume=None, low=None):
+def bars(close, volume=None, low=None, high=None):
     n = len(close)
-    return {"days": DAYS[:n], "close": close, "low": low or close, "volume": volume or [1000.0] * n, "value": [20e9] * n}
+    return {"days": DAYS[:n], "close": close, "high": high or close, "low": low or close, "volume": volume or [1000.0] * n, "value": [20e9] * n}
 
 
 def test_every_rule_is_reported_and_a_ticker_with_little_trading_is_left_out():
@@ -75,8 +75,8 @@ def test_following_the_trend_acts_the_session_after_and_pays_for_each_change():
 def test_moving_averages_since_a_day_use_the_closes_before_it_and_stay_out_until_there_is_an_average():
     closes = [(date(2010, 1, 1) + timedelta(days=i), Decimal(100 + i)) for i in range(300)]
     rows = {r["id"]: r for r in strategies(closes, since=closes[250][0])}
-    assert list(rows) == ["hold", "not_down", "only_up", "ma20", "ma50", "ma200", "ma50_200", "week10", "week_order"]
-    assert all(r["grew"] == pytest.approx(399 / 349, abs=0.01) and r["changes"] == 0 and r["inside"] == 1 for n, r in rows.items() if n not in ("not_down", "only_up"))
+    assert list(rows) == ["hold", "not_down", "only_up", "ma20", "ma50", "ma200", "ma50_200", "week10", "week_order", "macd_up", "macd_pos_up", "macd_week_pos"]
+    assert all(r["grew"] == pytest.approx(399 / 349, abs=0.01) and r["changes"] == 0 and r["inside"] == 1 for n, r in rows.items() if n not in ("not_down", "only_up", "macd_up", "macd_pos_up"))
     assert {r["id"]: r for r in strategies(closes)}["ma200"]["inside"] == pytest.approx(100 / 299, abs=1e-3)
 
 
@@ -95,6 +95,23 @@ def test_the_averages_speak_of_their_sessions():
     by = {r["id"]: r["h"]["20"] for r in check_rules({"AAA": bars(close)}, index, whole={}, banks=set())}
     assert by["golden"]["n"] == 1 and by["death"]["n"] == 1 and by["week_far"]["n"] >= 1
     assert by["ma20_above"]["n"] > 0 and by["ma20_below"]["n"] > 0 and by["week_up"]["n"] > 0 and by["week_down"]["n"] > 0
+
+
+def test_macd_has_four_cases_and_an_ambush_is_a_cross_back_up_above_zero():
+    from investment_agent.domain.rule_checks import ambushes, macd_case
+    assert [macd_case(*v) for v in ((1, 0.5), (1, 2), (-1, -2), (-1, 0), (None, 1), (1, None))] == ["pos_up", "pos_down", "neg_up", "neg_down", None, None]
+    assert ambushes([None, "neg_up", "pos_up", "pos_down", "pos_down", "pos_up", "pos_down", "neg_down", "neg_up", "pos_up"]) == [5]
+
+
+def test_an_old_high_passed_by_a_wick_then_by_a_close_then_tested_again():
+    index = [(d, 1000.0) for d in DAYS]
+    close = [100.0] * 150 + [120.0] * 5 + [105.0] * 20 + [118.0] * 5 + [122.0] + [130.0] * 5 + [121.0] + [140.0] * 100
+    high = list(close)
+    high[177] = 121.0   # the wick alone, three sessions before the close
+    by = {r["id"]: r["h"]["20"] for r in check_rules({"AAA": bars(close, high=high)}, index, whole={}, banks=set())}
+    assert [by[k]["n"] for k in ("high_wick", "high_closed", "high_retest", "low_closed")] == [1, 1, 1, 0]
+    assert by["high_closed"]["median"] == pytest.approx(140 / 122 - 1, abs=1e-4) and by["high_closed"]["rose"] == 1
+    assert by["high_retest"]["median"] == pytest.approx(140 / 121 - 1, abs=1e-4) and 0 <= by["high_closed"]["usual_rose"] <= 1
 
 
 def test_a_session_vn_index_does_not_have_is_left_out():

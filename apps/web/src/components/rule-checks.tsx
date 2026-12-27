@@ -4,9 +4,9 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 
 type Verdict = "yes" | "opposite" | "none" | "few" | "mixed";
-type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict };
+type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict; rose?: number | null; usual_rose?: number | null };
 export type Rule = { id: string; lesson: string; scope: "stocks" | "index"; expect: "better" | "worse"; text: string; h: Record<"20" | "60", Outcome>; verdict: Verdict };
-type Way = "hold" | "not_down" | "only_up" | "ma20" | "ma50" | "ma200" | "ma50_200" | "week10" | "week_order";
+type Way = "hold" | "not_down" | "only_up" | "ma20" | "ma50" | "ma200" | "ma50_200" | "week10" | "week_order" | "macd_up" | "macd_pos_up" | "macd_week_pos";
 export type Strategy = { id: Way; grew: number; worst: number; changes: number; inside: number };
 type View = { reason: "not_yet" } | { reason: null; month: string; tickers: number; missing: number; group_as_of: string | null; from: string; to: string; index_from: string; index_to: string;
   rules: Rule[]; strategies: Strategy[]; recent_from?: string; recent?: Strategy[] };
@@ -14,7 +14,8 @@ type View = { reason: "not_yet" } | { reason: null; month: string; tickers: numb
 const WORD: Record<Verdict, string> = { yes: "Có", opposite: "Ngược lại", none: "Không thấy", few: "Chưa đủ lần", mixed: "Lẫn lộn" };
 const TONE: Record<Verdict, string> = { yes: "positive", opposite: "negative", none: "", few: "muted", mixed: "" };
 const WAY: Record<Way, string> = { hold: "Mua rồi giữ", not_down: "Ra khi xu hướng Dow giảm", only_up: "Chỉ giữ khi xu hướng Dow tăng", ma20: "Giữ khi giá trên MA20", ma50: "Giữ khi giá trên MA50",
-  ma200: "Giữ khi giá trên MA200", ma50_200: "Giữ khi MA50 trên MA200", week10: "Giữ khi giá tuần trên MA10 tuần", week_order: "Vào khi tuần xác nhận tăng, ra khi xác nhận giảm" };
+  ma200: "Giữ khi giá trên MA200", ma50_200: "Giữ khi MA50 trên MA200", week10: "Giữ khi giá tuần trên MA10 tuần", week_order: "Vào khi tuần xác nhận tăng, ra khi xác nhận giảm",
+  macd_up: "Giữ khi MACD trên Signal", macd_pos_up: "Giữ khi MACD dương và trên Signal", macd_week_pos: "Giữ khi MACD tuần dương" };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const signed = (v: number, digits = 1) => { const text = formatRatio(String(v), digits); return v > 0 ? `+${text}` : text; };
 
@@ -39,13 +40,14 @@ export function wayLead(all: Strategy[], recent: Strategy[]): string | null {
   const better = (rows: Strategy[], than: number) => rows.filter((s) => s.id !== "hold" && s.grew > than).map((s) => s.id);
   const both = better(all, hold).filter((id) => better(recent, later).includes(id));
   return both.length === 0 ? "Không cách nào hơn mua rồi giữ ở cả hai giai đoạn. Phần lớn chỉ làm lần sụt sâu nhất bớt sâu."
-    : `Hơn mua rồi giữ ở cả hai giai đoạn: ${both.map((id) => WAY[id].toLowerCase().replace(/ma(\d+)/g, "MA$1").replace("dow", "Dow")).join("; ")}.`;
+    : `Hơn mua rồi giữ ở cả hai giai đoạn: ${both.map((id) => WAY[id].toLowerCase().replace(/ma(\d+)/g, "MA$1").replace("dow", "Dow").replace("macd", "MACD").replace("signal", "Signal")).join("; ")}.`;
 }
 
 function After({ o }: { o: Outcome }) {
   if (o.median === null || o.usual === null) return <span className="muted">chưa gặp</span>;
   return <>{signed(o.median)}<div className="caption">thường {signed(o.usual)}</div>
-    {o.gap !== null && <div className="caption">trung bình hơn kém {signed(o.gap)}{o.verdict === "yes" || o.verdict === "opposite" ? ", rõ" : ""}</div>}</>;
+    {o.gap !== null && <div className="caption">trung bình hơn kém {signed(o.gap)}{o.verdict === "yes" || o.verdict === "opposite" ? ", rõ" : ""}</div>}
+    {o.rose != null && o.usual_rose != null && <div className="caption">giá cao hơn {formatRatio(String(o.rose), 0)} số lần, thường {formatRatio(String(o.usual_rose), 0)}</div>}</>;
 }
 
 /** Kiểm chứng quy tắc kỹ thuật (27/12/2026): what followed each rule of the course on HOSE prices, recomputed once a month. */
@@ -106,6 +108,8 @@ export function RuleChecks() {
             <li>Kết luận là &quot;Có&quot; hoặc &quot;Ngược lại&quot; khi ít nhất một trong hai mốc khác biệt rõ.</li>
             <li>Đỉnh, đáy: giá đóng cửa đảo chiều từ 10%, chỉ dùng những gì đã biết vào ngày đó. Sát đỉnh, đáy cũ là trong 2%.</li>
             <li>MA là trung bình đơn giản của giá đóng cửa. MA theo tuần chỉ tính tuần đã xong. Giá vượt MA10 tuần và MA50 cắt MA200 chỉ tính lúc vừa xảy ra.</li>
+            <li>&quot;Giá cao hơn&quot; là tỷ lệ số lần giá của chính mã cao hơn sau 20 hoặc 60 phiên, để so với tỷ lệ thắng bài nêu. MACD dùng bộ 12, 26, 9.</li>
+            <li>Phá đỉnh là lần đầu đóng cửa trên đỉnh cũ trong 250 phiên từ khi biết đó là đỉnh. Giá quay về tính khi đã lên hơn đỉnh 5% rồi về lại trong 2%, trong 60 phiên.</li>
           </ul>
         </details>
         <p className="caption">Tính tháng {kept.month.split("-").reverse().join("/")}, mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị.</p>

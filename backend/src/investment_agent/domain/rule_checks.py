@@ -17,6 +17,9 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
+from investment_agent.market.indicators import macd
+
+from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .history_stats import forward_returns, group_summary, t_needed
 from .moving_averages import crosses, sma, week_states, weeks
@@ -30,6 +33,7 @@ FAR, WEEKS = 0.15, GRID // 5     # above the 10-week average; weeks between two 
 MOVE, SHIFT = 0.03, 0.10         # price and volume of 20 sessions against the 20 before: smaller changes say nothing
 RISE = 0.03                      # VN-Index over 20 sessions, as Độ rộng thị trường
 MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends, before "most tickers" or "the banks" is said
+LEFT, BACK, RETEST = 0.05, 0.02, 60   # a broken high is tested again once the price has been 5% over it and comes back within 2%, in 60 sessions
 ENOUGH = 8                       # windows a test needs
 COST = 0.002                     # of each change in or out, for following VN-Index's trend
 
@@ -60,6 +64,18 @@ RULES = (
     {"id": "week_far", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Giá vượt MA10 tuần từ 15% thì quay về"},
     {"id": "golden", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "MA50 cắt lên MA200 thì vào chu kỳ tăng"},
     {"id": "death", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "MA50 cắt xuống MA200 thì vào chu kỳ giảm"},
+    {"id": "macd_pos_up", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "MACD dương, trên Signal: tăng rất mạnh (bài: thắng trên 80%)"},
+    {"id": "macd_pos_down", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "MACD dương, dưới Signal: giảm điều chỉnh"},
+    {"id": "macd_neg_up", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "MACD âm, trên Signal: tăng hồi (bài: 50/50)"},
+    {"id": "macd_neg_down", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "MACD âm, dưới Signal: giảm rất mạnh"},
+    {"id": "macd_ambush", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Thập diện mai phục: MACD cắt lên lại Signal ở vùng dương (ngày)"},
+    {"id": "macd_ambush_week", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Thập diện mai phục trên khung tuần"},
+    {"id": "high_closed", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Giá đóng cửa vượt đỉnh cũ: phá vỡ thật"},
+    {"id": "high_wick", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "Chỉ râu nến vượt đỉnh cũ: phá vỡ giả"},
+    {"id": "low_closed", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "Giá đóng cửa dưới đáy cũ: thủng hỗ trợ"},
+    {"id": "high_retest", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Đỉnh cũ đã phá thành hỗ trợ khi giá quay về"},
+    {"id": "ma20_lost_neg", "lesson": "Bài 04", "scope": "stocks", "expect": "worse", "text": "Thủng MA20 khi MACD âm: giảm thật"},
+    {"id": "ma20_lost_pos", "lesson": "Bài 04", "scope": "stocks", "expect": "better", "text": "Thủng MA20 khi MACD dương: chỉ là nhiễu"},
 )
 
 
@@ -101,17 +117,30 @@ def block_test(events: list[tuple[int, float]], usual: list[tuple[int, float]], 
             "gap": _r(statistics.fmean(gaps)) if gaps else None, "verdict": _verdict(differs, statistics.fmean(gaps) if gaps else 0.0, expect)}
 
 
+def macd_case(line: float | None, signal: float | None) -> str | None:
+    """The lesson's four cases: the MACD line's side of zero, and whether it is over its signal."""
+    return None if line is None or signal is None else f"{'pos' if line > 0 else 'neg'}_{'up' if line > signal else 'down'}"
+
+
+def ambushes(cases: list[str | None]) -> list[int]:
+    """Where MACD crosses back over its signal above zero, having dipped under it there since it last came above zero."""
+    return [i for i in range(1, len(cases)) if cases[i] == "pos_up" and cases[i - 1] == "pos_down"]
+
+
 def _moments(b: dict) -> dict[str, list[int]]:
     """Rule -> the sessions it speaks of, "usual" included, for one ticker."""
-    c, low, vol, value = b["close"], b["low"], b["volume"], b["value"]
+    c, high, low, vol, value = b["close"], b["high"], b["low"], b["volume"], b["value"]
     n, out = len(c), defaultdict(list)
     traded = lambda i: sum(value[i - 20:i]) / 20 >= MIN_VALUE  # noqa: E731
     trend = swings(c)
     lines = {k: sma(c, k) for k in (20, 50, 200)}
+    cases = [macd_case(a, s) for a, s in zip(*macd(c))]
     for i in range(WARM, n, GRID):
         if not traded(i):
             continue
         out["usual"].append(i)
+        if cases[i]:
+            out[f"macd_{cases[i]}"].append(i)
         if trend["state"][i] in ("up", "down"):
             out[f"dow_{trend['state'][i]}"].append(i)
         for k, line in lines.items():
@@ -128,11 +157,33 @@ def _moments(b: dict) -> dict[str, list[int]]:
                 if traded(i):
                     out["old_low" if p["kind"] == "low" else "old_high"].append(i)
                 break
+    for i in ambushes(cases):
+        if i >= WARM and traded(i):
+            out["macd_ambush"].append(i)
+    for i in range(WARM, n):
+        if c[i - 1] >= lines[20][i - 1] and c[i] < lines[20][i] and cases[i] and traded(i):
+            out[f"ma20_lost_{cases[i][:3]}"].append(i)
+    found = defaultdict(set)  # one session passing two old highs is one moment
+    for p in first_breaks(c, high, low, trend["pivots"]):
+        if p["closed"] is not None:
+            found["high_closed" if p["kind"] == "high" else "low_closed"].add(p["closed"])
+        if p["kind"] == "high" and p["touched"] is not None:
+            found["high_wick"].add(p["touched"])
+        if p["kind"] == "high" and p["closed"] is not None:
+            top = 0.0
+            for i in range(p["closed"], min(n, p["closed"] + RETEST + 1)):
+                top = max(top, c[i])
+                if top >= p["price"] * (1 + LEFT) and c[i] <= p["price"] * (1 + BACK):
+                    found["high_retest"].add(i)
+                    break
+    for rule, sessions in found.items():
+        out[rule] += [i for i in sorted(sessions) if i >= WARM and traded(i)]
     for i, way in crosses(c):
         if traded(i):
             out["golden" if way == "up" else "death"].append(i)
     done = weeks([(date.fromisoformat(d), v) for d, v in zip(b["days"], c)])
     closes = [v for _, _, v in done]
+    out["macd_ambush_week"] = [done[k][0] for k in ambushes([macd_case(a, s) for a, s in zip(*macd(closes))]) if done[k][0] >= WARM and traded(done[k][0])]
     slow, was = sma(closes, 10), False
     for k, state in enumerate(week_states(closes)):
         i = done[k][0]
@@ -193,17 +244,19 @@ def _listed(b: dict, index: list[tuple[str, float]]) -> dict:
 
 
 def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whole: dict[str, dict[str, float]], banks: set[str]) -> list[dict]:
-    """stocks: ticker -> {"days", "close", "low", "volume", "value"} (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
+    """stocks: ticker -> {"days", "close", "high", "low", "volume", "value"} (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
     ticker's closes by day."""
     stocks = {s: _listed(b, index) for s, b in stocks.items()}
     number, level = {d: i for i, (d, _) in enumerate(index)}, dict(index)
     after: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}
+    own: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}  # the ticker's own change, for the lesson's win rates
     for b in stocks.values():
         for rule, sessions in _moments(b).items():
             for i in sessions:
                 for h in HORIZONS:
                     if i + h < len(b["close"]):
                         a, z = b["days"][i], b["days"][i + h]
+                        own[h][rule].append(b["close"][i + h] / b["close"][i] - 1)
                         after[h][rule].append((number[a], b["close"][i + h] / b["close"][i] - level[z] / level[a]))
     closes = [(date.fromisoformat(d), Decimal(str(v))) for d, v in index]
     position = {d: i for i, (d, _) in enumerate(closes)}
@@ -214,7 +267,8 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
         found = {}
         for h in HORIZONS:
             if rule["scope"] == "stocks":
-                found[str(h)] = block_test(after[h][rule["id"]], after[h]["usual"], h=h, expect=rule["expect"])
+                rose = lambda k: _r(sum(v > 0 for v in own[h][k]) / len(own[h][k])) if own[h][k] else None  # noqa: E731,B023
+                found[str(h)] = block_test(after[h][rule["id"]], after[h]["usual"], h=h, expect=rule["expect"]) | {"rose": rose(rule["id"]), "usual_rose": rose("usual")}
                 continue
             mine = set(moments[rule["id"]])
             days, rest = [closes[i][0] for i in sorted(mine)], [d for d, _ in closes if position[d] in told[rule["id"]] and position[d] not in mine]
@@ -223,6 +277,7 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
             few = g["n_independent"] < ENOUGH
             num = lambda v: None if v is None else float(v)  # noqa: E731
             found[str(h)] = {"n": g["n"], "windows": g["n_independent"], "median": num(g["median"]), "usual": num(u["median"]), "won": num(g["win_rate"]), "usual_won": num(u["win_rate"]),
+                             "rose": num(g["win_rate"]), "usual_rose": num(u["win_rate"]),
                              "gap": _r(gap) if g["mean"] else None, "verdict": _verdict(None if few else g["differs"], gap, rule["expect"])}
         out.append({**rule, "h": found, "verdict": overall([f["verdict"] for f in found.values()])})
     return out
@@ -244,8 +299,14 @@ def _holding(closes: list[tuple[date, Decimal]]) -> list[tuple[str, list[bool]]]
             k += 1
         by_ma.append(k > 0 and above[k - 1])
         by_order.append(order)
+    daily, weekly = ([macd_case(a, s) for a, s in zip(*macd(v))] for v in (level, week))
+    by_macd, k = [], 0
+    for i in range(len(level)):
+        k += k < len(done) and done[k][0] == i
+        by_macd.append(k > 0 and (weekly[k - 1] or "").startswith("pos"))
     return [("hold", [True] * len(level)), ("not_down", [s != "down" for s in dow]), ("only_up", [s == "up" for s in dow]), *((f"ma{n}", over(level, ma[n])) for n in ma),
-            ("ma50_200", [x is not None and y is not None and x > y for x, y in zip(ma[50], ma[200])]), ("week10", by_ma), ("week_order", by_order)]
+            ("ma50_200", [x is not None and y is not None and x > y for x, y in zip(ma[50], ma[200])]), ("week10", by_ma), ("week_order", by_order),
+            ("macd_up", [(s or "").endswith("up") for s in daily]), ("macd_pos_up", [s == "pos_up" for s in daily]), ("macd_week_pos", by_macd)]
 
 
 def strategies(closes: list[tuple[date, Decimal]], since: date | None = None) -> list[dict]:

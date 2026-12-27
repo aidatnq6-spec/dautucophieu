@@ -17,7 +17,7 @@ def seed(tmp_path, tickers=("AAA", "BBB", "CCC", "DDD", "EEE")):
 
 
 def candles(url, *, volume=1e6):
-    return json.dumps({"data": [{"date": d.isoformat(), "adClose": 20 + i % 7, "adLow": 19 + i % 7, "nmVolume": volume, "nmValue": 2e10} for i, d in enumerate(DAYS)][::-1]})
+    return json.dumps({"data": [{"date": d.isoformat(), "adClose": 20 + i % 7, "adHigh": 21 + i % 7, "adLow": 19 + i % 7, "nmVolume": volume, "nmValue": 2e10} for i, d in enumerate(DAYS)][::-1]})
 
 
 def test_the_results_are_kept_and_the_candles_are_not(tmp_path):

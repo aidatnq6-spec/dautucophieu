@@ -117,7 +117,7 @@ def change(recorded: str | None, current: Decimal | None) -> str | None:
     return str((Decimal(str(current)) / Decimal(recorded) - 1).quantize(Decimal("0.0001"), ROUND_HALF_UP))
 
 
-KIND_VI = {"buy": "Mua", "sell": "Bán", "hold": "Đang giữ"}
+KIND_VI = {"buy": "Mua", "sell": "Bán", "hold": "Đang giữ", "view": "Nhận định"}
 
 
 def render_review(due: list[dict]) -> str:

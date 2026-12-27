@@ -1,5 +1,6 @@
 """Latest Xu hướng board (MACD/RSI by frame) built by the after-close schedule, and the price board and candles beside it."""
 
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -256,6 +257,22 @@ def weekly_hinge(symbol: str, request: Request):
     closed = {d for d, _ in finished_closes(candles["bars"], at)}
     done = week_candles([(date.fromisoformat(b["t"]), float(b["h"]), float(b["l"]), float(b["c"])) for b in candles["bars"] if b["t"] in closed], at.astimezone(VN))
     return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "hinge": hinge_now(done)}
+
+
+@router.get("/trend/steps/{symbol}")
+def steps_before_buying(symbol: str, request: Request):
+    """Sáu bước trước khi mua: the first three steps and the bad signs of any HOSE ticker in the long store."""
+    from investment_agent.domain.six_steps import six_steps
+    from investment_agent.market.price_history import PriceHistoryStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", sym):
+        return error(422, "invalid_symbol", "Mã không hợp lệ.")
+    kept = (PriceHistoryStore(Path(data_dir)).read(sym) or {}).get("closes") or []
+    return {"symbol": sym, "steps": six_steps([(d, float(c)) for d, c in kept if float(c) > 0], now(request).astimezone(VN))}
 
 
 @router.get("/trend/breaks")

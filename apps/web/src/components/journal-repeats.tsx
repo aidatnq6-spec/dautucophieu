@@ -9,7 +9,7 @@ type Group = { id: string; on: string; kind: string; symbol: string; reason: str
 type View = { version: number; groups: Group[] };
 /** Sent after a mark is saved, so Hậu kiểm quyết định on the same page counts again. */
 export const REPEATS_CHANGED = "journal-repeats-changed";
-const KIND: Record<string, string> = { buy: "Mua", sell: "Bán", hold: "Đang giữ" };
+const KIND: Record<string, string> = { buy: "Mua", sell: "Bán", hold: "Đang giữ", view: "Nhận định" };
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Identical lines of the imported journal: only the owner knows which are real orders and which were written twice. */

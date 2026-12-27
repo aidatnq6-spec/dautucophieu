@@ -964,7 +964,12 @@ def fetch_auto(indicators: list[dict], store: MacroStore, *, get: Callable[[str]
             points = parse_sbv_interbank(page(SBV_INTERBANK), term=src["term"])
         elif src["kind"] == "treasury":
             curve = TREASURY_CURVES[src.get("curve", "nominal")]
-            points = parse_treasury_csv(page(TREASURY_CSV.format(year=today.year, curve=curve)), column=src["column"])
+            try:
+                points = parse_treasury_csv(page(TREASURY_CSV.format(year=today.year, curve=curve)), column=src["column"])
+            except Exception:  # the new year's file is not there before its first figure (404 on 27/12/2026): last year's still holds the latest
+                if (today.month, today.day) > (1, 10):
+                    raise
+                points = parse_treasury_csv(page(TREASURY_CSV.format(year=today.year - 1, curve=curve)), column=src["column"])
         elif src["kind"] == "fred":
             points = parse_fred_csv(page(FRED_CSV.format(series=src["series"])), transform=src.get("transform"))
         elif src["kind"] == "vcb":

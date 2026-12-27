@@ -936,3 +936,21 @@ def test_the_quarter_reports_give_the_unemployment_rate_of_working_age_owner_21_
     from investment_agent.market.leading import load_indicators
     spec = next(i for i in load_indicators() if i["id"] == "vn_unemployment")
     assert spec["source"] == {"kind": "nso_report", "field": "unemployment", "manual_fallback": True}
+
+
+def test_before_the_treasury_opens_the_new_years_file_last_years_is_read_owner_27_12_2026(tmp_path):
+    """The file of 2027 answered 404 on 27/12/2026, and FRED, the fallback, refuses about half the time."""
+    from investment_agent.market.leading import TREASURY_CSV, TREASURY_CURVES
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        if "treasury.gov" in url and "2027" not in url:
+            return TREASURY_REAL.replace("11/19/2026", "12/31/2026")
+        raise _status_error(url, 404)
+    spec = next(i for i in load_indicators() if i["id"] == "us10y_real")
+    assert fetch_auto([spec], MacroStore(tmp_path), get=get, today=date(2027, 1, 4), sleep=lambda s: None) == {"us10y_real": "ok"}
+    assert asked == [TREASURY_CSV.format(year=y, curve=TREASURY_CURVES["real"]) for y in (2027, 2026)]
+    assert MacroStore(tmp_path).read("us10y_real")[-1]["date"] == "2026-12-31"
+    late = fetch_auto([spec], MacroStore(tmp_path / "later"), get=get, today=date(2027, 1, 11), sleep=lambda s: None)
+    assert late["us10y_real"].startswith("error")  # by then the new file must be there: its absence is told, not hidden

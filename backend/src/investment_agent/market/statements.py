@@ -26,7 +26,7 @@ from typing import Callable
 
 from .financial_ratios import kind_of
 from .leading import _get_with_retry
-from .reporting_season import has_quarter
+from .reporting_season import is_whole
 
 URL = ("https://api-finfo.vndirect.com.vn/v4/financial_statements?q=code:{symbol}~reportType:{kind}~modelType:{models}"
        "~fiscalDate:gte:{start}&size={page}")
@@ -360,13 +360,13 @@ def _same_lines(record: dict, sector: str | None) -> bool:
 def sync_statements(store: StatementStore, sectors: dict[str, str | None], *, get: Callable[[str], str], now: datetime, limit: int | None,
                     max_age_days: int = MAX_AGE_DAYS, sleep: Callable[[float], None] = time.sleep, kinds: tuple = (None,), wait_for: str | None = None) -> dict[str, str]:
     """Refresh the stalest watched tickers of `kinds` (None: non-financial; "bank", "securities"), never fetched first; one failing is
-    reported and the others still update. wait_for: the quarter of the reporting season; a stored ticker still without it is read whatever
-    its age, beside the limit (owner, 27/12/2026)."""
+    reported and the others still update. wait_for: the quarter of the reporting season; a stored ticker still without it, or without its
+    cash flow, is read whatever its age, beside the limit (owner, 27 and 28/12/2026)."""
     ages, waiting = [], []
     for symbol in sorted(s for s, sector in sectors.items() if kind_of(sector) in kinds):
         rec = store.read(symbol)
         fetched = datetime.fromisoformat(rec["fetched_at"]) if rec else None
-        if rec and wait_for and not has_quarter(rec, wait_for):
+        if rec and wait_for and not is_whole(rec, wait_for):
             waiting.append(symbol)
         elif fetched is None or (now - fetched).days >= max_age_days or "quarter_end_close" not in rec or _old_lines(rec, sectors[symbol]):
             ages.append((fetched is not None, fetched or now, symbol))  # also synced before quarter closes, or newer lines, were kept

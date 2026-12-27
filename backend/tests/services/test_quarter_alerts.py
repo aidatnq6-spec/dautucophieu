@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.fundamentals import FundamentalsStore
 from investment_agent.services.quarter_alerts import quarter_alerts_run
@@ -38,6 +40,16 @@ def test_the_first_run_records_what_is_there_without_sending_then_new_quarters_a
     assert "TCB · Q3/2026: LNST quý 6.371 tỷ (+6,2% so với cùng kỳ) · NPL 1,36% (quý trước 1,15%)" in text
     assert "CAR quý" in text and "nhập nợ nhóm" not in text  # loan groups and CASA now come from Vietcap's notes by themselves
     assert quarter_alerts_run(tmp_path, send=lambda t: sent_texts.append(t) or True)["alerts"] == 0  # once only
+
+
+@pytest.mark.parametrize("before, said", [("10000000000", "gấp 250 lần so với cùng kỳ"), ("250000000000", "+900,0% so với cùng kỳ")])
+def test_a_rise_above_a_thousand_percent_is_a_number_of_times_as_on_the_page(tmp_path, before, said):
+    store, sent = _setup(tmp_path), []
+    quarter_alerts_run(tmp_path, send=lambda t: True)
+    r = store.read("FPT")
+    store.save({**r, "quarters": {**r["quarters"], "2025-Q3": {"npat": before}}, "latest_quarter_seen": {"quarter": "2026-Q3", "on": "2026-10-31"}})
+    quarter_alerts_run(tmp_path, send=lambda t: sent.append(t) or True)
+    assert f"LNST quý 2.500 tỷ ({said})" in sent[0]
 
 
 def test_a_failed_send_is_retried_next_run_and_a_quarter_without_last_year_has_no_change(tmp_path):

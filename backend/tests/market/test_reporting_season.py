@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from investment_agent.market.fundamentals import FundamentalsStore
-from investment_agent.market.reporting_season import has_quarter, season_quarter
+from investment_agent.market.reporting_season import has_quarter, is_whole, season_quarter
 from investment_agent.market.statements import LINES_VERSION, StatementStore, sync_statements
 
 NOW = datetime(2027, 1, 22, 13, tzinfo=timezone.utc)
@@ -25,9 +25,20 @@ def test_a_quarter_is_out_once_its_parent_profit_is_stored():
     assert not has_quarter(None, "2026-Q4")
 
 
-def _save(store, symbol, *, days, quarter="2026-Q3"):
+def test_a_quarter_is_whole_once_its_cash_flow_is_in_too_and_in_q4_the_years():
+    # VNDirect posts the cash flow days after the profit for some tickers: ten of 59 in Q4/2024, six in Q4/2025, up to 14 days
+    q = {"npat_parent": "5", "cfo": "3"}
+    assert not is_whole({"quarters": {"2026-Q3": {"npat_parent": "5"}}}, "2026-Q3") and is_whole({"quarters": {"2026-Q3": q}}, "2026-Q3")
+    assert not is_whole({"quarters": {"2026-Q4": q}, "years": {"2026": {"npat_parent": "9"}}}, "2026-Q4")
+    assert is_whole({"quarters": {"2026-Q4": q}, "years": {"2026": {"npat_parent": "9", "cfo": "7"}}}, "2026-Q4")
+    assert is_whole({"kind": "bank", "quarters": {"2026-Q4": {"npat_parent": "5"}}}, "2026-Q4")  # no cash flow is kept for a bank
+    assert not is_whole({"quarters": {"2026-Q4": {"cfo": "3"}}}, "2026-Q4") and not is_whole(None, "2026-Q4")
+
+
+def _save(store, symbol, *, days, quarter="2026-Q3", cfo=True):
     store.save({"symbol": symbol, "fetched_at": (NOW - timedelta(days=days)).isoformat(), "source": "vndirect:finfo", "lines_version": LINES_VERSION,
-                "quarters": {quarter: {"npat_parent": "100"}}, "years": {}, "year_end_close": {"2025": {"date": "2025-12-31", "close": "10"}},
+                "quarters": {quarter: {"npat_parent": "100", **({"cfo": "80"} if cfo else {})}},
+                "years": {quarter[:4]: {"npat_parent": "400", **({"cfo": "300"} if cfo else {})}}, "year_end_close": {"2025": {"date": "2025-12-31", "close": "10"}},
                 "quarter_end_close": {}})
 
 
@@ -45,6 +56,14 @@ def test_tickers_still_without_the_quarter_are_read_every_night_beside_the_limit
     sectors = dict.fromkeys(("AAA", "BBB", "CCC", "DDD", "EEE", "FFF"), STEEL)
     out = sync_statements(store, sectors, get=_get, now=NOW, limit=1, sleep=lambda s: None, wait_for="2026-Q4")
     assert sorted(out) == ["AAA", "BBB", "CCC", "EEE"]
+
+
+def test_a_ticker_whose_cash_flow_is_not_out_yet_is_still_read_every_night(tmp_path):
+    store = StatementStore(tmp_path)
+    _save(store, "AAA", days=1, quarter="2026-Q4", cfo=False)
+    _save(store, "BBB", days=1, quarter="2026-Q4")
+    out = sync_statements(store, dict.fromkeys(("AAA", "BBB"), STEEL), get=_get, now=NOW, limit=0, sleep=lambda s: None, wait_for="2026-Q4")
+    assert list(out) == ["AAA"]
 
 
 def test_outside_the_season_nothing_changes(tmp_path):
@@ -86,6 +105,18 @@ def test_figures_are_rebuilt_the_same_night_a_new_quarter_is_stored(tmp_path, ca
     assert json.loads(capsys.readouterr().out)["updated"] == updated
     if updated:
         assert out.read("AAA")["latest_quarter_seen"] == {"quarter": "2026-Q4", "on": "2027-01-22"}
+
+
+def test_figures_are_rebuilt_the_same_night_the_years_cash_flow_comes(tmp_path, capsys):
+    from investment_agent.cli import fundamentals_sync
+    (tmp_path / "market-symbols.txt").write_text("AAA\nBBB\nCCC\n", encoding="utf-8")
+    out = FundamentalsStore(tmp_path / "fundamentals")
+    for s, stored, built in (("AAA", True, {"profit": "400"}), ("BBB", True, {"profit": "400", "cfo": "300"}), ("CCC", False, {"profit": "400"})):
+        _save(StatementStore(tmp_path / "statements"), s, days=0, quarter="2026-Q4", cfo=stored)
+        out.save({"symbol": s, "fetched_at": (NOW - timedelta(days=1)).isoformat(), "years": {}, "annual": {"2026": built}, "quarters": {"2026-Q4": {"npat": "1"}},
+                  "latest_quarter_seen": {"quarter": "2026-Q4", "on": "2027-01-21"}})
+    fundamentals_sync(tmp_path, limit=0, provider=_Provider(), now=NOW, sleep=lambda s: None)
+    assert json.loads(capsys.readouterr().out)["updated"] == ["AAA"]  # BBB has it already, CCC's is not out
 
 
 def test_tickers_with_a_new_quarter_use_the_nights_places_before_the_stale_ones(tmp_path):

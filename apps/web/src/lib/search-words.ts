@@ -24,6 +24,7 @@ export const WORDS: Record<string, string[]> = {
   "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50"],
   "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình"],
   "Chu kỳ VN-Index bằng ngày thật": ["thị trường giá lên", "thị trường giá xuống", "bull", "bear", "đỉnh đáy VN-Index"],
+  "Các lần MA50 cắt MA200 của VN-Index": ["golden cross", "death cross", "đường trung bình"],
   "Kiểm chứng quy tắc kỹ thuật": ["Dow", "đỉnh đáy", "phiên bùng nổ", "hỗ trợ kháng cự", "backtest", "MA20", "golden cross", "đường trung bình"],
   "Chứng khoán Mỹ": ["S&P 500", "Nasdaq", "Dow Jones"],
   "Chứng khoán châu Á": ["Nikkei", "Hang Seng", "Kospi"],

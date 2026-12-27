@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from investment_agent.domain.price_room import price_room
+from investment_agent.domain.price_room import price_room, recent_low
 
 
 def closes(values):
@@ -27,6 +27,13 @@ def test_the_wave_before_a_correction_is_laid_on_its_low():
     assert price_room(closes([100, 80, 120, 79]), Decimal(1))["wave"] is None             # the rise is undone
     assert price_room(closes([100, 88, 104, 93, 95]), Decimal(1))["wave"] is None         # a rise of 18%
     assert price_room(closes([100, 80]), Decimal(1))["wave"] is None
+
+
+def test_the_low_of_sixty_sessions_and_the_distance_over_it():
+    rows = closes([50, *[100] * 20, 90, *[95] * 20, 90, *[99] * 18])     # 61 sessions: the 50 is out of reach
+    assert recent_low(rows) == {"level": "90.00", "on": rows[42][0], "away": "0.1000"}
+    assert recent_low(rows[-59:]) is None and price_room(rows, Decimal(1))["low60"]["level"] == "90.00"
+    assert recent_low(closes([*[100] * 59, 80]))["away"] == "0.0000"
 
 
 def test_a_side_without_an_old_level_is_none_and_makes_no_room():

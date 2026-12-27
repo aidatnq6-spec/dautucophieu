@@ -39,7 +39,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await seedOwner(page);
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [{ kind: "narrow_room" }, { kind: "near_low" }],
     room: { on: "2026-12-25", close: "100.00", above: { level: "111.00", on: "2026-11-10", away: "0.1100", money: "5500000" }, below: { level: "98.00", on: "2026-12-04", away: "-0.0200", money: "1000000" },
-      room: "0.1327", wave: "129.00", narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
+      room: "0.1327", wave: "129.00", low60: { level: "95.50", on: "2026-11-20", away: "0.0471" }, narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
   await page.route("**/api/internal/trend/hinge/FPT", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 100,
@@ -54,6 +54,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   const room = form.getByRole("group", { name: "Dư địa giá" });
   await expect(room).toContainText("Khoảng giữa hai mức: 13,2%");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
+  await expect(room.getByRole("group", { name: "Nguy cơ thủng đáy" })).toContainText("Đáy 60 phiên là 95,50 (20/11/2026), giá đang cao hơn 4,7%");
   await expect(form.getByRole("group", { name: "Nến bản lề tuần" })).toContainText("FPT đã 5 tuần nằm trong vùng 96,00 đến 106,00");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
   await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");

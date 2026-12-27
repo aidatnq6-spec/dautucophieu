@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
+import { HingeCheck } from "./hinge-candle";
 import { type Twin, twinText } from "./portfolio-links";
 import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, type Room } from "./price-room";
 import { type Held, RiskSize } from "./risk-size";
@@ -87,6 +88,7 @@ export function BuyCheck({ symbol, amount, order, onPlan }: { symbol: string; am
       </>)}
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
       {check?.room && <PriceRoom room={check.room} />}
+      {check && <HingeCheck key={`hinge-${symbol}`} symbol={check.symbol} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
       {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} onPlan={onPlan && ((p) => onPlan({ ...p, symbol: check.symbol }))} />}
       <BuyContext key={symbol} symbol={symbol} />

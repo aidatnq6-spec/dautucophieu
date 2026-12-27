@@ -10,7 +10,9 @@ type State = "up" | "down" | "mixed";
 type Level = { price: string; state: State | null };
 export type Swings = { symbol: string; turn: number; reason: string | null; bar: string | null; state: State | null; since: string | null; below: Level | null; above: Level | null;
   pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null };
-export type Overlay = { segments: Segment[]; markers: Marker[] };
+/** A shaded price range between two candles. */
+export type Band = { key: string; color: string; from: string; to: string; low: number; high: number };
+export type Overlay = { segments: Segment[]; markers: Marker[]; bands?: Band[] };
 
 const WORD: Record<State, string> = { up: "tăng", down: "giảm", mixed: "lẫn lộn" };
 const WHY: Record<State, string> = { up: "đỉnh sau và đáy sau đều cao hơn", down: "đỉnh sau và đáy sau đều thấp hơn", mixed: "đỉnh và đáy không cùng hướng" };
@@ -32,7 +34,7 @@ export function swingOverlay(d: Swings): Overlay {
 
 export function mergeOverlays(a: Overlay | null, b: Overlay | null): Overlay | null {
   if (!a || !b) return a ?? b;
-  return { segments: [...a.segments, ...b.segments], markers: [...a.markers, ...b.markers].sort((x, y) => (x.time < y.time ? -1 : x.time > y.time ? 1 : 0)) };
+  return { bands: [...(a.bands ?? []), ...(b.bands ?? [])], segments: [...a.segments, ...b.segments], markers: [...a.markers, ...b.markers].sort((x, y) => (x.time < y.time ? -1 : x.time > y.time ? 1 : 0)) };
 }
 
 export const levelText = (side: "above" | "below", level: Level) =>

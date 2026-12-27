@@ -70,6 +70,16 @@ def test_a_burst_in_the_stored_bars_is_flagged_and_bars_older_than_the_close_are
     assert body["flags"] == [] and body["burst"] == "missing"
 
 
+def test_where_a_stop_could_stand_comes_with_the_money_lost_there(tmp_path):
+    from investment_agent.market.price_history import PriceHistoryStore
+    c, clock = client(tmp_path)
+    assert call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()["stop"] == {"status": "missing"}
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [["2027-01-08", "60"], ["2027-01-11", "50"], ["2027-01-14", "60"]]})
+    stop = call(c, clock, "GET", "/internal/buy-check/FPT/10000000").json()["stop"]
+    assert (stop["on"], stop["candle"], stop["candle_reason"]) == ("2027-01-14", None, "no_bar")
+    assert stop["old_low"] == {"level": "50.00", "on": "2027-01-11", "away": "-0.1667", "loss": "1666667"}
+
+
 def test_a_ticker_far_above_its_ten_week_average_is_flagged(tmp_path):
     c, clock = client(tmp_path)
     last = datetime.fromtimestamp(clock.now).replace(hour=0, minute=0, second=0, microsecond=0)

@@ -7,6 +7,7 @@ export const WORDS: Record<string, string[]> = {
   "Lịch lãi/lỗ hằng ngày": ["lịch nhiệt"],
   "Kế hoạch giải ngân theo điều kiện": ["đợt mua", "kế hoạch mua"],
   "Kế hoạch sụt giảm": ["cắt lỗ", "drawdown"],
+  "Luận điểm đầu tư": ["điểm dừng lỗ", "cắt lỗ", "stop loss"],
   "Lãi đã trả lại thị trường": ["chốt lời", "chặn lãi"],
   "Kiểm tra sức chịu đựng": ["stress test"],
   "Các mã có thay nhau tăng không": ["luân phiên"],

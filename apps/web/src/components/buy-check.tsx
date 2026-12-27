@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
 import { type Twin, twinText } from "./portfolio-links";
+import { type Stop, StopLevels } from "./stop-levels";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
 type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_layer" | "bottom_up" | "fomo" | "burst" | "far_week"; symbol?: string; sector?: string; weight?: string; limit?: string;
@@ -11,7 +12,7 @@ type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_lay
 /** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
 export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
   place: "above" | "upper" | "lower" | "under" };
-type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; basis: "equity_budget" | "investable_capital" | null };
+type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
@@ -51,7 +52,7 @@ function text(f: Flag, c: Check) {
   }
 }
 
-/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session. A prompt to look again; never a block. */
+/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session; then where a stop could stand. A prompt to look again; never a block. */
 export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | null }) {
   const ready = /^[A-Z0-9]{3,10}$/.test(symbol) && amount !== null && amount > 0;
   const key = ready ? `${symbol}/${Math.round(amount!)}` : null;
@@ -78,6 +79,7 @@ export function BuyCheck({ symbol, amount }: { symbol: string; amount: number | 
         <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
       </>)}
       {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
+      {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
       <BuyContext key={symbol} symbol={symbol} />
     </section>
   );

@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from statistics import median
 
 from investment_agent.domain.drawdown import max_drawdown
+from investment_agent.domain.swings import next_changes, swings
 from investment_agent.market.indicators import macd
 from investment_agent.notifications.render import _num
 
@@ -26,10 +27,14 @@ KINDS = {
     "health_weak": ("Điểm sức khỏe yếu", (), "data", "financial"),
     "profit_drop": ("Lợi nhuận quý giảm so với cùng kỳ", ("n",), "data", None),
     "macd_weekly": ("MACD tuần cắt xuống", (), "data", None),
+    "dow_not_up": ("Xu hướng đỉnh, đáy không còn tăng", (), "data", None),  # owner, 27/12/2026
+    "dow_down": ("Xu hướng đỉnh, đáy chuyển sang giảm", (), "data", None),
     "chain_headwind": ("Chuỗi giá trị chuyển sang bất lợi", (), "data", None),
     "insider_sell": ("Người nội bộ hoặc cổ đông lớn bán", (), "data", None),
     "forensic_flag": ("M-Score hoặc F-Score Dechow bật", (), "data", "other"),  # Chất lượng báo cáo (owner, 12/12/2026)
 }
+DOW = ("dow_not_up", "dow_down")
+TREND_VI = {"up": "tăng", "down": "giảm", "mixed": "lẫn lộn", None: "chưa rõ"}
 LEVEL_VI = {"strong": "mạnh", "medium": "trung bình", "weak": "yếu"}
 LIMITS = {"pct": (Decimal(1), Decimal(90)), "n": {"f_score": (0, 8), "profit_drop": (1, 4)}}
 MAX_CONDITIONS = 10
@@ -70,6 +75,32 @@ def _weekly_macd(daily: list[tuple[date, float]]) -> list[tuple[date, float, flo
     keys = sorted(weeks)
     line, signal = macd([weeks[k] for k in keys])
     return [(k, a, s) for k, a, s in zip(keys, line, signal) if a is not None and s is not None]
+
+
+def _trend_changes(states: list, kind: str) -> list[int]:
+    """The sessions at which the Dow trend stopped being up (dow_not_up) or became down (dow_down)."""
+    return [i for i in range(1, len(states)) if (states[i - 1] == "up" != states[i] if kind == "dow_not_up" else states[i] == "down" != states[i - 1])]
+
+
+def _dow(cond: dict, daily: list | None) -> dict:
+    """Broken by a change since the day it was set; a ticker already there when it was set waits for the next one."""
+    if not daily:
+        return _unknown("Kho giá dài hạn chưa có mã này")
+    closes = [float(c) for _, c in daily]
+    states = swings(closes)["state"]
+    now = states[-1]
+    if now is None:
+        return _unknown("Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng")
+    kind = cond["kind"]
+    met = now != "up" if kind == "dow_not_up" else now == "down"
+    since = [i for i in _trend_changes(states, kind) if daily[i][0].isoformat() >= cond["set_on"]]
+    if met and since:
+        return _result("broken", f"chuyển sang {TREND_VI[states[since[-1]]]} từ {daily[since[-1]][0].strftime('%d/%m/%Y')}, giá đóng cửa {_num(Decimal(str(closes[-1])), 2)}")
+    if met:
+        return _result("ok", f"đang {TREND_VI[now]} từ trước khi đặt; chỉ tính từ lần {'tăng kế tiếp' if kind == 'dow_not_up' else 'chuyển sang giảm kế tiếp'}")
+    below = next_changes(closes)["below"]
+    level = f"; đóng cửa dưới {_num(Decimal(str(below['price'])), 2)} thì chuyển sang {TREND_VI[below['state']]}" if below else ""
+    return _result("ok", f"đang {TREND_VI[now]}{level}")
 
 
 def evaluate(cond: dict, facts: dict) -> dict:
@@ -147,6 +178,8 @@ def evaluate(cond: dict, facts: dict) -> dict:
         _, line, signal = weekly[-1]
         crossed = any(a < s and pa >= ps for (_, pa, ps), (k, a, s) in zip(weekly, weekly[1:]) if k >= set_week)
         return _result("broken" if line < signal and crossed else "ok", f"MACD tuần {_num(line, 2)}, tín hiệu {_num(signal, 2)}")
+    if kind in DOW:
+        return _dow(cond, facts.get("adjusted"))
     if kind == "chain_headwind":
         chains = facts.get("chains")
         if not chains:
@@ -222,6 +255,8 @@ def _occurrences(points: list, kind: str, params: dict) -> list[int] | None:
         for i, d in enumerate(days):
             last_of_week[d - timedelta(days=d.weekday())] = i
         return sorted(last_of_week[k] for k in crosses)
+    if kind in DOW:
+        return _trend_changes(swings(closes)["state"], kind)
     return None
 
 

@@ -40,6 +40,8 @@ Mỗi mã **đang nắm** (theo sổ giao dịch) có tối đa một luận đi
 | Điểm sức khỏe | Ngân hàng/chứng khoán/bảo hiểm: "yếu" | Điểm sức khỏe |
 | Lợi nhuận quý | Lợi nhuận sau thuế quý giảm so với cùng kỳ n quý liên tiếp | Chỉ số ngành theo quý / báo cáo đã lưu |
 | MACD tuần | MACD tuần cắt xuống đường tín hiệu | Nến tuần (gộp từ nến ngày) |
+| Không còn tăng (27/12/2026) | Xu hướng đỉnh, đáy rời trạng thái tăng, tính từ ngày đặt | Kho giá dài hạn (giá đã điều chỉnh) |
+| Chuyển sang giảm (27/12/2026) | Xu hướng đỉnh, đáy chuyển sang giảm, tính từ ngày đặt | Kho giá dài hạn (giá đã điều chỉnh) |
 | Chuỗi giá trị | Chuỗi giá trị của ngành chứa mã chuyển sang "xấu" | Chuỗi giá trị |
 | Nội bộ bán | Có thông báo người nội bộ/cổ đông lớn bán (mới, sau ngày đặt) | Giao dịch nội bộ (HOSE qua VNDirect) |
 

@@ -1619,7 +1619,7 @@
   "label": "Danh mục & Giao dịch",
   "tab": "#ke-hoach",
   "tabLabel": "Luận điểm & kế hoạch",
-  "text": "Lúc còn tỉnh táo, ghi vì sao mua và điều gì xảy ra thì bạn đã sai. Phần mềm tự kiểm (lỗ so với giá vốn mỗi 5 phút trong phiên, các điều kiện khác sau giờ đóng cửa) và nhắn Telegram khi một điều kiện bị phá. Điều kiện đã bị phá giữ nguyên trạng thái kể cả khi giá hồi; muốn dừng nhắc thì bán, hoặc “Giữ tiếp, có lý do”. Không phải khuyến nghị. Đang tải luận điểm… Điều kiện đã bị phá — : chỉ thay đổi qua “Giữ tiếp, có lý do”. Nhập cả hai: lợi nhuận từ trên 0 đến 1.000%, thời hạn từ 1 đến 60 tháng; hoặc để trống cả hai. Con số của bạn, phần mềm không gợi ý. Bán trước hạn khi lãi chưa tới nửa mục tiêu sẽ được nhắc ghi lý do vào Nhật ký. Giữ tiếp khi “ ” đã bị phá. Lý do được ghi vào Nhật ký để sau"
+  "text": "Lúc còn tỉnh táo, ghi vì sao mua và điều gì xảy ra thì bạn đã sai. Phần mềm tự kiểm (lỗ so với giá vốn mỗi 5 phút trong phiên, các điều kiện khác sau giờ đóng cửa) và nhắn Telegram khi một điều kiện bị phá. Điều kiện đã bị phá giữ nguyên trạng thái kể cả khi giá hồi; muốn dừng nhắc thì bán, hoặc “Giữ tiếp, có lý do”. Không phải khuyến nghị. Đang tải luận điểm… Điều kiện đã bị phá — : chỉ thay đổi qua “Giữ tiếp, có lý do”. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, như trên biểu đồ Xu hướng. Chỉ tính lần đổi xu hướng từ ngày đặt, kiểm sau khi cập nhật giá lúc 20:00. Dùng để nhắc xem lại, chưa thấy báo trước được giá: kết quả đã đo. Nhập cả hai: lợi nhuận từ trên 0 đến 1.000%, thời hạn từ"
  },
  {
   "title": "Tóm tắt sổ",

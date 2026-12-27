@@ -225,3 +225,13 @@ def test_a_closed_thesis_keeps_the_realised_return_of_its_sales_and_an_early_exi
     items = attention_items(repo, OWNER, data, now=datetime(2026, 12, 10, 3))
     assert any(i["kind"] == "early_exit" and i["symbol"] == "FPT" and "6,0%" in i["text"] and "40%" in i["text"] for i in items)
     assert not any(i["kind"] == "early_exit" for i in attention_items(repo, OWNER, data, now=datetime(2027, 1, 15, 3)))
+
+
+def test_the_dow_trend_is_read_from_the_long_store_whose_old_closes_follow_dividends_and_splits(tmp_path):
+    """Điều kiện đỉnh, đáy (27/12/2026): the Xu hướng store keeps old closes as first read, so a split would look like a fall of half."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.services.theses import facts_for
+    assert facts_for(tmp_path, "FPT", cost=None, row=None, chains=None, deals=None)["adjusted"] == []
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [["2026-12-24", "47.5"], ["2026-12-25", "47.1"]]})
+    facts = facts_for(tmp_path, "FPT", cost=None, row=None, chains=None, deals=None)
+    assert [(d.isoformat(), c) for d, c in facts["adjusted"]] == [("2026-12-24", 47.5), ("2026-12-25", 47.1)] and facts["daily"] == []

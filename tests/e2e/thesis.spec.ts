@@ -63,3 +63,17 @@ test("the thesis section has no horizontal scroll at 375px", async ({ page }) =>
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a change of the Dow trend can be a condition of a thesis (27/12/2026)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/portfolio#tat-ca");
+  const card = page.getByRole("region", { name: "Luận điểm đầu tư" }).getByRole("article", { name: "Luận điểm FPT" });
+  await card.getByRole("button", { name: "Sửa" }).click();
+  const form = card.getByRole("form", { name: "Luận điểm FPT" });
+  await form.getByRole("button", { name: "Thêm điều kiện" }).click();
+  await form.getByRole("combobox").last().selectOption("dow_down");
+  await expect(form).toContainText("Chỉ tính lần đổi xu hướng từ ngày đặt");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await form.getByRole("button", { name: "Lưu luận điểm" }).click();
+  await expect(card.getByRole("listitem").filter({ hasText: "Xu hướng đỉnh, đáy chuyển sang giảm" })).toContainText(/Chưa kiểm được|Đạt/);
+});

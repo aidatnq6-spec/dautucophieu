@@ -6,13 +6,16 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
   await signIn(context);
   await page.setViewportSize({ width: 375, height: 900 });
   const h = { n: 1703, windows: 129, median: 0.0078, usual: -0.0045, won: 0.53, usual_won: 0.47, gap: 0.0135, verdict: "yes" };
-  const row = { kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, close: 123, away: 0.025, holds: true };
+  const row = { kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, close: 123, away: 0.025, holds: true,
+    range: { base: 105, base_lost: false, marks: [{ times: 0.5, price: 127.5, reached: "2026-12-21" }, { times: 1, price: 135, reached: null }] } };
   await page.route("**/api/internal/trend/breaks", (route) => route.fulfill({ json: { date: "2026-12-25", recent: 20, checked: 59, missing: [], held: ["FPT"],
-    rows: [{ symbol: "FPT", ...row }, { symbol: "HPG", ...row, how: "wick", close: 118, away: -0.0167, holds: false, volume_ratio: null }],
+    rows: [{ symbol: "FPT", ...row }, { symbol: "HPG", ...row, how: "wick", close: 118, away: -0.0167, holds: false, volume_ratio: null, range: null }],
     records: { high_closed: { id: "high_closed", lesson: "Bài 04", scope: "stocks", expect: "better", text: "x", h: { "20": h, "60": h }, verdict: "yes" }, high_wick: null, low_closed: null } } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Phá đỉnh, thủng đáy" });
   await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("gấp 2,5 lần");
+  await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("Mốc biên độ 0,5 lần: 127,50 (đã tới 21/12/2026) · 1 lần: 135,00");
+  await expect(box).toContainText("Mua ở một phiên bất kỳ, giá đi được quãng tương tự 69% và 53%");
   await expect(box).toContainText("Đã đo: 20 phiên sau khi cổ phiếu đóng cửa vượt đỉnh cũ");
   await expect(box.getByRole("table", { name: "Chỉ râu nến vượt đỉnh cũ" })).toContainText("HPG");
   await box.getByRole("button", { name: "Đang nắm" }).click();

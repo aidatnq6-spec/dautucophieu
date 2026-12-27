@@ -16,6 +16,16 @@ from .price_history import PriceHistoryStore
 RECENT, USUAL = 20, 20  # sessions looked at; sessions the volume is set beside
 
 
+def range_marks(closes: list[tuple[str, float]], at: int, i: int) -> dict:
+    """The lesson's two marks after a close over an old high (DHE Bài 05): the high plus 0,5 and 1 times the fall that followed it."""
+    top, base = closes[at][1], min(c for _, c in closes[at:i])
+    marks = []
+    for times in (0.5, 1.0):
+        price = top + times * (top - base)
+        marks.append({"times": times, "price": round(price, 2), "reached": next((d for d, c in closes[i:] if c >= price), None)})
+    return {"base": base, "base_lost": any(c < base for _, c in closes[i:]), "marks": marks}
+
+
 def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: int = RECENT) -> list[dict]:
     """closes: (day, adjusted close); bars: (day, high, low, close, volume). Newest first; the farthest level when one session passes several."""
     level = [c for _, c in closes]
@@ -31,7 +41,8 @@ def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: in
             continue
         old = found.get((i, up, how))
         if old is None or (p["price"] > old["level"] if up else p["price"] < old["level"]):
-            found[(i, up, how)] = {"kind": p["kind"], "how": how, "on": closes[i][0], "level": p["price"], "level_on": closes[p["at"]][0], "ago": len(closes) - 1 - i}
+            found[(i, up, how)] = {"kind": p["kind"], "how": how, "on": closes[i][0], "level": p["price"], "level_on": closes[p["at"]][0], "ago": len(closes) - 1 - i,
+                                   "range": range_marks(closes, p["at"], i) if up and how == "close" else None}
     days = [b[0].isoformat() for b in bars]
     for row in found.values():
         k = days.index(row["on"]) if row["on"] in days else -1

@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type Break, placeText } from "./old-levels";
+import { type Break, MARKS_RECORD, marksText, placeText } from "./old-levels";
 
 const row: Break = { symbol: "FPT", kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, close: 123, away: 0.025, holds: true };
 
 describe("old levels", () => {
+  it("tells the two marks of the range, which was reached, and a lost base", () => {
+    const range = { base: 105, base_lost: false, marks: [{ times: 0.5, price: 127.5, reached: "2026-12-21" }, { times: 1, price: 135, reached: null }] };
+    expect(marksText(range)).toBe("Mốc biên độ 0,5 lần: 127,50 (đã tới 21/12/2026) · 1 lần: 135,00");
+    expect(marksText({ ...range, base_lost: true })).toMatch(/Đã đóng cửa dưới đáy biên độ 105,00$/);
+    expect(MARKS_RECORD).toMatch(/77%.*61%.*69% và 53%/);
+  });
   it("says where the price is now, and when it has come back", () => {
     expect(placeText(row)).toBe("123,00, cao hơn mức cũ 2,5%");
     expect(placeText({ ...row, close: 118, away: -0.0167, holds: false })).toBe("118,00, thấp hơn mức cũ 1,6%, đã lùi về dưới");

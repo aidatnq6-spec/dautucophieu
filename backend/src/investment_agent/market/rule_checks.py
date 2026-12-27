@@ -8,7 +8,7 @@ import json
 import os
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,7 +22,7 @@ from .watchlist import load_groups
 URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?q=code:{symbol}~date:gte:2016-01-01&size=5000&sort=date"
        "&fields=date,adClose,adLow,nmVolume,nmValue")
 FILE = "rule-checks.json"
-INDEX_FROM = 2009
+INDEX_FROM, RECENT = date(2009, 1, 1), date(2016, 1, 1)
 AT_ONCE, KEEP_SHARE = 4, 0.8
 BANKS = "Ngân hàng"
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -52,7 +52,8 @@ def sync_rule_checks(data_dir: Path, *, get, now: datetime, sleep) -> dict:
     symbols, as_of = load_groups(data_dir, "VN100")
     if not symbols:
         return {"status": "error", "reason": "no_group"}
-    index = [(t.date(), v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d") if t.year >= INDEX_FROM]
+    whole_index = [(t.date(), v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")]
+    index = [(d, v) for d, v in whole_index if d >= INDEX_FROM]
     if not index:
         return {"status": "error", "reason": "no_index"}
     get = with_retries(get, sleep)
@@ -73,7 +74,8 @@ def sync_rule_checks(data_dir: Path, *, get, now: datetime, sleep) -> dict:
                         banks={s for s, name in sectors.items() if name == BANKS})
     out = {"month": month, "computed_at": now.astimezone(timezone.utc).isoformat(), "tickers": len(stocks), "missing": len(symbols) - len(stocks), "group_as_of": as_of,
            "from": min(b["days"][0] for b in stocks.values()), "to": max(b["days"][-1] for b in stocks.values()),
-           "index_from": index[0][0].isoformat(), "index_to": index[-1][0].isoformat(), "rules": rules, "strategies": strategies(index)}
+           "index_from": index[0][0].isoformat(), "index_to": index[-1][0].isoformat(), "rules": rules, "strategies": strategies(whole_index, INDEX_FROM),
+           "recent_from": RECENT.isoformat(), "recent": strategies(whole_index, RECENT)}
     path = data_dir / FILE
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")

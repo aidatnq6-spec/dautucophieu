@@ -6,13 +6,15 @@ import { formatDecimal, formatRatio } from "../lib/format";
 type Verdict = "yes" | "opposite" | "none" | "few" | "mixed";
 type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict };
 export type Rule = { id: string; lesson: string; scope: "stocks" | "index"; expect: "better" | "worse"; text: string; h: Record<"20" | "60", Outcome>; verdict: Verdict };
-type Strategy = { id: "hold" | "not_down" | "only_up"; grew: number; worst: number; changes: number; inside: number };
+type Way = "hold" | "not_down" | "only_up" | "ma20" | "ma50" | "ma200" | "ma50_200" | "week10" | "week_order";
+export type Strategy = { id: Way; grew: number; worst: number; changes: number; inside: number };
 type View = { reason: "not_yet" } | { reason: null; month: string; tickers: number; missing: number; group_as_of: string | null; from: string; to: string; index_from: string; index_to: string;
-  rules: Rule[]; strategies: Strategy[] };
+  rules: Rule[]; strategies: Strategy[]; recent_from?: string; recent?: Strategy[] };
 
 const WORD: Record<Verdict, string> = { yes: "Có", opposite: "Ngược lại", none: "Không thấy", few: "Chưa đủ lần", mixed: "Lẫn lộn" };
 const TONE: Record<Verdict, string> = { yes: "positive", opposite: "negative", none: "", few: "muted", mixed: "" };
-const WAY: Record<Strategy["id"], string> = { hold: "Mua rồi giữ", not_down: "Ra khi xu hướng giảm", only_up: "Chỉ giữ khi xu hướng tăng" };
+const WAY: Record<Way, string> = { hold: "Mua rồi giữ", not_down: "Ra khi xu hướng Dow giảm", only_up: "Chỉ giữ khi xu hướng Dow tăng", ma20: "Giữ khi giá trên MA20", ma50: "Giữ khi giá trên MA50",
+  ma200: "Giữ khi giá trên MA200", ma50_200: "Giữ khi MA50 trên MA200", week10: "Giữ khi giá tuần trên MA10 tuần", week_order: "Vào khi tuần xác nhận tăng, ra khi xác nhận giảm" };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const signed = (v: number, digits = 1) => { const text = formatRatio(String(v), digits); return v > 0 ? `+${text}` : text; };
 
@@ -27,6 +29,17 @@ export function ruleLead(rules: Rule[]): string {
 export function byChance(rules: Rule[]): { tests: number; luck: string } {
   const tests = rules.flatMap((r) => Object.values(r.h)).filter((o) => o.verdict !== "few").length;
   return { tests, luck: formatDecimal(String(tests * 0.05), 1) };
+}
+
+/** The ways that end above holding in the whole period, and what became of them in the recent one. */
+export function wayLead(all: Strategy[], recent: Strategy[]): string | null {
+  const grew = (rows: Strategy[], id: Way) => rows.find((s) => s.id === id)?.grew;
+  const hold = grew(all, "hold"), later = grew(recent, "hold");
+  if (hold === undefined || later === undefined) return null;
+  const better = (rows: Strategy[], than: number) => rows.filter((s) => s.id !== "hold" && s.grew > than).map((s) => s.id);
+  const both = better(all, hold).filter((id) => better(recent, later).includes(id));
+  return both.length === 0 ? "Không cách nào hơn mua rồi giữ ở cả hai giai đoạn. Phần lớn chỉ làm lần sụt sâu nhất bớt sâu."
+    : `Hơn mua rồi giữ ở cả hai giai đoạn: ${both.map((id) => WAY[id].toLowerCase().replace(/ma(\d+)/g, "MA$1").replace("dow", "Dow")).join("; ")}.`;
 }
 
 function After({ o }: { o: Outcome }) {
@@ -44,7 +57,10 @@ export function RuleChecks() {
     api<View>("history-stats/rules").then((v) => { if (live) setView(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
     return () => { live = false; };
   }, []);
+  const [lesson, setLesson] = useState<string | null>(null);
   const kept = view && view.reason === null ? view : null, luck = kept && byChance(kept.rules);
+  const lessons = kept ? [...new Set(kept.rules.flatMap((r) => r.lesson.match(/\d+/g) ?? []))].sort() : [];
+  const recent = kept?.recent ?? [], since = kept?.recent_from?.slice(0, 4), lead = kept && wayLead(kept.strategies, recent);
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
@@ -55,9 +71,12 @@ export function RuleChecks() {
       {kept && luck && <>
         <p data-testid="rc-lead"><strong>{ruleLead(kept.rules)}</strong></p>
         <p>So {luck.tests} lần cùng lúc thì riêng may rủi cũng cho khoảng {luck.luck} lần khác biệt rõ, nên một kết luận đơn lẻ chưa phải bằng chứng chắc.</p>
+        {lessons.length > 1 && <div className="tb-channels" role="group" aria-label="Lọc theo bài">
+          {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? `Bài ${n}` : "Tất cả"}</button>)}
+        </div>}
         <table className="fv-table" aria-label="Kết quả từng quy tắc">
           <thead><tr><th>Quy tắc</th><th>Bài nói</th><th className="num">Số lần</th><th className="num">Sau 20 phiên</th><th className="num">Sau 60 phiên</th><th>Kết luận</th></tr></thead>
-          <tbody>{kept.rules.map((r) => <tr key={r.id}>
+          <tbody>{kept.rules.filter((r) => !lesson || r.lesson.includes(lesson)).map((r) => <tr key={r.id}>
             <td data-label="Quy tắc">{r.text}<div className="caption">{r.lesson}, {r.scope === "stocks" ? "cổ phiếu, so với VN-Index" : "VN-Index"}</div></td>
             <td data-label="Bài nói">{r.expect === "better" ? "tốt hơn thường" : "kém hơn thường"}</td>
             <td data-label="Số lần" className="num">{formatDecimal(String(r.h["20"].n), 0)}<div className="caption">{r.h["20"].windows} đợt tách nhau</div></td>
@@ -65,14 +84,18 @@ export function RuleChecks() {
             <td data-label="Sau 60 phiên" className="num"><After o={r.h["60"]} /></td>
             <td data-label="Kết luận"><strong className={TONE[r.verdict]} style={{ whiteSpace: "nowrap" }}>{WORD[r.verdict]}</strong></td></tr>)}</tbody>
         </table>
-        <h3>Theo xu hướng Dow của VN-Index hay mua rồi giữ</h3>
+        <h3>Vào ra theo VN-Index hay mua rồi giữ</h3>
+        {lead && <p data-testid="rc-ways">{lead}</p>}
         <table className="fv-table" aria-label="Theo xu hướng so với mua rồi giữ">
           <thead><tr><th>Cách làm</th><th className="num">1 đồng thành</th><th className="num">Lần sụt sâu nhất</th><th className="num">Số lần ra vào</th><th className="num">Thời gian giữ</th></tr></thead>
-          <tbody>{kept.strategies.map((s) => <tr key={s.id}><td data-label="Cách làm">{WAY[s.id]}</td><td data-label="1 đồng thành" className="num">{formatDecimal(String(s.grew), 2)}</td>
-            <td data-label="Lần sụt sâu nhất" className="num negative">{formatRatio(String(s.worst), 0)}</td><td data-label="Số lần ra vào" className="num">{s.changes}</td>
-            <td data-label="Thời gian giữ" className="num">{formatRatio(String(s.inside), 0)}</td></tr>)}</tbody>
+          <tbody>{kept.strategies.map((s) => { const now = recent.find((x) => x.id === s.id); return <tr key={s.id}><td data-label="Cách làm">{WAY[s.id]}</td>
+            <td data-label="1 đồng thành" className="num">{formatDecimal(String(s.grew), 2)}{now && <div className="caption">từ {since}: {formatDecimal(String(now.grew), 2)}</div>}</td>
+            <td data-label="Lần sụt sâu nhất" className="num negative">{formatRatio(String(s.worst), 0)}{now && <div className="caption">từ {since}: {formatRatio(String(now.worst), 0)}</div>}</td>
+            <td data-label="Số lần ra vào" className="num">{s.changes}{now && <div className="caption">từ {since}: {now.changes}</div>}</td>
+            <td data-label="Thời gian giữ" className="num">{formatRatio(String(s.inside), 0)}</td></tr>; })}</tbody>
         </table>
-        <p className="caption">VN-Index từ {dmy(kept.index_from)} đến {dmy(kept.index_to)}, mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài.</p>
+        <p className="caption">VN-Index từ {dmy(kept.index_from)} đến {dmy(kept.index_to)}, mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài.
+          Không mua bán thẳng VN-Index được, và cổ phiếu về tài khoản sau hai ngày nên không ra vào nhanh như bảng này.</p>
         <details>
           <summary>Cách tính</summary>
           <ul>
@@ -82,6 +105,7 @@ export function RuleChecks() {
             <li>Các mã tăng giảm cùng nhau, nên các lần gặp trong cùng một đợt 20 (hoặc 60) phiên chỉ tính là một lần khi kết luận. &quot;Rõ&quot; là khác biệt khó do may rủi (mức 5%).</li>
             <li>Kết luận là &quot;Có&quot; hoặc &quot;Ngược lại&quot; khi ít nhất một trong hai mốc khác biệt rõ.</li>
             <li>Đỉnh, đáy: giá đóng cửa đảo chiều từ 10%, chỉ dùng những gì đã biết vào ngày đó. Sát đỉnh, đáy cũ là trong 2%.</li>
+            <li>MA là trung bình đơn giản của giá đóng cửa. MA theo tuần chỉ tính tuần đã xong. Giá vượt MA10 tuần và MA50 cắt MA200 chỉ tính lúc vừa xảy ra.</li>
           </ul>
         </details>
         <p className="caption">Tính tháng {kept.month.split("-").reverse().join("/")}, mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị.</p>

@@ -19,12 +19,14 @@ from decimal import Decimal
 
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .history_stats import forward_returns, group_summary, t_needed
+from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
 HORIZONS = (20, 60)
 GRID, WARM = 20, 120             # sessions between two samples of a lasting state; sessions a ticker needs before its first
 MIN_VALUE = 10e9                 # đồng a session on average over 20: smaller tickers' prices move on very few orders
 NEAR, SETTLED, REACH = 0.02, 5, 250   # within 2% of the last high or low, known for 5 sessions, at most 250 old
+FAR, WEEKS = 0.15, GRID // 5     # above the 10-week average; weeks between two samples of a weekly state
 MOVE, SHIFT = 0.03, 0.10         # price and volume of 20 sessions against the 20 before: smaller changes say nothing
 RISE = 0.03                      # VN-Index over 20 sessions, as Độ rộng thị trường
 MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends, before "most tickers" or "the banks" is said
@@ -47,6 +49,17 @@ RULES = (
     {"id": "up_less", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Giá tăng, khối lượng giảm: cảnh báo tạo đỉnh"},
     {"id": "down_more", "lesson": "Bài 02", "scope": "stocks", "expect": "worse", "text": "Giá giảm, khối lượng tăng: còn giảm tiếp"},
     {"id": "down_less", "lesson": "Bài 02", "scope": "stocks", "expect": "better", "text": "Giá giảm, khối lượng giảm: điều chỉnh lành mạnh"},
+    {"id": "ma20_above", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "Giá trên MA20 thì tăng tiếp"},
+    {"id": "ma20_below", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Giá dưới MA20 thì giảm tiếp"},
+    {"id": "ma50_above", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "Giá trên MA50 thì tăng tiếp"},
+    {"id": "ma50_below", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Giá dưới MA50 thì giảm tiếp"},
+    {"id": "ma200_above", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "Giá trên MA200 thì tăng tiếp"},
+    {"id": "ma200_below", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Giá dưới MA200 thì giảm tiếp"},
+    {"id": "week_up", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "Tuần xác nhận tăng (giá > MA6 > MA10) thì tăng tiếp"},
+    {"id": "week_down", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Tuần xác nhận giảm (giá < MA6 < MA10) thì giảm tiếp"},
+    {"id": "week_far", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "Giá vượt MA10 tuần từ 15% thì quay về"},
+    {"id": "golden", "lesson": "Bài 03", "scope": "stocks", "expect": "better", "text": "MA50 cắt lên MA200 thì vào chu kỳ tăng"},
+    {"id": "death", "lesson": "Bài 03", "scope": "stocks", "expect": "worse", "text": "MA50 cắt xuống MA200 thì vào chu kỳ giảm"},
 )
 
 
@@ -94,12 +107,16 @@ def _moments(b: dict) -> dict[str, list[int]]:
     n, out = len(c), defaultdict(list)
     traded = lambda i: sum(value[i - 20:i]) / 20 >= MIN_VALUE  # noqa: E731
     trend = swings(c)
+    lines = {k: sma(c, k) for k in (20, 50, 200)}
     for i in range(WARM, n, GRID):
         if not traded(i):
             continue
         out["usual"].append(i)
         if trend["state"][i] in ("up", "down"):
             out[f"dow_{trend['state'][i]}"].append(i)
+        for k, line in lines.items():
+            if line[i] is not None and c[i] != line[i]:
+                out[f"ma{k}_{'above' if c[i] > line[i] else 'below'}"].append(i)
         price, volume = c[i] / c[i - 20] - 1, sum(vol[i - 19:i + 1]) / max(1.0, sum(vol[i - 39:i - 19])) - 1
         if abs(price) >= MOVE and abs(volume) >= SHIFT:
             out[("up" if price > 0 else "down") + ("_more" if volume > 0 else "_less")].append(i)
@@ -111,6 +128,21 @@ def _moments(b: dict) -> dict[str, list[int]]:
                 if traded(i):
                     out["old_low" if p["kind"] == "low" else "old_high"].append(i)
                 break
+    for i, way in crosses(c):
+        if traded(i):
+            out["golden" if way == "up" else "death"].append(i)
+    done = weeks([(date.fromisoformat(d), v) for d, v in zip(b["days"], c)])
+    closes = [v for _, _, v in done]
+    slow, was = sma(closes, 10), False
+    for k, state in enumerate(week_states(closes)):
+        i = done[k][0]
+        far = slow[k] is not None and closes[k] / slow[k] - 1 >= FAR
+        if i >= WARM and traded(i):
+            if state in ("up", "down") and k % WEEKS == 0:
+                out[f"week_{state}"].append(i)
+            if far and not was:
+                out["week_far"].append(i)
+        was = far
     last = -GRID
     for i in range(max(WARM, BURST_BASE), n):
         usual = sum(vol[i - BURST_BASE:i]) / BURST_BASE
@@ -196,16 +228,37 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
     return out
 
 
-def strategies(closes: list[tuple[date, Decimal]]) -> list[dict]:
-    """Holding VN-Index throughout, only while its trend is up, or unless it is down: decided on a close, in force from the next session."""
+def _holding(closes: list[tuple[date, Decimal]]) -> list[tuple[str, list[bool]]]:
+    """(way, whether it is in the index after each session's close). Without an average yet, a way that needs one is out."""
     level = [float(v) for _, v in closes]
-    state = swings(level)["state"]
+    dow = swings(level)["state"]
+    ma = {k: sma(level, k) for k in (20, 50, 200)}
+    over = lambda a, b: [y is not None and x > y for x, y in zip(a, b)]  # noqa: E731
+    done = weeks([(d, v) for (d, _), v in zip(closes, level)])
+    week = [v for _, _, v in done]
+    above, states = over(week, sma(week, 10)), week_states(week)
+    by_ma, by_order, order, k = [], [], False, 0
+    for i in range(len(level)):
+        if k < len(done) and done[k][0] == i:
+            order = states[k] == "up" or (order and states[k] != "down")
+            k += 1
+        by_ma.append(k > 0 and above[k - 1])
+        by_order.append(order)
+    return [("hold", [True] * len(level)), ("not_down", [s != "down" for s in dow]), ("only_up", [s == "up" for s in dow]), *((f"ma{n}", over(level, ma[n])) for n in ma),
+            ("ma50_200", [x is not None and y is not None and x > y for x, y in zip(ma[50], ma[200])]), ("week10", by_ma), ("week_order", by_order)]
+
+
+def strategies(closes: list[tuple[date, Decimal]], since: date | None = None) -> list[dict]:
+    """Holding VN-Index throughout or by its trend and averages: decided on a close, in force from the next session. since: the first day
+    counted; the closes before it only feed the averages."""
+    level = [float(v) for _, v in closes]
+    start = next((i for i, (d, _) in enumerate(closes) if since and d >= since), 0) or 1
     out = []
-    for name, keeps in (("hold", {"up", "down", "mixed", None}), ("not_down", {"up", "mixed", None}), ("only_up", {"up"})):
+    for name, held in _holding(closes):
         grew = peak = 1.0
         worst, changes, inside, was = 0.0, 0, 0, None
-        for i in range(1, len(level)):
-            on = state[i - 1] in keeps
+        for i in range(start, len(level)):
+            on = held[i - 1]
             if was is not None and on != was:
                 changes += 1
                 grew *= 1 - COST
@@ -214,5 +267,5 @@ def strategies(closes: list[tuple[date, Decimal]]) -> list[dict]:
             grew *= level[i] / level[i - 1] if on else 1.0
             peak = max(peak, grew)
             worst = min(worst, grew / peak - 1)
-        out.append({"id": name, "grew": round(grew, 2), "worst": _r(worst), "changes": changes, "inside": _r(inside / max(1, len(level) - 1))})
+        out.append({"id": name, "grew": round(grew, 2), "worst": _r(worst), "changes": changes, "inside": _r(inside / max(1, len(level) - start))})
     return out

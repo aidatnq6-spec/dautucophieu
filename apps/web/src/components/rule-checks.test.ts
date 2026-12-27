@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, ruleLead, type Rule } from "./rule-checks";
+import { byChance, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -10,6 +10,12 @@ describe("rule checks", () => {
   it("counts the conclusions in one line and leaves out those nobody got", () => {
     expect(ruleLead([rule("none"), rule("none"), rule("opposite")])).toBe("3 quy tắc: không quy tắc nào cho kết quả như bài nói, 1 ngược lại, 2 không thấy khác biệt.");
     expect(ruleLead([rule("yes"), rule("few")])).toBe("2 quy tắc: 1 có như bài nói, 1 chưa đủ lần gặp.");
+  });
+  it("names only the ways that beat holding in both periods", () => {
+    const s = (id: Strategy["id"], grew: number): Strategy => ({ id, grew, worst: -0.3, changes: 1, inside: 1 });
+    expect(wayLead([s("hold", 4.98), s("ma20", 7.59)], [s("hold", 2.72), s("ma20", 2.29)])).toMatch(/^Không cách nào hơn mua rồi giữ/);
+    expect(wayLead([s("hold", 4.98), s("ma50_200", 5.5)], [s("hold", 2.72), s("ma50_200", 3)])).toBe("Hơn mua rồi giữ ở cả hai giai đoạn: giữ khi MA50 trên MA200.");
+    expect(wayLead([s("hold", 4.98)], [])).toBeNull();
   });
   it("says how many differences luck alone would give", () => {
     expect(byChance(Array.from({ length: 15 }, () => rule("none")))).toEqual({ tests: 30, luck: "1,5" });

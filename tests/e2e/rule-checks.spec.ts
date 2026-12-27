@@ -13,11 +13,16 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
     from: "2016-01-04", to: "2026-12-25", index_from: "2009-01-02", index_to: "2026-12-25", rules: [
       { id: "burst_chase", lesson: "Bài 01", scope: "stocks", expect: "worse", text: "Mua đuổi ngay phiên bùng nổ", h: { "20": o("opposite", 0.0047, 0.0141), "60": o("none", -0.0015, 0.0211) }, verdict: "opposite" },
       { id: "dow_up", lesson: "Bài 02", scope: "stocks", expect: "better", text: "Đỉnh và đáy cao dần thì tăng tiếp", h: { "20": o("none", -0.004, 0), "60": o("none", -0.005, -0.0046) }, verdict: "none" }],
-    strategies: [{ id: "hold", grew: 5.02, worst: -0.4605, changes: 0, inside: 1 }, { id: "only_up", grew: 2.2, worst: -0.4051, changes: 58, inside: 0.4378 }] } }));
+    strategies: [{ id: "hold", grew: 5.02, worst: -0.4605, changes: 0, inside: 1 }, { id: "ma20", grew: 7.59, worst: -0.3027, changes: 405, inside: 0.5862 }],
+    recent_from: "2016-01-01", recent: [{ id: "hold", grew: 2.72, worst: -0.4526, changes: 0, inside: 1 }, { id: "ma20", grew: 2.29, worst: -0.1821, changes: 249, inside: 0.6147 }] } }));
   await page.reload();
   await expect(box.getByTestId("rc-lead")).toHaveText("2 quy tắc: không quy tắc nào cho kết quả như bài nói, 1 ngược lại, 1 không thấy khác biệt.");
   await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" }).getByRole("row", { name: /Mua đuổi/ })).toContainText("Ngược lại");
   await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" })).toContainText("5,02");
+  await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" }).getByRole("row", { name: /MA20/ })).toContainText("từ 2016: 2,29");
+  await expect(box.getByTestId("rc-ways")).toContainText("Không cách nào hơn mua rồi giữ");
+  await box.getByRole("button", { name: "Bài 02" }).click();
+  await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" }).getByRole("row", { name: /Mua đuổi/ })).toHaveCount(0);
   await box.getByText("Cách tính").click();
   await expect(box).toContainText("1 mã không đọc được giá");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

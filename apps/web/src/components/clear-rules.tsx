@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import { ApiError, api } from "../lib/api";
+import { percent } from "../lib/format";
+import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+
+export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean };
+export type Match = { id: string; ago: number; on: string };
+type Row = { symbol: string; close: number; thin: boolean | null; matches: Match[] };
+type Board = { date: string | null; month: string | null; rules: Record<string, ClearRule>; compared: string[]; rows: Row[]; short: string[]; no_candles: string[]; missing: string[]; held?: string[] | null };
+
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const signed = (v: number) => `${v > 0 ? "+" : ""}${percent(String(v))}`;
+
+export const gapText = (r: ClearRule) => (["20", "60"] as const).filter((h) => r.gaps[h] !== undefined).map((h) => `${signed(r.gaps[h]!)} sau ${h} phiên`).join(", ");
+export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.ago === 0 ? "phiên này" : `${m.ago} phiên trước (${dmy(m.on)})`);
+
+/** One ticker's matches: its own by side, and how many it shares with half of the list. */
+export function split(row: Pick<Row, "matches">, rules: Record<string, ClearRule>) {
+  const own = row.matches.filter((m) => !rules[m.id].common);
+  return { better: own.filter((m) => rules[m.id].way === "better"), worse: own.filter((m) => rules[m.id].way === "worse"), shared: row.matches.length - own.length };
+}
+
+function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
+  if (found.length === 0) return <span className="muted">không có</span>;
+  return <>{found.map((m) => <div key={m.id}>{rules[m.id].text}
+    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && "; kết quả trái với bài"}; {whenText(rules[m.id], m)}</div></div>)}</>;
+}
+
+/** Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026): the measured rules each watched ticker matches now. No score, no advice. */
+export function ClearRules() {
+  const [board, setBoard] = useState<Board | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [mode, setMode] = useState<HeldMode>("all");
+  useEffect(() => {
+    let live = true;
+    api<Board>("trend/clear-rules").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    return () => { live = false; };
+  }, []);
+  const rules = board?.rules ?? {}, all = Object.values(rules), common = all.filter((r) => r.common);
+  const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];
+  return (
+    <section className="surface" aria-label="Mã theo dõi theo các quy tắc có kết quả rõ">
+      <h2>Mã theo dõi theo các quy tắc có kết quả rõ</h2>
+      <p className="caption">Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học.</p>
+      {message && <p className="errors" role="alert">{message}</p>}
+      {!board && !message && <p className="muted fx-loading" role="status">Đang tính, mất vài giây…</p>}
+      {board && !board.month && <p className="notice">Chưa có kết quả Kiểm chứng quy tắc kỹ thuật. Lượt 08:30 tính mỗi tháng một lần.</p>}
+      {board?.month && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}
+      {board?.month && board.date && <>
+        <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+        {common.length > 0 && <div data-testid="cr-common"><p>{common.length} quy tắc đang khớp từ nửa số mã trở lên. Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
+          <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></div>}
+        {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
+          <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
+          <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
+            <td data-label="Mã"><strong>{r.symbol}</strong>{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
+            <td data-label="Riêng mã này: xấu"><List found={s.worse} rules={rules} /></td>
+            <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
+            <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
+        </table> : <p>Không có mã nào khớp bộ lọc.</p>}
+        <p className="caption">Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
+        <p className="caption">Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
+          {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
+        <p className="caption">Tính đến phiên {dmy(board.date)}, giá đã điều chỉnh.{board.no_candles.length > 0 && ` Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa: ${board.no_candles.join(", ")}.`}
+          {board.short.length > 0 && ` Chưa đủ 250 phiên: ${board.short.join(", ")}.`}{board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
+      </>}
+    </section>
+  );
+}

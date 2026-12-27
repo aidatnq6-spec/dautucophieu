@@ -301,6 +301,24 @@ def flat_tickers(request: Request):
     return {**flat_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
 
 
+@router.get("/trend/clear-rules")
+def clear_rule_board(request: Request):
+    """Mã theo dõi theo các quy tắc có kết quả rõ. Some seconds of work, so the answer is kept for ten minutes."""
+    from investment_agent.market.clear_rules import rules_board
+    from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.services.flow_board import stored_bars
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    at, symbols, checks = now(request).astimezone(VN), list(load_watchlist(Path(data_dir)).symbols), read_rule_checks(Path(data_dir))
+    key = (tuple(symbols), (checks or {}).get("month"), int(at.timestamp() // 600))
+    kept = getattr(request.app.state, "clear_rules", None)
+    if kept is None or kept[0] != key:
+        kept = request.app.state.clear_rules = (key, rules_board(Path(data_dir), symbols, stored_bars(Path(data_dir)), checks, at))
+    return {**kept[1], "held": _held(request)}
+
+
 @router.get("/trend/retests")
 def quiet_retests(request: Request):
     """Thử lại đáy: the watched tickers back at a deep low on little volume. The candles are asked for only when the ones kept for the charts do

@@ -1,0 +1,15 @@
+# Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026)
+
+Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo dõi đang khớp quy tắc nào trong số quy tắc đã đo có kết quả rõ, thay vì mở từng khối.
+
+## Cách tính (`market/clear_rules.py`, `/internal/trend/clear-rules`, trang Xu hướng)
+- Quy tắc lấy từ `data/rule-checks.json` lúc xem: quy tắc cổ phiếu có kết luận "Có" hoặc "Ngược lại" ở 20 hoặc 60 phiên. Tốt hay xấu theo dấu của chênh lệch đo được, không theo lời bài. Quy tắc rõ hai chiều ngược nhau ở hai mốc thì bỏ.
+- Mã đang khớp hay không do chính đoạn code đo hằng tháng trả lời (`domain/rule_checks.matches_now` gọi `_moments` tại phiên cuối), nên hai nơi không thể hiểu quy tắc khác nhau. Có test cắt dữ liệu ở nhiều phiên và so với phép đo.
+- Trạng thái (giá dưới MA50, tuần giảm…) phải đang có ở phiên cuối; sự kiện (cắt, vượt, thủng) tính trong số phiên mà kết quả còn rõ, kèm ngày.
+- Nhóm quy tắc phải so với cả nhóm VN100 (`COMPARED`) không xét được cho từng mã; bảng nêu tên chúng.
+- Giá đóng cửa từ kho dài hạn; cao, thấp, khối lượng từ nến ngày của biểu đồ, phiên mới từ kho giá, quy theo tỷ lệ với giá đóng cửa cùng ngày. Thiếu nến trong 300 phiên gần nhất thì chỉ xét quy tắc theo giá đóng cửa và nêu tên mã.
+- Quy tắc mà từ nửa số mã trở lên cùng khớp (khi có từ 10 mã) là quy tắc chung: liệt kê một lần ở đầu, trong bảng chỉ đếm.
+- Kết quả được giữ 10 phút trong bộ nhớ vì phép tính mất vài giây.
+
+## Không làm
+- Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

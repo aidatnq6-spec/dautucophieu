@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+// Mã theo dõi theo các quy tắc có kết quả rõ (spec 2026-12-27).
+test("each ticker shows its own clear rules, the shared ones only counted, and fits a phone", async ({ page, context }) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const rule = (id: string, text: string, over: object) => ({ id, text, lesson: "Bài 03", way: "worse", as_told: true, state: true, gaps: { "20": -0.009 }, matched: 2, common: false, ...over });
+  const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 } }),
+    chase: rule("chase", "Mua đuổi ngay phiên bùng nổ", { way: "better", as_told: false, state: false, gaps: { "20": 0.014 } }) };
+  const at = (id: string, ago = 0) => ({ id, ago, on: "2026-12-22" });
+  await page.route("**/api/internal/trend/clear-rules", (route) => route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"],
+    rows: [{ symbol: "FPT", close: 100, thin: false, matches: [at("ma"), at("hinge"), at("chase", 3)] }, { symbol: "HPG", close: 20, thin: true, matches: [at("ma")] }] } }));
+  await page.goto("/trend");
+  const box = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" });
+  await expect(box.getByTestId("cr-common")).toContainText("Giá dưới MA50 thì giảm tiếp: 2 trong 2 mã");
+  const fpt = box.getByRole("row", { name: /FPT/ });
+  await expect(fpt).toContainText("−3,3% sau 60 phiên; đang có");
+  await expect(fpt).toContainText("+1,4% sau 20 phiên; kết quả trái với bài; 3 phiên trước (22/12/2026)");
+  await expect(fpt).not.toContainText("MA50");
+  await expect(box.getByRole("row", { name: /HPG/ })).toContainText("giao dịch dưới 10 tỷ đồng một phiên");
+  await expect(box).toContainText("chỉ xét quy tắc theo giá đóng cửa: TCX");
+  await box.getByRole("button", { name: "Đang nắm" }).click();
+  await expect(box.getByRole("table")).not.toContainText("HPG");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

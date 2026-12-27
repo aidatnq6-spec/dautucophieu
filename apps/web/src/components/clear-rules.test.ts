@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { type ClearRule, gapText, split, whenText } from "./clear-rules";
+
+const rule = (id: string, over: Partial<ClearRule> = {}): ClearRule => ({ id, lesson: "Bài 03", text: id, way: "worse", as_told: true, state: true, gaps: { "20": -0.009, "60": -0.022 }, matched: 1, common: false, ...over });
+
+describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
+  it("tells the measured gap of the clear horizons only, and when it was", () => {
+    expect(gapText(rule("a"))).toBe("−0,9% sau 20 phiên, −2,2% sau 60 phiên");
+    expect(gapText(rule("a", { gaps: { "20": 0.0268 } }))).toBe("+2,7% sau 20 phiên");
+    const m = { id: "a", ago: 3, on: "2026-12-22" };
+    expect(whenText(rule("a"), m)).toBe("đang có");
+    expect(whenText(rule("a", { state: false }), m)).toBe("3 phiên trước (22/12/2026)");
+    expect(whenText(rule("a", { state: false }), { ...m, ago: 0 })).toBe("phiên này");
+  });
+  it("keeps the rules half the list matches apart from the ticker's own", () => {
+    const rules = { a: rule("a", { common: true }), b: rule("b"), c: rule("c", { way: "better" }) };
+    const got = split({ matches: ["a", "b", "c"].map((id) => ({ id, ago: 0, on: "2026-12-25" })) }, rules);
+    expect([got.worse.map((m) => m.id), got.better.map((m) => m.id), got.shared]).toEqual([["b"], ["c"], 1]);
+  });
+});

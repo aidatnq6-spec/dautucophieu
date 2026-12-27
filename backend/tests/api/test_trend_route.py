@@ -319,6 +319,22 @@ def test_the_flat_tickers_are_the_watched_ones(tmp_path):
     assert [r["symbol"] for r in out["rows"]] == ["FPT"] and out["checked"] == 1 and out["held"] == []
 
 
+def test_the_clear_rules_of_the_watched_are_worked_out_once_in_ten_minutes(tmp_path, monkeypatch):
+    """Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026)."""
+    import json
+
+    from investment_agent.market import clear_rules
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    ran, real = [], clear_rules.rules_board
+    monkeypatch.setattr(clear_rules, "rules_board", lambda *a: ran.append(a[1]) or real(*a))
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = [call(c, clock, "GET", "/internal/trend/clear-rules").json() for _ in range(2)]
+    assert ran == [["FPT"]] and out[0] == out[1] and (out[0]["month"], out[0]["missing"], out[0]["held"]) == (None, ["FPT"], [])
+    (tmp_path / "rule-checks.json").write_text(json.dumps({"month": "2026-12", "rules": []}), encoding="utf-8")
+    assert call(c, clock, "GET", "/internal/trend/clear-rules").json()["month"] == "2026-12" and len(ran) == 2
+
+
 def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp_path, monkeypatch):
     """Thử lại đáy (DHE Bài 08, 27/12/2026)."""
     from datetime import date, datetime, timedelta

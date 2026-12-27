@@ -34,6 +34,15 @@ export function marksText(r: NonNullable<Break["range"]>): string {
 export const MARKS_RECORD = "Mốc biên độ = đỉnh cũ cộng 0,5 và 1 lần quãng giảm trước đó, là chỗ để xem lại phần lời. Đã đo 1.811 lần vượt đỉnh của các mã VN100 từ 2016: 77% tới mốc 0,5 lần và 61% tới mốc 1 lần "
   + "trong 250 phiên, trước khi thủng đáy biên độ. Mua ở một phiên bất kỳ, giá đi được quãng tương tự 69% và 53% số lần, nên vượt đỉnh chỉ hơn đôi chút.";
 
+export const LOUD = 2;  // times the usual volume (DHE Bài 08)
+export const isLoud = (b: Break) => b.how === "close" && b.volume_ratio !== null && b.volume_ratio >= LOUD;
+// Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-khoi-luong-pha-dinh-design.md); fixed records, not worked out on the page.
+export const VOLUME_RECORD: Partial<Record<string, string>> = {
+  high_closed: "Khối lượng lúc vượt đỉnh: gấp từ 2 lần trung bình (819 lần) thì 20 phiên sau hơn ngày thường khoảng 1,5 điểm % so với VN-Index, rõ; dưới 2 lần (884 lần) hơn khoảng 0,9 điểm %, không rõ. "
+    + "So thẳng hai nhóm với nhau thì chưa thấy khác biệt rõ, và gấp từ 3 lần không tốt hơn gấp 2 đến 3 lần.",
+  low_closed: "Khối lượng lúc thủng đáy: gấp từ 2 lần (212 lần) thì 20 phiên sau kém ngày thường khoảng 1,7 điểm % so với VN-Index, khá rõ; dưới 2 lần (1.278 lần) kém khoảng 0,9 điểm %, không rõ. So thẳng hai nhóm thì chưa thấy khác biệt rõ.",
+};
+
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
 export function OldLevels() {
   const [board, setBoard] = useState<Board | null>(null);
@@ -61,13 +70,14 @@ export function OldLevels() {
           return rows.length > 0 && <div key={id}>
             <h3>{title} ({rows.length})</h3>
             {record && <p className="caption">{record}</p>}
+            {VOLUME_RECORD[id] && <p className="caption">{rows.filter(isLoud).length} trong {rows.length} lần dưới đây có khối lượng lớn. {VOLUME_RECORD[id]}</p>}
             {id === "high_closed" && <p className="caption">{MARKS_RECORD}</p>}
             <table className="fv-table" aria-label={title}>
               <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th>Giá đóng cửa gần nhất</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><strong>{r.symbol}</strong></td>
                 <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
                 <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div></td>
-                <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div></>}</td>
+                <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div>{isLoud(r) && <span className="pill">khối lượng lớn</span>}</>}</td>
                 <td data-label="Giá đóng cửa gần nhất">{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</td></tr>)}</tbody>
             </table>
           </div>;

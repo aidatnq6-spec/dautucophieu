@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Break, MARKS_RECORD, marksText, placeText } from "./old-levels";
+import { type Break, isLoud, MARKS_RECORD, marksText, placeText, VOLUME_RECORD } from "./old-levels";
 
 const row: Break = { symbol: "FPT", kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, close: 123, away: 0.025, holds: true };
 
@@ -9,6 +9,10 @@ describe("old levels", () => {
     expect(marksText(range)).toBe("Mốc biên độ 0,5 lần: 127,50 (đã tới 21/12/2026) · 1 lần: 135,00");
     expect(marksText({ ...range, base_lost: true })).toMatch(/Đã đóng cửa dưới đáy biên độ 105,00$/);
     expect(MARKS_RECORD).toMatch(/77%.*61%.*69% và 53%/);
+  });
+  it("marks a close on twice the usual volume, and says the two groups are not clearly apart", () => {
+    expect([isLoud(row), isLoud({ ...row, volume_ratio: 1.9 }), isLoud({ ...row, volume_ratio: null }), isLoud({ ...row, how: "wick" })]).toEqual([true, false, false, false]);
+    for (const t of Object.values(VOLUME_RECORD)) expect(t).toMatch(/So thẳng hai nhóm .*chưa thấy khác biệt rõ/);
   });
   it("says where the price is now, and when it has come back", () => {
     expect(placeText(row)).toBe("123,00, cao hơn mức cũ 2,5%");

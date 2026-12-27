@@ -13,7 +13,8 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
     records: { high_closed: { id: "high_closed", lesson: "Bài 04", scope: "stocks", expect: "better", text: "x", h: { "20": h, "60": h }, verdict: "yes" }, high_wick: null, low_closed: null } } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Phá đỉnh, thủng đáy" });
-  await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("gấp 2,5 lần");
+  await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("khối lượng lớn");
+  await expect(box).toContainText("1 trong 1 lần dưới đây có khối lượng lớn");
   await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("Mốc biên độ 0,5 lần: 127,50 (đã tới 21/12/2026) · 1 lần: 135,00");
   await expect(box).toContainText("Mua ở một phiên bất kỳ, giá đi được quãng tương tự 69% và 53%");
   await expect(box).toContainText("Đã đo: 20 phiên sau khi cổ phiếu đóng cửa vượt đỉnh cũ");

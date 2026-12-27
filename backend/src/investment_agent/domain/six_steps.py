@@ -11,6 +11,7 @@ from .macd_state import case_now
 from .models import ContractModel
 from .moving_averages import sma, week_states, weeks
 from .price_room import CLOSE_BY, NARROW, levels_around
+from .sideways import flat_now
 from .swings import swings
 
 SIGNS = ("week_down", "under_ma50", "near_low", "narrow")
@@ -50,4 +51,4 @@ def six_steps(closes: list[tuple[str, float]], now: datetime) -> dict | None:
     side = lambda p: {"level": p["price"], "on": closes[p["at"]][0], "away": round(p["price"] / last - 1, 4)} if p else None  # noqa: E731
     return {"on": on, "close": last, "above": side(above), "below": side(below), "room": round(above["price"] / below["price"] - 1, 4) if above and below else None,
             "week": week, "week_on": done[-1][1].isoformat() if done else None, "dow": dow["state"][-1], "macd_week": case["case"] if case else None,
-            "signs": found, "count": sum(v is True for v in found.values()), "unknown": sum(v is None for v in found.values())}
+            "flat": flat_now(level, [c for *_, c in done]), "signs": found, "count": sum(v is True for v in found.values()), "unknown": sum(v is None for v in found.values())}

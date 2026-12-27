@@ -46,6 +46,14 @@ def test_a_run_reminds_once_and_remembers_it(tmp_path):
     assert again == {"holdings": 0, "goals": 0, "sent": False} and len(sent) == 1
 
 
+def test_a_view_without_a_trade_does_not_replace_the_reason_for_buying():
+    from investment_agent.domain.journal import JournalEntry
+    from investment_agent.services.journal import latest_reasons
+    entry = lambda i, kind, on, why: JournalEntry(entry_id=i, symbol="FPT", kind=kind, created_on=on, reason=why)  # noqa: E731
+    kept = [entry("a", "buy", date(2026, 10, 2), "mua"), entry("b", "view", date(2026, 10, 9), "đứng ngoài")]
+    assert latest_reasons(kept) == {"FPT": "mua"} and latest_reasons([*kept, entry("c", "hold", date(2026, 10, 5), "giữ")]) == {"FPT": "giữ"}
+
+
 def test_a_failed_send_is_tried_again_and_no_thresholds_means_no_reminder(tmp_path):
     repo = repo_holding_fpt()
     closes(tmp_path, ["50", "70", "55"])

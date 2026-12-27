@@ -35,12 +35,13 @@ def test_a_long_fall_shows_its_levels_way_and_place():
     assert (out["above"]["level"], out["below"]["level"], out["room"]) == (199.0, 100.0, 0.99)
     assert (out["week"], out["macd_week"]) == ("down", "neg_down")
     assert out["signs"]["week_down"] and out["signs"]["under_ma50"] and out["count"] == 2 and out["unknown"] == 0
+    assert out["flat"]["flat"] is False and out["flat"]["kept"] == -1.0
 
 
 def test_a_short_series_says_what_is_missing_and_none_gives_nothing():
     rows = days([100 + i for i in range(20)])
     out = six_steps(rows, after(rows))
-    assert out["week"] is None and out["macd_week"] is None and out["signs"]["under_ma50"] is None and out["unknown"] == 2
+    assert out["week"] is None and out["macd_week"] is None and out["signs"]["under_ma50"] is None and out["unknown"] == 2 and out["flat"] is None
     assert six_steps([], datetime.now(VN)) is None
 
 

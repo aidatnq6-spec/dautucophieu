@@ -33,6 +33,12 @@ def read_journal(repo, owner) -> tuple[list[JournalEntry], int]:
     return [JournalEntry.model_validate(e) for e in record.payload.get("entries", [])], record.version
 
 
+def latest_reasons(entries: list[JournalEntry]) -> dict[str, str]:
+    """The latest decision's reason of each ticker, by its date: an older journal imported later is saved last but happened first. A Nhận định
+    is an opinion with no trade, so it does not take the place of why the shares were bought."""
+    return {e.symbol: e.reason for e in sorted(entries, key=lambda e: e.created_on) if e.reason and e.kind != "view"}
+
+
 def read_repeat_marks(repo, owner) -> tuple[dict, int]:
     record = read_version(repo, owner, *REPEATS, None)
     return (dict(record.payload.get("marks", {})), record.version) if record else ({}, 0)

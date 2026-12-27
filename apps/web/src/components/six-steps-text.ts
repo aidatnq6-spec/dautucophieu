@@ -1,9 +1,10 @@
 import { formatDecimal, formatRatio } from "../lib/format";
+import type { Flat } from "./flat-board";
 
 type Sign = "week_down" | "under_ma50" | "near_low" | "narrow";
 type Level = { level: number; on: string; away: number };
 export type Steps = { on: string; close: number; above: Level | null; below: Level | null; room: number | null; week: "up" | "down" | "open" | null; week_on: string | null;
-  dow: "up" | "down" | "mixed" | null; macd_week: "pos_up" | "pos_down" | "neg_up" | "neg_down" | null; signs: Record<Sign, boolean | null>; count: number; unknown: number };
+  dow: "up" | "down" | "mixed" | null; macd_week: "pos_up" | "pos_down" | "neg_up" | "neg_down" | null; signs: Record<Sign, boolean | null>; count: number; unknown: number; flat?: Flat | null };
 export type StepsChoice = { frame: string; strategy: string; on: string | null; signs: Sign[]; unknown: number };
 
 export const FRAMES: [string, string][] = [["month", "Tháng (dài hạn)"], ["week", "Tuần (trung hạn)"], ["day", "Ngày (ngắn hạn)"]];

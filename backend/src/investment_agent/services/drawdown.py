@@ -13,7 +13,7 @@ from investment_agent.market.series import SeriesStore
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.notifications.render import _num, vnd
 from investment_agent.services.baskets import rule_label, rules_for
-from investment_agent.services.journal import read_journal
+from investment_agent.services.journal import latest_reasons, read_journal
 from investment_agent.services.records import LedgerBook, portfolio_settings, read_version
 
 INDEX = "VNINDEX"
@@ -162,8 +162,7 @@ def drawdown_run(repo, owner, data_dir: Path, *, fetch, send, request_id: str, b
     sent = False
     if alerts:
         entries, _ = read_journal(repo, owner)
-        # The latest decision per ticker wins, by its date: an older journal imported later is saved last but happened first.
-        reasons = {e.symbol: e.reason for e in sorted(entries, key=lambda e: e.created_on) if e.reason}
+        reasons = latest_reasons(entries)
         sent = bool(send(render_alerts(alerts, reasons=reasons)))
         if not sent:
             alerted -= {a["symbol"] for a in alerts}  # not delivered: try again next run

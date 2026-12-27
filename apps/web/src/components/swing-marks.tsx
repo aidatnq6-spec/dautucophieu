@@ -38,12 +38,15 @@ export function mergeOverlays(a: Overlay | null, b: Overlay | null): Overlay | n
 export const levelText = (side: "above" | "below", level: Level) =>
   `Đóng cửa ${side === "above" ? "trên" : "dưới"} ${formatDecimal(level.price, 2)}: chuyển sang ${level.state ? WORD[level.state] : "chưa rõ"}`;
 
-export function recordText(d: Swings): string | null {
-  const o = d.record?.h["60"];
-  if (!d.record || !d.state || !o || o.median === null || o.usual === null) return null;
-  const stocks = d.record.scope === "stocks";
+export const recordText = (d: Swings) => (d.record && d.state ? measured(d.record, "60", `có xu hướng ${WORD[d.state]}`) : null);
+
+/** What the monthly check found after a rule, in one sentence: "Đã đo: 60 phiên sau khi cổ phiếu <moment>…". */
+export function measured(rule: Rule, h: "20" | "60", moment: string): string | null {
+  const o = rule.h[h];
+  if (!o || o.median === null || o.usual === null) return null;
+  const stocks = rule.scope === "stocks";
   const end = { yes: "Khác biệt rõ, đúng như bài nói", opposite: "Khác biệt rõ nhưng ngược với bài", none: "Không thấy khác biệt rõ", few: "Chưa đủ lần để kết luận", mixed: "Kết quả lẫn lộn" }[o.verdict];
-  return `Đã đo: 60 phiên sau khi ${stocks ? "cổ phiếu" : "VN-Index"} có xu hướng ${WORD[d.state]}, mức đứng giữa${stocks ? " so với VN-Index" : ""} là ${signed(o.median)}, bình thường ${signed(o.usual)}. ${end}.`;
+  return `Đã đo: ${h} phiên sau khi ${stocks ? "cổ phiếu" : "VN-Index"} ${moment}, mức đứng giữa${stocks ? " so với VN-Index" : ""} là ${signed(o.median)}, bình thường ${signed(o.usual)}. ${end}.`;
 }
 
 const readShown = () => { try { return typeof window === "undefined" || window.localStorage.getItem(KEY) !== "0"; } catch { return true; } };

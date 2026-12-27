@@ -3180,7 +3180,7 @@
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
-  "text": "Đang tải biểu đồ… . Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ , tính đến phiên ; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán. · dưới: MACD (12, 26, 9) và RSI (14), đường 70/30 . Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView. Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ. Đang tải bảng giá… . Nến đang mở trên biểu đồ chạy theo giá này; MACD, RSI và nến mới cập nhật khi đọc lại nguồn. Cổ phiếu tính bằng nghìn đồng, chỉ số bằng điểm; tím là giá"
+  "text": "Đang tải biểu đồ… . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ , tính đến phiên ; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán. · dưới: MACD (12, 26, 9) và RSI (14), đường 70/30 . Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView. Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ. Đang tải bảng giá… . Nến đang mở trên biểu đồ chạy theo giá này; MACD, RSI và nến mới cập nhật khi đọc lại nguồn. C"
  },
  {
   "title": "Cảnh báo giá (Telegram)",

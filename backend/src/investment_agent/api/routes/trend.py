@@ -1,6 +1,6 @@
 """Latest Xu hướng board (MACD/RSI by frame) built by the after-close schedule, and the price board and candles beside it."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Path as PathParam, Request
@@ -172,6 +172,48 @@ def turns(symbol: str, request: Request):
     return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
             "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
             "record": rules.get(f"{'index_' if index else ''}dow_{state}")}
+
+
+@router.get("/trend/averages/{symbol}/{interval}")
+def averages(symbol: str, interval: str, request: Request):
+    """Đường trung bình of an index or a watched ticker, on finished closes: MA20, 50, 200 of the days with the last cross of MA50 and MA200, or
+    MA6 and MA10 of the weeks with the lesson's order and what the monthly check found after it."""
+    from investment_agent.domain.moving_averages import DAILY, WEEKLY, crosses, sma, week_states, weeks
+    from investment_agent.market.rule_checks import read_rule_checks
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    if interval not in ("1D", "1W"):
+        return error(422, "invalid_interval", "Khung chỉ có 1D hoặc 1W.")
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
+    if interval == "1W":
+        rows = [(start, close) for _, start, close in weeks(rows, at.astimezone(VN))]
+    closes = [c for _, c in rows]
+    lines = []
+    for n in WEEKLY if interval == "1W" else DAILY:
+        line = [(d.isoformat(), v) for (d, _), v in zip(rows, sma(closes, n)) if v is not None]
+        lines.append({"n": n, "points": [{"t": t, "p": round(v, 4)} for t, v in line], "now": round(line[-1][1], 4) if line else None,
+                      "away": round(closes[-1] / line[-1][1] - 1, 4) if line else None})
+    out = {"symbol": sym, "frame": interval, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "close": closes[-1] if rows else None,
+           "lines": lines, "state": None, "since": None, "cross": None, "record": None}
+    if interval == "1D":
+        if turned := crosses(closes)[-1:]:
+            out["cross"] = {"kind": turned[0][1], "on": rows[turned[0][0]][0].isoformat()}
+        return out
+    states = week_states(closes)
+    if states and states[-1]:
+        first = len(states) - 1
+        while first and states[first - 1] == states[-1]:
+            first -= 1
+        rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+        out |= {"state": states[-1], "since": rows[first][0].isoformat(), "record": None if index else rules.get(f"week_{states[-1]}")}
+    return out
 
 
 CHANNEL_FRAMES = {"1W": ("W", "1D", 20), "1D": ("D", "1D", 60), "1H": ("H", "1H", 52)}  # frame, candles read, longest lookback

@@ -197,3 +197,34 @@ def test_a_candle_still_running_is_not_a_close():
     bars = [{"t": "2026-12-24", "c": "10"}, {"t": "2026-12-25", "c": "11"}]
     assert finished_closes(bars, datetime(2026, 12, 25, 6, tzinfo=timezone.utc)) == [("2026-12-24", "10")]   # 13:00 in Vietnam
     assert finished_closes(bars, datetime(2026, 12, 25, 8, 30, tzinfo=timezone.utc)) == [("2026-12-24", "10"), ("2026-12-25", "11")]
+
+
+def test_the_averages_of_days_and_of_finished_weeks(tmp_path, monkeypatch):
+    """Đường trung bình (DHE Bài 03, 27/12/2026)."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [d for i in range(400, 0, -1) if (d := today - timedelta(days=i)).weekday() < 5]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": d, "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 5} for v, d in enumerate(days, 100)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    (tmp_path / "rule-checks.json").write_text(json.dumps({"rules": [{"id": "week_up", "h": {}, "verdict": "none"}]}), encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/averages/FPT/1D").json()
+    last = 99 + len(days)
+    assert [(l["n"], l["now"], len(l["points"])) for l in out["lines"]] == [(n, last - (n - 1) / 2, len(days) - n + 1) for n in (20, 50, 200)]
+    assert out["bar"] == days[-1].date().isoformat() and out["lines"][0]["points"][-1]["t"] == out["bar"] and out["cross"] is None
+    assert out["lines"][0]["away"] == round(last / (last - 9.5) - 1, 4)
+    week = call(c, clock, "GET", "/internal/trend/averages/FPT/1W").json()
+    assert (week["state"], week["record"]["id"], [l["n"] for l in week["lines"]]) == ("up", "week_up", [6, 10])
+    assert datetime.fromisoformat(week["bar"]).weekday() == 0 and week["since"] < week["bar"]
+    assert call(c, clock, "GET", "/internal/trend/averages/VNINDEX/1W").json()["record"] is None
+    assert call(c, clock, "GET", "/internal/trend/averages/FPT/1H").status_code == 422
+    assert call(c, clock, "GET", "/internal/trend/averages/DXY/1D").status_code == 404 and call(c, clock, "GET", "/internal/trend/averages/ZZZ/1D").status_code == 404

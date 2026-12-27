@@ -1,5 +1,6 @@
 """Nhắc nhiều quy tắc xấu riêng (spec 2026-12-27-quy-tac-ro-design.md): one Telegram note when a held ticker comes to MANY_OWN worse rules of its
-own after QUIET evenings under that. Read from the boards kept each evening (data/clear-rules). A note Telegram did not take is tried again while
+own after QUIET evenings under that. Read from the boards kept each evening (data/clear-rules); nothing is told
+before QUIET earlier ones are kept (a rehearsal on 27/12/2026 with one earlier board told eleven tickers in an evening). A note Telegram did not take is tried again while
 the ticker is still there. The state is kept in data/alerts/own-rules.json."""
 
 import json
@@ -9,6 +10,7 @@ from itertools import islice
 from pathlib import Path
 
 from investment_agent.market.clear_rules import MANY_OWN, clear_rules, kept_boards, own_worse
+from investment_agent.notifications.render import MAX_MESSAGE
 
 STATE = "own-rules.json"
 QUIET = 20
@@ -29,19 +31,22 @@ def check_own_rules(data_dir: Path, *, held: set[str], checks: dict | None, send
     def arrived(symbol: str) -> bool:
         counts = [len(own[symbol]) for told, own in before if symbol in told]
         return bool(counts) and max(counts) < MANY_OWN
-    new = {} if state["session"] == now["date"] else {s: ids for s, ids in many.items() if arrived(s)}
+    enough = len(earlier) >= QUIET
+    new = {} if state["session"] == now["date"] or not enough else {s: ids for s, ids in many.items() if arrived(s)}
     new |= {s: many[s] for s in state["waiting"] if s in many}
     sent = bool(new) and bool(send(_text(now["date"], new, rules)))
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"session": now["date"], "waiting": [] if sent else sorted(new)}), encoding="utf-8")
     os.replace(tmp, path)
-    return {"status": "ok" if earlier else "baseline", "new": len(new), "sent": sent}
+    return {"status": "ok" if enough else "baseline", "new": len(new), "sent": sent}
 
 
 def _text(day: str, new: dict[str, list[str]], rules: dict[str, dict]) -> str:
-    lines = [f"📉 Mã đang nắm có từ {MANY_OWN} quy tắc xấu riêng (phiên {'/'.join(reversed(day.split('-')))})"]
-    for symbol, ids in sorted(new.items()):
-        lines += [f"• {symbol}: {len(ids)} quy tắc", *(f"   – {rules[i]['text']}" for i in ids)]
-    return "\n".join([*lines, "Đã đo: mã ở mức này sau 20 phiên kém các mã khác khoảng 1 điểm %, nhưng riêng lúc vừa chạm mức thì chưa thấy báo trước giá. Đây là lời nhắc xem lại, không phải lệnh bán.",
-                       "Xem Xu hướng → Mã theo dõi theo các quy tắc có kết quả rõ."])
+    head = f"📉 Mã đang nắm có từ {MANY_OWN} quy tắc xấu riêng (phiên {'/'.join(reversed(day.split('-')))})"
+    foot = ["Đã đo: mã ở mức này sau 20 phiên kém các mã khác khoảng 1 điểm %, nhưng riêng lúc vừa chạm mức thì chưa thấy báo trước giá. Đây là lời nhắc xem lại, không phải lệnh bán.",
+            "Xem Xu hướng → Mã theo dõi theo các quy tắc có kết quả rõ."]
+    counts = [f"• {symbol}: {len(ids)} quy tắc" for symbol, ids in sorted(new.items())]
+    named = [line for count, (_, ids) in zip(counts, sorted(new.items())) for line in (count, *(f"   – {rules[i]['text']}" for i in ids))]
+    whole = "\n".join([head, *named, *foot])
+    return whole if len(whole.encode("utf-16-le")) // 2 <= MAX_MESSAGE else "\n".join([head, *counts, *foot])  # Telegram counts UTF-16 units

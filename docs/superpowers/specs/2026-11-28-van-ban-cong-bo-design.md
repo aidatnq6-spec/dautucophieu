@@ -169,3 +169,11 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
 - Chủ sở hữu duyệt 20/12/2026: tệp trả lời 403 hoặc 404 không tính là lỗi của bước `filings-sync`. Trước đây cả bước báo lỗi ba đêm, rồi tệp bị bỏ hẳn mà không ghi lý do.
 - `_state.json` ghi `refused` ("nguồn không cho tải (403)" hoặc "nguồn không còn tệp (404)") và `refused_at`; kết quả của bước liệt kê các tệp bị từ chối đêm đó trong `refused`. Sau 30 ngày hỏi lại một lần, không giới hạn số lần.
 - Lỗi khác (hết giờ, rớt kết nối, 5xx, 401, PDF hỏng) giữ như cũ: tính là lỗi, tối đa 3 đêm.
+
+## Bổ sung 27/12/2026: đọc bù lượt 08:30 trong mùa báo cáo
+
+- Chủ sở hữu duyệt 27/12/2026, sau buổi diễn tập đêm cao điểm: 59 mã cùng có báo cáo thì một đêm đọc được 11 báo cáo, còn chờ 45 (khoảng 5–6 đêm).
+- Lượt chạy trước 12:00 gọi `filings-sync --catch-up` (tối đa 25 phút, cùng thứ tự đọc), trước Kho toàn văn BCTC. Chỉ đọc trong mùa báo cáo (ngày thứ 10 đến
+  60 sau khi hết quý) và khi lượt đọc gần nhất còn tệp chờ (`data/filings-waiting.json`); nếu không thì bỏ qua, không gọi nguồn nào.
+- Nhật ký ghi tên riêng `filings-catch-up`, để một buổi sáng bỏ qua không che chuỗi lỗi của `filings-sync` buổi tối.
+- Tệp lỗi vẫn được thử tối đa 3 lần; trong mùa, lần thử buổi sáng cũng được tính.

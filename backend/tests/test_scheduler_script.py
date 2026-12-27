@@ -363,3 +363,13 @@ def test_a_season_night_has_room_for_the_figures_and_for_the_whole_run():
     register = (SCRIPT.parent / "register-tasks.ps1").read_text(encoding="utf-8-sig")
     after_close = next(l for l in register.splitlines() if l.startswith("$settings = "))
     assert f"-Minutes {int(RUN_LIMIT.total_seconds() // 60)})" in after_close  # Hệ thống calls a run stopped at the same limit
+
+
+def test_the_morning_catches_up_on_filings_before_the_statement_texts_under_its_own_name():
+    """Đọc bù văn bản (owner, 27/12/2026). Its own name in the log: a skipped morning must not hide a filings-sync failing every evening."""
+    ls = lines()
+    step = next(i for i, l in enumerate(ls) if "jobs.step --timeout 1800 filings-sync --catch-up --data-dir $data" in l)
+    guard = max(i for i in range(step) if "(Get-Date).Hour" in ls[i])
+    assert "-lt 12" in ls[guard] and step - guard < 3
+    assert "filings-catch-up exit=$LASTEXITCODE" in ls[step + 1]
+    assert step < next(i for i, l in enumerate(ls) if " statement-texts-sync " in l)

@@ -198,6 +198,12 @@ $pf = & $python -W ignore -m investment_agent.jobs.step --timeout 900 portfolio-
 $summary = & $python -W ignore -m investment_agent.jobs.step scheduled-run --calendar $calendar --data-dir $data 2>$null
 $runExit = $LASTEXITCODE
 "$(Get-Date -Format o) exit=$runExit $summary" | Add-Content -LiteralPath $log -Encoding UTF8
+# Doc bu van ban (owner, 27/12/2026): in a reporting season, what the evening's filings-sync left waiting; at most 25 minutes. Under its
+# own name: a skipped morning must not hide a filings-sync that fails every evening.
+if ((Get-Date).Hour -lt 12) {
+    $flc = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --catch-up --data-dir $data 2>$null
+    "$(Get-Date -Format o) filings-catch-up exit=$LASTEXITCODE $flc" | Add-Content -LiteralPath $log -Encoding UTF8
+}
 # Kho toàn văn BCTC (owner, 21/12/2026): the latest audited annual statements read whole, apart from the evening, at most 30 minutes.
 if ((Get-Date).Hour -lt 12) {
     $stx = & $python -W ignore -m investment_agent.jobs.step --timeout 2100 statement-texts-sync --data-dir $data 2>$null

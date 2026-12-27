@@ -594,3 +594,14 @@ def test_hose_lagging_vndirect_for_more_than_14_days_is_announced_too_owner_25_1
     data = healthy(tmp_path)
     disputed(data, "2026-10-25", hose="1000000", vndirect="1100000", decision="unchanged")
     assert [p["id"] for p in share_problems(data)] == ["shares_conflict:AAA"] and "VNDirect ghi 1.100.000" in share_problems(data)[0]["detail"]
+
+
+def test_hose_news_unread_for_two_days_is_a_problem(tmp_path):
+    data = healthy(tmp_path)
+    (data / "alerts").mkdir(parents=True, exist_ok=True)
+    state = data / "alerts" / "calendar-watch.json"
+    state.write_text(json.dumps({"told": [], "unread": {"since": "2026-11-08", "reason": "HOSE không trả lời kịp"}}), encoding="utf-8")
+    assert "source:calendar-watch" not in {p["id"] for p in report(data)["problems"]}
+    state.write_text(json.dumps({"told": [], "unread": {"since": "2026-11-07", "reason": "HOSE không trả lời kịp"}}), encoding="utf-8")
+    found = {p["id"]: p for p in report(data)["problems"]}["source:calendar-watch"]
+    assert found["label"] == "Dò lịch giao dịch HOSE" and "từ 07/11/2026: HOSE không trả lời kịp" in found["detail"]

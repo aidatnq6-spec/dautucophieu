@@ -22,9 +22,11 @@ from investment_agent.market.indicators import macd
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .history_stats import forward_returns, group_summary, t_needed
+from .lesson_eight import distribution, loud, medium_term, retest_passed, size_thirds, strong_days
 from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
 from .lesson_seven import hinge_moments, stacked, start_lost
+from .market_breadth import DEEP, LOPSIDED, YEAR
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
@@ -37,6 +39,7 @@ MOVE, SHIFT = 0.03, 0.10         # price and volume of 20 sessions against the 2
 RISE = 0.03                      # VN-Index over 20 sessions, as Độ rộng thị trường
 MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends, before "most tickers" or "the banks" is said
 LEFT, BACK, RETEST = 0.05, 0.02, 60   # a broken high is tested again once the price has been 5% over it and comes back within 2%, in 60 sessions
+FLAT, FLAT_NEAR = 0.03, 0.05     # VN-Index has moved this little in 20 sessions, this near its high of a year
 ENOUGH = 8                       # windows a test needs
 COST = 0.002                     # of each change in or out, for following VN-Index's trend
 
@@ -101,6 +104,18 @@ RULES = (
     {"id": "ma_order", "lesson": "Bài 07", "scope": "stocks", "expect": "better", "text": "Giá trên MA10, MA10 trên MA20 (ngày): tăng tiếp"},
     {"id": "start_lost", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Đóng cửa dưới đáy bắt đầu của chuỗi đáy cao dần: hết xu hướng tăng"},
     {"id": "break_line_neg", "lesson": "Bài 07", "scope": "stocks", "expect": "worse", "text": "Vượt cạnh trên kênh điều chỉnh khi MACD ngày còn âm: cấm mua"},
+    {"id": "retest_passed", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "Wyckoff: thử lại đáy khối lượng thấp rồi đóng cửa vượt đỉnh hồi"},
+    {"id": "high_loud", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "Đóng cửa vượt đỉnh cũ, khối lượng gấp từ 2 lần"},
+    {"id": "large_high", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "Nhóm 1/3 mã giao dịch nhiều nhất (thay cho đầu ngành) vượt đỉnh cũ: mua"},
+    {"id": "middle_high", "lesson": "Bài 08", "scope": "stocks", "expect": "worse", "text": "Nhóm 1/3 mã giao dịch vừa (thay cho mã trung bình) vượt đỉnh cũ: dễ hỏng"},
+    {"id": "middle_low", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "Nhóm 1/3 mã giao dịch vừa về sát đáy cũ: mua ở hỗ trợ"},
+    {"id": "month_filter", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "MACD tháng trên Signal, giá > MA50 > MA200: đạt chuẩn trung hạn"},
+    {"id": "week_turn", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "MACD tuần cắt lên: mua nốt 70%"},
+    {"id": "week_second", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "MACD tuần cắt lên từ nhịp thứ hai khi MACD tháng đang lên"},
+    {"id": "strong_day", "lesson": "Bài 08", "scope": "stocks", "expect": "better", "text": "Phiên tăng từ 5%, khối lượng gấp từ 1,5 lần: mua 30%"},
+    {"id": "distribution", "lesson": "Bài 08", "scope": "stocks", "expect": "worse", "text": "Hai nến phân phối trong 5 phiên: sắp đảo chiều"},
+    {"id": "index_up_low", "lesson": "Bài 08", "scope": "index", "expect": "better", "text": "Số mã tăng gấp 4 lần số mã giảm khi VN-Index thấp hơn đỉnh một năm từ 15%"},
+    {"id": "index_down_flat", "lesson": "Bài 08", "scope": "index", "expect": "worse", "text": "Số mã giảm gấp 4 lần số mã tăng khi VN-Index đi ngang gần đỉnh"},
 )
 
 
@@ -207,6 +222,10 @@ def _moments(b: dict) -> dict[str, list[int]]:
                   hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, range(WARM, n, GRID)), "start_lost": start_lost(c, trend["pivots"])}):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
+    level = medium_term(b["days"], c, range(WARM, n, GRID)) | {"retest_passed": retest_passed(c, vol, trend["pivots"]), "strong_day": strong_days(c, vol),
+                                                               "distribution": distribution(high, low, c, vol), "high_loud": loud(vol, out["high_closed"])}
+    for rule, sessions in level.items():
+        out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     for i, way in crosses(c):
         if traded(i):
             out["golden" if way == "up" else "death"].append(i)
@@ -270,7 +289,34 @@ def _index_moments(index: list[tuple[str, float]], whole: dict[str, dict[str, fl
             told["index_no_banks"].add(i)
             if rose and statistics.median(held) <= 0:
                 out["index_no_banks"].append(i)
+    _lopsided(days, level, whole, out, told)
     return out, told
+
+
+def _lopsided(days: list[str], level: list[float], whole: dict[str, dict[str, float]], out: dict[str, list[int]], told: dict[str, set[int]]) -> None:
+    """Bài 08: LOPSIDED times as many tickers rose as fell while VN-Index was low, or fell as rose while it lay flat near its high. Each is set
+    against the other sessions of the same kind, so what is measured is the lopsided day, not the place it came in."""
+    place, up, down = {d: i for i, d in enumerate(days)}, [0] * len(days), [0] * len(days)
+    for prices in whole.values():
+        before = None
+        for d in sorted(d for d in prices if d in place):
+            i, c = place[d], prices[d]
+            if before and before[0] == i - 1:
+                up[i] += c > before[1]
+                down[i] += c < before[1]
+            before = (i, c)
+    for i in range(YEAR, len(level)):
+        if up[i] + down[i] < MANY:
+            continue
+        away = level[i - 1] / max(level[i - YEAR:i]) - 1
+        if away <= DEEP:
+            told["index_up_low"].add(i)
+            if up[i] >= LOPSIDED * down[i]:
+                out["index_up_low"].append(i)
+        if away >= -FLAT_NEAR and abs(level[i - 1] / level[i - 21] - 1) <= FLAT:
+            told["index_down_flat"].add(i)
+            if down[i] >= LOPSIDED * up[i]:
+                out["index_down_flat"].append(i)
 
 
 def _listed(b: dict, index: list[tuple[str, float]]) -> dict:
@@ -288,9 +334,14 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
     after: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}
     own: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}  # the ticker's own change, for the lesson's win rates
     pace = pace_moments(stocks, number, warm=WARM, grid=GRID)
+    found = {s: _moments(b) for s, b in stocks.items()}
+    size = size_thirds(stocks, {s: {*m.get("high_closed", ()), *m.get("old_low", ())} for s, m in found.items()})
     for s, b in stocks.items():
+        third = size.get(s, {})
+        sized = {rule: [i for i in found[s].get(of, ()) if third.get(i) == name] for rule, of, name in
+                 (("large_high", "high_closed", "large"), ("middle_high", "high_closed", "middle"), ("middle_low", "old_low", "middle"))}
         fast = {rule: [i for i in sessions if sum(b["value"][i - 20:i]) / 20 >= MIN_VALUE] for rule, sessions in pace.get(s, {}).items()}
-        for rule, sessions in (_moments(b) | fast).items():
+        for rule, sessions in (found[s] | fast | sized).items():
             for i in sessions:
                 for h in HORIZONS:
                     if i + h < len(b["close"]):

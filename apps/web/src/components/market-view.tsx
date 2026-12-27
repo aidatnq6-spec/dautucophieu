@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 import { IndexWithout } from "./index-without";
+import { MarketBreadth } from "./market-breadth";
 import { SectorCorrelation } from "./sector-correlation";
 import { Change } from "./watchlist-view";
 
@@ -33,6 +34,7 @@ export function MarketView() {
         <p>Trong {b.up + b.down + b.flat + b.missing} mã đang theo dõi: {b.up} mã tăng, {b.down} mã giảm, {b.flat} mã đứng giá
           {b.missing ? `, ${b.missing} mã chưa có giá` : ""}.</p>
       </section>
+      <MarketBreadth />
       <IndexWithout />
       <section className="surface">
         <h2>Diễn biến theo ngành</h2>

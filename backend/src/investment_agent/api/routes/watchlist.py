@@ -87,6 +87,19 @@ def market_without_vingroup(request: Request, period: str):
     return vnindex_without(Path(request.app.state.data_dir), period=period, today=now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
 
 
+@router.get("/market/breadth")
+def market_breadth_board(request: Request):
+    """Độ rộng thị trường on Thị trường: every HOSE ticker's stored closes beside VN-Index. Public figures only."""
+    from pathlib import Path
+    from zoneinfo import ZoneInfo
+
+    from investment_agent.services.market_breadth import breadth_board
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    return breadth_board(Path(request.app.state.data_dir), today=now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
+
+
 @router.get("/market/associate-split/{span}")
 def market_associate_split(request: Request, span: str):
     """Lợi nhuận từ công ty liên kết on Mùa báo cáo: every watched ticker's profit change split by where it came from. Public figures only."""

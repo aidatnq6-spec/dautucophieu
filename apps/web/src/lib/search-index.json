@@ -1270,6 +1270,13 @@
   "text": "Chưa có dữ liệu VN-Index."
  },
  {
+  "title": "Độ rộng thị trường",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Cả sàn có đi cùng VN-Index không, hay chỉ vài mã lớn kéo chỉ số. Đang tính… Dấu hiệu yếu: ít lần, kết quả rất khác nhau và đổi theo ngưỡng chọn. Tính từ , các lần cách nhau ít nhất 20 phiên; “bình thường” là mốc cứ 20 phiên một lần. Kho chưa đủ 150 mã có giá 50 phiên nên chưa so được với quá khứ. Giá đã điều chỉnh của mã đang niêm yết trên HOSE, thiếu các mã đã hủy niêm yết. Một mã có thể vừa là ngân hàng vừa thuộc VN30 . Chỉ mô tả, không phải khuyến nghị."
+ },
+ {
   "title": "VN-Index khi bỏ nhóm Vingroup",
   "level": 2,
   "page": "/market",

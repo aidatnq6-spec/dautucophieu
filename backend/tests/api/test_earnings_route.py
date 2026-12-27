@@ -59,7 +59,7 @@ def season_q4(tmp_path):
     c, clock = client(tmp_path)
     store = StatementStore(tmp_path / "statements")
     for s, q in (("FPT", {"2025-Q4": 10, "2026-Q3": 15, "2026-Q4": 16}), ("HPG", {"2025-Q4": 20, "2026-Q3": 20})):
-        store.save({"symbol": s, "quarters": quarters(q), "years": {}, "quarters_created": {"2025-Q4": "2026-01-30", **({"2026-Q4": "2026-12-26"} if s == "FPT" else {})}})
+        store.save({"symbol": s, "quarters": quarters(q), "years": {}, "quarters_created": {"2025-Q4": "2026-01-30", **({"2026-Q4": "2027-01-05"} if s == "FPT" else {})}})
     return c, clock
 
 
@@ -71,7 +71,7 @@ def test_the_fourth_quarter_season_shows_progress_and_changed_labels(tmp_path, m
     assert body["quarter"] == "2026-Q4" and body["with_labels"] is True and body["label_ago"] == "Q4/2025"
     assert body["waiting"] == [{"symbol": "HPG", "held": False, "posted_ago": "2026-01-30", "overdue": False}]
     fpt, hpg = (next(r for r in body["rows"] if r["symbol"] == s) for s in ("FPT", "HPG"))
-    assert fpt["posted"] == "2026-12-26" and fpt["labels"]["on"][0]["detail"] == "năm 2026" and fpt["broken"] == []
+    assert fpt["posted"] == "2027-01-05" and fpt["labels"]["on"][0]["detail"] == "năm 2026" and fpt["broken"] == []
     assert hpg["posted"] is None and hpg["labels"] is None  # not out yet: nothing to compare
 
 

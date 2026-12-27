@@ -5,7 +5,7 @@ import { signIn } from "./helpers";
 test("the split of profit from associates is shown by span and fits a phone", async ({ page, context }) => {
   await signIn(context);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/earnings");
+  await page.goto("/earnings#nganh");
   const box = page.getByRole("region", { name: "Lợi nhuận từ công ty liên kết" });
   await expect(box.getByRole("radio", { name: "Quý gần nhất", exact: true })).toHaveAttribute("aria-checked", "true");
   await expect(box).toContainText(/Chưa có mã nào đủ số|chỉ tăng lợi nhuận nhờ/);

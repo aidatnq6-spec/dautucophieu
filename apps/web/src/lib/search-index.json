@@ -133,48 +133,6 @@
   "text": ""
  },
  {
-  "title": "Tiến độ mùa báo cáo",
-  "level": 2,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": "Mọi mã theo dõi đã có báo cáo . Ngày bên cạnh là ngày VNDirect đưa số lên, không phải ngày công ty công bố. “Quá ngày của năm trước” chỉ để biết mà xem, không có nghĩa là công ty nộp trễ."
- },
- {
-  "title": "Chưa có",
-  "level": 3,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": ""
- },
- {
-  "title": "Kết quả",
-  "level": 2,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": "Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến . Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. “Số lên ngày” là ngày VNDirect đưa số lên. Không phải khuyến nghị. “Nhãn đổi” so nhãn Chất lượng báo cáo của năm nay với năm trước, theo số chưa kiểm toán, có thể đổi khi có BCTC năm kiểm toán. Chỉ tính nhãn đánh giá được ở cả hai năm. Không so các nhãn không dựa trên số trong năm: ý kiến kiểm toán, đổi lãnh đạo, đổi phạm vi hợp nhất, cổ đông, văn bản công bố. Không có mã nào khớp bộ lọc."
- },
- {
-  "title": "Tăng trưởng theo ngành (lũy kế từ đầu năm)",
-  "level": 2,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": "Cộng lợi nhuận các mã trong danh sách theo dõi có đủ số của cả hai năm (không phải toàn thị trường). Một ngành tăng mạnh có thể chỉ nhờ một mã: cột cuối là tăng trưởng của ngành khi bỏ mã đóng góp lớn nhất."
- },
- {
-  "title": "Lợi nhuận và dòng tiền (lũy kế từ đầu năm)",
-  "level": 2,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": "So lợi nhuận sau thuế với dòng tiền thuần từ hoạt động kinh doanh. “Lãi chưa thành tiền”: có lãi nhưng tiền kinh doanh âm (thường do tồn kho, phải thu tăng). “Tiền vượt xa lợi nhuận”: tiền từ 2 lần lợi nhuận trở lên, có thể do nhận đặt cọc, trả chậm hoặc trích trước chi phí. Nguồn chỉ có tổng các khoản nợ, nên cột cuối là “nợ phải trả ngoài vay” (phải trả, đặt cọc, trích trước, dự phòng) thay đổi từ cuối năm trước: chi tiết xem thuyết minh. Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm. Là dấu hiệu để đọc kỹ, không phải kết luận. Chưa mã nào có dấu hiệu theo ngưỡng trên."
- },
- {
-  "title": "Rà luận điểm sau báo cáo",
-  "level": 2,
-  "page": "/earnings",
-  "label": "Mùa báo cáo",
-  "text": "Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở Danh mục & Giao dịch. Mã chưa rà xếp trên, trong đó mã có điều kiện bị phá lên đầu. Phần mềm không kết luận thay bạn. Không có mã đang nắm nào đã ra báo cáo ."
- },
- {
   "title": "Lợi nhuận từ công ty liên kết",
   "level": 2,
   "page": "/earnings",
@@ -187,6 +145,69 @@
   "page": "/earnings",
   "label": "Mùa báo cáo",
   "text": ""
+ },
+ {
+  "title": "Kết quả",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#ket-qua",
+  "tabLabel": "Kết quả",
+  "text": "Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến . Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. “Số lên ngày” là ngày VNDirect đưa số lên. Mã chưa có báo cáo nằm ở tab Tiến độ & rà soát. Tăng trên 1.000% thì ghi số lần. Không phải khuyến nghị. “Nhãn đổi” so nhãn Chất lượng báo cáo của năm nay với năm trước, theo số chưa kiểm toán, có thể đổi khi có BCTC năm kiểm toán. Chỉ tính nhãn đánh giá được ở cả hai năm. Không so các nhãn không dựa trên số trong năm: ý kiến kiểm toán, đổi lãnh đạo"
+ },
+ {
+  "title": "Tăng trưởng theo ngành (lũy kế từ đầu năm)",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#nganh",
+  "tabLabel": "Ngành & dòng tiền",
+  "text": "Cộng lợi nhuận các mã trong danh sách theo dõi có đủ số của cả hai năm (không phải toàn thị trường). Một ngành tăng mạnh có thể chỉ nhờ một mã: cột cuối là tăng trưởng của ngành khi bỏ mã đóng góp lớn nhất."
+ },
+ {
+  "title": "Lợi nhuận và dòng tiền (lũy kế từ đầu năm)",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#nganh",
+  "tabLabel": "Ngành & dòng tiền",
+  "text": "So lợi nhuận sau thuế với dòng tiền thuần từ hoạt động kinh doanh. “Lãi chưa thành tiền”: có lãi nhưng tiền kinh doanh âm (thường do tồn kho, phải thu tăng). “Tiền vượt xa lợi nhuận”: tiền từ 2 lần lợi nhuận trở lên, có thể do nhận đặt cọc, trả chậm hoặc trích trước chi phí. Nguồn chỉ có tổng các khoản nợ, nên cột cuối là “nợ phải trả ngoài vay” (phải trả, đặt cọc, trích trước, dự phòng) thay đổi từ cuối năm trước: chi tiết xem thuyết minh. Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm. Là dấu hiệu để đọc kỹ, không phải kết luận. Chưa mã nào có dấu hiệu theo ngưỡng trên."
+ },
+ {
+  "title": "Lợi nhuận từ công ty liên kết",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#nganh",
+  "tabLabel": "Ngành & dòng tiền",
+  "text": "Lợi nhuận tăng do chính công ty làm ra, hay do phần lãi được chia từ công ty liên doanh, liên kết? Phần lãi được chia này chưa phải tiền: tiền chỉ về khi nhận cổ tức. Đang tính… Ba phần cộng lại đúng bằng mức đổi của LNST công ty mẹ, đơn vị tỷ đồng. “Tự làm ra” là lợi nhuận sau thuế của cả tập đoàn trừ phần liên kết, nên vẫn gồm lãi tài chính và khoản một lần. “Cổ đông thiểu số” là phần lãi thuộc về cổ đông khác ở công ty con: số dương là họ hưởng ít đi. Báo cáo tài chính công khai trên VNDirect; không phải khuyến nghị."
+ },
+ {
+  "title": "Tiến độ mùa báo cáo",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#tien-do",
+  "tabLabel": "Tiến độ & rà soát",
+  "text": "Mọi mã theo dõi đã có báo cáo . Ngày bên cạnh là ngày VNDirect đưa số lên, không phải ngày công ty công bố. “Quá ngày của năm trước” chỉ để biết mà xem, không có nghĩa là công ty nộp trễ."
+ },
+ {
+  "title": "Chưa có",
+  "level": 3,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#tien-do",
+  "tabLabel": "Tiến độ & rà soát",
+  "text": ""
+ },
+ {
+  "title": "Rà luận điểm sau báo cáo",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "tab": "#tien-do",
+  "tabLabel": "Tiến độ & rà soát",
+  "text": "Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở Danh mục & Giao dịch. Mã chưa rà xếp trên, trong đó mã có điều kiện bị phá lên đầu. Phần mềm không kết luận thay bạn. Không có mã đang nắm nào đã ra báo cáo ."
  },
  {
   "title": "Mốc sắp tới",

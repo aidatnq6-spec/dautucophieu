@@ -93,3 +93,8 @@ Kho chỉ giữ BCTC năm gần nhất nên "Thuyết minh doanh thu tài chính
 
 ## Không làm
 Không suy ra bộ phận khi BCTC không trình bày, không sửa số OCR, không phân bổ phần "không phân bổ".
+
+## Bổ sung 27/12/2026: mã đang nắm giữ đọc trước
+
+- Chủ sở hữu duyệt 27/12/2026: Kho toàn văn BCTC đọc tệp năm gần nhất của mã đang nắm trước, rồi của các mã khác, sau đó mới tới các năm cũ (cũng mã đang
+  nắm trước). Cách đọc sổ và ghi `held_first` như [Ý kiến kiểm toán](2026-12-13-y-kien-kiem-toan-design.md).

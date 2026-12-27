@@ -150,7 +150,8 @@ def sync_statement_texts(data_dir: Path, symbols: list[str], *, get_text, get_by
         if seen.get("nguon") == url and (seen.get("skipped") or seen.get("attempts", 0) >= MAX_ATTEMPTS):
             continue
         todo.append((ma, nam, url, years[nam].get("tieu_de")))
-    for ma, need in sorted((wanted or {}).items()):
+    place = {s: i for i, s in enumerate(symbols)}  # the caller's order: the tickers held first
+    for ma, need in sorted((wanted or {}).items(), key=lambda w: (place.get(w[0], len(place)), w[0])):
         if _SYMBOL.fullmatch(ma or ""):
             todo += _older_files(data_dir, ma, need, audit, state, get_text, robots, sleep, now, errors, skipped)
     save_state()

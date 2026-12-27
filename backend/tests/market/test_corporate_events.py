@@ -101,3 +101,44 @@ def test_a_listing_is_named_as_the_day_its_shares_trade_owner_14_12_2026(tmp_pat
                        {"id": "KDH-2.VN", "code": "X", "kind": "other", "title": "Niêm yết bổ sung - khác"}], fetched_at="2026-12-14T08:00:00+07:00")
     assert [e["title"] for e in store.read("KDH")["events"]] == ["Niêm yết bổ sung, ngày được giao dịch - Số lượng 9,960,000 CP",
                                                                  "Niêm yết bổ sung - Số lượng 9,960,000 CP", "Niêm yết bổ sung - khác"]
+
+
+def _dropping(tmp_path, symbols, fail):
+    """events_run over `symbols`; `fail(symbol, nth)` returns the exception of that ticker's nth call, or None for an answer."""
+    from datetime import datetime
+
+    from investment_agent.market.corporate_events import events_run
+    (tmp_path / "market-symbols.txt").write_text("\n".join(symbols) + "\n", encoding="utf-8")
+    asked, slept, sent = [], [], []
+
+    def fetch(symbol):
+        asked.append(symbol)
+        if (exc := fail(symbol, asked.count(symbol))) is not None:
+            raise exc
+        return [{**row, "symbol": symbol} for row in RAW]
+
+    out = events_run(tmp_path, fetch=fetch, notify=lambda due: sent.append({e["symbol"] for e in due}) or True,
+                     now=datetime.fromisoformat("2026-10-29T15:40:00+07:00"), pace=0, sleep=slept.append)
+    return out, asked, slept, sent
+
+
+def test_a_ticker_whose_connection_dropped_is_asked_once_more_before_the_reminders(tmp_path):
+    import httpx
+    out, asked, slept, sent = _dropping(tmp_path, ["AAA", "BBB", "CCC"], lambda s, n: httpx.ConnectTimeout("slow") if s == "AAA" and n == 1 else None)
+    assert asked == ["AAA", "BBB", "CCC", "AAA"] and slept == [10.0]
+    assert out["errors"] == {} and out["refreshed"] == 3
+    assert sent == [{"AAA", "BBB", "CCC"}]
+
+
+def test_a_ticker_dropped_twice_stays_an_error_and_a_bad_answer_is_not_asked_again(tmp_path):
+    import httpx
+    out, asked, _, _ = _dropping(tmp_path, ["AAA", "BBB", "CCC"], lambda s, n: {"AAA": httpx.ConnectError("off"), "BBB": ValueError("bad")}.get(s))
+    assert asked == ["AAA", "BBB", "CCC", "AAA"]
+    assert out["errors"] == {"AAA": "ConnectError", "BBB": "ValueError"} and out["refreshed"] == 1
+
+
+def test_when_the_source_is_down_for_many_tickers_none_is_asked_again(tmp_path):
+    import httpx
+    symbols = [f"A{i:02d}" for i in range(11)]
+    out, asked, slept, _ = _dropping(tmp_path, symbols, lambda s, n: httpx.ConnectError("off"))
+    assert asked == symbols and slept == [] and len(out["errors"]) == 11

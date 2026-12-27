@@ -1,6 +1,7 @@
 import { BuyingWays } from "../../../components/buying-ways";
 import { CheapMoments } from "../../../components/cheap-moments";
 import { HistoryStatsView } from "../../../components/history-stats";
+import { IndexCycles } from "../../../components/index-cycles";
 import { RuleChecks } from "../../../components/rule-checks";
 
 export default function HistoryPage() {
@@ -10,6 +11,7 @@ export default function HistoryPage() {
         và mỗi con số dựa trên bao nhiêu bằng chứng.</p></div>
       <HistoryStatsView />
       <CheapMoments />
+      <IndexCycles />
       <BuyingWays />
       <RuleChecks />
     </>

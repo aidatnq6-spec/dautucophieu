@@ -3236,7 +3236,7 @@
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
-  "text": "Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học. Đang tính, mất vài giây… Không có thay đổi nào. Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00. Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn. Dùng quy tắc cổ phiếu có kết quả rõ, tính tháng . Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả "
+  "text": "Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học. Đang tính, mất vài giây… Không có thay đổi nào. Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00. Mã có từ quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn. Dùng quy tắc cổ phiếu có kết quả rõ, tính tháng . Trạn"
  },
  {
   "title": "Mã đang đi ngang",

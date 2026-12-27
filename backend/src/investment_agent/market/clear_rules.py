@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -16,6 +17,7 @@ from .live_board import ChartStore
 from .price_history import PriceHistoryStore
 
 FOLDER, KEPT = "clear-rules", 250  # one file a session, about a year
+MANY_OWN = 5   # worse rules of its own: the only count found to matter (measured 27/12/2026, spec 2026-12-27-quy-tac-ro-design.md)
 COMMON = 10    # tickers read before "half of them match it" makes a rule one about the whole market
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
@@ -47,6 +49,17 @@ def ticker_candles(closes: list[tuple[str, float]], charted: list[dict], newest:
     return {"days": days, "close": close, "high": high, "low": low, "volume": volume, "value": [float("inf")] * len(rows)}, whole
 
 
+def shared(matched: int, tickers: int) -> bool:
+    """Half the list matches the rule: it speaks of the market, not of a ticker."""
+    return tickers >= COMMON and matched * 2 >= tickers
+
+
+def own_worse(matched: dict[str, list[str]], rules: dict[str, dict]) -> dict[str, list[str]]:
+    """Per ticker, the worse rules it matches that are not shared. matched: ticker -> rule ids of one session."""
+    count = Counter(rule for ids in matched.values() for rule in ids)
+    return {s: [i for i in ids if i in rules and rules[i]["way"] == "worse" and not shared(count[i], len(matched))] for s, ids in matched.items()}
+
+
 def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list], checks: dict | None, now: datetime) -> dict:
     """bars(symbol) -> (day, high, low, close, volume) of the price store. rows: the clear rules each ticker matches, a lasting state at the last
     session, an event within the longest horizon it is clear at. now: Vietnam's clock."""
@@ -72,12 +85,11 @@ def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list],
         rows.append({"symbol": symbol, "close": closes[-1][1], "thin": None if value is None else value < MIN_VALUE, "matches": sorted(found, key=lambda m: list(rules).index(m["id"]))})
     for rule in rules.values():
         rule["matched"] = sum(m["id"] == rule["id"] for r in rows for m in r["matches"])
-        rule["common"] = len(rows) >= COMMON and rule["matched"] * 2 >= len(rows)
+        rule["common"] = shared(rule["matched"], len(rows))
 
-    def own(row: dict, way: str) -> int:
-        return sum(rules[m["id"]]["way"] == way and not rules[m["id"]]["common"] for m in row["matches"])
+    worse = own_worse({r["symbol"]: [m["id"] for m in r["matches"]] for r in rows}, rules)
     return {"date": newest, "month": (checks or {}).get("month"), "rules": {k: v for k, v in rules.items() if k not in COMPARED}, "compared": [v["text"] for k, v in rules.items() if k in COMPARED],
-            "rows": sorted(rows, key=lambda r: (own(r, "better") - own(r, "worse"), r["symbol"])), "short": short, "no_candles": no_candles,
+            "rows": sorted(rows, key=lambda r: (-n if (n := len(worse[r["symbol"]])) >= MANY_OWN else 0, r["symbol"])), "short": short, "no_candles": no_candles,
             "missing": [s for s in symbols if not read[s] or read[s][-1][0] != newest]}
 
 

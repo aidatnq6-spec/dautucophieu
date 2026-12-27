@@ -26,5 +26,11 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - `/internal/trend/clear-rules/<MÃ>`: quy tắc riêng của mã đang xem, tốt và xấu; quy tắc chung chỉ đếm. Chung hay riêng luôn lấy theo danh sách theo dõi, kể cả khi mã nằm ngoài danh sách.
 - Tải riêng, sau khi các bước đã hiện, vì lần tính đầu mất vài giây.
 
+## Đã đo: số quy tắc xấu riêng (chủ sở hữu chọn ngày 27/12/2026)
+- 100 mã VN100 từ 2016, 9.249 mẫu cách nhau 20 phiên; so các nhóm trong cùng khoảng thời gian, phần hơn kém VN-Index.
+- Từ 5 quy tắc xấu riêng so với còn lại: −1,3 điểm % sau 20 phiên, −3,0 sau 60, rõ cả hai. Quy tắc được chọn trên chính dữ liệu này nên có phần tự khen mình.
+- Chọn quy tắc bằng dữ liệu trước 7/2021 rồi thử trên giai đoạn sau (6.039 mẫu): từ 5 còn −0,9 sau 20 phiên (rõ), −2,4 sau 60 (không rõ). Từ 3 so với dưới 3: −0,5 và +0,5, không rõ. Chọn bằng nửa sau thử nửa trước thì chỉ có 6 mẫu từ 5 quy tắc, không nói được.
+- Vì vậy bảng chỉ đưa mã có từ 5 quy tắc xấu riêng lên đầu, còn lại xếp theo tên.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

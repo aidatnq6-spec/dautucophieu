@@ -38,8 +38,8 @@ if ((Get-TimeZone).Id -ne 'SE Asia Standard Time') { throw 'Múi giờ máy khô
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argument -WorkingDirectory $script:RepoRoot
 $triggers = @($times | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }) + @(New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME)
-# 90 minutes: the 20:00 run reaches filings-sync after about 17 minutes, which may use up to 30 (stopped at 30 on 28/11/2026).
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 90)
+# 120 minutes: recent 20:00 runs took 32-68; a night in the reporting season adds 6-12 for new reports and more filings (27/12/2026).
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 120)
 $existing = [bool](Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue)
 # -Force replaces our own task of the same name, so running -Register again updates it instead of failing.
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Description 'Bản tin sau phiên (chạy bù khi máy bật lại)' `

@@ -13,6 +13,8 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import httpx
+
 NPAT, EPS, EQUITY = "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY", "IS_BASIC_EARNINGS_PER_SHARE", "BS_EQUITY"
 NET_PROFIT = "IS_NET_PROFIT_AFTER_TAX"  # securities firms report only this line, and no EPS
 # Annual lines for Chất lượng báo cáo (F-Score and the warning signs); the free tier's cash flow statement has totals only.
@@ -117,7 +119,7 @@ class FundamentalsStore:
         return [s for _, _, s in sorted(ages)]
 
 
-PACE_SECONDS, RETRY_WAIT_SECONDS = 15, 65
+PACE_SECONDS, RETRY_WAIT_SECONDS, DROPPED_WAIT_SECONDS = 15, 65, 10
 
 
 SHARES_AGREE = Decimal("0.001")  # two sources within 0.1% count as the same figure
@@ -216,7 +218,8 @@ def _with_retry(call, sleep):
         from .trend import _permanent
         if _permanent(exc):  # a disabled release or a missing key: no wait cures it (Vnstock 6.0.0, 11/2026)
             raise
-        sleep(RETRY_WAIT_SECONDS)  # usually the 60-calls-per-minute limit
+        # a dropped connection needs only a moment; anything else is usually the 60-calls-per-minute limit
+        sleep(DROPPED_WAIT_SECONDS if isinstance(exc, httpx.TransportError) else RETRY_WAIT_SECONDS)
         return call()
 
 
@@ -245,10 +248,13 @@ def _keep_older_periods(record: dict, previous: dict | None) -> dict:
 
 
 def sync_fundamentals(store: "FundamentalsStore", series, symbols: list[str], *, provider, now, limit: int | None,
-                      max_age_days: int = 7, sleep=time.sleep) -> dict:
-    """Refresh statements (and 8 years of daily closes for year-end prices) for the stalest tickers, paced for the rate limit."""
-    todo = store.stale(symbols, now=now, max_age_days=max_age_days)
-    todo = todo if limit is None else todo[:limit]
+                      max_age_days: int = 7, sleep=time.sleep, first: list[str] | None = None) -> dict:
+    """Refresh statements (and 8 years of daily closes for year-end prices) for the stalest tickers, paced for the rate limit. first:
+    tickers refreshed whatever their age and all of them (a quarter newer than the record is stored); the others get what is left of
+    the limit, since a ticker takes 5 s or more here (HOSE answers slowly, 27/12/2026)."""
+    first = list(first or [])
+    todo = [s for s in store.stale(symbols, now=now, max_age_days=max_age_days) if s not in first]
+    todo = first + (todo if limit is None else todo[:max(limit - len(first), 0)])
     updated, errors, today, conflicts = [], {}, now.date(), []
     pace = getattr(provider, "pace_seconds", PACE_SECONDS)  # a source without a rate limit asks for less (VNDirect: 1 s)
     for i, sym in enumerate(todo):

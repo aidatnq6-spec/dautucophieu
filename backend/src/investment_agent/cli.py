@@ -616,6 +616,8 @@ def statements_sync(data_dir: Path, *, limit: int | None, get=None, now=None, sl
     """Exit 0 when every ticker due was refreshed, 1 when some failed (each is reported)."""
     import time
     from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    from investment_agent.market.reporting_season import season_quarter
     from investment_agent.market.sectors import load_sectors
     from investment_agent.market.statements import StatementStore, sync_statements
     from investment_agent.market.watchlist import load_watchlist
@@ -629,9 +631,10 @@ def statements_sync(data_dir: Path, *, limit: int | None, get=None, now=None, sl
     sectors = load_sectors(data_dir)[0]
     watched = {s: sectors.get(s) for s in load_watchlist(data_dir).symbols}
     now = now or datetime.now(timezone.utc)
-    results = sync_statements(StatementStore(data_dir / "statements"), watched, get=get, now=now, limit=limit, sleep=sleep or time.sleep)
+    awaited = season_quarter(now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())  # Tiến độ mùa báo cáo (owner, 27/12/2026)
+    results = sync_statements(StatementStore(data_dir / "statements"), watched, get=get, now=now, limit=limit, sleep=sleep or time.sleep, wait_for=awaited)
     results |= sync_statements(StatementStore(data_dir / "statements-financial"), watched, get=get, now=now, limit=limit, sleep=sleep or time.sleep,
-                               kinds=("bank", "securities", "insurance"))  # their own layouts, apart from the statements other features read
+                               kinds=("bank", "securities", "insurance"), wait_for=awaited)  # their own layouts, apart from the statements other features read
     failed = {k: v for k, v in results.items() if v != "ok"}
     print(json.dumps({"status": "ok" if not failed else "partial", "results": results}, ensure_ascii=False))
     return 0 if not failed else 1
@@ -640,16 +643,24 @@ def statements_sync(data_dir: Path, *, limit: int | None, get=None, now=None, sl
 def fundamentals_sync(data_dir: Path, *, limit: int | None, symbols: list[str] | None = None, provider=None, now=None, sleep=None) -> int:
     import time
     from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
     from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
     from investment_agent.market.fundamentals_vndirect import VndirectFundamentals
     from investment_agent.market.providers.vnstock_adapter import VnstockProvider
+    from investment_agent.market.reporting_season import has_quarter, season_quarter
     from investment_agent.market.series import SeriesStore
+    from investment_agent.market.statements import StatementStore
     from investment_agent.market.watchlist import load_watchlist
     now = now or datetime.now(timezone.utc)
     # Named tickers are refreshed now (max age 0); otherwise the stalest watched tickers, more often in the months reports are due.
     max_age, limit = (0, limit) if symbols else (3, max(limit or 0, 17)) if now.month in REPORTING_MONTHS else (7, limit)
-    out = sync_fundamentals(FundamentalsStore(data_dir / "fundamentals"), SeriesStore(data_dir / "trend-sources"),
-                            symbols or list(load_watchlist(data_dir).symbols), provider=provider or VndirectFundamentals(data_dir, prices=VnstockProvider()),
+    store, watched = FundamentalsStore(data_dir / "fundamentals"), list(load_watchlist(data_dir).symbols)
+    awaited, first = season_quarter(now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()), []
+    if awaited and not symbols:  # its quarter was stored just above but not built yet: tonight, not in three days (owner, 27/12/2026)
+        kept = [StatementStore(data_dir / folder) for folder in ("statements", "statements-financial")]
+        first = [s for s in watched if any(has_quarter(k.read(s), awaited) for k in kept)
+                 and (((store.read(s) or {}).get("latest_quarter_seen") or {}).get("quarter") or "") < awaited]
+    out = sync_fundamentals(store, SeriesStore(data_dir / "trend-sources"), symbols or watched, first=first, provider=provider or VndirectFundamentals(data_dir, prices=VnstockProvider()),
                             now=now, limit=limit, max_age_days=max_age, sleep=sleep or time.sleep)
     print(json.dumps(out, ensure_ascii=False))
     return 1 if out["errors"] else 0

@@ -1,6 +1,6 @@
 # Tiến độ mùa báo cáo (trước mùa quý 4/2026)
 
-Trạng thái: **chờ chủ sở hữu duyệt** (27/12/2026). Chưa viết code. Cần xong trước khoảng 15/01/2027.
+Chủ sở hữu duyệt ngày 27/12/2026. Cần xong trước khoảng 15/01/2027.
 
 ## Để làm gì
 
@@ -39,6 +39,9 @@ mã nào vừa bật thêm nhãn Chất lượng báo cáo; mã đang nắm nào
 - Trong mùa, mã theo dõi nào chưa có quý vừa hết thì lượt 20:00 đọc lại báo cáo **mỗi đêm**, không chờ đủ 7 ngày và không tính vào giới hạn 8 mã.
 - Mùa bắt đầu ngày thứ 10 sau khi hết quý và kết thúc khi mọi mã đã có số, muộn nhất ngày thứ 60 (quý 4: từ 10/01 đến 01/03/2027).
 - Mã vừa có quý mới thì số của Định giá dựng lại ngay trong đêm đó, để tin "Báo cáo quý mới" và các nhãn không chậm hơn bảng.
+- Đo thử trên bản sao của kho (27/12/2026): đọc báo cáo cả 59 mã mất 3 phút 20 giây; dựng Định giá mất khoảng 5 giây một mã (nguồn HOSE trả
+  lời chậm), và mỗi lần rớt mạng chờ thêm 65 giây (nay còn 10 giây), nên mã vừa có quý mới dùng trước suất trong đêm, mã đọc lại định kỳ lấy phần còn lại, và bước này được chạy tối đa 20 phút. Trần của cả
+  lượt theo lịch nâng từ 90 lên 120 phút (các lượt tối gần đây mất 32–68 phút).
 - Ngoài mùa, và với mã đã có số, giữ nguyên cách đọc hiện nay. Nguồn vẫn là API công khai của VNDirect, giữ khoảng nghỉ giữa các lần gọi như cũ.
 
 ### 2. Tiến độ, ở đầu trang

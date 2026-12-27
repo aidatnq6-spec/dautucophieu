@@ -82,6 +82,8 @@ function ConditionFields({ draft, kinds, company, onChange, onRemove }: { draft:
         onChange={(e) => onChange({ ...draft, values: { ...draft.values, [name]: e.target.value } })} /></label>)}
       {draft.kind.startsWith("dow_") && <p className="caption">Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, như trên biểu đồ Xu hướng. Chỉ tính lần đổi xu hướng từ ngày đặt, kiểm sau khi cập nhật giá lúc 20:00.
         Dùng để nhắc xem lại, chưa thấy báo trước được giá: <Link href="/history">kết quả đã đo</Link>.</p>}
+      {draft.kind === "week_down" && <p className="caption">Giá đóng cửa tuần dưới MA6, MA6 dưới MA10, như khung Tuần của biểu đồ Xu hướng. Chỉ tính tuần đã xong và lần chuyển sang giảm từ ngày đặt, kiểm
+        sau khi cập nhật giá lúc 20:00. Trước đây sau tín hiệu này cổ phiếu thường kém VN-Index đôi chút, không phải lần nào cũng giảm: <Link href="/history">kết quả đã đo</Link>.</p>}
       {onRemove && <button type="button" className="btn" aria-label="Bỏ điều kiện này" onClick={onRemove}><Trash2 size={15} aria-hidden="true" /></button>}
     </div>
   );

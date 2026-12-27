@@ -5,11 +5,12 @@ broken. Prices in the facts are in đồng; a close_below level is typed in thou
 says to sell: the owner decides."""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from statistics import median
 
 from investment_agent.domain.drawdown import max_drawdown
+from investment_agent.domain.moving_averages import WEEKLY, sma, week_states, weeks
 from investment_agent.domain.swings import next_changes, swings
 from investment_agent.market.indicators import macd
 from investment_agent.notifications.render import _num
@@ -29,11 +30,14 @@ KINDS = {
     "macd_weekly": ("MACD tuần cắt xuống", (), "data", None),
     "dow_not_up": ("Xu hướng đỉnh, đáy không còn tăng", (), "data", None),  # owner, 27/12/2026
     "dow_down": ("Xu hướng đỉnh, đáy chuyển sang giảm", (), "data", None),
+    "week_down": ("Tuần xác nhận giảm (giá < MA6 < MA10)", (), "data", None),  # DHE Bài 03 (owner, 27/12/2026)
     "chain_headwind": ("Chuỗi giá trị chuyển sang bất lợi", (), "data", None),
     "insider_sell": ("Người nội bộ hoặc cổ đông lớn bán", (), "data", None),
     "forensic_flag": ("M-Score hoặc F-Score Dechow bật", (), "data", "other"),  # Chất lượng báo cáo (owner, 12/12/2026)
 }
 DOW = ("dow_not_up", "dow_down")
+ADJUSTED = (*DOW, "week_down")  # read from the long store, whose past follows dividends and splits
+WEEK_VI = {"up": "xác nhận tăng", "down": "xác nhận giảm", "open": "chưa xác nhận"}
 TREND_VI = {"up": "tăng", "down": "giảm", "mixed": "lẫn lộn", None: "chưa rõ"}
 LEVEL_VI = {"strong": "mạnh", "medium": "trung bình", "weak": "yếu"}
 LIMITS = {"pct": (Decimal(1), Decimal(90)), "n": {"f_score": (0, 8), "profit_drop": (1, 4)}}
@@ -101,6 +105,36 @@ def _dow(cond: dict, daily: list | None) -> dict:
     below = next_changes(closes)["below"]
     level = f"; đóng cửa dưới {_num(Decimal(str(below['price'])), 2)} thì chuyển sang {TREND_VI[below['state']]}" if below else ""
     return _result("ok", f"đang {TREND_VI[now]}{level}")
+
+
+def _finished_weeks(daily: list) -> list[tuple[int, date, float]]:
+    """The long store is written after the session, so a week is finished once its Friday is stored; one without a Friday, once the next begins."""
+    return weeks(daily, datetime.combine(daily[-1][0], time(23))) if daily else []
+
+
+def _week_falls(closes: list[float]) -> list[int]:
+    states = week_states(closes)
+    return [k for k in range(1, len(states)) if states[k] == "down" and states[k - 1] not in ("down", None)]
+
+
+def _week_down(cond: dict, daily: list | None) -> dict:
+    """Broken by a week that turned to "down" since the day it was set; a ticker already there waits for the next time, as with the Dow trend."""
+    if not daily:
+        return _unknown("Kho giá dài hạn chưa có mã này")
+    done = _finished_weeks(daily)
+    closes = [float(v) for *_, v in done]
+    states = week_states(closes)
+    if not states or states[-1] is None:
+        return _unknown("Chưa đủ 10 tuần giá để tính MA10 tuần")
+    until = lambda k: daily[done[k][0]][0]  # noqa: E731 - the week's last session
+    fast, slow = (_num(Decimal(str(sma(closes, n)[-1])), 2) for n in WEEKLY)
+    reading = f"tuần đến {until(-1).strftime('%d/%m/%Y')}: {WEEK_VI[states[-1]]}, giá {_num(Decimal(str(closes[-1])), 2)}, MA6 {fast}, MA10 {slow}"
+    if states[-1] != "down":
+        return _result("ok", reading)
+    turned = [k for k in _week_falls(closes) if until(k).isoformat() >= cond["set_on"]]
+    if turned:
+        return _result("broken", f"{reading}; bắt đầu từ tuần đến {until(turned[-1]).strftime('%d/%m/%Y')}")
+    return _result("ok", f"{reading}; đã vậy từ trước khi đặt nên chỉ tính từ lần xác nhận giảm kế tiếp")
 
 
 def evaluate(cond: dict, facts: dict) -> dict:
@@ -180,6 +214,8 @@ def evaluate(cond: dict, facts: dict) -> dict:
         return _result("broken" if line < signal and crossed else "ok", f"MACD tuần {_num(line, 2)}, tín hiệu {_num(signal, 2)}")
     if kind in DOW:
         return _dow(cond, facts.get("adjusted"))
+    if kind == "week_down":
+        return _week_down(cond, facts.get("adjusted"))
     if kind == "chain_headwind":
         chains = facts.get("chains")
         if not chains:
@@ -257,6 +293,9 @@ def _occurrences(points: list, kind: str, params: dict) -> list[int] | None:
         return sorted(last_of_week[k] for k in crosses)
     if kind in DOW:
         return _trend_changes(swings(closes)["state"], kind)
+    if kind == "week_down":
+        done = _finished_weeks([(d.date() if isinstance(d, datetime) else d, c) for d, c in points])
+        return [done[k][0] for k in _week_falls([c for *_, c in done])]
     return None
 
 

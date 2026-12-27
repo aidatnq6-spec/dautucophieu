@@ -42,6 +42,7 @@ Mỗi mã **đang nắm** (theo sổ giao dịch) có tối đa một luận đi
 | MACD tuần | MACD tuần cắt xuống đường tín hiệu | Nến tuần (gộp từ nến ngày) |
 | Không còn tăng (27/12/2026) | Xu hướng đỉnh, đáy rời trạng thái tăng, tính từ ngày đặt | Kho giá dài hạn (giá đã điều chỉnh) |
 | Chuyển sang giảm (27/12/2026) | Xu hướng đỉnh, đáy chuyển sang giảm, tính từ ngày đặt | Kho giá dài hạn (giá đã điều chỉnh) |
+| Tuần xác nhận giảm (27/12/2026) | Giá đóng cửa tuần < MA6 < MA10, tuần đã xong, tính từ ngày đặt | Kho giá dài hạn (giá đã điều chỉnh) |
 | Chuỗi giá trị | Chuỗi giá trị của ngành chứa mã chuyển sang "xấu" | Chuỗi giá trị |
 | Nội bộ bán | Có thông báo người nội bộ/cổ đông lớn bán (mới, sau ngày đặt) | Giao dịch nội bộ (HOSE qua VNDirect) |
 

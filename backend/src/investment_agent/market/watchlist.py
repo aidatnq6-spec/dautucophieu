@@ -43,6 +43,14 @@ def load_watchlist(data_dir: Path | None) -> Watchlist:
     return Watchlist(tuple(symbols), groups, as_of, dates, tuple(sorted(kept)), raw.get("vn30_changed_on"), dict(sources))
 
 
+def load_groups(data_dir: Path, group: str) -> tuple[tuple[str, ...], str | None]:
+    """An index group's tickers and its date, without needing the watched list; empty when not stored."""
+    path = Path(data_dir) / GROUPS_FILE
+    raw = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    members = tuple((raw.get("groups") or {}).get(group) or ())
+    return members, ((raw.get("group_sources") or {}).get(group) or {}).get("effective") or raw.get("as_of") if members else None
+
+
 def vn100_review(watchlist: Watchlist) -> dict | None:
     """VN30 changed after the kept VN100 list was taken: HOSE reviewed its baskets, so VN100 may be out of date."""
     kept_on = watchlist.group_dates.get("VN100") if "VN100" in watchlist.kept else None

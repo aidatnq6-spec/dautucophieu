@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+// Độ rộng thị trường (DHE Bài 01, spec 2026-12-27): the fixture stores no long prices, then a full answer as the server would give it.
+test("a rise most tickers do not share is said, with its past record, and fits a phone", async ({ page, context }) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/market");
+  const box = page.getByRole("region", { name: "Độ rộng thị trường" });
+  await expect(box).toContainText(/Kho giá chưa có mã nào|Chưa đủ lịch sử|mã đóng cửa trên trung bình/);
+  const g = (median: number | null, tickers = 22) => ({ tickers, median });
+  const groups = { banks: g(0.021), vn30: g(0.034, 30), rest: g(-0.018, 370) };
+  await page.route("**/api/internal/market/breadth", (route) => route.fulfill({ json: { reason: null, end: "2026-12-25", tickers: 412, not_read: 0, vn30_as_of: "2026-12-23",
+    above_ma50: { above: 140, counted: 410 }, moves: [{ sessions: 20, index: 0.0427, up: 150, down: 240, groups }, { sessions: 60, index: 0.05, up: 160, down: 235, groups }],
+    line: [{ date: "2026-12-24", index: 1560, ad: 0 }, { date: "2026-12-25", index: 1573.14, ad: -90 }], state: "weak_rise",
+    history: { from: "2013-03-19", episodes: [{ date: "2026-09-04", rise: 0.0427, up: 190, down: 205, after: -0.1082, worst: -0.1206 }, { date: "2026-12-25", rise: 0.0427, up: 150, down: 240, after: null, worst: null }],
+      weak: { counted: 20, up: 9, median: -0.019, median_worst: -0.0494 }, usual: { counted: 169, up: 108, median: 0.0286, median_worst: -0.0391 } } } }));
+  await page.reload();
+  await expect(box.getByTestId("mb-lead")).toContainText("nhưng đa số mã giảm: 150 mã tăng, 240 mã giảm");
+  await expect(box.getByRole("img", { name: /Đường tăng trừ giảm/ })).toBeVisible();
+  await box.getByText("Những lần VN-Index tăng từ 3%").click();
+  await expect(box).toContainText("tăng 9/20 lần");
+  await expect(box.getByRole("table", { name: "Các lần tăng mà đa số mã giảm" })).toContainText("−10,8%");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

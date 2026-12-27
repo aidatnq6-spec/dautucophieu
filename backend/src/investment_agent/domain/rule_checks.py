@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import statistics
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from investment_agent.market.indicators import macd
@@ -180,15 +180,16 @@ def ambushes(cases: list[str | None]) -> list[int]:
     return [i for i in range(1, len(cases)) if cases[i] == "pos_up" and cases[i - 1] == "pos_down"]
 
 
-def _moments(b: dict) -> dict[str, list[int]]:
-    """Rule -> the sessions it speaks of, "usual" included, for one ticker."""
+def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
+    """Rule -> the sessions it speaks of, "usual" included, for one ticker. A lasting state is read each GRID sessions, or only at `at`."""
     c, high, low, vol, value = b["close"], b["high"], b["low"], b["volume"], b["value"]
     n, out = len(c), defaultdict(list)
     traded = lambda i: sum(value[i - 20:i]) / 20 >= MIN_VALUE  # noqa: E731
     trend = swings(c)
     lines = {k: sma(c, k) for k in (20, 50, 200)}
     cases = [macd_case(a, s) for a, s in zip(*macd(c))]
-    for i in range(WARM, n, GRID):
+    grid = range(WARM, n, GRID) if at is None else range(at, at + 1)
+    for i in grid:
         if not traded(i):
             continue
         out["usual"].append(i)
@@ -231,11 +232,11 @@ def _moments(b: dict) -> dict[str, list[int]]:
                     break
     for rule, sessions in found.items():
         out[rule] += [i for i in sorted(sessions) if i >= WARM and traded(i)]
-    for group in (room_moments(c, high, low, trend["pivots"], warm=WARM, grid=GRID), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"]),
-                  hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, range(WARM, n, GRID)), "start_lost": start_lost(c, trend["pivots"])}, step_moments(b["days"], low, c, trend["pivots"], range(WARM, n, GRID))):
+    for group in (room_moments(c, high, low, trend["pivots"], warm=WARM if at is None else at, grid=GRID if at is None else 1), channel_moments(b["days"], c, high, low), turn_moments(trend["pivots"]),
+                  hinge_moments(b["days"], high, low, c), {"ma_order": stacked(c, grid), "start_lost": start_lost(c, trend["pivots"])}, step_moments(b["days"], low, c, trend["pivots"], grid)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
-    level = medium_term(b["days"], c, range(WARM, n, GRID)) | {"retest_passed": retest_passed(c, vol, trend["pivots"]), "strong_day": strong_days(c, vol),
+    level = medium_term(b["days"], c, grid) | {"retest_passed": retest_passed(c, vol, trend["pivots"]), "strong_day": strong_days(c, vol),
                                                                "distribution": distribution(high, low, c, vol), "high_loud": loud(vol, out["high_closed"])}
     for rule, sessions in level.items():
         out[rule] += [i for i in sessions if i >= WARM and traded(i)]
@@ -258,7 +259,7 @@ def _moments(b: dict) -> dict[str, list[int]]:
         i = done[k][0]
         far = slow[k] is not None and closes[k] / slow[k] - 1 >= FAR
         if i >= WARM and traded(i):
-            if state in ("up", "down") and k % WEEKS == 0:
+            if state in ("up", "down") and (k % WEEKS == 0 if at is None else k == len(done) - 1):
                 out[f"week_{state}"].append(i)
             if far and not was:
                 out["week_far"].append(i)
@@ -276,6 +277,32 @@ def _moments(b: dict) -> dict[str, list[int]]:
             out["burst_half"].append(back)
             if vol[back] < vol[i] / 2:
                 out["burst_half_quiet"].append(back)
+    return out
+
+
+STATES = frozenset({"dow_up", "dow_down", "up_more", "up_less", "down_more", "down_less", "room_narrow", "low_near", "high_near", "ma_order", "month_filter", "week_up", "week_down",
+                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
+                    *(f"ma{n}_{side}" for n in (20, 50, 200) for side in ("above", "below"))})
+COMPARED = frozenset({"pace_fast", "pace_slow", "large_high", "middle_high", "middle_low"})  # told only beside the other tickers of VN100
+
+
+def matches_now(b: dict, *, week_over: bool) -> dict[str, int]:
+    """Rule -> sessions since its newest moment, for one ticker, by the very code the rules are measured with; a lasting state only when it holds
+    at the last session (0). week_over: the last session's week is finished. Its weekly bars are then closed by one more row in the next week,
+    which is itself never told. COMPARED rules are not here."""
+    n = len(b["close"])
+    if n <= WARM:
+        return {}
+    if week_over:
+        last = date.fromisoformat(b["days"][-1])
+        c = b["close"][-1]
+        more = {"days": (last + timedelta(days=7 - last.weekday())).isoformat(), "close": c, "high": c, "low": c, "volume": 0.0, "value": 0.0}
+        b = {k: [*v, more[k]] for k, v in b.items()}
+    out = {}
+    for rule, sessions in _moments(b, at=n - 1).items():
+        known = [i for i in sessions if i < n]
+        if rule != "usual" and known and (rule not in STATES or known[-1] == n - 1 or rule in ("week_up", "week_down")):
+            out[rule] = 0 if rule in STATES else n - 1 - max(known)
     return out
 
 

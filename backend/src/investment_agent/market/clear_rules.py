@@ -1,0 +1,78 @@
+"""Mã theo dõi theo các quy tắc có kết quả rõ (spec 2026-12-27-quy-tac-ro-design.md): which rules of Kiểm chứng quy tắc kỹ thuật with a clear
+result each watched ticker matches now. Closes from the long store; a day's high, low and volume from the chart's daily candles, the newest from
+the price store, the high and low as a share of that day's close, so an old scale there does no harm. Read only; nothing is filled in."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+from investment_agent.domain.rule_checks import COMPARED, HORIZONS, MIN_VALUE, STATES, matches_now
+
+from .live_board import ChartStore
+from .price_history import PriceHistoryStore
+
+COMMON = 10    # tickers read before "half of them match it" makes a rule one about the whole market
+CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
+BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
+                       "key_lost", "key_held", "hinge_up", "hinge_down", "hinge_in", "retest_passed", "high_loud", "strong_day", "distribution", "week_ma10_wick"})
+
+
+def clear_rules(checks: dict | None) -> dict[str, dict]:
+    """Rule id -> its text, the horizons with a clear result and their gaps. A rule clear one way at 20 and the other at 60 sessions is left out."""
+    out = {}
+    for r in (checks or {}).get("rules", []):
+        clear = {int(h): o["gap"] for h, o in r["h"].items() if r["scope"] == "stocks" and o["verdict"] in ("yes", "opposite")}
+        if clear and len({g > 0 for g in clear.values()}) == 1:
+            out[r["id"]] = {"id": r["id"], "lesson": r["lesson"], "text": r["text"], "way": "better" if min(clear.values()) > 0 else "worse", "as_told": r["verdict"] == "yes",
+                            "state": r["id"] in STATES, "gaps": {str(h): clear[h] for h in HORIZONS if h in clear}}
+    return out
+
+
+def ticker_candles(closes: list[tuple[str, float]], charted: list[dict], newest: list[tuple]) -> tuple[dict, bool]:
+    """(the series the rules read, whether the newest CANDLES sessions all have a candle). charted: the chart's bars; newest: (day, high, low,
+    close, volume). Older sessions without one are cut off when there are candles; otherwise the close stands alone and only close rules count."""
+    by_day = {b["t"]: (float(b["h"]) / float(b["c"]), float(b["l"]) / float(b["c"]), float(b["v"] or 0)) for b in charted if float(b["c"] or 0) > 0}
+    by_day |= {d.isoformat(): (float(h / c), float(lo / c), float(v)) for d, h, lo, c, v in newest if c and v and d.isoformat() not in by_day}
+    whole = len(closes) >= CANDLES and all(d in by_day and by_day[d][2] > 0 for d, _ in closes[-CANDLES:])
+    if whole:
+        gap = next((i for i in range(len(closes) - 1, -1, -1) if closes[i][0] not in by_day), -1)
+        closes = closes[gap + 1:]
+    rows = [(d, c, *((c * k for k in by_day[d][:2]) if whole else (c, c)), by_day[d][2] if whole else 0.0) for d, c in closes]
+    days, close, high, low, volume = (list(x) for x in zip(*rows)) if rows else ([], [], [], [], [])
+    return {"days": days, "close": close, "high": high, "low": low, "volume": volume, "value": [float("inf")] * len(rows)}, whole
+
+
+def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list], checks: dict | None, now: datetime) -> dict:
+    """bars(symbol) -> (day, high, low, close, volume) of the price store. rows: the clear rules each ticker matches, a lasting state at the last
+    session, an event within the longest horizon it is clear at. now: Vietnam's clock."""
+    rules, store, charts = clear_rules(checks), PriceHistoryStore(Path(data_dir)), ChartStore(Path(data_dir))
+    read = {s: [(d, float(c)) for d, c in (store.read(s) or {}).get("closes") or [] if float(c) > 0] for s in symbols}
+    newest = max((c[-1][0] for c in read.values() if c), default=None)
+    rows, short, no_candles = [], [], []
+    friday = None if newest is None else (d := date.fromisoformat(newest)) + timedelta(days=4 - d.weekday())
+    week_over = friday is not None and now >= datetime.combine(friday, time(15), now.tzinfo)
+    for symbol in symbols:
+        closes = read[symbol]
+        if not closes or closes[-1][0] != newest:
+            continue
+        series, whole = ticker_candles(closes, (charts.read(symbol, "1D") or {}).get("bars") or [], bars(symbol))
+        if len(series["close"]) < 250:
+            short.append(symbol)
+            continue
+        if not whole:
+            no_candles.append(symbol)
+        found = [{"id": rule, "ago": ago, "on": series["days"][-1 - ago]} for rule, ago in matches_now(series, week_over=week_over).items()
+                 if rule in rules and (whole or rule not in BY_CANDLE) and (rules[rule]["state"] or ago < max(int(h) for h in rules[rule]["gaps"]))]
+        value = sum(c * 1000 * v for c, v in zip(series["close"][-20:], series["volume"][-20:])) / 20 if whole else None
+        rows.append({"symbol": symbol, "close": closes[-1][1], "thin": None if value is None else value < MIN_VALUE, "matches": sorted(found, key=lambda m: list(rules).index(m["id"]))})
+    for rule in rules.values():
+        rule["matched"] = sum(m["id"] == rule["id"] for r in rows for m in r["matches"])
+        rule["common"] = len(rows) >= COMMON and rule["matched"] * 2 >= len(rows)
+
+    def own(row: dict, way: str) -> int:
+        return sum(rules[m["id"]]["way"] == way and not rules[m["id"]]["common"] for m in row["matches"])
+    return {"date": newest, "month": (checks or {}).get("month"), "rules": {k: v for k, v in rules.items() if k not in COMPARED}, "compared": [v["text"] for k, v in rules.items() if k in COMPARED],
+            "rows": sorted(rows, key=lambda r: (own(r, "better") - own(r, "worse"), r["symbol"])), "short": short, "no_candles": no_candles,
+            "missing": [s for s in symbols if not read[s] or read[s][-1][0] != newest]}

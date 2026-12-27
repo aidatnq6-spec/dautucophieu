@@ -53,9 +53,10 @@ def test_the_latest_notice_is_found_in_the_news_of_hose_with_its_effective_day_a
     def get_bytes(url):
         seen.append(url)
         return b"%PDF-1.7"
-    got = latest_size_baskets(get_text=get_text, get_bytes=get_bytes, extract=lambda data: pages())
+    got = latest_size_baskets(get_text=get_text, get_bytes=get_bytes, extract=lambda data: pages(), today=date(2026, 11, 12))
     assert got["notice_id"] == 9 and got["effective"] == date(2026, 11, 16) and got["period"] == "10/2026"
     assert got["groups"]["VN30"] == VN30 and len(got["groups"]["VN100"]) == 100
+    assert seen[0].endswith("/news/newstype/-1/1?pageIndex=1&pageSize=100&startDate=2026-10-08&endDate=2026-11-12")
     assert seen[-1] == "https://staticfile.hsx.vn/Uploads/UploadDocuments/9/II.2.%20QUY%20MO.pdf"
     with pytest.raises(BasketError, match="chưa thấy"):
         latest_size_baskets(get_text=lambda u: json.dumps({"data": {"list": []}}), get_bytes=get_bytes, extract=lambda d: pages())

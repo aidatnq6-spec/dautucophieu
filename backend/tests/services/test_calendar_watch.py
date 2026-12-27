@@ -1,7 +1,7 @@
 import json
 from datetime import date, datetime
 
-from investment_agent.services.calendar_watch import NEWS_URL, unread_problem, watch_calendar
+from investment_agent.services.calendar_watch import unread_problem, watch_calendar
 
 TS = int(datetime(2026, 12, 30, 9, 0).timestamp())
 
@@ -32,12 +32,19 @@ def test_a_holiday_notice_for_next_year_is_told_once_with_its_link(tmp_path):
                          "HOSE: Thông báo lịch nghỉ giao dịch Tết Dương lịch và Tết Nguyên đán năm 2027")
     sent = []
     out = watch_calendar(data, config, get=get, send=lambda t: sent.append(t) or True, today=date(2026, 12, 30))
-    assert out == {"status": "ok", "watching": [2026, 2027], "looking_for": [2027], "sent": 1} and NEWS_URL.startswith("https://api.hsx.vn/")
+    assert out == {"status": "ok", "watching": [2026, 2027], "looking_for": [2027], "sent": 1}
     assert sent == ["Lịch giao dịch HOSE 2027: HOSE vừa đăng “HOSE: Thông báo lịch nghỉ giao dịch Tết Dương lịch và Tết Nguyên đán năm 2027” "
                     "(30/12/2026) https://www.hsx.vn/tin-tuc/tin-hose/chi-tiet/2500001\n"
                     "Phần mềm chưa có tệp config/trading-calendar-hose-2027.json: gửi thông báo này để tạo lịch theo đúng số ngày nghỉ HOSE công bố."]
     again = watch_calendar(data, config, get=get, send=lambda t: sent.append(t) or True, today=date(2026, 12, 31))
     assert again["sent"] == 0 and len(sent) == 1
+
+
+def test_the_list_is_asked_for_a_range_of_days(tmp_path):
+    # without the range HOSE walks its whole news store, takes over a minute and answers "Request Rejected" (26-28/12/2026)
+    config, asked = tmp_path / "config", []; config.mkdir()
+    watch_calendar(tmp_path / "data", config, get=lambda u: asked.append(u) or feed(), send=lambda t: True, today=date(2026, 12, 28))
+    assert asked == ["https://api.hsx.vn/n/api/v1/1/news/newstype/-1/1?pageIndex=1&pageSize=100&startDate=2026-11-23&endDate=2026-12-28"]
 
 
 def test_a_note_not_sent_is_tried_again(tmp_path):

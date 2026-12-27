@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Callable
 from zoneinfo import ZoneInfo
 
-NEWS_URL = "https://api.hsx.vn/n/api/v1/1/news/newstype/-1/1?pageIndex=1&pageSize=50"
+from investment_agent.market.providers.hose_data import news_url
+
 LINK = "https://www.hsx.vn/tin-tuc/tin-hose/chi-tiet/{id}"
 STATE = ("alerts", "calendar-watch.json")
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -32,10 +33,10 @@ class _Unread(Exception):
     pass
 
 
-def _items(get: Callable[[str], str]) -> list[dict]:
+def _items(get: Callable[[str], str], today: date) -> list[dict]:
     """HOSE's latest notices; _Unread with the reason in words when the list cannot be read."""
     try:
-        text = get(NEWS_URL)
+        text = get(news_url(today))
     except Exception as error:
         name = type(error).__name__
         raise _Unread("HOSE không trả lời kịp" if "Timeout" in name else f"không đọc được ({name})") from error
@@ -84,7 +85,7 @@ def watch_calendar(data_dir: Path, config_dir: Path, *, get: Callable[[str], str
     path = Path(data_dir).joinpath(*STATE)
     state = _state(data_dir)
     try:
-        items = _items(get)
+        items = _items(get, today)
     except _Unread as error:
         since = (state.get("unread") or {}).get("since") or today.isoformat()
         _write(path, {**state, "unread": {"since": since, "reason": str(error)}})

@@ -4,9 +4,18 @@ nothing, checked 14/11/2026). outStanding counts newly issued shares before thei
 count only when HOSE and VNDirect agree."""
 
 import json
+from datetime import date, timedelta
 from typing import Callable
 
 STOCK_URL = "https://api.hsx.vn/l/api/v1/1/securities/stock?code={symbol}"
+NEWS_URL = "https://api.hsx.vn/n/api/v1/1/news/newstype/-1/1?pageIndex=1&pageSize=100&startDate={start}&endDate={end}"
+NEWS_DAYS = 35  # HOSE posts about 90 notices in 30 days
+
+
+def news_url(today: date) -> str:
+    """HOSE's own notices of the last NEWS_DAYS days, newest first. The range is needed, as hsx.vn itself sends one: without it HOSE
+    walks its whole store and, after a minute, answers with a "Request Rejected" page (26-28/12/2026)."""
+    return NEWS_URL.format(start=(today - timedelta(days=NEWS_DAYS)).isoformat(), end=today.isoformat())
 
 
 def default_get(url: str) -> str:

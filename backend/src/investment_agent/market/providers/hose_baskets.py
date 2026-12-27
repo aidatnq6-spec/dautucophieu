@@ -12,7 +12,8 @@ from typing import Callable
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-NEWS_URL = "https://api.hsx.vn/n/api/v1/1/news/newstype/-1/1?pageIndex=1&pageSize=100"
+from investment_agent.market.providers.hose_data import news_url
+
 FILES_URL = "https://api.hsx.vn/m/api/v1/1/mediafiles/1/{id}?pageIndex=1&pageSize=10&year=0"
 STATIC = "https://staticfile.hsx.vn"
 USER_AGENT = "investment-agent/0.1 (personal use)"
@@ -93,9 +94,9 @@ def default_extract(data: bytes) -> list[str]:
 
 
 def latest_size_baskets(*, get_text: Callable[[str], str] = default_get_text, get_bytes: Callable[[str], bytes] = default_get_bytes,
-                        extract: Callable[[bytes], list[str]] = default_extract) -> dict:
+                        extract: Callable[[bytes], list[str]] = default_extract, today: date | None = None) -> dict:
     """The newest size-index notice of HOSE: its id, title, period, effective day and the checked VN30, VNMidcap and VN100 lists."""
-    items = json.loads(get_text(NEWS_URL))["data"]["list"] or []
+    items = json.loads(get_text(news_url(today or datetime.now(VN).date())))["data"]["list"] or []
     notices = sorted((i for i in items if _TITLE.search(i.get("title") or "")), key=lambda i: i.get("postedDate") or 0, reverse=True)
     if not notices:
         raise BasketError("chưa thấy thông báo danh mục chỉ số quy mô VNAllshare trong tin mới của HOSE")

@@ -1,7 +1,7 @@
 import json
 from datetime import date, datetime
 
-from investment_agent.services.calendar_watch import NEWS_URL, watch_calendar
+from investment_agent.services.calendar_watch import NEWS_URL, unread_problem, watch_calendar
 
 TS = int(datetime(2026, 12, 30, 9, 0).timestamp())
 
@@ -53,4 +53,22 @@ def test_this_years_missing_calendar_is_looked_for_in_any_month_and_a_failing_fe
     def boom(url):
         raise OSError("down")
     out = watch_calendar(tmp_path / "data", config, get=boom, send=lambda t: True, today=date(2027, 3, 2))
-    assert out == {"status": "source_error", "watching": [2027], "looking_for": [2027], "sent": 0}
+    assert out == {"status": "source_error", "reason": "không đọc được (OSError)", "watching": [2027], "looking_for": [2027], "sent": 0}
+
+
+def test_a_refused_list_is_kept_with_its_reason_and_first_day_until_it_is_read_again(tmp_path):
+    # 26/12/2026: page 1 of HOSE's news hung a minute, then answered 200 with an HTML page; the step said nothing and exited 0
+    config, data = tmp_path / "config", tmp_path / "data"; config.mkdir()
+    refused = lambda u: "<html><head><title>Request Rejected</title></head><body>...</body></html>"  # noqa: E731
+    run = lambda get, day: watch_calendar(data, config, get=get, send=lambda t: True, today=day)  # noqa: E731
+    assert run(lambda u: feed("HOSE: Lịch nghỉ giao dịch năm 2027"), date(2026, 12, 25))["sent"] == 1
+    assert unread_problem(data, today=date(2026, 12, 25)) is None
+    assert run(refused, date(2026, 12, 26))["reason"] == "HOSE từ chối trang danh sách tin (Request Rejected)"
+    assert unread_problem(data, today=date(2026, 12, 27)) is None  # a day's outage is not told
+    run(refused, date(2026, 12, 28))
+    assert unread_problem(data, today=date(2026, 12, 28)) == {
+        "id": "source:calendar-watch", "label": "Dò lịch giao dịch HOSE",
+        "detail": "không đọc được tin HOSE từ 26/12/2026: HOSE từ chối trang danh sách tin (Request Rejected); "
+                  "thông báo nghỉ giao dịch mới có thể bị sót, xem tay ở https://www.hsx.vn"}
+    assert run(lambda u: feed("HOSE: Lịch nghỉ giao dịch năm 2027"), date(2026, 12, 29))["sent"] == 0  # what was told is kept
+    assert unread_problem(data, today=date(2026, 12, 29)) is None

@@ -480,6 +480,9 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
         problems.extend(stopped_run_problems(lines, now=aware))
     problems.extend(index_unit_problems(data_dir))
     problems.extend(shares_conflict_problems(data_dir, today=aware.astimezone(timezone(timedelta(hours=7))).date()))
+    from investment_agent.services.calendar_watch import unread_problem
+    if unread := unread_problem(data_dir, today=aware.astimezone(_VN).date()):
+        problems.append(unread)
     if vn100 := vn100_problem(data_dir):
         problems.append(vn100)
     if calendar is not None and lines is not None:

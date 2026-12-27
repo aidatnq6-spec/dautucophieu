@@ -48,6 +48,9 @@ describe("EV/EBITDA lịch sử (16/12/2026)", () => {
     expect(`${INPUT.ev_ebitda_median} ${inputText("ev_ebitda_median", "5.3800")}`).toBe("EV/EBITDA trung vị 5 năm 5,3800");
     expect(`${INPUT.ev_ebitda_now} ${inputText("ev_ebitda_now", "2.88")}`).toBe("EV/EBITDA hiện tại 2,88");
     expect(`${INPUT.quarters} ${inputText("quarters", 20)}`).toBe("Số quý 20");
+    expect(`${INPUT.dividend_years} ${inputText("dividend_years", "2024–2026")}`).toBe("Khung năm 2024–2026");
+    expect(`${INPUT.dividend_avg3_before} ${inputText("dividend_avg3_before", "1400.0000")}`).toBe(`Bình quân khung trước ${inputText("eps", "1400.0000")}`);
+    expect(`${INPUT.dividend_years_before} ${inputText("dividend_years_before", "2023–2025")}`).toBe("Khung trước 2023–2025");
   });
 });
 

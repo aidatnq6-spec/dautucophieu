@@ -11,7 +11,7 @@ import hashlib
 import json
 from pathlib import Path
 
-ENOUGH = 0.9  # a tenth of the scanned pages may stay unread (blank backs, stamps)
+ENOUGH = 0.9  # a tenth of the scanned pages may have no words (blank backs, stamps)
 FOLDER = Path("bctc-text") / "_dang-doc"
 
 
@@ -35,20 +35,21 @@ def _keep(path: Path, texts: dict[int, str]) -> None:
     tmp.replace(path)
 
 
-def read_whole(data: bytes, *, read, seconds: float, folder: Path) -> list[str]:
+def read_whole(data: bytes, *, read, seconds: float, folder: Path, max_pages: int | None = None, enough: float = ENOUGH) -> list[str]:
     """Every page's text, a scanned page by OCR (read) within the seconds given. Raises StillReading when more is left but new pages were
-    read and kept, RuntimeError when this run read nothing new."""
+    read and kept, RuntimeError when this run read nothing new. A page time ran out on is always read later; of the pages OCR did look at,
+    a share under enough with words is a failure. max_pages: the first pages only (Ý kiến kiểm toán)."""
     from investment_agent.insights import ocr, pdf
     from investment_agent.market.audit_opinions import STAMP_CHARS
-    pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pdf.pages_or_blank(data, max_pages=2000)]
+    pages = [p if len(p.strip()) >= STAMP_CHARS else "" for p in pdf.pages_or_blank(data, max_pages=max_pages or 2000)]
     scanned = frozenset(i for i, text in enumerate(pages) if ocr.needs_ocr(text))
-    path = Path(folder) / f"{hashlib.sha256(data).hexdigest()}.json.gz"
+    path = Path(folder) / f"{hashlib.sha256(data).hexdigest()}{f'-{max_pages}' if max_pages else ''}.json.gz"
     texts = {i: text for i, text in _kept(path).items() if i in scanned}
-    new, notes = frozenset(), []
+    new, notes, late = frozenset(), [], set()
     if left := scanned - texts.keys():
-        out, new, notes = ocr.with_ocr(data, pages, read=read, max_pages=2000, max_seconds=seconds, only=left)
+        out, new, notes = ocr.with_ocr(data, pages, read=read, max_pages=2000, max_seconds=seconds, only=left, late=late)
         texts |= {i: out[i] for i in new}
-    if len(texts) < ENOUGH * len(scanned):
+    if late or (scanned and not texts) or len(texts) < enough * len(scanned):
         so_far = f"đã đọc {len(texts)}/{len(scanned)} trang dạng ảnh"
         if new:
             _keep(path, texts)

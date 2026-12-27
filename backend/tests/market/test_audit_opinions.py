@@ -488,3 +488,17 @@ def test_a_whole_file_read_over_several_nights_uses_up_no_try_and_a_file_left_is
     for _ in range(3):
         assert run(RuntimeError("hỏng"))["errors"] == {"AAA trọn 2025": "error:RuntimeError: hỏng"}
     assert run(RuntimeError("hỏng")) == {"read": 0, "errors": {}, "skipped": {}, "pending": 0, "da_bo": ["AAA trọn 2025"]}
+
+
+def test_an_audit_report_out_of_time_goes_on_the_next_night_owner_27_12_2026(tmp_path):
+    from investment_agent.insights.whole_file import StillReading
+    rows = [{"Year": 2025, "Time": "CN/2025", "Name": "Báo cáo tài chính hợp nhất năm 2025 (đã kiểm toán)", "Link": "https://x.vn/25.pdf"}]
+
+    def slow(data):
+        raise StillReading("đã đọc 12/20 trang dạng ảnh")
+    run = lambda read_pdf: sync_audit_opinions(tmp_path, ["AAA"], get_text=web(rows), get_bytes=lambda u: b"x", read_pdf=read_pdf, now=NOW, sleep=lambda s: None)  # noqa: E731
+    for _ in range(4):
+        out = run(slow)
+        assert out["dang_doc"] == {"AAA 2025": "đã đọc 12/20 trang dạng ảnh"} and out["errors"] == {} and out["read"] == 0
+    assert AuditStore(tmp_path / "audit-opinions").read("AAA") is None  # half a reading is not kept as the report
+    assert run(lambda d: ["Trách nhiệm của Kiểm toán viên"])["read"] == 1

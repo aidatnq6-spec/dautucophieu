@@ -107,16 +107,24 @@ def metrics(record: dict, *, today: date, year_end_prices: dict[int, Decimal]) -
     npats = [_d(years[y]["npat"]) for y in sorted(years) if _d(years[y].get("npat")) is not None]
     divs = record.get("dividends", [])
     # Average cash dividend of the last three full calendar years: payout dates drift by days around a 12-month window.
-    recent = range(today.year - 3, today.year)
-    dividend_avg3 = sum((Decimal(d["cash"]) for d in divs if int(d["date"][:4]) in recent), Decimal(0)) / len(recent)
+    def average(until: int) -> tuple[Decimal, str]:
+        frame = range(until - 3, until)
+        return sum((Decimal(d["cash"]) for d in divs if int(d["date"][:4]) in frame), Decimal(0)) / len(frame), f"{frame[0]}–{frame[-1]}"
+    dividend_avg3, dividend_years = average(today.year)
+    # the frame moves on 1 January without any news of the company: the one before is shown beside it (owner, 27/12/2026)
+    dividend_avg3_before, dividend_years_before = average(today.year - 1)
     paying = {int(d["date"][:4]) for d in divs if today.year - 5 <= int(d["date"][:4]) <= today.year - 1}
     return {"shares": shares, "shares_basis": basis, "eps_ttm": npat_ttm / shares if npat_ttm is not None else None,
             "bvps": equity_now / shares if equity_now is not None else None,
             "roe": npat_ttm / ((equity_now + equity_prev) / 2) if None not in (npat_ttm, equity_now, equity_prev) else None,
             "pe_history": pe_history, "pb_history": pb_history,
             "eps_normalized": (sum(npats) / len(npats)) / shares if npats else None,
-            "dividend_avg3": dividend_avg3,
+            "dividend_avg3": dividend_avg3, "dividend_years": dividend_years,
+            "dividend_avg3_before": dividend_avg3_before, "dividend_years_before": dividend_years_before,
             "paying_years": len(paying), "latest_year": latest_year, "latest_quarter": latest_quarter}
+
+
+FRAME = ("dividend_years", "dividend_avg3_before", "dividend_years_before")
 
 
 def _result(method, value=None, reason=None, **inputs):
@@ -175,7 +183,7 @@ def _method(name: str, m: dict, peers: dict, s: Settings) -> dict:
             return _result(name, reason=f"Cần trả cổ tức tiền mặt ít nhất {MIN_PAYING_YEARS} trong 5 năm gần nhất")
         if r <= g:
             return _result(name, reason="Lợi suất yêu cầu phải lớn hơn tăng trưởng")
-        return _result(name, d * (1 + g) / (r - g), dividend_avg3=d, paying_years=m["paying_years"])
+        return _result(name, d * (1 + g) / (r - g), dividend_avg3=d, **{k: m[k] for k in FRAME if k in m}, paying_years=m["paying_years"])
     raise ValueError(name)
 
 

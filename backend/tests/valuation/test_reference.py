@@ -145,6 +145,9 @@ def test_dividends_use_the_average_of_the_last_three_full_years():
     assert m["dividend_avg3"].quantize(Decimal("0.01")) == Decimal("1566.67")  # (2,500 + 700 + 1,500) / 3
     [ddm] = methods_for(["ddm"], m, {"pe": [], "pb": []}, Settings())
     assert ddm["value"] == Decimal(20563)  # 1,566.67 × 1.05 / 0.08
+    y = TODAY.year  # Ghi khung năm của cổ tức (owner, 27/12/2026): the frame moves on 1 January without any news of the company
+    assert list(ddm["inputs"].items())[:4] == [("dividend_avg3", "1566.6667"), ("dividend_years", f"{y - 3}–{y - 1}"),
+                                               ("dividend_avg3_before", "1400.0000"), ("dividend_years_before", f"{y - 4}–{y - 2}")]
 
 
 def test_a_bank_s_stored_statements_reach_its_quality_signs():

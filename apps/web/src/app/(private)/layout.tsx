@@ -5,6 +5,7 @@ import { AppNav } from "../../components/app-nav";
 import { BackToTop, ToBottom } from "../../components/back-to-top";
 import { Assistant } from "../../components/assistant";
 import { PageJumps } from "../../components/page-jumps";
+import { SearchBox } from "../../components/search-box";
 import { TableLabels } from "../../components/table-labels";
 import { ThemeToggle } from "../../components/theme-toggle";
 import { UsageBeacon } from "../../components/usage-view";
@@ -23,6 +24,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
     <div className="shell">
       <aside className="side">
         <div className="brand">Quản lý<span> Gia Sản</span><small className="brand-sub">Cổ phiếu và toàn bộ tài sản</small></div>
+        <SearchBox />
         <AppNav />
         <ThemeToggle />
       </aside>

@@ -6,9 +6,11 @@ import { Mascot } from "./mascot";
 import { api } from "../lib/api";
 import { formatRatio, formatVnd } from "../lib/format";
 import { type Intent, parse } from "../lib/assistant";
+import { search, type SearchEntry, type SearchHit } from "../lib/search";
+import { addressed, locate } from "../lib/search-go";
 import type { Glance } from "./overview-glance";
 
-type Answer = { title: string; lines: string[]; links: { label: string; href: string }[] };
+type Answer = { title: string; lines: string[]; links: { label: string; href: string; hit?: SearchHit }[] };
 type Message = { from: "me" | "bot"; text?: string; answer?: Answer };
 
 const QUICK: { label: string; ask: string }[] = [
@@ -25,6 +27,13 @@ const money = (v: string) => `${Number(v) > 0 ? "+" : ""}${formatVnd(v)}`;
 
 async function maybe<T>(path: string): Promise<T | null> {
   try { return await api<T>(path); } catch { return null; }
+}
+
+/** A question no answer fits may still name a block: "TARA ở đâu". */
+async function found(q: string, symbols: string[]): Promise<Answer | null> {
+  const index = await import("../lib/search-index.json").then((m) => m.default as SearchEntry[], () => null);
+  const hits = index ? await Promise.all(search(q, index, symbols, null).slice(0, 4).map(addressed)) : [];
+  return hits.length ? { title: "Có trong phần mềm", lines: [], links: hits.map((h) => ({ label: h.title === h.where ? h.title : `${h.title} (${h.where})`, href: h.href, hit: h })) } : null;
 }
 
 /** The answer card for an intent, from the same pages' data (nothing computed twice, nothing sent out). */
@@ -128,7 +137,8 @@ export function Assistant() {
     if (!q.trim() || busy) return;
     setText(""); setBusy(true);
     setMessages((m) => [...m, { from: "me", text: q }]);
-    const a = await answer(parse(q, symbols));
+    const intent = parse(q, symbols);
+    const a = (intent.kind === "unknown" ? await found(q, symbols) : null) ?? await answer(intent);
     setMessages((m) => [...m, { from: "bot", answer: a }]);
     setBusy(false);
   };
@@ -143,7 +153,7 @@ export function Assistant() {
           {messages.map((m, i) => m.from === "me" ? <p key={i} className="as-me">{m.text}</p> : <div key={i} className="as-bot">
             <strong>{m.answer!.title}</strong>
             {m.answer!.lines.map((l, k) => <p key={k}>{l}</p>)}
-            {m.answer!.links.length > 0 && <div className="as-links">{m.answer!.links.map((l) => <Link key={l.href + l.label} href={l.href} onClick={() => setOpen(false)}>{l.label} →</Link>)}</div>}
+            {m.answer!.links.length > 0 && <div className="as-links">{m.answer!.links.map((l) => <Link key={l.href + l.label} href={l.href} onClick={() => { setOpen(false); if (l.hit) locate(l.hit); }}>{l.label} →</Link>)}</div>}
           </div>)}
           {busy && <p className="muted fx-loading" role="status">Đang tìm…</p>}
           <div className="as-quick">{QUICK.map((q) => <button key={q.label} type="button" className="btn" disabled={busy} onClick={() => void ask(q.ask)}>{q.label}</button>)}</div>

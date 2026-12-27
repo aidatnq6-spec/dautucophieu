@@ -373,9 +373,9 @@ ol.quality-steps{padding-left:0;list-style:none;margin:6px 0}.quality-steps>li{m
 .page-jumps button{border:1px solid var(--line);background:var(--paper);color:var(--link);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
 .page-jumps button:hover,.page-jumps button[aria-current="true"]{border-color:var(--brand);background:var(--nav-on-bg)}
 /* On a computer the strip stays at the top while the page scrolls (one row that scrolls sideways); on a phone the menu bar already does. */
-@media(min-width:651px){.page-jumps{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 0;margin-top:-8px}.page-jumps button{white-space:nowrap}main h2{scroll-margin-top:110px}}
-main h2{scroll-margin-top:16px}
-@media(max-width:650px){.page-jumps{padding-bottom:4px}.page-jumps button{white-space:nowrap;padding:3px 10px;font-size:12px}main h2{scroll-margin-top:16px}}
+@media(min-width:651px){.page-jumps{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 0;margin-top:-8px}.page-jumps button{white-space:nowrap}}
+main :is(h2,h3){scroll-margin-top:calc(var(--strip,0px) + 16px)}  /* --strip: height of the shortcuts staying at the top (page-jumps.tsx) */
+@media(max-width:650px){.page-jumps{padding-bottom:4px}.page-jumps button{white-space:nowrap;padding:3px 10px;font-size:12px}main :is(h2,h3){scroll-margin-top:16px}}
 /* Chênh lệch lãi suất VND–USD */
 .band-bar{position:relative;height:10px;max-width:520px;margin:10px 0 28px;border-radius:5px;background:linear-gradient(90deg,var(--good),var(--soft) 50%,var(--bad))}.band-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.band-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--brand);border:2px solid var(--paper)}.band-lab{position:absolute;top:14px;font-size:12px;color:var(--muted)}.band-l{left:0}.band-c{left:50%;transform:translateX(-50%)}.band-r{right:0}
 .sp-chart{width:100%;max-width:640px;height:auto;display:block;margin:6px 0}.sp-zero{stroke:var(--line);stroke-dasharray:4 3}.sp-line{stroke:var(--brand);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -620,3 +620,15 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .cc-value,.cc-year{font-size:12px;fill:var(--muted)}.cash-cycle .pb-legend i.cc-ccc{border-radius:50%;width:10px}
 .at-bar{display:flex;justify-content:center;min-width:120px}.at-bar span{height:14px;border-radius:3px;background:var(--brand);min-width:2px}.at-bar .at-top{background:var(--warn-ink)}
 .ap-in input{width:110px;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--field);color:var(--ink);font:inherit}  /* Kịch bản phân bổ: numbers typed in a table */
+/* Tìm kiếm: a button in the menu, a box over the page, the block it led to lit up for two seconds. */
+.search-open{flex:none;display:flex;align-items:center;gap:8px;margin:0 12px;padding:2px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--muted);font:inherit;font-size:13px;cursor:pointer}.search-open:hover{border-color:var(--brand);color:var(--ink)}
+.search-open kbd{margin-left:auto;font:inherit;font-size:11px}
+.search-box{width:min(620px,calc(100vw - 28px));max-height:min(620px,80vh);margin:10vh auto auto;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);overflow:auto}.search-box::backdrop{background:rgba(10,18,26,.45)}
+.search-in{padding:12px}.search-line{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:0 4px 8px}.search-line input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;padding:6px 0;outline:none}
+#search-hits{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}#search-hits li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 10px;border-radius:8px;cursor:pointer}#search-hits li[aria-selected=true]{background:var(--bg);box-shadow:inset 3px 0 0 var(--brand)}
+.search-where{color:var(--muted);font-size:13px;text-align:right}.search-snippet{grid-column:1/-1;color:var(--muted);font-size:13px}.search-note{margin:8px 10px 0;font-size:13px}.search-note:empty{display:none}
+.search-lit{outline:3px solid var(--focus);outline-offset:4px;border-radius:8px}main :is(h2,h3)[tabindex="-1"]:focus{outline:none}
+.search-missing{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;display:flex;gap:10px;align-items:center;max-width:min(520px,calc(100vw - 28px));padding:10px 14px;border:1px solid var(--warn-line);border-radius:9px;background:var(--warn-bg);color:var(--warn-ink)}.search-missing p{margin:0}
+@media(max-width:650px){.search-open{position:absolute;top:6px;right:14px;margin:0;width:44px;height:44px;padding:0;justify-content:center}.search-open span,.search-open kbd{display:none}#search-hits li{grid-template-columns:minmax(0,1fr)}.search-where{text-align:left}}
+@media(min-width:651px){.side .brand{margin-bottom:6px}.side .brand-sub{display:none}}  /* its line goes to the search button, so the menu still fits a 900px-high screen */
+@media print{.search-missing{display:none}}

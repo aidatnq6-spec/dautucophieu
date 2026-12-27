@@ -14,7 +14,7 @@ const FOLLOW_MS = 10_000, SETTLED_MS = 1000;
 /** Sections above the target can still be loading while the page scrolls to it and push it down (or up) by the time the scroll
  * stops: once the page has stood still for a few frames, jump again if the target moved; done once it has stayed put for a second,
  * after ten seconds, or as soon as the reader scrolls by themselves. */
-export function follow(target: HTMLElement): () => void {
+export function follow(target: HTMLElement, settledMs = SETTLED_MS): () => void {
   const started = Date.now();
   const at = () => target.getBoundingClientRect().top + window.scrollY;
   let aimed = at(), last = -1, still = 0, frame = 0, settled = Date.now();
@@ -29,7 +29,7 @@ export function follow(target: HTMLElement): () => void {
     last = window.scrollY;
     const moved = Math.abs(at() - aimed) > 2;
     if (still === 0 || moved) settled = now;
-    else if (now - settled > SETTLED_MS) return stop();
+    else if (now - settled > settledMs) return stop();
     if (still >= 3 && moved) {
       target.scrollIntoView({ behavior: "auto", block: "start" });
       aimed = at();
@@ -91,7 +91,17 @@ export function PageJumps() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); if (frame) window.cancelAnimationFrame(frame); };
   }, [titles]);
-  if (titles.length < MIN_SECTIONS) return null;
+  const shown = titles.length >= MIN_SECTIONS;
+  useEffect(() => {  // one or two rows of shortcuts stay at the top: a heading scrolled to stops below them, not under them
+    const strip = ref.current, root = document.documentElement;
+    if (!shown || !strip) return;
+    const measure = () => root.style.setProperty("--strip", `${strip.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(strip);
+    return () => { observer.disconnect(); root.style.removeProperty("--strip"); };
+  }, [shown]);
+  if (!shown) return null;
   function go(index: number) {
     // by name, not by place: a section that has just loaded above can add headings before the strip has caught up with them
     const main = document.getElementById("main");

@@ -1,0 +1,3278 @@
+[
+ {
+  "title": "Cần để ý",
+  "level": 2,
+  "page": "/",
+  "label": "Tổng quan",
+  "text": "Không có gì cần để ý hôm nay. Bản tin mới nhất: phiên"
+ },
+ {
+  "title": "Mục tiêu và thực tế",
+  "level": 2,
+  "page": "/",
+  "label": "Tổng quan",
+  "text": "Đang tải… Gom các mục tiêu bạn đã đặt ở Hồ sơ & rủi ro và Luận điểm; bấm tên mục tiêu để sửa. Số lấy từ đúng trang đó, không tính lại ở đây."
+ },
+ {
+  "title": "Cổ phiếu đang nắm giữ",
+  "level": 2,
+  "page": "/",
+  "label": "Tổng quan",
+  "text": "· Tiền trong sổ: Chưa có cổ phiếu trong sổ."
+ },
+ {
+  "title": "Tổng quan",
+  "level": 1,
+  "page": "/",
+  "label": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Kịch bản VN-Index của bạn",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "Bài tập My Portfolio buổi 5: đặt trước các vùng điểm và mức cổ phiếu cho từng vùng, để khi thị trường tới đó bạn làm theo kế hoạch thay vì theo cảm xúc. Đang tải… Khi đã lưu, bạn được nhắc qua Telegram lúc VN-Index đóng cửa ở vùng khác đủ 3 phiên. Hạn mức lấy từ Vốn dành cho cổ phiếu ở Hồ sơ & rủi ro. Khác với Kịch bản giải ngân P × Q: phần đó xét định giá và dòng tiền, phần này theo mức điểm. Hai phần có thể ra hai tỷ lệ khác nhau. Đang tải các đợt giảm… Kho chưa đủ giá để tính các đợt giảm từ 20%. Mức tăng bình quân sau phiên của một phần ba số mã có beta thấp nhất và cao nhất, beta đo trên 250 phiên trước đó, giá đã điều chỉnh. Lấy mã VN100 hiện nay nên thiếu các mã đã bị loại. Vài đợt ch"
+ },
+ {
+  "title": "Nếu VN-Index tới các vùng khác",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Thị trường rơi sâu thì dồn vào mã beta cao?",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Lời kỳ vọng và lỗ tối đa của cả danh mục",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "Bạn đặt lời mong đợi và mức lỗ chấp nhận của từng lớp, ứng dụng cộng theo tỷ trọng rồi đặt cạnh những gì đúng tỷ trọng đó đã trải qua. Tiền số không có số nhiều năm, nên phần đã xảy ra chỉ tính trên còn lại. Chưa có số từng năm của các lớp này. Chưa đặt mục tiêu cho giai đoạn lãi suất hiện tại, đặt ở Phân bổ mục tiêu theo chu kỳ. Ghi mức giảm chịu được ở Chiến lược để đối chiếu. Lỗ tối đa là khi mọi lớp cùng lỗ hết mức bạn đặt. Phần đã xảy ra: chia lại mỗi cuối năm, cùng số với Mức lời khi để yên ở Quy trình danh mục (cổ phiếu là VN-Index gồm cổ tức, trái phiếu là quỹ trái phiếu); mức giảm từ đỉnh đọc theo cuối tháng, nên trong tháng có thể còn sâu hơn . Mức chịu được ở Chiến lược là mức giả"
+ },
+ {
+  "title": "Tỷ trọng đang có",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Tỷ trọng mục tiêu của giai đoạn lãi suất hiện tại",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Số bạn đặt cho từng lớp (% một năm)",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Kịch bản giải ngân P × Q",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "Vốn dành cho cổ phiếu là hạn mức, không phải số phải mua ngay. Bạn đặt dùng bao nhiêu phần của hạn mức ở mỗi tình huống: P là định giá, Q là dòng tiền. P/E của VN-Index , mức giữa 5 năm . Giá trị khớp lệnh bình quân 20 phiên , 120 phiên . Phiên . Hạn mức cổ phiếu , đang giữ . Đặt tỷ lệ cho từng ô bên dưới để so. Rẻ: P/E không quá mức giữa của 5 năm gần nhất tính tới phiên đó. Tiền mạnh: 20 phiên gần nhất khớp lệnh không kém bình quân 120 phiên. Các phiên gối lên nhau, nên cột Số đợt mới là số lần thật sự khác nhau (cách nhau hơn 60 phiên): vài đợt chưa đủ làm bằng chứng. Hạn mức lấy từ Vốn dành cho cổ phiếu ở Hồ sơ & rủi ro. Khi đã lưu tỷ lệ, bạn được nhắc qua Telegram lúc thị trường sang ô "
+ },
+ {
+  "title": "Lợi suất 10 năm tăng thì giảm cổ phiếu?",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "Bài học dùng lợi suất trái phiếu Chính phủ 10 năm để chuyển tỷ trọng giữa cổ phiếu và tài sản an toàn. Phần này đếm xem VN-Index đã làm gì trong 12 tháng sau mỗi chiều của lợi suất. Tăng, giảm là đổi hơn 0,25 điểm. Ủng hộ khi ở cả hai cách đo, sau khi lợi suất tăng VN-Index vừa có mức giữa thấp hơn vừa ít lần tăng hơn so với mọi tháng. Lợi suất danh nghĩa cuối tháng của HNX từ 03/2013; VN-Index chưa gồm cổ tức. Các tháng gối lên nhau nên số đợt mới là số lần thật sự khác nhau. Mô tả quá khứ, không phải dự báo hay khuyến nghị."
+ },
+ {
+  "title": "Chiều của lợi suất đo trong",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Cổ phiếu trả hơn trái phiếu bao nhiêu",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "E/P là lợi nhuận các công ty làm ra trên mỗi 100 đồng giá cổ phiếu, tức 100 chia P/E. Khoảng cách là E/P của VN-Index trừ lợi suất trái phiếu Chính phủ 10 năm. E/P % (P/E , phiên ); lợi suất 10 năm % (ngày ). Rộng: không dưới mức giữa của 60 cuối tháng gần nhất tính tới lúc đó; P/E rẻ xếp cùng cách, như ô P × Q. Khoảng cách rộng ra có thể vì lợi suất giảm chứ không phải vì cổ phiếu rẻ, nên P/E được đặt bên cạnh. E/P là lợi nhuận đã qua, không phải tiền bạn nhận và không chắc giữ được; lợi suất thì cố định nếu giữ đến đáo hạn. P/E trước 15/12/2017 do ứng dụng tính, sau đó của VNDirect. VN-Index chưa gồm cổ tức. Các tháng gối lên nhau, vài đợt chưa đủ làm bằng chứng. Mô tả quá khứ, không phải "
+ },
+ {
+  "title": "Xem lại tỷ trọng hàng quý",
+  "level": 2,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": "Đổi tỷ trọng ở Phân bổ mục tiêu theo chu kỳ trong quý cũng tính là đã xem lại. Phép so lấy phần tỷ trọng đã đổi nhân với mức tăng, giảm của lớp đó (vàng SJC, VN-Index chưa gồm cổ tức, quỹ trái phiếu, lãi tiền gửi), đến lần đổi kế tiếp hoặc hôm nay; so mục tiêu với mục tiêu, không phải lệnh bạn đã mua bán, chưa trừ phí. Khi đã ghi ít nhất một phiếu, quý sau chưa ghi sẽ hiện ở Cần để ý."
+ },
+ {
+  "title": "Các lần đổi so với giữ nguyên",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Các quý giữ nguyên",
+  "level": 3,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Kịch bản phân bổ",
+  "level": 1,
+  "page": "/allocation",
+  "label": "Kịch bản phân bổ",
+  "text": ""
+ },
+ {
+  "title": "Kết quả",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "Lợi nhuận sau thuế công ty mẹ, từ báo cáo công khai đã lưu. Lũy kế là từ đầu năm đến . Kế hoạch năm và dự phóng là số bạn nhập ở trang từng mã (hoặc kế hoạch CafeF). “Quý này thường chiếm” là tỷ trọng trung bình của quý này trong lợi nhuận cả năm, tối đa 3 năm trước: quý nhỏ thì đừng vội kết luận cả năm. Không phải khuyến nghị."
+ },
+ {
+  "title": "Tăng trưởng theo ngành (lũy kế từ đầu năm)",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "Cộng lợi nhuận các mã trong danh sách theo dõi có đủ số của cả hai năm (không phải toàn thị trường). Một ngành tăng mạnh có thể chỉ nhờ một mã: cột cuối là tăng trưởng của ngành khi bỏ mã đóng góp lớn nhất."
+ },
+ {
+  "title": "Lợi nhuận và dòng tiền (lũy kế từ đầu năm)",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "So lợi nhuận sau thuế với dòng tiền thuần từ hoạt động kinh doanh. “Lãi chưa thành tiền”: có lãi nhưng tiền kinh doanh âm (thường do tồn kho, phải thu tăng). “Tiền vượt xa lợi nhuận”: tiền từ 2 lần lợi nhuận trở lên, có thể do nhận đặt cọc, trả chậm hoặc trích trước chi phí. Nguồn chỉ có tổng các khoản nợ, nên cột cuối là “nợ phải trả ngoài vay” (phải trả, đặt cọc, trích trước, dự phòng) thay đổi từ cuối năm trước: chi tiết xem thuyết minh. Không áp dụng cho ngân hàng, chứng khoán, bảo hiểm. Là dấu hiệu để đọc kỹ, không phải kết luận. Chưa mã nào có dấu hiệu theo ngưỡng trên."
+ },
+ {
+  "title": "Rà luận điểm sau báo cáo",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "Với mỗi mã đang nắm đã có báo cáo, ghi kết luận của bạn sau khi đọc số: giữ luận điểm, theo dõi thêm hay xem lại. Mã chưa rà được nhắc ở Việc cần xem. Luận điểm và điều kiện ở Danh mục & Giao dịch. Phần mềm không kết luận thay bạn. Không có mã đang nắm nào đã ra báo cáo ."
+ },
+ {
+  "title": "Lợi nhuận từ công ty liên kết",
+  "level": 2,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": "Lợi nhuận tăng do chính công ty làm ra, hay do phần lãi được chia từ công ty liên doanh, liên kết? Phần lãi được chia này chưa phải tiền: tiền chỉ về khi nhận cổ tức. Đang tính… Ba phần cộng lại đúng bằng mức đổi của LNST công ty mẹ, đơn vị tỷ đồng. “Tự làm ra” là lợi nhuận sau thuế của cả tập đoàn trừ phần liên kết, nên vẫn gồm lãi tài chính và khoản một lần. “Cổ đông thiểu số” là phần lãi thuộc về cổ đông khác ở công ty con: số dương là họ hưởng ít đi. Báo cáo tài chính công khai trên VNDirect; không phải khuyến nghị."
+ },
+ {
+  "title": "Mùa báo cáo",
+  "level": 1,
+  "page": "/earnings",
+  "label": "Mùa báo cáo",
+  "text": ""
+ },
+ {
+  "title": "Mốc sắp tới",
+  "level": 2,
+  "page": "/events",
+  "label": "Lịch sự kiện",
+  "text": "Mốc bạn ghi trong luận điểm của từng mã (chưa xảy ra, kể cả mốc chưa có ngày) cùng mốc tự động: sự kiện doanh nghiệp và hạn công bố báo cáo. Sửa hoặc đánh dấu đã xảy ra trên trang của mã. Chưa có mốc. Nguồn:"
+ },
+ {
+  "title": "Sắp tới (60 ngày)",
+  "level": 2,
+  "page": "/events",
+  "label": "Lịch sự kiện",
+  "text": "Không có."
+ },
+ {
+  "title": "Đã qua (30 ngày)",
+  "level": 2,
+  "page": "/events",
+  "label": "Lịch sự kiện",
+  "text": "Không có."
+ },
+ {
+  "title": "Chưa có ngày",
+  "level": 2,
+  "page": "/events",
+  "label": "Lịch sự kiện",
+  "text": "Không nhắc vì chưa có ngày GDKHQ hoặc ngày họp. Không có."
+ },
+ {
+  "title": "Lịch sự kiện",
+  "level": 1,
+  "page": "/events",
+  "label": "Lịch sự kiện",
+  "text": ""
+ },
+ {
+  "title": "Chỉ số thị trường",
+  "level": 2,
+  "page": "/fair-value",
+  "label": "Định giá",
+  "text": "Đang tải biểu đồ… Chưa vẽ được biểu đồ P/E, P/B: . P/E, P/B chỉ số theo ngày từ VNDirect; mức hợp lý = điểm × trung vị 5 năm / hiện tại, trung vị của hai phương án. P/E tính trên lợi nhuận bốn quý gần nhất nên đổi khi doanh nghiệp công bố báo cáo quý."
+ },
+ {
+  "title": "Cổ phiếu theo dõi",
+  "level": 2,
+  "page": "/fair-value",
+  "label": "Định giá",
+  "text": "Đang hiện / mã · Bỏ lọc · So sánh ngành này Không có mã nào khớp bộ lọc. Đang tải biểu đồ… Chưa vẽ được biểu đồ P/E, P/B: . P/E, P/B của mã tự tính theo cuối tháng từ báo cáo và giá chưa điều chỉnh của VNDirect (vốn hóa ÷ lợi nhuận công ty mẹ 4 quý, ÷ vốn chủ công ty mẹ), hiện tại theo giá phiên mới nhất , so với trung vị 5 năm theo cuối tháng của chính mã; khác phương án \"P/E lịch sử\" trong Chi tiết (theo giá cuối năm) và không đổi kết luận Rẻ/Hợp lý/Đắt."
+ },
+ {
+  "title": "Chất lượng báo cáo",
+  "level": 3,
+  "page": "/fair-value",
+  "label": "Định giá",
+  "text": ""
+ },
+ {
+  "title": "Đường thị trường chứng khoán (SML)",
+  "level": 2,
+  "page": "/fair-value",
+  "label": "Định giá",
+  "text": "Đang hiện / mã · Bỏ lọc Đường xanh dương: lợi suất kỳ vọng theo CAPM; vòng tròn rỗng là VN-Index (β = 1). Chấm xanh lá nằm trên đường, chấm đỏ nằm dưới; chấm có viền là mã đang nắm. Rê chuột hoặc chạm vào chấm để xem số; nhãn chồng nhau được ẩn, ưu tiên mã xa đường nhất; mã gõ vào ô Tìm mã luôn có nhãn đậm, các chấm khác mờ đi."
+ },
+ {
+  "title": "Định giá",
+  "level": 1,
+  "page": "/fair-value",
+  "label": "Định giá",
+  "text": ""
+ },
+ {
+  "title": "Quỹ của bạn theo nhóm",
+  "level": 2,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": "Chưa có dòng quỹ nào trong Sổ tài sản (dòng trái phiếu/chứng chỉ quỹ có mã quỹ và số đơn vị). Lấy từ các dòng có mã quỹ trong Sổ tài sản (Hồ sơ & rủi ro), tính theo số đơn vị × NAV mới nhất. Sổ tài sản vẫn xếp chứng chỉ quỹ vào lớp trái phiếu của Tháp tài sản, kể cả quỹ cổ phiếu: phần này chỉ để xem cơ cấu, không đổi Tháp tài sản. Không phải khuyến nghị."
+ },
+ {
+  "title": "Bạn lãi bao nhiêu so với chính quỹ bạn mua?",
+  "level": 2,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": "Một quỹ có thể tăng mà người mua vẫn lỗ, khi phần lớn tiền vào lúc NAV đã cao. Bảng so mức sinh lời của chính số tiền bạn đã mua với mức tăng của quỹ trong cùng thời gian. Đang tải… Chưa có lần mua quỹ nào có mã quỹ trong Kế hoạch tích sản (Hồ sơ). Quỹ tăng: từ giá bạn trả ở ngày mua đầu tiên (tiền bỏ ra chia số đơn vị, gồm cả phí mua) đến NAV mới nhất . Tiền của bạn sinh lời: mức tăng trong cùng thời gian, tính theo ngày và số tiền của từng lần mua. Cả hai là mức của cả kỳ, không quy ra năm. Chỉ gồm các lần mua đã ghi ở Kế hoạch tích sản, chưa trừ phí và thuế khi bán. Không phải khuyến nghị."
+ },
+ {
+  "title": "Cổ phiếu bạn nắm qua quỹ",
+  "level": 2,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": "Chưa có: các quỹ bạn giữ chưa có danh mục công bố, hoặc Sổ tài sản chưa có dòng quỹ. Tỷ trọng trên tổng cổ phiếu nắm trực tiếp và giá trị các quỹ ( ). Qua quỹ = giá trị quỹ × tỷ trọng mã đó trong NAV theo danh mục công bố. Chỉ tính các mã lớn nhất mỗi quỹ công bố trên Fmarket ( ); phần còn lại của quỹ chưa biết nên không cộng."
+ },
+ {
+  "title": "Kiểm tra trước khi mua quỹ",
+  "level": 2,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": "So lợi nhuận 6 và 12 tháng của quỹ với các quỹ cùng nhóm. Cảnh báo khi 6 tháng qua quỹ tăng và nằm trong một phần tư đứng đầu nhóm. Chỉ để nhìn lại, không chặn việc mua và không phải khuyến nghị."
+ },
+ {
+  "title": "Bảng quỹ mở",
+  "level": 2,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": "Chưa có số quỹ: lịch chạy sau phiên lấy NAV từ Fmarket lúc 08:30, 15:30 và 20:00. NAV và lợi nhuận theo từng kỳ là số Fmarket công bố (đơn vị phân phối, không phải công ty quản lý quỹ) . Kỳ Fmarket không có số thì để trống. VN-Index tính từ giá đóng cửa đã lưu, cùng các kỳ. Điểm (0–100) chỉ chấm phần đo được, xếp hạng trong cùng nhóm: hiệu suất 1 và 3 năm, phí quản lý (thấp hơn là tốt), rủi ro (sụt giảm lớn nhất và độ dao động của NAV, khi đã lưu đủ 120 ngày); triển vọng là nhận định nên không chấm. Mũi tên so với điểm tháng trước; rê chuột lên điểm để xem điểm từng phần. Top 1–3 là thứ hạng trong nhóm theo cách sắp xếp đang chọn. Quỹ mới thì lợi nhuận ngắn hạn dao động mạnh; so quỹ cùng nhó"
+ },
+ {
+  "title": "Quỹ mở",
+  "level": 1,
+  "page": "/funds",
+  "label": "Quỹ mở",
+  "text": ""
+ },
+ {
+  "title": "Mua ở mức P/E này thì sau đó thường ra sao?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Nhóm theo vị trí P/E so với 5 năm trước chính ngày đó (cần ít nhất 250 phiên), không theo toàn bộ lịch sử, để không dùng số của tương lai; vì vậy khoảng P/E của các nhóm gối lên nhau. P/E VN-Index có từ 12/2017 . Đường xu hướng: R² = (P/E giải thích được khoảng % biến động của VN-Index phiên sau). Vạch dọc là P/E hôm nay."
+ },
+ {
+  "title": "Sau một cú sốc thì sao?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Các ngày VN-Index gặp một cú sốc, và VN-Index phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ . Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu nhóm \"dưới\" kém hẳn nhóm \"trên\" với đủ khoảng độc lập thì rủi ro có cộng dồn."
+ },
+ {
+  "title": "Cú sốc chồng cú sốc",
+  "level": 3,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": ""
+ },
+ {
+  "title": "Trạng thái vĩ mô: hai điều kiện",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Mỗi điều kiện chỉ tính từ khi số đã công bố: CPI, sản xuất công nghiệp, xuất khẩu tháng M (World Bank, từ 2010) từ ngày 10 tháng sau; tỷ giá bình quân tháng từ ngày 1 tháng sau; số ngày của FRED từ hôm sau. Lãi suất trong nước chưa có nguồn lịch sử công khai nên chưa có điều kiện này; lợi suất Mỹ 10 năm là của Mỹ, không thay thế lãi suất Việt Nam. Đang tính… A: . B: . Có từ . Vùng tô là các giai đoạn cả A và B cùng đúng; đường là VN-Index theo tuần."
+ },
+ {
+  "title": "Kiểm tra ngưỡng Đèn tín hiệu rủi ro vĩ mô",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Mức của mỗi đèn tính đúng như trên trang Vĩ mô với ngưỡng bạn đã duyệt, cho từng ngày trong quá khứ. Một ngưỡng có ích khi nhóm \"Nguy hiểm\" đi kèm VN-Index kém hơn hẳn \"Mọi lúc\", với đủ khoảng độc lập."
+ },
+ {
+  "title": "Rẻ như 2022, nhưng khác gì?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Hôm nay đặt cạnh các lần VN-Index giảm từ 20% trở lên so với mức cao nhất 12 tháng, từ năm 2013. P/E chia cho lợi nhuận đã công bố, nên cần xem thêm lợi nhuận sau đó ra sao. Đang tính… Lợi nhuận: lợi nhuận sau thuế của cổ đông công ty mẹ trong 4 quý so với 4 quý liền trước, cộng các mã HOSE có đủ 8 quý; mã đã hủy niêm yết không còn trong kho. P/E, P/B: VNDirect. P/E cuối tháng trừ Vingroup (VIC, VHM, VRE, VPL) là số tự tính, nên đi kèm số cả sàn tính cùng cách. Giá nghìn đồng, đã điều chỉnh cổ tức và chia tách. Lợi nhuận 4 quý đến và đến , chưa tính số cổ phiếu phát hành thêm và khoản lãi một lần. Đây là danh sách để đọc thêm, không phải gợi ý mua. Rất ít lần để so, nên đây là mô tả quá khứ,"
+ },
+ {
+  "title": "Mua một lần, mua đều hay mua thêm khi giảm sâu?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": "Cùng một số tiền bỏ vào VN-Index theo ba cách, thử từ mọi tháng trong quá khứ: mua hết ngay tháng đầu; chia đều mỗi tháng một phần cho đến hết kỳ; hoặc chia đều nhưng tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất % thì mua hai phần. Tiền chưa mua nằm ở tiền gửi và có lãi. Đang tính… kỳ năm, bắt đầu từ đến ; các kỳ gối lên nhau nên chỉ có khoảng kỳ thật sự tách rời. kỳ có ít nhất một tháng mua hai phần. Lãi giữa: một nửa số kỳ tốt hơn, một nửa kém hơn. Kỳ có hai cách bằng nhau thì cả hai cùng được tính đứng đầu. Mọi mức lãi tính trên tổng số tiền, theo giá VN-Index cuối tháng, chưa gồm cổ tức, phí và thuế. Những năm đầu VN-Index chỉ có vài mã. Kết quả quá khứ, không phải dự báo ha"
+ },
+ {
+  "title": "Thống kê lịch sử",
+  "level": 1,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "text": ""
+ },
+ {
+  "title": "Vĩ mô hiện tại",
+  "level": 2,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": ""
+ },
+ {
+  "title": "Triển vọng 6–12 tháng",
+  "level": 2,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": ""
+ },
+ {
+  "title": "Ngành hưởng lợi và bất lợi",
+  "level": 2,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": "Chưa có nhận định về ngành. Số trong cột Hưởng lợi / Bất lợi là số báo cáo nói như vậy. Mã đậm là mã đang nắm."
+ },
+ {
+  "title": "Báo cáo đã đọc",
+  "level": 2,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": "Chưa đọc báo cáo nào."
+ },
+ {
+  "title": "Tiêu đề mới từ SSI",
+  "level": 2,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": "Chỉ tiêu đề (tải báo cáo SSI cần đăng nhập); không dùng để kết luận. Chưa có."
+ },
+ {
+  "title": "Nhận định",
+  "level": 1,
+  "page": "/insights",
+  "label": "Nhận định",
+  "text": ""
+ },
+ {
+  "title": "Quy trình đầu tư",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Đang tải… Đang nắm theo sổ lệnh nhưng chưa có thẻ: + Mỗi mã một thẻ. Số ngày tính từ khi thẻ vào cột hiện tại. Phần mềm so thẻ với sổ lệnh và luận điểm để nhắc chỗ lệch, không tự chuyển thẻ và không đặt lệnh."
+ },
+ {
+  "title": "Ghi lý do đang giữ",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Lý do và cảm xúc lúc ra quyết định, để tự xem lại khi giá đã đi xa. Đang tải… Chưa nắm mã nào. Với file HTML cũ: mở file, bấm Xóa bộ lọc rồi Xuất Excel, sau đó chọn file vừa tải ở đây. Phần mềm cho xem trước, chưa lưu gì cho tới khi bạn bấm nhập. Mục nhập vào chỉ nằm trong Nhật ký, không thêm vào Sổ giao dịch (file cũ không có phí, thuế; lãi/lỗ là số ghi tay). Nhập lại cùng file không tạo mục trùng. Đang hiện 20/ mục đầu. Các dòng cùng ngày, lệnh, mã, số lượng, giá và lý do trong file cũ. Có thể là nhiều lệnh thật giống nhau, hoặc một lệnh bị ghi lặp; phần mềm không biết, hãy đối chiếu sao kê. Nhóm “ghi lặp” chỉ tính một lần trong Hậu kiểm quyết định; nhóm chưa xem và “lệnh thật” tính đủ. Kh"
+ },
+ {
+  "title": "Tra cứu",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "/ mục · thay đổi giá trung bình từ lúc ghi ( mục có giá) · lãi/lỗ ghi tay trong mục nhập từ file cũ ( mục)"
+ },
+ {
+  "title": "Sổ dự báo",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Ghi lại dự báo của chuyên gia, podcast hoặc của chính bạn theo cách chấm được. Đến hạn, ứng dụng tự chấm đúng hay sai bằng số trong kho và nhắn Telegram (khi bật gửi theo lịch). Đã ghi thì không sửa được, chỉ xóa. Đang tải… Chưa có dự báo nào. Giá tính bằng nghìn đồng, đã điều chỉnh cổ tức và chia tách; khi có cổ tức, nguồn tính lại cả giá các ngày trước đó. Mới nhất: ( ). Ngày chấm nên muộn hơn khoảng ngày ít nhất vài tháng: chỉ biết đó là khi đã thấy phần sau. Dự báo được chấm khi kho có số của ngày sau ngày chấm. Vài dự báo đúng hay sai chưa nói lên tài dự báo của một người. Không phải khuyến nghị."
+ },
+ {
+  "title": "Hậu kiểm quyết định",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Mỗi quyết định trong sổ, đo bằng điều đã xảy ra sau đó (giá đóng cửa đã lưu, chưa tính phí và thuế), so với VN-Index cùng khoảng. Nhóm dưới 5 lần quan sát không kết luận. Tính trên máy này, không gửi đi đâu. Không phải khuyến nghị. Đang tính hậu kiểm… Chưa có điều kiện nào bị phá. Dùng ngưỡng chung của Kế hoạch sụt giảm hiện tại cho mọi khoảng trong quá khứ; ngưỡng theo giỏ chỉ áp cho nhắc từ nay. Giá đã lưu được điều chỉnh theo cổ tức và phát hành, nên giá vốn ở đây là bình quân giá đóng cửa (đã điều chỉnh) của các ngày mua, không phải giá khớp. Chưa có lần nào. Bài học gọi việc liên tục bỏ thêm tiền vào mã đang lỗ, khi không có lý do mới, là bình quân hóa sai lầm. Tính khi giá đóng cửa ngà"
+ },
+ {
+  "title": "Thói quen",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Luận điểm bị phá",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Giữ khi đang lỗ quá",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Mua thêm khi đang lỗ",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Hình tháp khi mua thêm",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Từng lệnh",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Lệnh cũ từ nhật ký đã nhập",
+  "level": 3,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Nhật ký",
+  "level": 1,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Vay & bất động sản",
+  "level": 1,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "text": ""
+ },
+ {
+  "title": "Khoản vay",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Lãi suất",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Giai đoạn ưu đãi",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Sau ưu đãi",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Phương thức tính lãi",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Tùy chọn",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Thử sức chịu lãi suất",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": "Đổi lãi suất sau ưu đãi, giữ nguyên lãi ưu đãi, và tính khi trả đủ hạn. Đây là các kịch bản để thử, không phải dự báo lãi suất."
+ },
+ {
+  "title": "Dòng tiền sau khi vay",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": "Nhập thu nhập lớn hơn 0 để xem phần còn lại sau khi trả nợ. Tính khi trả đủ hạn, thu nhập và chi tiêu giữ nguyên suốt thời gian vay. Tiền dự phòng chỉ dùng để bù các tháng âm, tháng dư sau đó không cộng lại. Ngưỡng do bạn đặt, không phải quy định của ngân hàng."
+ },
+ {
+  "title": "Trả nợ sớm hay đầu tư",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": "Mỗi tháng có thêm một khoản dư: dùng để trả bớt gốc khoản vay ở trên, đem đầu tư, hay chia đôi? Cả ba cách bỏ ra cùng số tiền mỗi tháng đến hết hạn vay; trả xong nợ thì toàn bộ số đó chuyển sang đầu tư. Nhập tiền dư mỗi tháng lớn hơn 0 để so ba cách. Để so: . Chưa có lãi tiết kiệm và VN-Index trong kho để so. Không đọc được lãi tiết kiệm và VN-Index để so. Khi hết hạn vay cả ba cách đều hết nợ, nên số cuối bảng so được trực tiếp. Trả bớt gốc làm ngắn thời gian vay, khoản trả gốc theo lịch giữ nguyên. Lợi suất đầu tư là giả định của bạn và thực tế không đều từng năm. Phép tính chưa xét quỹ dự phòng: tiền đã trả vào nợ khó lấy lại khi cần. Không phải dự báo hay khuyến nghị."
+ },
+ {
+  "title": "Lịch thanh toán",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=khoan-vay",
+  "tabLabel": "Khoản vay",
+  "text": ""
+ },
+ {
+  "title": "Mua nhà cho thuê hay giữ tiền gửi",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=mua-nha-cho-thue",
+  "tabLabel": "Căn hộ lẻ: mua hay gửi tiết kiệm",
+  "text": "So sánh khi có cơ hội: cùng số vốn, sau cùng số năm, nhà phải tăng giá bao nhiêu thì mới bằng giữ tiền gửi. Tính ngay trên trình duyệt, không lưu và không gửi đi đâu. Lãi tiền gửi đang lấy mức 12 tháng ở trang Vĩ mô; bạn có thể sửa. Nhập đủ các ô để tính. Ô nào bằng 0 thì nhập 0; lãi vay và thời hạn chỉ cần khi có vay. Tiền thuê, chi phí và lãi suất giữ nguyên suốt thời gian; tháng nào thiếu thì coi như bù từ tiền gửi, dư thì gửi thêm. Chưa tính thuế, phí khi bán và tháng không có khách. Phần mềm không dự báo giá nhà. Không phải khuyến nghị."
+ },
+ {
+  "title": "1. Doanh thu theo mùa",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Giá thuê một phòng mỗi tháng và tỷ lệ phòng có khách trong từng mùa. Hai mùa cộng lại nên đủ 12 tháng."
+ },
+ {
+  "title": "2. Chi phí tính theo % doanh thu",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Hoa hồng môi giới tính theo hợp đồng: tháng tiền thuê / hợp đồng tháng = % doanh thu mỗi tháng (dùng số này thay ô %). Nhập số tháng tiền thuê và thời hạn hợp đồng để tính hoa hồng đúng theo hợp đồng; hoặc nhập thẳng % ở ô bên cạnh. Thuế cho thuê tùy hình thức kinh doanh và mức doanh thu: nhập theo trường hợp của bạn."
+ },
+ {
+  "title": "3. Chi phí cố định mỗi tháng (đ)",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "4. Chi phí chìm",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Thiết bị phải thay theo tuổi thọ (điều hòa, bình nóng lạnh, đèn, thiết bị vệ sinh…) và giấy PCCC, chia đều theo tháng."
+ },
+ {
+  "title": "5. Nếu mua tòa nhà",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Có ưu đãi: ô \"Lãi vay\" dưới đây là lãi sau khi hết ưu đãi."
+ },
+ {
+  "title": "6. Nếu thuê lại nguyên tòa để vận hành",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Kết quả",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Tính khoản vay, so mua một căn hộ để cho thuê với gửi tiết kiệm, và tính lợi nhuận vận hành một tòa nhà cho thuê. Trong ưu đãi · tháng đầu Sau ưu đãi · tháng Thanh toán tháng đầu Tỉ lệ vay % · · %/năm Giữa vòng: tổng trả ngân hàng (gốc, lãi, phí) Ước tính: lãi mỗi tháng = dư nợ × lãi năm ÷ 12; ngân hàng thường tính theo số ngày thực tế, nên số thật lệch nhẹ từng tháng. Lãi suất do bạn nhập, chưa gồm phí và bảo hiểm khác của ngân hàng. Tính ngay trên trình duyệt, không lưu và không gửi đi đâu. Chỉ điền những số bài nêu một giá trị (hoa hồng OTA 15%, thuế GTGT 5%, vệ sinh 8.000.000 đ/tháng) và tên các thiết bị bài nhắc; dòng bài nêu khoảng (môi giới 8,3–10%, TNCN 2–5%) bạn tự chọn. Không đè số"
+ },
+ {
+  "title": "Chi phí mỗi tháng",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Nếu mua tòa",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Nếu thuê lại nguyên tòa",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Kịch bản và độ nhạy",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Kịch bản điều chỉnh so với số đã nhập ở trên: tỷ lệ có khách cộng/trừ điểm % ở mọi mùa (giữ trong 0–100%), giá thuê tăng/giảm %. Để trống thì không có kịch bản đó. Mỗi hàng là một tỷ lệ có khách áp cho cả năm; mỗi cột là giá thuê thay đổi so với giá đã nhập. Ô đỏ là âm."
+ },
+ {
+  "title": "Lợi nhuận mỗi tháng theo tỷ lệ có khách (giá như đã nhập)",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Độ nhạy",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Các phương án đã lưu",
+  "level": 2,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": "Lưu bằng nút trong khung Kết quả; mở lại và so các tòa cạnh nhau ở đây (tối đa 20). Lưu trong thiết lập cá nhân trên máy, không gửi đi đâu. Chưa lưu phương án nào."
+ },
+ {
+  "title": "Lợi nhuận mỗi tháng của các tòa",
+  "level": 3,
+  "page": "/loan",
+  "label": "Vay & bất động sản",
+  "tab": "?tab=toa-nha",
+  "tabLabel": "Tòa nhà cho thuê: lợi nhuận vận hành",
+  "text": ""
+ },
+ {
+  "title": "Vĩ mô",
+  "level": 1,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "text": ""
+ },
+ {
+  "title": "Mốc chu kỳ lãi suất",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": "Đang tải… Đây là logic chu kỳ chung (GDP, lạm phát → lãi suất → lớp tài sản), không phải khuyến nghị. Chưa đủ dữ liệu để đọc xu hướng; không phải khuyến nghị."
+ },
+ {
+  "title": "Lãi suất đạt đỉnh và chứng khoán tạo đáy",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": "Các đợt lãi tiền gửi 12 tháng tăng trong quá khứ kéo dài bao lâu, và lần giảm sâu nhất của VN-Index quanh mỗi đợt chạm đáy khi nào. Đang tải… Lãi tiền gửi 12 tháng của Ngân hàng Nhà nước, do Ngân hàng Phát triển châu Á công bố, – ; riêng 2000–2010 là ước tính của nguồn. Đáy tìm từ cuối năm bắt đầu tăng đến hết năm sau năm lãi cao nhất. Chỉ có số cuối năm và rất ít đợt, nên không đo được chứng khoán đi trước lãi suất mấy quý; đáy còn có lý do khác, như dịch năm 2020. Các số này đo khác với chuỗi cuối năm ở trên nên không nối vào nhau. Ngày so sánh là ngày đầu tiên có trong kho. Không phải dự báo hay khuyến nghị."
+ },
+ {
+  "title": "Lãi suất hiện nay",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Lãi suất ngắn–dài và truyền dẫn tiền tệ",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": "Đang tải… Bình thường lãi dài hạn cao hơn ngắn hạn. Khi lãi liên ngân hàng cao hơn TPCP 10 năm (chênh âm), đường lãi suất đảo ngược: tiền ngắn hạn đang căng. M2 ghi thiếu là tháng trong kho chưa có số hoặc cuối năm trước đó còn theo phương pháp cũ của NHNN. Nguồn chỉ tiêu: ; ."
+ },
+ {
+  "title": "Lợi suất TPCP 10 năm so với lãi suất liên ngân hàng",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Truyền dẫn tiền tệ",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Tín dụng và tiền mặt trong M2",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Thước đo Fisher: M2 so với nhu cầu tiền",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Hành lang lãi suất điều hành",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": "Đang tải… . Theo , áp dụng từ . Tỷ lệ giảm thì số nhân tiền tăng, cung tiền mở rộng. Chưa có bảng dự trữ bắt buộc trong kho."
+ },
+ {
+  "title": "Lãi suất liên ngân hàng so với trần",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Dự trữ bắt buộc với tiền gửi bằng đồng",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": ""
+ },
+ {
+  "title": "Thanh khoản hệ thống (thị trường mở)",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lai-suat",
+  "tabLabel": "Lãi suất & tiền tệ",
+  "text": "Lãi suất qua đêm tăng hơn 1 điểm % trong 5 phiên được nhắc qua Telegram một lần. NHNN bơm tiền qua mua kỳ hạn giấy tờ có giá (đến hạn thì tiền quay về) và hút tiền qua bán tín phiếu. Trang NHNN chỉ hiện phiên mới nhất, nên lịch sử là các phiên ứng dụng đã lưu từ mỗi lượt cập nhật. Đã lưu phiên, từ ."
+ },
+ {
+  "title": "Lịch vĩ mô Mỹ (60 ngày tới)",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lich",
+  "tabLabel": "Lịch & nhật ký",
+  "text": "Quyết định lãi suất và biên bản họp FOMC theo lịch của Fed, ngày công bố CPI theo lịch của BLS; giờ đã đổi sang giờ Việt Nam. Ứng dụng đọc lại mỗi ngày và nhắc qua Telegram trước một ngày. Biên bản chỉ hiện khi Fed đã ghi ngày trên lịch. Đang tải…"
+ },
+ {
+  "title": "Lịch và nhật ký vĩ mô",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lich",
+  "tabLabel": "Lịch & nhật ký",
+  "text": "Ghi các cuộc họp Fed, nghiệp vụ của NHNN (hoán đổi, OMO, điều chỉnh tỷ giá trung tâm) và ngày công bố số liệu, kèm nguồn. Họp Fed và ngày công bố CPI Mỹ đã có tự động ở mục Lịch vĩ mô Mỹ phía trên; ở đây ghi thêm những gì bạn muốn theo dõi. Sự kiện có đánh dấu nhắc được báo qua Telegram một lần, trước một ngày. Đang tải… Chưa có sự kiện sắp tới."
+ },
+ {
+  "title": "Sắp tới",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#lich",
+  "tabLabel": "Lịch & nhật ký",
+  "text": ""
+ },
+ {
+  "title": "Chỉ báo dẫn dắt, trùng và trễ",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Đang tải…"
+ },
+ {
+  "title": "Chuỗi tác động vĩ mô",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Giá dầu đi vào giá xăng trong nước rồi đẩy lạm phát, lạm phát kéo lãi suất; thanh khoản dồi dào và chênh lệch lãi suất VND–USD dương cho lãi suất dư địa giảm; lãi suất ảnh hưởng dòng vốn ngoại, rồi đến VN-Index. Mỗi ô so số mới nhất với khoảng 1 tháng trước; đỏ là đang tạo áp lực lên cổ phiếu, xanh là đang hỗ trợ. Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải… Chưa có số liệu , nhập tay ở bảng Chỉ số vĩ mô . Thị trường mở : bơm tỷ đ Số cũ: ngày"
+ },
+ {
+  "title": "Độ nhạy với giá dầu và đồng USD",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Đo trên giá đóng cửa theo tuần, : khi dầu (WTI) hoặc đồng USD biến động, giá mã thường đi thêm bao nhiêu so với VN-Index. “Hưởng lợi”/“chịu thiệt” chỉ khi quan hệ đủ rõ để khó là ngẫu nhiên; còn lại là “không rõ”. Đồng USD đo bằng chỉ số USD rộng của Fed (so với rổ tiền tệ), không phải tỷ giá VND. Quan hệ trong quá khứ, không bảo đảm lặp lại; không phải khuyến nghị. Đang tải… Giá dầu đến (FRED)."
+ },
+ {
+  "title": "Điều chỉnh hay đảo chiều?",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Đặt mức giảm của VN-Index cạnh chiều lãi suất 6 tháng (Mốc chu kỳ lãi suất). Điều chỉnh là giảm giá trong khi chính sách vĩ mô chưa đổi hướng; đảo chiều là khi chính sách đổi hẳn từ nới lỏng sang thắt chặt. Vùng giảm theo quy ước chung của thị trường. Ứng dụng chỉ mô tả số liệu, không kết luận và không khuyến nghị mua bán. Đang tải… Chưa có giá đóng cửa VN-Index."
+ },
+ {
+  "title": "Bốn cú sốc cung – cầu",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Đang tải…"
+ },
+ {
+  "title": "Theo quý (Cục Thống kê)",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": ""
+ },
+ {
+  "title": "Theo năm (World Bank)",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": ""
+ },
+ {
+  "title": "Đồng hồ đầu tư",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Đang tải… Dưới mỗi tỷ lệ là từng năm và mức chênh của ngành so với thị trường (điểm %). Dấu * là năm chỉ nghiêng về pha đó. Chọn pha để xem ngành bài nêu và chuỗi giá trị của ngành đó hôm nay."
+ },
+ {
+  "title": "Đối chiếu với HOSE: số năm ngành tăng hơn thị trường",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": ""
+ },
+ {
+  "title": "Pha hiện tại → chuỗi giá trị",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": ""
+ },
+ {
+  "title": "Sự kiện vĩ mô → ngành",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tac-dong",
+  "tabLabel": "Chu kỳ & tác động",
+  "text": "Chọn một biến: mọi chuỗi giá trị chịu tác động, ở khâu nào, biến tăng là tốt hay xấu cho chuỗi, và tác động hiện tại theo chiều 1 tháng (số xuất nhập khẩu của Hải quan: tổng 3 tháng so với cùng kỳ năm trước). Đang tải… Chưa chuỗi nào gắn biến này. Số đến ngày ."
+ },
+ {
+  "title": "Chuỗi liên thị trường trong tuần",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#the-gioi",
+  "tabLabel": "Thế giới",
+  "text": "Lạm phát Mỹ tăng làm kỳ vọng Fed giữ hoặc tăng lãi suất, lợi suất Mỹ và đồng USD (DXY) tăng; vàng, tài sản không sinh lãi, thường giảm; tỷ giá USD/VND chịu sức ép tăng. Chiều nới lỏng thì ngược lại. Mỗi ô so số mới nhất với khoảng một tuần trước (CPI: so tháng trước); ô khớp chuỗi tô theo chiều của chuỗi (đỏ: thắt chặt, xanh: nới lỏng). Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải… Chưa có số liệu. CPI lõi: %, . Quy đổi theo giá thế giới ngày và tỷ giá bán Vietcombank, chưa tính thuế phí. Số cũ: ngày"
+ },
+ {
+  "title": "Chứng khoán Mỹ",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#the-gioi",
+  "tabLabel": "Thế giới",
+  "text": "Điểm đóng cửa của S&P 500, Nasdaq Composite và Dow Jones theo FRED, kèm ngày phiên; thay đổi so với phiên trước và so với 30 ngày trước. Cập nhật cùng lượt vĩ mô; phiên Mỹ kết thúc lúc rạng sáng giờ Việt Nam. Đang tải… Chưa có số: lượt vĩ mô kế tiếp sẽ đọc từ FRED."
+ },
+ {
+  "title": "Chứng khoán châu Á",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#the-gioi",
+  "tabLabel": "Thế giới",
+  "text": "Mức thay đổi gần nhất của Nikkei 225, KOSPI, Thượng Hải và Hang Seng theo VNDirect, đọc cùng bản tin sau phiên. VNDirect không ghi ngày phiên, nên ứng dụng ghi giờ đọc; chỉ số có giá không đổi từ hôm trước được ghi là chưa có phiên mới, Nikkei được đối chiếu ngày với FRED. Đang tải… Đọc lúc . Chưa đọc: bản tin sau phiên sẽ đọc từ 15:30."
+ },
+ {
+  "title": "Lộ trình Fed dự kiến (dot plot)",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#the-gioi",
+  "tabLabel": "Thế giới",
+  "text": "Trung vị dự báo lãi suất cuối mỗi năm của các thành viên FOMC và dự báo GDP, lạm phát PCE, thất nghiệp đi kèm (Summary of Economic Projections, qua FRED; kỳ trước qua ALFRED). Cột quy đổi là (trung vị − điểm giữa biên độ hiện hành) / 0,25, làm tròn: chỉ là quy đổi, không phải dự báo của ứng dụng. Đang tải… Chưa đọc được dự báo (lượt chạy hằng ngày sẽ đọc). Nguồn: FRED . Fed công bố dự báo mới sau các kỳ họp tháng 3, 6, 9 và 12; ứng dụng nhắc qua Telegram khi có kỳ mới."
+ },
+ {
+  "title": "Bảng tóm tắt vĩ mô",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Đang tải…"
+ },
+ {
+  "title": "Đèn tín hiệu rủi ro vĩ mô",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Năm đèn tính từ số đã lưu, với ngưỡng bạn đã duyệt. Telegram báo một lần khi một đèn đổi mức. Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải…"
+ },
+ {
+  "title": "Sổ rủi ro",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Ma trận TARA của My Portfolio buổi 6: ghi trước những gì có thể xảy ra, chấm khả năng và mức ảnh hưởng, rồi viết sẵn việc bạn sẽ làm. Đang tải… Chấm ngày . Bạn tự chấm, ứng dụng không chấm thay. Khi đèn đang theo đổi mức hoặc đến ngày xem lại, Telegram nhắc bạn một lần. Lưu lại là đã xem lại. Không phải khuyến nghị."
+ },
+ {
+  "title": "Chỉ số vĩ mô",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Mỗi biến số ghi nguồn ở cột Nguồn và ghi chú dưới tên khi cần. Số tự động cập nhật mỗi lần lịch chạy (08:30, 15:30, 20:00); khi nguồn chính lỗi thì lấy nguồn dự phòng, nếu vẫn lỗi thì báo lỗi nguồn và cho nhập tay kèm link. Ngày ở cột Cập nhật là ngày của số liệu, không phải ngày tải về."
+ },
+ {
+  "title": "Chênh lệch vàng SJC so với thế giới",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Giá bán vàng miếng SJC (Phú Quý) so với giá vàng thế giới quy ra đồng/chỉ theo tỷ giá bán Vietcombank, chưa tính thuế phí; mỗi ngày giữ số cuối của lượt cập nhật vĩ mô. Đặt ngưỡng để được nhắc qua Telegram khi chênh lệch vượt lên và khi xuống lại. Đang tải… Chưa có số: lượt cập nhật vĩ mô tiếp theo sẽ tính. Đỉnh là giá cao nhất trong số liệu đã lưu, tính từ ngày ghi bên cạnh; không phải đỉnh mọi thời. Giá thế giới quy ra đồng/chỉ như chênh lệch ở trên (XAU/USD gold-api.com × tỷ giá bán Vietcombank); SJC theo giá mua vào Phú Quý. Chỉ so những ngày có cả hai giá."
+ },
+ {
+  "title": "Sụt từ đỉnh",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Độ truyền giá trong 30 ngày",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Áp lực tỷ giá và cán cân thanh toán",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Đang tải… Chưa có phiên nào có cả lãi suất liên ngân hàng và SOFR. Đơn vị: tỷ USD. USD/VND là bình quân tháng của World Bank, chậm vài tháng."
+ },
+ {
+  "title": "Chênh lệch lãi suất VND–USD (dẫn dắt)",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Cán cân thanh toán theo quý (xác nhận)",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Chênh lệch lạm phát Việt Nam – Mỹ (bối cảnh dài hạn)",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Chênh lệch lãi suất VND–USD",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Lãi suất liên ngân hàng qua đêm bình quân của NHNN trừ lãi suất USD qua đêm cùng ngày (SOFR; chưa có thì EFFR của Fed; số USD cũ hơn 7 ngày không dùng). Chênh lệch âm: giữ VND được trả lãi thấp hơn giữ USD, tiền dễ chuyển sang USD và tạo áp lực lên tỷ giá. Đang tải… Chưa có số liệu: cần cả lãi suất liên ngân hàng qua đêm và lãi suất USD qua đêm của cùng ngày. trong ngày có số bị âm. Đường ngang là mức 0; ngày gần nhất có đủ hai số. Chưa đọc được biên độ lãi suất mục tiêu của Fed. Phép trừ thẳng ; không phải dự báo lãi suất VND."
+ },
+ {
+  "title": "Kỳ hạn 12 tháng so với lộ trình Fed",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
+ },
+ {
+  "title": "Chi phí hoán đổi ngoại tệ",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Nhập tỷ giá giao ngay và tỷ giá kỳ hạn của một giao dịch hoán đổi (ví dụ NHNN công bố). Chi phí hoán đổi một năm = (kỳ hạn ÷ giao ngay − 1) × 12 ÷ số tháng; chi phí vốn VND = lãi suất USD + chi phí hoán đổi (ngang giá lãi suất có bảo hiểm). Lãi suất USD lấy sẵn ngày ; sửa nếu giao dịch dùng lãi suất khác. Nhập đủ tỷ giá giao ngay, tỷ giá kỳ hạn và kỳ hạn để tính."
+ },
+ {
+  "title": "Tỷ giá trung tâm và biên độ",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Ngân hàng chỉ được bán USD trong biên độ ±5% quanh tỷ giá trung tâm của NHNN. Tỷ giá bán của Vietcombank càng gần trần thì áp lực tỷ giá càng lớn; dưới 1% là sát trần và được nhắc qua Telegram một lần. Chưa có tỷ giá trung tâm."
+ },
+ {
+  "title": "Cán cân ngoại tệ hằng tháng",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Xuất siêu và vốn FDI giải ngân là nguồn cung USD chính; nhập siêu kéo dài làm tăng cầu USD. Số từ báo cáo kinh tế – xã hội tháng của Cục Thống kê (sơ bộ)."
+ },
+ {
+  "title": "Tài khóa và phối hợp chính sách",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": "Đang tải… . Báo cáo quý không có số đầu tư lũy kế nên tháng cuối quý ghi thiếu. Nguồn: . World Bank ."
+ },
+ {
+  "title": "Phối hợp tiền tệ và tài khóa",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Nợ công",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Nợ nước ngoài của khu vực công",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Tăng trưởng GDP Việt Nam",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": "Số thực tế từng năm (GDP thực, % so với năm trước) theo API World Bank, đọc mỗi ngày. API không có dự báo: dự báo do bạn nhập kèm nguồn, và chỉ được so với các năm đã có số thực tế. Đang tải… Chưa đọc được số của World Bank (lượt chạy hằng ngày sẽ đọc). Nguồn: World Bank, cập nhật . Nhập chỉ tiêu ở ô bên dưới, chọn “ ”. Chưa nhập dự báo hay chỉ tiêu nào."
+ },
+ {
+  "title": "Nguyên tắc vàng: GDP thực cao hơn lạm phát",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Lạm phát bình quân so với chỉ tiêu",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Dự báo và chỉ tiêu đã nhập",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": ""
+ },
+ {
+  "title": "Xuất nhập khẩu theo tháng (Hải quan)",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": "Các mặt hàng Chuỗi giá trị đang dùng, từng tháng như trong kho, kèm phép so 3 tháng với cùng kỳ năm trước. Đang tải… Chưa có số Hải quan trong kho; lượt 20:00 tự đọc bảng theo tháng. Nguồn: ."
+ },
+ {
+  "title": "Đóng góp vào CPI theo nhóm hàng",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#viet-nam",
+  "tabLabel": "Kinh tế Việt Nam",
+  "text": "Nhập mức tăng giá bạn giả định cho từng nhóm (giảm thì thêm dấu trừ) để xem nhóm đó đẩy CPI bao nhiêu. Mọi dòng phải so với cùng một kỳ: cùng là tháng trước, hoặc cùng là năm trước. Đang tải… Nguồn quyền số: ."
+ },
+ {
+  "title": "Thị trường chung",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Chưa có dữ liệu VN-Index."
+ },
+ {
+  "title": "VN-Index khi bỏ nhóm Vingroup",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Mã càng lớn càng kéo chỉ số mạnh. Phần này cho thấy chỉ số nói đúng đến đâu về phần còn lại của sàn. Đang tính… Tự tính từ giá đã điều chỉnh của từng mã nên gồm cả cổ tức, vì vậy lệch nhẹ so với VN-Index thật. Nhóm Vingroup: VIC, VHM, VRE, VPL. Xếp lớn nhỏ theo vốn hóa đầu kỳ. Khoảng thời gian dừng ở phiên mới nhất mà mọi mã đều đã có giá, thường là phiên gần nhất vì lượt 20:00 cộng thêm phiên mới cho mọi mã."
+ },
+ {
+  "title": "Diễn biến theo ngành",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Trung bình cộng các mã đang theo dõi trong ngành (không theo vốn hóa), xếp theo mức thay đổi 20 phiên. Phân ngành ICB cấp 2 theo nguồn ngày ."
+ },
+ {
+  "title": "Tương quan ngành với VN-Index",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Đang tải… ."
+ },
+ {
+  "title": "Thị trường trong phiên",
+  "level": 1,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": ""
+ },
+ {
+  "title": "Vì sao tài sản tháng này thay đổi?",
+  "level": 2,
+  "page": "/monthly",
+  "label": "Bản tổng kết tháng để in",
+  "text": "Đang tải… Chưa có giao dịch nào trong sổ lệnh. Tháng này chưa có phiên nào có giá. Tài khoản chứng khoán = tiền + cổ phiếu (cả cổ phiếu chờ về) theo giá đóng cửa. Mỗi mã = giá trị cuối kỳ − giá trị đầu kỳ − tiền mua + tiền bán, chưa trừ phí; phí và thuế tách riêng. Cộng các khoản đúng bằng thay đổi; phần lệch (nếu có) hiện ở dòng Khác, không chia vào khoản nào. Sổ tài sản lấy đúng bản đã lưu đến hết mỗi ngày: Giá quỹ = số đơn vị đầu kỳ × chênh lệch NAV, Giá vàng = số chỉ đầu kỳ × chênh lệch giá mua vào; còn lại (thêm, bớt, sửa dòng, kể cả tiền chuyển qua lại với tài khoản chứng khoán) ở dòng Sổ tài sản: ghi thêm/bớt/sửa. Chưa gồm bất động sản."
+ },
+ {
+  "title": "Bản đồ danh mục",
+  "level": 2,
+  "page": "/monthly",
+  "label": "Bản tổng kết tháng để in",
+  "text": "Đang tải… Chưa có tài sản nào trong sổ lệnh và Sổ tài sản. Diện tích ô = giá trị (tổng ). Màu = lãi/lỗ so với vốn khi có giá thị trường (cổ phiếu theo giá đóng cửa gần nhất, quỹ theo NAV, vàng theo giá mua vào); ô xám là tài sản tính theo số đã nhập. Chưa gồm bất động sản."
+ },
+ {
+  "title": "Mục tiêu và thực tế",
+  "level": 2,
+  "page": "/monthly",
+  "label": "Bản tổng kết tháng để in",
+  "text": "Đang tải… Gom các mục tiêu bạn đã đặt ở Hồ sơ & rủi ro và Luận điểm; bấm tên mục tiêu để sửa. Số lấy từ đúng trang đó, không tính lại ở đây."
+ },
+ {
+  "title": "Bản tổng kết tháng để in",
+  "level": 1,
+  "page": "/monthly",
+  "label": "Bản tổng kết tháng để in",
+  "text": ""
+ },
+ {
+  "title": "Danh mục & Giao dịch",
+  "level": 1,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "text": ""
+ },
+ {
+  "title": "Phân bổ và rủi ro tập trung",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": "Đang tải… Chưa có vốn có thể đầu tư trong hồ sơ tài chính, nên chưa tính được tỷ trọng. Tỷ trọng trên ( ), tính theo thị giá (giá đóng cửa gần nhất) như Tháp tài sản; ngưỡng cho một mã hoặc một ngành (sửa trong Cài đặt). Chỉ để theo dõi, không phải khuyến nghị. Chưa nhập tổng tài sản tài chính: nhập ở Hồ sơ & rủi ro để tính trên vốn dành cho cổ phiếu theo khẩu vị rủi ro. Mỗi ngành chỉ có 1 mã nên tỷ trọng ngành bằng tỷ trọng mã. Chưa có giá gần đây: , tính theo giá vốn. Chưa có giá: (chưa tính vào tỷ trọng)."
+ },
+ {
+  "title": "Cấu trúc danh mục",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": "Theo My Portfolio buổi 4: nhìn cả danh mục thay vì từng mã. Các mã có thật sự khác nhau không, cả danh mục nhạy với thị trường đến đâu. Đang tải… Bốn mức của buổi 5: trên 1,20 là tấn công, từ 1,00 đến 1,20 ngang thị trường, từ 0,80 đến dưới 1,00 beta thấp, dưới 0,80 phòng thủ. Hai mức do bạn đặt, để trống cả hai là bỏ. Bật cảnh báo thì Telegram nhắc trong phiên khi giá chạm; ứng dụng không đặt lệnh. Chỉ là thử, không ghi vào sổ và không đặt lệnh; chưa trừ phí và thuế. Trong ví dụ của bài, beta giảm từ 1,37 xuống 0,95. Tính lại thì chỉ rút 28% ra tiền mặt đã đưa beta về 0,99, còn đổi mã làm phần lời giảm thêm. Vì vậy bảng luôn có cột \"chỉ đổi tiền mặt\". Giả định giữ tỷ trọng cố định mỗi ngày,"
+ },
+ {
+  "title": "Beta danh mục",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Hai mức giá của từng mã",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Thử thay đổi",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Thử tái cơ cấu nhiều mã cùng lúc",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Mã đã chạm mức định giá",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Ngưỡng giảm của cả danh mục",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": "Đang tải… Qua ngưỡng thì Telegram nhắc một lần cho mỗi đỉnh. Đây là lúc xem lại luận điểm từng mã, không phải lệnh bán: thử với các danh mục 6 mã VN100 từ 2012, sau khi giảm 15% từ đỉnh thì 120 phiên sau cao hơn ở 72% số lần (mẫu thiếu các mã đã rời VN100, nên kết quả đẹp hơn thực tế). Mức giảm bỏ tiền nộp và rút ra, tính cả tiền mặt trong sổ; phần do thị trường là ước tính theo beta hôm nay."
+ },
+ {
+  "title": "Sau những lần giảm như vậy",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Các mã có thay nhau tăng không",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": "Đang tải… Chưa có tháng nào tính được lãi lỗ từng mã. Lãi lỗ của một mã trong tháng = giá trị cuối tháng trừ đầu tháng, trừ tiền mua thêm (cả phí), cộng tiền bán và cổ tức đã nhận. Nhiều nhất 12 tháng gần nhất, tháng này tính tới phiên mới nhất, giá đã điều chỉnh như trang Hiệu suất. Thử với các danh mục 6 mã VN100 từ 2020: chọn mã ít tương quan không làm các mã thay nhau dẫn đầu nhiều hơn, nhưng đợt giảm sâu nhất nhẹ hơn (24% so với 26%). Mô tả quá khứ, không phải khuyến nghị."
+ },
+ {
+  "title": "Kiểm tra sức chịu đựng",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#co-cau",
+  "tabLabel": "Cơ cấu & rủi ro",
+  "text": "Ước tính tuyến tính từ quan hệ trong quá khứ, không phải dự báo: mỗi mã thay đổi = beta (VNDirect) × thay đổi VN-Index, cộng hệ số dầu và đồng USD (chỉ số rộng, không phải tỷ giá USD/VND) khi quan hệ 3 năm qua là rõ (trang Vĩ mô). Không có kịch bản lãi suất vì chưa đo được quan hệ giữa lãi suất và giá từng mã. Hệ số dầu và USD được đo riêng rẽ, nên khi cả hai cùng đổi có thể tính trùng một phần. Không phải khuyến nghị. Đang tải… Chưa có cổ phiếu trong sổ. Chưa có khảo sát rủi ro để so mức chịu đựng. Không tính: ."
+ },
+ {
+  "title": "Cổ tức và quyền",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#giao-dich",
+  "tabLabel": "Giao dịch & cổ tức",
+  "text": "Soạn sẵn từ Lịch sự kiện cho mã bạn có trước ngày GDKHQ (theo sổ). Số dự kiến: cổ tức theo giá trị mỗi cổ phiếu của nguồn, thuế 5%; cổ phiếu thưởng làm tròn xuống. Hãy sửa theo chứng từ của công ty chứng khoán rồi mới ghi; chưa bấm ghi thì sổ không đổi. Đang tải… Không có cổ tức hay quyền nào cần ghi. Trường cần kiểm tra: Chưa bấm lưu thì chưa ghi vào sổ."
+ },
+ {
+  "title": "Thuế và phí theo năm",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#giao-dich",
+  "tabLabel": "Giao dịch & cổ tức",
+  "text": "Sổ chưa có phí, thuế hay cổ tức đã nhận. Chỉ những gì đã ghi trong sổ (phí và thuế theo chứng từ; cổ tức tiền gồm thực nhận và thuế khấu trừ). Cổ tức đã nhận gồm cả tiền trả thay cổ phiếu lẻ. Thuế 5% của cổ phiếu thưởng nộp khi bán số cổ phiếu đó, nằm trong thuế bán theo chứng từ. Không phải tư vấn thuế."
+ },
+ {
+  "title": "Sổ giao dịch",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#giao-dich",
+  "tabLabel": "Giao dịch & cổ tức",
+  "text": "Trường cần kiểm tra: Chưa bấm lưu thì chưa ghi vào sổ. Trên TCInvest, tải Lịch sử giao dịch cổ phiếu ra Excel rồi chọn file ở đây. Phần mềm cho xem trước từng lệnh, chưa ghi gì cho tới khi bạn xác nhận. Lệnh đã nhập, hoặc đã ghi tay trùng ngày, mã, loại, khối lượng và giá, không bị thêm lần nữa. Nếu sổ không chứa nổi các lệnh này thì không ghi lệnh nào. Chọn một hoặc nhiều file Lịch sử giao dịch cổ phiếu tải từ TCInvest. Phần mềm chỉ đọc để hiện bảng này: không lưu và không thêm gì vào sổ, tải lại trang là mất. Chỉ đưa số liệu, không đánh giá. Không có lệnh hoàn tất nào trong các file này. Thời gian giữ tính theo mua trước bán trước, bình quân theo số cổ phiếu, xếp vào năm bán. Ba cột cuối l"
+ },
+ {
+  "title": "Hiệu quả danh mục",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": "Đang tải… Tính từ ngày đầu tiên trong sổ , theo thời gian và loại trừ tiền nạp/rút, so với VN-Index cùng các phiên. Chỉ để theo dõi, không phải khuyến nghị. Danh mục và VN-Index cùng quy về 100 ở phiên đầu; giá trị danh mục theo giá đóng cửa từng phiên. Mới có phiên có giá đủ để tính; biểu đồ sẽ dài dần theo thời gian. Tính trên giá vốn trong sổ, gồm cả phần lãi/lỗ đã có trước ngày bắt đầu ghi sổ. Lãi/lỗ đã thực hiện (đã bán): ."
+ },
+ {
+  "title": "Lãi/lỗ theo giá vốn",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": ""
+ },
+ {
+  "title": "Từng mã so với gửi tiết kiệm",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": "Mỗi mã đang nắm đã lãi thật bao nhiêu, gồm cả cổ tức, so với gửi đúng số tiền đó, đúng những ngày đó vào sổ tiết kiệm 12 tháng, và so với mức đó cộng phần bù rủi ro bạn đòi hỏi. Đang tải… Chưa có cổ phiếu nào trong sổ. Chỉ tính đợt nắm hiện tại; mã mua trước khi có sổ thì tính từ ngày mở sổ. Lãi chưa trừ phí và thuế khi bán. Mã đã nắm dưới 12 tháng chưa kết luận. So sánh trên số đã xảy ra, không phải khuyến nghị mua bán."
+ },
+ {
+  "title": "Lịch lãi/lỗ hằng ngày",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": "Đang tải… Chưa có phiên nào từ khi sổ lệnh bắt đầu. Mỗi ô một phiên (số trên là ngày, số dưới là % lãi/lỗ của ngày); tháng mới nhất trước. Lãi/lỗ của ngày = thay đổi giá trị tài khoản chứng khoán trừ tiền nộp/rút trong ngày, theo giá đóng cửa; xanh là lãi, đỏ là lỗ, đậm hơn khi biến động lớn (trên 0,7% và 2%). Ô xám là ngày thiếu giá một mã đang nắm. Bấm một ô để xem mã nào kéo nhiều nhất."
+ },
+ {
+  "title": "Mã đang nắm so với VN-Index, 12 tháng",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": "Đang tải… Chưa nắm mã nào. VN-Index cùng kỳ Chưa vẽ: . Giá đóng cửa đã điều chỉnh, mỗi tuần một điểm, quy về 100 ở tuần đầu cùng VN-Index (đường xám). % của mã tô xanh khi lãi, đỏ khi lỗ; nhãn hơn/kém là chênh với VN-Index cùng kỳ. Xếp từ tăng nhiều nhất."
+ },
+ {
+  "title": "Vì sao tài sản tháng này thay đổi?",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#hieu-qua",
+  "tabLabel": "Hiệu quả",
+  "text": "Đang tải… Chưa có giao dịch nào trong sổ lệnh. Tháng này chưa có phiên nào có giá. Tài khoản chứng khoán = tiền + cổ phiếu (cả cổ phiếu chờ về) theo giá đóng cửa. Mỗi mã = giá trị cuối kỳ − giá trị đầu kỳ − tiền mua + tiền bán, chưa trừ phí; phí và thuế tách riêng. Cộng các khoản đúng bằng thay đổi; phần lệch (nếu có) hiện ở dòng Khác, không chia vào khoản nào. Sổ tài sản lấy đúng bản đã lưu đến hết mỗi ngày: Giá quỹ = số đơn vị đầu kỳ × chênh lệch NAV, Giá vàng = số chỉ đầu kỳ × chênh lệch giá mua vào; còn lại (thêm, bớt, sửa dòng, kể cả tiền chuyển qua lại với tài khoản chứng khoán) ở dòng Sổ tài sản: ghi thêm/bớt/sửa. Chưa gồm bất động sản."
+ },
+ {
+  "title": "Kế hoạch giải ngân theo điều kiện",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": "Đang tải… Chưa có đợt mua nào. Sau mỗi phiên (15:30 và 20:00) phần mềm kiểm điều kiện bằng giá đóng cửa và báo cáo đã lưu; đợt nào vừa đạt được báo một lần qua Telegram. Phần mềm không đặt lệnh: bạn tự quyết, rồi đánh dấu Đã mua hoặc Bỏ. Không phải khuyến nghị."
+ },
+ {
+  "title": "Kế hoạch sụt giảm",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": "Đang tải… Mức giảm sâu nhất từ một đỉnh trong toàn bộ lịch sử giá đã lưu, mức đang giảm so với đỉnh, và giá so với giá vốn. Khi một mã xuống tới ngưỡng dưới giá vốn, ứng dụng nhắc qua Telegram một lần. Ngưỡng là mức chung (sửa trong Cài đặt), hoặc ngưỡng riêng của giỏ chiến lược mà đợt nắm của mã thuộc về. Chỉ để tự xem lại kế hoạch, không phải khuyến nghị. Mã trong danh sách theo dõi mà bạn chưa nắm, mã đang giảm sâu nhất từ đỉnh xếp trước. Không có nhắc Telegram cho các mã này."
+ },
+ {
+  "title": "Lãi đã trả lại thị trường",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": "Đang tải… Lãi cao nhất mỗi mã đã có trong đợt nắm hiện tại, lãi hôm nay và phần đã trả lại. Tính trên giá điều chỉnh nên gồm cả cổ tức và cổ phiếu thưởng đã nhận; có thể khác cột lãi chưa chốt của bảng danh mục. Giỏ chiến lược có thể đặt ngưỡng riêng hoặc không nhắc; ngưỡng đang áp ghi dưới từng mã. Chỉ là số đã xảy ra, không phải khuyến nghị. Chưa có cổ phiếu đang nắm. Cộng lãi từng ngày của các mã đang nắm hôm nay, chỉ những ngày mã nào cũng có giá . Lãi đã chốt của mã đã bán không tính vào đây. Ghi một khoản bạn định chi (ví dụ mua nhà, mua xe). Ứng dụng cho biết danh mục đã đủ tiền cho khoản đó từ ngày nào, và nhắc qua Telegram một lần khi bắt đầu đủ, một lần khi đã đủ rồi lại thiếu. Khô"
+ },
+ {
+  "title": "Mục tiêu đã đủ tiền",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Giỏ chiến lược",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": "Đang tải… Tự đặt các giỏ theo cách đánh (ví dụ ngắn hạn, dài hạn, theo môi giới) rồi gắn từng đợt nắm vào một giỏ, để so cách nào thật sự hiệu quả với chính bạn. Một đợt là từ lúc mua mã đó khi đang không có cổ phiếu nào đến lúc bán hết. Lãi đã chốt lấy đúng số của sổ (giá vốn bình quân), chưa gồm cổ tức tiền. Chỉ là số đã xảy ra, không phải khuyến nghị. nhãn không còn khớp đợt nào (sổ đã sửa ngày mua): . Gắn lại ở bảng dưới. Mỗi giỏ dùng mức chung ở Cài đặt, ngưỡng riêng, hoặc không nhắc. Áp cho mã đang nắm theo giỏ của đợt nắm hiện tại: nhắc Telegram, Việc cần xem, Kế hoạch sụt giảm, Lãi đã trả lại thị trường và Kiểm tra sức chịu đựng. Hậu kiểm vẫn dùng mức chung. Đợt chưa gắn giỏ dùng mức"
+ },
+ {
+  "title": "Ngưỡng nhắc theo giỏ",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Kết quả theo giỏ",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Các đợt nắm",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Luận điểm đầu tư",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#ke-hoach",
+  "tabLabel": "Luận điểm & kế hoạch",
+  "text": "Lúc còn tỉnh táo, ghi vì sao mua và điều gì xảy ra thì bạn đã sai. Phần mềm tự kiểm (lỗ so với giá vốn mỗi 5 phút trong phiên, các điều kiện khác sau giờ đóng cửa) và nhắn Telegram khi một điều kiện bị phá. Điều kiện đã bị phá giữ nguyên trạng thái kể cả khi giá hồi; muốn dừng nhắc thì bán, hoặc “Giữ tiếp, có lý do”. Không phải khuyến nghị. Đang tải luận điểm… Điều kiện đã bị phá — : chỉ thay đổi qua “Giữ tiếp, có lý do”. Nhập cả hai: lợi nhuận từ trên 0 đến 1.000%, thời hạn từ 1 đến 60 tháng; hoặc để trống cả hai. Con số của bạn, phần mềm không gợi ý. Bán trước hạn khi lãi chưa tới nửa mục tiêu sẽ được nhắc ghi lý do vào Nhật ký. Giữ tiếp khi “ ” đã bị phá. Lý do được ghi vào Nhật ký để sau"
+ },
+ {
+  "title": "Tóm tắt sổ",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Lãi/lỗ chưa thực hiện cần giá thị trường đã xác minh; chưa có giá thì không tính bằng 0."
+ },
+ {
+  "title": "Bản đồ danh mục",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Đang tải… Chưa có tài sản nào trong sổ lệnh và Sổ tài sản. Diện tích ô = giá trị (tổng ). Màu = lãi/lỗ so với vốn khi có giá thị trường (cổ phiếu theo giá đóng cửa gần nhất, quỹ theo NAV, vàng theo giá mua vào); ô xám là tài sản tính theo số đã nhập. Chưa gồm bất động sản."
+ },
+ {
+  "title": "Cổ phiếu đang nắm giữ",
+  "level": 2,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Số lượng và giá vốn tính từ Sổ giao dịch. Thêm và Mua thêm ghi một lệnh mua, Bán ghi một lệnh bán; Sửa mở các dòng sổ của mã; Xóa hủy các dòng đó, khôi phục được. Trường cần kiểm tra: Sổ đang có cổ phiếu bán được. Chưa bấm lưu thì chưa ghi vào sổ. Phần có từ số dư đầu kỳ không nằm trong các dòng này. Chưa có cổ phiếu trong sổ."
+ },
+ {
+  "title": "chọn dòng cần sửa",
+  "level": 3,
+  "page": "/portfolio",
+  "label": "Danh mục & Giao dịch",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Bảng 8 bước",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Theo quy trình 8 bước của My Portfolio buổi 1. Ngày lấy từ những gì bạn đã lưu trong ứng dụng, hoặc từ nút \"Đã làm hôm nay\"; chỉ mở trang thì không tính. Mặc định 6 tháng, theo nhịp của Rà soát 6 tháng. Bước quá hạn được nhắc một lần qua Telegram (khi bật gửi theo lịch); bước chưa làm lần nào thì không nhắc."
+ },
+ {
+  "title": "Chiến lược đã chọn và việc đã làm",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Đối chiếu với hai năm gần nhất. Mốc 200% một năm là của bài học. Đối chiếu, không phải khuyến nghị."
+ },
+ {
+  "title": "Sáu chiến lược của bài",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Theo My Portfolio buổi 3: việc bạn đang làm giống chiến lược nào, nguồn lực của bạn hợp chiến lược nào, và các quỹ thật theo từng chiến lược đã lời lỗ ra sao. Đang tải… : bỏ giá ngày vì nguồn ghi giá nhảy quá 15% rồi quay về ngay. Giá quỹ từ Fmarket, sau phí quản lý; chưa trừ phí mua bán và thuế. Kết quả của một quỹ là của quỹ đó, không phải của mọi người theo cùng chiến lược. Mốc vòng quay 85% là của buổi 3; mục Chiến lược đã chọn ở trên vẫn dùng mốc 200% của buổi 1. Ranh giới cân bằng là nửa đường giữa tỷ trọng cổ phiếu của VIBF và của quỹ cổ phiếu thấp nhất; mã VN30 từ nửa danh mục trở lên thì tính là cỡ lớn (cách chia của ứng dụng). Quỹ bạn giữ được tính phần cổ phiếu theo cơ cấu quỹ côn"
+ },
+ {
+  "title": "Bạn và các quỹ, cùng những ngày đó",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Các quỹ qua từng năm",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Danh mục mẫu để đối chiếu",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Ba danh mục mẫu của My Portfolio buổi 5 từ ngày học 19/08/2024, và danh mục bạn tự lập để theo dõi trước khi bỏ tiền thật. Đang tải… Coi như mua một lần rồi để yên, chưa trừ phí và thuế. Bài không ghi tỷ trọng nên ba danh mục của bài chia đều. Giá cổ phiếu đã điều chỉnh cổ tức còn VN-Index thì chưa, nên so như vậy hơi có lợi cho danh mục. Không ghi phần trăm thì chia đều. Để nhìn lại, không phải khuyến nghị."
+ },
+ {
+  "title": "Lập danh mục mẫu của bạn",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Ngồi yên khi thị trường đi ngang",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Đang tải… Sổ chưa có phiên nào tính được giá trị trong đoạn này. Sổ của bạn bắt đầu trong đoạn này, nên số trên gồm cả các lần mua để lập danh mục. Bài khuyên lúc đi ngang chỉ đổi 5–10% danh mục: chốt bớt mã đã vượt định giá, bỏ mã có rủi ro riêng, hoặc bớt beta. Đi ngang là khi giá đóng cửa cao nhất không quá 10% so với thấp nhất trong ít nhất 60 phiên; hai số này do ứng dụng đặt, bài không ghi. Phần đã xoay là trung bình của mua và bán chia giá trị bình quân cả tiền mặt. Đối chiếu, không phải khuyến nghị."
+ },
+ {
+  "title": "Lợi nhuận của bạn đến từ đâu",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Mỗi năm tách thành ba phần nhân với nhau: lãi trên mỗi đồng giao dịch, số lần quay vòng danh mục, và vốn vay. Lãi là giá trị cuối trừ giá trị đầu trừ tiền nộp ròng, gồm cả cổ phiếu chưa bán, cùng giá đã điều chỉnh với Hiệu quả danh mục nên cổ tức của mã giữ qua năm có thể rơi sang năm bên cạnh. Số này khác lợi suất ở Hiệu quả danh mục vì chia cho vốn bình quân. Vòng quay là trung bình của mua và bán chia danh mục bình quân (gồm tiền mặt). Năm chưa đủ 12 tháng không quy đổi ra cả năm. Tiền vay đã dùng để mua phải có trong sổ như tiền nộp thì số mới đúng. Theo My Portfolio buổi 1."
+ },
+ {
+  "title": "Mức lời khi chỉ chia tài sản rồi để yên",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": "Nếu chia tiền theo tỷ trọng dưới đây rồi không làm gì, bạn đã được bao nhiêu? Mọi công sức mua bán nên hơn mức này. Đang tải… Bình quân đã tính bán hết vàng vào cuối kỳ: cuối tiệm mua vào thấp hơn giá bán ra , nên riêng vàng còn mỗi năm thay vì . Lãi từng năm chưa trừ vì khi đó chưa bán. Sau năm để yên, tỷ trọng tự trôi thành: . Mỗi năm chia lại theo tỷ trọng ở trên. Sổ chỉ gồm tài khoản chứng khoán, còn cách để yên gồm cả tiền gửi, trái phiếu và vàng; muốn xem riêng công chọn mã thì so với cột VN-Index. My Portfolio buổi 2, chia lại mỗi cuối năm. \"Tối thiểu\" là số của bài, không phải mức sàn: năm tệ nhất bên cạnh là số thật. Bấm Dùng chỉ thử ở mục này, không đổi mục tiêu của bạn. Tiền gửi: "
+ },
+ {
+  "title": "Mức thấp nhất đã từng xảy ra khi để yên",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Sổ của bạn so với để yên",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Bốn hồ sơ mẫu của bài",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Quy trình danh mục",
+  "level": 1,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
+  "title": "Hồ sơ & rủi ro",
+  "level": 1,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Cấp độ tài chính",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Đang tải… Đã lưu theo tháng: . Tám cấp theo tài liệu Wealth Intelligence buổi 1. Cấp hiện tại là cấp cao nhất mà các điều kiện từ cấp 2 trở lên đều đạt; còn nợ mà tài sản ròng dương thì vẫn được xét cấp 5 trở đi và ghi \"còn nợ\". Dòng tiền từ tài sản là ước tính ở Mục tiêu dòng tiền thụ động cộng tiền thuê /tháng, chưa trừ chi phí và trả nợ. So sánh, không phải khuyến nghị."
+ },
+ {
+  "title": "Radar sức khỏe tài chính",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Đang tải… Mỗi trục là mức đã đạt so với mức cần, tối đa 100% (vòng ngoài). Số lấy từ các phần Sức khỏe tài chính, Sổ tài sản, Tháp tài sản, Dòng tiền thụ động, Góp vốn đều, Tập trung danh mục và Luận điểm; trục chưa có số không vẽ. Không phải khuyến nghị."
+ },
+ {
+  "title": "Sức khỏe tài chính",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Tỷ lệ tích lũy hằng tháng so với quy tắc kinh nghiệm của VWA: tỷ lệ tích lũy nên ít nhất bằng số tuổi (37 tuổi → từ 37% thu nhập). Đây là quy tắc kinh nghiệm, không phải chuẩn bắt buộc hay khuyến nghị."
+ },
+ {
+  "title": "Lạm phát lối sống",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Mỗi lần bấm “Kiểm tra” ở Sức khỏe tài chính, thu nhập và chi tiêu của tháng đó được lưu lại. Ứng dụng so tháng gần nhất với cùng kỳ 12 tháng trước (hoặc tháng sớm nhất cách ít nhất 6 tháng): chi tiêu tăng nhanh hơn thu nhập là dấu hiệu lạm phát lối sống. Không phải khuyến nghị. Chưa so được: cần ít nhất 6 tháng số liệu . Nhập thu nhập và chi tiêu ở Sức khỏe tài chính để bắt đầu."
+ },
+ {
+  "title": "Thu chi hằng tháng",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Bạn vẫn ghi file Excel thu chi như mọi tháng rồi tải lên đây; phần mềm chỉ đọc trang “Tổng” (thu nhập, chi tiêu và thu nhập theo từng nguồn của mỗi tháng), không đọc từng khoản chi hay tên người, và không sửa file. Các tháng này được dùng cho Lạm phát lối sống và Ba mức tự do tài chính. Chưa có tháng nào. thu nhập thụ động · thu nhập khác · mức chi Thu nhập thụ động chỉ gồm khoản trả đều: . Lãi bán vàng, cổ phiếu, bất động sản là lãi từng lần nên không tính. Tháng đang ghi không vào trung bình."
+ },
+ {
+  "title": "Mục tiêu dòng tiền thụ động",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Cần bao nhiêu vốn để tài sản tạo ra dòng tiền mỗi tháng như mong muốn, và với vốn hiện có (Tháp tài sản, trừ quỹ dự phòng) cộng góp đều mỗi tháng (Góp vốn đều), tái đầu tư ở cùng tỷ suất, thì khoảng bao lâu đạt. Dòng tiền hiện tại tính theo tài sản thực trả (tiền gửi, trái phiếu, cổ tức); vốn cần có và thời gian đạt dùng tỷ suất giả định. Ước tính đơn giản, theo tiền hôm nay; dòng \"theo lợi suất thực\" trừ lạm phát khỏi tỷ suất (tài sản cần có = chi tiêu năm ÷ (tỷ suất − lạm phát)); không phải khuyến nghị. Ba mức tự do tài chính: cần Tháp tài sản và lãi tiền gửi 12 tháng để tính dòng tiền hiện tại. Thử mốc tự do bằng lịch sử: chưa tính được, . Nhập Tháp tài sản để xem đường tăng trưởng tài sả"
+ },
+ {
+  "title": "Ba mức tự do tài chính",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Thử mốc tự do bằng lịch sử",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Đường tăng trưởng tài sản",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Nếu trích thêm thì sao",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Kế hoạch và thực tế",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Khoảng thiếu khi nghỉ hưu",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": ""
+ },
+ {
+  "title": "Trục thời gian các mục tiêu lớn",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=dong-tien",
+  "tabLabel": "Dòng tiền & mục tiêu",
+  "text": "Xếp các khoản chi lớn, như sinh con, mua nhà, học phí, lên cùng một trục để thấy lúc nào thiếu tiền và thiếu bao nhiêu. Danh sách này để thử kế hoạch, không đổi hồ sơ tài chính hay số tiền dành cho cổ phiếu. Đang tải… Tiền có sẵn không gồm quỹ dự phòng và phần đã ghi ở từng mục tiêu. Nhập tiền dư mỗi tháng để xếp các mục tiêu. Đã qua ngày nên không tính: . Tiền dư được coi là đều mỗi tháng, chưa tính lãi trên tiền để dành và chưa tính giá tăng. Một mục tiêu bị thiếu thì coi phần thiếu đến từ nguồn khác và đếm lại từ 0 cho mục tiêu sau. Đây là phép tính trên số bạn nhập, không phải dự báo."
+ },
+ {
+  "title": "Góp vốn đều",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": "Mỗi tháng góp một khoản cố định; ứng dụng đọc tổng “Nộp tiền” trừ “Rút tiền” trong sổ để biết tháng đó đã góp chưa, và nhắc qua Telegram một lần mỗi tháng từ ngày góp nếu chưa đủ. “Đầu tư là việc nhàm chán, lặp lại hằng tháng” (VWA). Tổng đã góp: / kế hoạch Kế hoạch bắt đầu từ ."
+ },
+ {
+  "title": "Kế hoạch tích sản",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": "Mỗi tháng mua đều một khoản vàng hoặc chứng chỉ quỹ. Ghi từng lần mua để xem tháng nào đã mua và giá vốn bình quân của các lần đã ghi; đến ngày mà tháng đó chưa đủ, ứng dụng nhắc qua Telegram một lần và hiện ở Việc cần xem. Lần mua không tự vào Sổ tài sản: bấm Cộng vào Sổ tài sản ở từng lần mua nếu muốn cộng tiền và số lượng vào một dòng của Sổ, khi đó Tháp tài sản tính lại. Không phải khuyến nghị. Chưa có kế hoạch nào. mỗi tháng, ngày , từ · Chuỗi liên tục: tháng Kế hoạch bắt đầu từ . lần mua trước tháng bắt đầu: có tính vào giá vốn, không hiện ở tháng nào. Sổ tài sản chưa có dữ liệu nên chưa cộng được: nhập Sổ tài sản trước."
+ },
+ {
+  "title": "Tiền mới tháng này đi đâu",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": "Chia từ dưới lên theo Tháp tài sản: quỹ dự phòng, rồi khoản vay có lãi từ ngưỡng bạn đặt (sửa ở tab Tài sản, dưới Bất động sản và khoản vay), rồi các lớp đang dưới mức tối thiểu; khi đã đủ thì thêm cổ phiếu tới mức trần, phần còn lại vào tiền gửi. Phép tính trên số bạn đã nhập, không lưu và không phải khuyến nghị. Sau khi chia vẫn còn thiếu: . Sau khi chia, các lớp đều . Lãi dưới ngưỡng /năm nên không trả trước: . Chưa có dư nợ hoặc lãi nên chưa xét: . Chưa có Sổ tài sản nên chưa so được tiền rút ngay với quỹ dự phòng."
+ },
+ {
+  "title": "Phân bổ mục tiêu theo chu kỳ",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": "Bạn tự đặt tỷ trọng mong muốn cho từng giai đoạn lãi suất, phần mềm so với các lớp đang có. Tỷ trọng tính trên phần sau quỹ dự phòng, tiền gửi gồm cả tiền mặt, cổ phiếu theo thị giá như Tháp. Không ảnh hưởng mục tiêu của Tháp hay phần chia tiền mới. Phép so trên số bạn đặt, không phải dự báo hay khuyến nghị. Ứng dụng lưu lý do cùng số vĩ mô hôm nay, và sau 6 tháng nhắc bạn xem lý do còn đúng không. Lúc đó kho chưa có: ."
+ },
+ {
+  "title": "Mục tiêu của bạn (%)",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Lý do các lần đặt tỷ trọng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": ""
+ },
+ {
+  "title": "Cổ phiếu của bạn theo pha kinh tế",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=ke-hoach",
+  "tabLabel": "Kế hoạch",
+  "text": "Cổ phiếu đang nắm thuộc các ngành mà bài học nêu cho từng pha của Đồng hồ đầu tư (trang Vĩ mô), và các ngành đó đã thật sự hơn thị trường mấy năm khi ở pha đó. Đang tải… Chưa có cổ phiếu nào trong sổ. Một ngành có thể thuộc nhiều pha nên các tỷ trọng không cộng thành 100%. Bảng ngành theo bài MAI buổi 5; tài liệu Wealth Intelligence buổi 3 xếp cổ phiếu phòng thủ (điện, nước, dược, tiêu dùng thiết yếu) vào pha suy thoái thay vì đình lạm. Số năm đối chiếu còn ít. So sánh, không phải khuyến nghị mua bán."
+ },
+ {
+  "title": "Hồ sơ tài chính",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=rui-ro",
+  "tabLabel": "Rủi ro",
+  "text": ""
+ },
+ {
+  "title": "Khảo sát rủi ro",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=rui-ro",
+  "tabLabel": "Rủi ro",
+  "text": "Đang tải… Kết quả khảo sát: · điểm. Nhóm tự chọn đang thay kết quả này ở mọi nơi (vốn dành cho cổ phiếu, giới hạn mua trong khuyến nghị). Theo khảo sát; nhóm này ứng với – điểm. Khảo sát tổng hợp bản nháp, chưa được kiểm định ·"
+ },
+ {
+  "title": "Sổ tài sản",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Ghi chi tiết tài khoản tiền mặt ngoài tài khoản chứng khoán, sổ tiết kiệm, trái phiếu và chứng chỉ quỹ, vàng, tiền số. Tháp tài sản lấy mọi lớp từ đây: mỗi lớp là tổng danh sách của nó, danh sách trống là 0. Bấm Sửa để đổi một dòng rồi Lưu, Thêm để mở dòng mới; Xóa hỏi lại rồi xóa. Mỗi lần lưu hay xóa, Tháp tài sản tính lại. Ô lãi hay lợi suất để trống là chưa nhập, không phải 0. Sổ chưa đến hạn không bao giờ được tính là tiền rút ngay. Lớp dưới cùng của Tháp tài sản, và mốc để so thanh khoản bên dưới. Chưa nhập hoặc đã xóa thì lấy quỹ dự phòng và khoản chi trong 12 tháng ở hồ sơ đã xác nhận. Bỏ chọn khi các tài khoản ở trên đã là toàn bộ tiền mặt của bạn (ví dụ tiền trong tài khoản chứng kh"
+ },
+ {
+  "title": "Quỹ dự phòng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Tài khoản tiền mặt",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Sổ tiền gửi",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Trái phiếu và chứng chỉ quỹ",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Vàng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Tiền số",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Lịch đáo hạn",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Tiền theo kỳ hạn còn lại",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Thanh khoản so với quỹ dự phòng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Mục đích từng khoản tiền",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Gắn mỗi dòng của Sổ tài sản với một mục đích do bạn đặt tên. Mục đích đánh dấu “tính là đã chi” (ví dụ khoản để dành cho con) được trừ khỏi phần là của bạn. Chỉ để xem: Sổ tài sản và Tháp tài sản không thay đổi. Phép tính chỉ gồm các dòng trong Sổ tài sản, không gồm cổ phiếu và tiền trong tài khoản chứng khoán. Sổ tài sản chưa có dòng nào. Chọn ở cột Mục đích là lưu ngay, không cần bấm thêm nút nào."
+ },
+ {
+  "title": "Bất động sản, khoản vay và bảo hiểm",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Bức tranh gồm tài sản tài chính, bất động sản, giá trị tích lũy của bảo hiểm nhân thọ, các khoản góp vốn và các khoản nợ. Giá trị bất động sản do bạn tự ước tính, phần mềm không tự lấy giá nhà. Ô để trống là chưa nhập, không tính bằng 0. Phần này không ảnh hưởng Tháp tài sản hay số tiền dành cho cổ phiếu. Tính theo vốn đã góp, chưa phải giá trị thị trường: . Nhập giá trị ước tính phần của bạn khi có. Quyền nghỉ dưỡng không tính vào tài sản vì khó bán lại: . Nhập giá trị ước tính nếu muốn tính. Tính theo giá trị tài khoản, chưa trừ phí hủy (rút ra sẽ nhận ít hơn): . Nhập giá trị hoàn lại nếu có để số sát hơn. Phí bảo hiểm cả năm: . Ứng dụng nhắc qua Việc cần xem và Telegram từ 30 ngày trước m"
+ },
+ {
+  "title": "Cấu trúc tài sản",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Bất động sản",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Khoản vay",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Tài sản tiêu dùng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Nợ tiêu dùng và nợ đầu tư",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Bảo hiểm",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Góp vốn và đầu tư riêng",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Ngưỡng trả nợ",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Ngưỡng trả nợ so với thu nhập",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Ngưỡng cảnh báo",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Sổ cho thuê căn hộ",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Mỗi phòng: khách, giá thuê, ngày thu và hợp đồng; mỗi lần thu tiền ghi một dòng. Tháng được tính từ ngày bắt đầu hợp đồng hiện tại nhưng không trước tháng bắt đầu theo dõi: tiền thu trước đó nằm trong file Excel, nên tháng chưa ghi ở đây không bị coi là nợ. Phần mềm nhắc ở Việc cần xem và qua Telegram khi quá ngày thu mà chưa đủ tiền, và 30 ngày trước khi hợp đồng hết hạn. Tiền cọc để trống thì lấy bằng 1 tháng tiền thuê."
+ },
+ {
+  "title": "Tháp tài sản",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Mọi lớp lấy từ Sổ tài sản ở trên (danh sách trống là 0), kể cả quỹ dự phòng; cổ phiếu theo thị giá (giá đóng cửa gần nhất) từ sổ giao dịch. Tổng tài sản là tổng các lớp. Mục tiêu tính trên phần còn lại sau quỹ dự phòng: vàng 10–15%, trái phiếu tối đa 10%, cổ phiếu theo khẩu vị, tiền số tối đa 5%, tiền gửi là phần còn lại. Sửa số ở Sổ tài sản rồi lưu để tính lại. Nhập số tiền bạn đang có ở từng lớp; cổ phiếu (theo thị giá) và tiền mặt trong tài khoản chứng khoán lấy từ sổ giao dịch (tiền mặt tính chung mục tiêu với tiền gửi). Tổng tài sản là tổng các lớp. Mục tiêu tính trên phần còn lại sau quỹ dự phòng: vàng 10–15%, trái phiếu tối đa 10%, cổ phiếu theo khẩu vị, tiền số tối đa 5%, tiền gửi là"
+ },
+ {
+  "title": "Nguồn tiền để mua thêm cổ phiếu",
+  "level": 3,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": ""
+ },
+ {
+  "title": "Tháp 5 tầng",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Toàn bộ tài sản, kể cả nhà đất và bảo hiểm, xếp theo tài liệu Wealth Intelligence buổi 2. Khung mục tiêu ở Tháp tài sản không đổi. Đang tải… Cổ phiếu VN30 ở tầng 4, còn lại ở tầng 5. Lộn ngược là khi tầng 4 và 5 cộng lại lớn hơn tầng 2 và 3; nhà để ở vẫn nằm ở tầng 2 nhưng không tính khi xét vì khó bán lúc cần tiền. So sánh, không phải khuyến nghị."
+ },
+ {
+  "title": "Thử sức chịu đựng cả nhà",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Một cú sốc lên mọi thứ bạn có và nợ cùng lúc: tài sản ròng còn bao nhiêu, tiền rút được đủ bù mấy tháng hụt, lớp nào của Tháp tài sản lệch khung. Ô trống là không đổi. Phép thử trên số bạn đã nhập, không lưu, không phải dự báo hay khuyến nghị. Đang tải… Đang hiện số hiện tại. Nhập cú sốc rồi bấm Thử cú sốc. Chưa so được với Tháp tài sản: . Mỗi mã đổi theo beta VNDirect × mức đổi VN-Index. Tiền gửi, quỹ và trái phiếu (kể cả quỹ cổ phiếu), bảo hiểm và góp vốn riêng giữ nguyên. Khoản vay còn ưu đãi chỉ chịu lãi cộng thêm từ khi hết ưu đãi. Tháng dư không cộng lại vào tiền rút được."
+ },
+ {
+  "title": "Tài sản vô hình",
+  "level": 2,
+  "page": "/profile",
+  "label": "Hồ sơ & rủi ro",
+  "tab": "?tab=tai-san",
+  "tabLabel": "Tài sản",
+  "text": "Đế của tháp tài sản: tiền đầu tư vào bản thân (khóa học, chứng chỉ, sách) để tăng khả năng tạo thu nhập. Không cộng vào tổng tài sản tài chính. Mỗi dòng sửa hoặc xóa được; số âm để ghi khoản hoàn lại."
+ },
+ {
+  "title": "Bản tin tuần",
+  "level": 2,
+  "page": "/reports",
+  "label": "Bản tin sau phiên",
+  "text": "Đúng nội dung đã gửi Telegram vào cuối tuần, lưu từ 21/11/2026. Chỉ để theo dõi, không phải khuyến nghị. Đang tải… Chưa có bản tin tuần nào được lưu. Bản tin gửi vào sáng thứ Bảy. Gửi lúc ."
+ },
+ {
+  "title": "Tạo bản tin sau phiên",
+  "level": 2,
+  "page": "/reports",
+  "label": "Bản tin sau phiên",
+  "text": ""
+ },
+ {
+  "title": "Các bản tin",
+  "level": 2,
+  "page": "/reports",
+  "label": "Bản tin sau phiên",
+  "text": "Đang tải… Chưa có bản tin."
+ },
+ {
+  "title": "Bản tin sau phiên",
+  "level": 1,
+  "page": "/reports",
+  "label": "Bản tin sau phiên",
+  "text": ""
+ },
+ {
+  "title": "Thị trường phiên",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": "Chưa có ảnh chụp số liệu thị trường cho phiên này (bản tin lập trước khi có tính năng, hoặc lịch chạy chưa lấy được số). Chỉ số: chưa có số liệu ( ). Nến ngày VN-Index theo KBS (vnstock); cao/thấp có thể gồm mức tham chiếu đầu phiên. Trong phiên: chưa có số liệu ( ). So với nền: chưa có số liệu ( ). Cùng chiều: . Mã mà khối ngoại và tự doanh cùng mua ròng (hoặc cùng bán ròng) trong các phiên cả hai có số, tối đa 5 mã mỗi chiều, xếp theo tổng ròng hai bên; mã in đậm là mã bạn theo dõi. Không phải khuyến nghị. HOSE công bố: mua tỷ · bán tỷ · ròng tỷ. Giá trị giao dịch, độ rộng, khối ngoại và ngành: chưa có số liệu ( ). Không có mã mua, bán ròng mạnh: . Nguồn: . Chưa có số liệu ( ). Không có ti"
+ },
+ {
+  "title": "Chỉ số",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Tín hiệu phiên",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Tác động lên VN-Index",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Bản đồ nhiệt phiên",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "5 phiên gần nhất",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Bảng kiểm \"Thị trường phục hồi\"",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Thanh khoản và độ rộng",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Khối ngoại",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Tự doanh",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Ngành (toàn HOSE)",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Mã đang theo dõi",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Tin nóng",
+  "level": 3,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Danh mục: kết luận",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": "Đang tải… Ngày phiên · tạo lúc · dữ liệu · bản trước cùng phạm vi"
+ },
+ {
+  "title": "Danh mục",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": "Chưa có cổ phiếu trong sổ."
+ },
+ {
+  "title": "Cơ hội và cảnh báo",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Kiểm tra dữ liệu",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": "Nguồn:"
+ },
+ {
+  "title": "Telegram",
+  "level": 2,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": "Chỉ bản tin đã phát hành mới gửi được."
+ },
+ {
+  "title": "Bản tin mới nhất",
+  "level": 1,
+  "page": "/reports/*",
+  "label": "Bản tin mới nhất",
+  "text": ""
+ },
+ {
+  "title": "Trang mã",
+  "level": 1,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "text": ""
+ },
+ {
+  "title": "Sổ ESOP",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": "Chép từng đợt phát hành cổ phiếu cho người lao động từ nghị quyết hoặc báo cáo kết quả phát hành (kèm nguồn). Chi phí ESOP = số cổ phiếu × (thị giá ngày phát hành − giá phát hành): chuẩn mực Việt Nam không ghi khoản này vào chi phí, IFRS 2 thì có. Để trống thị giá thì phần mềm lấy giá đóng cửa chưa điều chỉnh của VNDirect đúng ngày đó (ngày không có phiên thì báo, không lấy ngày gần nhất). Năm nào chi phí từ 10% LNST thì Chất lượng báo cáo bật dấu hiệu ở bước Động cơ. Số do bạn nhập; lưu trên máy, không gửi đi đâu. Chỉ lấy tiêu đề tin; số liệu bạn chép từ văn bản gốc."
+ },
+ {
+  "title": "Cổ đông lớn và ban lãnh đạo",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": "Đang tải… . Chưa đọc được tỷ lệ sở hữu nước ngoài và nhà nước (nguồn VCI lỗi). Chưa đọc được cơ cấu theo nhóm cổ đông (nguồn KBS lỗi hoặc không có số). / dòng công bố trên 12 tháng trước (nhãn dữ liệu cũ): tỷ lệ hiện tại có thể đã khác. Nguồn: công bố của doanh nghiệp qua VNDirect, đọc ngày ; tự đọc lại sau 30 ngày. Tỷ lệ có thể đã thay đổi sau ngày cập nhật ở từng dòng. Ban lãnh đạo chỉ gồm người đang nắm cổ phiếu (VNDirect không liệt kê người không nắm)."
+ },
+ {
+  "title": "Cơ cấu sở hữu",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "cổ đông lớn nhất",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "Ban lãnh đạo",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "Qua quỹ bạn giữ",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": "Không quỹ nào bạn giữ có trong danh mục công bố (các mã lớn nhất mỗi quỹ). Theo danh mục quỹ công bố trên Fmarket, chỉ gồm các mã lớn nhất; xem tổng ở trang Quỹ mở."
+ },
+ {
+  "title": "Giao dịch nội bộ và cổ đông lớn",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": "Đang tải… . Nguồn chưa có thông báo giao dịch nào của . * Loại và khối lượng đọc từ văn bản đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; nhóm cổ đông lớn là số ròng của cả nhóm. Rê chuột lên dấu * để xem số trước và sau. Nguồn: thông báo trên HOSE do VNDirect tổng hợp (từ 2024), đọc ngày ; tự đọc lại sau 1 ngày. Loại và khối lượng theo nguồn; \"Đăng ký\" là ý định, chưa phải giao dịch. Gồm cả người có liên quan và cổ đông lớn."
+ },
+ {
+  "title": "Sự kiện",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": "Không có."
+ },
+ {
+  "title": "Sắp tới",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "12 tháng qua",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "Chưa có ngày",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#co-dong",
+  "tabLabel": "Cổ đông & sự kiện",
+  "text": ""
+ },
+ {
+  "title": "Chi phí vốn và bội số",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": "Chưa tính được: . Các chấm rỗng ở mép trên là mức nợ có WACC vượt khung. Đang tải biểu đồ… Chưa vẽ được biểu đồ P/E, P/B: ."
+ },
+ {
+  "title": "Phản ứng giá sau báo cáo",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": "Ngày có báo cáo là ngày VNDirect có số liệu của quý (thường trùng hoặc sát ngày công bố); quý cũ được nạp bù sau nên không có ngày. Giá so với phiên đóng cửa ngay trước ngày đó, giá đã điều chỉnh. Cho thấy thị trường đã phản ứng thế nào, không phải dự báo lần tới. Không phải khuyến nghị."
+ },
+ {
+  "title": "Định giá dự phóng",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": "Kịch bản của bạn: tăng trưởng lợi nhuận công ty mẹ và vốn chủ mỗi năm (và pha loãng cổ phiếu nếu có). Giá = EPS (BVPS) dự phóng × P/E (P/B) trung vị của chính mã này ± 1, 2, 3 độ lệch chuẩn theo tháng (như biểu đồ). Không phải dự báo của phần mềm, không phải khuyến nghị."
+ },
+ {
+  "title": "Lịch sử cổ tức",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": ". Theo năm của ngày giao dịch không hưởng quyền. Tỷ lệ chi trả = cổ tức tiền trong năm / EPS năm tài chính trước (EPS như công bố lúc đó). Chỉ tính tỷ suất cho 12 tháng gần nhất: giá lịch sử đã điều chỉnh theo các đợt chia sau đó nên tỷ suất các năm cũ sẽ bị cao lên."
+ },
+ {
+  "title": "Giả định định giá và nguồn",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": ""
+ },
+ {
+  "title": "Định giá",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#dinh-gia",
+  "tabLabel": "Định giá",
+  "text": "Trường cần kiểm tra: Biên an toàn yêu cầu: · Nguồn giả định: Phiên bản đã duyệt gần nhất:"
+ },
+ {
+  "title": "5 áp lực cạnh tranh của ngành",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#nganh",
+  "tabLabel": "Ngành",
+  "text": "Bạn tự chấm từng áp lực theo mô hình 5 áp lực của Porter (CGBA buổi 1): +1 áp lực thấp, thuận lợi cho biên lợi nhuận; 0 trung bình; −1 áp lực cao. Đủ 5 áp lực mới cộng điểm: tổng trên +2 là ngành tiềm năng đầu tư dài hạn, từ −2 đến +2 cạnh tranh trung bình, dưới −2 cạnh tranh khốc liệt. Một phiếu cho cả ngành ICB cấp 4 (VNDirect) . Điểm và lý do là ý kiến của bạn; lưu trên máy, không gửi đi đâu."
+ },
+ {
+  "title": "So sánh cùng ngành",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#nganh",
+  "tabLabel": "Ngành",
+  "text": "Đang tải so sánh… mã ngành trong danh sách theo dõi · bấm tên cột để sắp xếp, biểu tượng cột để vẽ. Số ở : quý gần nhất mà mọi mã có số liệu đều có (chọn quý khác ở trên); mã chưa có quý đó để trống và ghi lý do, không lấy quý khác bù vào. Mỗi số là số đã có ở trang của mã: Bảng số tài chính (P/E, P/B, ROE… tại giá cuối quý, 4 quý gần nhất), chỉ số ngành của VNDirect, nợ nhóm 2, CASA và CAR cuối năm từ Vietcap; cột \"hiện tại\" lấy từ trang Định giá (giá so với giá hợp lý: âm là đang rẻ hơn giá hợp lý). P/E và P/B theo giá dùng giá đóng cửa mới nhất đã lưu : vốn hoá cuối quý mới nhất (giá thực × vốn điều lệ ÷ 10.000 đ) nhân với biến động của giá đã điều chỉnh từ phiên đó, trên LNST công ty mẹ "
+ },
+ {
+  "title": "Nhận định về ngành",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#nganh",
+  "tabLabel": "Ngành",
+  "text": "Không có báo cáo nào trong ngày qua nói về ngành này. Xem toàn bộ ở Nhận định"
+ },
+ {
+  "title": "Chất lượng báo cáo",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Chưa có kết quả chất lượng báo cáo cho mã này."
+ },
+ {
+  "title": "Nợ vay ròng",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Nợ vay = vay ngắn hạn + vay dài hạn; nợ vay ròng = nợ vay − tiền − đầu tư ngắn hạn, âm là tiền ròng. Cảnh báo khi nợ vay gấp từ 2 lần tám quý trước và bằng từ 5% tổng tài sản. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị."
+ },
+ {
+  "title": "Sức chịu đựng trả lãi",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Phép thử giả định, không phải dự báo: số lần EBIT (lợi nhuận trước thuế + lãi vay, bốn quý) trả được lãi vay khi EBIT giảm và khi lãi suất tăng cả năm trên toàn bộ nợ vay cuối quý ( ); khoản vay lãi suất cố định chưa bị ảnh hưởng ngay. Đỏ là dưới 4 lần. EBIT gồm cả doanh thu tài chính và thu nhập khác. Báo cáo công khai (VNDirect). Không phải khuyến nghị."
+ },
+ {
+  "title": "Tiền và chênh lệch lãi suất",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Tiền và tương đương tiền gồm cả tiền gửi kỳ hạn đến 3 tháng; đầu tư tài chính ngắn hạn chủ yếu là tiền gửi 3–12 tháng (có thể có cả chứng khoán kinh doanh). Dưới 1 lần: tiền và đầu tư ngắn hạn chưa đủ trả vay ngắn hạn. Lợi suất trên tiền là ước tính thô: doanh thu tài chính còn gồm lãi tỷ giá, cổ tức và lãi bán khoản đầu tư; bình quân trên năm thời điểm cuối quý. “Vay rẻ, gửi đắt” khi nợ vay và tiền đều từ 5% tổng tài sản và chênh lệch dương, lợi suất trên tiền không quá 10%/năm và chi phí vay từ 2%/năm. Báo cáo công khai (VNDirect). Không phải khuyến nghị."
+ },
+ {
+  "title": "Phải thu",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Mỗi cột cộng phần ngắn hạn và dài hạn (trả trước người bán: ngắn hạn); dự phòng mang dấu âm, đã trừ trong tổng. Số ngày thu tiền = phải thu khách hàng ngắn hạn cuối quý ÷ doanh thu bốn quý gần nhất × 365; trung vị ngành trên các mã theo dõi cùng ngành. Dự phòng được ghi là tăng mạnh khi tăng từ 50% so với cùng kỳ và bằng từ 1% phải thu ngắn hạn. Số ngày ứng trước = trả trước người bán cuối quý ÷ giá vốn bốn quý × 365: khoản này được thu hồi bằng hàng hóa, dịch vụ chứ không bằng tiền. Đợt huy động vốn (không tính cổ phiếu thưởng) được ghi nhận khi trả trước tăng từ một nửa số vốn điều lệ vừa thêm, trong quý ghi nhận vốn và quý kế tiếp. Phải thu từ bên liên quan và tên từng khách hàng chỉ có t"
+ },
+ {
+  "title": "Số đã công bố bị sửa",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Chưa thấy lần sửa nào. Từ 22/11/2026, mỗi lần đồng bộ hằng tuần đọc lại hai năm báo cáo gần nhất; số của một kỳ đã đóng (LNST công ty mẹ, LNTT, vốn chủ, dự phòng phải thu) đổi quá cả 1% và 1 tỷ thì được ghi lại. Có thể do điều chỉnh hồi tố hoặc nguồn sửa lỗi nhập; xem thuyết minh và báo cáo kiểm toán. Lần sửa trước ngày đó hoặc cũ hơn hai năm không dựng lại được."
+ },
+ {
+  "title": "Tồn kho",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Giá gốc và dự phòng giảm giá hàng tồn kho theo bảng cân đối (VNDirect); giá trị thuần = giá gốc − dự phòng. Bao phủ = dự phòng ÷ giá gốc. Số ngày tồn kho = tồn kho thuần cuối quý ÷ giá vốn bốn quý × 365; được ghi là tăng nhanh hơn giá vốn khi tồn kho tăng so cùng kỳ nhanh hơn giá vốn bốn quý từ 20 điểm %, số ngày tăng và tồn kho từ 10% tổng tài sản (không ghi với Bất động sản, nơi tồn kho là dự án). Cơ cấu (nguyên vật liệu, dở dang, thành phẩm, hàng hóa) chỉ có trong thuyết minh, không có ở đây. Dự phòng theo năm: mức tăng cả năm theo số năm của VNDirect, phần quý 4 = số dư năm − số dư quý 3; dự phòng dồn vào quý 4 là thường gặp (kiểm kê ngày 31/12) nên không ghi cờ. Số năm của VNDirect lúc "
+ },
+ {
+  "title": "Tiền khách trả trước",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Khách trả trước = người mua trả tiền trước ngắn hạn + dài hạn: tiền khách đã đóng cho căn chưa bàn giao. Khi bàn giao, khoản này giảm và chuyển thành doanh thu, lợi nhuận; vì vậy dòng tiền thường đi trước lợi nhuận. So với cùng quý năm trước. Không phải khuyến nghị."
+ },
+ {
+  "title": "Phải thu bên liên quan",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Chép từ thuyết minh phải thu, trả trước cho người bán (các nhà cung cấp chiếm từ 10% được nêu tên) và giao dịch với bên liên quan của từng năm (đơn vị tỷ đồng, kèm nguồn). Phần mềm đặt các năm cạnh nhau và báo khi một đối tượng có tên năm trước không còn được nêu năm sau, khi khoản hứa thu trong hạn vẫn còn từ một nửa, và khoản bên liên quan không bảo đảm, không lãi; lãi suất cho bên liên quan vay được so với chi phí vay của chính công ty, từng phần bên liên quan được đặt cạnh dòng của nó trên bảng cân đối, và giao dịch trong năm được so với doanh thu, giá vốn, tiền cho vay (số VNDirect). Số do bạn nhập; lưu trên máy, không gửi đi đâu. Phải thu bên liên quan , trong đó nêu tên . Chép từ thuy"
+ },
+ {
+  "title": "Thuyết minh gián tiếp",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Các mục cam kết, nợ tiềm tàng, ngoại bảng và giao dịch với bên liên quan, tìm theo tiêu đề mục trong báo cáo tài chính đã đọc trên máy (Văn bản công bố). Văn bản giữ nguyên như đã đọc, có thể còn lỗi nhận dạng chữ; không trích số, không gửi cho AI. Đối chiếu bản gốc trước khi dùng số. Chưa có báo cáo tài chính nào của trong kho; lượt 20:00 sẽ đọc. Mục dài, chỉ hiện phần đầu; đọc tiếp trong bản gốc."
+ },
+ {
+  "title": "Sổ cam kết và nợ tiềm tàng",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Chép từ thuyết minh gián tiếp (cam kết, thuê hoạt động, nợ tiềm tàng, bên liên quan), tỷ đồng. Ứng dụng chỉ cộng và so các số bạn nhập: ba kỳ hạn phải ra đúng tổng, chênh lệch tiền thuê sẽ thu trừ phải trả, cam kết vốn so với đầu năm, doanh thu từ bên liên quan trên doanh thu thuần (VNDirect). Tiền thuê chưa chiết khấu. Lưu trên máy, không gửi đi đâu. Không thấy bảng tiền thuê theo kỳ hạn nào trong báo cáo tài chính đã đọc của . Số đọc từ cột kỳ của báo cáo, chỉ khi các kỳ hạn cộng ra đúng tổng in trong bảng. Đọc lại bản gốc, chọn năm rồi mới lưu."
+ },
+ {
+  "title": "Bảng đèn chỉ báo sớm",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#rui-ro",
+  "tabLabel": "Thuyết minh & rủi ro",
+  "text": "Đang tải… Chưa có chỉ báo nào. Chọn chỉ báo và đặt hai ngưỡng ở dưới. Ngưỡng do bạn đặt: Tốt lớn hơn Xấu nghĩa là càng cao càng tốt, Tốt nhỏ hơn Xấu nghĩa là càng thấp càng tốt. Chỉ số phần trăm nhập theo %. Số quá cũ (hơn 120 ngày) hoặc chưa có thì không tô màu. Khi đèn đổi màu, phần mềm báo qua Telegram sau lượt chạy tối. Không phải khuyến nghị."
+ },
+ {
+  "title": "Bảng số tài chính",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Kế hoạch năm hiện tại tự lấy từ CafeF mỗi tuần (lợi nhuận: LNST nếu có, không thì LNTT; ngân hàng ghi bằng lời nên không có số). Số bạn nhập từ tài liệu ĐHCĐ (lưu trong kho cá nhân) luôn được ưu tiên. Doanh thu so với doanh thu thuần; lợi nhuận so với dòng đã chọn. Lũy kế = cộng các quý VNDirect từ quý 1 của năm; thiếu một quý thì dừng và ghi rõ, không ước lượng phần còn lại của năm. Đang tải bảng số… Chưa có bảng số tài chính: . Năm tài chính của công ty, kết thúc / , dựng từ 4 quý VNDirect: kết quả kinh doanh và lưu chuyển tiền tệ cộng 4 quý, cân đối kế toán lấy ở quý cuối; chỉ năm đủ 4 quý; không có EPS (EPS từng quý không cộng được). Chỉ số chỉ có theo quý; chế độ Năm chỉ có Quy mô và đị"
+ },
+ {
+  "title": "Thuyết minh TSCĐ (nhập tay)",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Đọc từ thuyết minh báo cáo tài chính trên API công khai của Vietcap ; làm mới hằng tuần. Vietcap gộp lãi tiền gửi và cho vay (không tách bên liên quan); \"tăng trong năm\" của TSCĐ gồm cả mua mới và kết chuyển XDCB. Phần nhập tay bên dưới giữ nguyên. Chưa có thuyết minh tự động cho mã này (lượt 20:00 lấy dần, mỗi lượt tối đa 15 mã). Bỏ dòng không qua kiểm tra: . Chi phí lần này USD . AI chỉ nhận mã cổ phiếu, năm báo cáo và các đoạn trích từ tài liệu công khai (không gửi danh mục hay số liệu của bạn). Mỗi số phải có nguyên văn ở trang AI ghi, không thì dòng đó bị bỏ. Không có gì được lưu cho đến khi bạn bấm Lưu vào thuyết minh; dự án cần quý hoàn thành dự kiến mới lưu được. Chưa có dự án nào. G"
+ },
+ {
+  "title": "Tự động từ thuyết minh (Vietcap)",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "AI soạn nháp từ BCTC",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Dự án XDCB",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Khung khấu hao",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Chi phí trả trước: phân bổ trong năm",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Thương vụ mua bán, sáp nhập",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Các khoản vay",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Doanh thu, giá vốn theo mảng",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Pha loãng cổ phiếu",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Ưu đãi thuế",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Doanh thu tài chính theo loại, lãi vay vốn hóa",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Lợi nhuận có lãi mua rẻ",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Biến động lợi thế thương mại",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Bảng cân đối rút gọn",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Doanh nghiệp thường: tài sản ngắn hạn (vốn lưu động, phục vụ vận hành) và tài sản dài hạn (công suất, do đầu tư CAPEX), được tài trợ bằng nợ phải trả và vốn chủ; số cuối năm VNDirect, tỷ đồng. Dưới mỗi số: tỷ trọng trên tổng tài sản và thay đổi so với cuối năm trước. Dòng “khác” là phần còn lại của khối, để trống khi thiếu một dòng con. Ngân hàng theo mẫu riêng (TT49): tài sản sinh lãi và tiền gửi, vốn liên ngân hàng phía sau; công ty chứng khoán theo mẫu TT334: tài sản tài chính FVTPL, HTM, AFS, cho vay ký quỹ và vay phía sau. Thiếu số ở một trong hai năm, không tính tổng: ."
+ },
+ {
+  "title": "Nguồn và sử dụng vốn",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Báo cáo bộ phận",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Mảng nào tạo lãi, mảng nào ngốn vốn: thuyết minh Báo cáo bộ phận (VAS 28) trong BCTC năm đã kiểm toán gần nhất, đọc trọn trên máy (thường là bản quét nên chữ số có thể sai). Bảng chỉ lấy dòng mà các mảng cộng khớp cột Tổng; phần không phân bổ không chia cho mảng nào. Đối chiếu bản gốc trước khi dùng số. · trang · tiêu đề cột nguyên văn: “ ” · trang · năm nào các dòng không cộng đúng dòng tổng thì để trống LNTT trên tài sản thuần · lợi nhuận trang , tài sản trang So năm trước (dòng cộng khớp ở cả hai kỳ) Mục dài, chỉ hiện phần đầu; đọc tiếp trong bản gốc."
+ },
+ {
+  "title": "Dự án và điểm rơi lợi nhuận",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Chưa có dự án nào. Ghi các dự án chính từ báo cáo thường niên, nghị quyết hay tài liệu gặp nhà đầu tư của doanh nghiệp. Số do bạn đọc từ tài liệu công khai của doanh nghiệp và tự nhập; phần mềm chỉ cộng theo năm, không tự chia hay dự báo. Chưa xếp năm = tổng − đã ghi nhận − các năm đã nhập. Lợi nhuận thực tế phụ thuộc tiến độ bàn giao. Không phải khuyến nghị."
+ },
+ {
+  "title": "Vì sao lợi nhuận quý thay đổi?",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Chưa có quý nào có cả cùng kỳ năm trước. Báo cáo quý này thiếu dòng : chưa tách được. Từ báo cáo kết quả kinh doanh đã công bố (VNDirect). Doanh thu = phần doanh thu tăng thêm × biên gộp cùng kỳ; Biên gộp = doanh thu kỳ này × chênh lệch biên. Chi phí và thuế tăng là kéo xuống. Phần không khớp dòng nào (doanh nghiệp trình bày khác) hiện riêng ở dòng Khác, không chia vào dòng nào."
+ },
+ {
+  "title": "Số liệu vận hành",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Đang tải số liệu vận hành… Chưa có kỳ nào. Số đề xuất từ PDF, chưa lưu: kiểm tra từng số và đơn vị (PDF có thể ghi tấn khi nhóm là nghìn tấn), nhập Kỳ rồi bấm Lưu kỳ. Số năm từ thuyết minh Báo cáo bộ phận, chưa lưu: các mảng (kể cả loại trừ) cộng đúng cột Tổng nhưng chữ số đọc từ bản quét có thể sai; so từng số với bản gốc rồi bấm Lưu kỳ. Gợi ý từ Báo cáo bộ phận: nhóm “ ” ( , theo năm, cột chồng) ; có số năm ( ). Tạo nhóm rồi điền từng năm, so với bản gốc trước khi bấm Lưu kỳ. Không tách được tên cột; tiêu đề cột đọc được: “ ”. Đặt tên từng cột theo bản gốc (cột cuối trước Tổng thường là loại trừ), số năm của cột ghi bên cạnh để đối chiếu. Muốn đọc số từ PDF bản tin: tạo nhóm trước, đặt tên"
+ },
+ {
+  "title": "Số liệu ngân hàng (nhập tay)",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": "Nợ nhóm 1–5 tự lấy từ thuyết minh trên Vietcap, dự phòng rủi ro cho vay và lãi, phí phải thu tự lấy từ báo cáo trên VNDirect; dư nợ bất động sản và chiết khấu bộ chứng từ không có nguồn công khai. Nhập ở đây (tỷ đồng, từ thuyết minh báo cáo tài chính quý) để thêm số còn thiếu hoặc dùng thay số tự lấy, hoặc dán đường dẫn PDF công khai để phần mềm đọc và điền sẵn — kiểm tra lại rồi mới lưu. File scan dạng ảnh được nhận dạng chữ (OCR) ngay trên máy, mất khoảng 1–2 phút; số đọc từ ảnh được cộng thử với dòng tổng, ô nào không khớp thì để trống. CASA = (không kỳ hạn + ký quỹ) / tiền gửi khách hàng. Chưa có quý nào: chưa tự lấy được số từ Vietcap, VNDirect và chưa nhập tay. Nhập và lưu quý gần nhất"
+ },
+ {
+  "title": "Chất lượng tài sản",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Dự phòng đi vào lợi nhuận",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Lãi dự thu so với thu nhập lãi",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-chinh",
+  "tabLabel": "Tài chính",
+  "text": ""
+ },
+ {
+  "title": "Hỏi AI về tài liệu",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-lieu",
+  "tabLabel": "Tài liệu & AI",
+  "text": "Dán link https công khai của một tài liệu của (BCTC, thuyết minh, nghị quyết, báo cáo thường niên…) và hỏi một câu. Chỉ mã , câu hỏi và các đoạn liên quan của tài liệu được gửi cho AI; câu hỏi có số tiền, nói về bạn hay danh mục của bạn, có tên sổ của bạn hoặc nhắc mã khác sẽ bị chặn trước khi gửi. Trang: . AI tóm tắt, có thể sai: đối chiếu trang gốc. Chi phí lần hỏi này USD."
+ },
+ {
+  "title": "Nguồn và bằng chứng",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tai-lieu",
+  "tabLabel": "Tài liệu & AI",
+  "text": ""
+ },
+ {
+  "title": "Định giá tham khảo",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Chỉ định giá các mã trong danh sách theo dõi (data\\market-symbols.txt). Chưa có định giá. So sánh với các mã khác ở Định giá"
+ },
+ {
+  "title": "Kịch bản và chỉ báo luận điểm",
+  "level": 2,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": "Chưa có tiêu đề luận điểm. Cập nhật . Chưa trả lời. Gợi ý từ lịch sử P/E Gợi ý cơ học: P/E phân vị 25% / trung vị / 75% của 60 tháng × lợi nhuận mỗi cổ phiếu hiện tại, xác suất 25/50/25. Sửa theo nhận định của bạn trước khi lưu Chưa có cách định giá nào: nhập kịch bản, hoặc chờ đủ 24 tháng P/E, P/B. Chưa có mốc. Nguồn: Giá kỳ vọng = tổng giá từng kịch bản × xác suất; tiềm năng so với giá đóng cửa gần nhất. Đánh giá theo quy tắc của bạn: Tốt khi bằng hoặc vượt mức Cơ sở, Xấu khi chạm mức Xấu, ở giữa là Theo dõi; mức Tốt là mốc vươn tới. Chỉ báo tự động lấy từ báo cáo đã công bố (tỷ đồng, %, lần); chỉ báo bạn nhập lấy số ghi gần nhất. Đèn chuyển Xấu hoặc đến ngày xem lại thì báo một lần qua Te"
+ },
+ {
+  "title": "Sáu câu hỏi của luận điểm",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Ba kịch bản",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Định giá: khoảng theo từng cách",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Chỉ báo theo dõi",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Mốc và chất xúc tác",
+  "level": 3,
+  "page": "/research/*",
+  "label": "Trang mã",
+  "tab": "#tong-quan",
+  "tabLabel": "Tổng quan",
+  "text": ""
+ },
+ {
+  "title": "Khép lượt tháng",
+  "level": 2,
+  "page": "/review",
+  "label": "Lượt xem hằng tháng",
+  "text": "Việc hằng ngày như luận điểm bị phá, sổ tiết kiệm đến hạn, báo cáo mới vẫn ở Tổng quan, mục Việc cần xem. Muốn lưu giấy thì có bản tổng kết tháng để in."
+ },
+ {
+  "title": "Lượt xem hằng tháng",
+  "level": 1,
+  "page": "/review",
+  "label": "Lượt xem hằng tháng",
+  "text": ""
+ },
+ {
+  "title": "Bản đồ nhiệt theo quý",
+  "level": 2,
+  "page": "/sectors",
+  "label": "Ngành theo quý",
+  "text": "Ngân hàng, chứng khoán và bảo hiểm có mẫu báo cáo riêng: chỉ có lớp lợi nhuận. Chưa có báo cáo quý của các mã trong ngành này. Mỗi ô so với cùng quý năm trước (lợi nhuận công ty mẹ, nợ vay ngắn + dài hạn) hoặc là dòng tiền kinh doanh của quý (tỷ đồng, đậm hơn ở quý lớn của chính mã đó). Xanh là tốt cho doanh nghiệp: lãi tăng, tiền vào, nợ giảm; đỏ ngược lại. Cùng kỳ lỗ thì không tính được tăng trưởng: ô ghi lãi lại hoặc lỗ. Dòng Cả ngành cộng các mã có số cả hai kỳ. Không phải khuyến nghị."
+ },
+ {
+  "title": "Định giá ngành",
+  "level": 2,
+  "page": "/sectors",
+  "label": "Ngành theo quý",
+  "text": "Chưa đủ số: cần ít nhất 3 mã có P/B trong cùng tháng. P/B mỗi tháng = giá đóng cửa cuối tháng × số cổ phiếu ÷ vốn chủ của báo cáo đã công bố (như trang Định giá). Trung vị không bị một mã rất lớn kéo lệch như cách cộng theo vốn hóa, nên không cần bỏ mã chi phối. P/B thấp là rẻ so với sổ sách, chưa phải là đáng mua: đọc cùng bản đồ nhiệt và nợ vay. Không phải khuyến nghị."
+ },
+ {
+  "title": "Kho tiền",
+  "level": 2,
+  "page": "/sectors",
+  "label": "Ngành theo quý",
+  "text": "Tiền ròng = tiền + đầu tư tài chính ngắn hạn − nợ vay, quý gần nhất; so với vốn hóa = giá đóng cửa gần nhất × cổ phiếu lưu hành. Tỷ lệ cao nghĩa là một phần lớn giá cổ phiếu là tiền doanh nghiệp đang giữ; từ % được ghi là kho tiền lớn (lãi suất tiền gửi tăng thì nhóm này thu lãi nhiều hơn). Không gồm ngân hàng, chứng khoán, bảo hiểm. Chưa có mã phi tài chính nào trong danh sách theo dõi. Báo cáo công khai (VNDirect) và giá đóng cửa đã lưu; ô thiếu số để trống kèm lý do. Không phải khuyến nghị."
+ },
+ {
+  "title": "Dấu hiệu phải thu",
+  "level": 2,
+  "page": "/sectors",
+  "label": "Ngành theo quý",
+  "text": "Các dấu hiệu về phải thu, trả trước và thu nhập tài chính của từng mã phi tài chính đang theo dõi, gom từ Chất lượng báo cáo (năm gần nhất) và khung Phải thu (quý gần nhất), kèm số liệu của từng dấu hiệu. Ngân hàng chỉ xét dấu hiệu riêng của ngân hàng (lợi nhuận đỡ bởi giảm trích lập, lãi dự thu tăng nhanh hơn thu nhập lãi), từ báo cáo trên VNDirect và nợ nhóm 1–5 trên Vietcap. Mỗi dấu hiệu là điều nên đọc kỹ thuyết minh, không phải kết luận hay khuyến nghị. / mã có ít nhất một dấu hiệu. Chưa đủ số để xét: . Bấm mã để mở trang mã và đọc khung Phải thu, Chất lượng báo cáo. Báo cáo công khai (VNDirect; nợ nhóm của ngân hàng từ Vietcap)."
+ },
+ {
+  "title": "Ngành theo quý",
+  "level": 1,
+  "page": "/sectors",
+  "label": "Ngành theo quý",
+  "text": ""
+ },
+ {
+  "title": "Giao diện",
+  "level": 3,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
+ },
+ {
+  "title": "Phí giao dịch",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Theo biểu phí của công ty chứng khoán của bạn; dùng để đề xuất mua không vượt tiền khả dụng. Ứng dụng không tự đặt mức phí."
+ },
+ {
+  "title": "Định giá tham khảo",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Dùng cho trang Định giá: lợi suất yêu cầu và tăng trưởng dài hạn cho P/B theo ROE và chiết khấu cổ tức; ngưỡng so với giá hợp lý để gọi Rẻ/Đắt."
+ },
+ {
+  "title": "Gợi ý lợi suất yêu cầu (CAPM)",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Ke = lợi suất trái phiếu Chính phủ 10 năm + beta × phần bù rủi ro vốn cổ phần (ERP). ERP mặc định lấy từ bảng quốc gia của Damodaran (NYU Stern) cho Việt Nam, tự đọc lại hằng tuần; bạn nhập số riêng thì phần mềm dùng số của bạn. Chỉ để tham khảo khi đặt Lợi suất yêu cầu ở mục trên; phần mềm không tự đổi. Trang từng mã tính theo beta của mã. Chưa tính được: . Damodaran cho Việt Nam: ERP ; bảng cập nhật ngày . Chưa tải được bảng Damodaran; lịch chạy sau giờ đóng cửa sẽ thử lại."
+ },
+ {
+  "title": "Rủi ro tập trung",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Dùng cho khối «Phân bổ và rủi ro tập trung» ở trang Danh mục & Giao dịch: một mã hoặc một ngành vượt ngưỡng (tính trên vốn có thể đầu tư) thì được đánh dấu. Chỉ để hiển thị, không đổi chính sách phân bổ. Mỗi lần giá đi thêm mức này so với giá lúc ghi nhật ký (lên hoặc xuống), ứng dụng gửi Telegram một lần kèm lý do đã ghi; theo «Gửi tự động theo lịch». Lãi đã trả lại: nhắc một lần khi một mã từng lãi tới ngưỡng thứ nhất và đã trả lại tới ngưỡng thứ hai; để trống cả hai thì không nhắc. Hai mức chung này áp cho mọi mã, trừ khi giỏ chiến lược của đợt nắm đặt ngưỡng riêng hoặc không nhắc (khối Giỏ chiến lược, trang Danh mục & Giao dịch)."
+ },
+ {
+  "title": "Telegram",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
+ },
+ {
+  "title": "Lịch sau phiên",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
+ },
+ {
+  "title": "AI",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Đang tải…"
+ },
+ {
+  "title": "Tình trạng nguồn số liệu",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Đang tải… Lượt lấy số vĩ mô gần nhất: ( chỉ số và chuỗi). Nguồn lỗi từ lượt liên tiếp được nhắc một lần qua Telegram, và nhắc lại khi lấy được trở lại; số đã lưu vẫn giữ."
+ },
+ {
+  "title": "Tình trạng hệ thống",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Phần chạy tự động có đang làm việc không. Sự cố mới và lúc hồi phục được báo một lần qua Telegram (khi đã bật gửi tự động). Nếu máy tắt thì không có gì chạy và không báo được. Đang kiểm tra… Lượt sau phiên xong gần nhất: · Diễn tập khôi phục:"
+ },
+ {
+  "title": "Sử dụng phần mềm",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Số lần mở từng trang và các yêu cầu chậm hơn giây, để chọn việc cải tiến tiếp theo. Chỉ lưu trên máy này; đường dẫn chậm đã che mã cổ phiếu và số tiền. Đang tải… Chưa có yêu cầu nào chậm hơn ngưỡng."
+ },
+ {
+  "title": "Yêu cầu chậm",
+  "level": 3,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
+ },
+ {
+  "title": "Cài đặt",
+  "level": 1,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
+ },
+ {
+  "title": "Định giá: khoảng theo từng cách (đ/CP)",
+  "level": 2,
+  "page": "/thesis/*",
+  "label": "Luận điểm 1 trang",
+  "text": "Chưa có cách định giá nào: nhập kịch bản, hoặc chờ đủ 24 tháng P/E, P/B."
+ },
+ {
+  "title": "Ba kịch bản",
+  "level": 2,
+  "page": "/thesis/*",
+  "label": "Luận điểm 1 trang",
+  "text": "Chưa nhập kịch bản."
+ },
+ {
+  "title": "Chỉ báo theo dõi",
+  "level": 2,
+  "page": "/thesis/*",
+  "label": "Luận điểm 1 trang",
+  "text": "Chưa có chỉ báo. Tốt = bằng hoặc vượt mức Cơ sở; Xấu = chạm mức Xấu; giữa = Theo dõi."
+ },
+ {
+  "title": "Mốc và sự kiện",
+  "level": 2,
+  "page": "/thesis/*",
+  "label": "Luận điểm 1 trang",
+  "text": "Chưa có mốc. Nguồn:"
+ },
+ {
+  "title": "Luận điểm 1 trang",
+  "level": 1,
+  "page": "/thesis/*",
+  "label": "Luận điểm 1 trang",
+  "text": ""
+ },
+ {
+  "title": "Bảng giá và biểu đồ",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": "Đang tải biểu đồ… . · dưới: MACD (12, 26, 9) và RSI (14), đường 70/30 . Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView. Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ. Đang tải bảng giá… . Nến đang mở trên biểu đồ chạy theo giá này; MACD, RSI và nến mới cập nhật khi đọc lại nguồn. Cổ phiếu tính bằng nghìn đồng, chỉ số bằng điểm; tím là giá trần, xanh lơ là giá sàn, vàng là tham chiếu. Vĩ mô: Bitcoin và vàng (PAXG, token bám giá vàng) theo Coinbase, so với 24 giờ trước; DXY, US10Y, VN10Y, dầu WTI là giá đóng cửa gần nhất so với phiên trước, vì nguồn miễn phí chỉ có giá ngày; lợi suất tính bằng %, thay đổi bằng điểm ph"
+ },
+ {
+  "title": "Cảnh báo giá (Telegram)",
+  "level": 3,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": ""
+ },
+ {
+  "title": "Đáy nhịp và kênh tăng",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": "Đang tải kênh… Chưa có kênh: . Thang thường, nến . Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức trong vùng; vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong . Kênh = các cạnh của bao lồi dưới nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước; cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kênh final đang có hiệu lực lúc đó (chỉ dùng các đáy đã xác nhận tới nến đó). "
+ },
+ {
+  "title": "Xu hướng",
+  "level": 1,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "text": ""
+ },
+ {
+  "title": "Hiệu suất theo kỳ",
+  "level": 2,
+  "page": "/value-chains",
+  "label": "Chuỗi giá trị",
+  "text": "Mức thay đổi giá của các mã trong mỗi chuỗi, bình quân đều các mã có số (không trọng số vốn hóa), theo giá đóng cửa đã lưu. Vùng 52 tuần là vị trí giữa của các mã giữa đáy và đỉnh năm. Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải…"
+ },
+ {
+  "title": "Định giá chuỗi so với 5 năm",
+  "level": 2,
+  "page": "/value-chains",
+  "label": "Chuỗi giá trị",
+  "text": "P/E (lợi nhuận 4 quý) và P/B trung vị của các mã trong chuỗi, theo tuần; mỗi tuần chỉ dùng báo cáo đã công bố đến tuần đó (quý tính từ 45 ngày sau khi kết thúc). Vị trí 0% là rẻ nhất, 100% là đắt nhất trong 5 năm; so với trung vị 5 năm. Lỗ thì không có P/E. Chuỗi ít mã thì trung vị chính là mã đó. Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tính…"
+ },
+ {
+  "title": "Chuỗi giá trị",
+  "level": 2,
+  "page": "/value-chains",
+  "label": "Chuỗi giá trị",
+  "text": "Đầu vào, trung gian, đầu ra của từng ngành theo tài liệu công khai, và vĩ mô khoảng một tháng qua đang tốt hay xấu cho ngành (yếu tố chính tính 3, phụ 2, nhỏ 1). Yếu tố sự kiện như thuế quan, phòng vệ thương mại được ghi riêng, không tính vào thanh. Đây là bức tranh mô tả, không đưa ra lời khuyên mua bán. Chưa có chuỗi giá trị nào. Chưa có yếu tố đo được bằng số liệu; chuỗi này chỉ có yếu tố sự kiện. tốt · xấu · trung tính · chưa đánh giá được Chưa có chuỗi giá trị cho: ."
+ },
+ {
+  "title": "Chuỗi giá trị",
+  "level": 1,
+  "page": "/value-chains",
+  "label": "Chuỗi giá trị",
+  "text": ""
+ },
+ {
+  "title": "Bộ lọc tín hiệu",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”. Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Vốn hóa từ VNDirect và khối lượng khớp lệnh trung bình 15 phiên theo vòng lọc quy mô của My Portfolio buổi 4; mã ít thanh khoản khó bán đúng giá khi cần. Kết quả xếp mã có nhiều kỳ hơn VN-Index lên đầu. Chỉ để thu hẹp danh s"
+ },
+ {
+  "title": "Ma trận tín hiệu",
+  "level": 3,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": ""
+ },
+ {
+  "title": "Dòng tiền & kỹ thuật",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Khối lượng so với trung bình 20 phiên trước, vị trí giá đóng cửa trong biên độ phiên, khối ngoại ròng và số phiên liên tiếp cùng chiều. Đỉnh, đáy 52 tuần và MA20, MA50 tính theo giá đóng cửa. Mã thiếu dữ liệu ghi \"chưa đủ\". Chỉ mô tả dữ liệu, không phải khuyến nghị. Đang tải… Phiên / / . Không có mã nào khớp bộ lọc."
+ },
+ {
+  "title": "Sáu nhóm cổ phiếu",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Xếp mã theo sáu nhóm của bài My Portfolio buổi 3 và buổi 4, từ báo cáo năm đã lưu. Một mã có thể thuộc nhiều nhóm hoặc không nhóm nào. Đang tải… Chưa rơi vào nhóm nào: . Thiếu số để xét đủ sáu nhóm (ngân hàng, bảo hiểm không có dòng doanh thu; công ty mới niêm yết chưa đủ năm): . Bài chỉ mô tả các nhóm bằng lời; các mốc phần trăm là của ứng dụng, thử lại đúng với ví dụ của buổi 3 (FPT, ngân hàng, GAS, VNM) và nhóm 3 của buổi 4 (PNJ, MWG). Buổi 4 xếp GAS, PVT vào tăng trưởng lợi nhuận, số hiện nay không cho thấy vậy. Tỷ trọng các nhóm không cộng thành 100%. Số của những năm đã qua, năm sau mã có thể đổi nhóm. Mô tả, không phải khuyến nghị."
+ },
+ {
+  "title": "Cổ tức so với tiền gửi",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Đang tải… Cổ tức tiền mặt có ngày chốt quyền trong 12 tháng qua, chia lại theo số cổ phiếu sau các đợt cổ phiếu thưởng, trừ thuế , chia cho giá gần nhất. Số năm có trả đếm từ (năm đầu kho có) đến năm trước. Cổ tức đã trả không hứa hẹn kỳ sau, đợt trả đặc biệt làm tỷ lệ cao bất thường, và giá cổ phiếu có thể giảm còn tiền gửi thì không. Mô tả, không phải khuyến nghị."
+ },
+ {
+  "title": "Định giá so với chính nó và tăng trưởng lợi nhuận",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Đang tải… Không có mã nào khớp bộ lọc. mã nằm quá sát nhau nên ẩn tên: rê chuột lên chấm để xem, hoặc xem bảng dưới. Chưa vẽ: . Ngang: P/B hôm nay so với P/B từng tháng của chính mã (từ tháng trở lên): bên trái là rẻ hơn phần lớn quá khứ. Dọc: lợi nhuận sau thuế cổ đông công ty mẹ 4 quý gần nhất so với 4 quý trước đó, thang nén để các mã quanh 0 không dồn cục (dấu * là vượt ±300%, xem số ở bảng). Chấm cam đặc là mã đang nắm (to theo giá trị); chấm rỗng là mã chỉ theo dõi. Bốn vùng chỉ mô tả vị trí, không khuyên mua hay bán: rẻ có thể vì có lý do, cần đọc cùng luận điểm và báo cáo."
+ },
+ {
+  "title": "Theo dõi",
+  "level": 1,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": ""
+ },
+ {
+  "title": "Việc cuối năm",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Đang tải… Danh sách mở từ đến hết tháng 1 năm sau. Việc có nhãn tự kiểm do phần mềm đọc từ số đã lưu; việc còn lại bạn tự đánh dấu. Nhắc trong Việc tài chính hôm nay ngày 01/12, 20/12 và 05/01 khi còn việc."
+ },
+ {
+  "title": "Tổng kết năm",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Đang tải… Năm đang chạy: tính đến . Giá trị ngày → ngày Chưa đặt Góp vốn đều, hoặc năm này chưa có tháng nào trong kế hoạch. Chưa có tháng nào đã xong của năm này."
+ },
+ {
+  "title": "Danh mục cổ phiếu",
+  "level": 3,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ },
+ {
+  "title": "Tiền vào, ra, cổ tức",
+  "level": 3,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ },
+ {
+  "title": "Góp vốn đều",
+  "level": 3,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ },
+ {
+  "title": "Thu chi cả năm",
+  "level": 3,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ },
+ {
+  "title": "Tháp tài sản",
+  "level": 3,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ },
+ {
+  "title": "Gia tốc đầu tư",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Bao nhiêu phần trăm thu nhập của năm thật sự được đưa vào đầu tư. Khác tỷ lệ tiết kiệm: tiền chưa tiêu mà chưa đầu tư thì không tính. Tài liệu Wealth Intelligence đặt mốc tăng ít nhất 1 điểm phần trăm mỗi năm. Đang tải… Tiền đưa vào đầu tư là nộp trừ rút của sổ giao dịch, cộng các lần mua ở Kế hoạch tích sản, kể từ tháng đầu của sổ. Tiền gửi ngân hàng và nhà đất không tính vì Sổ tài sản không ghi ngày nộp. Khoản nộp đầu tiên có thể là tiền dành dụm từ trước, không phải thu nhập của năm đó."
+ },
+ {
+  "title": "Vòng lặp khép kín",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Mỗi tháng đưa một phần thu nhập đã định vào đầu tư trước khi chi tiêu, và tiền đã vào đầu tư (gồm tiền bán, cổ tức) không quay về chi tiêu. Theo tài liệu Wealth Intelligence buổi 3. Đang tải… Sổ giao dịch chưa có lần rút tiền nào. Đã đưa vào là tiền nộp vào tài khoản chứng khoán cộng các lần mua ở Kế hoạch tích sản, trừ tiền rút. Tiền chuyển sang tài sản khác không bị trừ vì vẫn là đầu tư; tiền rút để mua ở Kế hoạch tích sản thì trừ, vì lần mua đã được cộng. Khoản chưa chọn mục đích tạm trừ. Tiền gửi ngân hàng nộp thẳng từ lương không thấy được vì Sổ tài sản không ghi ngày nộp. So sánh, không phải khuyến nghị."
+ },
+ {
+  "title": "Rà soát 6 tháng",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Tài khoản chứng khoán lệch bao nhiêu so với kế hoạch, và lệch do thị trường hay do cách làm. Đang tải… Kế hoạch là giá trị đầu kỳ tăng %/năm ( ) cộng tiền góp cuối mỗi tháng. Ba phần cộng lại bằng tổng phần lệch (sai khác vài đồng do làm tròn). VN-Index chỉ tính giá, chưa gồm cổ tức. Đây là so sánh điều đã xảy ra, không phải dự báo hay khuyến nghị."
+ },
+ {
+  "title": "Mục tiêu năm",
+  "level": 2,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": "Mục nào cũng có thể bỏ trống. Mỗi mục so với tiến độ đều theo thời gian (phần năm đã qua); đây là so sánh, không phải dự báo. Đầu mỗi tháng, mục chậm hơn tiến độ đều quá 10 điểm có một dòng trong Việc tài chính hôm nay."
+ },
+ {
+  "title": "Năm tài chính",
+  "level": 1,
+  "page": "/year",
+  "label": "Năm tài chính",
+  "text": ""
+ }
+]

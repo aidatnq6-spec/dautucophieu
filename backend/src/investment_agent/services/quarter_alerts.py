@@ -39,6 +39,13 @@ def _label(quarter: str) -> str:
     return f"Q{quarter[-1]}/{quarter[:4]}"
 
 
+def _growth(change: Decimal) -> str:
+    """As the page's growthText (apps/web/src/lib/growth.ts): a number of times, now over then, above 1.000%."""
+    if change > 10:
+        return f"gấp {_num(change + 1, 0)} lần"
+    return f"{'+' if change >= 0 else ''}{_pct(change)}"
+
+
 def _line(symbol: str, quarter: str, record: dict, sector: str | None, ratios: dict | None, bank: dict | None = None) -> str:
     quarters = record.get("quarters", {})
     now = quarters.get(quarter, {}).get("npat")
@@ -50,7 +57,7 @@ def _line(symbol: str, quarter: str, record: dict, sector: str | None, ratios: d
         a = Decimal(now)
         if before and Decimal(before) > 0:
             change = a / Decimal(before) - 1
-            parts[0] += f"LNST quý {_bn(a)} ({'+' if change >= 0 else ''}{_pct(change)} so với cùng kỳ)"
+            parts[0] += f"LNST quý {_bn(a)} ({_growth(change)} so với cùng kỳ)"
         else:
             parts[0] += f"LNST quý {_bn(a)} (chưa có cùng kỳ năm trước)"
     if ratios and ratios.get("kind") == "bank":

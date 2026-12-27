@@ -660,7 +660,7 @@ def fundamentals_sync(data_dir: Path, *, limit: int | None, symbols: list[str] |
     from investment_agent.market.fundamentals import FundamentalsStore, sync_fundamentals
     from investment_agent.market.fundamentals_vndirect import VndirectFundamentals
     from investment_agent.market.providers.vnstock_adapter import VnstockProvider
-    from investment_agent.market.reporting_season import has_quarter, season_quarter
+    from investment_agent.market.reporting_season import has_quarter, season_quarter, year_cash_to_build
     from investment_agent.market.series import SeriesStore
     from investment_agent.market.statements import StatementStore
     from investment_agent.market.watchlist import load_watchlist
@@ -671,8 +671,12 @@ def fundamentals_sync(data_dir: Path, *, limit: int | None, symbols: list[str] |
     awaited, first = season_quarter(now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()), []
     if awaited and not symbols:  # its quarter was stored just above but not built yet: tonight, not in three days (owner, 27/12/2026)
         kept = [StatementStore(data_dir / folder) for folder in ("statements", "statements-financial")]
-        first = [s for s in watched if any(has_quarter(k.read(s), awaited) for k in kept)
-                 and (((store.read(s) or {}).get("latest_quarter_seen") or {}).get("quarter") or "") < awaited]
+
+        def newer(s: str) -> bool:  # a new quarter, or the year's cash flow that came after it (owner, 28/12/2026)
+            built, stored = store.read(s) or {}, [k.read(s) for k in kept]
+            return any(has_quarter(r, awaited) for r in stored) and ((built.get("latest_quarter_seen") or {}).get("quarter") or "") < awaited \
+                or year_cash_to_build(stored[0], built, awaited)
+        first = [s for s in watched if newer(s)]
     out = sync_fundamentals(store, SeriesStore(data_dir / "trend-sources"), symbols or watched, first=first, provider=provider or VndirectFundamentals(data_dir, prices=VnstockProvider()),
                             now=now, limit=limit, max_age_days=max_age, sleep=sleep or time.sleep)
     print(json.dumps(out, ensure_ascii=False))

@@ -104,6 +104,15 @@ Bước 1 (đọc trong đêm) làm trước và đưa vào chạy riêng, vì t
 - Trang chia tab như Danh mục và Vĩ mô ([spec](2026-12-27-tab-danh-muc-vi-mo-design.md)): Tiến độ & rà soát (`#tien-do`, mặc định; `#ra-soat` vẫn dẫn tới
   phần rà), Kết quả (`#ket-qua`), Ngành & dòng tiền (`#nganh`: tăng trưởng theo ngành, lợi nhuận và dòng tiền, lợi nhuận từ công ty liên kết), Tất cả (`#tat-ca`).
 
+## 6. Lưu chuyển tiền tệ lên sau (chủ sở hữu duyệt 28/12/2026)
+
+- Phát lại 16 đêm mùa quý 4/2025 bằng số thật: VNDirect đưa lưu chuyển tiền tệ lên sau lợi nhuận ở 6 trên 59 mã (quý 4/2024: 10 mã, chậm nhất 14 ngày), mà mã
+  đã có lợi nhuận thì không còn được đọc mỗi đêm. Ngày 08/02/2026 còn 5 mã thiếu dòng tiền quý 4.
+- Trong mùa, mã phi tài chính được đọc mỗi đêm đến khi có cả lưu chuyển tiền tệ của quý (quý 4: và của năm), muộn nhất ngày thứ 60. Dòng tiền cả năm
+  vừa vào kho thì Định giá dựng lại ngay đêm đó. Ngân hàng, chứng khoán, bảo hiểm giữ như cũ.
+- Số "đã có báo cáo" trên trang vẫn tính theo lợi nhuận.
+- Tin "Báo cáo quý mới" ghi số lần khi tăng trên 1.000%, như trang Mùa báo cáo.
+
 ## Kết quả khi làm (27/12/2026)
 
 - Đếm lại trên 59 mã, năm 2025 so với 2024: chỉ cắt số cả năm thì ra đúng 74 nhãn mới bật và 76 nhãn hết bật như lần thử. Bản đưa vào dùng cắt cả số

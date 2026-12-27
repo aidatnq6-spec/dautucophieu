@@ -62,7 +62,7 @@ test("every weight is tried at once beside only changing the cash, and the accou
 
 test("the market's flat run stands beside what was turned over", async ({ page }) => {
   await seedOwner(page);
-  await page.goto("/process");
+  await page.goto("/process#ket-qua");
   const box = page.getByRole("region", { name: "Ngồi yên khi thị trường đi ngang" });
   await expect(box.getByTestId("sw-run")).toContainText("VN-Index nằm giữa");
   expect(await wide(page)).toBeLessThanOrEqual(0);

@@ -167,7 +167,7 @@ function OutlookBlock({ view, send }: { view: View; send: Send }) {
       <p className="caption">Bạn đặt lời mong đợi và mức lỗ chấp nhận của từng lớp, ứng dụng cộng theo tỷ trọng rồi đặt cạnh những gì đúng tỷ trọng đó đã trải qua.</p>
       {view.held ? <MixResult title="Tỷ trọng đang có" mix={view.held} typed={view.outlook} /> : <p className="notice">{NO_BUDGET[view.budget_status] ?? "Tháp tài sản chưa có từng lớp để tính."} <Link href="/profile?tab=tai-san">Nhập ở Hồ sơ &amp; rủi ro</Link>.</p>}
       {view.target ? <MixResult title="Tỷ trọng mục tiêu của giai đoạn lãi suất hiện tại" mix={view.target} typed={view.outlook} /> : <p className="caption">Chưa đặt mục tiêu cho giai đoạn lãi suất hiện tại, <Link href="/profile?tab=ke-hoach">đặt ở Phân bổ mục tiêu theo chu kỳ</Link>.</p>}
-      {view.limit === null && <p className="caption">Ghi mức giảm chịu được ở <Link href="/process">Chiến lược</Link> để đối chiếu.</p>}
+      {view.limit === null && <p className="caption">Ghi mức giảm chịu được ở <Link href="/process#chien-luoc">Chiến lược</Link> để đối chiếu.</p>}
       <h3>Số bạn đặt cho từng lớp (% một năm)</h3>
       <form onSubmit={(e) => { e.preventDefault(); const r = readOutlook(grid); if ("error" in r) s.refuse(r.error); else void s.run(r.ok); }}>
         <table className="fv-table ap-in" aria-label="Lời và lỗ từng lớp"><thead><tr><th>Lớp</th><th>Lời kỳ vọng (%)</th><th>Lỗ tối đa (%)</th></tr></thead>
@@ -176,7 +176,7 @@ function OutlookBlock({ view, send }: { view: View; send: Send }) {
         <div className="actions"><button type="submit" className="btn primary" disabled={s.busy}>Lưu lời, lỗ</button><button type="button" className="btn" onClick={() => setGrid(LESSON)}>Điền số của bài</button></div>
         {s.note}
       </form>
-      <p className="caption">Lỗ tối đa là khi mọi lớp cùng lỗ hết mức bạn đặt. Phần đã xảy ra: chia lại mỗi cuối năm, cùng số với Mức lời khi để yên ở <Link href="/process">Quy trình danh mục</Link> (cổ phiếu là VN-Index gồm cổ tức, trái phiếu là quỹ trái phiếu);
+      <p className="caption">Lỗ tối đa là khi mọi lớp cùng lỗ hết mức bạn đặt. Phần đã xảy ra: chia lại mỗi cuối năm, cùng số với Mức lời khi để yên ở <Link href="/process#de-yen">Quy trình danh mục</Link> (cổ phiếu là VN-Index gồm cổ tức, trái phiếu là quỹ trái phiếu);
         mức giảm từ đỉnh đọc theo cuối tháng, nên trong tháng có thể còn sâu hơn{view.index_fall ? `: riêng VN-Index tính theo từng phiên đã giảm ${pct(view.index_fall.rate).replace("−", "")} từ ${dmy(view.index_fall.peak)} đến ${dmy(view.index_fall.trough)}` : ""}.
         Mức chịu được ở Chiến lược là mức giảm từ đỉnh nên so với số này. Mã bạn giữ có thể giảm sâu hơn VN-Index. Không gồm quỹ dự phòng. Tính toán trên giả định của bạn, không phải dự báo hay khuyến nghị.</p>
     </section>

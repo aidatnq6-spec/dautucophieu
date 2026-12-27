@@ -1630,10 +1630,19 @@
   "text": ""
  },
  {
+  "title": "Quy trình danh mục",
+  "level": 1,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "text": ""
+ },
+ {
   "title": "Bảng 8 bước",
   "level": 2,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#chien-luoc",
+  "tabLabel": "8 bước & chiến lược",
   "text": "Theo quy trình 8 bước của My Portfolio buổi 1. Ngày lấy từ những gì bạn đã lưu trong ứng dụng, hoặc từ nút \"Đã làm hôm nay\"; chỉ mở trang thì không tính. Mặc định 6 tháng, theo nhịp của Rà soát 6 tháng. Bước quá hạn được nhắc một lần qua Telegram (khi bật gửi theo lịch); bước chưa làm lần nào thì không nhắc."
  },
  {
@@ -1641,62 +1650,17 @@
   "level": 2,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#chien-luoc",
+  "tabLabel": "8 bước & chiến lược",
   "text": "Đối chiếu với hai năm gần nhất. Mốc 200% một năm là của bài học. Đối chiếu, không phải khuyến nghị."
- },
- {
-  "title": "Sáu chiến lược của bài",
-  "level": 2,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": "Theo My Portfolio buổi 3: việc bạn đang làm giống chiến lược nào, nguồn lực của bạn hợp chiến lược nào, và các quỹ thật theo từng chiến lược đã lời lỗ ra sao. Đang tải… : bỏ giá ngày vì nguồn ghi giá nhảy quá 15% rồi quay về ngay. Giá quỹ từ Fmarket, sau phí quản lý; chưa trừ phí mua bán và thuế. Kết quả của một quỹ là của quỹ đó, không phải của mọi người theo cùng chiến lược. Mốc vòng quay 85% là của buổi 3; mục Chiến lược đã chọn ở trên vẫn dùng mốc 200% của buổi 1. Ranh giới cân bằng là nửa đường giữa tỷ trọng cổ phiếu của VIBF và của quỹ cổ phiếu thấp nhất; mã VN30 từ nửa danh mục trở lên thì tính là cỡ lớn (cách chia của ứng dụng). Quỹ bạn giữ được tính phần cổ phiếu theo cơ cấu quỹ côn"
- },
- {
-  "title": "Bạn và các quỹ, cùng những ngày đó",
-  "level": 3,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": ""
- },
- {
-  "title": "Các quỹ qua từng năm",
-  "level": 3,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": ""
- },
- {
-  "title": "Danh mục mẫu để đối chiếu",
-  "level": 2,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": "Ba danh mục mẫu của My Portfolio buổi 5 từ ngày học 19/08/2024, và danh mục bạn tự lập để theo dõi trước khi bỏ tiền thật. Đang tải… Coi như mua một lần rồi để yên, chưa trừ phí và thuế. Bài không ghi tỷ trọng nên ba danh mục của bài chia đều. Giá cổ phiếu đã điều chỉnh cổ tức còn VN-Index thì chưa, nên so như vậy hơi có lợi cho danh mục. Không ghi phần trăm thì chia đều. Để nhìn lại, không phải khuyến nghị."
- },
- {
-  "title": "Lập danh mục mẫu của bạn",
-  "level": 3,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": ""
- },
- {
-  "title": "Ngồi yên khi thị trường đi ngang",
-  "level": 2,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": "Đang tải… Sổ chưa có phiên nào tính được giá trị trong đoạn này. Sổ của bạn bắt đầu trong đoạn này, nên số trên gồm cả các lần mua để lập danh mục. Bài khuyên lúc đi ngang chỉ đổi 5–10% danh mục: chốt bớt mã đã vượt định giá, bỏ mã có rủi ro riêng, hoặc bớt beta. Đi ngang là khi giá đóng cửa cao nhất không quá 10% so với thấp nhất trong ít nhất 60 phiên; hai số này do ứng dụng đặt, bài không ghi. Phần đã xoay là trung bình của mua và bán chia giá trị bình quân cả tiền mặt. Đối chiếu, không phải khuyến nghị."
- },
- {
-  "title": "Lợi nhuận của bạn đến từ đâu",
-  "level": 2,
-  "page": "/process",
-  "label": "Quy trình danh mục",
-  "text": "Mỗi năm tách thành ba phần nhân với nhau: lãi trên mỗi đồng giao dịch, số lần quay vòng danh mục, và vốn vay. Lãi là giá trị cuối trừ giá trị đầu trừ tiền nộp ròng, gồm cả cổ phiếu chưa bán, cùng giá đã điều chỉnh với Hiệu quả danh mục nên cổ tức của mã giữ qua năm có thể rơi sang năm bên cạnh. Số này khác lợi suất ở Hiệu quả danh mục vì chia cho vốn bình quân. Vòng quay là trung bình của mua và bán chia danh mục bình quân (gồm tiền mặt). Năm chưa đủ 12 tháng không quy đổi ra cả năm. Tiền vay đã dùng để mua phải có trong sổ như tiền nộp thì số mới đúng. Theo My Portfolio buổi 1."
  },
  {
   "title": "Mức lời khi chỉ chia tài sản rồi để yên",
   "level": 2,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#de-yen",
+  "tabLabel": "So với để yên",
   "text": "Nếu chia tiền theo tỷ trọng dưới đây rồi không làm gì, bạn đã được bao nhiêu? Mọi công sức mua bán nên hơn mức này. Đang tải… Bình quân đã tính bán hết vàng vào cuối kỳ: cuối tiệm mua vào thấp hơn giá bán ra , nên riêng vàng còn mỗi năm thay vì . Lãi từng năm chưa trừ vì khi đó chưa bán. Sau năm để yên, tỷ trọng tự trôi thành: . Mỗi năm chia lại theo tỷ trọng ở trên. Sổ chỉ gồm tài khoản chứng khoán, còn cách để yên gồm cả tiền gửi, trái phiếu và vàng; muốn xem riêng công chọn mã thì so với cột VN-Index. My Portfolio buổi 2, chia lại mỗi cuối năm. \"Tối thiểu\" là số của bài, không phải mức sàn: năm tệ nhất bên cạnh là số thật. Bấm Dùng chỉ thử ở mục này, không đổi mục tiêu của bạn. Tiền gửi: "
  },
  {
@@ -1704,6 +1668,8 @@
   "level": 3,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#de-yen",
+  "tabLabel": "So với để yên",
   "text": ""
  },
  {
@@ -1711,6 +1677,8 @@
   "level": 3,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#de-yen",
+  "tabLabel": "So với để yên",
   "text": ""
  },
  {
@@ -1718,13 +1686,71 @@
   "level": 3,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#de-yen",
+  "tabLabel": "So với để yên",
   "text": ""
  },
  {
-  "title": "Quy trình danh mục",
-  "level": 1,
+  "title": "Ngồi yên khi thị trường đi ngang",
+  "level": 2,
   "page": "/process",
   "label": "Quy trình danh mục",
+  "tab": "#ket-qua",
+  "tabLabel": "Kết quả của tôi",
+  "text": "Đang tải… Sổ chưa có phiên nào tính được giá trị trong đoạn này. Sổ của bạn bắt đầu trong đoạn này, nên số trên gồm cả các lần mua để lập danh mục. Bài khuyên lúc đi ngang chỉ đổi 5–10% danh mục: chốt bớt mã đã vượt định giá, bỏ mã có rủi ro riêng, hoặc bớt beta. Đi ngang là khi giá đóng cửa cao nhất không quá 10% so với thấp nhất trong ít nhất 60 phiên; hai số này do ứng dụng đặt, bài không ghi. Phần đã xoay là trung bình của mua và bán chia giá trị bình quân cả tiền mặt. Đối chiếu, không phải khuyến nghị."
+ },
+ {
+  "title": "Lợi nhuận của bạn đến từ đâu",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#ket-qua",
+  "tabLabel": "Kết quả của tôi",
+  "text": "Mỗi năm tách thành ba phần nhân với nhau: lãi trên mỗi đồng giao dịch, số lần quay vòng danh mục, và vốn vay. Lãi là giá trị cuối trừ giá trị đầu trừ tiền nộp ròng, gồm cả cổ phiếu chưa bán, cùng giá đã điều chỉnh với Hiệu quả danh mục nên cổ tức của mã giữ qua năm có thể rơi sang năm bên cạnh. Số này khác lợi suất ở Hiệu quả danh mục vì chia cho vốn bình quân. Vòng quay là trung bình của mua và bán chia danh mục bình quân (gồm tiền mặt). Năm chưa đủ 12 tháng không quy đổi ra cả năm. Tiền vay đã dùng để mua phải có trong sổ như tiền nộp thì số mới đúng. Theo My Portfolio buổi 1."
+ },
+ {
+  "title": "Sáu chiến lược của bài",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#mau",
+  "tabLabel": "Chiến lược & danh mục mẫu",
+  "text": "Theo My Portfolio buổi 3: việc bạn đang làm giống chiến lược nào, nguồn lực của bạn hợp chiến lược nào, và các quỹ thật theo từng chiến lược đã lời lỗ ra sao. Đang tải… : bỏ giá ngày vì nguồn ghi giá nhảy quá 15% rồi quay về ngay. Giá quỹ từ Fmarket, sau phí quản lý; chưa trừ phí mua bán và thuế. Kết quả của một quỹ là của quỹ đó, không phải của mọi người theo cùng chiến lược. Mốc vòng quay 85% là của buổi 3; mục Chiến lược đã chọn ở trên vẫn dùng mốc 200% của buổi 1. Ranh giới cân bằng là nửa đường giữa tỷ trọng cổ phiếu của VIBF và của quỹ cổ phiếu thấp nhất; mã VN30 từ nửa danh mục trở lên thì tính là cỡ lớn (cách chia của ứng dụng). Quỹ bạn giữ được tính phần cổ phiếu theo cơ cấu quỹ côn"
+ },
+ {
+  "title": "Bạn và các quỹ, cùng những ngày đó",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#mau",
+  "tabLabel": "Chiến lược & danh mục mẫu",
+  "text": ""
+ },
+ {
+  "title": "Các quỹ qua từng năm",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#mau",
+  "tabLabel": "Chiến lược & danh mục mẫu",
+  "text": ""
+ },
+ {
+  "title": "Danh mục mẫu để đối chiếu",
+  "level": 2,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#mau",
+  "tabLabel": "Chiến lược & danh mục mẫu",
+  "text": "Ba danh mục mẫu của My Portfolio buổi 5 từ ngày học 19/08/2024, và danh mục bạn tự lập để theo dõi trước khi bỏ tiền thật. Đang tải… Coi như mua một lần rồi để yên, chưa trừ phí và thuế. Bài không ghi tỷ trọng nên ba danh mục của bài chia đều. Giá cổ phiếu đã điều chỉnh cổ tức còn VN-Index thì chưa, nên so như vậy hơi có lợi cho danh mục. Không ghi phần trăm thì chia đều. Để nhìn lại, không phải khuyến nghị."
+ },
+ {
+  "title": "Lập danh mục mẫu của bạn",
+  "level": 3,
+  "page": "/process",
+  "label": "Quy trình danh mục",
+  "tab": "#mau",
+  "tabLabel": "Chiến lược & danh mục mẫu",
   "text": ""
  },
  {

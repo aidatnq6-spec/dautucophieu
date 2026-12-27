@@ -29,6 +29,19 @@ test("TARA typed on any page leads to Sổ rủi ro in Vĩ mô, lit up for a mom
   await expect.poll(under).toBeGreaterThanOrEqual(0);  // not hidden by the shortcuts at the top
 });
 
+test("Enter pressed before the index has come is kept, and opens the block once it is there", async ({ page }) => {
+  await page.goto("/settings");
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route("**/api/internal/watchlist", async (r) => { await held; await r.continue(); });
+  await ask(page, "FPT");
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toContainText("Đang tải danh mục…");
+  await expect(page).toHaveURL(/\/settings$/);
+  release();
+  await expect(page).toHaveURL(/\/research\/FPT/);
+});
+
 test("the button opens it, arrows choose, Esc closes and gives the focus back", async ({ page }) => {
   await page.goto("/settings");
   const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
@@ -62,7 +75,7 @@ test("a tab kept in the query opens too, and a block that is not on the page is 
   await page.reload();
   await ask(page, "nợ tiêu dùng và nợ đầu tư");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Khối “Nợ tiêu dùng và nợ đầu tư” đang không hiện trên trang này")).toBeVisible();
+  await expect(page.getByText("Khối “Nợ tiêu dùng và nợ đầu tư” đang không hiện trên trang này")).toBeVisible({ timeout: 30_000 });  // said after ten seconds
   await page.getByRole("button", { name: "Đóng thông báo" }).click();
   await expect(page.getByText("đang không hiện trên trang này")).toHaveCount(0);
 });

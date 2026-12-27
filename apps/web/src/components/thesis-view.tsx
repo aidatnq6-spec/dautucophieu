@@ -85,6 +85,8 @@ function ConditionFields({ draft, kinds, company, onChange, onRemove }: { draft:
         Dùng để nhắc xem lại, chưa thấy báo trước được giá: <Link href="/history">kết quả đã đo</Link>.</p>}
       {draft.kind === "week_down" && <p className="caption">Giá đóng cửa tuần dưới MA6, MA6 dưới MA10, như khung Tuần của biểu đồ Xu hướng. Chỉ tính tuần đã xong và lần chuyển sang giảm từ ngày đặt, kiểm
         sau khi cập nhật giá lúc 20:00. Trước đây sau tín hiệu này cổ phiếu thường kém VN-Index đôi chút, không phải lần nào cũng giảm: <Link href="/history">kết quả đã đo</Link>.</p>}
+      {draft.kind === "signs_three" && <p className="caption">Bốn dấu hiệu của Sáu bước trước khi mua: tuần xác nhận giảm, giá dưới MA50, giá trong 3% trên đáy cũ, dư địa dưới 15%. Kiểm sau khi cập nhật giá lúc 20:00,
+        chỉ tính lần có từ 3 dấu hiệu kể từ ngày đặt sau 20 phiên liền không có, khoảng 2 lần một năm với mỗi mã. Đã đo 1.880 lần như vậy của các mã VN100 từ 2016: sau 20 phiên kém ngày thường khoảng 0,6 điểm % so với VN-Index, sau 60 phiên khoảng 1,5 điểm %. Chênh lệch nhỏ nên là lý do xem lại, không phải lệnh bán: <Link href="/history">kết quả đã đo</Link>.</p>}
       {onRemove && <button type="button" className="btn" aria-label="Bỏ điều kiện này" onClick={onRemove}><Trash2 size={15} aria-hidden="true" /></button>}
     </div>
   );

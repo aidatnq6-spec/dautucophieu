@@ -318,6 +318,27 @@ test("the averages are drawn on the daily and weekly charts with the lesson's st
   await expect(lines).toHaveCount(0);
 });
 
+test("the weekly chart shades the range of a hinge candle and says what a break up led to (DHE Bài 07, 27/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
+  const from = bars.at(-7)!.t, out = bars.at(-2)!.t, dmy = (t: string) => t.split("-").reverse().join("/");  // weeks the chart has
+  await page.route("**/api/internal/trend/hinge/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: out, close: 56,
+    hinge: { state: "up", from, high: 54, low: 50, range: 0.08, weeks: 4, out } } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const hinge = box.getByRole("group", { name: "Nến bản lề tuần" });
+  await expect(hinge).toHaveCount(0);  // the weekly chart only
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(hinge.getByTestId("hinge-state")).toContainText(`FPT đóng cửa vượt lên trên vùng 50,00 đến 54,00 (rộng 8,0%) của nến tuần ${dmy(from)} ở tuần ${dmy(out)}`);
+  await expect(hinge).toContainText("số liệu lại ngược");
+  await expect(canvas).toHaveAttribute("data-bands", "1");
+  if (process.env.SHOT) await canvas.screenshot({ path: process.env.SHOT });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await hinge.getByRole("button", { name: "Ẩn" }).click();
+  await expect(canvas).toHaveAttribute("data-bands", "0");
+});
+
 test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
   const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",

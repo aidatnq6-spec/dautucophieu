@@ -268,3 +268,26 @@ def test_the_macd_case_of_a_ticker_by_day_and_week(tmp_path, monkeypatch):
     assert (out["day"]["case"], out["week"]["case"], out["record"]["id"], out["month_rising"], out["spell"]) == ("pos_up", "pos_up", "macd_pos_up", None, None)
     assert out["day"]["bar"] == days[-1].date().isoformat()
     assert call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["record"] is None and call(c, clock, "GET", "/internal/trend/macd/DXY").status_code == 404
+
+
+def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path, monkeypatch):
+    """Nến bản lề tuần (DHE Bài 07, 27/12/2026)."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    monday = today - timedelta(days=today.weekday() + 7 * 15)
+    ranges = [(101, 99, 100)] * 10 + [(106, 96, 104)] + [(105, 97, 100)] * 4   # fifteen finished weeks, one candle each
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": monday + timedelta(days=7 * k), "open": str(c), "high": str(h), "low": str(lo), "close": str(c), "volume": 5} for k, (h, lo, c) in enumerate(ranges)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/hinge/FPT").json()
+    assert (out["hinge"]["state"], out["hinge"]["weeks"], out["hinge"]["high"], out["hinge"]["low"], out["close"], out["index"]) == ("inside", 4, 106.0, 96.0, 100.0, False)
+    assert out["bar"] == (monday + timedelta(days=7 * 14)).date().isoformat()
+    assert call(c, clock, "GET", "/internal/trend/hinge/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/hinge/DXY").status_code == 404

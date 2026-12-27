@@ -42,6 +42,8 @@ test("a stop level is told with the money lost there, and the one kept becomes a
       room: "0.1327", wave: "129.00", narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
+  await page.route("**/api/internal/trend/hinge/FPT", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 100,
+    hinge: { state: "inside", from: "2026-11-16", high: 106, low: 96, range: 0.1042, weeks: 5, out: null } } }));
   await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
   const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
@@ -52,6 +54,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   const room = form.getByRole("group", { name: "Dư địa giá" });
   await expect(room).toContainText("Khoảng giữa hai mức: 13,2%");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
+  await expect(form.getByRole("group", { name: "Nến bản lề tuần" })).toContainText("FPT đã 5 tuần nằm trong vùng 96,00 đến 106,00");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
   await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");
   const size = form.getByRole("group", { name: "Khối lượng theo mức chịu lỗ" });  // 500 shares at 100.000

@@ -9,6 +9,7 @@ import { MacdStateLine } from "./macd-state";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
+import { HingeCandle, hingeOverlay, useHinge } from "./hinge-candle";
 import { KeyLevel } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
@@ -142,6 +143,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   const theme = useTheme();
   const chartRef = useRef<IChartApi | null>(null);
   const LineRef = useRef<typeof import("lightweight-charts").LineSeries | null>(null);
+  const BaselineRef = useRef<typeof import("lightweight-charts").BaselineSeries | null>(null);
   const MarkersRef = useRef<typeof import("lightweight-charts").createSeriesMarkers | null>(null);
   const [built, setBuilt] = useState(0);
   const toolRef = useRef(tool);
@@ -155,7 +157,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
     let chart: IChartApi | null = null;
     let cancelled = false;
     let unlisten = () => {};
-    void import("lightweight-charts").then(({ createChart, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers }) => {
+    void import("lightweight-charts").then(({ createChart, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers }) => {
       if (cancelled || !box.current) return;
       const C = palette();
       const look = candleLook(mono, C);
@@ -253,6 +255,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       el.dataset.ready = data.interval;
       el.dataset.look = mono ? "mono" : "colour";
       LineRef.current = LineSeries;
+      BaselineRef.current = BaselineSeries;
       MarkersRef.current = createSeriesMarkers;
       setBuilt((n) => n + 1);
     });
@@ -285,10 +288,19 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current, makeMarkers = MarkersRef.current;
     if (!chart || !series || !Line || !makeMarkers || !overlay) {
-      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = "0";
+      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = box.current.dataset.bands = "0";
       return;
     }
-    const added: ISeriesApi<"Line">[] = [];
+    const added: ISeriesApi<SeriesType>[] = [];
+    for (const band of overlay.bands ?? []) {  // filled from its low up to a flat line at its high
+      const color = resolveColor(band.color), fill = alpha(color, 0.18);
+      const quiet = { lineWidth: 1 as const, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null };
+      const area = chart.addSeries(BaselineRef.current!, { ...quiet, baseValue: { type: "price", price: band.low }, topLineColor: color, topFillColor1: fill, topFillColor2: fill });
+      area.setData([band.from, band.to].map((t) => ({ time: t as Time, value: band.high })));
+      const floor = chart.addSeries(Line, { ...quiet, color });
+      floor.setData([band.from, band.to].map((t) => ({ time: t as Time, value: band.low })));
+      added.push(area, floor);
+    }
     for (const seg of overlay.segments) {
       const line = chart.addSeries(Line, { color: resolveColor(seg.color), lineWidth: seg.width, lineStyle: seg.style, lastValueVisible: false, priceLineVisible: false,
         crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
@@ -297,7 +309,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
     }
     const markers: ISeriesMarkersPluginApi<Time> = makeMarkers(series, overlay.markers.map((m) => ({ ...m, color: resolveColor(m.color), time: m.time as Time })));
     const lines = overlay.segments.filter((s) => s.key.startsWith("ma-")).length;
-    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.overlay = String(overlay.segments.length - lines); }
+    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.bands = String(overlay.bands?.length ?? 0); box.current.dataset.overlay = String(overlay.segments.length - lines); }
     return () => {
       if (chartRef.current !== chart) return;
       markers.detach();
@@ -368,8 +380,9 @@ export function TrendBoard() {
   const swings = useSwings(selected, hasSwings);
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
   const averages = useAverages(selected, averageFrame);
-  const drawn = useMemo(() => mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)),
-    [frame, overlay, swings.data, averages.data]);
+  const hinge = useHinge(selected, averageFrame === "1W");
+  const drawn = useMemo(() => mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
+    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)), [frame, overlay, swings.data, averages.data, hinge.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -412,6 +425,7 @@ export function TrendBoard() {
             </div>}
             {averageFrame && <MacdStateLine symbol={selected} />}
             {averageFrame && <AverageLines averages={averages} />}
+            {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
               <span className="caption">Màu nến</span>

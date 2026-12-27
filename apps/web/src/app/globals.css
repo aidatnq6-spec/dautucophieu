@@ -633,3 +633,19 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 @media(min-width:651px){.side .brand{margin-bottom:6px}.side .brand-sub{display:none}}  /* its line goes to the search button, so the menu still fits a 900px-high screen */
 @media print{.search-missing{display:none}}
 .er-waiting{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:4px 20px}.er-waiting li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line)}.er-labels summary{cursor:pointer;white-space:nowrap}.er-labels ul{margin:4px 0 8px;padding-left:18px;min-width:170px}.er-results :is(th,td){padding-left:6px;padding-right:6px}.er-results th{white-space:normal;vertical-align:bottom}.er-labels .caption{display:block}
+/* Kết quả từng mã on a phone: ticker and sector on one line, figures two to a line; the less read ones only when asked for. */
+.er-full{display:none}
+@media (max-width:650px){
+  .er-full{display:flex}
+  main table.er-results[data-cards] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-bottom:8px}
+  main table.er-results[data-cards] td{padding:2px 0;font-size:13px}
+  main table.er-results[data-cards] td:nth-child(-n+2)::before{content:none}
+  main table.er-results[data-cards] td:nth-child(2){text-align:right;color:var(--muted);font-size:12px}
+  main table.er-results[data-cards] td:first-child .pill{margin-left:8px}
+  main table.er-results[data-cards] td[data-label="Nhãn đổi"]{grid-column:1/-1}
+  main table.er-results[data-cards] .er-labels:not([open]),main table.er-results[data-cards] .er-labels:not([open]) summary{display:inline-block}
+  main table.er-results[data-cards] .er-labels:not([open]) summary::before{content:"▶ ";font-size:10px;color:var(--link)}
+  main table.er-results[data-cards] td[data-label="Lũy kế so cùng kỳ"]::before{content:"Lũy kế: "}
+  main table.er-results[data-cards] td[data-label="Quý này thường chiếm"]::before{content:"Thường chiếm: "}
+  main table.er-results[data-cards]:not(.er-all) td.er-more{display:none}
+}

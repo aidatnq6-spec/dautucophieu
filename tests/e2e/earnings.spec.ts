@@ -55,6 +55,20 @@ test("the season page adds no sideways scroll at 375px", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("on a phone a result card is short, and shows every figure when asked", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/earnings#ket-qua");
+  const card = page.getByTestId("er-VCB");
+  await expect(card.locator('[data-label="So cùng kỳ"]')).toBeVisible();
+  await expect(card.locator('[data-label="Số lên ngày"]')).toBeHidden();
+  expect((await card.boundingBox())!.height).toBeLessThan(160);
+  await page.getByLabel("Hiện đủ số trên mỗi thẻ").check();
+  await expect(card.locator("td:visible")).toHaveCount(await card.locator("td").count());
+  await page.setViewportSize({ width: 1440, height: 900 });  // the wide table always has every column, and no such choice
+  await expect(page.getByLabel("Hiện đủ số trên mỗi thẻ")).toBeHidden();
+  await expect(card.locator('[data-label="Số lên ngày"]')).toBeVisible();
+});
+
 test("in the fourth-quarter season the page says who is awaited, what is new and which labels changed", async ({ page }) => {
   await seedOwner(page);
   await page.route("**/api/internal/earnings", async (route) => {

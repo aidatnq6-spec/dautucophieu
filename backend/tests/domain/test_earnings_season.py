@@ -102,6 +102,17 @@ def test_a_day_of_29_february_and_the_same_day_are_not_late():
     assert late("2026-01-30", "2026-Q4", date(2027, 1, 30)) is False
 
 
+def test_a_posting_day_before_the_quarter_ended_is_no_day():
+    """VNDirect dates some SBT and CTD quarters before they ended (their own fiscal year): not a day to compare with, nor one to show."""
+    from datetime import date
+    from investment_agent.domain.earnings_season import progress
+    rows = [{"symbol": "SBT", "reported": False, "held": False}, {"symbol": "CTD", "reported": True, "held": False}, {"symbol": "AAA", "reported": False, "held": False}]
+    created = {"SBT": {"2024-Q4": "2024-01-31"}, "CTD": {"2025-Q4": "2025-12-30"}, "AAA": {"2024-Q4": "2025-01-20"}}
+    got = progress(rows, created, target="2025-Q4", today=date(2026, 1, 2))
+    assert got["waiting"] == [{"symbol": "AAA", "held": False, "posted_ago": "2025-01-20", "overdue": False}, {"symbol": "SBT", "held": False, "posted_ago": None, "overdue": False}]
+    assert got["posted"] == {} and got["fresh"] == []
+
+
 def test_the_review_order_puts_unreviewed_then_broken_or_newly_flagged_first():
     from investment_agent.domain.earnings_season import review_order
     rows = [{"symbol": "AAA", "review": "keep", "broken": ["x"], "labels": None}, {"symbol": "BBB", "review": None, "broken": [], "labels": {"on": [], "off": [{}]}},

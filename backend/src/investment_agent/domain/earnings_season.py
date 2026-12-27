@@ -93,6 +93,13 @@ def year_ago(quarter: str) -> str:
     return f"{y - 1}-Q{n}"
 
 
+def _posted_on(days: dict[str, str], quarter: str) -> str | None:
+    """The day the quarter's figures were posted; a day before the quarter ended (some SBT and CTD quarters on VNDirect) cannot be it."""
+    y, n = _split(quarter)
+    day = days.get(quarter)
+    return day if day and date.fromisoformat(day) >= date(y + n // 4, n % 4 * 3 + 1, 1) else None
+
+
 def _same_day_next_year(day: date) -> date:
     try:
         return day.replace(year=day.year + 1)
@@ -109,10 +116,10 @@ def progress(rows: list[dict], created: dict[str, dict[str, str]], *, target: st
     for r in rows:
         days = created.get(r["symbol"]) or {}
         if r["reported"]:
-            if days.get(target):
-                posted[r["symbol"]] = days[target]
+            if day := _posted_on(days, target):
+                posted[r["symbol"]] = day
             continue
-        before = days.get(ago)
+        before = _posted_on(days, ago)
         waiting.append({"symbol": r["symbol"], "held": r["held"], "posted_ago": before,
                         "overdue": before is not None and today > _same_day_next_year(date.fromisoformat(before))})
     waiting.sort(key=lambda w: (not w["held"], w["posted_ago"] or "9999", w["symbol"]))

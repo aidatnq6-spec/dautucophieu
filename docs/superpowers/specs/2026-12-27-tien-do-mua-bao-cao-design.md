@@ -93,6 +93,15 @@ CCC                       không có ngày
 
 Bước 1 (đọc trong đêm) làm trước và đưa vào chạy riêng, vì thiếu nó thì phần còn lại hiện số chậm. Sau đó bước 2, 3, 4.
 
+## 5. Sửa sau khi chạy thử với số thật quý 4/2025 (chủ sở hữu duyệt 27/12/2026)
+
+- Ngày VNDirect đưa số lên mà trước ngày hết quý (SBT, CTD: 8 quý từ năm 2024) coi như không có ngày.
+- Bảng "Kết quả từng mã" chỉ gồm mã đã có báo cáo; mã chưa có chỉ nằm ở Tiến độ (12 mã đầu, còn lại bấm "Xem thêm").
+- "Rà luận điểm sau báo cáo" đứng ngay sau Tiến độ.
+- Tăng trên 1.000% ghi số lần ("gấp 271 lần").
+- Trang chia tab như Danh mục và Vĩ mô ([spec](2026-12-27-tab-danh-muc-vi-mo-design.md)): Tiến độ & rà soát (`#tien-do`, mặc định; `#ra-soat` vẫn dẫn tới
+  phần rà), Kết quả (`#ket-qua`), Ngành & dòng tiền (`#nganh`: tăng trưởng theo ngành, lợi nhuận và dòng tiền, lợi nhuận từ công ty liên kết), Tất cả (`#tat-ca`).
+
 ## Kết quả khi làm (27/12/2026)
 
 - Đếm lại trên 59 mã, năm 2025 so với 2024: chỉ cắt số cả năm thì ra đúng 74 nhãn mới bật và 76 nhãn hết bật như lần thử. Bản đưa vào dùng cắt cả số

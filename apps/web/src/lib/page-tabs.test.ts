@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALL, isTab, placeOf, tabFromHash } from "./page-tabs";
 import { ANCHORS } from "../components/macro-summary";
+import { EARNINGS_TABS } from "./earnings-tabs";
 import { MACRO_TABS } from "./macro-tabs";
 import { PORTFOLIO_TABS } from "./portfolio-tabs";
 
@@ -18,7 +19,8 @@ it("every row of Bảng tóm tắt vĩ mô leads to the tab holding its block, b
   }
 });
 
-describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx"], ["/macro", MACRO_TABS, "src/app/(private)/macro/page.tsx"]] as const)("the tabs of %s", (path, set, page) => {
+describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx"], ["/macro", MACRO_TABS, "src/app/(private)/macro/page.tsx"],
+  ["/earnings", EARNINGS_TABS, "src/components/earnings-view.tsx"]] as const)("the tabs of %s", (path, set, page) => {
   it("put every block of the page in exactly one tab, and Tất cả last", () => {
     const placed = Object.values(set.blocks).flat() as string[];
     const drawn = [...readFileSync(page, "utf8").matchAll(/<TabPart block="([^"]+)"/g)].map((m) => m[1]);
@@ -38,8 +40,8 @@ describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx
   });
 
   it("open the first tab for no hash or an unknown one", () => {
-    expect(tabFromHash(set, "")).toBe("tong-quan");
-    expect(tabFromHash(set, "#khong-co")).toBe("tong-quan");
+    expect(tabFromHash(set, "")).toBe(set.tabs[0][0]);
+    expect(tabFromHash(set, "#khong-co")).toBe(set.tabs[0][0]);
     expect(tabFromHash(set, `#${ALL}`)).toBe(ALL);
   });
 });

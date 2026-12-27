@@ -6,32 +6,60 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.annual_plans import plan_progress
-from investment_agent.domain.earnings_season import cash_rows, sector_table, season_rows, target_quarter
+from investment_agent.domain.earnings_season import cash_rows, progress, review_order, season_rows, sector_table, target_quarter, year_ago
 from investment_agent.domain.quarter_forecast import forecast_quarter
-from investment_agent.market.financial_ratios import kind_of
+from investment_agent.domain.thesis import describe
+from investment_agent.market.audit_opinions import stored_fiscal_year_end
+from investment_agent.market.financial_ratios import FinancialRatioStore, kind_of
 from investment_agent.market.plans_cafef import PlanStore
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.statements import StatementStore
 from investment_agent.market.watchlist import load_watchlist
 from investment_agent.repositories.personal import prefetch
 from investment_agent.services.drawdown import held_costs
+from investment_agent.services.holdings_view import _bank_figures
 from investment_agent.services.records import read_version
+from investment_agent.services.theses import read_theses
+from investment_agent.valuation.quality_changes import label_changes
+from investment_agent.valuation.sources import merged_fundamentals
 
 REVIEWS = ("settings", "thesis_reviews")
 VERDICTS = {"keep": "Giữ luận điểm", "watch": "Theo dõi thêm", "revisit": "Xem lại luận điểm"}
 
 
-def statement_records(data_dir: Path, symbols, sectors: dict) -> tuple[dict[str, dict], set[str]]:
-    """symbol → quarters, and the symbols on the non-financial layout (which carry cash flow)."""
+def stored_statements(data_dir: Path, symbols, sectors: dict) -> tuple[dict[str, dict], set[str]]:
+    """symbol → the stored statements, and the symbols on the non-financial layout (which carry cash flow)."""
     records, plain = {}, set()
     for s in symbols:
         folder = "statements" if kind_of(sectors.get(s)) is None else "statements-financial"
         rec = StatementStore(Path(data_dir) / folder).read(s)
         if rec:
-            records[s] = rec.get("quarters", {})
+            records[s] = rec
             if folder == "statements":
                 plain.add(s)
     return records, plain
+
+
+def statement_records(data_dir: Path, symbols, sectors: dict) -> tuple[dict[str, dict], set[str]]:
+    """symbol → quarters, and the symbols on the non-financial layout."""
+    records, plain = stored_statements(data_dir, symbols, sectors)
+    return {s: r.get("quarters", {}) for s, r in records.items()}, plain
+
+
+def _changed_labels(data_dir: Path, repo, owner, statements: dict[str, dict], symbols: list[str], sectors: dict, year: int) -> dict[str, dict]:
+    """Nhãn đổi of the tickers whose fourth quarter is out (spec 27/12/2026, phần 3)."""
+    ratios, bank = FinancialRatioStore(data_dir / "financial-ratios"), _bank_figures(repo, owner, data_dir, symbols, sectors)
+    return {s: label_changes(merged_fundamentals(data_dir, s)[0], sectors.get(s), year, statements=statements[s], ratios=ratios.read(s), bank=bank.get(s),
+                             year_end=stored_fiscal_year_end(data_dir, s)) for s in symbols}
+
+
+def _broken_conditions(repo, owner) -> dict[str, list[str]]:
+    """The conditions of open theses recorded as broken, in the owner's words."""
+    out: dict[str, list[str]] = {}
+    for t in read_theses(repo, owner)[0]:
+        if t["closed_on"] is None:
+            out.setdefault(t["symbol"], []).extend(describe(c) for c in t["conditions"] if c.get("status") == "broken")
+    return out
 
 
 def read_reviews(repo, owner) -> tuple[list[dict], int]:
@@ -47,13 +75,15 @@ def season_view(data_dir: Path, repo, owner, *, today: date) -> dict:
     data_dir = Path(data_dir)
     symbols = load_watchlist(data_dir).symbols
     sectors = load_sectors(data_dir)[0]
-    records, plain = statement_records(data_dir, symbols, sectors)
+    statements, plain = stored_statements(data_dir, symbols, sectors)
+    records = {s: r.get("quarters", {}) for s, r in statements.items()}
     target = target_quarter(records)
     base = getattr(repo, "authoritative", repo)
     prefetch(base, owner, [REVIEWS, *(("settings", f"annual_plan_{s}") for s in records), *(("settings", f"quarter_forecast_{s}") for s in plain)])
     reviews, version = read_reviews(repo, owner)
     if target is None:
-        return {"quarter": None, "version": version, "rows": [], "sectors": [], "cash": [], "reviews": reviews, "verdicts": VERDICTS, "watched": len(symbols), "reported": 0}
+        return {"quarter": None, "version": version, "rows": [], "sectors": [], "cash": [], "reviews": reviews, "verdicts": VERDICTS, "watched": len(symbols), "reported": 0,
+                "waiting": [], "fresh": [], "with_labels": False, "review_order": []}
     held = set(held_costs(repo, owner))
     plans, forecasts, cafef = {}, {}, PlanStore(data_dir / "annual-plans-cafef")
     for s, quarters in records.items():
@@ -73,7 +103,14 @@ def season_view(data_dir: Path, repo, owner, *, today: date) -> dict:
         if s not in records:
             rows.append({"symbol": s, "sector": sectors.get(s), "held": s in held, "reported": False, "npat": None, "yoy": None, "qoq": None, "ytd": None, "ytd_ago": None,
                          "ytd_yoy": None, "plan_ratio": None, "plan_label": None, "forecast": None, "vs_forecast": None, "seasonal_share": None, "review": done.get(s)})
-    return {"quarter": target, "label": _quarter_label(target), "version": version, "rows": sorted(rows, key=lambda r: r["symbol"]), "sectors": sector_table(rows),
+    state = progress(rows, {s: r.get("quarters_created") or {} for s, r in statements.items()}, target=target, today=today)
+    with_labels = target.endswith("-Q4")  # a whole new year of figures comes with the fourth quarter only
+    labels = _changed_labels(data_dir, repo, owner, statements, [r["symbol"] for r in rows if r["reported"]], sectors, int(target[:4])) if with_labels else {}
+    broken = _broken_conditions(repo, owner)
+    for r in rows:
+        r.update(posted=state["posted"].get(r["symbol"]), labels=labels.get(r["symbol"]), broken=broken.get(r["symbol"], []))
+    return {"quarter": target, "label": _quarter_label(target), "label_ago": _quarter_label(year_ago(target)), "waiting": state["waiting"], "fresh": state["fresh"],
+            "with_labels": with_labels, "review_order": [r["symbol"] for r in sorted((r for r in rows if r["held"] and r["reported"]), key=review_order)], "version": version, "rows": sorted(rows, key=lambda r: r["symbol"]), "sectors": sector_table(rows),
             "cash": cash_rows({s: records[s] for s in plain}, target=target), "reviews": sorted(reviews, key=lambda r: r["at"], reverse=True)[:60],
             "verdicts": VERDICTS, "watched": len(symbols), "reported": sum(1 for r in rows if r["reported"])}
 

@@ -135,6 +135,9 @@ if ((Get-Date).Hour -ge 20) {
     # a ticker whose series was worked out again is fetched whole at once, then the stalest, 60 a night in all.
     $ph = & $python -W ignore -m investment_agent.jobs.step price-history-sync --data-dir $data --limit 60 2>$null
     "$(Get-Date -Format o) price-history-sync exit=$LASTEXITCODE $ph" | Add-Content -LiteralPath $log -Encoding UTF8
+    # Quy tac ro moi toi: which clearly measured rules each watched ticker matches at this session, to tell what changed since the last one.
+    $crs = & $python -W ignore -m investment_agent.jobs.step clear-rules-save --data-dir $data 2>$null
+    "$(Get-Date -Format o) clear-rules-save exit=$LASTEXITCODE $crs" | Add-Content -LiteralPath $log -Encoding UTF8
     # Tu doanh theo phien: HOSE proprietary trading of each session VNDirect has posted, about a year kept (one call a session), for tu_doanh.
     $pt = & $python -W ignore -m investment_agent.jobs.step proprietary-sync --data-dir $data --limit 260 2>$null
     "$(Get-Date -Format o) proprietary-sync exit=$LASTEXITCODE $pt" | Add-Content -LiteralPath $log -Encoding UTF8

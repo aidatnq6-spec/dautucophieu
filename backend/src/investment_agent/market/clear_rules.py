@@ -4,6 +4,8 @@ the price store, the high and low as a share of that day's close, so an old scal
 
 from __future__ import annotations
 
+import json
+import os
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -13,6 +15,7 @@ from investment_agent.domain.rule_checks import COMPARED, HORIZONS, MIN_VALUE, S
 from .live_board import ChartStore
 from .price_history import PriceHistoryStore
 
+FOLDER, KEPT = "clear-rules", 250  # one file a session, about a year
 COMMON = 10    # tickers read before "half of them match it" makes a rule one about the whole market
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
@@ -76,3 +79,51 @@ def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list],
     return {"date": newest, "month": (checks or {}).get("month"), "rules": {k: v for k, v in rules.items() if k not in COMPARED}, "compared": [v["text"] for k, v in rules.items() if k in COMPARED],
             "rows": sorted(rows, key=lambda r: (own(r, "better") - own(r, "worse"), r["symbol"])), "short": short, "no_candles": no_candles,
             "missing": [s for s in symbols if not read[s] or read[s][-1][0] != newest]}
+
+
+def save_board(data_dir: Path, board: dict) -> str:
+    """Keep what each ticker matched at the board's session; the same session again takes the place of the first."""
+    if not board["date"] or not board["month"] or not board["rows"]:
+        return "nothing"
+    folder = Path(data_dir) / FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{board['date']}.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"date": board["date"], "month": board["month"], "rules": list(board["rules"]), "no_candles": board["no_candles"],
+                               "rows": {r["symbol"]: [m["id"] for m in r["matches"]] for r in board["rows"]}}, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+    for old in sorted(folder.glob("*.json"))[:-KEPT]:
+        old.unlink()
+    return "ok"
+
+
+def board_before(data_dir: Path, day: str | None) -> dict | None:
+    """The newest board kept from before `day`; an unreadable file is passed over."""
+    for path in sorted((Path(data_dir) / FOLDER).glob("*.json"), reverse=True):
+        if day and path.stem < day:
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+    return None
+
+
+def board_changes(board: dict, before: dict | None) -> dict | None:
+    """What came and went since the board kept before: a state that holds now and did not, or the other way round; an event dated after that
+    session. An event only growing old is not told as gone. Left out: a ticker or rule not on both boards, a candle rule without candles on either."""
+    if before is None:
+        return None
+    came, gone, unread = {}, {}, {*board["no_candles"], *before["no_candles"]}
+    for row in board["rows"]:
+        was = before["rows"].get(row["symbol"])
+        if was is None:
+            continue
+        now = {m["id"]: m for m in row["matches"]}
+        for rule in board["rules"]:
+            if rule not in before["rules"] or (rule in BY_CANDLE and row["symbol"] in unread):
+                continue
+            if rule in now and (rule not in was if rule in STATES else now[rule]["on"] > before["date"]):
+                came.setdefault(rule, []).append(row["symbol"])
+            elif rule in STATES and rule in was and rule not in now:
+                gone.setdefault(rule, []).append(row["symbol"])
+    return {"since": before["date"], "came": came, "gone": gone}

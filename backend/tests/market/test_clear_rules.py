@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from investment_agent.domain.rule_checks import COMPARED, RULES, STATES, _moments, matches_now
-from investment_agent.market.clear_rules import BY_CANDLE, clear_rules, rules_board, ticker_candles
+from investment_agent.market.clear_rules import BY_CANDLE, FOLDER, board_before, board_changes, clear_rules, rules_board, save_board, ticker_candles
 from investment_agent.market.price_history import PriceHistoryStore
 
 
@@ -79,3 +79,43 @@ def test_the_board_names_what_it_could_not_read(tmp_path):
     assert [(r["symbol"], r["thin"], r["matches"]) for r in out["rows"]] == [("DWN", None, [{"id": "ma50_below", "ago": 0, "on": "2026-12-25"}])]
     assert out["rules"]["ma50_below"]["matched"] == 1 and out["rules"]["ma50_below"]["common"] is False
     assert rules_board(tmp_path, ["NONE"], lambda s: [], None, datetime(2026, 12, 27, 9, tzinfo=timezone(timedelta(hours=7))))["rows"] == []
+
+
+def board(day, rows, rules=("ma50_below", "high_loud", "death"), no_candles=()):
+    return {"date": day, "month": "2026-12", "rules": {r: {} for r in rules}, "no_candles": list(no_candles),
+            "rows": [{"symbol": s, "matches": [{"id": i, "ago": 0, "on": on} for i, on in m.items()]} for s, m in rows.items()]}
+
+
+def test_what_came_and_went_since_the_board_before(tmp_path):
+    assert board_before(tmp_path, "2026-12-25") is None and board_changes(board("2026-12-25", {}), None) is None
+    first = board("2026-12-24", {"AAA": {"death": "2026-12-01"}, "BBB": {"ma50_below": "2026-12-24", "death": "2026-10-01"}, "CCC": {}}, no_candles=["CCC"])
+    assert save_board(tmp_path, first) == "ok"
+    now = board("2026-12-25", {"AAA": {"ma50_below": "2026-12-25", "death": "2026-12-01"}, "BBB": {"high_loud": "2026-12-25"}, "CCC": {"high_loud": "2026-12-25", "death": "2026-12-25"},
+                               "NEW": {"ma50_below": "2026-12-25"}})
+    save_board(tmp_path, now)
+    before = board_before(tmp_path, "2026-12-25")
+    assert before["date"] == "2026-12-24"
+    # the event that only grew old (BBB, death) is not gone; NEW was not on the board; CCC had no candles for high_loud
+    assert board_changes(now, before) == {"since": "2026-12-24", "came": {"ma50_below": ["AAA"], "high_loud": ["BBB"], "death": ["CCC"]}, "gone": {"ma50_below": ["BBB"]}}
+
+
+def test_a_rule_new_this_month_is_no_change_and_an_empty_board_is_not_kept(tmp_path):
+    save_board(tmp_path, board("2026-12-24", {"AAA": {}}, rules=("death",)))
+    assert board_changes(board("2026-12-25", {"AAA": {"ma50_below": "2026-12-25"}}), board_before(tmp_path, "2026-12-25"))["came"] == {}
+    assert save_board(tmp_path, board("2026-12-25", {})) == "nothing"
+    (tmp_path / FOLDER / "2026-12-23.json").write_text("{", encoding="utf-8")
+    assert board_before(tmp_path, "2026-12-24") is None
+
+
+def test_the_nightly_step_prints_counts_only(tmp_path, capsys, monkeypatch):
+    import json
+
+    from investment_agent.cli import main
+    (tmp_path / "market-symbols.txt").write_text("DWN\n", encoding="utf-8")
+    PriceHistoryStore(tmp_path).save("DWN", {"closes": [[d, str(200 - i * 0.3)] for i, d in enumerate(weekdays(320))]})
+    (tmp_path / "rule-checks.json").write_text(json.dumps({"month": "2026-12", "rules": [told("ma50_below", ("yes", "yes"), (-0.01, -0.02))]}), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["cli", "clear-rules-save", "--data-dir", str(tmp_path)])
+    assert main() == 0
+    out = capsys.readouterr().out
+    assert json.loads(out) == {"status": "ok", "date": "2026-12-25", "rules": 1, "tickers": 1, "short": 0, "missing": 0} and "DWN" not in out
+    assert json.loads((tmp_path / FOLDER / "2026-12-25.json").read_text(encoding="utf-8"))["rows"] == {"DWN": ["ma50_below"]}

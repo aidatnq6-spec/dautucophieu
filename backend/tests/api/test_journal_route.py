@@ -117,6 +117,19 @@ def test_the_plan_of_a_buy_is_kept_with_its_entry_and_followed(tmp_path):
     assert e["plan_view"]["result"]["stop_on"] == "2027-01-15"
 
 
+def test_a_view_keeps_the_choice_with_the_signs_worked_out_here(tmp_path):
+    """Sáu bước trước khi mua (DHE Bài 09, 27/12/2026)."""
+    c, clock = client(tmp_path)
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [["2027-01-13", "59"], ["2027-01-14", "60"]]})
+    steps = {"frame": "week", "strategy": "stay_out"}
+    made = call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "view", "reason": "chờ", "steps": steps, "request_id": "j-v1"})
+    assert made.status_code == 200
+    e = call(c, clock, "GET", "/internal/journal").json()["entries"][0]
+    assert e["kind"] == "view" and e["steps"] == {**steps, "on": "2027-01-14", "signs": [], "unknown": 2}
+    for bad in ({"kind": "view"}, {"kind": "hold", "steps": steps}, {"kind": "view", "steps": {**steps, "strategy": "all_in"}}):
+        assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "request_id": "j-v2", **bad}).status_code == 422
+
+
 def test_an_entry_without_a_plan_has_none_and_a_wrong_plan_is_refused(tmp_path):
     c, clock = client(tmp_path)
     call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "reason": "x", "request_id": "j-p2"})

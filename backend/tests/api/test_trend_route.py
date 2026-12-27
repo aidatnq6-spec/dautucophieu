@@ -293,6 +293,18 @@ def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path
     assert call(c, clock, "GET", "/internal/trend/hinge/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/hinge/DXY").status_code == 404
 
 
+def test_the_steps_of_any_ticker_in_the_long_store(tmp_path):
+    """Sáu bước trước khi mua (DHE Bài 09, 27/12/2026)."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    PriceHistoryStore(tmp_path).save("HPG", {"closes": [["2026-12-24", "26"], ["2026-12-25", "27"]]})
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/steps/HPG").json()
+    assert (out["symbol"], out["steps"]["close"], out["steps"]["unknown"]) == ("HPG", 27.0, 2)
+    assert call(c, clock, "GET", "/internal/trend/steps/ZZZ").json()["steps"] is None
+    assert call(c, clock, "GET", "/internal/trend/steps/A-B").status_code == 422
+
+
 def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp_path, monkeypatch):
     """Thử lại đáy (DHE Bài 08, 27/12/2026)."""
     from datetime import date, datetime, timedelta

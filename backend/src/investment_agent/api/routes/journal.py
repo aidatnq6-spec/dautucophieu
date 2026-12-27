@@ -9,12 +9,14 @@ from pydantic import Field
 from investment_agent.domain.journal import JournalEntry
 from investment_agent.domain.journal_import import ImportFileError, parse_journal_file
 from investment_agent.domain.models import ContractModel
+from investment_agent.domain.six_steps import StepsChoice, StepsInput, six_steps
 from investment_agent.domain.trade_plan import PlanInput, anchored, plan_view
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.holdings_view import held_from_repo
 from investment_agent.services.journal import EntryNotFound, append_entry, append_note, capture_context, change, import_entries, read_journal
 from investment_agent.services.records import portfolio_settings
+from investment_agent.services.weekly_brief import VN
 
 from ..auth import require_owner
 from .common import WRITE_ERRORS, error, unavailable, write_error
@@ -26,18 +28,25 @@ REQUEST_ID = r"^[A-Za-z0-9_-]{1,64}$"
 
 class EntryRequest(ContractModel):
     symbol: str = Field(min_length=2, max_length=10)
-    kind: Literal["buy", "sell", "hold"]
+    kind: Literal["buy", "sell", "hold", "view"]
     reason: str = Field(default="", max_length=4000)
     emotion: Literal["calm", "excited", "fomo", "anxious", "panic", "regret"] | None = None
     emotion_note: str = Field(default="", max_length=500)
     ledger_event_id: str | None = Field(default=None, max_length=128)
     plan: PlanInput | None = None
+    steps: StepsInput | None = None
     request_id: str = Field(pattern=REQUEST_ID)
 
 
 def _closes(request: Request, symbol: str) -> list:
     data_dir = request.app.state.data_dir
     return (PriceHistoryStore(Path(data_dir)).read(symbol) or {}).get("closes") or [] if data_dir is not None else []
+
+
+def _choice(steps: StepsInput, closes: list, at) -> StepsChoice:
+    """The choice with the signs of this moment, worked out here and not taken from the page."""
+    seen = six_steps([(d, float(c)) for d, c in closes if float(c) > 0], at)
+    return StepsChoice(**steps.model_dump(), **({"on": seen["on"], "signs": tuple(k for k, v in seen["signs"].items() if v), "unknown": seen["unknown"]} if seen else {}))
 
 
 class NoteRequest(ContractModel):
@@ -106,11 +115,14 @@ def post_entry(request: Request, body: EntryRequest):
     symbol, today = body.symbol.strip().upper(), request_now(request).date()
     if body.plan is not None and body.kind != "buy":
         return error(422, "invalid_plan", "Chỉ lệnh mua mới có kế hoạch dừng lỗ.")
+    if (body.steps is not None) != (body.kind == "view"):
+        return error(422, "invalid_steps", "Mục Nhận định cần khung thời gian và chiến lược; các loại mục khác thì không có.")
     try:
         context = capture_context(symbol, market=request.app.state.market, data_dir=request.app.state.data_dir, repo=repo, owner=owner, today=today)
         entry = JournalEntry(entry_id=body.request_id, symbol=symbol, kind=body.kind, created_on=today, reason=body.reason.strip(),
                              emotion=body.emotion, emotion_note=body.emotion_note.strip(), context=context, ledger_event_id=body.ledger_event_id,
-                             plan=anchored(body.plan, _closes(request, symbol)) if body.plan else None)
+                             plan=anchored(body.plan, _closes(request, symbol)) if body.plan else None,
+                             steps=_choice(body.steps, _closes(request, symbol), request_now(request).astimezone(VN)) if body.steps else None)
     except ValueError:
         return error(422, "invalid_entry", "Mã hoặc nội dung nhật ký không hợp lệ.")
     except RepositoryUnavailable:

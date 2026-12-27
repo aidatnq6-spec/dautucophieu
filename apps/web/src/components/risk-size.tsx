@@ -5,6 +5,7 @@ import { addRisk, LOT, lossPerShare, rewardRisk, sharesWithin } from "../lib/tra
 import { levelInput } from "./price-alerts";
 import type { Room } from "./price-room";
 import type { Stop } from "./stop-levels";
+import type { PlanPick } from "./trade-plan";
 
 const vnd = (v: number) => formatVnd(String(Math.round(v)));
 const count = (n: number) => formatDecimal(String(n), 0);
@@ -43,7 +44,7 @@ const KEY = "buy-max-loss";
 const readLimit = () => { try { return window.localStorage.getItem(KEY) ?? ""; } catch { return ""; } };
 
 /** Khối lượng theo mức chịu lỗ (DHE Bài 06, 27/12/2026): the loss of this order at a stop level, and the size a loss limit allows. The limit stays in this browser. */
-export function RiskSize({ stop, quantity, price, held, room }: { stop: Stop | undefined; quantity: number; price: number; held?: Held | null; room?: Room | null }) {
+export function RiskSize({ stop, quantity, price, held, room, onPlan }: { stop: Stop | undefined; quantity: number; price: number; held?: Held | null; room?: Room | null; onPlan?: (plan: Omit<PlanPick, "symbol">) => void }) {
   const levels = stop?.status === "ok" ? [["old", "Đáy cũ", stop.old_low?.level], ["candle", "Đáy nến", stop.candle?.level]].filter((x): x is [string, string, string] => !!x[2]) : [];
   const [picked, setPicked] = useState<string | null>(null);
   const [own, setOwn] = useState("");
@@ -55,6 +56,8 @@ export function RiskSize({ stop, quantity, price, held, room }: { stop: Stop | u
   const size = perShare !== null && limit !== null ? sizeText(quantity, perShare, limit) : null;
   const add = held && level !== null && perShare !== null ? addText(held, { quantity, price }, level) : null;
   const targets = ([["Đỉnh cũ", room?.above?.level], ["Biên độ sóng trước", room?.wave]] as const).filter((x): x is ["Đỉnh cũ" | "Biên độ sóng trước", string] => !!x[1]);
+  const keep = () => onPlan?.({ stop: level!, stop_from: choice === "old" ? "old_low" : choice === "candle" ? "candle" : "own",
+    targets: targets.filter(([, t]) => Number(t) * 1000 > price).map(([name, t]) => ({ name: name === "Đỉnh cũ" ? "old_high" as const : "wave" as const, level: t })) });
   return (
     <div role="group" aria-label="Khối lượng theo mức chịu lỗ">
       <strong>Khối lượng theo mức chịu lỗ</strong>
@@ -72,6 +75,7 @@ export function RiskSize({ stop, quantity, price, held, room }: { stop: Stop | u
         {targets.length > 0 ? <ul>{targets.map(([name, t]) => <li key={name}>{ratioText(name, t, price, level)}</li>)}</ul> : <p>Không có mốc lời nào phía trên để so.</p>}
         <p className="caption">Mốc biên độ: sóng tăng trước (từ 20%) đặt lên giá thấp nhất của nhịp điều chỉnh. Giá không chắc sẽ tới mốc nào.</p>
         <details><summary>Tỷ lệ cao có tốt hơn không</summary><p className="caption">{RATIO_RECORD}</p></details></div>}
+      {perShare !== null && onPlan && <button type="button" className="btn" onClick={keep}>Lưu mức này làm kế hoạch của lệnh</button>}
       {add && <div role="group" aria-label="Rủi ro khi mua thêm"><p><strong>Mua thêm có tăng rủi ro không?</strong></p><p className={add.over ? "notice" : undefined}>{add.text}</p>
         <p className="caption">Bài học: chỉ tăng khối lượng, không tăng rủi ro. Giá vốn lấy từ sổ của bạn, chưa tính cổ tức tiền đã nhận.</p></div>}
       <p className="caption">Tính từ giá bạn nhập, chưa gồm phí, thuế. Lỗ thật có thể lớn hơn khi giá mở cửa thấp hơn mức hoặc cổ phiếu chưa về tài khoản (T+2). Số tiền chịu lỗ chỉ lưu trong trình duyệt này.</p>

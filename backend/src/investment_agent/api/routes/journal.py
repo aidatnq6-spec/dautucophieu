@@ -1,5 +1,6 @@
 """Nhật ký đầu tư: reason and emotion behind each decision, the context captured on save, and appended notes (never edits)."""
 
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -8,6 +9,8 @@ from pydantic import Field
 from investment_agent.domain.journal import JournalEntry
 from investment_agent.domain.journal_import import ImportFileError, parse_journal_file
 from investment_agent.domain.models import ContractModel
+from investment_agent.domain.trade_plan import PlanInput, anchored, plan_view
+from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.holdings_view import held_from_repo
 from investment_agent.services.journal import EntryNotFound, append_entry, append_note, capture_context, change, import_entries, read_journal
@@ -28,7 +31,13 @@ class EntryRequest(ContractModel):
     emotion: Literal["calm", "excited", "fomo", "anxious", "panic", "regret"] | None = None
     emotion_note: str = Field(default="", max_length=500)
     ledger_event_id: str | None = Field(default=None, max_length=128)
+    plan: PlanInput | None = None
     request_id: str = Field(pattern=REQUEST_ID)
+
+
+def _closes(request: Request, symbol: str) -> list:
+    data_dir = request.app.state.data_dir
+    return (PriceHistoryStore(Path(data_dir)).read(symbol) or {}).get("closes") or [] if data_dir is not None else []
 
 
 class NoteRequest(ContractModel):
@@ -84,7 +93,8 @@ def get_journal(request: Request):
             prices[e.symbol] = point.price if point is not None else None
         current = prices[e.symbol]
         rows.append({**e.model_dump(mode="json"), "current_price": str(current) if current is not None else None,
-                     "change": change(e.context.get("price"), current)})
+                     "change": change(e.context.get("price"), current),
+                     "plan_view": plan_view(e.plan, _closes(request, e.symbol)) if e.plan else None})
     return {"version": version, "threshold": str(settings.journal_review_threshold), "held": held, "entries": rows}
 
 
@@ -94,10 +104,13 @@ def post_entry(request: Request, body: EntryRequest):
     if repo is None:
         return unavailable()
     symbol, today = body.symbol.strip().upper(), request_now(request).date()
+    if body.plan is not None and body.kind != "buy":
+        return error(422, "invalid_plan", "Chỉ lệnh mua mới có kế hoạch dừng lỗ.")
     try:
         context = capture_context(symbol, market=request.app.state.market, data_dir=request.app.state.data_dir, repo=repo, owner=owner, today=today)
         entry = JournalEntry(entry_id=body.request_id, symbol=symbol, kind=body.kind, created_on=today, reason=body.reason.strip(),
-                             emotion=body.emotion, emotion_note=body.emotion_note.strip(), context=context, ledger_event_id=body.ledger_event_id)
+                             emotion=body.emotion, emotion_note=body.emotion_note.strip(), context=context, ledger_event_id=body.ledger_event_id,
+                             plan=anchored(body.plan, _closes(request, symbol)) if body.plan else None)
     except ValueError:
         return error(422, "invalid_entry", "Mã hoặc nội dung nhật ký không hợp lệ.")
     except RepositoryUnavailable:

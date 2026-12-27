@@ -1473,7 +1473,7 @@
   "label": "Danh mục & Giao dịch",
   "tab": "#giao-dich",
   "tabLabel": "Giao dịch & cổ tức",
-  "text": "Soạn sẵn từ Lịch sự kiện cho mã bạn có trước ngày GDKHQ (theo sổ). Số dự kiến: cổ tức theo giá trị mỗi cổ phiếu của nguồn, thuế 5%; cổ phiếu thưởng làm tròn xuống. Hãy sửa theo chứng từ của công ty chứng khoán rồi mới ghi; chưa bấm ghi thì sổ không đổi. Đang tải… Không có cổ tức hay quyền nào cần ghi. Trường cần kiểm tra: Chưa bấm lưu thì chưa ghi vào sổ."
+  "text": "Soạn sẵn từ Lịch sự kiện cho mã bạn có trước ngày GDKHQ (theo sổ). Số dự kiến: cổ tức theo giá trị mỗi cổ phiếu của nguồn, thuế 5%; cổ phiếu thưởng làm tròn xuống. Hãy sửa theo chứng từ của công ty chứng khoán rồi mới ghi; chưa bấm ghi thì sổ không đổi. Đang tải… Không có cổ tức hay quyền nào cần ghi. Trường cần kiểm tra: Lưu vào Nhật ký khi bấm Ghi vào sổ, sau đó không sửa được. Chưa bấm lưu thì chưa ghi vào sổ."
  },
  {
   "title": "Thuế và phí theo năm",
@@ -1491,7 +1491,7 @@
   "label": "Danh mục & Giao dịch",
   "tab": "#giao-dich",
   "tabLabel": "Giao dịch & cổ tức",
-  "text": "Trường cần kiểm tra: Chưa bấm lưu thì chưa ghi vào sổ. Trên TCInvest, tải Lịch sử giao dịch cổ phiếu ra Excel rồi chọn file ở đây. Phần mềm cho xem trước từng lệnh, chưa ghi gì cho tới khi bạn xác nhận. Lệnh đã nhập, hoặc đã ghi tay trùng ngày, mã, loại, khối lượng và giá, không bị thêm lần nữa. Nếu sổ không chứa nổi các lệnh này thì không ghi lệnh nào. Chọn một hoặc nhiều file Lịch sử giao dịch cổ phiếu tải từ TCInvest. Phần mềm chỉ đọc để hiện bảng này: không lưu và không thêm gì vào sổ, tải lại trang là mất. Chỉ đưa số liệu, không đánh giá. Không có lệnh hoàn tất nào trong các file này. Thời gian giữ tính theo mua trước bán trước, bình quân theo số cổ phiếu, xếp vào năm bán. Ba cột cuối l"
+  "text": "Trường cần kiểm tra: Lưu vào Nhật ký khi bấm Ghi vào sổ, sau đó không sửa được. Chưa bấm lưu thì chưa ghi vào sổ. Trên TCInvest, tải Lịch sử giao dịch cổ phiếu ra Excel rồi chọn file ở đây. Phần mềm cho xem trước từng lệnh, chưa ghi gì cho tới khi bạn xác nhận. Lệnh đã nhập, hoặc đã ghi tay trùng ngày, mã, loại, khối lượng và giá, không bị thêm lần nữa. Nếu sổ không chứa nổi các lệnh này thì không ghi lệnh nào. Chọn một hoặc nhiều file Lịch sử giao dịch cổ phiếu tải từ TCInvest. Phần mềm chỉ đọc để hiện bảng này: không lưu và không thêm gì vào sổ, tải lại trang là mất. Chỉ đưa số liệu, không đánh giá. Không có lệnh hoàn tất nào trong các file này. Thời gian giữ tính theo mua trước bán trước,"
  },
  {
   "title": "Hiệu quả danh mục",
@@ -1653,7 +1653,7 @@
   "label": "Danh mục & Giao dịch",
   "tab": "#tong-quan",
   "tabLabel": "Tổng quan",
-  "text": "Số lượng và giá vốn tính từ Sổ giao dịch. Thêm và Mua thêm ghi một lệnh mua, Bán ghi một lệnh bán; Sửa mở các dòng sổ của mã; Xóa hủy các dòng đó, khôi phục được. Trường cần kiểm tra: Sổ đang có cổ phiếu bán được. Chưa bấm lưu thì chưa ghi vào sổ. Phần có từ số dư đầu kỳ không nằm trong các dòng này. Chưa có cổ phiếu trong sổ."
+  "text": "Số lượng và giá vốn tính từ Sổ giao dịch. Thêm và Mua thêm ghi một lệnh mua, Bán ghi một lệnh bán; Sửa mở các dòng sổ của mã; Xóa hủy các dòng đó, khôi phục được. Trường cần kiểm tra: Sổ đang có cổ phiếu bán được. Lưu vào Nhật ký khi bấm Ghi vào sổ, sau đó không sửa được. Chưa bấm lưu thì chưa ghi vào sổ. Phần có từ số dư đầu kỳ không nằm trong các dòng này. Chưa có cổ phiếu trong sổ."
  },
  {
   "title": "chọn dòng cần sửa",

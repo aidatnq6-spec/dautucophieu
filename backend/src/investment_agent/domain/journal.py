@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field
 
 from .models import ContractModel
+from .trade_plan import TradePlan
 
 EMOTIONS = ("calm", "excited", "fomo", "anxious", "panic", "regret")
 EMOTION_VI = {"calm": "Bình tĩnh", "excited": "Hào hứng", "fomo": "Sợ bỏ lỡ (FOMO)", "anxious": "Lo lắng", "panic": "Hoảng sợ", "regret": "Tiếc nuối"}
@@ -30,6 +31,7 @@ class JournalEntry(ContractModel):
     emotion_note: str = Field(default="", max_length=500)
     context: dict = Field(default_factory=dict)  # price, pe, verdict, macd_d1, rsi_d1, vnindex at the time (each may be missing)
     ledger_event_id: str | None = None
+    plan: TradePlan | None = None  # the stop and targets chosen for a buy (Kế hoạch lúc mua)
     notes: tuple[JournalNote, ...] = ()
     reviewed_levels: tuple[int, ...] = ()
     imported: dict | None = None  # from an older journal file: asset, ticker as written, qty, price, total, pnl (typed by hand there)

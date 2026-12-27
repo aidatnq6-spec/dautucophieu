@@ -4,6 +4,7 @@ import { Download, FileUp, NotebookPen, Plus } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { JournalRepeats } from "./journal-repeats";
+import { type Plan, PlanOfEntry, type PlanView } from "./trade-plan";
 import { NO_FILTER, download, filterEntries, pageOf, spreadsheet, summarize, type Imported, type JournalFilter } from "./journal-tools";
 
 export const EMOTIONS: [string, string][] = [["calm", "Bình tĩnh"], ["excited", "Hào hứng"], ["fomo", "Sợ bỏ lỡ (FOMO)"], ["anxious", "Lo lắng"],
@@ -14,14 +15,14 @@ const VERDICT: Record<string, string> = { cheap: "Rẻ", fair: "Hợp lý", expe
 
 type Context = { price: string | null; pe: string | null; verdict: string | null; macd_d1: string | null; rsi_d1: number | null; vnindex: string | null };
 type Entry = { entry_id: string; symbol: string; kind: string; created_on: string; reason: string; emotion: string | null; emotion_note: string;
-  context: Partial<Context>; notes: { on: string; text: string }[]; current_price: string | null; change: string | null; imported?: Imported | null };
+  context: Partial<Context>; notes: { on: string; text: string }[]; current_price: string | null; change: string | null; imported?: Imported | null; plan?: Plan | null; plan_view?: PlanView | null };
 type Data = { threshold: string; held: string[]; entries: Entry[] };
 
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const failure = (e: unknown, fallback: string) => (e instanceof ApiError ? e.failure.message : fallback);
 
 /** Save a journal entry; the server captures the market context at this moment. */
-export function saveJournal(body: { symbol: string; kind: string; reason: string; emotion: string | null; emotion_note: string; ledger_event_id?: string }) {
+export function saveJournal(body: { symbol: string; kind: string; reason: string; emotion: string | null; emotion_note: string; ledger_event_id?: string; plan?: Plan }) {
   return api<Entry>("journal", { method: "POST", body: { ...body, request_id: requestId().slice(0, 64) } });
 }
 
@@ -64,6 +65,7 @@ function EntryCard({ e, onChanged }: { e: Entry; onChanged: () => void }) {
         {e.imported.total ? ` · Giá trị vốn ${formatVnd(e.imported.total)}` : ""}{e.imported.pnl ? ` · Lãi/lỗ đã ghi tay ${formatVnd(e.imported.pnl)}` : ""}</p>}
       <p className="jr-reason">{e.reason || <span className="muted">Không ghi lý do.</span>}</p>
       {e.emotion && <p className="caption">Cảm xúc lúc đó: <strong>{EMOTION[e.emotion]}</strong>{e.emotion_note && ` — ${e.emotion_note}`}</p>}
+      {e.plan && e.plan_view && <PlanOfEntry plan={e.plan} view={e.plan_view} />}
       {!e.imported && <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>Bối cảnh lúc ghi</button>}
       {open && <ul className="jr-context" aria-label="Bối cảnh lúc ghi">
         <li>Giá: {formatVnd(c.price ?? null)}</li>
@@ -185,10 +187,11 @@ export function Pager({ page, pages, from, to, total, unit, label, onPage }: { p
 }
 
 function exportJournal(rows: Entry[]) {
-  const headers = [...IMPORT_HEADERS, "Cảm xúc", "Ghi chú cảm xúc", "Ghi chú thêm", "Giá lúc ghi", "Giá nay", "Thay đổi"];
+  const headers = [...IMPORT_HEADERS, "Cảm xúc", "Ghi chú cảm xúc", "Ghi chú thêm", "Giá lúc ghi", "Giá nay", "Thay đổi", "Dừng lỗ kế hoạch (nghìn đồng)", "Tỷ lệ lời/lỗ tới đỉnh cũ", "Tỷ lệ lời/lỗ theo biên độ sóng trước"];
   const num = (v: string | null | undefined) => (v === null || v === undefined || v === "" ? null : Number(v));
   download(spreadsheet("NhatKy", headers, rows.map((e) => [e.created_on, KIND[e.kind] ?? e.kind, e.symbol, e.imported?.asset ?? "Cổ phiếu", num(e.imported?.qty), num(e.imported?.price), num(e.imported?.total),
-    num(e.imported?.pnl), e.reason, e.emotion ? EMOTION[e.emotion] : "", e.emotion_note, e.notes.map((n) => `${n.on}: ${n.text}`).join(" | "), num(e.context.price), num(e.current_price), num(e.change)])),
+    num(e.imported?.pnl), e.reason, e.emotion ? EMOTION[e.emotion] : "", e.emotion_note, e.notes.map((n) => `${n.on}: ${n.text}`).join(" | "), num(e.context.price), num(e.current_price), num(e.change),
+    num(e.plan?.stop), num(e.plan_view?.targets.find((t) => t.name === "old_high")?.ratio), num(e.plan_view?.targets.find((t) => t.name === "wave")?.ratio)])),
   "nhat-ky-dau-tu.xls");
 }
 

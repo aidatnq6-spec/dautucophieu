@@ -80,6 +80,42 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await expect(thesis.getByRole("button", { name: "Thêm điểm dừng lỗ đã giữ" })).toHaveCount(0);
 });
 
+test("the stop and targets chosen are saved with the buy and followed in the journal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await seedOwner(page);
+  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "1", basis: null, momentum: null, burst: "none", flags: [], held: null,
+    room: { on: "2026-12-25", close: "50.00", above: { level: "56.00", on: "2026-11-10", away: "0.1200", money: "1" }, below: null, room: null, wave: "62.00", narrow: false, near_low: false },
+    stop: { status: "ok", on: "2026-12-25", close: "50.00", candle: null, candle_reason: "at_low", old_low: { level: "46.00", on: "2026-12-04", away: "-0.0800", loss: "1" } } } }));
+  const why = `Mua theo kế hoạch ${Date.now()}`;
+  await page.goto("/portfolio#tat-ca");
+  await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
+  const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await form.getByLabel("Loại giao dịch").selectOption("buy");
+  await form.getByLabel("Mã cổ phiếu").fill("FPT");
+  await form.getByLabel("Số lượng").fill("10");
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
+  await form.getByRole("button", { name: "Lưu mức này làm kế hoạch của lệnh" }).click();
+  await form.getByLabel("Số lượng").fill("11");  // the check is made again; the plan stays
+  const plan = form.getByRole("group", { name: "Kế hoạch lưu cùng lệnh" });
+  await expect(plan).toContainText("Dừng lỗ 46,00 (đáy cũ)");
+  await expect(plan).toContainText("Biên độ sóng trước 62,00: lời 24,0%, lỗ 8,0%, tỷ lệ 3,0:1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("45000");
+  await form.getByRole("button", { name: "Ghi vào sổ" }).click();
+  await expect(form).toContainText("Mức dừng lỗ của kế hoạch không thấp hơn giá thực hiện");
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
+  await form.getByLabel("Lý do ra quyết định").fill(why);
+  await form.getByRole("button", { name: "Ghi vào sổ" }).click();
+  await expect(form).toBeHidden();
+
+  await page.goto("/journal");
+  const kept = page.getByRole("article").filter({ hasText: why }).getByRole("group", { name: "Kế hoạch lúc mua" });
+  await expect(kept).toContainText("giá 50.000 đ, dừng lỗ 46,00 (đáy cũ), thấp hơn 8,0%");
+  await expect(kept).toContainText("Đỉnh cũ 56,00: lời 12,0%, lỗ 8,0%, tỷ lệ 1,5:1");
+  await expect(kept).toContainText("Từ đó tới nay");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a burst session is told with its half and base and what waiting did in the past, and fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000", basis: null, momentum: null, burst: "seen",

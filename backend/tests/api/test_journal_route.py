@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from investment_agent.api.app import create_app
 from investment_agent.api.auth import InternalAuthSettings
+from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.repositories.personal import MemoryDocumentStore, PersonalRepository
@@ -99,3 +100,27 @@ def test_an_older_journal_is_previewed_then_imported_once_without_a_review_remin
     assert len(call(c, clock, "GET", "/internal/ledger").json()["events"]) == events
     bad = call(c, clock, "POST", "/internal/journal/import", {"content": "a,b\n1,2\n", "request_id": "b1"})
     assert bad.status_code == 422 and bad.json()["code"] == "invalid_file"
+
+
+PLAN = {"price": "60000", "stop": "55", "stop_from": "old_low", "targets": [{"name": "old_high", "level": "70"}]}
+
+
+def test_the_plan_of_a_buy_is_kept_with_its_entry_and_followed(tmp_path):
+    c, clock = client(tmp_path)
+    store = PriceHistoryStore(tmp_path)
+    store.save("FPT", {"closes": [["2027-01-13", "59"], ["2027-01-14", "60"]]})
+    made = call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "ledger_event_id": "b1", "plan": PLAN, "request_id": "j-p1"})
+    assert made.status_code == 200
+    store.save("FPT", {"closes": [["2027-01-13", "59"], ["2027-01-14", "60"], ["2027-01-15", "54"]]})
+    e = call(c, clock, "GET", "/internal/journal").json()["entries"][0]
+    assert e["plan"]["stop"] == "55" and e["plan"]["anchor_on"] == "2027-01-14" and e["plan_view"]["targets"][0]["ratio"] == "2.00"
+    assert e["plan_view"]["result"]["stop_on"] == "2027-01-15"
+
+
+def test_an_entry_without_a_plan_has_none_and_a_wrong_plan_is_refused(tmp_path):
+    c, clock = client(tmp_path)
+    call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "reason": "x", "request_id": "j-p2"})
+    e = call(c, clock, "GET", "/internal/journal").json()["entries"][0]
+    assert e["plan"] is None and e["plan_view"] is None
+    assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "sell", "plan": PLAN, "request_id": "j-p3"}).status_code == 422
+    assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "plan": {**PLAN, "stop": "61"}, "request_id": "j-p4"}).status_code == 422

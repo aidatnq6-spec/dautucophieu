@@ -54,6 +54,15 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
   await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");
+  const size = form.getByRole("group", { name: "Khối lượng theo mức chịu lỗ" });  // 500 shares at 100.000
+  await expect(size).toContainText("mỗi cổ phiếu lỗ 14.500 đ, cả lệnh lỗ khoảng 7.250.000 đ");
+  await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
+  await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức này, lỗ hơn 2.250.000 đ");
+  await size.getByLabel("Dừng lỗ ở").selectOption("candle");
+  await expect(size).toContainText("tối đa 1.200 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu nằm trong mức này");
+  await size.getByLabel("Dừng lỗ ở").selectOption("own");
+  await size.getByLabel("Mức dừng lỗ (nghìn đồng)").fill("120");
+  await expect(size).toContainText("không cao hơn mức dừng lỗ 120,00");
   await stop.getByRole("button", { name: "Giữ mức 85,50 cho luận điểm" }).click();
   await expect(stop).toContainText("Đã giữ cho luận điểm");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

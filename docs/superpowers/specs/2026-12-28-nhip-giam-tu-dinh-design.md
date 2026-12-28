@@ -21,3 +21,15 @@ hai đỉnh, phân kỳ ba lần hay xác nhận sớm (số đo không ủng h�
 - Lợi suất trừ VN-Index sau 20 và 60 phiên không nhóm nào khác ngày thường rõ, nên khối chỉ nói độ sâu. RSI tuần từ 80 không cho thấy điều tương tự.
 
 `domain/top_depth.py`, `GET /internal/trend/top/{mã}`, `components/top-depth.tsx`.
+
+## Bước 2: nhãn "đáy đôi" trong bảng Phá đỉnh, thủng đáy
+- Hai đáy liền nhau lệch nhau tối đa 3%, đáy sau đã biết; phiên đầu tiên giá đóng cửa dưới cả hai, trong 120 phiên và trước khi đóng cửa trên đỉnh ở giữa. Nhãn kèm ngày của hai đáy, chỉ ở nhóm Đóng cửa dưới đáy cũ.
+- Đã đo bằng chính `doubles` (VN100 hiện nay từ 2016, đã trừ VN-Index, so với ngày thường, điểm %, dời mốc cắt đợt 5 cách):
+
+| | Số lần | 20 phiên | Rõ | 60 phiên | Rõ | Từ 7/2021: 20 và 60 phiên |
+|---|---|---|---|---|---|---|
+| Thủng đáy đôi | 128 | −2,6 đến −3,6 | 5/5 | −3,8 đến −4,4 | 5/5 | −2,4 và −4,0, không rõ |
+| Các lần thủng đáy khác | 1.362 | −0,6 đến −0,9 | 0/5 | −0,6 đến +1,0 | 0/5 | +0,4 và +2,2, không rõ |
+| So thẳng | | −1,4 đến −2,4 | 2/5 | −3,4 đến −4,3 | 4/5 | |
+
+`domain/lesson_patterns.py` (`doubles`), `market/old_levels.py`, `components/old-levels.tsx`.

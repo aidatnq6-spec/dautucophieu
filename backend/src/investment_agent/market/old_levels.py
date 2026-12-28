@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from investment_agent.domain.breakouts import first_breaks
+from investment_agent.domain.lesson_patterns import doubles
 from investment_agent.domain.swings import swings
 
 from .indicators import rsi
@@ -29,7 +30,7 @@ def range_marks(closes: list[tuple[str, float]], at: int, i: int) -> dict:
 
 def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: int = RECENT) -> list[dict]:
     """closes: (day, adjusted close); bars: (day, high, low, close, volume). Newest first; the farthest level when one session passes several.
-    rsi: RSI(14) by day at the close of the break, as a whole number."""
+    rsi: RSI(14) by day at the close of the break, as a whole number. double: the days of the two lows on one level that session closed under."""
     level = [c for _, c in closes]
     strength = rsi(level)
     by_day = {b[0].isoformat(): b for b in bars}
@@ -37,7 +38,9 @@ def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: in
     def side(at):
         return [None if (b := by_day.get(d)) is None or not b[3] else c * float(b[at] / b[3]) for d, c in closes]
     found: dict[tuple, dict] = {}
-    for p in first_breaks(level, side(1), side(2), swings(level)["pivots"]):
+    pivots = swings(level)["pivots"]
+    twice = {d["on"]: [closes[d["first"]][0], closes[d["second"]][0]] for d in doubles(level, pivots) if (d["kind"], d["way"]) == ("low", "down")}
+    for p in first_breaks(level, side(1), side(2), pivots):
         up = p["kind"] == "high"
         i, how = (p["closed"], "close") if p["closed"] is not None else (p["touched"], "wick")
         if i is None or i < len(closes) - recent:
@@ -45,7 +48,7 @@ def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: in
         old = found.get((i, up, how))
         if old is None or (p["price"] > old["level"] if up else p["price"] < old["level"]):
             found[(i, up, how)] = {"kind": p["kind"], "how": how, "on": closes[i][0], "level": p["price"], "level_on": closes[p["at"]][0], "ago": len(closes) - 1 - i,
-                                   "rsi": None if strength[i] is None else int(strength[i] + 0.5),
+                                   "rsi": None if strength[i] is None else int(strength[i] + 0.5), "double": twice.get(i) if not up and how == "close" else None,
                                    "range": range_marks(closes, p["at"], i) if up and how == "close" else None}
     days = [b[0].isoformat() for b in bars]
     for row in found.values():

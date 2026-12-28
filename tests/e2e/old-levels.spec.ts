@@ -9,7 +9,8 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
   const row = { kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, rsi: 72, close: 123, away: 0.025, holds: true,
     range: { base: 105, base_lost: false, marks: [{ times: 0.5, price: 127.5, reached: "2026-12-21" }, { times: 1, price: 135, reached: null }] } };
   await page.route("**/api/internal/trend/breaks", (route) => route.fulfill({ json: { date: "2026-12-25", recent: 20, checked: 59, missing: [], held: ["FPT"],
-    rows: [{ symbol: "FPT", ...row }, { symbol: "HPG", ...row, how: "wick", close: 118, away: -0.0167, holds: false, volume_ratio: null, rsi: null, range: null }],
+    rows: [{ symbol: "FPT", ...row }, { symbol: "HPG", ...row, how: "wick", close: 118, away: -0.0167, holds: false, volume_ratio: null, rsi: null, range: null },
+      { symbol: "MBB", ...row, kind: "low", level: 20, close: 19.5, away: -0.025, range: null, double: ["2026-08-03", "2026-09-06"] }],
     records: { high_closed: { id: "high_closed", lesson: "Bài 04", scope: "stocks", expect: "better", text: "x", h: { "20": h, "60": h }, verdict: "yes" }, high_wick: null, low_closed: null } } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Phá đỉnh, thủng đáy" });
@@ -23,6 +24,8 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
   await expect(box).toContainText("Đã đo: 20 phiên sau khi cổ phiếu đóng cửa vượt đỉnh cũ");
   await expect(box.getByRole("table", { name: "Chỉ râu nến vượt đỉnh cũ" })).toContainText("HPG");
   await expect(box).toContainText("Đã đo: tốt hơn thường sau 20 phiên; nhóm RSI từ 70 không kém hơn");
+  await expect(box.getByRole("table", { name: "Đóng cửa dưới đáy cũ" })).toContainText("đáy đôi03/08/2026 và 06/09/2026");
+  await expect(box).toContainText("1 trong 1 lần ở bảng là đáy đôi");
   const notes = box.getByTestId("notes");
   await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
   await notes.locator("summary").click();

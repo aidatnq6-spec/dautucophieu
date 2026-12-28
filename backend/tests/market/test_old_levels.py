@@ -39,6 +39,15 @@ def test_a_close_past_an_old_high_has_two_marks_from_the_fall_before_it():
     assert rows["high"]["range"]["base_lost"] is True
 
 
+def test_a_close_under_two_lows_on_one_level_names_both_days():
+    """Đáy đôi (DHE cao cấp, Bài 05, 28/12/2026)."""
+    closes = series([120.0, 100.0, 115.0, 101.0, 113.0, 112.0, 99.0])
+    (row,) = [r for r in ticker_breaks(closes, bars(closes)) if r["kind"] == "low"]
+    assert (row["level"], row["double"]) == (100.0, [closes[1][0], closes[3][0]])
+    one = series([120.0, 100.0, 115.0, 106.0, 118.0, 112.0, 99.0])
+    assert [r["double"] for r in ticker_breaks(one, bars(one)) if r["kind"] == "low"] == [None]
+
+
 def test_a_wick_alone_is_told_apart_even_when_the_price_store_is_on_an_older_scale():
     closes = series([*BASE, 118.0, 117.0])
     on = closes[-2][0]

@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from investment_agent.market.indicators import rsi
 from investment_agent.market.old_levels import breaks_board, ticker_breaks
 from investment_agent.market.price_history import PriceHistoryStore
 
@@ -43,6 +44,14 @@ def test_a_wick_alone_is_told_apart_even_when_the_price_store_is_on_an_older_sca
     on = closes[-2][0]
     assert [(r["how"], r["on"]) for r in ticker_breaks(closes, bars(closes, high={on: 121.0}, scale=2000))] == [("wick", on)]
     assert ticker_breaks(closes, []) == []   # no day's range on file: nothing is said
+
+
+def test_a_break_carries_the_rsi_of_its_own_session_and_none_with_too_few_closes():
+    closes = series([*BASE, 123.0, 118.0])
+    (row,) = ticker_breaks(closes, bars(closes))
+    assert row["rsi"] == int(rsi([c for _, c in closes])[-2] + 0.5) and row["rsi"] != int(rsi([c for _, c in closes])[-1] + 0.5)
+    short = series([100.0, 120.0, 105.0, 116.0, 123.0])
+    assert {r["rsi"] for r in ticker_breaks(short, bars(short))} == {None}
 
 
 def test_a_low_lost_and_a_break_older_than_the_window():

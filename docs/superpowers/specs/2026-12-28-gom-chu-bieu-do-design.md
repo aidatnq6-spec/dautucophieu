@@ -19,6 +19,8 @@
 
 `components/chart-line.tsx`.
 
+"Đã đo" của Nhịp giảm từ đỉnh rút còn một câu (chủ sở hữu duyệt 28/12/2026): "RSI tháng dưới 60: 42% số đỉnh giảm thêm từ 20% trong 250 phiên". Số đỉnh và mức "một nửa giảm thêm từ" xem trong bảng Số đo. Kiểm tra trước khi mua dùng chung câu này.
+
 ## Kênh Donchian và Nến bản lề dưới biểu đồ Tuần (chủ sở hữu duyệt 28/12/2026)
 - Đo trên cùng 20 mã: phần chữ cao đứng giữa 387 điểm ảnh trên máy tính, 663 trên điện thoại (dài nhất 415 và 751); 19 mã không có nến bản lề.
 - Mỗi khối một dòng như các phần khác: Kênh Donchian nêu cạnh dưới, cạnh trên, hẹp hay rộng, và tuần gần nhất đóng cửa ngoài kênh; Nến bản lề nêu vùng giá và số tuần hoặc tuần thoát ra, không có thì ghi "không có". Bấm mở đủ câu chữ; "Đã đo" vẫn ở ngoài.

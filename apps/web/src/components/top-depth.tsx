@@ -25,7 +25,7 @@ export function topText(t: Top): string {
 export const topSummary = (t: Top): string => `Đỉnh ${num(t.price)} · ${t.fell < 0 ? `đã giảm thêm sâu nhất ${formatRatio(String(-t.fell), 1)}` : "chưa giảm thêm"}`;
 export function topShort(t: Top): string {
   const g = GROUPS[t.group];
-  return `trong ${g.n} đỉnh có RSI tháng ${g.name}, ${g.twenty}% số lần giá giảm thêm từ 20% trong 250 phiên sau lúc như vậy, một nửa giảm thêm từ ${g.half}`;
+  return `RSI tháng ${g.name}: ${g.twenty}% số đỉnh giảm thêm từ 20% trong 250 phiên`;
 }
 
 export function TopRecord() {

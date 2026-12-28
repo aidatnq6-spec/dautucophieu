@@ -32,3 +32,12 @@ Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên
 - Lọc theo mã đang nắm như các bảng khác. Số đo của cả hai loại nằm dưới bảng.
 
 `market/macd_board.py`, `GET /internal/trend/macd-divergences`, `components/macd-board.tsx`.
+
+## Bước 3: Kênh Donchian 20 tuần trên biểu đồ tuần
+
+- Cạnh trên, cạnh dưới là giá cao nhất, thấp nhất (kể cả râu nến) của 20 tuần đã xong gần nhất; đường giữa là trung bình hai cạnh, vẽ nét đứt. Có nút Hiện, Ẩn được nhớ trên trình duyệt.
+- Độ rộng (cạnh trên / cạnh dưới − 1) so với 103 tuần trước: hẹp khi không quá 20% số tuần đó hẹp hơn, rộng khi từ 50%. Chưa đủ 103 tuần thì ghi chưa đủ. Nêu khi tuần gần nhất đóng cửa ra ngoài kênh của 20 tuần trước đó.
+- Đo lại bằng mã của ứng dụng, bắt buộc đủ 103 tuần: vượt kênh hẹp 279 lần, +2,0 sau 20 phiên (rõ 5/5; trước / sau giữa 2021: +0,5 không rõ / +2,5 rõ), 54% số lần hơn VN-Index. Chạm đường giữa: như bảng trên.
+- Không nhắc mua khi phá kênh. Chỉ số chưa đo nên không ghi số đo.
+
+`domain/donchian.py`, `GET /internal/trend/donchian/{mã}`, `components/donchian-channel.tsx`.

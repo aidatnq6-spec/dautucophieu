@@ -23,3 +23,25 @@ thường 62%; chỉ vai đầu vai ngược hơn rõ và từ 7/2021 không cò
   sau 20 phiên. Vậy RSI quá bán không báo giá bật lên hơn ngày thường.
 
 `components/old-levels.tsx`.
+
+## Bước 2: mười hai quy tắc "Cao cấp, Bài 06" trong Kiểm chứng quy tắc kỹ thuật
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|---|
+| Vai đầu vai có phân kỳ RSI và MACD, thủng cổ | kém | 34 | −4,2 rõ | −5,0 | Có |
+| Vai đầu vai, thủng cổ lúc RSI ngày trên 30 | kém | 106 | −0,9 | −3,2 | Không thấy |
+| Vai đầu vai, thủng cổ lúc RSI ngày từ 30 trở xuống: bẫy | hơn | 47 | −2,9 rõ | −2,3 | Ngược lại |
+| Dưới đáy cũ lúc RSI ngày từ 30 trở xuống: bẫy | hơn | 715 | +0,3 | +0,6 | Không thấy |
+| Hai đáy có phân kỳ, vượt đỉnh giữa | hơn | 84 | +1,1 | −0,3 | Không thấy |
+| Hai đáy, vai đầu vai ngược xác nhận lúc RSI tuần từ 60 | kém | 99 | +3,6 rõ | +3,6 | Ngược lại |
+| Phân kỳ dương RSI tuần, vượt đỉnh giữa | hơn | 61 | +1,4 | +4,7 | Không thấy |
+| Nến đảo chiều tuần ở đỉnh | kém | 566 | +0,2 | +0,4 | Không thấy |
+| Nến đảo chiều tuần ở đáy | hơn | 293 | +0,3 | +3,3 | Không thấy |
+| Nến đảo chiều ngày ở đỉnh | kém | 1.726 | −0,9 | +0,3 | Không thấy |
+| Stochastic tuần từ 20 trở xuống | hơn | 1.388 | −0,7 | −1,1 | Không thấy |
+| Cao nhất 60 phiên mà MACD tuần dưới Signal | kém | 605 | +0,9 | −0,8 | Không thấy |
+
+- Chênh lệch là điểm % so với ngày thường, đã trừ VN-Index. Không quy tắc cũ nào đổi kết luận. Stochastic tuần là trạng thái, đọc cứ 20 phiên một lần như mọi trạng thái; mười một quy tắc còn lại là sự kiện.
+- Ba quy tắc nến và Stochastic cần giá cao, thấp (nến cần cả giá mở); thiếu thì không nêu. Không quy tắc nào tính vào mức 5 quy tắc xấu riêng.
+
+`domain/lesson_reversal.py`, `domain/lesson_patterns.py` (`heads`).

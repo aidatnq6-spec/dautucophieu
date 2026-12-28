@@ -40,8 +40,9 @@ RISEN, SMALL = 0.20, 0.05       # an early confirm is told after a rise this lar
 WAVE_TWO = (0.5, 0.618)         # the part of the first rise the second leg gives back
 
 
-def shoulders(closes: Sequence[float], pivots: Sequence[dict]) -> list[tuple[str, str, int]]:
-    """(kind, way, session): head and shoulders at a top ("high") or upside down ("low"): a close past the line through its two turns, or past the right shoulder."""
+def heads(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
+    """Head and shoulders at a top (kind "high") or upside down ("low"): the first close past the line through its two turns, or past the right shoulder.
+    left, head: the sessions of the left shoulder and of the head."""
     out = []
     for a, x, head, y, b in zip(pivots, pivots[1:], pivots[2:], pivots[3:], pivots[4:]):
         sign = 1 if a["kind"] == "high" else -1
@@ -50,8 +51,12 @@ def shoulders(closes: Sequence[float], pivots: Sequence[dict]) -> list[tuple[str
         neck = lambda i: y["price"] + (y["price"] - x["price"]) / (y["at"] - x["at"]) * (i - y["at"])  # noqa: E731,B023
         edge = lambda i: b["price"]  # noqa: E731,B023
         if found := _first(closes, b, *((edge, neck) if sign > 0 else (neck, edge))):
-            out.append((a["kind"], *found))
+            out.append({"kind": a["kind"], "way": found[0], "on": found[1], "left": a["at"], "head": head["at"]})
     return out
+
+
+def shoulders(closes: Sequence[float], pivots: Sequence[dict]) -> list[tuple[str, str, int]]:
+    return [(h["kind"], h["way"], h["on"]) for h in heads(closes, pivots)]
 
 
 def triangles(closes: Sequence[float], pivots: Sequence[dict]) -> list[tuple[str, int]]:

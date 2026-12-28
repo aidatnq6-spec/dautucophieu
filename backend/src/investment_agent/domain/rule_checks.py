@@ -31,6 +31,7 @@ from .lesson_intensity import intensity_moments
 from .lesson_macd import channel_moments as donchian_moments
 from .lesson_macd import macd_moments
 from .lesson_patterns import pattern_moments
+from .lesson_reversal import reversal_moments
 from .lesson_rsi import rsi_moments
 from .lesson_rsi_filter import filter_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
@@ -184,6 +185,18 @@ RULES = (
     {"id": "rsi_third", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Phân kỳ RSI ba lần: ba đỉnh giá cao dần, đỉnh RSI thấp dần"},
     {"id": "early_lost", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Xác nhận sớm: sau nhịp tăng từ 20%, thủng đáy nhỏ gần nhất"},
     {"id": "second_wave", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Nhịp lùi 0,5 đến 0,618 của nhịp tăng đầu tiên: chờ sóng 3"},
+    {"id": "neck_split", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Vai đầu vai có phân kỳ RSI và MACD ở đầu, thủng đường cổ: giảm"},
+    {"id": "neck_mid", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Vai đầu vai, thủng đường cổ lúc RSI ngày trên 30: mẫu hình thật, còn giảm"},
+    {"id": "neck_cold", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Vai đầu vai, thủng đường cổ lúc RSI ngày từ 30 trở xuống: bẫy, giá bật lên"},
+    {"id": "low_cold", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Đóng cửa dưới đáy cũ lúc RSI ngày từ 30 trở xuống: bẫy, giá bật lên"},
+    {"id": "double_low_split", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Hai đáy ngang nhau có phân kỳ RSI và MACD, vượt đỉnh giữa: tăng"},
+    {"id": "pattern_week_hot", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Hai đáy hoặc vai đầu vai ngược xác nhận lúc RSI tuần từ 60: hẹp dư địa"},
+    {"id": "week_split_ok", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Phân kỳ dương RSI tuần rồi đóng cửa vượt đỉnh giữa: hết chu kỳ giảm"},
+    {"id": "week_turn_top", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Nến đảo chiều tuần ở đỉnh, sau nhịp tăng từ 20%: đảo chiều giảm"},
+    {"id": "week_turn_low", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Nến đảo chiều tuần ở đáy, sau nhịp giảm từ 20%: đảo chiều tăng"},
+    {"id": "day_turn_top", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Nến đảo chiều ngày ở đỉnh, sau nhịp tăng từ 20% (bài: xác suất thấp)"},
+    {"id": "week_sto20", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Stochastic tuần từ 20 trở xuống: không nên bán"},
+    {"id": "high_week_behind", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Giá lên cao nhất 60 phiên mà MACD tuần dưới Signal: hết đà"},
 )
 
 
@@ -320,7 +333,8 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         parts = [slice(a + 1, z + 1) for a, z in zip([-1, *last], last)]
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
-    for group in (pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments({"open": opens, "high": high, "low": low, "close": c}, ends, bars(ends), months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
+    candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
@@ -356,7 +370,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
 
 
 STATES = frozenset({"dow_up", "dow_down", "up_more", "up_less", "down_more", "down_less", "room_narrow", "low_near", "high_near", "ma_order", "month_filter", "week_up", "week_down",
-                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", "rsi_over80", "rsi_under20", "rsi_d_mid", "rsi_w_mid", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
+                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", "rsi_over80", "rsi_under20", "rsi_d_mid", "rsi_w_mid", "week_sto20", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
                     *(f"ma{n}_{side}" for n in (20, 50, 200) for side in ("above", "below"))})
 COMPARED = frozenset({"pace_fast", "pace_slow", "large_high", "middle_high", "middle_low"})  # told only beside the other tickers of VN100
 

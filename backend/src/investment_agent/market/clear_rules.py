@@ -23,7 +23,8 @@ COMMON = 10    # tickers read before "half of them match it" makes a rule one ab
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
                        "key_lost", "key_held", "hinge_up", "hinge_down", "hinge_in", "retest_passed", "high_loud", "strong_day", "distribution", "week_ma10_wick",
-                       "dc_narrow_up", "dc_loud_up", "dc_hot", "dc_mid", "ti_week_up", "ti_week_month", "ti_week_wave3", "ti_week_down", "ti_dip_near", "ti_dip_base", "month_sto85"})
+                       "dc_narrow_up", "dc_loud_up", "dc_hot", "dc_mid", "ti_week_up", "ti_week_month", "ti_week_wave3", "ti_week_down", "ti_dip_near", "ti_dip_base", "month_sto85",
+                       "week_turn_top", "week_turn_low", "day_turn_top", "week_sto20"})
 
 
 def clear_rules(checks: dict | None) -> dict[str, dict]:

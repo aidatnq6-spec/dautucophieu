@@ -107,3 +107,6 @@ sáng sau thử lại.
 
 ## Bổ sung 28/12/2026: "Cao cấp, Bài 05"
 Mười một quy tắc về mô hình (hai đỉnh, hai đáy, vai đầu vai, tam giác, phân kỳ RSI ba lần, xác nhận sớm, nhịp lùi 0,5 đến 0,618), định nghĩa và số đo ở [2026-12-28-nhip-giam-tu-dinh-design.md](2026-12-28-nhip-giam-tu-dinh-design.md).
+
+## Bổ sung 28/12/2026: "Cao cấp, Bài 06"
+Mười hai quy tắc về đảo chiều (RSI lúc thủng, phân kỳ đi kèm mô hình, nến đảo chiều tuần và ngày, Stochastic tuần), định nghĩa và số đo ở [2026-12-28-cho-hoi-roi-ban-design.md](2026-12-28-cho-hoi-roi-ban-design.md).

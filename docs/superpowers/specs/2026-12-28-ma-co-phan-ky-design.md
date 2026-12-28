@@ -25,3 +25,8 @@ bị đọc nhầm là tín hiệu). Hai nhánh: bảng trước, hình vẽ tr�
 - Bốn nút MACD tuần, MACD ngày, RSI tuần, RSI ngày kèm số mã; mở đầu là MACD tuần. Mỗi loại có câu "Đã đo" và số đo riêng.
 - Lọc theo mã đang nắm áp dụng cho cả số trên nút và dòng "Đã qua Confirm lâu hơn 20 phiên". Bấm vào mã mở biểu đồ đúng khung. Màn hình hẹp: mỗi mã một dòng.
 - Ba loại mới không vào Quy tắc có kết quả rõ, không tính vào mức 5 quy tắc xấu, không nhắc Telegram.
+
+## Hình vẽ trên biểu đồ (`components/price-divergence.tsx`, `GET /internal/trend/divergence/{mã}/{1D|1W}`)
+- Biểu đồ Ngày vẽ phân kỳ MACD ngày và RSI ngày, biểu đồ Tuần vẽ MACD tuần và RSI tuần, cả ở đỉnh lẫn đáy: nối hai giá đóng cửa, nối hai mức trên khung MACD hoặc RSI, đường đứt ở Confirm. MACD và RSI cùng cặp đỉnh, đáy thì đường giá và Confirm vẽ một lần.
+- Mỗi loại có nút Hiện, Ẩn (nhớ trên trình duyệt, chung cho hai khung), nút đặt cảnh báo giá ở Confirm khi chưa qua, và câu "Đã đo" của đúng loại đó.
+- Thay phần phân kỳ RSI ngày ở đỉnh (`2026-12-28-rsi-theo-bai-design.md`, bước 3) và MACD tuần (`2026-12-28-phan-ky-macd-tuan-design.md`, bước 1); cách tính giữ nguyên, riêng hai đỉnh bằng giá nay cũng tính cho RSI.

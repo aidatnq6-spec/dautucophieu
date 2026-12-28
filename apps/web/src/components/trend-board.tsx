@@ -7,9 +7,8 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageNotes, averageOverlay, useAverages } from "./average-lines";
 import { ChartNotes, type Note } from "./chart-notes";
-import { MacdDivergence, macdPairNotes, macdPairOverlay, useMacdPairs } from "./macd-divergence";
+import { pairNotes, pairsOverlay, PriceDivergence, usePairs } from "./price-divergence";
 import { MacdStateLine, macdNotes, useMacdState } from "./macd-state";
-import { RsiDivergence, divergenceNotes, divergenceOverlay, useDivergenceShown } from "./rsi-divergence";
 import { RsiZones, rsiNotes, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingNotes, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
@@ -417,15 +416,9 @@ export function TrendBoard() {
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
-  const [pairShown, showPair] = useDivergenceShown();
-  const pair = useMemo(() => (hasSwings && pairShown && rsi.data?.divergence && rsi.data.bar ? divergenceOverlay(rsi.data.divergence, rsi.data.bar) : null), [hasSwings, pairShown, rsi.data]);
-  const macdPairs = useMacdPairs(selected, averageFrame === "1W");
-  const weekPair = useMemo(() => {
-    const d = macdPairs.data;
-    return d?.week && macdPairs.on ? [d.high, d.low].reduce<Overlay | null>((all, p) => (p ? mergeOverlays(all, macdPairOverlay(p, d.week!)) : all), null) : null;
-  }, [macdPairs.data, macdPairs.on]);
-  const drawn = useMemo(() => mergeOverlays(pair ?? weekPair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(donchian.data ? donchianOverlay(donchian.data) : null, hinge.data ? hingeOverlay(hinge.data) : null)),
-    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, weekPair, frame, overlay, swings.data, averages.data, hinge.data, donchian.data]);
+  const pairs = usePairs(selected, averageFrame), pair = useMemo(() => pairsOverlay(pairs.data, pairs.on), [pairs.data, pairs.on]);
+  const drawn = useMemo(() => mergeOverlays(pair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(donchian.data ? donchianOverlay(donchian.data) : null, hinge.data ? hingeOverlay(hinge.data) : null)),
+    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, frame, overlay, swings.data, averages.data, hinge.data, donchian.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -447,12 +440,12 @@ export function TrendBoard() {
     ["MACD theo bài", averageFrame && macdNotes(macd.data)],
     ["RSI theo bài", hasRsi && rsiNotes(rsi.data)],
     ["Đường trung bình", averageFrame && averageNotes(averages.data)],
-    ["Phân kỳ MACD tuần", averageFrame === "1W" && macdPairNotes(macdPairs)],
+    [`Phân kỳ MACD ${frameWord}`, averageFrame && pairNotes(pairs, "macd")],
+    [`Phân kỳ RSI ${frameWord}`, averageFrame && pairNotes(pairs, "rsi")],
     ["Kênh Donchian 20 tuần", averageFrame === "1W" && donchianNotes(donchian.data)],
     ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
-    ["Phân kỳ RSI", hasSwings && divergenceNotes(rsi.data, pairShown)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
       Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
@@ -496,12 +489,11 @@ export function TrendBoard() {
             {averageFrame && <MacdStateLine macd={macd} />}
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
-            {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {averageFrame && (["macd", "rsi"] as const).map((s) => <PriceDivergence key={s} pairs={pairs} source={s} interval={averageFrame} onAlert={() => setAlertsRead((n) => n + 1)} />)}
             {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasTop && <TopDepth top={top} />}
-            {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartNotes notes={notes} />
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"

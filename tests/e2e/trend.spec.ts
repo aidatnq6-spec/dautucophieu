@@ -300,7 +300,7 @@ test("the lesson's MACD case is named by day and week beside what was measured (
 });
 
 const rsiFrame = { rsi: 38.2, zone: "down", bar: "2026-10-23", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 53.6, away: 0.0094 }, { level: 60, price: 61.2, away: 0.1525 }, { level: 80, price: 74, away: 0.3936 }] };
-const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null }, divergence: null as unknown };
+const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
 
 test("the chart tells the lesson's RSI zone by frame and the closes that bring RSI to its levels (DHE cao cấp, Bài 01, 28/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/rsi/*", (route) => route.fulfill({ json: { ...rsiStory, symbol: route.request().url().split("/").at(-1) } }));
@@ -327,14 +327,14 @@ test("a divergence is drawn on the price and on the RSI with its Confirm level, 
   await openTrend(page);
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1D").then((r) => r.json())) as { bars: { t: string }[] };
   const [a, low, z, known, last] = [-30, -20, -10, -5, -1].map((i) => bars.at(i)!.t);
-  await page.route("**/api/internal/trend/rsi/*", (route) => route.fulfill({ json: { ...rsiStory, symbol: route.request().url().split("/").at(-1), bar: last,
-    divergence: { highs: [{ t: a, price: 60, rsi_t: a, rsi: 74.1 }, { t: z, price: 62, rsi_t: z, rsi: 66 }], known, confirm: { t: low, price: "48.20" }, broken: null } } }));
+  const pairOf = (v: number[]) => ({ high: { kind: "high", known, passed: null, passed_t: null, confirm: { t: low, on: low, price: "48.20" }, points: [{ t: a, on: a, price: 60, value_t: a, value: v[0] }, { t: z, on: z, price: 62, value_t: z, value: v[1] }] }, low: null });
+  await page.route("**/api/internal/trend/divergence/*/1D", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-2), interval: "1D", index: false, reason: null, bar: last, last, macd: pairOf([1.2, 0.8]), rsi: pairOf([74.1, 66]) } }));
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
-  const pair = box.getByRole("group", { name: "Phân kỳ RSI" });
-  await expect(pair).toContainText("RSI lại thấp hơn (74,1 rồi 66,0)");
-  await expect(canvas).toHaveAttribute("data-divergence", "3");
+  const pair = box.getByRole("group", { name: "Phân kỳ RSI ngày" }), macd = box.getByRole("group", { name: "Phân kỳ MACD ngày" });
+  await expect(pair).toContainText("RSI ngày lại thấp hơn (74,1 rồi 66,0)");
+  await expect(canvas).toHaveAttribute("data-divergence", "4");  // the price and Confirm lines are shared by MACD and RSI
   if (process.env.SHOT) await canvas.screenshot({ path: process.env.SHOT });
   await pair.getByRole("button", { name: "Đặt cảnh báo FPT dưới 48,20" }).click();
   await expect(pair).toContainText("Đã đặt cảnh báo FPT ≤ 48,20");
@@ -342,6 +342,9 @@ test("a divergence is drawn on the price and on the RSI with its Confirm level, 
   await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≤ 48.2" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await pair.getByRole("button", { name: "Ẩn" }).click();
+  await expect(canvas).toHaveAttribute("data-divergence", "3");
+  await expect(macd).toContainText("phân kỳ MACD ngày không khác ngày thường rõ");
+  await macd.getByRole("button", { name: "Ẩn" }).click();
   await expect(canvas).toHaveAttribute("data-divergence", "0");
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(pair).toHaveCount(0);
@@ -351,8 +354,8 @@ test("a weekly MACD divergence is drawn on the price and on the MACD, with an al
   await openTrend(page);
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
   const [a, mid, z, last] = [-9, -6, -3, -1].map((i) => bars.at(i)!.t);
-  await page.route("**/api/internal/trend/macd-divergence/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: last, week: last, high: null,
-    low: { kind: "low", known: last, passed: null, passed_t: null, confirm: { t: mid, on: mid, price: "57.30" }, points: [{ t: a, on: a, price: 51, value_t: a, value: -0.1 }, { t: z, on: z, price: 50, value_t: z, value: -0.05 }] } } }));
+  await page.route("**/api/internal/trend/divergence/*/1W", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-2), interval: "1W", index: false, reason: null, bar: last, last, rsi: { high: null, low: null }, macd: { high: null,
+    low: { kind: "low", known: last, passed: null, passed_t: null, confirm: { t: mid, on: mid, price: "57.30" }, points: [{ t: a, on: a, price: 51, value_t: a, value: -0.1 }, { t: z, on: z, price: 50, value_t: z, value: -0.05 }] } } } }));
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();

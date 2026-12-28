@@ -5,12 +5,11 @@ import { formatDecimal, percent } from "../lib/format";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short } from "./chart-notes";
 import { RowList } from "./row-list";
-import { PAIR_LIMITS, PAIR_RECORD, type WeekPair } from "./macd-divergence";
+import { type KindId, KINDS, PAIR_LIMITS, type Pair } from "./price-divergence";
 
 /** gap: the Confirm level against the last close; sessions: since the close that passed it. */
-export type PairRow = WeekPair & { symbol: string; close: number; gap: number; sessions?: number };
+export type PairRow = Pair & { symbol: string; close: number; gap: number; sessions?: number };
 type Found = { waiting: PairRow[]; passed: PairRow[]; older: string[] };
-type KindId = "macd-week" | "macd-day" | "rsi-week" | "rsi-day";
 type Board = { date: string | null; checked: number; kinds: Record<KindId, Found>; missing: string[]; held?: string[] | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
@@ -20,19 +19,6 @@ const num = (v: number | string) => formatDecimal(String(v), 2);
 export const stateText = (r: PairRow): string => (r.passed
   ? `Đã đóng cửa ${r.kind === "high" ? "dưới" : "trên"} mốc ngày ${dmy(r.passed)}, ${r.sessions ? `${r.sessions} phiên trước` : "phiên mới nhất"}`
   : `Còn cách ${percent(String(Math.abs(r.gap)))}, chờ đóng cửa ${r.kind === "high" ? "dưới" : "trên"} mốc`);
-
-const SAME = "không khác ngày thường rõ, cả ở đỉnh lẫn đáy, chưa phải lý do để mua hay bán";
-// Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-ma-co-phan-ky-design.md); fixed records, not worked out on the page.
-export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; record: string[] }[] = [
-  { id: "macd-week", name: "MACD tuần", weekly: true, short: "ở đỉnh thì kém hơn thường sau 60 phiên; ở đáy chỉ tốt hơn thường khi đã đóng cửa vượt Confirm", record: [PAIR_RECORD.high, PAIR_RECORD.low] },
-  { id: "macd-day", name: "MACD ngày", weekly: false, short: `phân kỳ MACD ngày ${SAME}`,
-    record: ["Đã đo 373 lần phân kỳ MACD ngày ở đỉnh và 317 lần ở đáy: giá sau 20 và 60 phiên không khác ngày thường rõ. Khi đã đóng cửa qua Confirm (209 lần ở đỉnh, 193 lần ở đáy) cũng không rõ."] },
-  { id: "rsi-week", name: "RSI tuần", weekly: true, short: `phân kỳ RSI tuần ${SAME}`,
-    record: ["Đã đo 277 lần phân kỳ RSI tuần ở đỉnh và 103 lần ở đáy: giá sau 20 và 60 phiên không khác ngày thường rõ. Khi đã đóng cửa qua Confirm (151 lần ở đỉnh, 70 lần ở đáy) cũng không rõ."] },
-  { id: "rsi-day", name: "RSI ngày", weekly: false, short: `phân kỳ RSI ngày ${SAME}`,
-    record: ["Đã đo 372 lần phân kỳ RSI ngày ở đỉnh và 203 lần ở đáy: giá sau 20 và 60 phiên không khác ngày thường rõ. Khi đã đóng cửa qua Confirm (181 lần ở đỉnh, 133 lần ở đáy) cũng không rõ. "
-      + "Riêng từ giữa 2021, ở đáy hơn khoảng 3 điểm % sau 60 phiên; nhưng cả giai đoạn thì không rõ, và đó là 1 trong 24 phép so của giai đoạn này nên có thể do may rủi."] },
-];
 
 export function PairTable({ rows, label, weekly }: { rows: PairRow[]; label: string; weekly: boolean }) {
   const where = (r: PairRow) => (r.kind === "high" ? "Ở đỉnh" : "Ở đáy");

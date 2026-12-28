@@ -245,7 +245,7 @@ def macd_story(symbol: str, request: Request):
 def rsi_story(symbol: str, request: Request):
     """RSI theo bài: RSI(14) of an index or a watched ticker by finished day, week and month, the lesson's zone it is in, and the next close that
     would bring it to 20, 40, 60 or 80."""
-    from investment_agent.domain.rsi_zones import divergence_now, frames, trend_of
+    from investment_agent.domain.rsi_zones import frames, trend_of
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
@@ -257,35 +257,31 @@ def rsi_story(symbol: str, request: Request):
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
     return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "close": rows[-1][1] if rows else None,
-            "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN)), "divergence": _divergence(rows, divergence_now([c for _, c in rows]))}
+            "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN))}
 
 
-def _divergence(rows: list[tuple[date, float]], d: dict | None) -> dict | None:
-    if d is None:
-        return None
-    day = lambda i: rows[i][0].isoformat()  # noqa: E731
-    return {"highs": [{"t": day(i), "price": p, "rsi_t": day(k), "rsi": round(v, 1)} for i, p, k, v in zip(d["at"], d["prices"], d["rsi_at"], d["rsi"])],
-            "known": day(d["known"]), "confirm": {"t": day(d["low"]["at"]), "price": f"{d['low']['price']:.2f}"}, "broken": None if d["broken"] is None else day(d["broken"])}
-
-
-@router.get("/trend/macd-divergence/{symbol}")
-def weekly_macd_pairs(symbol: str, request: Request):
-    """Phân kỳ MACD tuần: the two newest highs and the two newest lows of an index or a watched ticker that its finished weekly MACD does not follow,
-    with the Confirm level between them."""
-    from investment_agent.domain.macd_divergence import story
+@router.get("/trend/divergence/{symbol}/{interval}")
+def pairs_apart(symbol: str, interval: str, request: Request):
+    """Phân kỳ MACD, RSI: the two newest highs and the two newest lows of an index or a watched ticker that its MACD, or its RSI, of finished days or
+    weeks does not follow, with the Confirm level between them. last: the time of the newest candle on that chart."""
+    from investment_agent.domain.macd_divergence import stories
     from investment_agent.domain.moving_averages import monday
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
+    if interval not in ("1D", "1W"):
+        return error(422, "invalid_interval", "Khung chỉ có 1D hoặc 1W.")
     sym, at = symbol.upper(), now(request)
     index = sym in INDICES
     if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
-    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "week": monday(rows[-1][0]).isoformat() if rows else None,
-            **story(rows, at.astimezone(VN))}
+    frame, last = "week" if interval == "1W" else "day", rows[-1][0] if rows else None
+    found = stories(rows, at.astimezone(VN), (f"macd-{frame}", f"rsi-{frame}"))
+    return {"symbol": sym, "interval": interval, "index": index, "reason": candles["reason"], "bar": last and last.isoformat(),
+            "last": last and (monday(last) if frame == "week" else last).isoformat(), "macd": found[f"macd-{frame}"], "rsi": found[f"rsi-{frame}"]}
 
 
 @router.get("/trend/hinge/{symbol}")

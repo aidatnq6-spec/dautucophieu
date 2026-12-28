@@ -33,3 +33,24 @@ hai đỉnh, phân kỳ ba lần hay xác nhận sớm (số đo không ủng h�
 | So thẳng | | −1,4 đến −2,4 | 2/5 | −3,4 đến −4,3 | 4/5 | |
 
 `domain/lesson_patterns.py` (`doubles`), `market/old_levels.py`, `components/old-levels.tsx`.
+
+## Bước 3: mười một quy tắc "Cao cấp, Bài 05" trong Kiểm chứng quy tắc kỹ thuật
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|---|
+| Hai đỉnh, thủng đáy giữa | kém | 251 | −1,1 | −2,3 | Không thấy |
+| Hai đỉnh, vượt cả hai | hơn | 112 | +2,1 rõ | +2,4 | Có |
+| Hai đáy, thủng cả hai | kém | 128 | −2,7 rõ | −4,4 rõ | Có |
+| Hai đáy, vượt đỉnh giữa | hơn | 224 | +0,7 | −1,5 | Không thấy |
+| Vai đầu vai, thủng đường cổ | kém | 153 | −2,3 rõ | −3,6 | Có |
+| Vai đầu vai ngược, vượt đường cổ | hơn | 108 | +1,2 | +0,2 | Không thấy |
+| Tam giác, phá xuống | kém | 369 | −1,3 | −1,5 | Không thấy |
+| Tam giác, phá lên | hơn | 266 | +0,9 | +1,6 | Không thấy |
+| Phân kỳ RSI ba lần | kém | 47 | −0,4 | −2,6 | Không thấy |
+| Xác nhận sớm, thủng đáy nhỏ | kém | 283 | +1,0 | −0,7 | Không thấy |
+| Nhịp lùi 0,5 đến 0,618, chờ sóng 3 | hơn | 59 | −0,4 | +6,0 | Không thấy |
+
+- Chênh lệch là điểm % so với ngày thường, đã trừ VN-Index. Từ 7/2021 không quy tắc nào trong ba quy tắc "Có" còn rõ (vai đầu vai gần bằng 0). Không quy tắc cũ nào đổi kết luận. Chỉ dùng giá đóng cửa; mọi quy tắc là sự kiện,
+  tính ở phiên đầu tiên biết được. Không quy tắc nào tính vào mức 5 quy tắc xấu riêng.
+
+`domain/lesson_patterns.py`.

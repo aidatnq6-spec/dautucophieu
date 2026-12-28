@@ -59,3 +59,27 @@ def test_the_newest_pair_is_told_with_its_weeks_and_confirm_level_until_the_pric
     assert story(more, now + timedelta(days=9))["low"]["passed"] == more[-1][0].isoformat()
     under = rows + [(rows[-1][0] + timedelta(days=7), 57.0)]
     assert story(under, now + timedelta(days=9))["low"] is None
+
+
+def test_the_board_lists_the_watched_waiting_for_confirm_then_the_ones_just_past_it(tmp_path):
+    """Mã có phân kỳ MACD tuần (28/12/2026)."""
+    from investment_agent.market.macd_board import macd_board
+    from investment_agent.market.price_history import PriceHistoryStore
+    rows = path()
+    day = lambda k: rows[-1][0] + timedelta(days=k)  # noqa: E731
+    later = [day(k) for k in range(1, 60) if day(k).weekday() < 5][:30]
+    save = lambda s, closes: PriceHistoryStore(tmp_path).save(s, {"closes": [[d.isoformat(), str(c)] for d, c in closes]})  # noqa: E731
+    save("WAIT", rows + [(d, 70.0) for d in later])
+    save("NEAR", rows + [(d, 74.0) for d in later])
+    save("PAST", rows + [(d, 70.0 if k < 25 else 76.0) for k, d in enumerate(later)])
+    save("LONG", rows + [(d, 70.0 if k < 5 else 76.0) for k, d in enumerate(later)])
+    save("NONE", [(d, 100.0) for d, _ in rows] + [(d, 100.0) for d in later])
+    save("LATE", rows)
+    now = datetime.combine(later[-1], datetime.min.time()) + timedelta(hours=20)
+    got = macd_board(tmp_path, ["WAIT", "PAST", "LONG", "NONE", "LATE", "GONE", "NEAR"], now)
+    assert [r["symbol"] for r in got["waiting"]] == ["NEAR", "WAIT"] and [r["symbol"] for r in got["passed"]] == ["PAST"]
+    near, past = got["waiting"][0], got["passed"][0]
+    assert (near["kind"], near["close"], near["confirm"]["price"], round(near["gap"], 4)) == ("low", 74.0, "75.00", round(75 / 74 - 1, 4))
+    assert (past["passed"], past["sessions"]) == (later[25].isoformat(), 4)   # four sessions after the one that passed it
+    assert (got["older"], got["missing"], got["checked"], got["date"]) == (["LONG"], ["LATE", "GONE"], 5, later[-1].isoformat())
+    assert macd_board(tmp_path, [], now) == {"date": None, "checked": 0, "waiting": [], "passed": [], "older": [], "missing": []}

@@ -25,3 +25,10 @@ Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên
 - Vẽ: nối hai giá đóng cửa, nối hai mức MACD trên khung MACD, đường đứt ở Confirm. Chưa qua Confirm thì có nút đặt cảnh báo giá. Số đo nằm ngay cạnh; chỉ số chưa đo nên không ghi số đo.
 
 `domain/macd_divergence.py`, `GET /internal/trend/macd-divergence/{mã}`, `components/macd-divergence.tsx`.
+
+## Bước 2: Mã có phân kỳ MACD tuần (Xu hướng, tab Đã đo được)
+
+- Mã theo dõi có phân kỳ như ở bước 1, tính từ kho giá dài hạn: "Đang chờ Confirm" (gần mốc nhất lên đầu) và "Vừa qua Confirm trong 20 phiên" (mới nhất lên đầu). Mã qua Confirm lâu hơn chỉ nêu tên; mã thiếu phiên mới nhất nêu là thiếu.
+- Lọc theo mã đang nắm như các bảng khác. Số đo của cả hai loại nằm dưới bảng.
+
+`market/macd_board.py`, `GET /internal/trend/macd-divergences`, `components/macd-board.tsx`.

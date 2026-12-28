@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
+import { ChartLine } from "./chart-line";
 import { Short } from "./chart-notes";
 
 /** The newest high a ticker has come 10% down from: known_on is the day it had; fell, the lowest close since, against that day's. rsi: the higher of the two months finished before the high. */
@@ -21,6 +22,7 @@ export function topText(t: Top): string {
   const more = t.fell < 0 ? `Từ giá ${num(t.known_price)} hôm đó đã giảm thêm sâu nhất ${formatRatio(String(-t.fell), 1)} (${num(t.low)}, ${dmy(t.low_on)})` : `Từ giá ${num(t.known_price)} hôm đó chưa giảm thêm`;
   return `Đỉnh gần nhất ${num(t.price)} (${dmy(t.on)}), RSI tháng quanh đỉnh ${t.rsi}. Giá đóng cửa đã thấp hơn đỉnh từ 10% kể từ ${dmy(t.known_on)}. ${more}.`;
 }
+export const topSummary = (t: Top): string => `Đỉnh ${num(t.price)} · ${t.fell < 0 ? `đã giảm thêm sâu nhất ${formatRatio(String(-t.fell), 1)}` : "chưa giảm thêm"}`;
 export function topShort(t: Top): string {
   const g = GROUPS[t.group];
   return `trong ${g.n} đỉnh có RSI tháng ${g.name}, ${g.twenty}% số lần giá giảm thêm từ 20% trong 250 phiên sau lúc như vậy, một nửa giảm thêm từ ${g.half}`;
@@ -54,16 +56,12 @@ export function useTop(symbol: string, stock: boolean) {
 
 /** Nhịp giảm từ đỉnh (DHE cao cấp, Bài 05, 28/12/2026) beside a ticker's daily chart. How deep, never when; not a buy or sell signal. */
 export function TopDepth({ top }: { top: ReturnType<typeof useTop> }) {
-  const { data, failed } = top;
+  const { data, failed } = top, t = data?.top;
   return (
-    <div className="tb-channels" role="group" aria-label="Nhịp giảm từ đỉnh">
-      <span className="caption">Nhịp giảm từ đỉnh</span>
-      {!data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được nhịp giảm từ đỉnh.</span>}
-      {data && !data.kept && <span className="caption">Kho giá dài hạn chưa có mã này.</span>}
-      {data?.kept && !data.top && <span className="caption">Không có đỉnh nào để nêu: giá chưa rời đỉnh gần nhất 10%, đã vượt lại, đã quá 250 phiên, hoặc chưa đủ 15 tháng giá.</span>}
-      {data?.top && <div><p>{topText(data.top)}</p><Short text={topShort(data.top)} /></div>}
-    </div>
+    <ChartLine name="Nhịp giảm từ đỉnh" label="Nhịp giảm từ đỉnh" waiting={!data && !failed} trouble={failed ? "Chưa tính được nhịp giảm từ đỉnh." : data && !data.kept && "Kho giá dài hạn chưa có mã này."}
+      summary={t ? topSummary(t) : "không có đỉnh nào để nêu"} short={t && topShort(t)}>
+      <p>{t ? topText(t) : "Không có đỉnh nào để nêu: giá chưa rời đỉnh gần nhất 10%, đã vượt lại, đã quá 250 phiên, hoặc chưa đủ 15 tháng giá."}</p>
+    </ChartLine>
   );
 }
 export const topNotes = (data: TopView | null) => data?.top ? <TopRecord /> : null;

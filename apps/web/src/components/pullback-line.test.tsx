@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipShort, dipText, orderText, pullbackNotes } from "./pullback-line";
+import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipShort, dipSummary, dipText, orderText, pullbackNotes } from "./pullback-line";
 
 const dip = { from: "2026-12-14", end: null, depth: "near" as const, base_at: null, sessions: null };
 const now: PullbackNow = { order: "up", green: false, close: 60, fast: 61, middle: 60.5, base: 57.25, dip };
@@ -17,6 +17,10 @@ describe("Nhịp chỉnh", () => {
     expect(dipText({ ...now, dip: null })).toContain("Không có nhịp chỉnh");
     expect(orderText({ ...now, order: "down" })).toContain("xếp lớp giảm");
     expect(orderText({ ...now, order: null })).toContain("chưa xếp thành lớp");
+  });
+  it("tells the same in a few words", () => {
+    expect([dipSummary(now), dipSummary({ ...now, dip: { ...dip, end: "2026-12-22", depth: "base", base_at: "2026-12-18" } }), dipSummary({ ...now, dip: null })])
+      .toEqual(["đang chỉnh từ 14/12/2026, mới chạm EMA6, MA10", "xong ngày 22/12/2026, đã chạm MA30", "không có trong 20 phiên qua"]);
   });
   it("offers an alert at MA30 only while it has not been reached in a rise", () => {
     expect(baseToWatch(now)).toBe(true);

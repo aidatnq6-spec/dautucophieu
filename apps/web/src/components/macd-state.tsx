@@ -48,7 +48,7 @@ export function useMacdState(symbol: string, on: boolean) {
 export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> }) {
   const { data: d, failed } = macd;
   return (
-    <div className="tb-channels" role="group" aria-label="Trạng thái MACD">
+    <div className="tb-channels tb-line" role="group" aria-label="Trạng thái MACD">
       <span className="caption">MACD theo bài</span>
       {!d && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
       {failed && <span className="caption">Chưa tính được trạng thái MACD.</span>}

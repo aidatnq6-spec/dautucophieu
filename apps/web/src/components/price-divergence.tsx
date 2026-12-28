@@ -1,5 +1,6 @@
 "use client";
-import { NOT_FOR_INDEX, Short } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { NOT_FOR_INDEX } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { ChartPick } from "../lib/chart-pick";
@@ -16,6 +17,7 @@ export type Pair = { kind: Side; known: string; passed: string | null; passed_t:
 export type Pairs = { symbol: string; interval: ChartPick["interval"]; index: boolean; reason: string | null; bar: string | null; last: string | null } & Record<Source, Record<Side, Pair | null>>;
 
 const STORED: Record<Source, string> = { macd: "trend-macd-divergence", rsi: "trend-rsi-divergence" };
+const SOURCES = ["macd", "rsi"] as const, NAME: Record<Source, string> = { macd: "MACD", rsi: "RSI" };
 const PANE = { macd: 1, rsi: 2 } as const;
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number | string, digits = 2) => formatDecimal(String(v), digits);
@@ -43,9 +45,8 @@ export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; 
 ];
 const kindOf = (source: Source, interval: Pairs["interval"]) => KINDS.find((k) => k.id === `${source}-${interval === "1W" ? "week" : "day"}`)!;
 
-/** What was measured of one pair, in a few words. */
-export function pairShort(d: Pair, id: KindId): string {
-  if (id !== "macd-week") return KINDS.find((k) => k.id === id)!.short;
+/** What was measured of one weekly MACD pair, in a few words. */
+export function pairShort(d: Pair): string {
   if (d.kind === "high") return `kém hơn thường ${d.passed ? "khi đã đóng cửa dưới Confirm, nhưng từ giữa 2021 không còn rõ" : "sau 60 phiên"}`;
   return d.passed ? "tốt hơn thường sau 20 phiên" : "chưa vượt Confirm thì không khác thường";
 }
@@ -65,13 +66,32 @@ const foundIn = (data: Pairs, source: Source) => [data[source].high, data[source
 /** Every pair shown; MACD and RSI part from the same highs or lows, whose price and Confirm lines are drawn once. */
 export function pairsOverlay(data: Pairs | null, on: Record<Source, boolean>): Overlay | null {
   if (!data?.last) return null;
-  const all = (["macd", "rsi"] as const).filter((s) => on[s]).flatMap((s) => foundIn(data, s).flatMap((d) => pairOverlay(d, s, data.last!).segments));
+  const all = SOURCES.filter((s) => on[s]).flatMap((s) => foundIn(data, s).flatMap((d) => pairOverlay(d, s, data.last!).segments));
   return all.length ? { markers: [], segments: [...new Map(all.map((s) => [s.key, s])).values()] } : null;
 }
 
-export function pairText(d: Pair, source: Source, interval: Pairs["interval"]): string {
-  const [a, z] = d.points, high = d.kind === "high", value = (v: number) => num(v, source === "rsi" ? 1 : 2), side = high ? "đỉnh" : "đáy";
-  return `Phân kỳ ở ${side}: ${side} giá ngày ${dmy(z.on)} (${num(z.price)}) ${z.price === a.price ? "bằng" : high ? "cao hơn" : "thấp hơn"} ${side} ngày ${dmy(a.on)} (${num(a.price)}) mà ${kindOf(source, interval).name} lại ${high ? "thấp hơn" : "cao hơn"} (${value(a.value)} rồi ${value(z.value)}).`;
+type Told = { side: Side; pair: Pair; of: [Source, Pair][] };
+/** The pairs drawn, by highs and lows: MACD and RSI part from the same two, so each side has one price story and one Confirm level. */
+function toldOf(data: Pairs, on: Record<Source, boolean>): Told[] {
+  return (["high", "low"] as const).flatMap((side) => {
+    const of = SOURCES.flatMap((s): [Source, Pair][] => (on[s] && data[s][side] ? [[s, data[s][side]!]] : []));
+    return of.length > 0 ? [{ side, pair: of[0][1], of }] : [];
+  });
+}
+const SIDE: Record<Side, string> = { high: "đỉnh", low: "đáy" };
+
+function toldText({ side, pair, of }: Told, interval: Pairs["interval"]): string {
+  const [a, z] = pair.points, high = side === "high", at = SIDE[side];
+  const lines = of.map(([s, d]) => `${kindOf(s, interval).name} lại ${high ? "thấp hơn" : "cao hơn"} (${d.points.map((p) => num(p.value, s === "rsi" ? 1 : 2)).join(" rồi ")})`).join(", ");
+  return `Phân kỳ ở ${at}: ${at} giá ngày ${dmy(z.on)} (${num(z.price)}) ${z.price === a.price ? "bằng" : high ? "cao hơn" : "thấp hơn"} ${at} ngày ${dmy(a.on)} (${num(a.price)}) mà ${lines}.`;
+}
+const toldSummary = ({ side, pair, of }: Told) => `${of.map(([s]) => NAME[s]).join(" và ")}, ở ${SIDE[side]} · Confirm ${num(pair.confirm.price)}, ${pair.passed ? `đã qua ngày ${dmy(pair.passed)}` : "chưa qua"}`;
+
+/** Weekly MACD is the one kind measured apart from an ordinary day; the others are told together. */
+function toldShort(told: Told[], interval: Pairs["interval"]): string {
+  const clear = interval === "1W" ? told.flatMap((t) => (t.of[0][0] === "macd" ? [`MACD tuần ở ${SIDE[t.side]}: ${pairShort(t.pair)}`] : [])) : [];
+  const rest = SOURCES.filter((s) => !(s === "macd" && interval === "1W") && told.some((t) => t.of.some(([o]) => o === s)));
+  return [...clear, ...(rest.length > 0 ? [`phân kỳ ${rest.map((s) => NAME[s]).join(", ")} ${interval === "1W" ? "tuần" : "ngày"} ${SAME}`] : [])].join("; ");
 }
 export const confirmText = (d: Pair) => `Mốc Confirm ${num(d.confirm.price)}, ${d.kind === "high" ? "đáy" : "đỉnh"} ngày ${dmy(d.confirm.on)} nằm giữa: ${d.passed
   ? `đã có phiên đóng cửa ${d.kind === "high" ? "dưới" : "trên"} mốc này, lần đầu ngày ${dmy(d.passed)}.` : `chưa có phiên nào đóng cửa ${d.kind === "high" ? "dưới" : "trên"} mốc này.`}`;
@@ -93,29 +113,22 @@ export function usePairs(symbol: string, interval: Pairs["interval"] | null) {
   return { on, choose, data: mine?.data ?? null, failed: mine !== null && mine.data === null };
 }
 
-/** Phân kỳ và giá Confirm beside the chart, MACD or RSI (DHE cao cấp, Bài 01 and 02, 28/12/2026). Not a buy or sell signal. */
-export function PriceDivergence({ pairs, source, interval, onAlert }: { pairs: ReturnType<typeof usePairs>; source: Source; interval: Pairs["interval"]; onAlert: () => void }) {
-  const { choose, data, failed } = pairs, on = pairs.on[source], alert = useLevelAlert(`${data?.symbol}-${data?.interval}-${data?.bar}`, onAlert);
-  const found = data ? foundIn(data, source) : [], { id, name } = kindOf(source, interval);
+/** Phân kỳ và giá Confirm under the chart (DHE cao cấp, Bài 01 and 02, 28/12/2026), MACD and RSI in one line. Not a buy or sell signal. */
+export function DivergenceLine({ pairs, interval, onAlert }: { pairs: ReturnType<typeof usePairs>; interval: Pairs["interval"]; onAlert: () => void }) {
+  const { on, data, failed } = pairs, alert = useLevelAlert(`${data?.symbol}-${data?.interval}-${data?.bar}`, onAlert);
+  const shown = SOURCES.filter((s) => on[s]), told = data ? toldOf(data, on) : [];
+  if (shown.length === 0) return null;
   return (
-    <div className="tb-channels" role="group" aria-label={`Phân kỳ ${name}`}>
-      <span className="caption">Phân kỳ {name}</span>
-      {!data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được phân kỳ {name}.</span>}
-      {data?.reason && <span className="caption">{data.reason}.</span>}
-      {data && !data.reason && found.length === 0 && <span className="caption">Hai đỉnh và hai đáy gần nhất không có phân kỳ, hoặc giá đã đi qua đỉnh, đáy sau.</span>}
-      {found.length > 0 && ([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(source, v)}>{label}</button>)}
-      {data && on && found.length > 0 && <div>
-        {found.map((d) => <div key={d.kind}>
-          <p>{pairText(d, source, interval)}</p>
-          <p>{confirmText(d)}{" "}
-            {!d.passed && <AlertButton alert={alert} symbol={data.symbol} side={d.kind === "high" ? "below" : "above"} price={d.confirm.price} />}</p>
-          {!data.index && id === "macd-week" && <Short text={pairShort(d, id)} />}
-        </div>)}
-        {(data.index || id !== "macd-week") && <Short text={data.index ? NOT_FOR_INDEX : pairShort(found[0], id)} />}
-        <AlertNote alert={alert} />
-      </div>}
-    </div>
+    <ChartLine name={`Phân kỳ ${interval === "1W" ? "tuần" : "ngày"}`} label="Phân kỳ" waiting={!data && !failed} trouble={failed ? "Chưa tính được phân kỳ." : data?.reason && `${data.reason}.`}
+      summary={told.length > 0 ? told.map(toldSummary).join("; ") : `không có ở ${shown.map((s) => NAME[s]).join(" và ")}`} short={told.length === 0 ? null : data!.index ? NOT_FOR_INDEX : toldShort(told, interval)}>
+      {told.length === 0 && <p>Hai đỉnh và hai đáy gần nhất không có phân kỳ, hoặc giá đã đi qua đỉnh, đáy sau.</p>}
+      {told.map((t) => <div key={t.side}>
+        <p>{toldText(t, interval)}</p>
+        <p>{confirmText(t.pair)}{" "}
+          {!t.pair.passed && <AlertButton alert={alert} symbol={data!.symbol} side={t.side === "high" ? "below" : "above"} price={t.pair.confirm.price} />}</p>
+      </div>)}
+      <AlertNote alert={alert} />
+    </ChartLine>
   );
 }
 

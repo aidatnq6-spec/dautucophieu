@@ -56,7 +56,7 @@ function Cell({ level, frame, index }: { level: Level | undefined; frame: FrameN
 export function RsiZones({ rsi }: { rsi: ReturnType<typeof useRsi> }) {
   const { data: d, failed } = rsi;
   return (
-    <div className="tb-channels" role="group" aria-label="RSI theo bài">
+    <div className="tb-channels tb-line" role="group" aria-label="RSI theo bài">
       <span className="caption">RSI theo bài</span>
       {!d && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
       {failed && <span className="caption">Chưa tính được RSI theo bài.</span>}

@@ -332,7 +332,12 @@ test("a divergence is drawn on the price and on the RSI with its Confirm level, 
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
-  const pair = box.getByRole("group", { name: "Phân kỳ RSI ngày" }), macd = box.getByRole("group", { name: "Phân kỳ MACD ngày" });
+  const pair = box.getByRole("group", { name: "Phân kỳ ngày" }), draw = box.getByRole("group", { name: "Vẽ trên biểu đồ" });
+  await expect(pair.locator("summary")).toHaveText("MACD và RSI, ở đỉnh · Confirm 48,20, chưa qua");
+  await expect(pair).toContainText("Đã đo: phân kỳ MACD, RSI ngày không khác ngày thường rõ");
+  await expect(pair.getByRole("button")).toHaveCount(0);  // the story and the alert wait behind the line
+  await pair.locator("summary").click();
+  await expect(pair.getByRole("button")).toHaveCount(1);
   await expect(pair).toContainText("RSI ngày lại thấp hơn (74,1 rồi 66,0)");
   await expect(canvas).toHaveAttribute("data-divergence", "4");  // the price and Confirm lines are shared by MACD and RSI
   if (process.env.SHOT) await canvas.screenshot({ path: process.env.SHOT });
@@ -341,11 +346,14 @@ test("a divergence is drawn on the price and on the RSI with its Confirm level, 
   const alerts = box.getByRole("region", { name: "Cảnh báo giá" });
   await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≤ 48.2" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await pair.getByRole("button", { name: "Ẩn" }).click();
+  await draw.getByRole("button", { name: "Phân kỳ RSI" }).click();
   await expect(canvas).toHaveAttribute("data-divergence", "3");
-  await expect(macd).toContainText("phân kỳ MACD ngày không khác ngày thường rõ");
-  await macd.getByRole("button", { name: "Ẩn" }).click();
+  await expect(pair.locator("summary")).toHaveText("MACD, ở đỉnh · Confirm 48,20, chưa qua");
+  await draw.getByRole("button", { name: "Phân kỳ MACD" }).click();
   await expect(canvas).toHaveAttribute("data-divergence", "0");
+  await expect(pair).toHaveCount(0);  // text and drawing go together
+  await draw.getByRole("button", { name: "Phân kỳ MACD" }).click();
+  await expect(pair).toHaveCount(1);
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(pair).toHaveCount(0);
 });
@@ -359,9 +367,10 @@ test("a weekly MACD divergence is drawn on the price and on the MACD, with an al
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
-  const pair = box.getByRole("group", { name: "Phân kỳ MACD tuần" });
+  const pair = box.getByRole("group", { name: "Phân kỳ tuần" });
   await expect(pair).toHaveCount(0);  // the weekly chart only
   await box.getByRole("radio", { name: "Tuần" }).click();
+  await pair.locator("summary").click();
   await expect(pair).toContainText("chưa có phiên nào đóng cửa trên mốc này");
   await expect(canvas).toHaveAttribute("data-divergence", "3");
   if (process.env.SHOT_MACD) await canvas.screenshot({ path: process.env.SHOT_MACD });
@@ -369,7 +378,7 @@ test("a weekly MACD divergence is drawn on the price and on the MACD, with an al
   await expect(pair).toContainText("Đã đặt cảnh báo FPT ≥ 57,30");
   await box.getByRole("region", { name: "Cảnh báo giá" }).getByRole("button", { name: "Xóa cảnh báo FPT ≥ 57.3" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await pair.getByRole("button", { name: "Ẩn" }).click();
+  await box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Phân kỳ MACD" }).click();
   await expect(canvas).toHaveAttribute("data-divergence", "0");
 });
 
@@ -387,15 +396,17 @@ test("the averages are drawn on the daily and weekly charts with the lesson's st
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const lines = box.getByRole("group", { name: "Đường trung bình" });
+  await expect(lines.locator("summary")).toHaveText("giá dưới MA20, MA50, MA200");
   await expect(lines.getByTestId("ma-state")).toContainText("MA50 cắt xuống dưới MA200 ngày 07/09/2026");
   await expect(canvas).toHaveAttribute("data-averages", "3");
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(lines.getByTestId("ma-state")).toContainText("Xác nhận giảm từ tuần 14/09/2026");
+  await expect(lines.locator("summary")).toHaveText("Xác nhận giảm · giá dưới MA6, MA10");
   await expect(lines).toContainText("Đã đo: kém hơn thường sau 20 phiên");
   await expect(box.getByTestId("chart-notes")).toContainText("Đã đo: 20 phiên sau khi cổ phiếu có MA tuần xác nhận giảm");
   await expect(canvas).toHaveAttribute("data-averages", "2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await lines.getByRole("button", { name: "Ẩn" }).click();
+  await box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Đường trung bình" }).click();
   await expect(canvas).toHaveAttribute("data-averages", "0");
   await box.getByRole("radio", { name: "Tháng" }).click();
   await expect(lines).toHaveCount(0);
@@ -453,6 +464,8 @@ test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE 
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const dip = box.getByRole("group", { name: "Nhịp chỉnh" });
   await expect(dip).toContainText("Đang có nhịp chỉnh từ ngày 20/10/2026: mới chạm EMA6, MA10");
+  await expect(dip.locator("summary")).toHaveText("đang chỉnh từ 20/10/2026, mới chạm EMA6, MA10");
+  await dip.locator("summary").click();
   await dip.getByRole("button", { name: "Đặt cảnh báo FPT dưới 55,45" }).click();
   await expect(dip).toContainText("Đã đặt cảnh báo FPT ≤ 55,45");
   await box.getByRole("region", { name: "Cảnh báo giá" }).getByRole("button", { name: "Xóa cảnh báo FPT ≤ 55.45" }).click();
@@ -484,13 +497,16 @@ test("the daily chart marks the turns, says which close would change the trend, 
   if (process.env.SHOT_NOTES) { await page.setViewportSize({ width: 1440, height: 900 }); await notes.locator("summary").click(); await box.screenshot({ path: process.env.SHOT_NOTES });
     await notes.locator("summary").click(); await box.screenshot({ path: process.env.SHOT_NOTES.replace(".png", "-open.png") }); await page.setViewportSize({ width: 375, height: 900 }); }
   await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "2");
+  await expect(marks.locator("summary")).toHaveText("Xu hướng giảm · trên 66,20 thì đổi");
+  await marks.locator("summary").click();
   await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 66,20" }).click();
   await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 66,20");
   const alerts = box.getByRole("region", { name: "Cảnh báo giá" });
   await expect(alerts.getByRole("list", { name: "Danh sách cảnh báo" })).toContainText("FPT ≥ 66,20");
   await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 66.2" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await marks.getByRole("button", { name: "Ẩn" }).click();
+  await box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Đỉnh, đáy" }).click();
+  await expect(marks).toHaveCount(0);
   await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "0");
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toHaveCount(0);
@@ -546,6 +562,7 @@ test("a ticker's daily chart says how deep falls from such a high went (DHE cao 
   await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toBeVisible();
   await expect(fall).toHaveCount(0);  // VN-Index: measured on tickers only
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(fall.locator("summary")).toHaveText("Đỉnh 80,00 · đã giảm thêm sâu nhất 16,0%");
   await expect(fall).toContainText("Đỉnh gần nhất 80,00 (10/08/2026), RSI tháng quanh đỉnh 83");
   await expect(fall).toContainText("70% số lần giá giảm thêm từ 20%");
   await box.getByTestId("chart-notes").locator("summary").first().click();

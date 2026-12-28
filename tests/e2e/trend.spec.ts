@@ -158,7 +158,12 @@ test("MACD base zones and the rising channels through them, on weekly, daily and
   await expect(chans).toContainText("Kênh final");
   await expect(box.getByRole("table", { name: /Vùng đáy MACD nến tuần trong 5 năm/ })).toContainText("điểm 0");
   await expect(box).toContainText(/Nến tuần \d{2}\/\d{2}\/\d{4} đóng cửa/);
-  await expect(box).toContainText("không kéo kênh ra");
+  const rules = box.getByTestId("notes").getByText(/Thang thường, nến tuần/);
+  await expect(rules).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await box.getByTestId("notes").locator("summary").click();
+  await expect(rules).toBeVisible();
+  await expect(rules).toContainText("không kéo kênh ra");
+  await expect(box.getByTestId("channels-caption")).toBeVisible();
   await box.getByRole("button", { name: "3 năm" }).click();
   await expect(box.getByRole("table", { name: /Vùng đáy MACD nến tuần trong 3 năm/ })).toBeVisible();
   await box.getByRole("radio", { name: "Ngày" }).click();
@@ -182,7 +187,9 @@ test("once a channel is left, the Key Level tells the lesson's two cases with wh
   await box.getByLabel("Mã", { exact: true }).selectOption("FPT");
   const level = box.getByRole("group", { name: "Key Level" });
   await expect(level).toContainText("đã ra khỏi kênh nhưng đóng cửa 25,10 còn trên mức này");
-  await expect(level).toContainText("35% lên đỉnh mới trước, 57% đóng cửa dưới Key Level trước");
+  await expect(level).toContainText("Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ");
+  await expect(level).not.toContainText("35% lên đỉnh mới trước");
+  await expect(box.getByTestId("notes")).toContainText("35% lên đỉnh mới trước, 57% đóng cửa dưới Key Level trước");
   await box.getByText("Các lần phá kênh final (2)").click();
   await expect(box).toContainText("còn trên Key Level 24,50, chưa lên đỉnh mới");
   await expect(box).toContainText("lên đỉnh mới (06/07/2026)");
@@ -495,7 +502,8 @@ test("Xu hướng opens on what was measured, with the charts and the unmeasured
   await expect(board).toBeVisible();
   await expect(rules).toBeHidden();
   await page.getByRole("tab", { name: "Tham khảo" }).click();
-  await expect(page.getByText(/RSI ngày từ 70 không phải lý do để bán.*Khung H4 và H1 chưa đo được/)).toBeVisible();
+  await expect(page.getByText(/RSI ngày từ 70 không phải lý do để bán; RSI ngày hoặc tuần/)).toBeVisible();
+  await expect(page.getByTestId("frames-notes")).toContainText("Khung H4 và H1 chưa đo được");
   await expect(page.getByRole("region", { name: "Đáy nhịp và kênh tăng" })).toBeVisible();
 });
 
@@ -539,5 +547,17 @@ test("a ticker's daily chart says how deep falls from such a high went (DHE cao 
   await expect(fall).toContainText("70% số lần giá giảm thêm từ 20%");
   await box.getByTestId("chart-notes").locator("summary").first().click();
   await expect(box.getByRole("table", { name: "Độ sâu theo RSI tháng" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the reference tab opens with one conclusion and keeps the long record behind its button (28/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.getByRole("tab", { name: "Tham khảo" }).click();
+  await expect(page.getByText("RSI ngày từ 70 không phải lý do để bán; RSI ngày hoặc tuần")).toBeVisible();
+  const notes = page.getByTestId("frames-notes");
+  await expect(notes.getByText(/đo 883 lần trên VN100/)).toBeHidden();
+  await notes.locator("summary").click();
+  await expect(notes.getByText(/đo 883 lần trên VN100/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

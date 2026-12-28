@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { KeyLevel } from "./key-level";
+import { NotesButton } from "./chart-notes";
+import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 export type T = string | number;  // a date (weekly, daily bars) or Hà Nội wall-clock seconds (hourly bars), as the chart keys them
@@ -126,16 +127,18 @@ export function BarChannels() {
               <td>{num(b.from.price)} ({fmtT(b.from.date)}) → {num(b.to.price)} ({fmtT(b.to.date)})</td></tr>)}</tbody>
           </table></div>
         </details>}
-        <p className="caption wrap">
-          Thang thường, nến {look.word}. Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức {shown.basis === "ohlc" ? "thấp nhất (râu nến)" : "đóng cửa thấp nhất (nguồn chỉ có giá đóng cửa)"} trong vùng;
+        <p className="caption wrap" data-testid="channels-caption">
+          {shown.in_progress && `Nến ${fmtT(shown.in_progress.t)} chưa kết thúc (giá ${num(shown.in_progress.c)}) nên chưa tính. `}
+          {shown.note && `${shown.note} `}Chỉ là đường kẻ theo luật, không phải tín hiệu mua bán.</p>
+        <NotesButton>
+          {keyMeasured(shown) && <p><strong>Key Level.</strong> {KEY_RECORD}</p>}
+          <p><strong>Cách vẽ.</strong> Thang thường, nến {look.word}. Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức {shown.basis === "ohlc" ? "thấp nhất (râu nến)" : "đóng cửa thấp nhất (nguồn chỉ có giá đóng cửa)"} trong vùng;
           vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong {shown.n} {look.unit}. Kênh = các cạnh của bao lồi dưới
           nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước;
           cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra
           tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kênh final đang có hiệu lực lúc đó (chỉ dùng các đáy đã xác nhận tới nến đó).
-          Key Level = đáy đã xác nhận gần nhất.
-          {shown.in_progress && ` Nến ${fmtT(shown.in_progress.t)} chưa kết thúc (giá ${num(shown.in_progress.c)}) nên chưa tính.`}
-          {shown.note && ` ${shown.note}`} Chỉ là đường kẻ theo luật, không phải tín hiệu mua bán.
-        </p>
+          Key Level = đáy đã xác nhận gần nhất.</p>
+        </NotesButton>
       </>}
     </section>
   );

@@ -3276,7 +3276,7 @@
   "label": "Xu hướng",
   "tab": "#tham-khao",
   "tabLabel": "Tham khảo",
-  "text": "Đang tải kênh… Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Chưa có kênh: . Thang thường, nến . Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức trong vùng; vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong . Kênh = các cạnh của bao lồi dưới nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước; cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kê"
+  "text": "Đang tải kênh… Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Chưa có kênh: . Chỉ là đường kẻ theo luật, không phải tín hiệu mua bán."
  },
  {
   "title": "Bảng giá và biểu đồ",

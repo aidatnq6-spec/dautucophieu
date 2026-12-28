@@ -1,0 +1,100 @@
+"""Sóng Elliott, Bài 01 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+
+No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
+which wave the price is in; it names moments, each known on its day."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+
+DEEP = 0.7                  # the lesson: the second wave usually gives back 70% to 90% of the first
+
+
+def leg_volume(volume: Sequence[float], a: dict, z: dict) -> float:
+    """Average volume of the sessions after the turn `a` to the turn `z`."""
+    part = volume[a["at"] + 1:z["at"] + 1]
+    return sum(part) / len(part) if part else 0.0
+
+
+def _starts(pivots: Sequence[dict]) -> Iterator[int]:
+    """Where a count can start: a low under the low before it."""
+    return (k for k in range(2, len(pivots)) if pivots[k]["kind"] == "low" and pivots[k]["price"] < pivots[k - 2]["price"])
+
+
+def first_waves(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
+    """A new low, a high and a higher low. passed: the first close over that high; lost: the first under the higher low; both None while neither
+    came. The wait ends when the next low is known. given: the part of the first wave the second gave back."""
+    out = []
+    for k in _starts(pivots):
+        if k + 2 >= len(pivots) or pivots[k + 2]["price"] <= pivots[k]["price"]:
+            continue
+        start, top, low = pivots[k:k + 3]
+        end = pivots[k + 4]["known"] if k + 4 < len(pivots) else len(closes)
+        on = next((i for i in range(low["known"], end) if closes[i] > top["price"] or closes[i] < low["price"]), None)
+        rose = on is not None and closes[on] > top["price"]
+        out.append({"start": start, "top": top, "low": low, "passed": on if rose else None, "lost": None if rose else on, "over": k + 4 < len(pivots) and on is None,
+                    "given": (top["price"] - low["price"]) / (top["price"] - start["price"])})
+    return out
+
+
+def broken_rules(prices: Sequence[float]) -> list[str]:
+    """Which of the three classical rules the turns 0 to 4 or 5 of a rising count break: second, third, fourth. The third is judged once there is a fifth."""
+    p = list(prices)
+    out = ["second"] if len(p) > 2 and p[2] <= p[0] else []
+    if len(p) > 5 and p[3] - p[2] < min(p[1] - p[0], p[5] - p[4]):
+        out.append("third")
+    if len(p) > 4 and p[4] <= p[1]:
+        out.append("fourth")
+    return out
+
+
+def _rising(q: Sequence[dict]) -> bool:
+    return all(z["price"] > a["price"] for a, z in zip(q, q[2:]))
+
+
+def five_waves(pivots: Sequence[dict]) -> list[Sequence[dict]]:
+    """The six turns of five waves rising from a new low, with the three rules kept."""
+    legs = (pivots[k:k + 6] for k in _starts(pivots) if k + 5 < len(pivots))
+    return [q for q in legs if _rising(q) and not broken_rules([p["price"] for p in q])]
+
+
+def _fifths(closes: Sequence[float], pivots: Sequence[dict]) -> list[int]:
+    """The first close over the third wave's high after a fourth that keeps the rules, unless its low is lost first."""
+    out = []
+    for k in _starts(pivots):
+        q = pivots[k:k + 5]
+        if len(q) == 5 and _rising(q) and not broken_rules([p["price"] for p in q]):
+            on = next((i for i in range(q[4]["known"], len(closes)) if closes[i] > q[3]["price"] or closes[i] < q[4]["price"]), None)
+            if on is not None and closes[on] > q[3]["price"]:
+                out.append(on)
+    return out
+
+
+def _thirds(pivots: Sequence[dict], sign: int) -> list[int]:
+    """When a third high and a third low in a row became known, each past the one before."""
+    out, was = [], False
+    for j, p in enumerate(pivots):
+        last = pivots[max(0, j - 5):j + 1]
+        now = len(last) == 6 and all(sign * (z["price"] - a["price"]) > 0 for a, z in zip(last, last[2:]))
+        if now and not was:
+            out.append(p["known"])
+        was = now
+    return out
+
+
+def elliott_moments(closes: Sequence[float], volume: Sequence[float], pivots: Sequence[dict]) -> dict[str, list[int]]:
+    passed = [w for w in first_waves(closes, pivots) if w["passed"] is not None]
+    fives = five_waves(pivots)
+    quiet = lambda a, b, c, d: leg_volume(volume, c, d) < leg_volume(volume, a, b)  # noqa: E731  the leg c-d on less volume than a-b
+    bounces = [(a, b, c) for a, b, c in zip(pivots, pivots[1:], pivots[2:]) if c["kind"] == "high" and c["price"] < a["price"]]
+    found = {
+        "ell_wave3": [w["passed"] for w in passed],
+        "ell_wave3_deep": [w["passed"] for w in passed if w["given"] >= DEEP],
+        "ell_wave3_quiet": [w["passed"] for w in passed if quiet(w["start"], w["top"], w["top"], w["low"])],
+        "ell_third_up": _thirds(pivots, 1), "ell_third_down": _thirds(pivots, -1),
+        "ell_wave5": _fifths(closes, pivots),
+        "ell_five": [q[5]["known"] for q in fives],
+        "ell_five_quiet": [q[5]["known"] for q in fives if quiet(q[2], q[3], q[4], q[5])],
+        "ell_bounce_quiet": [c["known"] for a, b, c in bounces if quiet(a, b, b, c)],
+    }
+    return {k: sorted(set(v)) for k, v in found.items()}

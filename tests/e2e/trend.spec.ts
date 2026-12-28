@@ -373,6 +373,6 @@ test("Xu hướng opens on what was measured, with the charts and the unmeasured
   await expect(board).toBeVisible();
   await expect(rules).toBeHidden();
   await page.getByRole("tab", { name: "Tham khảo" }).click();
-  await expect(page.getByText("RSI chưa được đo")).toBeVisible();
+  await expect(page.getByText(/RSI ngày từ 70 không phải lý do để bán.*Khung H4 và H1 chưa đo được/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Đáy nhịp và kênh tăng" })).toBeVisible();
 });

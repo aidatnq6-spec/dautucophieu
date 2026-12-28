@@ -16,6 +16,9 @@ const signed = (v: number) => `${v > 0 ? "+" : ""}${percent(String(v))}`;
 export const gapText = (r: ClearRule) => (["20", "60"] as const).filter((h) => r.gaps[h] !== undefined).map((h) => `${signed(r.gaps[h]!)} sau ${h} phiên`).join(", ");
 export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.ago === 0 ? "phiên này" : `${m.ago} phiên trước (${dmy(m.on)})`);
 
+/** What a result went against: the course's lesson, or the common reading of a rule from no lesson. */
+export const againstWhat = (r: Pick<ClearRule, "lesson">) => (/\d/.test(r.lesson) ? "bài" : "cách hiểu thường gặp");
+
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-quy-tac-ro-design.md); a fixed record, not worked out on the page.
 export const SHARED_RECORD = "Đo lại trên VN100 từ 2016, so mã đang khớp với mã không khớp trong cùng thời gian: lúc quy tắc là riêng của một số mã thì 12 trong 21 phép so còn khác rõ, lúc từ nửa số mã cùng khớp thì chỉ còn 3 trong 21. "
   + "Khi cả thị trường cùng xấu, các quy tắc chung vì vậy hầu như chưa giúp chọn mã nào tốt hơn mã nào. Những lúc đó cũng ít hơn nên phép đo yếu hơn: đây là chưa thấy khác, không phải chắc chắn không khác.";
@@ -53,7 +56,7 @@ function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
   if (found.length === 0) return <span className="muted">không có</span>;
   return <>{found.map((m) => <div key={m.id}>{rules[m.id].text}
-    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && "; kết quả trái với bài"}; {whenText(rules[m.id], m)}</div></div>)}</>;
+    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}</div></div>)}</>;
 }
 
 /** Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026): the measured rules each watched ticker matches now. No score, no advice. */

@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from investment_agent.domain.rule_checks import RULES, block_test, check_rules, overall, strategies
+from investment_agent.domain.rule_checks import RULES, STATES, _moments, block_test, check_rules, overall, strategies
 
 DAYS = [(date(2020, 1, 1) + timedelta(days=i)).isoformat() for i in range(900)]
 
@@ -125,3 +125,19 @@ def test_the_usual_of_a_market_rule_is_only_the_sessions_it_could_be_told_at():
     whole = {f"S{k}": {d: 100.0 - i * 0.1 * (1 if (i // 40) % 2 else -1) for i, d in enumerate(later)} for k in range(150)}
     got = {r["id"]: r for r in check_rules({}, index, whole=whole, banks=set())}["index_weak_rise"]["h"]["20"]
     assert 0 < got["n"] < 300 and got["usual"] == pytest.approx(1.002 ** 20 - 1, abs=1e-3)
+
+
+def test_daily_rsi_is_read_as_the_trend_board_rounds_it_and_only_while_it_lasts():
+    flat = [100.0 + i % 2 for i in range(200)]
+    rise, fall = _moments(bars(flat + [101 + i for i in range(1, 60)])), _moments(bars(flat + [100 - i for i in range(1, 60)]))
+    assert rise["rsi_high"] == [220, 240] and "rsi_low" not in rise
+    assert fall["rsi_low"] == [220, 240] and "rsi_high" not in fall
+    assert not {"rsi_high", "rsi_low"} & set(_moments(bars(flat)))
+    assert {"rsi_high", "rsi_low"} <= STATES
+
+
+@pytest.mark.parametrize("value, rule", [(69.5, "rsi_high"), (69.49, None), (30.49, "rsi_low"), (30.5, None)])
+def test_the_edges_of_rsi_are_those_of_the_board(monkeypatch, value, rule):
+    monkeypatch.setattr("investment_agent.domain.rule_checks.rsi", lambda closes: [value] * len(closes))
+    found = _moments(bars([100.0 + i % 2 for i in range(200)]))
+    assert {k for k in found if k.startswith("rsi")} == ({rule} if rule else set())

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, lessonsOf, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -16,6 +16,9 @@ describe("rule checks", () => {
     expect(wayLead([s("hold", 4.98), s("ma20", 7.59)], [s("hold", 2.72), s("ma20", 2.29)])).toMatch(/^Không cách nào hơn mua rồi giữ/);
     expect(wayLead([s("hold", 4.98), s("ma50_200", 5.5)], [s("hold", 2.72), s("ma50_200", 3)])).toBe("Hơn mua rồi giữ ở cả hai giai đoạn: giữ khi MA50 trên MA200.");
     expect(wayLead([s("hold", 4.98)], [])).toBeNull();
+  });
+  it("filters by lesson, with the rules from no lesson last under their own name", () => {
+    expect(lessonsOf([{ lesson: "Ngoài khóa" }, { lesson: "Bài 01, 02" }, { lesson: "Bài 01" }, { lesson: "Ngoài khóa" }])).toEqual(["01", "02", "Ngoài khóa"]);
   });
   it("says how many differences luck alone would give", () => {
     expect(byChance(Array.from({ length: 15 }, () => rule("none")))).toEqual({ tests: 30, luck: "1,5" });

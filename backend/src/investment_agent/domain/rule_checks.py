@@ -17,7 +17,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from investment_agent.market.indicators import macd
+from investment_agent.market.indicators import macd, rsi
 
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
@@ -41,6 +41,7 @@ RISE = 0.03                      # VN-Index over 20 sessions, as Độ rộng th
 MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends, before "most tickers" or "the banks" is said
 LEFT, BACK, RETEST = 0.05, 0.02, 60   # a broken high is tested again once the price has been 5% over it and comes back within 2%, in 60 sessions
 FLAT, FLAT_NEAR = 0.03, 0.05     # VN-Index has moved this little in 20 sessions, this near its high of a year
+RSI_HIGH, RSI_LOW = 70, 30        # on the whole number the board of Xu hướng shows
 ENOUGH = 8                       # windows a test needs
 COST = 0.002                     # of each change in or out, for following VN-Index's trend
 
@@ -129,6 +130,9 @@ RULES = (
     {"id": "steep_rise", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Tăng từ 30% trong 20 phiên (thay cho góc trên 60°): bám theo"},
     {"id": "steep_ma10_lost", "lesson": "Bài 09", "scope": "stocks", "expect": "worse", "text": "Sau đợt tăng dốc đó, đóng cửa dưới MA10 ngày: bán"},
     {"id": "old_support", "lesson": "Bài 09", "scope": "stocks", "expect": "better", "text": "Giảm từ 25% về ngưỡng cũ hơn một năm sau 3 đáy thấp dần: chờ mua"},
+    # Not from the course (owner, 28/12/2026): the common reading of the RSI cells of Xu hướng.
+    {"id": "rsi_high", "lesson": "Ngoài khóa", "scope": "stocks", "expect": "worse", "text": "RSI ngày từ 70 (quá mua): sắp quay xuống"},
+    {"id": "rsi_low", "lesson": "Ngoài khóa", "scope": "stocks", "expect": "better", "text": "RSI ngày từ 30 trở xuống (quá bán): sắp bật lên"},
 )
 
 
@@ -187,7 +191,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
     traded = lambda i: sum(value[i - 20:i]) / 20 >= MIN_VALUE  # noqa: E731
     trend = swings(c)
     lines = {k: sma(c, k) for k in (20, 50, 200)}
-    cases = [macd_case(a, s) for a, s in zip(*macd(c))]
+    cases, strength = [macd_case(a, s) for a, s in zip(*macd(c))], rsi(c)
     grid = range(WARM, n, GRID) if at is None else range(at, at + 1)
     for i in grid:
         if not traded(i):
@@ -195,6 +199,9 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         out["usual"].append(i)
         if cases[i]:
             out[f"macd_{cases[i]}"].append(i)
+        whole = None if strength[i] is None else int(strength[i] + 0.5)
+        if whole is not None and not RSI_LOW < whole < RSI_HIGH:
+            out["rsi_high" if whole >= RSI_HIGH else "rsi_low"].append(i)
         if trend["state"][i] in ("up", "down"):
             out[f"dow_{trend['state'][i]}"].append(i)
         for k, line in lines.items():
@@ -281,7 +288,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
 
 
 STATES = frozenset({"dow_up", "dow_down", "up_more", "up_less", "down_more", "down_less", "room_narrow", "low_near", "high_near", "ma_order", "month_filter", "week_up", "week_down",
-                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
+                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
                     *(f"ma{n}_{side}" for n in (20, 50, 200) for side in ("above", "below"))})
 COMPARED = frozenset({"pace_fast", "pace_slow", "large_high", "middle_high", "middle_low"})  # told only beside the other tickers of VN100
 

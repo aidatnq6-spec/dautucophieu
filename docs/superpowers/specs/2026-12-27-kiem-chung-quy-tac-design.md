@@ -70,6 +70,22 @@ sáng sau thử lại.
 - "Ngược lại": tuần giảm khi MACD tuần dương (918 lần, kém 2,4 sau 60 phiên trong khi bài coi là chỗ chờ mua). Sáu quy tắc còn lại "Không thấy", trong đó có mua ngay, bán ngay, và bán khi thủng MA10 sau đợt tăng dốc.
 - Danh sách là VN100 hiện tại nên các mã tăng mạnh rồi rớt nhóm không có mặt: kết quả của "tăng dốc" và "tăng rõ" vì vậy có thể đẹp hơn thực tế.
 
+## Thêm RSI ngày (chủ sở hữu duyệt 28/12/2026)
+- Hai quy tắc "Ngoài khóa", theo cách hiểu thường gặp: RSI ngày từ 70 (quá mua) thì kém, từ 30 trở xuống (quá bán) thì tốt. RSI 14 phiên, làm tròn như bảng ở Xu hướng; trạng thái, đọc mỗi 20 phiên.
+- Đo 28/12/2026, 16 cách đọc chốt trước khi xem số (ngày và tuần: từ 70, từ 30 trở xuống, từ 70 rơi xuống, từ 30 vượt lên, trên 50, dưới 50; tháng: bốn mức), tuần và tháng chỉ tính kỳ đã xong; chênh lệch điểm % so với ngày thường, đã trừ VN-Index, 5 cách chia đợt:
+
+| | Số lần | 20 phiên | 60 phiên | Từ giữa 2021 (20 / 60) |
+|---|---|---|---|---|
+| Ngày, từ 70 | 883 | +1,4 đến +1,9, rõ 5/5 | +1,5 đến +2,2, rõ 3/5 | +1,5 không rõ / +1,8 rõ |
+| Ngày, từ 30 trở xuống | 338 | +0,9 đến +1,3, rõ 0/5 | +0,3 đến +1,5, rõ 0/5 | +2,5 rõ / +2,0 không rõ |
+| Tuần, từ 70 | 1.219 | +1,2 đến +1,8, rõ 3/5 | +1,4 đến +2,0, rõ 0/5 | không rõ |
+| Tuần, từ 30 trở xuống | 239 | +1,2 đến +1,8, rõ 0/5 | +1,8 đến +2,5, rõ 0/5 | không rõ |
+| Tuần, dưới 50 | 3.669 | −0,7 đến −0,8, rõ 5/5 | −1,2 đến −1,5, rõ 2/5 | không rõ |
+
+- RSI ngày từ 70: lệch ngày lấy mẫu 4, 8, 12, 16 phiên thì +0,4 đến +1,8 sau 20 phiên, rõ 3/4; 99% số lần giá cũng trên MA10 và MA10 trên MA20, so riêng trong nhóm đó vẫn +1,3 (rõ ở 20 phiên). RSI ngày từ 30 trở xuống đổi dấu khi lệch ngày lấy mẫu.
+- 4 trong 32 phép so là rõ, riêng may rủi cho khoảng 1,6. Các lần cắt qua 70, 30 và khung tháng hầu như không rõ. H4, H1 chưa đo: kho nến giờ chỉ có khoảng một năm.
+- Không thêm RSI tuần dưới 50: yếu dần từ giữa 2021, và thêm một quy tắc xấu làm lệch mức 5 quy tắc xấu riêng đã đo. RSI từ 70 vào bảng quy tắc ở bên tốt nên không đụng mức đó.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

@@ -26,6 +26,9 @@ export function ruleLead(rules: Rule[]): string {
   return `${rules.length} quy tắc: ${parts.filter(Boolean).join(", ")}.`;
 }
 
+/** The lessons to filter by, and last the rules that come from no lesson, by their own name. */
+export const lessonsOf = (rules: Pick<Rule, "lesson">[]): string[] => [...new Set(rules.flatMap((r) => r.lesson.match(/\d+/g) ?? [r.lesson]))].sort();
+
 /** Each comparison at the 5% level is "different" one time in twenty by luck alone. */
 export function byChance(rules: Rule[]): { tests: number; luck: string } {
   const tests = rules.flatMap((r) => Object.values(r.h)).filter((o) => o.verdict !== "few").length;
@@ -61,7 +64,7 @@ export function RuleChecks() {
   }, []);
   const [lesson, setLesson] = useState<string | null>(null);
   const kept = view && view.reason === null ? view : null, luck = kept && byChance(kept.rules);
-  const lessons = kept ? [...new Set(kept.rules.flatMap((r) => r.lesson.match(/\d+/g) ?? []))].sort() : [];
+  const lessons = kept ? lessonsOf(kept.rules) : [];
   const recent = kept?.recent ?? [], since = kept?.recent_from?.slice(0, 4), lead = kept && wayLead(kept.strategies, recent);
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
@@ -74,7 +77,7 @@ export function RuleChecks() {
         <p data-testid="rc-lead"><strong>{ruleLead(kept.rules)}</strong></p>
         <p>So {luck.tests} lần cùng lúc thì riêng may rủi cũng cho khoảng {luck.luck} lần khác biệt rõ, nên một kết luận đơn lẻ chưa phải bằng chứng chắc.</p>
         {lessons.length > 1 && <div className="tb-channels" role="group" aria-label="Lọc theo bài">
-          {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? `Bài ${n}` : "Tất cả"}</button>)}
+          {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? (/^\d/.test(n) ? `Bài ${n}` : n) : "Tất cả"}</button>)}
         </div>}
         <table className="fv-table" aria-label="Kết quả từng quy tắc">
           <thead><tr><th>Quy tắc</th><th>Bài nói</th><th className="num">Số lần</th><th className="num">Sau 20 phiên</th><th className="num">Sau 60 phiên</th><th>Kết luận</th></tr></thead>
@@ -109,6 +112,7 @@ export function RuleChecks() {
             <li>Đỉnh, đáy: giá đóng cửa đảo chiều từ 10%, chỉ dùng những gì đã biết vào ngày đó. Sát đỉnh, đáy cũ là trong 2%.</li>
             <li>MA là trung bình đơn giản của giá đóng cửa. MA theo tuần chỉ tính tuần đã xong. Giá vượt MA10 tuần và MA50 cắt MA200 chỉ tính lúc vừa xảy ra.</li>
             <li>&quot;Giá cao hơn&quot; là tỷ lệ số lần giá của chính mã cao hơn sau 20 hoặc 60 phiên, để so với tỷ lệ thắng bài nêu. MACD dùng bộ 12, 26, 9.</li>
+            <li>&quot;Ngoài khóa&quot; là quy tắc không thuộc bài nào; cột Bài nói khi đó là cách hiểu thường gặp. RSI 14 phiên theo giá đóng cửa, làm tròn như bảng ở Xu hướng.</li>
             <li>Phá đỉnh là lần đầu đóng cửa trên đỉnh cũ trong 250 phiên từ khi biết đó là đỉnh. Giá quay về tính khi đã lên hơn đỉnh 5% rồi về lại trong 2%, trong 60 phiên.</li>
           </ul>
         </details>

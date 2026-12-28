@@ -13,11 +13,18 @@
 - Đường trung bình, Phân kỳ, Nhịp chỉnh, Nhịp giảm từ đỉnh, Đỉnh đáy mỗi phần một dòng tóm tắt kèm "Đã đo", bấm mở đủ câu chữ, ngày và nút Đặt cảnh báo, như MACD và RSI theo bài.
 - Phân kỳ MACD và RSI gộp một dòng; cùng cặp đỉnh, đáy nên mốc Confirm và nút cảnh báo chỉ hiện một lần. Đỉnh và đáy cùng có thì kể riêng.
 - Nút Hiện, Ẩn của Đường trung bình, Phân kỳ MACD, Phân kỳ RSI, Đỉnh đáy gom về hàng "Vẽ trên biểu đồ" ngay dưới biểu đồ, nhớ lựa chọn như trước; tắt thì hình và dòng chữ cùng ẩn.
-- Biểu đồ Tuần dùng chung Đường trung bình và Phân kỳ nên đổi theo; Kênh Donchian và Nến bản lề giữ nguyên.
+- Biểu đồ Tuần dùng chung Đường trung bình và Phân kỳ nên đổi theo.
 
 - Đo lại đúng 20 mã đó sau khi làm: đứng giữa 251 điểm ảnh trên máy tính (19 mã, một mã đo lúc trang chưa tải xong nên bỏ), 482 trên điện thoại; dài nhất 272 và 600.
 
 `components/chart-line.tsx`.
+
+## Kênh Donchian và Nến bản lề dưới biểu đồ Tuần (chủ sở hữu duyệt 28/12/2026)
+- Đo trên cùng 20 mã: phần chữ cao đứng giữa 387 điểm ảnh trên máy tính, 663 trên điện thoại (dài nhất 415 và 751); 19 mã không có nến bản lề.
+- Mỗi khối một dòng như các phần khác: Kênh Donchian nêu cạnh dưới, cạnh trên, hẹp hay rộng, và tuần gần nhất đóng cửa ngoài kênh; Nến bản lề nêu vùng giá và số tuần hoặc tuần thoát ra, không có thì ghi "không có". Bấm mở đủ câu chữ; "Đã đo" vẫn ở ngoài.
+- Hai nút Hiện, Ẩn chuyển lên hàng "Vẽ trên biểu đồ", nhớ lựa chọn cũ; tắt thì hình và dòng chữ cùng ẩn.
+- Kiểm tra trước khi mua vẫn dùng câu đầy đủ của nến bản lề.
+- Đo lại đúng 20 mã đó sau khi làm: đứng giữa 225 điểm ảnh trên máy tính, 447 trên điện thoại; dài nhất 246 và 532.
 
 ## Tab Đã đo được (chủ sở hữu duyệt 28/12/2026)
 - Năm khối (Quy tắc có kết quả rõ, Phá đỉnh thủng đáy, Mã đang đi ngang, Phân kỳ MACD tuần, Thử lại đáy) mỗi khối một nút "Số đo và cách tính" riêng ở cuối khối, mặc định đóng, giữ nguyên các đoạn số đo.

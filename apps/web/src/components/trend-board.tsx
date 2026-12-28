@@ -489,6 +489,7 @@ export function TrendBoard() {
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),
+              ...(averageFrame === "1W" ? [{ label: "Kênh Donchian", on: donchian.on, choose: donchian.choose }, { label: "Nến bản lề", on: hinge.on, choose: hinge.choose }] : []),
               ...(hasSwings ? [{ label: "Đỉnh, đáy", on: swings.on, choose: swings.choose }] : [])]} />
             {channelData && <KeyLevel data={channelData} />}
             {averageFrame && <MacdStateLine macd={macd} />}

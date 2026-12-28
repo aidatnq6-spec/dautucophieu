@@ -83,7 +83,7 @@ export function RuleChecks() {
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
-      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01, 02 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
+      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 03 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view?.reason === "not_yet" && <p className="notice">Chưa tính lần nào. Lượt 08:30 tính lại mỗi tháng một lần.</p>}
@@ -142,6 +142,7 @@ export function RuleChecks() {
               tính ở phiên đầu tiên đóng cửa qua một phía. Đáy nhỏ là chỗ giá đảo chiều từ 5%.</li>
             <li>&quot;Cao cấp, Bài 06&quot;: nến đảo chiều là thân nến ôm trọn thân nến trước, hoặc bóng dài từ 2 lần thân và 60% cây nến; ở đỉnh (đáy) là mức cao nhất (thấp nhất) của 12 tuần hoặc 60 phiên. Phân kỳ của mô hình cần cả RSI ngày và MACD ngày.
               Stochastic tuần (14, 3) và RSI tuần chỉ tính tuần đã xong. &quot;Bẫy&quot; ghi &quot;tốt hơn thường&quot; vì bài cho rằng giá sẽ bật lên.</li>
+            <li>&quot;Elliott, Bài 03&quot;: nhịp chỉnh A-B-C nằm trong một nhịp tăng, đỉnh, đáy đảo chiều từ 5% vì nhịp chỉnh nhỏ hơn sóng chính, tính từ lúc biết đáy C. Mức phân loại giống nút Đếm nhịp chỉnh ở Xu hướng. Flat tiêu chuẩn chỉ có 49 lần, phần hơn ngày thường đến từ 12 lần trước giữa 2021; 37 lần từ đó đến nay không rõ (đo 28/12/2026). Tam giác không đòi trước đó phải tăng, vì đòi thì chỉ còn 6 lần.</li>
             <li>&quot;Elliott, Bài 02&quot;: sóng chéo là 5 sóng có sóng 4 chạm vùng giá sóng 1, và sóng 1, 3, 5 ngắn dần hoặc dài dần; không xét được cấu trúc sóng con của bài.</li>
             <li>&quot;Elliott, Bài 01&quot;: sóng là các đỉnh, đáy đảo chiều từ 10%, chỉ bắt đầu đếm từ một đáy thấp hơn đáy trước. Đổi mức 10% thì ra cách đếm khác, nên đây là đo từng dấu hiệu của bài, không phải một cách đếm sóng đúng.
               Vượt đỉnh sóng 1 tính khi giá chưa đóng cửa dưới đáy sóng 2. Ba nguyên tắc: sóng 2 không thủng chân sóng 1, sóng 3 không ngắn nhất, sóng 4 không chạm đỉnh sóng 1. Khối lượng là trung bình mỗi phiên của từng sóng.</li>

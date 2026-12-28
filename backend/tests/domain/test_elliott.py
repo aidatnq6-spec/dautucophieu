@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
+from investment_agent.domain.elliott import correction_moments, diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -118,6 +118,31 @@ def test_a_widening_diagonal_a_falling_one_and_what_is_none():
     assert diagonal_moments(fall, pivots(fall))["ell_diag_fall"] == [6] and diagonal_moments(fall, pivots(fall))["ell_diag"] == []
     for none in ([100.0, 120.0, 105.0, 150.0, 118.0, 160.0, 140.0], [100.0, 120.0, 105.0, 150.0, 130.0, 160.0, 140.0]):   # neither shrinks nor grows; an impulse
         assert not any(diagonal_moments(none, pivots(none)).values())
+
+
+def corrections(closes):
+    return {k: v for k, v in correction_moments(closes).items() if v}
+
+
+def test_the_third_lessons_six_rules_are_events_on_closes_alone():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 03"}
+    assert len(ids) == 6 and ids == set(correction_moments([1.0, 1.0])) and not ids & (STATES | BY_CANDLE)
+
+
+def test_a_correction_in_a_rise_is_named_when_its_last_low_is_known():
+    rise = [110.0, 100.0, 200.0]                       # 100 to 200, then A at 160: 40 long
+    for name, legs in {"ell_flat": [160.0, 198.0, 158.0], "ell_flat_run": [160.0, 210.0, 165.0], "ell_flat_wide": [160.0, 210.0, 150.0], "ell_zigzag": [160.0, 180.0, 130.0]}.items():
+        closes = [*rise, *legs, legs[-1] * 1.06]
+        assert corrections(closes) == {name: [6]}, name
+    for none in ([160.0, 194.0, 150.0], [160.0, 198.0, 175.0], [160.0, 180.0, 95.0], [190.0, 199.5, 170.0]):   # C too long, too short; the rise given back; C at 2,618 or more
+        assert corrections([*rise, *none, none[-1] * 1.06]) == {}, none
+
+
+def test_a_triangles_two_entries_are_the_line_and_then_the_last_high():
+    legs = [220.0, 200.0, 150.0, 190.0, 152.0, 180.0]
+    got = corrections([210.0, *legs, 170.0, 174.0, 182.0])       # the line B-D falls 5 a session: 175, 170, 165
+    assert (got["ell_tri_line"], got["ell_tri_top"]) == ([8], [9])
+    assert not {"ell_tri_line", "ell_tri_top"} & set(corrections([210.0, *legs, 150.0, 185.0]))   # under the last low first
 
 
 def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():

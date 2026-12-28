@@ -76,7 +76,7 @@ Sóng chéo: sáu đỉnh, đáy đã biết (đảo chiều 10%) nối tiếp c
 Không làm: giá mục tiêu tam giác và mốc Fibonacci của sóng B, C; danh sách mã đang có flat, tam giác; quy tắc 45°; sóng con ở khung 4 giờ, 1 giờ.
 
 ## Đã đo (VN100 hiện nay từ 2016, nhịp chỉnh trong nhịp tăng, đảo chiều 5%; thử thêm tới 10%)
-- Sau 20 phiên, điểm % so với ngày thường đã trừ VN-Index: flat tiêu chuẩn +6,2 rõ (49), chạy đà +0,5 (1.759), mở rộng −0,4 (416), zigzag −0,8 (299). Flat tiêu chuẩn dương ở cả sáu mức đảo chiều 4% đến 10%, rõ ở ba mức; nới định nghĩa thì phần lớn không rõ; sau 60 phiên không rõ.
+- Sau 20 phiên, điểm % so với ngày thường đã trừ VN-Index: xem bảng ở Bước 2. Flat tiêu chuẩn dương ở cả sáu mức đảo chiều 4% đến 10%, rõ ở ba mức; nới định nghĩa thì phần lớn không rõ; sau 60 phiên không rõ.
 - Về đỉnh cũ trước khi thủng đáy C sau zigzag: 46%, ngày bất kỳ cùng khoảng cách 45%. Giá mục tiêu "lọt lòng" của tam giác: 44% so với 39% (45 lần); ở 10% là 35% so với 39%.
 - Sóng B 1,236 đến 1,382 lần A: 8%, dời mốc 6% đến 8%. Sóng C 1; 1,618; 2,618 lần A: 24%, dời mốc 22% đến 24%.
 - Độ dốc, so các nhịp tăng dài tương đương: nhịp dốc có đỉnh mới sau 23 phiên, thoải sau 50; nhịp sau của nhịp thoải cũng chậm hơn. Ngược với bài; chỉ tính các lần đã có đỉnh mới, và mã biến động mạnh vốn dốc hơn.
@@ -88,3 +88,18 @@ Không làm: giá mục tiêu tam giác và mốc Fibonacci của sóng B, C; da
 - Có D: thu hẹp, loe rộng, kháng cự, hỗ trợ (cạnh ngang khi hai điểm lệch tối đa 10% sóng A), chạy đà; E phải nằm đúng phía. Lùi hết sóng trước thì không còn là nhịp chỉnh.
 - Tam giác: nét đứt A-C và B-D tới nến mới nhất, hai điểm vào theo hướng sóng trước (đóng cửa qua đường B-D, qua D) kèm ngày đã qua hoặc nút Đặt cảnh báo ở D; nhắc không được ở sóng 2; nói rõ không nêu giá mục tiêu.
 - Câu "Đã đo" theo đúng loại vừa gọi tên. Không xét sóng con, không tự tìm nhịp chỉnh.
+
+## Bước 2: sáu quy tắc "Elliott, Bài 03" trong Kiểm chứng quy tắc kỹ thuật (`correction_moments`)
+Cùng mức phân loại với Đếm nhịp chỉnh, trên giá đóng cửa, đảo chiều 5%, tính từ lúc biết đáy C. Điểm % so với ngày thường, đã trừ VN-Index; bài đều nói hơn:
+
+| Quy tắc | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|
+| Flat tiêu chuẩn trong nhịp tăng | 49 | +6,2 rõ | +2,5 | Có |
+| Flat chạy đà | 1.581 | +0,3 | +0,2 | Không thấy |
+| Flat mở rộng | 290 | −0,5 | −0,2 | Không thấy |
+| Zigzag | 299 | −0,8 | −1,1 | Không thấy |
+| Tam giác thu hẹp, đóng cửa trên đường B-D | 32 | −0,8 | +3,2 | Không thấy |
+| Tam giác thu hẹp, đóng cửa trên D | 29 | −1,2 | +2,0 | Không thấy |
+
+- **Flat tiêu chuẩn chưa đáng tin:** 12 lần trước 7/2021 +17,1 (rõ), 37 lần từ 7/2021 +1,5 (không rõ). Có trong bảng để tự đo lại mỗi tháng, không tính vào mức 5 quy tắc xấu riêng.
+- Tam giác không đòi trước đó phải tăng (đòi thì còn 6 lần). Đảo chiều 10%: tam giác, điểm vào 1 có 16 lần +10,8 rõ, zigzag −2,8 rõ (117); không giữ ở 5% và 7%.

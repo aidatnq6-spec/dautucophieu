@@ -379,6 +379,28 @@ def test_the_weekly_donchian_channel_is_read_on_finished_weeks(tmp_path, monkeyp
     assert call(c, clock, "GET", "/internal/trend/donchian/ZZZ").status_code == 404
 
 
+def test_the_dip_is_read_on_finished_sessions(tmp_path, monkeypatch):
+    """Nhịp chỉnh (DHE cao cấp, Bài 03, 28/12/2026)."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    closes = [50 + 0.5 * i for i in range(80)] + [86.0, 82.0, 79.0]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": today - timedelta(days=len(closes) - k), "open": str(closes[max(0, k - 1)]), "high": str(max(closes[max(0, k - 1)], c) + 0.2), "low": str(min(closes[max(0, k - 1)], c) - 0.2),
+                     "close": str(c), "volume": 5} for k, c in enumerate(closes)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/pullback/FPT").json()
+    assert (out["bar"], out["index"], out["now"]["close"], out["now"]["dip"]["depth"], out["now"]["dip"]["end"]) == ((today - timedelta(days=1)).date().isoformat(), False, 79.0, "base", None)
+    assert call(c, clock, "GET", "/internal/trend/pullback/ZZZ").status_code == 404
+
+
 def test_the_steps_of_any_ticker_in_the_long_store(tmp_path):
     """Sáu bước trước khi mua (DHE Bài 09, 27/12/2026)."""
     from investment_agent.market.price_history import PriceHistoryStore

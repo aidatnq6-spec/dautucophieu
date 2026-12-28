@@ -306,6 +306,24 @@ def weekly_hinge(symbol: str, request: Request):
     return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "hinge": hinge_now(done)}
 
 
+@router.get("/trend/pullback/{symbol}")
+def daily_pullback(symbol: str, request: Request):
+    """Nhịp chỉnh: how deep the newest dip of an index or a watched ticker went, to EMA6 or MA10 or to MA30, on finished sessions."""
+    from investment_agent.domain.pullback import now_of
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    closed = {d for d, _ in finished_closes(candles["bars"], at)}
+    rows = [(date.fromisoformat(b["t"]), *(float(b[k]) for k in "ohlc")) for b in candles["bars"] if b["t"] in closed]
+    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "now": now_of(rows)}
+
+
 @router.get("/trend/donchian/{symbol}")
 def weekly_donchian(symbol: str, request: Request):
     """Kênh Donchian 20 tuần of an index or a watched ticker on finished weeks, and how wide it is against its own two years."""

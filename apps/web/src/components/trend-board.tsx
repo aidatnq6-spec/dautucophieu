@@ -17,6 +17,7 @@ import { DonchianChannel, donchianOverlay, useDonchian } from "./donchian-channe
 import { HingeCandle, hingeOverlay, useHinge } from "./hinge-candle";
 import { KeyLevel } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
+import { PullbackLine, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
@@ -407,6 +408,7 @@ export function TrendBoard() {
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
   const averages = useAverages(selected, averageFrame);
   const hinge = useHinge(selected, averageFrame === "1W");
+  const pullback = usePullback(selected, hasSwings);
   const donchian = useDonchian(selected, averageFrame === "1W");
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
@@ -466,6 +468,7 @@ export function TrendBoard() {
             {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
+            {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">

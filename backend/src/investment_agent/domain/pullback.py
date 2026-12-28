@@ -1,0 +1,67 @@
+"""Nhịp chỉnh (DHE cao cấp, Bài 03, spec 2026-12-28-nhip-chinh-design.md): in a rise, EMA6 over MA10 over MA30, how deep the red Heiken Ashi candles
+have gone: to EMA6 or MA10, or to MA30, the lesson's base line. Heiken Ashi only names a session's colour; every price told is a real one."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date
+
+from .moving_averages import sma
+
+FAST, MIDDLE, BASE = 6, 10, 30
+SEEN = 20   # sessions a finished dip stays worth telling, the shorter horizon it was measured at
+
+
+def ema(values: Sequence[float], n: int) -> list[float]:
+    out: list[float] = []
+    for v in values:
+        out.append(v if not out else out[-1] + 2 / (n + 1) * (v - out[-1]))
+    return out
+
+
+def heiken(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> tuple[list[float], list[float]]:
+    """(open, close) of each Heiken Ashi candle; green when the close is over the open."""
+    ends = [(o + h + lo + c) / 4 for o, h, lo, c in zip(opens, high, low, close)]
+    starts: list[float] = []
+    for i in range(len(ends)):
+        starts.append((starts[-1] + ends[i - 1]) / 2 if i else (opens[0] + close[0]) / 2)
+    return starts, ends
+
+
+def averages(close: Sequence[float]) -> tuple[list[float | None], list[float | None], list[float | None]]:
+    """EMA6, told once it has forgotten its first close, MA10 and MA30."""
+    return [v if i >= 3 * FAST - 1 else None for i, v in enumerate(ema(close, FAST))], sma(close, MIDDLE), sma(close, BASE)
+
+
+def dips(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> list[dict]:
+    """Each dip: from (its first red candle, right after a green one with the averages in the order of a rise), end (the first green one after,
+    None while red), depth ("base": a low at or under MA30; "near": at or under EMA6 or MA10; None: neither), base_at (its first touch of MA30)."""
+    (starts, ends), (fast, middle, base) = heiken(opens, high, low, close), averages(close)
+    green = [z > a for a, z in zip(starts, ends)]
+    out, run = [], None
+    for k in range(BASE, len(close)):
+        if run is not None and green[k]:
+            run["end"], run = k, None
+        elif run is None and not green[k] and green[k - 1] and fast[k - 1] > middle[k - 1] > base[k - 1]:
+            run = {"from": k, "end": None, "depth": None, "base_at": None}
+            out.append(run)
+        if run is not None:
+            if low[k] <= base[k] and run["base_at"] is None:
+                run |= {"depth": "base", "base_at": k}
+            elif run["depth"] is None and low[k] <= max(fast[k], middle[k]):
+                run["depth"] = "near"
+    return out
+
+
+def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
+    """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip: the newest one, running or
+    ended within SEEN sessions. None with fewer than BASE sessions."""
+    if len(rows) < BASE:
+        return None
+    opens, high, low, close = ([r[k] for r in rows] for k in range(1, 5))
+    (starts, ends), (fast, middle, base) = heiken(opens, high, low, close), averages(close)
+    last, (f, m, b) = len(rows) - 1, (line[-1] for line in (fast, middle, base))
+    day = lambda i: None if i is None else rows[i][0].isoformat()  # noqa: E731
+    dip = next((d for d in dips(opens, high, low, close)[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
+    return {"order": "up" if f > m > b else "down" if f < m < b else None, "green": ends[-1] > starts[-1], "close": close[-1], "fast": round(f, 2), "middle": round(m, 2), "base": round(b, 2),
+            "dip": dip and {"from": day(dip["from"]), "end": day(dip["end"]), "depth": dip["depth"], "base_at": day(dip["base_at"]), "sessions": None if dip["end"] is None else last - dip["end"]}}

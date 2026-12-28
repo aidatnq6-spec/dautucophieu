@@ -1,0 +1,49 @@
+"""Nhịp chỉnh (DHE cao cấp, Bài 03, spec 2026-12-28-nhip-chinh-design.md)."""
+
+from datetime import date, timedelta
+
+from investment_agent.domain.pullback import averages, dips, ema, heiken, now_of
+
+
+def candles(closes, wick=0.2):
+    opens = [closes[0], *closes[:-1]]
+    return opens, [max(o, c) + wick for o, c in zip(opens, closes)], [min(o, c) - wick for o, c in zip(opens, closes)], closes
+
+
+RISE = [50 + 0.5 * i for i in range(80)]   # MA30 trails by some 7, EMA6 by 1.25
+SHALLOW = [87.5, 86.0, 86.0, 87.5, 89.5, 91.0]
+DEEP = [86.0, 82.0, 79.0, 80.0, 84.0, 88.0, 91.0]
+
+
+def test_a_heiken_ashi_candle_opens_half_way_through_the_one_before():
+    assert heiken([10, 11], [12, 13], [9, 10], [11, 12]) == ([10.5, 10.5], [10.5, 11.5])
+    assert ema([1.0, 3.0], 3) == [1.0, 2.0]
+
+
+def test_a_dip_is_told_by_the_deepest_average_its_wicks_touched_and_ends_at_the_first_green_candle():
+    small = dips(*candles(RISE + SHALLOW))[-1]
+    assert small["depth"] == "near" and small["from"] >= 80 and small["end"] is not None and small["base_at"] is None
+    deep = dips(*candles(RISE + DEEP))[-1]
+    assert deep["depth"] == "base" and deep["end"] is not None and deep["from"] < deep["base_at"] < deep["end"]
+    assert dips(*candles(RISE)) == []
+    assert dips(*candles([200 - x for x in RISE + DEEP])) == []   # no dip where the averages are not stacked up
+
+
+def test_the_newest_session_says_whether_the_dip_still_runs_and_where_the_base_is():
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(100)]
+    of = lambda closes: now_of(list(zip(days, *candles(closes))))  # noqa: E731
+    calm = of(RISE)
+    assert (calm["order"], calm["dip"], calm["green"], calm["base"]) == ("up", None, True, round(sum(RISE[-30:]) / 30, 2))
+    running = of(RISE + DEEP[:3])
+    assert running["dip"]["depth"] == "base" and running["dip"]["end"] is None and not running["green"]
+    assert running["dip"]["base_at"] in {d.isoformat() for d in days[80:83]}
+    ended = of(RISE + DEEP)
+    assert ended["dip"]["end"] is not None and ended["dip"]["sessions"] <= 4
+    assert of(RISE + SHALLOW + [92 + 0.5 * i for i in range(12)])["dip"] is not None   # told for twenty sessions after it ended
+    down = of([200 - x for x in RISE])
+    assert (down["order"], down["dip"]) == ("down", None) and of(RISE[:29]) is None
+
+
+def test_the_averages_need_their_sessions():
+    fast, middle, base = averages([1.0] * 30)
+    assert fast[16] is None and fast[17] == 1.0 and middle[8] is None and base[28] is None and base[29] == 1.0

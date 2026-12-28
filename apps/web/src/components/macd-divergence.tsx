@@ -7,8 +7,8 @@ import { OVERLAY, type Segment } from "./channel-overlay";
 import { AlertButton, AlertNote, type Overlay, useLevelAlert } from "./swing-marks";
 
 type Kind = "high" | "low";
-/** points: the two highs or lows (closes) with the week of the MACD peak beside each; confirm: the pivot between; passed: the first close past it. t: Mondays. */
-export type WeekPair = { kind: Kind; known: string; passed: string | null; passed_t: string | null; points: { t: string; on: string; price: number; macd_t: string; macd: number }[]; confirm: { t: string; on: string; price: string } };
+/** points: the two highs or lows (closes) with the week and value of the MACD peak beside each; confirm: the pivot between; passed: the first close past it. t: Mondays. */
+export type WeekPair = { kind: Kind; known: string; passed: string | null; passed_t: string | null; points: { t: string; on: string; price: number; value_t: string; value: number }[]; confirm: { t: string; on: string; price: string } };
 export type MacdPairs = { symbol: string; index: boolean; reason: string | null; bar: string | null; week: string | null; high: WeekPair | null; low: WeekPair | null };
 
 const KEY = "trend-macd-divergence";
@@ -32,13 +32,13 @@ export function macdPairOverlay(d: WeekPair, week: string): Overlay {
     (points[0].t < points[1].t ? [{ key: `div-macd-${d.kind}-${key}`, color, width: 2, style, points, pane }] : []);  // one week is no line
   const [a, z] = d.points, price = Number(d.confirm.price);
   return { markers: [], segments: [...line("price", "var(--brand)", [{ t: a.t, p: a.price }, { t: z.t, p: z.price }]),
-    ...line("macd", OVERLAY.broken, [{ t: a.macd_t, p: a.macd }, { t: z.macd_t, p: z.macd }], 0, 1),
+    ...line("macd", OVERLAY.broken, [{ t: a.value_t, p: a.value }, { t: z.value_t, p: z.value }], 0, 1),
     ...line("confirm", OVERLAY.broken, [{ t: d.confirm.t, p: price }, { t: d.passed_t ?? week, p: price }], 2)] };
 }
 
 export function pairText(d: WeekPair): string {
   const [a, z] = d.points, high = d.kind === "high";
-  return `${high ? "Phân kỳ ở đỉnh" : "Phân kỳ ở đáy"}: ${high ? "đỉnh" : "đáy"} giá ngày ${dmy(z.on)} (${num(z.price)}) ${z.price === a.price ? "bằng" : high ? "cao hơn" : "thấp hơn"} ${high ? "đỉnh" : "đáy"} ngày ${dmy(a.on)} (${num(a.price)}) mà MACD tuần lại ${high ? "thấp hơn" : "cao hơn"} (${num(a.macd)} rồi ${num(z.macd)}).`;
+  return `${high ? "Phân kỳ ở đỉnh" : "Phân kỳ ở đáy"}: ${high ? "đỉnh" : "đáy"} giá ngày ${dmy(z.on)} (${num(z.price)}) ${z.price === a.price ? "bằng" : high ? "cao hơn" : "thấp hơn"} ${high ? "đỉnh" : "đáy"} ngày ${dmy(a.on)} (${num(a.price)}) mà MACD tuần lại ${high ? "thấp hơn" : "cao hơn"} (${num(a.value)} rồi ${num(z.value)}).`;
 }
 export const confirmText = (d: WeekPair) => `Mốc Confirm ${num(d.confirm.price)}, ${d.kind === "high" ? "đáy" : "đỉnh"} ngày ${dmy(d.confirm.on)} nằm giữa: ${d.passed
   ? `đã có phiên đóng cửa ${d.kind === "high" ? "dưới" : "trên"} mốc này, lần đầu ngày ${dmy(d.passed)}.` : `chưa có phiên nào đóng cửa ${d.kind === "high" ? "dưới" : "trên"} mốc này.`}`;

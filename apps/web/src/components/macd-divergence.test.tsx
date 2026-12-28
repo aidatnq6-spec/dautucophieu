@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MacdDivergence, type MacdPairs, type WeekPair, macdPairNotes, macdPairOverlay, pairShort } from "./macd-divergence";
 
 const low: WeekPair = { kind: "low", known: "2026-10-20", passed: null, passed_t: null, confirm: { t: "2026-08-31", on: "2026-09-03", price: "25.40" },
-  points: [{ t: "2026-08-03", on: "2026-08-05", price: 21, macd_t: "2026-08-10", macd: -1.2 }, { t: "2026-10-05", on: "2026-10-07", price: 20.5, macd_t: "2026-10-05", macd: -0.7 }] };
+  points: [{ t: "2026-08-03", on: "2026-08-05", price: 21, value_t: "2026-08-10", value: -1.2 }, { t: "2026-10-05", on: "2026-10-07", price: 20.5, value_t: "2026-10-05", value: -0.7 }] };
 const view = (over: Partial<MacdPairs>): MacdPairs => ({ symbol: "FPT", index: false, reason: null, bar: "2026-10-23", week: "2026-10-19", high: null, low: null, ...over });
 const text = (data: MacdPairs) => renderToStaticMarkup(<MacdDivergence pairs={{ on: true, choose: () => {}, data, failed: false }} onAlert={() => {}} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 

@@ -5,6 +5,8 @@ $log = Join-Path $script:RepoRoot 'logs\scheduler.log'
 New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
 # First line of every wake-up, before anything that can stall: a run stopped early still leaves a trace.
 "$(Get-Date -Format o) start pid=$PID" | Add-Content -LiteralPath $log -Encoding UTF8
+# Held until this process ends, also when it is stopped: update-app.ps1 leaves the app alone meanwhile (owner, 28/12/2026).
+try { $runLock = Enter-RepoLock 'AfterClose' -Tries 6 } catch { $runLock = $null }
 Import-LocalEnv
 $python = Get-RepoPython
 # Luot chay bi dung (owner, 29/11/2026): while this run lives, Windows asks before shutting down (Shut down anyway / Cancel) and does

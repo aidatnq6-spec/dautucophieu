@@ -31,6 +31,9 @@ try {
         git merge-base --is-ancestor HEAD origin/main
         if ($LASTEXITCODE -ne 0) { Write-Log "skip diverged head=$($old.Substring(0, 7))"; return }
 
+        # 28/12/2026: a merge restarted the app at 20:03, in the middle of the 20:00 run. The next 10-minute run updates once it has ended.
+        if (Test-RepoLockHeld 'AfterClose') { Write-Log 'skip after-close'; 'Scheduled run in progress: the app updates within 10 minutes of its end.'; return }
+
         $changed = @(git diff --name-only $old $new)
         $python = Get-RepoPython
         try {

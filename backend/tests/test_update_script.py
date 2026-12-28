@@ -139,3 +139,37 @@ def test_update_app_takes_the_lock_before_anything_else_and_releases_it_at_the_e
     branch = next(i for i, l in enumerate(ls) if "git rev-parse --abbrev-ref HEAD" in l)
     assert lock < branch and "skip running" in ls[lock + 1]
     assert any(l.startswith("} finally {") for l in ls[branch:]) and "Exit-RepoLock" in "\n".join(ls[-3:])
+
+
+def test_an_update_waits_for_the_scheduled_run_to_end_and_changes_nothing_before(tmp_path):
+    # 28/12/2026: a merge restarted the API and web at 20:03, in the middle of the 20:00 run
+    ls = code_lines("update-app.ps1")
+    same = next(i for i, l in enumerate(ls) if l.startswith("if ($old -eq $new "))
+    wait = next(i for i, l in enumerate(ls) if "Test-RepoLockHeld 'AfterClose'" in l)
+    merge = next(i for i, l in enumerate(ls) if "git merge --quiet" in l)
+    assert same < wait < merge and "skip after-close" in ls[wait] and "return" in ls[wait]  # the next 10-minute run does it
+
+
+def test_the_scheduled_run_holds_its_lock_from_the_start_and_never_stops_for_it():
+    ls = code_lines("run-after-close.ps1")
+    start = next(i for i, l in enumerate(ls) if "start pid=" in l)
+    take = next(i for i, l in enumerate(ls) if "Enter-RepoLock 'AfterClose'" in l)
+    assert start < take < next(i for i, l in enumerate(ls) if l.startswith("Import-LocalEnv"))
+    assert ls[take].startswith("try {") and "catch" in ls[take]
+
+
+def test_looking_at_a_lock_tells_held_from_free_and_leaves_it_free(tmp_path):
+    import time
+    import uuid
+    name, held = f"Test-{uuid.uuid4().hex}", tmp_path / "held.txt"
+    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}' -Tries 3; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 30")
+    for _ in range(200):
+        if held.exists():
+            break
+        time.sleep(0.1)
+    assert held.exists()
+    look = f"Test-RepoLockHeld '{name}'"
+    assert lock_probe(tmp_path, "look", look).communicate(timeout=60)[0].strip() == "True"
+    holder.kill()  # stopped early, as by a shutdown: updates are not held up for ever
+    holder.wait(timeout=30)
+    assert lock_probe(tmp_path, "after", f"{look}; {look}").communicate(timeout=60)[0].split() == ["False", "False"]

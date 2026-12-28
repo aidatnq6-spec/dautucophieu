@@ -20,9 +20,9 @@ def _closes(data_dir: Path, symbol: str) -> list[tuple[date, Decimal]]:
     return [(t.date(), Decimal(str(v))) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read(f"{symbol}-1d")]
 
 
-def stored_bars(data_dir: Path, store=None):
+def stored_bars(data_dir: Path, store=None, *, opens: bool = False):
     """bars(symbol) from the price store: the app's own when given (its views are kept warm by the other pages), else one shared per
-    data folder. The first read of every ticker's revisions takes about two seconds; later ones reuse the merged views."""
+    data folder; with `opens`, a sixth value. The first read of every ticker's revisions takes about two seconds; later ones reuse the merged views."""
     from investment_agent.services.deposit_book import _PRICE_STORES
     from investment_agent.market.prices import PriceStore
     if store is None:
@@ -33,7 +33,7 @@ def stored_bars(data_dir: Path, store=None):
 
     def bars(symbol):
         view = store.latest(symbol)
-        return [(d, view[d][0].high, view[d][0].low, view[d][0].close, view[d][0].volume) for d in sorted(view)]
+        return [(d, view[d][0].high, view[d][0].low, view[d][0].close, view[d][0].volume, *((view[d][0].open,) if opens else ())) for d in sorted(view)]
     return bars
 
 

@@ -21,3 +21,21 @@ Không làm: vẽ nến Heiken Ashi (giá mở, đóng là số tính ra); bộ 
 - Chỉ tính phiên đã xong. Chỉ số chưa đo nên không ghi số đo.
 
 `domain/pullback.py`, `GET /internal/trend/pullback/{mã}`, `components/pullback-line.tsx`.
+
+## Bước 2: tám quy tắc "Cao cấp, Bài 03" trong Kiểm chứng quy tắc kỹ thuật
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|---|
+| Tuần xếp đủ lớp tăng | hơn | 1.531 | 0,0 | −0,6 | Không thấy |
+| … và RSI tháng trên 60 | hơn | 826 | +0,6 | −0,1 | Không thấy |
+| Tuần: EMA6, MA10 cùng lên trên MA30, nến xanh ("sóng 3") | hơn | 568 | +0,8 | +0,1 | Không thấy |
+| Tuần xếp đủ lớp giảm | kém | 999 | −1,5 rõ | −1,0 | Có |
+| Ngày: EMA6 cắt lên MA10 dưới MA30 ("sóng 1") | kém | 5.568 | −0,5 rõ | −0,3 | Có |
+| Nhịp chỉnh ngày chỉ chạm EMA6, MA10 rồi xanh lại | hơn | 6.402 | +0,4 | +0,6 | Không thấy |
+| Nhịp chỉnh ngày chạm MA30 rồi xanh lại | hơn | 4.372 | −0,5 rõ | −0,9 rõ | Ngược lại |
+| Stochastic tháng từ 85 | kém | 1.452 | +0,5 | +0,6 | Không thấy |
+
+- Bộ kiểm chứng lấy từ phiên thứ 120 của mỗi mã nên nhiều lần hơn bảng đo ở đầu (từ phiên 200). Không quy tắc cũ nào đổi kết luận.
+- Nến tải thêm giá mở cửa. Mã có phiên thiếu giá mở cửa thì không nêu các quy tắc cần Heiken Ashi. Không quy tắc nào của khóa cao cấp tính vào mức 5 quy tắc xấu riêng.
+
+`domain/lesson_intensity.py`.

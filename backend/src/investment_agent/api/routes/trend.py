@@ -420,7 +420,7 @@ def clear_rules_of(symbol: str, request: Request):
     sym = symbol.strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{3,10}", sym):
         return error(422, "invalid_symbol", "Mã không hợp lệ.")
-    return ticker_rules(Path(data_dir), sym, stored_bars(Path(data_dir)), read_rule_checks(Path(data_dir)), now(request).astimezone(VN), _rules_board(request))
+    return ticker_rules(Path(data_dir), sym, stored_bars(Path(data_dir), opens=True), read_rule_checks(Path(data_dir)), now(request).astimezone(VN), _rules_board(request))
 
 
 def _rules_board(request: Request) -> dict:
@@ -432,7 +432,7 @@ def _rules_board(request: Request) -> dict:
     key = (tuple(symbols), (checks or {}).get("month"), int(at.timestamp() // 600))
     kept = getattr(request.app.state, "clear_rules", None)
     if kept is None or kept[0] != key:
-        kept = request.app.state.clear_rules = (key, rules_board(Path(data_dir), symbols, stored_bars(Path(data_dir)), checks, at))
+        kept = request.app.state.clear_rules = (key, rules_board(Path(data_dir), symbols, stored_bars(Path(data_dir), opens=True), checks, at))
     return kept[1]
 
 

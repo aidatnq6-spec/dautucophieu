@@ -92,6 +92,9 @@ sáng sau thử lại.
 ## Thêm MACD tuần và kênh Donchian của khóa cao cấp, Bài 02 (chủ sở hữu duyệt 28/12/2026)
 - Tám quy tắc, xem bước 4 của [2026-12-28-phan-ky-macd-tuan-design.md](2026-12-28-phan-ky-macd-tuan-design.md).
 
+## Thêm cường độ xu hướng của khóa cao cấp, Bài 03 (chủ sở hữu duyệt 28/12/2026)
+- Tám quy tắc, xem bước 2 của [2026-12-28-nhip-chinh-design.md](2026-12-28-nhip-chinh-design.md). Nến tải thêm giá mở cửa; mã có phiên thiếu giá mở cửa thì không nêu các quy tắc cần Heiken Ashi.
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

@@ -4,7 +4,7 @@ import { ALL, type TabSet } from "./page-tabs";
 export const TREND_TABS = {
   tabs: [["da-do", "Đã đo được"], ["tra-ma", "Tra một mã"], ["tham-khao", "Tham khảo"], [ALL, "Tất cả"]],
   blocks: {
-    "da-do": ["rules", "breaks", "flat", "retests"],
+    "da-do": ["rules", "breaks", "flat", "macd-pairs", "retests"],
     "tra-ma": ["board", "steps"],
     "tham-khao": ["frames", "channels"],
   },

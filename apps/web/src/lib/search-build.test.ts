@@ -25,6 +25,7 @@ describe("the search index", () => {
         "components/index-delay.tsx: <h3>{r.kind === "low" ? "Đáy" : "Đỉnh"} {dmy(r.on)}, {format",
         "components/indicator-groups.tsx: <h3>{group.ten}</h3>",
         "components/indirect-notes.tsx: <h3>{d.tieu_de} <span className="caption">· {day(d.ngay)}{d.",
+        "components/macd-board.tsx: <h3>{title}</h3>",
         "components/month-check.tsx: <h2 data-testid="mc-lead">{leadText(view)}</h2>",
         "components/month-check.tsx: <h3>{c.name}{c.ticked && <>{" "}<span className="pill good">",
         "components/old-levels.tsx: <h3>{title} ({rows.length})</h3>",

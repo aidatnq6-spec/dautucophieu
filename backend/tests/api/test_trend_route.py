@@ -381,6 +381,17 @@ def test_the_flat_tickers_are_the_watched_ones(tmp_path):
     assert [r["symbol"] for r in out["rows"]] == ["FPT"] and out["checked"] == 1 and out["held"] == []
 
 
+def test_the_weekly_macd_divergences_are_read_for_the_watched_only(tmp_path):
+    """Mã có phân kỳ MACD tuần (DHE cao cấp, Bài 02, 28/12/2026)."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    for symbol in ("FPT", "HPG"):
+        PriceHistoryStore(tmp_path).save(symbol, {"closes": [["2026-12-24", "26"], ["2026-12-25", "27"]]})
+    (tmp_path / "market-symbols.txt").write_text("FPT\nVCB\n", encoding="utf-8")
+    clock = Clock()
+    out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/macd-divergences").json()
+    assert out == {"date": "2026-12-25", "checked": 1, "waiting": [], "passed": [], "older": [], "missing": ["VCB"], "held": []}
+
+
 def test_the_clear_rules_of_the_watched_are_worked_out_once_in_ten_minutes(tmp_path, monkeypatch):
     """Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026)."""
     import json

@@ -3245,6 +3245,15 @@
   "text": "Mã theo dõi có 60 phiên đi lên đi xuống nhiều nhưng cuối cùng gần như đứng yên: giữ được dưới 10% quãng đường đã đi. Bài học khuyên đứng ngoài ở vùng này vì đường trung bình và kênh giá bị nhiễu. Đang tính… Tính đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng), tuần đã xong. Không phải tín hiệu mua bán."
  },
  {
+  "title": "Mã có phân kỳ MACD tuần",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "tab": "#da-do",
+  "tabLabel": "Đã đo được",
+  "text": "Phân kỳ ở đỉnh: đỉnh giá sau cao hơn hoặc bằng mà MACD tuần thấp hơn. Ở đáy thì ngược lại. Confirm là đáy (hoặc đỉnh) nằm giữa; bài học chỉ tính phân kỳ khi giá đóng cửa qua mốc này. Hình vẽ và nút đặt cảnh báo ở biểu đồ tuần của mã, tab Tra một mã. Đang tính… Xét mã đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng), MACD chỉ tính tuần đã xong. Không phải tín hiệu mua bán."
+ },
+ {
   "title": "Thử lại đáy khối lượng thấp",
   "level": 2,
   "page": "/trend",

@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timedelta
 
-from investment_agent.domain.macd_divergence import divergent, moments, story
+from investment_agent.domain.macd_divergence import KINDS, divergent, moments, stories, story
 
 ENDS = list(range(4, 100, 5))  # twenty weeks of five sessions
 HIGHS = [{"kind": "high", "at": 22, "price": 20.0, "known": 26}, {"kind": "low", "at": 40, "price": 15.0, "known": 44}, {"kind": "high", "at": 62, "price": 21.0, "known": 66}]
@@ -52,18 +52,38 @@ def test_the_newest_pair_is_told_with_its_weeks_and_confirm_level_until_the_pric
     now = datetime.combine(rows[-1][0], datetime.min.time()) + timedelta(days=7)
     got = story(rows, now)
     low = got["low"]
-    assert got["high"] is None and [round(p["price"]) for p in low["points"]] == [60, 58] and low["points"][1]["macd"] > low["points"][0]["macd"]
+    assert got["high"] is None and [round(p["price"]) for p in low["points"]] == [60, 58] and low["points"][1]["value"] > low["points"][0]["value"]
     assert low["confirm"]["price"] == "75.00" and low["passed"] is None
-    assert all(date.fromisoformat(t).weekday() == 0 for p in low["points"] for t in (p["t"], p["macd_t"])) and date.fromisoformat(low["confirm"]["t"]).weekday() == 0
+    assert all(date.fromisoformat(t).weekday() == 0 for p in low["points"] for t in (p["t"], p["value_t"])) and date.fromisoformat(low["confirm"]["t"]).weekday() == 0
     more = rows + [(rows[-1][0] + timedelta(days=7), 76.0)]
     assert story(more, now + timedelta(days=9))["low"]["passed"] == more[-1][0].isoformat()
     under = rows + [(rows[-1][0] + timedelta(days=7), 57.0)]
     assert story(under, now + timedelta(days=9))["low"] is None
 
 
+def test_rsi_has_to_differ_by_more_than_two_points_and_a_daily_line_is_looked_at_three_bars_on():
+    assert divergent(HIGHS[0], HIGHS[2], ENDS, line(w4=60.0, w12=58.0), 99, least=2) is None
+    assert divergent(HIGHS[0], HIGHS[2], ENDS, line(w4=60.0, w12=57.9), 99, least=2) == (4, 12)
+    late = line(w4=3.0, w12=1.0, w15=2.0)
+    assert divergent(HIGHS[0], HIGHS[2], ENDS, late, 99) == (4, 12) and divergent(HIGHS[0], HIGHS[2], ENDS, late, 99, after=3) == (4, 15)
+
+
+def test_the_same_pair_is_read_on_each_line_with_the_times_of_its_own_chart():
+    """Mã có phân kỳ (spec 2026-12-28-ma-co-phan-ky-design.md)."""
+    rows = [(d, c + 0.6 * (k % 2)) for k, (d, c) in enumerate(path())]  # some up days, or the daily RSI stays at nought
+    now = datetime.combine(rows[-1][0], datetime.min.time()) + timedelta(days=7)
+    got = stories(rows, now)
+    assert list(got) == list(KINDS) and got["macd-week"] == story(rows, now) and all(v["high"] is None for v in got.values())
+    for kind, two in got.items():
+        low = two["low"]
+        assert low and 75 <= float(low["confirm"]["price"]) < 76 and low["points"][1]["value"] > low["points"][0]["value"]
+        times = [date.fromisoformat(p["t"]) for p in low["points"]]
+        assert all(t.weekday() == 0 for t in times) if kind.endswith("week") else [p["t"] for p in low["points"]] == [p["on"] for p in low["points"]]
+
+
 def test_the_board_lists_the_watched_waiting_for_confirm_then_the_ones_just_past_it(tmp_path):
-    """Mã có phân kỳ MACD tuần (28/12/2026)."""
-    from investment_agent.market.macd_board import macd_board
+    """Mã có phân kỳ (28/12/2026)."""
+    from investment_agent.market.divergence_board import divergence_board
     from investment_agent.market.price_history import PriceHistoryStore
     rows = path()
     day = lambda k: rows[-1][0] + timedelta(days=k)  # noqa: E731
@@ -76,10 +96,12 @@ def test_the_board_lists_the_watched_waiting_for_confirm_then_the_ones_just_past
     save("NONE", [(d, 100.0) for d, _ in rows] + [(d, 100.0) for d in later])
     save("LATE", rows)
     now = datetime.combine(later[-1], datetime.min.time()) + timedelta(hours=20)
-    got = macd_board(tmp_path, ["WAIT", "PAST", "LONG", "NONE", "LATE", "GONE", "NEAR"], now)
+    board = divergence_board(tmp_path, ["WAIT", "PAST", "LONG", "NONE", "LATE", "GONE", "NEAR"], now)
+    got = board["kinds"]["macd-week"]
+    assert board["kinds"]["rsi-week"]["waiting"][0]["points"][0]["value"] < 50
     assert [r["symbol"] for r in got["waiting"]] == ["NEAR", "WAIT"] and [r["symbol"] for r in got["passed"]] == ["PAST"]
     near, past = got["waiting"][0], got["passed"][0]
     assert (near["kind"], near["close"], near["confirm"]["price"], round(near["gap"], 4)) == ("low", 74.0, "75.00", round(75 / 74 - 1, 4))
     assert (past["passed"], past["sessions"]) == (later[25].isoformat(), 4)   # four sessions after the one that passed it
-    assert (got["older"], got["missing"], got["checked"], got["date"]) == (["LONG"], ["LATE", "GONE"], 5, later[-1].isoformat())
-    assert macd_board(tmp_path, [], now) == {"date": None, "checked": 0, "waiting": [], "passed": [], "older": [], "missing": []}
+    assert (got["older"], board["missing"], board["checked"], board["date"]) == (["LONG"], ["LATE", "GONE"], 5, later[-1].isoformat())
+    assert divergence_board(tmp_path, [], now) == {"date": None, "checked": 0, "kinds": {k: {"waiting": [], "passed": [], "older": []} for k in KINDS}, "missing": []}

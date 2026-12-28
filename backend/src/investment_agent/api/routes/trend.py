@@ -401,15 +401,15 @@ def flat_tickers(request: Request):
     return {**flat_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
 
 
-@router.get("/trend/macd-divergences")
-def macd_pairs_board(request: Request):
-    """Mã có phân kỳ MACD tuần: the watched tickers waiting for their Confirm level, and the ones that passed it within 20 sessions."""
-    from investment_agent.market.macd_board import macd_board
+@router.get("/trend/divergences")
+def divergences_board(request: Request):
+    """Mã có phân kỳ: by weekly and daily MACD and RSI, the watched tickers waiting for their Confirm level, and the ones that passed it within 20 sessions."""
+    from investment_agent.market.divergence_board import divergence_board
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
-    return {**macd_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
+    return {**divergence_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
 
 
 @router.get("/trend/clear-rules")

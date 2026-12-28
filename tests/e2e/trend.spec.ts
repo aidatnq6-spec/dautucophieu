@@ -352,7 +352,7 @@ test("a weekly MACD divergence is drawn on the price and on the MACD, with an al
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
   const [a, mid, z, last] = [-9, -6, -3, -1].map((i) => bars.at(i)!.t);
   await page.route("**/api/internal/trend/macd-divergence/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: last, week: last, high: null,
-    low: { kind: "low", known: last, passed: null, passed_t: null, confirm: { t: mid, on: mid, price: "57.30" }, points: [{ t: a, on: a, price: 51, macd_t: a, macd: -0.1 }, { t: z, on: z, price: 50, macd_t: z, macd: -0.05 }] } } }));
+    low: { kind: "low", known: last, passed: null, passed_t: null, confirm: { t: mid, on: mid, price: "57.30" }, points: [{ t: a, on: a, price: 51, value_t: a, value: -0.1 }, { t: z, on: z, price: 50, value_t: z, value: -0.05 }] } } }));
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
@@ -510,13 +510,13 @@ test("Xu hướng opens on what was measured, with the charts and the unmeasured
 test("a ticker in the measured tables opens its own chart, in the frame of its table, and Back returns to the table", async ({ page }) => {
   const flat = { close: 100, flat: true, kept: 0.031, change: 0.012, low: 95, high: 108, sessions: 12, week_changes: 5 };
   await page.route("**/api/internal/trend/flat", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, short: [], missing: [], held: [], rows: [{ symbol: "FPT", ...flat }] } }));
-  const point = { t: "2026-08-03", on: "2026-08-05", price: 21, macd_t: "2026-08-10", macd: -1.2 };
-  await page.route("**/api/internal/trend/macd-divergences", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, older: [], missing: [], held: [], passed: [],
-    waiting: [{ symbol: "FPT", close: 74, gap: 0.01, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [point, point], confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" } }] } }));
+  const none = { waiting: [], passed: [], older: [] }, point = { t: "2026-08-03", on: "2026-08-05", price: 21, value_t: "2026-08-10", value: -1.2 };
+  await page.route("**/api/internal/trend/divergences", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, missing: [], held: [], kinds: { "macd-day": none, "rsi-week": none, "rsi-day": none, "macd-week": { older: [], passed: [],
+    waiting: [{ symbol: "FPT", close: 74, gap: 0.01, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [point, point], confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" } }] } } } }));
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/trend");
   const board = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), chart = board.getByRole("group", { name: "Biểu đồ FPT" });
-  const pairs = page.getByRole("region", { name: "Mã có phân kỳ MACD tuần" }).getByRole("link", { name: "FPT" });
+  const pairs = page.getByRole("region", { name: "Mã có phân kỳ" }).getByRole("link", { name: "FPT" });
   await pairs.click();  // the chart is drawn for the first time
   await expect(chart).toBeInViewport();
   await expect(board.getByRole("radio", { name: "Tuần" })).toBeChecked();

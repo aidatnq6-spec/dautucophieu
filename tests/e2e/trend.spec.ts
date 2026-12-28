@@ -525,3 +525,19 @@ test("a ticker in the measured tables opens its own chart, in the frame of its t
   await page.getByRole("region", { name: "Mã đang đi ngang" }).getByRole("link", { name: "FPT" }).click();  // the same address as before
   await expect(chart).toBeVisible();
 });
+
+test("a ticker's daily chart says how deep falls from such a high went (DHE cao cấp, Bài 05, 28/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/top/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), kept: true,
+    top: { on: "2026-08-10", price: 80, known_on: "2026-09-01", known_price: 71.5, low: 60, low_on: "2026-10-05", fell: -0.1608, ago: 38, bar: "2026-10-23", close: 65, away: -0.1875, rsi: 83, group: "80" } } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), fall = box.getByRole("group", { name: "Nhịp giảm từ đỉnh" });
+  await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toBeVisible();
+  await expect(fall).toHaveCount(0);  // VN-Index: measured on tickers only
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(fall).toContainText("Đỉnh gần nhất 80,00 (10/08/2026), RSI tháng quanh đỉnh 83");
+  await expect(fall).toContainText("70% số lần giá giảm thêm từ 20%");
+  await box.getByTestId("chart-notes").locator("summary").first().click();
+  await expect(box.getByRole("table", { name: "Độ sâu theo RSI tháng" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

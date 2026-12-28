@@ -359,6 +359,22 @@ def steps_before_buying(symbol: str, request: Request):
     return {"symbol": sym, "steps": six_steps([(d, float(c)) for d, c in kept if float(c) > 0], now(request).astimezone(VN))}
 
 
+@router.get("/trend/top/{symbol}")
+def fall_from_the_top(symbol: str, request: Request):
+    """Nhịp giảm từ đỉnh: the newest high any ticker of the long store has come 10% down from, and the monthly RSI at it."""
+    from investment_agent.domain.top_depth import top_now
+    from investment_agent.market.price_history import PriceHistoryStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", sym):
+        return error(422, "invalid_symbol", "Mã không hợp lệ.")
+    rows = [(d, float(c)) for d, c in (PriceHistoryStore(Path(data_dir)).read(sym) or {}).get("closes") or [] if float(c) > 0]
+    return {"symbol": sym, "kept": bool(rows), "top": top_now(rows)}
+
+
 @router.get("/trend/breaks")
 def old_level_breaks(request: Request):
     """Phá đỉnh, thủng đáy: the watched tickers that passed an old high or low in the last 20 sessions, and what the monthly check found after it."""

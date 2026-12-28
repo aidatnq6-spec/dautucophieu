@@ -413,6 +413,21 @@ def test_the_steps_of_any_ticker_in_the_long_store(tmp_path):
     assert call(c, clock, "GET", "/internal/trend/steps/A-B").status_code == 422
 
 
+def test_the_newest_high_a_ticker_fell_from_is_read_from_the_long_store(tmp_path):
+    """Nhịp giảm từ đỉnh (DHE cao cấp, Bài 05, 28/12/2026)."""
+    from datetime import date, timedelta
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    levels = [*(100 + i / 5 for i in range(600)), 195, 190]
+    PriceHistoryStore(tmp_path).save("HPG", {"closes": [[(date(2024, 1, 1) + timedelta(days=i)).isoformat(), str(v)] for i, v in enumerate(levels)]})
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/top/HPG").json()
+    assert (out["kept"], out["top"]["price"], out["top"]["low"], out["top"]["group"]) == (True, 219.8, 190.0, "80")
+    assert call(c, clock, "GET", "/internal/trend/top/ZZZ").json() == {"symbol": "ZZZ", "kept": False, "top": None}
+    assert call(c, clock, "GET", "/internal/trend/top/A-B").status_code == 422
+
+
 def test_the_flat_tickers_are_the_watched_ones(tmp_path):
     """Mã đang đi ngang (DHE Bài 09, 27/12/2026)."""
     from datetime import date, timedelta

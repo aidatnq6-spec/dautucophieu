@@ -12,19 +12,21 @@ from datetime import datetime
 from pathlib import Path
 
 _KEY = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
-_PARSED: dict[str, tuple[tuple[int, int], list, list]] = {}  # path -> ((mtime_ns, size), points as written, points as read)
+_PARSED: dict[str, tuple[tuple[int, int, int], list, list]] = {}  # path -> ((mtime_ns, size, file id), points as written, points as read)
 _PARSED_MAX = 600
+KEEP = 9000  # ~36 years of sessions (full history for drawdowns)
 _PARSED_LOCK = threading.Lock()
 
 
 def _parsed(path: Path) -> tuple[list, list] | None:
-    """The file's points, parsed once per version of the file: kept while its modification time and size are unchanged, so a
-    page reading sixty series no longer decodes sixty files on every request. None when the file does not exist."""
+    """The file's points, parsed once per version of the file: kept while its modification time, size and file id are unchanged, so a
+    page reading sixty series no longer decodes sixty files on every request. Every write makes a new file, so the id tells apart two writes of one
+    size within a tick of Windows' clock. None when the file does not exist."""
     try:
         st = path.stat()
     except FileNotFoundError:
         return None
-    stamp, key = (st.st_mtime_ns, st.st_size), str(path)
+    stamp, key = (st.st_mtime_ns, st.st_size, st.st_ino), str(path)
     with _PARSED_LOCK:
         hit = _PARSED.get(key)
     if hit and hit[0] == stamp:
@@ -58,14 +60,14 @@ class SeriesStore:
 
     def replace(self, key: str, points: list[tuple[datetime, str]]) -> None:
         """The series becomes exactly these points (a rebuild from new sources); upsert keeps old days the new points lack."""
-        path = self._path(key)
-        if path.is_file():
-            path.unlink()
-        self.upsert(key, points)
+        self._write(key, {}, points)
 
-    def upsert(self, key: str, points: list[tuple[datetime, str]], *, keep: int = 9000) -> None:  # ~36 years of sessions (full history for drawdowns)
+    def upsert(self, key: str, points: list[tuple[datetime, str]], *, keep: int = KEEP) -> None:
         path = self._path(key)
-        merged = {t: v for t, v in (json.loads(path.read_text(encoding="utf-8"))["points"] if path.is_file() else [])}
+        self._write(key, {t: v for t, v in (json.loads(path.read_text(encoding="utf-8"))["points"] if path.is_file() else [])}, points, keep)
+
+    def _write(self, key: str, merged: dict[str, str], points: list[tuple[datetime, str]], keep: int = KEEP) -> None:
+        path = self._path(key)
         for t, v in points:
             stamp = t.date().isoformat() if key.endswith("-1d") else t.isoformat()
             merged[stamp] = str(v)

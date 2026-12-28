@@ -110,3 +110,7 @@ Mười một quy tắc về mô hình (hai đỉnh, hai đáy, vai đầu vai, 
 
 ## Bổ sung 28/12/2026: "Cao cấp, Bài 06"
 Mười hai quy tắc về đảo chiều (RSI lúc thủng, phân kỳ đi kèm mô hình, nến đảo chiều tuần và ngày, Stochastic tuần), định nghĩa và số đo ở [2026-12-28-cho-hoi-roi-ban-design.md](2026-12-28-cho-hoi-roi-ban-design.md).
+
+## Bảng rút gọn (chủ sở hữu yêu cầu 28/12/2026)
+Mặc định bảng chỉ hiện quy tắc có kết quả rõ ("Có", "Ngược lại", "Lẫn lộn"); nút "Tất cả" hiện đủ, dùng cùng bộ lọc theo bài. Khi đang ẩn thì ghi số quy tắc bị ẩn. Câu tổng kết và câu về may rủi phía trên vẫn tính trên mọi quy tắc,
+để phần còn lại không bị đọc như kết quả thường gặp.

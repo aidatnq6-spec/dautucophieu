@@ -289,9 +289,21 @@ def test_the_rsi_of_a_watched_ticker_by_day_week_and_month(tmp_path, monkeypatch
     out = call(c, clock, "GET", "/internal/trend/rsi/FPT").json()
     assert (out["trend"], out["index"], out["bar"], out["close"]) == ("up", False, days[-1].date().isoformat(), 100 + (len(days) - 1) / 10 + (len(days) - 1) % 2)
     assert out["frames"]["day"]["zone"] == "both" and [x["level"] for x in out["frames"]["day"]["levels"]] == [20, 40, 60, 80]
-    assert out["frames"]["month"]["rsi"] > 60
+    assert out["frames"]["month"]["rsi"] > 60 and out["divergence"] is None
     assert call(c, clock, "GET", "/internal/trend/rsi/VNINDEX").json()["index"] is True
     assert call(c, clock, "GET", "/internal/trend/rsi/DXY").status_code == 404 and call(c, clock, "GET", "/internal/trend/rsi/ZZZ").status_code == 404
+
+
+def test_a_divergence_is_told_with_its_days_and_confirm_level():
+    from datetime import date, timedelta
+
+    from investment_agent.api.routes.trend import _divergence
+    rows = [(date(2026, 1, 1) + timedelta(days=i), 10.0 + i) for i in range(9)]
+    d = {"at": (1, 5), "prices": (11.0, 15.0), "rsi": (71.26, 64.0), "rsi_at": (1, 4), "known": 7, "low": {"at": 3, "price": 9.5}, "broken": 8}
+    out = _divergence(rows, d)
+    assert out["highs"][0] == {"t": "2026-01-02", "price": 11.0, "rsi_t": "2026-01-02", "rsi": 71.3} and out["highs"][1]["rsi_t"] == "2026-01-05"
+    assert (out["known"], out["confirm"], out["broken"]) == ("2026-01-08", {"t": "2026-01-04", "price": "9.50"}, "2026-01-09")
+    assert _divergence(rows, d | {"broken": None})["broken"] is None and _divergence(rows, None) is None
 
 
 def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path, monkeypatch):

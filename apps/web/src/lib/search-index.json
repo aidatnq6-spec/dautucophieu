@@ -3269,7 +3269,7 @@
   "label": "Xu hướng",
   "tab": "#tra-ma",
   "tabLabel": "Tra một mã",
-  "text": "Đang tải biểu đồ… . Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong . Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. Các mốc là cách gọi của bài, không phải tín hiệu mua bán. Tính đến phiên . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ , tính đến phiên ; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt đ"
+  "text": "Đang tải biểu đồ… . Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong . Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. Các mốc là cách gọi của bài, không phải tín hiệu mua bán. Tính đến phiên . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Theo bài, phân kỳ chỉ là cảnh báo và chỉ xét khi giá đóng cửa thủng mốc Confirm; cảnh báo giá báo ngay khi chạm trong phiên. Đỉnh sau chỉ biết từ phiên , khi giá đã giảm 10%. Đỉnh, đáy tính trên giá đóng cửa; theo dõi trong 120 ph"
  },
  {
   "title": "Cảnh báo giá (Telegram)",

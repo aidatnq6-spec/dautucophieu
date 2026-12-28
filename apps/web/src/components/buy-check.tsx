@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { BuyContext } from "./buy-context";
-import { HingeCheck } from "./hinge-candle";
+import { BuySigns, flagParts, moreTitle } from "./buy-signs";
+import { useHingeView } from "./hinge-candle";
 import { type Twin, twinText } from "./portfolio-links";
 import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, type Room } from "./price-room";
 import { type Held, RiskSize } from "./risk-size";
-import { SixSteps } from "./six-steps";
+import { StepsCard, useSteps } from "./six-steps";
 import { type Stop, StopLevels } from "./stop-levels";
 import type { PlanPick } from "./trade-plan";
 
@@ -61,7 +62,10 @@ function text(f: Flag, c: Check) {
 
 const RECORD: Partial<Record<Flag["kind"], string>> = { burst: BURST_RECORD, far_week: FAR_RECORD, narrow_room: NARROW_RECORD, near_low: NEAR_LOW_RECORD };
 
-/** Before a buy is saved: concentration and the asset pyramid after it, a three-month run-up, a week far above its average and a burst session; then where a stop could stand. A prompt to look again; never a block. */
+const Told = ({ flags, check }: { flags: Flag[]; check: Check }) => flags.length === 0 ? null :
+  <ul>{flags.map((f, i) => <li key={i}>{text(f, check)}{RECORD[f.kind] && <span className="caption"> {RECORD[f.kind]}</span>}</li>)}</ul>;
+
+/** Before a buy is saved: concentration, the asset pyramid and a three-month run-up; the measured signs; then where a stop could stand (layout: spec 2026-12-28-bo-cuc-xu-huong-design.md). A prompt to look again; never a block. */
 export function BuyCheck({ symbol, amount, order, onPlan }: { symbol: string; amount: number | null; order?: { quantity: number; price: number }; onPlan?: (plan: PlanPick) => void }) {
   const ready = /^[A-Z0-9]{3,10}$/.test(symbol) && amount !== null && amount > 0;
   const key = ready ? `${symbol}/${Math.round(amount!)}` : null;
@@ -75,25 +79,34 @@ export function BuyCheck({ symbol, amount, order, onPlan }: { symbol: string; am
     }, 400);
     return () => window.clearTimeout(timer);
   }, [key]);
+  const read = result?.key === key ? result?.check?.symbol ?? null : null;
+  const steps = useSteps(read), hinge = useHingeView(read);
   if (!key) return null;
   const check = result?.key === key ? result.check ?? null : null;
   const error = result?.key === key ? result.error ?? null : null;
+  const parts = flagParts(check?.flags ?? []);
   return (
-    <section className={`buy-check ${check?.flags.length ? "warn" : "ok"}`} aria-label="Kiểm tra trước khi mua">
+    <section className={`buy-check${parts.warnings.length ? " warn" : ""}`} aria-label="Kiểm tra trước khi mua">
       <strong>Kiểm tra trước khi mua</strong>
       {error && <p className="caption">{error}</p>}
       {!check && !error && <p className="caption fx-loading">Đang kiểm tra…</p>}
-      {check && (check.flags.length === 0 ? <p className="caption">Không có cảnh báo.</p> : <>
-        <ul>{check.flags.map((f, i) => <li key={i}>{text(f, check)}{RECORD[f.kind] && <span className="caption"> {RECORD[f.kind]}</span>}</li>)}</ul>
-        <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
-      </>)}
-      {check?.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
-      {check?.room && <PriceRoom room={check.room} />}
-      {check && <SixSteps key={`steps-${symbol}`} symbol={check.symbol} />}
-      {check && <HingeCheck key={`hinge-${symbol}`} symbol={check.symbol} />}
+      {check && <div role="group" aria-label="Cảnh báo">
+        {parts.warnings.length === 0 ? <p className="caption">Không có cảnh báo về tỷ trọng, tháp tài sản hay mã vừa tăng nhanh.</p> : <>
+          <Told flags={parts.warnings} check={check} />
+          <p><strong>Đây là quyết định đầu tư theo kế hoạch, hay mua vì sợ lỡ cơ hội?</strong> Bạn vẫn ghi lệnh được; nên ghi lại lý do ở ô bên dưới để tự xem lại sau.</p>
+        </>}
+      </div>}
+      {check && <BuySigns symbol={check.symbol} steps={steps} hinge={hinge}>{parts.signs.length > 0 && <Told flags={parts.signs} check={check} />}</BuySigns>}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
       {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} onPlan={onPlan && ((p) => onPlan({ ...p, symbol: check.symbol }))} />}
       <BuyContext key={symbol} symbol={symbol} />
+      {check && <details key={`more-${symbol}`}>
+        <summary>{moreTitle(parts.told)}</summary>
+        <Told flags={parts.told} check={check} />
+        {check.burst === "missing" && <p className="caption">Chưa có đủ nến ngày mới của {check.symbol} nên không xét được phiên bùng nổ.</p>}
+        {check.room && <PriceRoom room={check.room} />}
+        <StepsCard symbol={check.symbol} now={steps} brief />
+      </details>}
     </section>
   );
 }

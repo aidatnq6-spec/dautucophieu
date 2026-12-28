@@ -11,9 +11,10 @@ import { PORTFOLIO_TABS } from "./portfolio-tabs";
 import { PROCESS_TABS } from "./process-tabs";
 import type { SearchEntry } from "./search";
 import { STOCK_TABS } from "./stock-tabs";
+import { TREND_TABS } from "./trend-tabs";
 
 const APP = resolve("src/app/(private)");
-const SETS: Record<string, TabSet> = { "/portfolio": PORTFOLIO_TABS, "/macro": MACRO_TABS, "/earnings": EARNINGS_TABS, "/process": PROCESS_TABS, "/research/*": STOCK_TABS };
+const SETS: Record<string, TabSet> = { "/portfolio": PORTFOLIO_TABS, "/macro": MACRO_TABS, "/earnings": EARNINGS_TABS, "/process": PROCESS_TABS, "/trend": TREND_TABS, "/research/*": STOCK_TABS };
 const SKIPPED = new Set(["/onboarding", "/research"]);  // setting up once, and the list of tickers reached from Theo dõi
 const TEXT_AT_MOST = 700;
 

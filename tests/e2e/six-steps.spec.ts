@@ -13,7 +13,7 @@ test("the steps of a ticker are read, a strategy is chosen and kept in Nhật k�
   await page.route("**/api/internal/trend/clear-rules/FPT", (route) => route.fulfill({ json: { reason: null, symbol: "FPT", of: 59, candles: true, thin: false,
     rules: { low_near: rule("low_near", "Giá trong 3% trên đáy cũ", false), ma50_below: rule("ma50_below", "Giá dưới MA50 thì giảm tiếp", true) },
     matches: [{ id: "low_near", ago: 0, on: "2026-12-25" }, { id: "ma50_below", ago: 0, on: "2026-12-25" }] } }));
-  await page.goto("/trend");
+  await page.goto("/trend#tra-ma");
   const box = page.getByRole("region", { name: "Sáu bước trước khi mua" });
   await box.getByLabel("Mã cần xem").fill("fpt");
   await box.getByRole("button", { name: "Xem" }).click();

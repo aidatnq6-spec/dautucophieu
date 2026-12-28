@@ -5,7 +5,7 @@ import { seedOwner, signIn } from "./helpers";
 test.beforeEach(async ({ context }) => signIn(context));
 
 async function openTrend(page: import("@playwright/test").Page) {
-  await page.goto("/trend");
+  await page.goto("/trend#tat-ca");
   await expect(page.getByText("Đang tải…")).toHaveCount(0);
 }
 
@@ -362,4 +362,17 @@ test("the daily chart marks the turns, says which close would change the trend, 
   await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "0");
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toHaveCount(0);
+});
+
+test("Xu hướng opens on what was measured, with the charts and the unmeasured parts a tab away", async ({ page }) => {
+  await page.goto("/trend");
+  const rules = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" }), board = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await expect(rules).toBeVisible();
+  await expect(board).toBeHidden();
+  await page.getByRole("tab", { name: "Tra một mã" }).click();
+  await expect(board).toBeVisible();
+  await expect(rules).toBeHidden();
+  await page.getByRole("tab", { name: "Tham khảo" }).click();
+  await expect(page.getByText("RSI chưa được đo")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Đáy nhịp và kênh tăng" })).toBeVisible();
 });

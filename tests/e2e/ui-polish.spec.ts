@@ -40,7 +40,7 @@ test("a system problem is labelled as such, not as a decision", async ({ page })
 });
 
 test("small print stays readable and links are easy to tap on a phone", async ({ page }) => {
-  await page.goto("/trend");
+  await page.goto("/trend#tra-ma");
   await expect(page.locator(".tb-when").first()).toHaveCSS("font-size", "11px");
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/watchlist");

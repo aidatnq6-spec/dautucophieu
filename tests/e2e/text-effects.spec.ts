@@ -9,7 +9,7 @@ const animation = (sel: string) => (page: import("@playwright/test").Page) =>
 
 test("the brand drifts, changed trend cells glow briefly, loading text shimmers", async ({ page }) => {
   await page.route("**/api/internal/trend", async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });
-  await page.goto("/trend");
+  await page.goto("/trend#tat-ca");
   const loading = 'p.fx-loading:text-is("Đang tải…")';  // the MACD/RSI board's; the price board has its own loading lines
   await expect(page.locator(loading)).toHaveCount(1);
   expect(await animation(loading)(page)).toBe("fx-shimmer");
@@ -22,7 +22,7 @@ test("the brand drifts, changed trend cells glow briefly, loading text shimmers"
 
 test("with reduced motion every effect stays still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/trend");
+  await page.goto("/trend#tat-ca");
   await expect(page.locator(".trend-table td.changed").first()).toBeVisible();
   expect(await animation(".brand span")(page)).toBe("none");
   expect(await animation(".trend-table td.changed")(page)).toBe("none");

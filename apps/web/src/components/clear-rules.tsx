@@ -104,8 +104,7 @@ export function ClearRules() {
 type OfTicker = { reason: "no_checks" | "no_price" | "short" } | { reason: null; symbol: string; of: number; candles: boolean; thin: boolean | null; matches: Match[]; rules: Record<string, ClearRule> };
 const NOT_TOLD = { no_checks: "Chưa có kết quả Kiểm chứng quy tắc kỹ thuật nên chưa xét được quy tắc.", no_price: "Chưa có giá phiên mới nhất của mã này nên chưa xét được quy tắc.", short: "Chưa đủ 250 phiên giá để xét quy tắc." };
 
-/** The rules of its own a ticker matches, on the card of Sáu bước trước khi mua. */
-export function RulesOfTicker({ symbol }: { symbol: string }) {
+function useRulesOfTicker(symbol: string) {
   const [got, setGot] = useState<{ symbol: string; view?: OfTicker; error?: string } | null>(null);
   useEffect(() => {
     let live = true;
@@ -114,7 +113,13 @@ export function RulesOfTicker({ symbol }: { symbol: string }) {
     return () => { live = false; };
   }, [symbol]);
   const now = got?.symbol === symbol ? got : null, v = now?.view;
-  const told = v && v.reason === null ? v : null, s = told && split(told, told.rules);
+  const told = v && v.reason === null ? v : null;
+  return { now, v, told, s: told && split(told, told.rules) };
+}
+
+/** The rules of its own a ticker matches, on the card of Sáu bước trước khi mua. */
+export function RulesOfTicker({ symbol }: { symbol: string }) {
+  const { now, v, told, s } = useRulesOfTicker(symbol);
   return (
     <div role="group" aria-label={`Quy tắc có kết quả rõ của ${symbol}`}>
       <p><strong>Quy tắc có kết quả rõ, riêng của mã</strong></p>
@@ -126,6 +131,27 @@ export function RulesOfTicker({ symbol }: { symbol: string }) {
         <div><strong>Tốt:</strong> <List found={s.better} rules={told.rules} /></div>
         <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.{s.worse.length >= MANY_OWN && ` ${COUNT_RECORD}`}
           {!told.candles && " Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa."}{told.thin && " Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>
+      </>}
+    </div>
+  );
+}
+
+/** Before a buy: the bad rules of its own first. Those the lines above already said (`above`) are counted, not listed again. */
+export function OwnRules({ symbol, above }: { symbol: string; above: ReadonlySet<string> }) {
+  const { now, v, told, s } = useRulesOfTicker(symbol);
+  const rest = s?.worse.filter((m) => !above.has(m.id)) ?? [], said = (s?.worse.length ?? 0) - rest.length;
+  return (
+    <div role="group" aria-label={`Quy tắc có kết quả rõ của ${symbol}`}>
+      {!now && <p className="caption fx-loading" role="status">Đang xét quy tắc, mất vài giây…</p>}
+      {now?.error && <p className="caption">{now.error}</p>}
+      {v && v.reason !== null && <p className="caption">{NOT_TOLD[v.reason]}</p>}
+      {told && s && <>
+        <p><strong>{s.worse.length} quy tắc xấu riêng của mã</strong>{said > 0 && `, trong đó ${said} quy tắc trùng với dấu hiệu nêu trên`}{rest.length > 0 ? ":" : "."}</p>
+        {rest.length > 0 && <List found={rest} rules={told.rules} />}
+        {s.better.length > 0 && <details><summary>{s.better.length} quy tắc tốt riêng của mã</summary><List found={s.better} rules={told.rules} /></details>}
+        {(!told.candles || told.thin) && <p className="caption">{!told.candles && "Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa. "}{told.thin && "Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>}
+        <details><summary>Số đo của các quy tắc</summary><p className="caption">Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.
+          {s.shared > 0 && ` Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây.`} {COUNT_RECORD}</p></details>
       </>}
     </div>
   );

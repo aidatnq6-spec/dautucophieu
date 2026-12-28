@@ -8,3 +8,5 @@ Kaizen bước 5/5 từ DHE Phân tích kỹ thuật trung cấp, Bài 03. Bài 
 - Hạn chế: VN100 là danh sách hôm nay (mã còn trụ lại); chưa trừ phí.
 
 `domain/buy_check.py` (`far_week`), `api/routes/buy_check.py`, `components/buy-check.tsx`.
+
+**Từ 28/12/2026** (nằm trong Xem thêm, không còn là cảnh báo): xem `2026-12-28-bo-cuc-xu-huong-design.md`.

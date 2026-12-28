@@ -27,6 +27,8 @@ from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
 from .lesson_seven import hinge_moments, stacked, start_lost
 from .lesson_nine import step_moments
+from .lesson_macd import channel_moments as donchian_moments
+from .lesson_macd import macd_moments
 from .lesson_rsi import rsi_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
 from .moving_averages import crosses, sma, week_states, weeks
@@ -144,6 +146,14 @@ RULES = (
     {"id": "rsi_div", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Phân kỳ: đỉnh giá cao hơn mà RSI ngày thấp hơn"},
     {"id": "rsi_div_broken", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Có phân kỳ rồi đóng cửa thủng mốc Confirm"},
     {"id": "rsi_lows", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "better", "text": "Ba đáy giá cao dần, RSI ngày ở các đáy cũng cao dần: tăng tiếp"},
+    {"id": "macd_div_high", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "worse", "text": "Phân kỳ MACD tuần: đỉnh giá cao hơn mà MACD thấp hơn"},
+    {"id": "macd_div_high_lost", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "worse", "text": "Có phân kỳ đỉnh trên MACD tuần rồi đóng cửa dưới mốc Confirm"},
+    {"id": "macd_div_low", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Phân kỳ MACD tuần: đáy giá thấp hơn mà MACD cao hơn"},
+    {"id": "macd_div_low_ok", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Có phân kỳ đáy trên MACD tuần rồi đóng cửa trên mốc Confirm"},
+    {"id": "dc_narrow_up", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Đóng cửa tuần vượt kênh Donchian 20 tuần đang hẹp: tăng tiếp"},
+    {"id": "dc_loud_up", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Đóng cửa tuần vượt kênh Donchian 20 tuần với khối lượng từ 1,5 lần: tăng tiếp"},
+    {"id": "dc_hot", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "worse", "text": "Vượt kênh Donchian 20 tuần lúc RSI ngày đã từ 70: không mua đuổi"},
+    {"id": "dc_mid", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Xu hướng tăng, giá về đường giữa kênh Donchian 20 tuần: được đỡ"},
 )
 
 
@@ -270,8 +280,12 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         k += k < len(done) and done[k][0] == i
         seen.append(week_cases[k - 1] if k else None)
     way = lambda i: None if lines[200][i] is None or lines[50][i] == lines[200][i] else "up" if lines[50][i] > lines[200][i] else "down"  # noqa: E731
-    for rule, sessions in rsi_moments(c, strength, [i for i, _, _ in done], rsi(closes), trend["pivots"], way).items():
-        out[rule] += [i for i in sessions if i >= WARM and traded(i)]
+    ends = [i for i, _, _ in done]
+    spans = [slice(a + 1, z + 1) for a, z in zip([-1, *ends], ends)]
+    for group in (rsi_moments(c, strength, ends, rsi(closes), trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
+                  donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
+        for rule, sessions in group.items():
+            out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     for rule, sessions in breakout_moments(c, trend["pivots"], cases, seen).items():
         out[rule] += [i for i in sessions if i >= WARM and traded(i)]
         if rule == "break_line":

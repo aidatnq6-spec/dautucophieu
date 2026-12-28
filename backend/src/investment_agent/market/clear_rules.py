@@ -22,7 +22,8 @@ MANY_OWN = 5   # worse rules of its own: the only count found to matter (measure
 COMMON = 10    # tickers read before "half of them match it" makes a rule one about the whole market
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
-                       "key_lost", "key_held", "hinge_up", "hinge_down", "hinge_in", "retest_passed", "high_loud", "strong_day", "distribution", "week_ma10_wick"})
+                       "key_lost", "key_held", "hinge_up", "hinge_down", "hinge_in", "retest_passed", "high_loud", "strong_day", "distribution", "week_ma10_wick",
+                       "dc_narrow_up", "dc_loud_up", "dc_hot", "dc_mid"})
 
 
 def clear_rules(checks: dict | None) -> dict[str, dict]:

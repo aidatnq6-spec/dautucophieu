@@ -41,3 +41,21 @@ Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên
 - Không nhắc mua khi phá kênh. Chỉ số chưa đo nên không ghi số đo.
 
 `domain/donchian.py`, `GET /internal/trend/donchian/{mã}`, `components/donchian-channel.tsx`.
+
+## Bước 4: tám quy tắc "Cao cấp, Bài 02" trong Kiểm chứng quy tắc kỹ thuật
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|---|
+| Phân kỳ MACD tuần ở đỉnh | kém | 338 | −0,5 | −3,3 rõ | Có |
+| … rồi đóng cửa dưới Confirm | kém | 164 | −0,5 | −4,8 rõ | Có |
+| Phân kỳ MACD tuần ở đáy | hơn | 257 | +0,6 | −1,1 | Không thấy |
+| … rồi đóng cửa trên Confirm | hơn | 152 | +4,6 rõ | +7,9 | Có |
+| Vượt kênh Donchian 20 tuần đang hẹp | hơn | 279 | +2,1 rõ | +5,1 rõ | Có |
+| Vượt kênh với khối lượng từ 1,5 lần | hơn | 508 | 0,0 | +3,0 | Không thấy |
+| Vượt kênh lúc RSI ngày từ 70 | kém | 536 | +1,3 rõ | +2,5 rõ | Ngược lại |
+| Về đường giữa kênh khi MA50 trên MA200 | hơn | 2.862 | −0,9 rõ | −1,3 rõ | Ngược lại |
+
+- Đo lại mỗi tháng như các quy tắc khác; nút lọc riêng "Cao cấp, Bài 02". Không quy tắc cũ nào đổi kết luận. Không quy tắc nào của khóa cao cấp tính vào mức 5 quy tắc xấu riêng.
+- Bốn quy tắc kênh cần nến (giá cao, thấp, khối lượng); mã thiếu nến thì không nêu. Không đưa Stochastic.
+
+`domain/lesson_macd.py`.

@@ -1,5 +1,6 @@
 "use client";
-import { NOT_FOR_INDEX, Short } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { NOT_FOR_INDEX } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
@@ -25,6 +26,12 @@ export function hingeText(d: HingeView): string {
   const range = `vùng ${num(h.low)} đến ${num(h.high)} (rộng ${formatRatio(String(h.range), 1)}) của nến tuần ${dmy(h.from)}`;
   if (h.state === "inside") return `${d.symbol} đã ${h.weeks} tuần nằm trong ${range}. Giá đóng cửa tuần gần nhất: ${num(d.close!)}.`;
   return `${d.symbol} đóng cửa ${h.state === "up" ? "vượt lên trên" : "xuống dưới"} ${range} ở tuần ${dmy(h.out!)}, sau ${h.weeks} tuần nằm trong.`;
+}
+
+export function hingeSummary({ hinge: h }: HingeView): string {
+  if (!h) return "không có";
+  const range = `vùng ${num(h.low)} đến ${num(h.high)}`;
+  return h.state === "inside" ? `trong ${range}, đã ${h.weeks} tuần` : `${h.state === "up" ? "vượt lên trên" : "xuống dưới"} ${range} ở tuần ${dmy(h.out!)}`;
 }
 
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-nen-ban-le-tuan-design.md); fixed records, not worked out on the page.
@@ -59,26 +66,17 @@ export function useHinge(symbol: string, weekly: boolean) {
   return { on: shown, choose, data: got?.data ?? null, error: got?.error ?? null };
 }
 
-function Facts({ data }: { data: HingeView }) {
-  return data.reason ? <p className="caption">{data.reason}.</p> : <>
-    <p>{hingeText(data)}</p>
-    <Short text={hingeShort(data)} />
-  </>;
-}
-
 export const HINGE_RULE = "Nến bản lề là nến tuần có biên độ từ 1,5 lần trung bình 10 tuần trước, bao trọn ít nhất 3 tuần sau nó. Chỉ tính tuần đã xong. Không phải tín hiệu mua bán.";
 
 /** Nến bản lề tuần (DHE Bài 07, 27/12/2026) beside the weekly chart. Not a buy or sell signal. */
 export function HingeCandle({ hinge }: { hinge: ReturnType<typeof useHinge> }) {
-  const { on, choose, data, error } = hinge;
+  const { on, data, error } = hinge;
+  if (!on) return null;
   return (
-    <div className="tb-channels" role="group" aria-label="Nến bản lề tuần">
-      <span className="caption">Nến bản lề tuần</span>
-      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
-      {on && !data && !error && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {on && error && <span className="caption">{error}</span>}
-      {on && data && <div data-testid="hinge-state"><Facts data={data} /></div>}
-    </div>
+    <ChartLine name="Nến bản lề tuần" label="Nến bản lề" waiting={!data && !error} trouble={error ?? (data?.reason && `${data.reason}.`)} testId="hinge-state"
+      summary={data && hingeSummary(data)} short={data && hingeShort(data)}>
+      {data && <p>{hingeText(data)}</p>}
+    </ChartLine>
   );
 }
 

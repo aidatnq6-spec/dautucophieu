@@ -1,5 +1,6 @@
 "use client";
-import { NOT_FOR_INDEX, Short } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { NOT_FOR_INDEX } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
@@ -36,6 +37,9 @@ export function outText(c: Channel20): string | null {
   return `Tuần gần nhất đóng cửa ${c.out === "up" ? "trên cạnh trên" : "dưới cạnh dưới"} của 20 tuần trước đó${c.out_size === "narrow" ? ", lúc ấy kênh hẹp" : ""}.`;
 }
 
+export const donchianSummary = (c: Channel20): string => [`${num(c.lower)} đến ${num(c.upper)}`, c.size && { narrow: "đang hẹp", usual: "rộng vừa phải", wide: "đang rộng" }[c.size],
+  c.out && `tuần gần nhất ${c.out === "up" ? "trên cạnh trên" : "dưới cạnh dưới"}`].filter(Boolean).join(" · ");
+
 // Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-phan-ky-macd-tuan-design.md); fixed records, not worked out on the page.
 export const NARROW_RECORD = "Kênh hẹp là hẹp hơn ít nhất 80% số tuần trong 2 năm trước. Đã đo 279 lần giá đóng cửa tuần vượt kênh hẹp lần đầu trong 20 tuần: sau 20 phiên hơn ngày thường khoảng 2,0 điểm % so với VN-Index, rõ; 46% số lần vẫn kém VN-Index. "
   + "Kết quả này không chắc: đổi số tuần của kênh hoặc mức hẹp thì phần lớn không còn rõ.";
@@ -61,21 +65,14 @@ export function useDonchian(symbol: string, weekly: boolean) {
 
 /** Kênh Donchian 20 tuần (DHE cao cấp, Bài 02, 28/12/2026) beside the weekly chart. Not a buy or sell signal. */
 export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useDonchian> }) {
-  const { on, choose, data, failed } = donchian, c = data?.channel;
+  const { on, data, failed } = donchian, c = data?.channel;
+  if (!on) return null;
   return (
-    <div className="tb-channels" role="group" aria-label="Kênh Donchian 20 tuần">
-      <span className="caption">Kênh Donchian 20 tuần</span>
-      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
-      {on && !data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được kênh.</span>}
-      {data?.reason && <span className="caption">{data.reason}.</span>}
-      {data && !data.reason && !c && <span className="caption">Chưa đủ 20 tuần đã xong.</span>}
-      {data?.bar && c && <div data-testid="donchian">
-        <p>{edgesText(c)} {sizeText(c)}</p>
-        {outText(c) && <p>{outText(c)}</p>}
-        <Short text={data.index ? NOT_FOR_INDEX : DONCHIAN_SHORT} />
-      </div>}
-    </div>
+    <ChartLine name="Kênh Donchian 20 tuần" label="Kênh Donchian" waiting={!data && !failed} testId="donchian"
+      trouble={failed ? "Chưa tính được kênh." : data?.reason ? `${data.reason}.` : data && !c && "Chưa đủ 20 tuần đã xong."}
+      summary={c && donchianSummary(c)} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT}>
+      {c && <><p>{edgesText(c)} {sizeText(c)}</p>{outText(c) && <p>{outText(c)}</p>}</>}
+    </ChartLine>
   );
 }
 

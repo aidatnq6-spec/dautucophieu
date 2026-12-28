@@ -424,13 +424,17 @@ test("the weekly chart shades the range of a hinge candle and says what a break 
   const hinge = box.getByRole("group", { name: "Nến bản lề tuần" });
   await expect(hinge).toHaveCount(0);  // the weekly chart only
   await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(hinge.locator("summary")).toHaveText(`vượt lên trên vùng 50,00 đến 54,00 ở tuần ${dmy(out)}`);
+  await hinge.locator("summary").click();
+  await expect(hinge.locator("p").first()).toBeVisible();
   await expect(hinge.getByTestId("hinge-state")).toContainText(`FPT đóng cửa vượt lên trên vùng 50,00 đến 54,00 (rộng 8,0%) của nến tuần ${dmy(from)} ở tuần ${dmy(out)}`);
   await expect(hinge).toContainText("ngược với bài");
   await expect(box.getByTestId("chart-notes")).toContainText("số liệu lại ngược");
   await expect(canvas).toHaveAttribute("data-bands", "1");
   if (process.env.SHOT) await canvas.screenshot({ path: process.env.SHOT });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await hinge.getByRole("button", { name: "Ẩn" }).click();
+  await box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Nến bản lề" }).click();
+  await expect(hinge).toHaveCount(0);
   await expect(canvas).toHaveAttribute("data-bands", "0");
 });
 
@@ -446,12 +450,14 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   const channel = box.getByRole("group", { name: "Kênh Donchian 20 tuần" });
   await expect(channel).toHaveCount(0);  // the weekly chart only
   await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(channel.locator("summary")).toHaveText("50,00 đến 60,00 · đang hẹp");
   await expect(channel).toContainText("Kênh đang hẹp: 12% số tuần");
   await expect(channel).toContainText("đường giữa không phải chỗ đỡ");
   await expect(canvas).toHaveAttribute("data-donchian", "3");
   if (process.env.SHOT_DC) await canvas.screenshot({ path: process.env.SHOT_DC });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await channel.getByRole("button", { name: "Ẩn" }).click();
+  await box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Kênh Donchian" }).click();
+  await expect(channel).toHaveCount(0);
   await expect(canvas).toHaveAttribute("data-donchian", "0");
 });
 

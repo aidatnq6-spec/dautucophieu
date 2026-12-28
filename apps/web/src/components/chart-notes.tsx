@@ -16,15 +16,19 @@ export function Short({ text }: { text: string | null }) {
   return text && <p className="caption"><strong>Đã đo:</strong> {text}.</p>;
 }
 
+/** The records and definitions of one block, closed at first. */
+export function NotesButton({ children, testId = "notes" }: { children: ReactNode; testId?: string }) {
+  return <details className="tb-notes" data-testid={testId}><summary className="btn">Số đo và cách tính</summary>{children}</details>;
+}
+
 export type Note = readonly [title: string, body: ReactNode];
 
 /** Số đo và cách tính (spec 2026-12-28-gom-chu-bieu-do-design.md): the records and definitions of every block shown with the chart, behind one button. */
 export function ChartNotes({ notes }: { notes: Note[] }) {
   const told = notes.filter(([, body]) => body);
   return (
-    <details className="tb-notes" data-testid="chart-notes">
-      <summary className="btn">Số đo và cách tính</summary>
+    <NotesButton testId="chart-notes">
       {told.map(([title, body]) => <Fragment key={title}><h3>{title}</h3>{body}</Fragment>)}
-    </details>
+    </NotesButton>
   );
 }

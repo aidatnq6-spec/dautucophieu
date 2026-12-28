@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, percent } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { NotesButton, Short } from "./chart-notes";
 
 export type Flat = { flat: boolean; kept: number; change: number; low: number; high: number; sessions: number; week_changes: number | null };
 type Row = Flat & { symbol: string; close: number };
@@ -43,6 +44,7 @@ export function FlatBoard() {
       {board?.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
         <p>{board.rows.length} trong {board.checked} mã xét được đang đi ngang.</p>
+        <Short text="kém hơn thường sau 20 và 60 phiên, chênh lệch nhỏ" />
         {shown.length > 0 && <table className="fv-table" aria-label="Các mã đang đi ngang">
           <thead><tr><th>Mã</th><th className="num">Đổi bên MA10 tuần</th><th className="num">60 phiên</th><th className="num">Vùng giá 60 phiên</th><th className="num">Đã kéo dài</th></tr></thead>
           <tbody>{shown.map((r) => <tr key={r.symbol}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
@@ -52,10 +54,9 @@ export function FlatBoard() {
             <td data-label="Đã kéo dài" className="num">{r.sessions} phiên</td></tr>)}</tbody>
         </table>}
         {shown.length === 0 && board.rows.length > 0 && <p>Không có mã nào khớp bộ lọc.</p>}
-        <p className="caption">{FLAT_RECORD}</p>
-        <p className="caption">{CROSS_RECORD}</p>
         <p className="caption">Tính đến phiên {dmy(board.date)}, giá đóng cửa đã điều chỉnh (nghìn đồng), tuần đã xong.{board.short.length > 0 && ` Chưa đủ 60 phiên: ${board.short.join(", ")}.`}
           {board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
+        <NotesButton><p>{FLAT_RECORD}</p><p>{CROSS_RECORD}</p></NotesButton>
       </>}
     </section>
   );

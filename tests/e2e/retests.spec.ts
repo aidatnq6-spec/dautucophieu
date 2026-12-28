@@ -13,7 +13,11 @@ test("a quiet return to a deep low is listed with its two levels, and fits a pho
   await expect(box.getByRole("table")).toContainText("Đang chờ: vượt đỉnh hồi cần tăng 11,1%");
   await expect(box).toContainText("3 mã khác có hình giá tương tự");
   await expect(box).toContainText("Chưa đọc được khối lượng nên không xét: MBB");
-  await expect(box).toContainText("92 lần thủng đáy vừa thử");
+  const notes = box.getByTestId("notes");
+  await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
+  await expect(notes).toContainText("92 lần thủng đáy vừa thử");
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(box.getByRole("table")).not.toContainText("HPG");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

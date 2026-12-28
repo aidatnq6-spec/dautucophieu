@@ -8,4 +8,10 @@
   kết luận ngắn lấy từ kết quả tháng đó.
 - Khối Đáy nhịp và kênh tăng (tab Tham khảo) và Kiểm tra trước khi mua không đổi.
 
+## Tab Đã đo được (chủ sở hữu duyệt 28/12/2026)
+- Năm khối (Quy tắc có kết quả rõ, Phá đỉnh thủng đáy, Mã đang đi ngang, Phân kỳ MACD tuần, Thử lại đáy) mỗi khối một nút "Số đo và cách tính" riêng ở cuối khối, mặc định đóng, giữ nguyên các đoạn số đo.
+- Trên bảng còn một kết luận ngắn "Đã đo: …"; ở Phá đỉnh, thủng đáy mỗi nhóm một dòng lấy từ kết quả Kiểm chứng tháng đó, nhóm chỉ râu nến xuống dưới đáy ghi "chưa đo".
+- Ngày của số, số mã xét và các mã thiếu giá, thiếu nến vẫn hiện ngoài nút.
+- Danh sách quy tắc khớp từ nửa số mã trở lên thu gọn còn một dòng, bấm mới mở.
+
 `components/chart-notes.tsx`, `components/trend-board.tsx`, hàm `…Notes` trong tệp của từng khối.

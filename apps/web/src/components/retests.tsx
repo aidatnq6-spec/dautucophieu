@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { NotesButton, Short } from "./chart-notes";
 
 type At = { price: number; on: string };
 export type Retest = { symbol: string; state: "waiting" | "passed" | "lost"; low: At; top: At; test: At; out: string | null; close: number; to_top: number; to_test: number; volume_share: number };
@@ -43,6 +44,7 @@ export function Retests() {
       {board && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}
       {board?.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+        <Short text="vượt đỉnh hồi thì hơn thường sau 20 phiên, nhưng ít lần và có thể do may rủi" />
         {shown.length === 0 ? <p>Hiện không có mã nào. Hình giá này hiếm nên danh sách thường trống hoặc rất ngắn.</p> : <table className="fv-table" aria-label="Các mã thử lại đáy">
           <thead><tr><th>Mã</th><th className="num">Đáy đầu</th><th className="num">Đỉnh hồi</th><th className="num">Đáy vừa thử</th><th className="num">Khối lượng</th><th>Tình trạng</th></tr></thead>
           <tbody>{shown.map((r) => <tr key={r.symbol}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
@@ -52,9 +54,10 @@ export function Retests() {
         </table>}
         {board.loud > 0 && <p>{board.loud} mã khác có hình giá tương tự nhưng khối lượng lúc thử không thấp (từ 70% trở lên).</p>}
         {board.unread.length > 0 && <p>Chưa đọc được khối lượng nên không xét: {board.unread.join(", ")}.</p>}
-        <p className="caption">{RETEST_RECORD}</p>
-        <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng). Đáy vừa thử lệch đáy đầu không quá 7%, chỉ biết sau khi giá đã bật 10%. Mã đã vượt đỉnh hồi hoặc thủng đáy được giữ {board.recent} phiên.
+        <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng).
           {board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
+        <NotesButton><p>{RETEST_RECORD}</p>
+          <p>Đáy vừa thử lệch đáy đầu không quá 7%, chỉ biết sau khi giá đã bật 10%. Mã đã vượt đỉnh hồi hoặc thủng đáy được giữ {board.recent} phiên.</p></NotesButton>
       </>}
     </section>
   );

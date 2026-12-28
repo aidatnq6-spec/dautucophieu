@@ -14,14 +14,19 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Phá đỉnh, thủng đáy" });
   await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("khối lượng lớn");
-  await expect(box).toContainText("1 trong 1 lần dưới đây có khối lượng lớn");
+  await expect(box).toContainText("1 trong 1 lần ở bảng có khối lượng lớn");
   await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("Mốc biên độ 0,5 lần: 127,50 (đã tới 21/12/2026) · 1 lần: 135,00");
   await expect(box.getByRole("table", { name: "Đóng cửa vượt đỉnh cũ" })).toContainText("RSI từ 70");
   await expect(box.getByRole("table", { name: "Chỉ râu nến vượt đỉnh cũ" })).not.toContainText("RSI từ 70");
-  await expect(box).toContainText("1 trong 1 lần dưới đây có RSI từ 70");
+  await expect(box).toContainText("1 trong 1 lần ở bảng có RSI từ 70");
   await expect(box).toContainText("Mua ở một phiên bất kỳ, giá đi được quãng tương tự 69% và 53%");
   await expect(box).toContainText("Đã đo: 20 phiên sau khi cổ phiếu đóng cửa vượt đỉnh cũ");
   await expect(box.getByRole("table", { name: "Chỉ râu nến vượt đỉnh cũ" })).toContainText("HPG");
+  await expect(box).toContainText("Đã đo: tốt hơn thường sau 20 phiên; nhóm RSI từ 70 không kém hơn");
+  const notes = box.getByTestId("notes");
+  await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(box.getByRole("table")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

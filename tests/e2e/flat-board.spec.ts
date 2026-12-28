@@ -12,6 +12,11 @@ test("the tickers going nowhere are listed with their changes of side, and fit a
   await expect(box).toContainText("2 trong 59 mã xét được đang đi ngang");
   await expect(box.getByRole("row", { name: /FPT/ })).toContainText("5 lần");
   await expect(box).toContainText("Chưa đủ 60 phiên: TCX");
+  const notes = box.getByTestId("notes");
+  await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
+  await expect(notes).toContainText("Đã đo 3.752 lần");
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(box.getByRole("table")).not.toContainText("HPG");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

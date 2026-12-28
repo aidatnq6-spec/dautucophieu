@@ -291,6 +291,27 @@ test("the lesson's MACD case is named by day and week beside what was measured (
   await expect(state).toHaveCount(0);
 });
 
+const rsiFrame = { rsi: 38.2, zone: "down", bar: "2026-10-23", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 53.6, away: 0.0094 }, { level: 60, price: 61.2, away: 0.1525 }, { level: 80, price: 74, away: 0.3936 }] };
+const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
+
+test("the chart tells the lesson's RSI zone by frame and the closes that bring RSI to its levels (DHE cao cấp, Bài 01, 28/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/rsi/*", (route) => route.fulfill({ json: { ...rsiStory, symbol: route.request().url().split("/").at(-1) } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const card = box.getByRole("group", { name: "RSI theo bài" });
+  await expect(card.locator("summary")).toContainText("Ngày: 38,2 · Tuần: 47,0 · Tháng: chưa đủ nến");
+  await card.locator("summary").click();
+  await expect(card.getByRole("table", { name: "Giá đóng cửa đưa RSI về từng mốc" }).getByRole("row", { name: /^40/ })).toContainText("53,60");
+  await expect(card).toContainText("Mốc 40 không đặc biệt");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await box.getByRole("radio", { name: "Tháng" }).click();
+  await expect(card).toBeVisible();
+  await box.getByRole("radio", { name: "1 giờ" }).click();
+  await expect(card).toHaveCount(0);
+});
+
 test("the averages are drawn on the daily and weekly charts with the lesson's state (DHE Bài 03, 27/12/2026)", async ({ page }) => {
   const h = { n: 900, windows: 120, median: -0.0121, usual: -0.0051, won: 0.42, usual_won: 0.46, gap: -0.007, verdict: "yes" };
   const points = [{ t: "2026-10-19", p: 60 }, { t: "2026-10-23", p: 61 }];

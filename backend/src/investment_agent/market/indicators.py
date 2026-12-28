@@ -30,22 +30,32 @@ def macd(closes: list[float], fast: int = 12, slow: int = 26, signal: int = 9) -
     return line, [None] * start + ema(line[start:], signal)
 
 
-def rsi(closes: list[float], n: int = 14) -> list[float | None]:
-    out: list[float | None] = [None] * len(closes)
-    if len(closes) < n + 1:
-        return out
+def _rsi_averages(closes: list[float], n: int) -> list[tuple[float, float]]:
+    """Wilder's average gain and loss from bar n on."""
     gains = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, len(closes))]
     losses = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, len(closes))]
-
-    def value(g, l):
-        return 100.0 if l == 0 else 0.0 if g == 0 else 100 - 100 / (1 + g / l)
-    avg_g, avg_l = sum(gains[:n]) / n, sum(losses[:n]) / n
-    out[n] = value(avg_g, avg_l)
-    for i in range(n + 1, len(closes)):
-        avg_g = (avg_g * (n - 1) + gains[i - 1]) / n
-        avg_l = (avg_l * (n - 1) + losses[i - 1]) / n
-        out[i] = value(avg_g, avg_l)
+    if len(gains) < n:
+        return []
+    out = [(sum(gains[:n]) / n, sum(losses[:n]) / n)]
+    for up, down in zip(gains[n:], losses[n:]):
+        out.append(((out[-1][0] * (n - 1) + up) / n, (out[-1][1] * (n - 1) + down) / n))
     return out
+
+
+def rsi(closes: list[float], n: int = 14) -> list[float | None]:
+    averages = _rsi_averages(closes, n)
+    return [None] * (len(closes) - len(averages)) + [100.0 if l == 0 else 0.0 if g == 0 else 100 - 100 / (1 + g / l) for g, l in averages]
+
+
+def rsi_close(closes: list[float], level: float, n: int = 14) -> float | None:
+    """The next bar's close at which RSI is exactly `level` (0 < level < 100): the averages' own arithmetic turned round, not a forecast. None with
+    too few bars, no movement at all, or when no price above zero does it."""
+    averages = _rsi_averages(closes, n)
+    if not averages or averages[-1] == (0, 0):
+        return None
+    (gain, loss), ratio = averages[-1], level / (100 - level)
+    price = closes[-1] + (n - 1) * (ratio * loss - gain if gain < ratio * loss else loss - gain / ratio)
+    return price if price > 0 else None
 
 
 def macd_state(closes: list[float]) -> str | None:

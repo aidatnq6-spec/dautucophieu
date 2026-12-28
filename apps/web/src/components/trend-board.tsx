@@ -6,6 +6,7 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageOverlay, useAverages } from "./average-lines";
 import { MacdStateLine } from "./macd-state";
+import { RsiZones, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
@@ -381,6 +382,8 @@ export function TrendBoard() {
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
   const averages = useAverages(selected, averageFrame);
   const hinge = useHinge(selected, averageFrame === "1W");
+  const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
+  const rsi = useRsi(selected, hasRsi);
   const drawn = useMemo(() => mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
     mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)), [frame, overlay, swings.data, averages.data, hinge.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
@@ -424,6 +427,7 @@ export function TrendBoard() {
               {channelData && <KeyLevel data={channelData} />}
             </div>}
             {averageFrame && <MacdStateLine symbol={selected} />}
+            {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}

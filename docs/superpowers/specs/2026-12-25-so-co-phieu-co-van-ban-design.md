@@ -54,3 +54,5 @@ Các điểm dưới đây thay cho phần "chỉ xét conflict" và "nhận s�
 5. `shares_conflict_since` và cảnh báo quá 14 ngày tính cho cả hai chiều.
 6. (Chủ sở hữu duyệt 26/12/2026) HOSE và VNDirect cùng ghi một số, đúng đến từng cổ phiếu, thì nhận số đó dù số đang giữ chỉ chênh dưới 0,1%. Hai
    nguồn chỉ gần bằng nhau (chênh không quá 0,1%) thì số đang giữ vẫn giữ khi nó cũng nằm trong mức đó so với số HOSE.
+7. (Chủ sở hữu yêu cầu 28/12/2026) Dòng `share-docs-sync` của nhật ký tách `by_issue` (đang dùng số VNDirect theo tỷ lệ đợt phát hành, còn chờ văn bản)
+   khỏi `kept` (vẫn giữ số cũ, chưa rõ nguồn nào đúng); trước đó cả hai đều đếm vào `kept`.

@@ -103,3 +103,49 @@ Cùng mức phân loại với Đếm nhịp chỉnh, trên giá đóng cửa, �
 
 - **Flat tiêu chuẩn chưa đáng tin:** 12 lần trước 7/2021 +17,1 (rõ), 37 lần từ 7/2021 +1,5 (không rõ). Có trong bảng để tự đo lại mỗi tháng, không tính vào mức 5 quy tắc xấu riêng.
 - Tam giác không đòi trước đó phải tăng (đòi thì còn 6 lần). Đảo chiều 10%: tam giác, điểm vào 1 có 16 lần +10,8 rõ, zigzag −2,8 rõ (117); không giữ ở 5% và 7%.
+
+# Bài 04: nhịp chỉnh phức tạp (chủ sở hữu chọn bước 1 và 2 ngày 29/12/2026, mỗi bước một nhánh)
+Mục đích: giúp loại sớm một cách đếm sai, và đo lại mỗi tháng các điều bài nói thay vì tin theo.
+Không làm: góc 75° và kim đồng hồ (góc đổi theo cỡ biểu đồ), báo ngày đảo chiều theo công thức thời gian, tự tìm W-X-Y, nhắc mua.
+
+## Các cách đã xét
+- **Đã chọn:** thêm hai dòng vào công cụ đếm đang có, cộng năm quy tắc trong Kiểm chứng. Dùng được ngay, không thêm công cụ mới.
+- Thêm cả công cụ Đếm nhịp chỉnh kép W-X-Y: việc lớn nhất mà số đo cho thấy ít lợi nhất; để lại.
+- Chỉ thêm hai dòng: nhanh nhất, nhưng tam giác cạn khối lượng và 5 sóng giảm bị phủ hết sẽ không được đo lại khi có thêm lần mới.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026, đảo chiều 5%; thử thêm 4%, 7%, 10%)
+- Độ dốc (mức tăng mỗi phiên so với biến động 60 phiên trước), cùng mức tăng 20% đến 40%: nhịp dốc có đỉnh mới sau 18 phiên, thoải sau khoảng 32; từ 4 đỉnh, đáy trở lên trước khi có đỉnh mới: 32% và 30%. Ngược với bài.
+- Sóng Y dài k×W − X (±2 nến): k 1,618 trúng 11%, 1,5 trúng 13%, 1,35 trúng 12%, 1,75 trúng 11%.
+- 670 lần đủ 5 sóng tăng: 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới.
+- Tam giác ở đuôi W-X-Y rồi phá lên: 12 lần, quá ít nên không thành quy tắc.
+- Khoảng 200 phép so, riêng may rủi đã cho vài kết quả rõ. VN100 là danh sách hôm nay.
+- Bài không khớp: 12:00 đến 1:30 là 45° đến 90°, bài ghi 75° đến 90°; 3:00 đến 4:30 là hướng xuống; 2.1 chỉ cho tam giác ở cuối mà 2.2 cho sóng X là tam giác; "thời gian bằng nhau" W − X = Y nghĩa là W bằng X + Y.
+
+## Bước 1: hai dòng trong công cụ đếm (`feat/elliott-bai-04-cong-cu-dem`, chỉ web)
+- **Đếm sóng**, khi đủ 6 điểm và khớp sóng đẩy (sóng chéo không xét, vì Bài 02 cho sóng chéo ở cuối xu hướng bị phủ hết):
+  - Chưa có giá đóng cửa qua điểm 0 sau điểm 5: "Đóng cửa dưới 21,50 (điểm 0) thì theo bài, 5 sóng này không phải sóng 1." kèm nút Đặt cảnh báo.
+  - Đã có: nêu ngày đầu tiên và "theo bài, 5 sóng này không phải sóng 1 mà là sóng C của nhịp chỉnh". Không còn nút.
+  - Đếm sóng giảm thì xét ngược chiều ("trên"). Đóng cửa đúng bằng điểm 0 thì chưa tính là qua. Phần chú thích thêm con số 100 trong 670 lần.
+- **Đếm nhịp chỉnh**, khi là một dạng tam giác: "Khối lượng 5 phiên gần nhất bằng 62% trung bình 50 phiên; bài: cạn dần ở cuối tam giác."
+  - Đã đóng cửa qua đường B-D thì tính 5 và 50 phiên ngay trước ngày đó, và nêu ngày. 50 phiên gồm cả 5 phiên kia, đúng như lúc đo.
+  - Chưa đủ 50 phiên, hoặc có phiên thiếu khối lượng, thì ghi không đủ; không ước lượng.
+  - Chỉ nêu số, không ghi Đúng hay Phạm. Với tam giác thu hẹp sau sóng tăng, chú thích thêm số đo: dưới 80% rồi phá lên, 21 lần, chưa khác ngày thường rõ.
+
+## Bước 2: năm quy tắc "Elliott, Bài 04" trong Kiểm chứng (`feat/elliott-bai-04-kiem-chung`, `complex_moments` trong `domain/elliott.py`)
+Đỉnh, đáy trên giá đóng cửa, đảo chiều 5%; chỉ dùng những gì đã biết vào ngày đó. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, theo bản đo thử:
+
+| Quy tắc | Bài nói | Ngày tính | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|---|
+| Nhịp chỉnh kép W-X-Y trong nhịp tăng: W và Y đều là flat hoặc zigzag theo mức của Bài 03, chưa lùi hết nhịp tăng | hơn | biết đáy Y | 1.427 | −0,7 | −0,4 |
+| Sóng Y chạm mốc 1,618×W − X (từ 3 nến), giá vẫn chưa có đáy đã biết | hơn | đúng phiên đó | 957 | +0,6 | +0,4 |
+| Tam giác thu hẹp, khối lượng 5 phiên trước dưới 80% trung bình 50 phiên, đóng cửa trên đường B-D | hơn | phiên phá lên | 21 | 0,0 | +5,3 |
+| 5 sóng tăng đúng ba nguyên tắc rồi đóng cửa dưới điểm 0, trước khi có đỉnh mới | kém | phiên đó | 97 | −0,7 | +0,1 |
+| 5 sóng giảm (xét ngược chiều) rồi đóng cửa trên điểm 0, trước khi có đáy mới | hơn | phiên đó | 108 | +1,8 | +3,1 |
+
+- Không quy tắc nào rõ ở mức 5%. Quy tắc cuối dương ở cả bốn mức, rõ ở 4%; bài chỉ nói chiều tăng, chiều giảm là app xét ngược lại.
+- Bảng này được thay bằng số của bộ kiểm chứng khi làm xong. Lệch đáng kể so với bản đo thử thì báo chủ sở hữu.
+- Quy tắc khối lượng cần đủ nến ngày; thiếu thì không nêu. Sau khi merge, xóa `data/rule-checks.json` để lượt 08:30 tính lại (cách đã có trong spec Kiểm chứng).
+
+## Kiểm tra
+- Bước 1: test cho cả hai chiều, chưa qua, đã qua, bằng đúng điểm 0, sóng chéo, thiếu khối lượng; một test trình duyệt cho dòng mới và nút Đặt cảnh báo.
+- Bước 2: mỗi quy tắc một chuỗi giá dựng tay có và không có sự kiện; thêm phiên về sau không làm đổi ngày của sự kiện cũ.

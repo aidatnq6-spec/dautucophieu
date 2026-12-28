@@ -41,6 +41,7 @@ describe("the search index", () => {
         "components/trend-view.tsx: <h2>{g.label}</h2>",
         "components/trend-view.tsx: <h3>{row.label}</h3>",
         "components/value-chains.tsx: <h3>{chain.name} <span className="caption">({chain.icb})</sp",
+        "components/wave-board.tsx: <h3>{title}</h3>",
       ]
     `);
   });

@@ -151,6 +151,7 @@ def turns(symbol: str, request: Request):
     change it, and what the monthly check found after that trend (Kiểm chứng quy tắc kỹ thuật)."""
     from investment_agent.domain.swings import TURN, next_changes, swings
     from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.market.wave_board import told_wave
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
@@ -172,7 +173,8 @@ def turns(symbol: str, request: Request):
     rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
     return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
             "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
-            "record": rules.get(f"{'index_' if index else ''}dow_{state}")}
+            "record": rules.get(f"{'index_' if index else ''}dow_{state}"),
+            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes)}  # measured on tickers only
 
 
 @router.get("/trend/averages/{symbol}/{interval}")
@@ -406,6 +408,17 @@ def divergences_board(request: Request):
     if data_dir is None:
         return unavailable()
     return {**divergence_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
+
+
+@router.get("/trend/waves")
+def waves_board(request: Request):
+    """Chờ vượt đỉnh sóng 1: the watched tickers waiting for a close over the first wave's high, and the ones past it within 20 sessions."""
+    from investment_agent.market.wave_board import wave_board
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return {**wave_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols)), "held": _held(request)}
 
 
 @router.get("/trend/clear-rules")

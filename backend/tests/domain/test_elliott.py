@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import elliott_moments, five_waves, first_waves
+from investment_agent.domain.elliott import elliott_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -91,3 +91,16 @@ def test_what_was_told_of_the_past_never_changes():
         part = _moments({k: v[:cut] for k, v in b.items()})
         for k in ids:
             assert part[k] == [i for i in whole[k] if i < cut], k
+
+
+def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():
+    now = wave_now([*WAVES, 124.0])
+    assert (now["state"], now["top"]["price"], now["low"]["price"], round(now["given"], 2), now["sessions"], now["fell"]) == ("waiting", 125.0, 105.0, 0.8, None, False)
+    passed = wave_now([*WAVES, 126.0, 127.0])
+    assert (passed["state"], passed["sessions"], passed["fell"]) == ("passed", 1, False)
+    assert wave_now([*WAVES, 126.0, *[127.0] * 20])["sessions"] == 20 and wave_now([*WAVES, 126.0, *[127.0] * 21]) is None
+
+
+def test_a_wave_passed_and_then_lost_says_so_and_one_never_passed_is_none():
+    assert wave_now([*WAVES, 126.0, 104.0])["fell"] is True
+    assert wave_now([*WAVES, 104.0]) is None and wave_now([]) is None and wave_now([1.0, 2.0]) is None

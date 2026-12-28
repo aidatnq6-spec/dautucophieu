@@ -187,6 +187,14 @@ def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_a
     (tmp_path / "rule-checks.json").write_text(json.dumps(kept), encoding="utf-8")
     assert call(c, clock, "GET", "/internal/trend/swings/FPT").json()["record"]["id"] == "dow_up"
     assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["record"]["id"] == "index_dow_up"
+    assert out["wave"] is None
+    closes = [150, 120, 135, 100, 125, 105, 118]
+    later = client(tmp_path / "again", clock)
+    (tmp_path / "again").mkdir()
+    (tmp_path / "again" / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    wave = call(later, clock, "GET", "/internal/trend/swings/FPT").json()["wave"]
+    assert (wave["state"], wave["top"], round(wave["given"], 2)) == ("waiting", {"t": (today - timedelta(days=3)).date().isoformat(), "price": 125.0}, 0.8)
+    assert call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["wave"] is None
     assert call(c, clock, "GET", "/internal/trend/swings/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/swings/DXY").status_code == 404
 
 
@@ -443,6 +451,18 @@ def test_the_divergences_are_read_for_the_watched_only(tmp_path):
     out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/divergences").json()
     none = {"waiting": [], "passed": [], "older": []}
     assert out == {"date": "2026-12-25", "checked": 1, "kinds": {k: none for k in ("macd-week", "macd-day", "rsi-week", "rsi-day")}, "missing": ["VCB"], "held": []}
+
+
+def test_the_first_waves_are_read_for_the_watched_only(tmp_path):
+    """Chờ vượt đỉnh sóng 1 (28/12/2026)."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    closes = [[f"2026-12-{10 + i}", str(c)] for i, c in enumerate([150, 120, 135, 100, 125, 105, 118])]
+    for symbol in ("FPT", "HPG"):
+        PriceHistoryStore(tmp_path).save(symbol, {"closes": closes})
+    (tmp_path / "market-symbols.txt").write_text("FPT\nVCB\n", encoding="utf-8")
+    clock = Clock()
+    out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/waves").json()
+    assert [r["symbol"] for r in out["waiting"]] == ["FPT"] and (out["passed"], out["missing"], out["held"]) == ([], ["VCB"], [])
 
 
 def test_the_clear_rules_of_the_watched_are_worked_out_once_in_ten_minutes(tmp_path, monkeypatch):

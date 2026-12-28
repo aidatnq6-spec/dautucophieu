@@ -31,6 +31,15 @@ const ofCourse = (lesson: string) => lesson.startsWith("Bài ");
 export const lessonsOf = (rules: Pick<Rule, "lesson">[]): string[] => [...new Set(rules.flatMap((r) => (ofCourse(r.lesson) && r.lesson.match(/\d+/g)) || [r.lesson]))].sort();
 export const inLesson = (r: Pick<Rule, "lesson">, picked: string) => (ofCourse(r.lesson) ? /^\d/.test(picked) && r.lesson.includes(picked) : r.lesson === picked);
 
+/** Clearly different from usual at 20 or 60 sessions, whichever way; the rest is folded at first (28/12/2026). */
+export const isClear = (r: Pick<Rule, "verdict">) => r.verdict === "yes" || r.verdict === "opposite" || r.verdict === "mixed";
+/** What the short list leaves out, so that its rows are not read as the usual outcome; null when nothing is left out. */
+export function hiddenText(rules: Rule[], ofLesson: boolean): string | null {
+  const clear = rules.filter(isClear).length, hidden = rules.length - clear, whose = ofLesson ? " của bài này" : "";
+  if (hidden === 0) return null;
+  return clear === 0 ? `Không quy tắc nào${whose} cho kết quả rõ; ${hidden} quy tắc đang ẩn.` : `Đang ẩn ${hidden} trong ${rules.length} quy tắc${whose} vì không thấy khác biệt rõ hoặc chưa đủ lần gặp.`;
+}
+
 /** Each comparison at the 5% level is "different" one time in twenty by luck alone. */
 export function byChance(rules: Rule[]): { tests: number; luck: string } {
   const tests = rules.flatMap((r) => Object.values(r.h)).filter((o) => o.verdict !== "few").length;
@@ -65,8 +74,11 @@ export function RuleChecks() {
     return () => { live = false; };
   }, []);
   const [lesson, setLesson] = useState<string | null>(null);
+  const [whole, setWhole] = useState(false);
   const kept = view && view.reason === null ? view : null, luck = kept && byChance(kept.rules);
   const lessons = kept ? lessonsOf(kept.rules) : [];
+  const picked = kept?.rules.filter((r) => !lesson || inLesson(r, lesson)) ?? [], clear = picked.filter(isClear), shown = whole ? picked : clear;
+  const hidden = whole ? null : hiddenText(picked, lesson !== null);
   const recent = kept?.recent ?? [], since = kept?.recent_from?.slice(0, 4), lead = kept && wayLead(kept.strategies, recent);
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
@@ -79,18 +91,22 @@ export function RuleChecks() {
         <p data-testid="rc-lead"><strong>{ruleLead(kept.rules)}</strong></p>
         <p>So {luck.tests} lần cùng lúc thì riêng may rủi cũng cho khoảng {luck.luck} lần khác biệt rõ, nên một kết luận đơn lẻ chưa phải bằng chứng chắc.</p>
         {lessons.length > 1 && <div className="tb-channels" role="group" aria-label="Lọc theo bài">
-          {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? (/^\d/.test(n) ? `Bài ${n}` : n) : "Tất cả"}</button>)}
+          {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? (/^\d/.test(n) ? `Bài ${n}` : n) : "Mọi bài"}</button>)}
         </div>}
-        <table className="fv-table" aria-label="Kết quả từng quy tắc">
+        <div className="tb-channels" role="group" aria-label="Lọc theo kết quả">
+          {([[false, `Có kết quả rõ (${clear.length})`], [true, `Tất cả (${picked.length})`]] as const).map(([all, label]) => <button key={label} type="button" className={`btn ${whole === all ? "primary" : ""}`} aria-pressed={whole === all} onClick={() => setWhole(all)}>{label}</button>)}
+        </div>
+        {hidden && <p className="caption" data-testid="rc-hidden">{hidden}</p>}
+        {shown.length > 0 && <table className="fv-table" aria-label="Kết quả từng quy tắc">
           <thead><tr><th>Quy tắc</th><th>Bài nói</th><th className="num">Số lần</th><th className="num">Sau 20 phiên</th><th className="num">Sau 60 phiên</th><th>Kết luận</th></tr></thead>
-          <tbody>{kept.rules.filter((r) => !lesson || inLesson(r, lesson)).map((r) => <tr key={r.id}>
+          <tbody>{shown.map((r) => <tr key={r.id}>
             <td data-label="Quy tắc">{r.text}<div className="caption">{r.lesson}, {r.scope === "stocks" ? "cổ phiếu, so với VN-Index" : "VN-Index"}</div></td>
             <td data-label="Bài nói">{r.expect === "better" ? "tốt hơn thường" : "kém hơn thường"}</td>
             <td data-label="Số lần" className="num">{formatDecimal(String(r.h["20"].n), 0)}<div className="caption">{r.h["20"].windows} đợt tách nhau</div></td>
             <td data-label="Sau 20 phiên" className="num"><After o={r.h["20"]} /></td>
             <td data-label="Sau 60 phiên" className="num"><After o={r.h["60"]} /></td>
             <td data-label="Kết luận"><strong className={TONE[r.verdict]} style={{ whiteSpace: "nowrap" }}>{WORD[r.verdict]}</strong></td></tr>)}</tbody>
-        </table>
+        </table>}
         <h3>Vào ra theo VN-Index hay mua rồi giữ</h3>
         {lead && <p data-testid="rc-ways">{lead}</p>}
         <table className="fv-table" aria-label="Theo xu hướng so với mua rồi giữ">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, inLesson, lessonsOf, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, hiddenText, inLesson, isClear, lessonsOf, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -21,6 +21,12 @@ describe("rule checks", () => {
     expect(lessonsOf([{ lesson: "Ngoài khóa" }, { lesson: "Bài 01, 02" }, { lesson: "Bài 01" }, { lesson: "Ngoài khóa" }])).toEqual(["01", "02", "Ngoài khóa"]);
     expect(lessonsOf([{ lesson: "Cao cấp, Bài 01" }, { lesson: "Bài 01" }])).toEqual(["01", "Cao cấp, Bài 01"]);
     expect(["Bài 01, 02", "Cao cấp, Bài 01"].map((l) => [inLesson({ lesson: l }, "01"), inLesson({ lesson: l }, "Cao cấp, Bài 01")])).toEqual([[true, false], [false, true]]);
+  });
+  it("keeps the clear results at first and says how many are left out", () => {
+    expect((["yes", "opposite", "mixed", "none", "few"] as const).map((v) => isClear(rule(v)))).toEqual([true, true, true, false, false]);
+    expect(hiddenText([rule("yes"), rule("none"), rule("few")], false)).toBe("Đang ẩn 2 trong 3 quy tắc vì không thấy khác biệt rõ hoặc chưa đủ lần gặp.");
+    expect(hiddenText([rule("none")], true)).toBe("Không quy tắc nào của bài này cho kết quả rõ; 1 quy tắc đang ẩn.");
+    expect(hiddenText([rule("opposite")], true)).toBeNull();
   });
   it("says how many differences luck alone would give", () => {
     expect(byChance(Array.from({ length: 15 }, () => rule("none")))).toEqual({ tests: 30, luck: "1,5" });

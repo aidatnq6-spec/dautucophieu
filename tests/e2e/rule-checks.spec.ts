@@ -22,7 +22,16 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" })).toContainText("5,02");
   await expect(box.getByRole("table", { name: "Theo xu hướng so với mua rồi giữ" }).getByRole("row", { name: /MA20/ })).toContainText("từ 2016: 2,29");
   await expect(box.getByTestId("rc-ways")).toContainText("Không cách nào hơn mua rồi giữ");
+  const table = box.getByRole("table", { name: "Kết quả từng quy tắc" });
+  await expect(table.locator("tbody tr")).toHaveCount(1);  // the clear one: the rest is hidden at first (28/12/2026)
+  await expect(box.getByTestId("rc-hidden")).toContainText("Đang ẩn 1 trong 2 quy tắc");
+  await box.getByRole("button", { name: "Tất cả (2)" }).click();
+  await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("Không thấy");
+  await expect(box.getByTestId("rc-hidden")).toHaveCount(0);
+  await box.getByRole("button", { name: "Có kết quả rõ (1)" }).click();
   await box.getByRole("button", { name: "Bài 02" }).click();
+  await expect(box.getByTestId("rc-hidden")).toHaveText("Không quy tắc nào của bài này cho kết quả rõ; 1 quy tắc đang ẩn.");
+  await box.getByRole("button", { name: "Tất cả (1)" }).click();
   await expect(box.getByRole("table", { name: "Kết quả từng quy tắc" }).getByRole("row", { name: /Mua đuổi/ })).toHaveCount(0);
   await box.getByText("Cách tính").click();
   await expect(box).toContainText("1 mã không đọc được giá");

@@ -11,23 +11,23 @@ export type Check = { id: string; kind: "rule" | "back" | "volume" | "note"; sta
 export type Shape = "impulse" | "narrowing" | "widening" | "none";
 export type Count = { rising: boolean; broken: number; shape: Shape | null; checks: Check[] };
 
-export const POINTS = 6;
+export const WAVE_LABELS = ["0", "1", "2", "3", "4", "5"];
 const REACH = 2;  // candles each side of the press among which the furthest is taken: a finger does not hit one candle
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
-const num = (v: number) => formatDecimal(v.toFixed(2), 2);
-const times = (v: number) => formatDecimal(v.toFixed(4), 2);
-const share = (v: number) => `${formatDecimal((v * 100).toFixed(2), 0)}%`;
+export const num = (v: number) => formatDecimal(v.toFixed(2), 2);
+export const times = (v: number) => formatDecimal(v.toFixed(4), 2);
+export const share = (v: number) => `${formatDecimal((v * 100).toFixed(2), 0)}%`;
 export const priceOf = (bar: CountBar, side: Side) => Number((side === "high" ? bar.h : bar.l) ?? bar.c);
 const other = (side: Side): Side => (side === "high" ? "low" : "high");
 
 /** The next point from a press: highs and lows in turn, the first on the side of its candle nearer to the press (`low` settles it when given). */
-export function addPick(bars: CountBar[], picks: Pick[], at: { t: string | number; p: number }, low?: boolean): { picks: Pick[] } | { why: string } {
+export function addPick(bars: CountBar[], picks: Pick[], at: { t: string | number; p: number }, low?: boolean, labels = WAVE_LABELS): { picks: Pick[] } | { why: string } {
   const n = picks.length, last = picks.at(-1), pressed = bars.findIndex((b) => b.t === at.t);
-  if (n >= POINTS) return { why: `Đã đủ ${POINTS} điểm.` };
+  if (n >= labels.length) return { why: `Đã đủ ${labels.length} điểm.` };
   if (pressed < 0) return { why: "Chưa bấm trúng nến nào." };
   const after = last ? bars.findIndex((b) => b.t === last.t) : -1;
-  if (pressed <= after) return { why: `Điểm ${n} phải nằm sau điểm ${n - 1} (${dmy(last!.t)}).` };
+  if (pressed <= after) return { why: `Điểm ${labels[n]} phải nằm sau điểm ${labels[n - 1]} (${dmy(last!.t)}).` };
   const near = (s: Side) => Math.abs(priceOf(bars[pressed], s) - at.p);
   const side: Side = last ? other(last.side) : low ?? near("low") <= near("high") ? "low" : "high";
   const way = side === "high" ? 1 : -1;
@@ -35,18 +35,28 @@ export function addPick(bars: CountBar[], picks: Pick[], at: { t: string | numbe
   for (let i = Math.max(after + 1, pressed - REACH); i <= Math.min(bars.length - 1, pressed + REACH); i++) {
     if (way * (priceOf(bars[i], side) - priceOf(bars[best], side)) > 0) best = i;
   }
-  if (last && way * (priceOf(bars[best], side) - priceOf(bars[after], last.side)) <= 0) return { why: `Điểm ${n} phải ${way > 0 ? "cao" : "thấp"} hơn điểm ${n - 1}.` };
+  if (last && way * (priceOf(bars[best], side) - priceOf(bars[after], last.side)) <= 0) return { why: `Điểm ${labels[n]} phải ${way > 0 ? "cao" : "thấp"} hơn điểm ${labels[n - 1]}.` };
   return { picks: [...picks, { t: String(bars[best].t), side }] };
 }
 
-export function readPicks(raw: string | null, bars: CountBar[]): Pick[] {
+export function readPicks(raw: string | null, bars: CountBar[], labels = WAVE_LABELS): Pick[] {
   try {
     const kept: unknown = JSON.parse(raw ?? "[]");
     const days = new Set(bars.map((b) => b.t));
-    const good = Array.isArray(kept) && kept.length <= POINTS && kept.every((p, i) => days.has(p?.t) && (p.side === "high" || p.side === "low")
+    const good = Array.isArray(kept) && kept.length <= labels.length && kept.every((p, i) => days.has(p?.t) && (p.side === "high" || p.side === "low")
       && (i === 0 || (p.side !== kept[i - 1].side && p.t > kept[i - 1].t)));
     return good ? kept as Pick[] : [];
   } catch { return []; }
+}
+
+/** The candles further than a picked turn inside the two waves beside it. */
+export function outdone(bars: CountBar[], picks: Pick[], at: number[], labels: string[]): Check[] {
+  return picks.flatMap((p, i) => {
+    const sign = p.side === "high" ? 1 : -1, from = at[i - 1] ?? at[i], to = at[i + 1] ?? at[i];
+    let far = at[i];
+    for (let j = from + 1; j < to; j++) if (sign * (priceOf(bars[j], p.side) - priceOf(bars[far], p.side)) > 0) far = j;
+    return far === at[i] ? [] : [{ kind: "note" as const, id: `past${i}`, state: "info" as const, text: `Nến ngày ${dmy(String(bars[far].t))} ${sign > 0 ? "cao" : "thấp"} hơn điểm ${labels[i]} (${num(priceOf(bars[far], p.side))}); xem lại điểm này.` }];
+  });
 }
 
 /** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table. */
@@ -92,12 +102,7 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
       add("volume", `volume${a}`, ok ? "ok" : "off", `Khối lượng trung bình một phiên của sóng ${a} bằng ${share(ratio)} sóng ${b}; bài: ${more ? "cao hơn" : "thấp hơn"}.`);
     }
   }
-  picks.forEach((p, i) => {
-    const sign = p.side === "high" ? 1 : -1, from = at[i - 1] ?? at[i], to = at[i + 1] ?? at[i];
-    let far = at[i];
-    for (let j = from + 1; j < to; j++) if (sign * (priceOf(bars[j], p.side) - priceOf(bars[far], p.side)) > 0) far = j;
-    if (far !== at[i]) add("note", `past${i}`, "info", `Nến ngày ${dmy(String(bars[far].t))} ${sign > 0 ? "cao" : "thấp"} hơn điểm ${i} (${num(priceOf(bars[far], p.side))}); xem lại điểm này.`);
-  });
+  checks.push(...outdone(bars, picks, at, WAVE_LABELS));
   const broken = checks.filter((c) => c.state === "bad").length;
   return { rising, broken, shape: n < 6 ? null : broken > 0 ? "none" : touching ? tapered : "impulse", checks };
 }

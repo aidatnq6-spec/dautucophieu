@@ -16,6 +16,7 @@ async function start(page: Page, context: BrowserContext, turns: number[]) {
     await route.fulfill({ json: { ...real, bars } });
   });
   const open = async () => {
+    await page.goto("about:blank");  // else the same address is not read again
     await page.goto("/trend#tra-ma");
     await page.getByRole("region", { name: "Bảng giá và biểu đồ" }).getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
     await expect(page.getByTestId("tb-chart-caption")).toContainText("60 nến");
@@ -83,4 +84,35 @@ test("a count whose fourth wave enters the first is a diagonal when the waves sh
   await expect(count).toContainText("khớp sóng chéo thu hẹp");
   await expect.poll(drawn).toBe(before + 7);  // five waves and the lines 1-3 and 2-4
   if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-diagonal.png") });
+});
+
+test("the owner picks a correction, sees it named, the edges of its triangle and the two entries, and sets an alert at D (Bài 03)", async ({ page, context }) => {
+  const { open, box, count: waves, press } = await start(page, context, [100, 150, 120, 140, 128, 136]);
+  const count = box.getByRole("group", { name: "Nhịp chỉnh của bạn" });
+  await box.getByRole("button", { name: "Đếm nhịp chỉnh" }).click();
+  await expect(count.getByRole("status")).toContainText("Bấm vào điểm 0, nơi sóng trước nhịp chỉnh bắt đầu");
+  for (const [k, i] of [0, 10, 20, 30, 40].entries()) {
+    await press(i, k % 2 ? "top" : "bottom");
+    await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${["1", "A", "B", "C", "D"][k]}`);
+  }
+  await expect(count).toContainText("không khớp loại nào của bài");
+  await expect(count).toContainText("nếu còn sóng D, E thì bấm thêm");
+  await press(50, "top");
+  await expect(count).toContainText("khớp tam giác thu hẹp");
+  await expect(count).toContainText("Bài cấm tam giác ở sóng 2");
+  await expect(count).toContainText("Điểm vào 1 của bài: đóng cửa trên đường B-D; ở nến mới nhất đường này là 136,50");
+  await count.getByRole("button", { name: /^Đặt cảnh báo FPT trên 136,50/ }).click();
+  await expect(count).toContainText("Đã đặt cảnh báo FPT ≥ 136,50");
+  await expect(waves).toHaveCount(0);  // the two counts are kept apart
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-correction.png") });
+  await open();
+  await expect(count).toContainText("khớp tam giác thu hẹp");  // kept on this browser
+  await page.setViewportSize({ width: 375, height: 900 });
+  if (process.env.SHOT_COUNT) await count.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-correction-phone.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await count.getByRole("button", { name: "Xóa cách đếm" }).click();
+  await expect(count).toHaveCount(0);
+  const alerts = page.getByRole("region", { name: "Cảnh báo giá" });
+  await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 136.5" }).click();  // the e2e store is shared with the other specs
+  await expect(alerts).not.toContainText("136,50");
 });

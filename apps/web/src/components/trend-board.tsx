@@ -5,6 +5,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageOverlay, useAverages } from "./average-lines";
+import { MacdDivergence, macdPairOverlay, useMacdPairs } from "./macd-divergence";
 import { MacdStateLine } from "./macd-state";
 import { RsiDivergence, divergenceOverlay, useDivergenceShown } from "./rsi-divergence";
 import { RsiZones, useRsi } from "./rsi-zones";
@@ -403,8 +404,13 @@ export function TrendBoard() {
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
   const [pairShown, showPair] = useDivergenceShown();
   const pair = useMemo(() => (hasSwings && pairShown && rsi.data?.divergence && rsi.data.bar ? divergenceOverlay(rsi.data.divergence, rsi.data.bar) : null), [hasSwings, pairShown, rsi.data]);
-  const drawn = useMemo(() => mergeOverlays(pair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
-    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, frame, overlay, swings.data, averages.data, hinge.data]);
+  const macdPairs = useMacdPairs(selected, averageFrame === "1W");
+  const weekPair = useMemo(() => {
+    const d = macdPairs.data;
+    return d?.week && macdPairs.on ? [d.high, d.low].reduce<Overlay | null>((all, p) => (p ? mergeOverlays(all, macdPairOverlay(p, d.week!)) : all), null) : null;
+  }, [macdPairs.data, macdPairs.on]);
+  const drawn = useMemo(() => mergeOverlays(pair ?? weekPair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
+    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, weekPair, frame, overlay, swings.data, averages.data, hinge.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -448,6 +454,7 @@ export function TrendBoard() {
             {averageFrame && <MacdStateLine symbol={selected} />}
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
+            {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}

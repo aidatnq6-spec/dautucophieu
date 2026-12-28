@@ -1,0 +1,27 @@
+# Phân kỳ MACD tuần và kênh Donchian tuần (chủ sở hữu duyệt 28/12/2026)
+
+Bốn bước từ DHE Phân tích kỹ thuật cao cấp, Bài 02 (MACD, Stochastic, Donchian, Williams %R).
+
+## Số đo làm căn cứ (28/12/2026, VN100 từ 2016, trừ VN-Index, điểm % so với ngày thường; "rõ" là kiểm định 5% trên các đợt tách nhau)
+
+- Phân kỳ MACD tuần ở đáy, đóng cửa vượt Confirm: 152 lần, +4,6 sau 20 phiên (rõ, 3/5 cách chia đợt), +7,9 sau 60 (không rõ). Không phân kỳ mà vượt đỉnh giữa: 369 lần, +0,4. So thẳng hai nhóm: +3,4, không rõ.
+  MACD chênh từ 10%: 111 lần, +7,0 (rõ 5/5). Trước / sau giữa 2021: +3,3 không rõ / +5,4 rõ. Chỉ mới phân kỳ, chưa vượt: 256 lần, không rõ.
+- Phân kỳ MACD tuần ở đỉnh: 336 lần, −0,5 sau 20 phiên (không rõ), −3,4 sau 60 (rõ 5/5). Đóng cửa dưới Confirm: 164 lần, −0,5 và −4,9 (rõ 5/5 ở 60). Trước / sau giữa 2021 ở 60 phiên: −8,5 rõ / −3,4 không rõ.
+- Khung ngày: phân kỳ MACD không rõ ở cả đỉnh lẫn đáy.
+- Phá kênh Donchian 20 tuần: lần đầu trong 20 tuần, kênh hẹp (thuộc 20% hẹp nhất trong 104 tuần trước): 335 lần, +1,8 sau 20 phiên (rõ 5/5); tính lại cách nhau 4 tuần: 438 lần, +1,3 (rõ 2/5); đổi 10, 20, 30 tuần và
+  10%, 20%, 30% thì từ +0,2 đến +1,9, phần lớn không rõ. Thủng kênh hẹp 20 tuần: không rõ. Khối lượng từ 1,5 lần: không khác khối lượng thường.
+- Xu hướng tăng (MA50 trên MA200), nến tuần chạm đường giữa kênh: 2.862 lần, −0,9 sau 20 phiên và −1,4 sau 60 (rõ 5/5 cả hai); 53% lên lại cạnh trên trước khi chạm cạnh dưới.
+- RSI ngày từ 70 lúc phá kênh tuần: 496 lần, +1,4 sau 20 phiên (rõ 4/5), ngược với bài.
+- Hệ MACD, Stochastic chậm (21, 5, 5), Stochastic nhanh (5, 3, 3): ngày không rõ, tuần 206 lần −3,8 sau 60 phiên (rõ 4/5). Sling Shot không rõ; phân kỳ âm theo sau 24% (ngày), 13% (tuần).
+- Khoảng 140 phép so, riêng may rủi cho khoảng 7 kết quả rõ. VN100 là danh sách hôm nay.
+
+Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên 50" chính là trên đường giữa Donchian); Sling Shot; tự đếm sóng Elliott; nhắc mua khi phá kênh.
+
+## Bước 1: phân kỳ MACD tuần trên biểu đồ tuần
+
+- Đỉnh, đáy của Đỉnh, đáy tự động (giá đóng cửa, đảo chiều 10%). Hai đỉnh gần nhất: đỉnh sau cao hơn hoặc bằng mà MACD tuần thấp hơn; hai đáy gần nhất thì ngược lại. MACD lấy mức cao nhất (thấp nhất) từ 3 tuần trước đến 1 tuần
+  sau tuần của đỉnh (đáy), chỉ tuần đã xong. Confirm là đáy (đỉnh) nằm giữa.
+- Hết theo dõi khi giá đóng cửa đi qua đỉnh (đáy) sau, có đỉnh (đáy) mới, hoặc quá 120 phiên.
+- Vẽ: nối hai giá đóng cửa, nối hai mức MACD trên khung MACD, đường đứt ở Confirm. Chưa qua Confirm thì có nút đặt cảnh báo giá. Số đo nằm ngay cạnh; chỉ số chưa đo nên không ghi số đo.
+
+`domain/macd_divergence.py`, `GET /internal/trend/macd-divergence/{mã}`, `components/macd-divergence.tsx`.

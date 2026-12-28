@@ -1,7 +1,7 @@
 import type { Channels, T } from "./bar-channels";
 
 /** One read-only line on the weekly price pane. style: 0 solid, 1 dotted, 2 dashed (lightweight-charts LineStyle). */
-export type Segment = { key: string; color: string; width: 1 | 2 | 3; style: 0 | 1 | 2; points: { t: T; p: number }[]; pane?: 2 };  // pane 2: on the RSI
+export type Segment = { key: string; color: string; width: 1 | 2 | 3; style: 0 | 1 | 2; points: { t: T; p: number }[]; pane?: 1 | 2 };  // drawn on the MACD (1) or the RSI (2)
 export type Marker = { time: T; position: "belowBar" | "aboveBar"; shape: "arrowUp" | "arrowDown"; color: string; text: string };
 
 export const OVERLAY = { channel: "var(--overlay-channel)", zone: "var(--overlay-zone)", broken: "var(--overlay-broken)" };

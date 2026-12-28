@@ -570,7 +570,7 @@ test("a ticker's daily chart says how deep falls from such a high went (DHE cao 
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   await expect(fall.locator("summary")).toHaveText("Đỉnh 80,00 · đã giảm thêm sâu nhất 16,0%");
   await expect(fall).toContainText("Đỉnh gần nhất 80,00 (10/08/2026), RSI tháng quanh đỉnh 83");
-  await expect(fall).toContainText("70% số lần giá giảm thêm từ 20%");
+  await expect(fall).toContainText("70% số đỉnh giảm thêm từ 20% trong 250 phiên");
   await box.getByTestId("chart-notes").locator("summary").first().click();
   await expect(box.getByRole("table", { name: "Độ sâu theo RSI tháng" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

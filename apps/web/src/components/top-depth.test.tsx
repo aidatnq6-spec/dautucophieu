@@ -15,11 +15,12 @@ describe("Nhịp giảm từ đỉnh", () => {
     expect([topSummary(top), topSummary({ ...top, fell: 0 })]).toEqual(["Đỉnh 50,00 · đã giảm thêm sâu nhất 10,0%", "Đỉnh 50,00 · chưa giảm thêm"]);
   });
   it("tells the depth of its own group, and the record says it is no forecast against VN-Index", () => {
-    expect(topShort(top)).toBe("trong 276 đỉnh có RSI tháng từ 80, 70% số lần giá giảm thêm từ 20% trong 250 phiên sau lúc như vậy, một nửa giảm thêm từ 30%");
-    expect(topShort({ ...top, rsi: 41, group: "under60" })).toContain("1.069 đỉnh có RSI tháng dưới 60, 42%");
+    expect(topShort(top)).toBe("RSI tháng từ 80: 70% số đỉnh giảm thêm từ 20% trong 250 phiên");
+    expect(topShort({ ...top, rsi: 41, group: "under60" })).toBe("RSI tháng dưới 60: 42% số đỉnh giảm thêm từ 20% trong 250 phiên");
     const notes = plain(<>{topNotes({ symbol: "FPT", kept: true, top })}</>);
     expect(notes).toContain("không nhóm nào khác ngày thường rõ");
     expect(notes).toContain("chỉ ở sát ranh giới");
+    expect(notes).toMatch(/dưới 60 1\.069 16% 42%/);  // the count and the half are kept in the table
   });
   it("says why there is nothing, and stays out of the buy check then", () => {
     expect(chart({ symbol: "FPT", kept: true, top: null })).toContain("Không có đỉnh nào để nêu");

@@ -52,7 +52,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await form.getByLabel("Mã cổ phiếu").fill("FPT");
   await form.getByLabel("Số lượng").fill("500");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("100000");
-  await expect(form.getByRole("group", { name: "Nhịp giảm từ đỉnh" })).toContainText("60% số lần giá giảm thêm từ 20%");
+  await expect(form.getByRole("group", { name: "Nhịp giảm từ đỉnh" })).toContainText("60% số đỉnh giảm thêm từ 20% trong 250 phiên");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).not.toHaveClass(/warn/);  // a narrow room and a near low are signs, not warnings
   const room = form.getByRole("group", { name: "Dư địa giá" });
   await expect(room).toBeHidden();

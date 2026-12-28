@@ -410,6 +410,27 @@ test("the weekly chart shades the range of a hinge candle and says what a break 
   await expect(canvas).toHaveAttribute("data-bands", "0");
 });
 
+test("the weekly chart draws the 20-week Donchian channel and says how wide it is (DHE cao cấp, Bài 02, 28/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
+  const line = (p: number) => bars.slice(-12, -1).map((b, i) => ({ t: b.t, p: p + (i > 5 ? 1 : 0) }));
+  await page.route("**/api/internal/trend/donchian/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: bars.at(-2)!.t, close: 58,
+    channel: { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } } } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const channel = box.getByRole("group", { name: "Kênh Donchian 20 tuần" });
+  await expect(channel).toHaveCount(0);  // the weekly chart only
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(channel).toContainText("Kênh đang hẹp: 12% số tuần");
+  await expect(channel).toContainText("Đường giữa không phải chỗ đỡ");
+  await expect(canvas).toHaveAttribute("data-donchian", "3");
+  if (process.env.SHOT_DC) await canvas.screenshot({ path: process.env.SHOT_DC });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await channel.getByRole("button", { name: "Ẩn" }).click();
+  await expect(canvas).toHaveAttribute("data-donchian", "0");
+});
+
 test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
   const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",

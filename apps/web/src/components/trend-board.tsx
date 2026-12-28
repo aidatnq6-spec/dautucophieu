@@ -12,6 +12,7 @@ import { RsiZones, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
+import { DonchianChannel, donchianOverlay, useDonchian } from "./donchian-channel";
 import { HingeCandle, hingeOverlay, useHinge } from "./hinge-candle";
 import { KeyLevel } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
@@ -306,7 +307,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current, makeMarkers = MarkersRef.current;
     if (!chart || !series || !Line || !makeMarkers || !overlay) {
-      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = box.current.dataset.bands = box.current.dataset.divergence = "0";
+      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = box.current.dataset.bands = box.current.dataset.divergence = box.current.dataset.donchian = "0";
       return;
     }
     const added: ISeriesApi<SeriesType>[] = [];
@@ -326,8 +327,8 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       added.push(line);
     }
     const markers: ISeriesMarkersPluginApi<Time> = makeMarkers(series, overlay.markers.map((m) => ({ ...m, color: resolveColor(m.color), time: m.time as Time })));
-    const lines = overlay.segments.filter((s) => s.key.startsWith("ma-")).length, pair = overlay.segments.filter((s) => s.key.startsWith("div-")).length;
-    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.bands = String(overlay.bands?.length ?? 0); box.current.dataset.divergence = String(pair); box.current.dataset.overlay = String(overlay.segments.length - lines - pair); }
+    const [lines, pair, edges] = ["ma-", "div-", "dc-"].map((k) => overlay.segments.filter((s) => s.key.startsWith(k)).length);
+    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.bands = String(overlay.bands?.length ?? 0); box.current.dataset.divergence = String(pair); box.current.dataset.donchian = String(edges); box.current.dataset.overlay = String(overlay.segments.length - lines - pair - edges); }
     return () => {
       if (chartRef.current !== chart) return;
       markers.detach();
@@ -399,6 +400,7 @@ export function TrendBoard() {
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
   const averages = useAverages(selected, averageFrame);
   const hinge = useHinge(selected, averageFrame === "1W");
+  const donchian = useDonchian(selected, averageFrame === "1W");
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
@@ -409,8 +411,8 @@ export function TrendBoard() {
     const d = macdPairs.data;
     return d?.week && macdPairs.on ? [d.high, d.low].reduce<Overlay | null>((all, p) => (p ? mergeOverlays(all, macdPairOverlay(p, d.week!)) : all), null) : null;
   }, [macdPairs.data, macdPairs.on]);
-  const drawn = useMemo(() => mergeOverlays(pair ?? weekPair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
-    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, weekPair, frame, overlay, swings.data, averages.data, hinge.data]);
+  const drawn = useMemo(() => mergeOverlays(pair ?? weekPair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(donchian.data ? donchianOverlay(donchian.data) : null, hinge.data ? hingeOverlay(hinge.data) : null)),
+    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, weekPair, frame, overlay, swings.data, averages.data, hinge.data, donchian.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -455,6 +457,7 @@ export function TrendBoard() {
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
             {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}

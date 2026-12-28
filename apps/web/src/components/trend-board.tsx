@@ -50,6 +50,8 @@ export const histAlpha = (now: number, before: number | undefined) => (before ==
 /** The levels on the RSI pane: 70 and 30 always; with a trend also the lesson's pair for it, labelled (80 and 40 in a rise, 60 and 20 in a fall). */
 export const rsiLevels = (trend: "up" | "down" | null): { level: number; main: boolean }[] =>
   [...(trend === null ? [] : trend === "up" ? [80, 40] : [60, 20]).map((level) => ({ level, main: true })), ...[70, 30].map((level) => ({ level, main: trend === null }))];
+/** The RSI pane always spans the whole scale: fitted to the data in view, a level far from it fell out of sight (owner, 28/12/2026). */
+export const rsiScale = () => ({ priceRange: { minValue: 0, maxValue: 100 } });
 const readMono = () => { try { return typeof window !== "undefined" && window.localStorage.getItem(MONO_KEY) === "1"; } catch { return false; } };
 
 /** Which candle the row's latest price belongs to, keyed like the chart's bars: a date for daily bars (the trading date for stocks,
@@ -190,7 +192,8 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       hist.setData(data.macd.map((m, i) => ({ time: t(m.t), value: m.hist, color: alpha(m.hist >= 0 ? look.histUp : look.histDown, histAlpha(m.hist, data.macd[i - 1]?.hist)) })));
       chart.addSeries(LineSeries, { color: C.macd, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.macd })));
       chart.addSeries(LineSeries, { color: C.signal, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.signal })));
-      const rsi = chart.addSeries(LineSeries, { color: C.rsi, lineWidth: 1, priceLineVisible: false }, 2);
+      const rsi = chart.addSeries(LineSeries, { color: C.rsi, lineWidth: 1, priceLineVisible: false, autoscaleInfoProvider: rsiScale }, 2);
+      rsi.priceScale().applyOptions({ scaleMargins: { top: 0.02, bottom: 0.02 } });
       rsi.setData(data.rsi.map((r) => ({ time: t(r.t), value: r.v })));
       rsiRef.current = rsi;
       // Shares, not pixels: the chart is still unsized here (autoSize), so pixel heights came out as a sliver for MACD.
@@ -460,7 +463,7 @@ export function TrendBoard() {
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}
               {current.interval === "1W" || current.interval === "1M" ? ` · gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy` : ""}
-              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), {rsiTrend === null ? "đường 70/30"
+              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
                 : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}
               {current.style === "line" ? " · dữ liệu phần mềm đã lưu cho bảng Xu hướng"
                 : ` · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}

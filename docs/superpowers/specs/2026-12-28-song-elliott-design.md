@@ -35,3 +35,10 @@ Sóng là các đỉnh, đáy đã biết của `domain.swings` (đảo chiều 
 - Dòng Đỉnh, đáy dưới biểu đồ Ngày (`GET /internal/trend/swings/{mã}`, trường `wave`; `components/first-wave.tsx`): thêm mức chờ vượt, phần sóng 2 đã lùi lại, câu "Đã đo" kèm chỗ chưa chắc. Nút Đặt cảnh báo của mức trên dùng lại; chỉ thêm nút khi mức đó khác đỉnh sóng 1. Chỉ số không có vì chỉ đo trên cổ phiếu.
 - Khối Chờ vượt đỉnh sóng 1 ở tab Đã đo được (`market/wave_board.py`, `GET /internal/trend/waves`, `components/wave-board.tsx`), từ kho giá dài hạn: đang chờ (gần nhất trước), vừa vượt (mới nhất trước), lọc mã đang nắm. Không có mã nào thì một dòng.
 - Không vào Telegram, không tự nhắc.
+
+## Bước 3: Kiểm tra cách đếm của bạn
+- Nút Đếm sóng cạnh các công cụ vẽ, chỉ ở biểu đồ Ngày của cổ phiếu và chỉ số (`lib/wave-count.ts`, `components/wave-count.tsx`). Chủ sở hữu bấm lần lượt điểm 0 đến 5; điểm 0 nằm ở phía (cao nhất, thấp nhất) gần chỗ bấm hơn, sau đó đỉnh, đáy xen kẽ; app lấy giá cao nhất hoặc thấp nhất trong 2 nến quanh chỗ bấm. Đủ 6 điểm thì về Con trỏ. Đếm sóng giảm cũng được, xét ngược chiều.
+- Ba nguyên tắc của bài: sóng 2 không chạm hoặc qua điểm đầu sóng 1; sóng 3 không ngắn nhất (theo giá); sóng 4 không chạm vùng giá sóng 1 (trừ sóng chéo). Chưa đủ điểm thì ghi "Chờ". Thêm phần sóng 2, sóng 4 lùi lại, sóng 5 bị cụt, và nến nào vượt quá điểm đã chọn.
+- Khối lượng trung bình một phiên từng sóng so với bảng của bài, chỉ khi đếm sóng tăng; thiếu khối lượng ở nến nào thì nói không đủ, không ước lượng.
+- Chỉ lưu ngày và phía của từng điểm trên trình duyệt (`trend-wave-count`), giá đọc lại từ biểu đồ nên theo đúng giá đã điều chỉnh. Không ghi vào kho hình vẽ, không gửi đi đâu.
+- App không tự chọn điểm và không đoán sóng tiếp theo.

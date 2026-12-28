@@ -655,3 +655,4 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .row-list summary{cursor:pointer}.row-list details[open]>summary{margin-bottom:4px}.row-cell{padding:3px 0}
 /* Một dòng mỗi phần dưới biểu đồ (chart-line.tsx). */
 .tb-line{margin:4px 0;gap:2px 8px}.tb-line>p{margin:0}.tb-line>details{min-width:0;font-size:14px}.tb-line>details[open]{flex-basis:100%}.tb-line summary{cursor:pointer}.tb-line details p{margin:6px 0}.tb-line summary .ma-key{margin-right:4px}
+.wave-count{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}.wave-count p{margin:4px 0}.wave-count ul{margin:6px 0;padding-left:18px}

@@ -2,6 +2,7 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, SeriesType, Time } from "lightweight-charts";
 import { ApiError, api } from "../lib/api";
+import { POINTS } from "../lib/wave-count";
 import { type ChartPick, PICKED, pickFrom } from "../lib/chart-pick";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
@@ -21,6 +22,7 @@ import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
+import { WaveCount, countNotes, useWaveCount } from "./wave-count";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 type Row = { symbol: string; kind: "index" | "macro" | "stock"; price: string | null; ref: string | null; change: string | null; change_pct: string | null;
@@ -149,9 +151,9 @@ function applyLive({ box, price, last, latest }: ChartRefs, style: Chart["style"
 }
 
 type ChartProps = { data: Chart; liveT: string | number | null; livePrice: number | null; drawings: Drawing[]; tool: Tool;
-  onDrawn: (add: Add) => void; overlay: Overlay | null; mono: boolean; trend: "up" | "down" | null };
+  onDrawn: (add: Add) => void; onPoint: (at: At) => void; overlay: Overlay | null; mono: boolean; trend: "up" | "down" | null };
 
-function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay, mono, trend }: ChartProps) {
+function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, onPoint, overlay, mono, trend }: ChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const chartRef = useRef<IChartApi | null>(null);
@@ -161,7 +163,8 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   const [built, setBuilt] = useState(0);
   const toolRef = useRef(tool);
   const drawnRef = useRef(onDrawn);
-  useEffect(() => { toolRef.current = tool; drawnRef.current = onDrawn; });
+  const pointRef = useRef(onPoint);
+  useEffect(() => { toolRef.current = tool; drawnRef.current = onDrawn; pointRef.current = onPoint; });
   const price = useRef<ISeriesApi<SeriesType> | null>(null);
   const rsiRef = useRef<ISeriesApi<"Line"> | null>(null);
   const last = useRef<Bar | null>(null);
@@ -216,7 +219,9 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       const pointAt = (e: PointerEvent): At | null => {
         const at = el.getBoundingClientRect();
         const x = e.clientX - at.left, y = e.clientY - at.top;
-        const bar = data.bars[Math.round(c.timeScale().coordinateToLogical(x) ?? -1)];
+        const nearest = Math.round(c.timeScale().coordinateToLogical(x) ?? -1);
+        // a count's press beside the newest candle is that candle, where a drawing takes candles only
+        const bar = data.bars[toolRef.current === "waves" ? Math.min(Math.max(nearest, 0), data.bars.length - 1) : nearest];
         const p = price.current?.coordinateToPrice(y);
         return bar && p != null && x <= c.timeScale().width() && y >= 0 && y <= (c.panes()[0]?.getHeight() ?? 0) ? { t: bar.t, p } : null;
       };
@@ -227,7 +232,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
         if (toolRef.current === "hline") {
           draftLevel ??= price.current?.createPriceLine({ price: at.p, color: C.draw, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "" }) ?? null;
           draftLevel?.applyOptions({ price: at.p });
-        } else if (from) {
+        } else if (from && toolRef.current === "trend") {
           draft ??= c.addSeries(LineSeries, { color: C.draw, lineWidth: 2, lineStyle: 2, lastValueVisible: false, priceLineVisible: false,
             crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
           const ends = from.t === at.t ? [at] : [from, at].sort((a, b) => (a.t < b.t ? -1 : 1));
@@ -252,6 +257,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
         if (!from) return;
         const start = from, end = pointAt(e) ?? to ?? from;
         stop();
+        if (toolRef.current === "waves") { pointRef.current(end); return; }
         const add = dragResult(toolRef.current, start, end);
         if (add) drawnRef.current(add);
       };
@@ -432,6 +438,9 @@ export function TrendBoard() {
     const timer = setTimeout(() => { reloadedAt.current = Date.now(); setReload((n) => n + 1); }, wait);
     return () => clearTimeout(timer);
   }, [behind, current]);  // each read that still lacks the new candle waits RELOAD_GAP before the next
+  const count = useWaveCount(selected, hasSwings && current && !current.reason ? current.bars : null);
+  const picking = hasSwings && tools.tool === "waves", tool = tools.tool === "waves" && !hasSwings ? "pointer" : tools.tool;
+  const shownOverlay = useMemo(() => mergeOverlays(drawn, count.overlay), [drawn, count.overlay]);
   const grouped = interval === "1W" || interval === "1M";
   const notes: Note[] = !current || current.reason ? [] : [
     ["Kênh", overlay && <><p data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
@@ -448,6 +457,7 @@ export function TrendBoard() {
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
+    ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
       Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
         : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}.
@@ -470,7 +480,7 @@ export function TrendBoard() {
           {!current && <p className="muted fx-loading" role="status">Đang tải biểu đồ…</p>}
           {current?.reason && <p className="muted">{current.reason}.</p>}
           {current && !current.reason && <>
-            <DrawingToolbar tools={tools} symbol={row?.label ?? selected} />
+            <DrawingToolbar tools={tools} symbol={row?.label ?? selected} waves={hasSwings} />
             {frame && <div className="tb-channels" role="group" aria-label="Kênh">
               <span className="caption">Kênh {LOOKBACK[frame].word}</span>
               {[0, ...LOOKBACK[frame].opts].map((v) => <button key={v} type="button" className={`btn ${channelOn === v ? "primary" : ""}`} aria-pressed={channelOn === v}
@@ -484,8 +494,9 @@ export function TrendBoard() {
                 aria-pressed={mono === on} onClick={() => chooseMono(on)}>{label}</button>)}
               {mono && <span className="caption">Thân trắng là nến tăng, thân đen là nến giảm; khối lượng và cột MACD một màu.</span>}
             </div>}
-            <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
-              overlay={drawn} mono={mono && current.style !== "line"} trend={rsiTrend} />
+            <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tool} onDrawn={tools.onDrawn}
+              onPoint={(at) => { if (count.add(at) === POINTS) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
+            {hasSwings && <WaveCount count={count} bars={current.bars} picking={picking} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),

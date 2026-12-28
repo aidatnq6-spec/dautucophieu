@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import elliott_moments, five_waves, first_waves, wave_now
+from investment_agent.domain.elliott import diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -84,13 +84,40 @@ def test_what_was_told_of_the_past_never_changes():
     closes = [100 + 14 * ((i * 7919) % 13 - 6) / 6 + i / 20 for i in range(n)]
     b = {"days": [(date(2020, 1, 1) + timedelta(days=i)).isoformat() for i in range(n)], "close": closes, "high": closes, "low": closes,
          "volume": [float(1 + (i * 31) % 17) for i in range(n)], "value": [1e12] * n}
-    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 01"}
+    ids = {r["id"] for r in RULES if r["lesson"].startswith("Elliott, ")}
     whole = _moments(b)
     assert any(whole[k] for k in ids)
     for cut in (250, 333):
         part = _moments({k: v[:cut] for k, v in b.items()})
         for k in ids:
             assert part[k] == [i for i in whole[k] if i < cut], k
+
+
+NARROW = [100.0, 130.0, 108.0, 132.0, 110.0, 133.0]      # 30 > 24 > 23, the fourth wave inside the first
+AFTER = [119.0, 115.0, 110.0]                            # 119 makes the last high known; 110 is under the line 2-4
+
+
+def test_the_second_lessons_five_rules_are_events_on_closes_alone():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 02"}
+    assert len(ids) == 5 and ids == set(diagonal_moments([1.0, 1.0], [])) and not ids & (STATES | BY_CANDLE)
+
+
+def test_a_narrowing_diagonal_is_known_with_its_last_high_and_its_line_lost_later():
+    closes = [*NARROW, *AFTER]
+    got = diagonal_moments(closes, pivots(closes))
+    assert (got["ell_diag"], got["ell_diag_narrow"], got["ell_diag_wide"], got["ell_diag_line"], got["ell_diag_fall"]) == ([6], [6], [], [8], [])
+    higher = [*NARROW, 119.0, 160.0, 110.0]                # a new high first: the fifth wave had not ended
+    assert diagonal_moments(higher, pivots(higher))["ell_diag_line"] == []
+
+
+def test_a_widening_diagonal_a_falling_one_and_what_is_none():
+    wide = [100.0, 120.0, 105.0, 130.0, 112.0, 150.0, 134.0]
+    got = diagonal_moments(wide, pivots(wide))
+    assert (got["ell_diag"], got["ell_diag_wide"], got["ell_diag_narrow"]) == ([6], [6], [])
+    fall = [150.0, 115.0, 140.0, 110.0, 135.0, 108.0, 120.0]      # 35 > 30 > 27
+    assert diagonal_moments(fall, pivots(fall))["ell_diag_fall"] == [6] and diagonal_moments(fall, pivots(fall))["ell_diag"] == []
+    for none in ([100.0, 120.0, 105.0, 150.0, 118.0, 160.0, 140.0], [100.0, 120.0, 105.0, 150.0, 130.0, 160.0, 140.0]):   # neither shrinks nor grows; an impulse
+        assert not any(diagonal_moments(none, pivots(none)).values())
 
 
 def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():

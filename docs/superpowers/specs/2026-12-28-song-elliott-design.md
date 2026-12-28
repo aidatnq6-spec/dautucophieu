@@ -58,3 +58,16 @@ Không làm: giá mục tiêu theo Fibonacci, tự nhận sóng chéo rồi nh�
 - Đủ 6 điểm kết luận một trong bốn: khớp sóng đẩy, sóng chéo thu hẹp, sóng chéo mở rộng, không khớp dạng nào (phạm bất kỳ nguyên tắc nào). Khớp là khớp về giá; không xét sóng con.
 - Thêm độ dài sóng 3, sóng 5 so với sóng 1, thời gian sóng 5; sóng 2 nêu mốc của cả hai bài. Sóng chéo thì vẽ nét đứt hai đường 1-3, 2-4 tới điểm 5, thẳng theo số nến, không kéo ra tương lai.
 - Chờ vượt đỉnh sóng 1: phần số đo ghi rõ 1,618 không đáng dùng làm giá mục tiêu.
+
+## Bước 2: năm quy tắc "Elliott, Bài 02" trong Kiểm chứng quy tắc kỹ thuật (`diagonal_moments`)
+Sóng chéo: sáu đỉnh, đáy đã biết (đảo chiều 10%) nối tiếp cùng hướng, sóng 4 chạm vùng giá sóng 1, sóng 1, 3, 5 ngắn dần hoặc dài dần. Không cần bắt đầu từ đáy mới vì bài cho sóng chéo đứng ở cuối xu hướng. Điểm % so với ngày thường, đã trừ VN-Index:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Kết luận |
+|---|---|---|---|---|---|
+| Sóng chéo tăng xong, giá rời đỉnh 10% | kém | 69 | +1,0 | +0,7 | Không thấy |
+| Dạng thu hẹp | kém | 33 | +1,8 | −0,1 | Không thấy |
+| Dạng mở rộng | kém | 36 | +0,9 | +0,2 | Không thấy |
+| Sau đó đóng cửa dưới đường nối đáy 2 và 4 | kém | 44 | −0,0 | −2,2 | Không thấy |
+| Sóng chéo giảm xong, giá rời đáy 10% | hơn | 66 | +1,2 | +0,6 | Không thấy |
+
+- Đảo chiều 8%, 12%, 15% và chia trước, từ 7/2021 cũng không quy tắc nào rõ. Đường 2-4 chỉ xét khi chưa có đỉnh mới. Không tính vào mức 5 quy tắc xấu riêng.

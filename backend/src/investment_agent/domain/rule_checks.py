@@ -21,7 +21,7 @@ from investment_agent.market.indicators import macd, rsi
 
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
-from .elliott import elliott_moments
+from .elliott import diagonal_moments, elliott_moments
 from .history_stats import forward_returns, group_summary, t_needed
 from .lesson_eight import distribution, loud, medium_term, retest_passed, size_thirds, strong_days
 from .lesson_five import channel_moments, room_moments, turn_moments
@@ -207,6 +207,11 @@ RULES = (
     {"id": "ell_five", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Đủ 5 sóng đúng 3 nguyên tắc, giá rời đỉnh 10%: đảo chiều giảm"},
     {"id": "ell_five_quiet", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Đủ 5 sóng, khối lượng sóng 5 thấp hơn sóng 3: đảo chiều giảm"},
     {"id": "ell_bounce_quiet", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Hồi lên đỉnh thấp hơn với khối lượng thấp hơn nhịp giảm: bẫy tăng giá"},
+    {"id": "ell_diag", "lesson": "Elliott, Bài 02", "scope": "stocks", "expect": "worse", "text": "Sóng chéo tăng xong, giá rời đỉnh 10%: hết đà, giảm sâu"},
+    {"id": "ell_diag_narrow", "lesson": "Elliott, Bài 02", "scope": "stocks", "expect": "worse", "text": "Sóng chéo tăng thu hẹp (sóng 1 > 3 > 5) xong: giảm sâu"},
+    {"id": "ell_diag_wide", "lesson": "Elliott, Bài 02", "scope": "stocks", "expect": "worse", "text": "Sóng chéo tăng mở rộng (sóng 1 < 3 < 5) xong: giảm sâu"},
+    {"id": "ell_diag_line", "lesson": "Elliott, Bài 02", "scope": "stocks", "expect": "worse", "text": "Sóng chéo tăng xong, đóng cửa dưới đường nối đáy 2 và 4"},
+    {"id": "ell_diag_fall", "lesson": "Elliott, Bài 02", "scope": "stocks", "expect": "better", "text": "Sóng chéo giảm xong, giá rời đáy 10%: đảo chiều tăng"},
 )
 
 
@@ -344,7 +349,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
     candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
-    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]),
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]

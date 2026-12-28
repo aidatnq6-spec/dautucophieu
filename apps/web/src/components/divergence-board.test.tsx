@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, type PairRow, stateText } from "./divergence-board";
+import { type PairRow, stateText } from "./divergence-board";
+import { KINDS } from "./price-divergence";
 
 const row = (over: Partial<PairRow>): PairRow => ({ symbol: "FPT", close: 74, gap: 0.0135, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [],
   confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" }, ...over });

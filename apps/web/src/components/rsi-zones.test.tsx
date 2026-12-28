@@ -4,7 +4,7 @@ import { rsiLevels, rsiScale } from "./trend-board";
 import { type RsiStory, RsiZones, awayText, outOfBand, rsiNotes } from "./rsi-zones";
 
 const frame = { rsi: 38.2, zone: "down" as const, bar: "2026-12-25", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 51.3, away: 0.012 }, { level: 60, price: 58.1, away: 0.1461 }, { level: 80, price: 70, away: 0.3807 }] };
-const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null }, divergence: null };
+const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null } };
 const text = (d: RsiStory) => renderToStaticMarkup(<RsiZones rsi={{ data: d, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("RSI theo bài", () => {

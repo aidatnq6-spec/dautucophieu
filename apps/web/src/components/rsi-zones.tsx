@@ -8,9 +8,8 @@ type Zone = "under20" | "down" | "both" | "up" | "over80";
 type Level = { level: number; price: number | null; away: number | null };
 type Frame = { rsi: number; zone: Zone; bar: string; levels: Level[] };
 /** highs: the two price highs with the RSI peak beside each; confirm: the low between them; broken: the first close under it. */
-export type Divergence = { highs: { t: string; price: number; rsi_t: string; rsi: number }[]; known: string; confirm: { t: string; price: string }; broken: string | null };
 type FrameName = "day" | "week" | "month";
-export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null>; divergence: Divergence | null };
+export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null> };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const FRAMES: [FrameName, string][] = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]];

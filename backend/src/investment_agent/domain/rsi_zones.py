@@ -8,10 +8,8 @@ from datetime import date, datetime
 
 from investment_agent.market.indicators import MIN_RSI_BARS, rsi, rsi_close
 
-from .divergence import REACH, divergences
 from .macd_state import months
 from .moving_averages import sma, weeks
-from .swings import swings
 
 LEVELS = (20, 40, 60, 80)
 
@@ -42,13 +40,3 @@ def frames(rows: Sequence[tuple[date, float]], now: datetime) -> dict[str, dict 
         out[name] = {"rsi": value, "zone": zone(value), "bar": done[-1][0].isoformat(),
                      "levels": [{"level": level, "price": price and round(price, 2), "away": price and round(price / rows[-1][1] - 1, 4)} for level, price in levels]}
     return out
-
-
-def divergence_now(closes: Sequence[float]) -> dict | None:
-    """The divergence of the two newest known highs, while no close has passed the later one and it is at most REACH sessions old."""
-    pivots = swings(list(closes))["pivots"]
-    last = next((p for p in reversed(pivots) if p["kind"] == "high"), None)
-    found = divergences(closes, rsi(list(closes)), pivots)
-    if not found or found[-1]["at"][1] != last["at"] or len(closes) - 1 - last["at"] > REACH or max(closes[last["at"]:]) > last["price"]:
-        return None
-    return found[-1]

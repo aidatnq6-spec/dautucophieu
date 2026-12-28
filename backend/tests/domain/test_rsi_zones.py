@@ -72,7 +72,7 @@ PATH = [*legs((0, 100), (20, 100.5), (20, 150), (10, 130)), *SLOW, 158.0]
 
 
 def test_a_higher_high_on_a_weaker_rsi_is_a_divergence_with_the_low_between_as_its_confirm_level():
-    from investment_agent.domain.rsi_zones import divergence_now, divergences
+    from investment_agent.domain.divergence import divergences
     from investment_agent.domain.swings import swings
     closes = [*PATH, *legs((0, 158), (8, 140))[1:]]
     found = divergences(closes, rsi(closes), swings(closes)["pivots"])
@@ -80,16 +80,10 @@ def test_a_higher_high_on_a_weaker_rsi_is_a_divergence_with_the_low_between_as_i
     d = found[0]
     assert (d["prices"], d["low"], d["broken"]) == ((150, 158), {"at": 50, "price": 130}, None) and d["rsi"][0] > d["rsi"][1] + 2
     assert closes[d["known"]] <= 158 * 0.9 and d["known"] > d["at"][1]
-    assert divergence_now(closes) == d
-    lost = [*closes, 131, 129, 128]
-    assert divergence_now(lost)["broken"] == len(lost) - 2
-    assert divergence_now([*closes, 150, 159]) is None                       # a new high: the pair is past
-    assert divergence_now([*closes, *[141 + k % 2 for k in range(120)]]) is None  # older than 120 sessions
-    assert divergence_now(PATH) is None                                      # the second high is not known yet
 
 
 def test_the_rsi_of_a_high_is_not_read_past_the_session_it_was_known():
-    from investment_agent.domain.rsi_zones import divergences
+    from investment_agent.domain.divergence import divergences
     closes, strength = [10, 12, 9, 9, 9, 9, 14, 12, 12, 12], [50, 70, 40, 40, 40, 40, 60, 55, 99, 99]
     pivots = [{"kind": "high", "at": 1, "price": 12, "known": 2}, {"kind": "low", "at": 2, "price": 9, "known": 6}, {"kind": "high", "at": 6, "price": 14, "known": 7}]
     assert divergences(closes, strength, pivots)[0]["rsi"] == (70, 60)

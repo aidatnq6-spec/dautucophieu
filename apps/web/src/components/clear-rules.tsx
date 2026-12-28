@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { percent } from "../lib/format";
+import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean };
@@ -41,7 +42,7 @@ export function changeLines(side: Record<string, string[]>, rules: Record<string
 
 type Line = { id: string; text: string; way: string; who: string[] };
 function ChangeLine({ verb, line }: { verb: string; line: Line }) {
-  return <li>{verb} ({line.way === "worse" ? "xấu" : "tốt"}) {line.text}: <strong>{line.who.join(", ")}</strong></li>;
+  return <li>{verb} ({line.way === "worse" ? "xấu" : "tốt"}) {line.text}: {line.who.map((s, i) => <span key={s}>{i > 0 && ", "}<ChartLink symbol={s} /></span>)}</li>;
 }
 
 function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<string, ClearRule>; keep: (symbol: string) => boolean }) {
@@ -89,7 +90,7 @@ export function ClearRules() {
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
           <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
           <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
-            <td data-label="Mã"><strong>{r.symbol}</strong>{s.counted >= MANY_OWN && <div className="caption">{s.counted} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
+            <td data-label="Mã"><ChartLink symbol={r.symbol} />{s.counted >= MANY_OWN && <div className="caption">{s.counted} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
             <td data-label="Riêng mã này: xấu"><List found={s.worse} rules={rules} /></td>
             <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
             <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>

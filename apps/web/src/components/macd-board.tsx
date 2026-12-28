@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, percent } from "../lib/format";
+import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { PAIR_LIMITS, PAIR_RECORD, type WeekPair } from "./macd-divergence";
 
@@ -20,7 +21,7 @@ export function PairTable({ rows, label }: { rows: PairRow[]; label: string }) {
   return (
     <table className="fv-table" aria-label={label}>
       <thead><tr><th>Mã</th><th>Phân kỳ</th><th className="num">Confirm</th><th className="num">Giá đóng cửa</th><th>Tình trạng</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.kind}`}><td data-label="Mã"><strong>{r.symbol}</strong></td>
+      <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.kind}`}><td data-label="Mã"><ChartLink symbol={r.symbol} interval="1W" /></td>
         <td data-label="Phân kỳ">{r.kind === "high" ? "Ở đỉnh" : "Ở đáy"}<div className="caption">{dmy(r.points[0].on)} và {dmy(r.points[1].on)}</div></td>
         <td data-label="Confirm" className="num">{num(r.confirm.price)}</td>
         <td data-label="Giá đóng cửa" className="num">{num(r.close)}</td>

@@ -8,4 +8,5 @@ export const TREND_TABS = {
     "tra-ma": ["board", "steps"],
     "tham-khao": ["frames", "channels"],
   },
+  sections: { "bieu-do": "tra-ma" },
 } as const satisfies TabSet;

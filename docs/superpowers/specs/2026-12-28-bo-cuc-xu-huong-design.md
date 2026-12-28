@@ -14,6 +14,8 @@ Hai chỗ này nhận nhiều khối mới ngày 27/12/2026. Chủ sở hữu y�
 - **Đã đo được** (mở đầu): Mã theo dõi theo các quy tắc có kết quả rõ, Phá đỉnh thủng đáy, Mã đang đi ngang, Thử lại đáy khối lượng thấp.
 - **Tra một mã**: Bảng giá và biểu đồ, Sáu bước trước khi mua.
 - **Tham khảo**: MACD, RSI theo khung; Đáy nhịp và kênh tăng. Đầu tab nói rõ phần nào chưa đo, phần nào đo chưa thấy khác ngày thường. RSI đã đo ngày 28/12/2026 (`2026-12-27-kiem-chung-quy-tac-design.md`, mục Thêm RSI ngày) và bảng ở lại tab này.
+- Bấm vào mã ở các bảng của Đã đo được thì mở biểu đồ của mã đó ở Tra một mã (chủ sở hữu yêu cầu 28/12/2026): khung Tuần từ bảng phân kỳ MACD tuần, khung Ngày từ các bảng khác. Địa chỉ `/trend?ma=…&khung=…#bieu-do` giữ mã nên mở được ở thẻ mới;
+  nút Quay lại trở về bảng (`chart-link.tsx`, `lib/chart-pick.ts`).
 - Tab Tất cả đứng cuối, như các trang khác. Khối đã mở thì giữ nguyên khi đổi tab, nên điều đang gõ không mất.
 
 ## Kiểm tra trước khi mua (`buy-check.tsx`, `buy-signs.tsx`)

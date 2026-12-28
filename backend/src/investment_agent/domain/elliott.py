@@ -1,4 +1,4 @@
-"""Sóng Elliott, Bài 01 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+"""Sóng Elliott, Bài 01 and 02 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
 
 No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
 which wave the price is in; it names moments, each known on its day."""
@@ -113,3 +113,40 @@ def elliott_moments(closes: Sequence[float], volume: Sequence[float], pivots: Se
         "ell_bounce_quiet": [c["known"] for a, b, c in bounces if quiet(a, b, b, c)],
     }
     return {k: sorted(set(v)) for k, v in found.items()}
+
+
+def _diagonals(pivots: Sequence[dict]) -> Iterator[tuple[Sequence[dict], int, bool]]:
+    """(the six turns, 1 rising or -1 falling, whether narrowing) of every five waves whose fourth enters the first while the waves 1, 3, 5 shrink or
+    grow (Bài 02). A diagonal may stand at a trend's end, so its start needs no new low."""
+    for k in range(len(pivots) - 5):
+        q = pivots[k:k + 6]
+        sign = 1 if q[0]["kind"] == "low" else -1
+        p = [sign * x["price"] for x in q]
+        one, three, five = p[1] - p[0], p[3] - p[2], p[5] - p[4]
+        if all(z > a for a, z in zip(p, p[2:])) and p[4] <= p[1] and (one > three > five or one < three < five):
+            yield q, sign, one > three
+
+
+def _line_lost(closes: Sequence[float], q: Sequence[dict]) -> int | None:
+    """The first close under the line through the turns 2 and 4 of a rising diagonal once its fifth is known, unless a new high comes first."""
+    slope = (q[4]["price"] - q[2]["price"]) / (q[4]["at"] - q[2]["at"])
+    for i in range(q[5]["known"], len(closes)):
+        if closes[i] > q[5]["price"]:
+            return None
+        if closes[i] < q[4]["price"] + slope * (i - q[4]["at"]):
+            return i
+    return None
+
+
+def diagonal_moments(closes: Sequence[float], pivots: Sequence[dict]) -> dict[str, list[int]]:
+    found = list(_diagonals(pivots))
+    rising = [(q, narrow) for q, sign, narrow in found if sign > 0]
+    lost = [_line_lost(closes, q) for q, _ in rising]
+    out = {
+        "ell_diag": [q[5]["known"] for q, _ in rising],
+        "ell_diag_narrow": [q[5]["known"] for q, narrow in rising if narrow],
+        "ell_diag_wide": [q[5]["known"] for q, narrow in rising if not narrow],
+        "ell_diag_line": [i for i in lost if i is not None],
+        "ell_diag_fall": [q[5]["known"] for q, sign, _ in found if sign < 0],
+    }
+    return {k: sorted(set(v)) for k, v in out.items()}

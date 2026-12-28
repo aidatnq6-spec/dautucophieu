@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
-import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short, shortRecord } from "./chart-notes";
+import { type Column, RowList } from "./row-list";
 import type { Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
@@ -18,14 +18,15 @@ const GROUPS = [["high_closed", "Đóng cửa vượt đỉnh cũ", "high", "clo
   ["low_wick", "Chỉ râu nến xuống dưới đáy cũ", "low", "wick"]] as const;
 const MOMENT: Record<string, string> = { high_closed: "đóng cửa vượt đỉnh cũ", low_closed: "đóng cửa dưới đáy cũ", high_wick: "chỉ có râu nến vượt đỉnh cũ" };
 
-/** Where the last close is against the level it passed. */
-export function placeText(b: Break): string {
-  const far = formatRatio(String(Math.abs(b.away)), 1);
+function sideText(b: Break): string {
   if (b.away === 0) return "đúng ở mức cũ";
-  const side = b.away > 0 ? "cao hơn" : "thấp hơn";
   const back = b.how === "close" && !b.holds ? (b.kind === "high" ? ", đã lùi về dưới" : ", đã hồi lên trên") : "";
-  return `${num(b.close)}, ${side} mức cũ ${far}${back}`;
+  return `${b.away > 0 ? "cao hơn" : "thấp hơn"} mức cũ ${formatRatio(String(Math.abs(b.away)), 1)}${back}`;
 }
+/** Where the last close is against the level it passed. */
+export const placeText = (b: Break): string => (b.away === 0 ? sideText(b) : `${num(b.close)}, ${sideText(b)}`);
+/** The whole break in one line, for a narrow screen. */
+export const lineText = (b: Break): string => `${dmy(b.on).slice(0, 5)} · ${sideText(b)}`;
 
 /** The two marks of the range before the break, and which has been reached. */
 export function marksText(r: NonNullable<Break["range"]>): string {
@@ -72,6 +73,21 @@ export function groupShort(id: (typeof GROUPS)[number][0], rule: Rule | null): s
   return [own, hot, twice, wait].filter(Boolean).join("; ") || null;
 }
 
+const NEW = 5;  // sessions shown at first: chosen for length, not measured
+const COLUMNS: Column[] = [["Phiên", true], ["Mức cũ", true], ["Khối lượng", true], ["RSI ngày", true], ["Giá đóng cửa gần nhất"]];
+
+function BreakRows({ label, rows }: { label: string; rows: Break[] }) {
+  const pill = (on: unknown, text: string) => !!on && <> <span className="pill">{text}</span></>;
+  return <RowList label={label} columns={COLUMNS} rows={rows.map((r) => ({ key: `${r.symbol}-${r.on}`, symbol: r.symbol,
+    line: <>{lineText(r)}{pill(r.double, "đáy đôi")}{pill(isLoud(r), "khối lượng lớn")}{pill(isHot(r), "RSI từ 70")}</>,
+    cells: [
+      <>{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></>,
+      <>{num(r.level)}<div className="caption">{r.kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div>{r.double && <><span className="pill">đáy đôi</span><div className="caption">{r.double.map(dmy).join(" và ")}; đã đo: chờ hồi 5% kém bán ngay 2,1%</div></>}</>,
+      r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div>{isLoud(r) && <span className="pill">khối lượng lớn</span>}</>,
+      r.rsi === null ? <span className="muted">chưa có</span> : <>{r.rsi}<div className="caption">phiên đó</div>{isHot(r) && <span className="pill">RSI từ 70</span>}</>,
+      <>{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</>] }))} />;
+}
+
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
 export function OldLevels() {
   const [board, setBoard] = useState<Board | null>(null);
@@ -83,7 +99,7 @@ export function OldLevels() {
     return () => { live = false; };
   }, []);
   const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];
-  const groups = GROUPS.map(([id, title, kind, how]) => ({ id, title, kind, rule: id === "low_wick" ? null : board?.records[id] ?? null, rows: shown.filter((r) => r.kind === kind && r.how === how) })).filter((g) => g.rows.length > 0);
+  const groups = GROUPS.map(([id, title, kind, how]) => ({ id, title, how, rule: id === "low_wick" ? null : board?.records[id] ?? null, rows: shown.filter((r) => r.kind === kind && r.how === how) })).filter((g) => g.rows.length > 0);
   return (
     <section className="surface" aria-label="Phá đỉnh, thủng đáy">
       <h2>Phá đỉnh, thủng đáy</h2>
@@ -94,20 +110,15 @@ export function OldLevels() {
       {board?.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
         {shown.length === 0 && <p>Không có mã nào trong {board.recent} phiên gần nhất.</p>}
-        {groups.map(({ id, title, kind, rule, rows }) => {
-          const short = groupShort(id, rule);
+        {groups.map(({ id, title, how, rule, rows }) => {
+          const short = groupShort(id, rule), recent = rows.filter((r) => r.ago <= NEW), older = rows.filter((r) => r.ago > NEW);
+          const told = short ? <Short text={short} /> : <p className="caption">{id === "low_wick" ? "Nhóm này chưa đo." : "Chưa có kết quả đo tháng này."}</p>;
+          if (how === "wick") return <details key={id}><summary>{title} ({rows.length})</summary>{told}<BreakRows label={title} rows={rows} /></details>;
           return <div key={id}>
             <h3>{title} ({rows.length})</h3>
-            {short ? <Short text={short} /> : <p className="caption">{id === "low_wick" ? "Nhóm này chưa đo." : "Chưa có kết quả đo tháng này."}</p>}
-            <table className="fv-table" aria-label={title}>
-              <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th className="num">RSI ngày</th><th>Giá đóng cửa gần nhất</th></tr></thead>
-              <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
-                <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
-                <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div>{r.double && <><span className="pill">đáy đôi</span><div className="caption">{r.double.map(dmy).join(" và ")}; đã đo: chờ hồi 5% kém bán ngay 2,1%</div></>}</td>
-                <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div>{isLoud(r) && <span className="pill">khối lượng lớn</span>}</>}</td>
-                <td data-label="RSI ngày" className="num">{r.rsi === null ? <span className="muted">chưa có</span> : <>{r.rsi}<div className="caption">phiên đó</div>{isHot(r) && <span className="pill">RSI từ 70</span>}</>}</td>
-                <td data-label="Giá đóng cửa gần nhất">{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</td></tr>)}</tbody>
-            </table>
+            {told}
+            {recent.length > 0 && <BreakRows label={title} rows={recent} />}
+            {older.length > 0 && <details><summary>{older.length} lần cũ hơn {NEW} phiên</summary><BreakRows label={`${title}, cũ hơn ${NEW} phiên`} rows={older} /></details>}
           </div>;
         })}
         <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00.

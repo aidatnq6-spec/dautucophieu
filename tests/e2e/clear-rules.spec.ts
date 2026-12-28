@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 // Mã theo dõi theo các quy tắc có kết quả rõ (spec 2026-12-27).
 test("each ticker shows its own clear rules, the shared ones only counted, and fits a phone", async ({ page, context }) => {
   await signIn(context);
-  await page.setViewportSize({ width: 375, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   const rule = (id: string, text: string, over: object) => ({ id, text, lesson: "Bài 03", way: "worse", as_told: true, state: true, gaps: { "20": -0.009 }, matched: 2, common: false, ...over });
   const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 } }),
     chase: rule("chase", "Mua đuổi ngay phiên bùng nổ", { way: "better", as_told: false, state: false, gaps: { "20": 0.014 } }), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`w${n}`, rule(`w${n}`, `Quy tắc xấu số ${n}`, {})])) };
@@ -50,9 +50,19 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   await changes.getByText("1 thay đổi của quy tắc chung cả thị trường").click();
   await expect(changes.getByText("Hết (xấu)")).toBeVisible();
   await expect(changes).toContainText("Hết (xấu) Giá dưới MA50 thì giảm tiếp: HPG");
-  if (process.env.SHOT_TAB) { await page.setViewportSize({ width: 1440, height: 1800 }); await page.reload(); await page.waitForTimeout(3000); await page.screenshot({ path: process.env.SHOT_TAB, fullPage: true }); await page.setViewportSize({ width: 375, height: 900 }); }
+  if (process.env.SHOT_TAB) { await page.setViewportSize({ width: 1440, height: 1800 }); await page.reload(); await page.waitForTimeout(3000); await page.screenshot({ path: process.env.SHOT_TAB, fullPage: true }); await page.setViewportSize({ width: 1280, height: 900 }); }
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(changes).not.toContainText("HPG");
   await expect(box.getByRole("table")).not.toContainText("HPG");
+  // Narrow screen: one line per ticker, the rest on a tap (spec 2026-12-28-mot-dong-moi-ma-design.md).
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect(box.getByRole("table")).toHaveCount(0);
+  const line = box.getByRole("listitem").filter({ hasText: "chung" }).filter({ hasText: "FPT" });
+  await expect(line.locator("summary")).toHaveText("1 xấu · 1 tốt · chung 1 trong 1");
+  await expect(line.getByText(/sau 60 phiên/)).toBeHidden();
+  await line.locator("summary").click();
+  await expect(line.getByText(/sau 60 phiên/)).toBeVisible();
+  await box.getByRole("button", { name: "Tất cả", exact: true }).click();
+  await expect(box.getByRole("listitem").filter({ hasText: "VCB" }).getByText(/sau 20 phiên/).first()).toBeVisible();  // 5 bad ones: open at first
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

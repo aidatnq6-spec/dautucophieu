@@ -36,6 +36,13 @@ export function split(row: Pick<Row, "matches">, rules: Record<string, ClearRule
   return { better: own.filter((m) => rules[m.id].way === "better"), worse, counted: worse.filter((m) => rules[m.id].counted !== false).length, shared: row.matches.length - own.length };
 }
 
+/** A ticker's own rules in one line; null when it has none. */
+export function ownCount(s: { worse: readonly unknown[]; counted: number; better: readonly unknown[] }): string | null {
+  const other = s.worse.length - s.counted;
+  const worse = s.counted > 0 ? `${s.counted} xấu${other > 0 ? `, thêm ${other} không tính vào mức ${MANY_OWN}` : ""}` : other > 0 && `${other} xấu không tính vào mức ${MANY_OWN}`;
+  return [worse, s.better.length > 0 && `${s.better.length} tốt`].filter(Boolean).join(" · ") || null;
+}
+
 /** Changes of one side by rule, only the tickers the filter keeps. */
 export function changeLines(side: Record<string, string[]>, rules: Record<string, ClearRule>, keep: (symbol: string) => boolean) {
   return Object.values(rules).flatMap((r) => { const who = (side[r.id] ?? []).filter(keep); return who.length ? [{ id: r.id, text: r.text, way: r.way, who }] : []; });
@@ -46,12 +53,20 @@ function ChangeLine({ verb, line }: { verb: string; line: Line }) {
   return <li>{verb} ({line.way === "worse" ? "xấu" : "tốt"}) {line.text}: {line.who.map((s, i) => <span key={s}>{i > 0 && ", "}<ChartLink symbol={s} /></span>)}</li>;
 }
 
+function ChangeLines({ came, gone }: { came: Line[]; gone: Line[] }) {
+  return <ul>{came.map((l) => <ChangeLine key={l.id} verb="Thêm" line={l} />)}{gone.map((l) => <ChangeLine key={`gone-${l.id}`} verb="Hết" line={l} />)}</ul>;
+}
+
+/** The changes of the tickers' own rules; those of the rules half the list matches, which tell of the market, are folded. */
 function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<string, ClearRule>; keep: (symbol: string) => boolean }) {
   const came = changeLines(changes.came, rules, keep), gone = changeLines(changes.gone, rules, keep);
+  const own = (l: Line) => !rules[l.id].common, market = (l: Line) => rules[l.id].common;
+  const mine = came.filter(own).length + gone.filter(own).length, shared = came.length + gone.length - mine;
   return (
     <div role="group" aria-label="Thay đổi quy tắc từ phiên trước">
       <p><strong>Thay đổi so với phiên {dmy(changes.since)}</strong></p>
-      {came.length + gone.length === 0 ? <p className="caption">Không có thay đổi nào.</p> : <ul>{came.map((l) => <ChangeLine key={l.id} verb="Thêm" line={l} />)}{gone.map((l) => <ChangeLine key={`gone-${l.id}`} verb="Hết" line={l} />)}</ul>}
+      {mine > 0 ? <ChangeLines came={came.filter(own)} gone={gone.filter(own)} /> : <p className="caption">{shared > 0 ? "Không có thay đổi nào ở quy tắc riêng của từng mã." : "Không có thay đổi nào."}</p>}
+      {shared > 0 && <details><summary>{shared} thay đổi của quy tắc chung cả thị trường</summary><ChangeLines came={came.filter(market)} gone={gone.filter(market)} /></details>}
     </div>
   );
 }
@@ -62,11 +77,24 @@ function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRul
     <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
 }
 
+/** One line per ticker, its rules on a tap; open at first from MANY_OWN bad ones on. */
+function OwnCell({ s, rules, whole }: { s: ReturnType<typeof split>; rules: Record<string, ClearRule>; whole: boolean }) {
+  const count = ownCount(s);
+  if (!count) return <span className="muted">không có</span>;
+  return (
+    <details key={String(whole)} open={whole || s.counted >= MANY_OWN}><summary>{count}</summary>
+      {s.worse.length > 0 && <div><strong>Xấu:</strong> <List found={s.worse} rules={rules} /></div>}
+      {s.better.length > 0 && <div><strong>Tốt:</strong> <List found={s.better} rules={rules} /></div>}
+    </details>
+  );
+}
+
 /** Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026): the measured rules each watched ticker matches now. No score, no advice. */
 export function ClearRules() {
   const [board, setBoard] = useState<Board | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [mode, setMode] = useState<HeldMode>("all");
+  const [whole, setWhole] = useState(false);
   useEffect(() => {
     let live = true;
     api<Board>("trend/clear-rules").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
@@ -89,18 +117,18 @@ export function ClearRules() {
           <p>Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
           <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></details>}
         <Short text="phần lớn quy tắc chỉ chênh 1 đến 3 điểm % so với ngày thường; các quy tắc trùng nhau nhiều nên không cộng các con số lại" />
+        {shown.length > 0 && <p><button type="button" className="btn" aria-pressed={whole} onClick={() => setWhole(!whole)}>{whole ? "Thu gọn" : "Mở tất cả"}</button></p>}
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
-          <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
+          <thead><tr><th>Mã</th><th>Quy tắc riêng</th><th className="num">Quy tắc chung</th></tr></thead>
           <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
-            <td data-label="Mã"><ChartLink symbol={r.symbol} />{s.counted >= MANY_OWN && <div className="caption">{s.counted} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
-            <td data-label="Riêng mã này: xấu"><List found={s.worse} rules={rules} /></td>
-            <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
+            <td data-label="Mã"><ChartLink symbol={r.symbol} />{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
+            <td data-label="Quy tắc riêng"><OwnCell s={s} rules={rules} whole={whole} /></td>
             <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
         </table> : <p>Không có mã nào khớp bộ lọc.</p>}
         <p className="caption">Tính đến phiên {dmy(board.date)}, giá đã điều chỉnh.{board.no_candles.length > 0 && ` Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa: ${board.no_candles.join(", ")}.`}
           {board.short.length > 0 && ` Chưa đủ 250 phiên: ${board.short.join(", ")}.`}{board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
         <NotesButton>
-        <p>Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD} Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào.</p>
+        <p>Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng và mở sẵn, còn lại xếp theo tên. {COUNT_RECORD} Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào.</p>
         <p>Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
         <p>Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
           {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>

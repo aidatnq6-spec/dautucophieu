@@ -431,6 +431,23 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   await expect(canvas).toHaveAttribute("data-donchian", "0");
 });
 
+test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE cao cấp, Bài 03, 28/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/pullback/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: "2026-10-23",
+    now: { order: "up", green: false, close: 58, fast: 59.1, middle: 58.6, base: 55.45, dip: { from: "2026-10-20", end: null, depth: "near", base_at: null, sessions: null } } } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const dip = box.getByRole("group", { name: "Nhịp chỉnh" });
+  await expect(dip).toContainText("Đang có nhịp chỉnh từ ngày 20/10/2026: mới chạm EMA6, MA10");
+  await dip.getByRole("button", { name: "Đặt cảnh báo FPT dưới 55,45" }).click();
+  await expect(dip).toContainText("Đã đặt cảnh báo FPT ≤ 55,45");
+  await box.getByRole("region", { name: "Cảnh báo giá" }).getByRole("button", { name: "Xóa cảnh báo FPT ≤ 55.45" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(dip).toHaveCount(0);  // the daily chart only
+});
+
 test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
   const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",

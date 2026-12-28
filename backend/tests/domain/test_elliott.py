@@ -1,0 +1,93 @@
+"""Khóa Elliott, Bài 01 (spec 2026-12-28-song-elliott-design.md)."""
+
+from datetime import date, timedelta
+
+from investment_agent.domain.elliott import elliott_moments, five_waves, first_waves
+from investment_agent.domain.rule_checks import RULES, STATES, _moments
+from investment_agent.domain.swings import swings
+from investment_agent.market.clear_rules import BY_CANDLE
+
+FALL = [150.0, 120.0, 135.0]                       # a low, then a lower one: only a new low can start a count
+WAVES = [*FALL, 100.0, 125.0, 105.0, 118.0]        # 100 to 125, back to 105: 80% given back; 118 makes the low known
+
+
+def pivots(closes):
+    return swings(closes)["pivots"]
+
+
+def told(closes, volume=None):
+    return elliott_moments(closes, volume or [1.0] * len(closes), pivots(closes))
+
+
+def test_the_lessons_nine_rules_are_events_and_three_of_them_need_volume():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 01"}
+    assert len(ids) == 9 and ids == set(told([1.0, 1.0])) and not ids & STATES
+    assert ids & BY_CANDLE == {"ell_wave3_quiet", "ell_five_quiet", "ell_bounce_quiet"}
+
+
+def test_the_third_wave_starts_at_the_first_close_over_the_first_waves_high():
+    closes = [*WAVES, 124.0, 126.0, 130.0]
+    (w,) = first_waves(closes, pivots(closes))
+    assert (w["start"]["price"], w["top"]["price"], w["low"]["price"], w["passed"], w["lost"], round(w["given"], 2)) == (100.0, 125.0, 105.0, 8, None, 0.8)
+    got = told(closes)
+    assert got["ell_wave3"] == got["ell_wave3_deep"] == [8] and got["ell_wave3_quiet"] == []
+    quiet = [1.0, 1.0, 1.0, 1.0, 9.0, 2.0, 5.0, 5.0, 5.0, 5.0]
+    assert told(closes, quiet)["ell_wave3_quiet"] == [8]
+
+
+def test_a_shallow_second_wave_is_not_a_deep_one():
+    closes = [*FALL, 100.0, 140.0, 120.0, 133.0, 141.0]      # half given back
+    got = told(closes)
+    assert got["ell_wave3"] == [7] and got["ell_wave3_deep"] == []
+
+
+def test_a_close_under_the_second_waves_low_ends_the_wait_and_a_start_that_is_no_new_low_is_none():
+    lost = [*WAVES, 104.0, 126.0]
+    assert [(w["passed"], w["lost"]) for w in first_waves(lost, pivots(lost))][:1] == [(None, 7)] and told(lost)["ell_wave3"] == []
+    higher = [150.0, 90.0, 135.0, 100.0, 125.0, 105.0, 118.0, 126.0]
+    assert 100.0 not in [w["start"]["price"] for w in first_waves(higher, pivots(higher))]
+
+
+FIVE = [*FALL, 100.0, 125.0, 110.0, 170.0, 140.0, 180.0, 161.0]
+
+
+def test_five_rising_waves_are_told_when_the_last_high_is_known_and_the_three_rules_hold():
+    assert five_waves(pivots(FIVE)) and told(FIVE)["ell_five"] == [9]
+    into_one = [*FALL, 100.0, 125.0, 110.0, 170.0, 124.0, 180.0, 161.0]       # the fourth falls into the first
+    assert told(into_one)["ell_five"] == []
+    shortest = [*FALL, 100.0, 140.0, 125.0, 160.0, 142.0, 190.0, 170.0]       # the third is the shortest of the three
+    assert told(shortest)["ell_five"] == []
+    volume = [1.0] * 6 + [9.0, 1.0, 5.0, 5.0]
+    assert told(FIVE, volume)["ell_five_quiet"] == [9] and told(FIVE)["ell_five_quiet"] == []
+
+
+def test_the_fifth_wave_starts_over_the_third_waves_high_after_a_fourth_that_keeps_the_rules():
+    assert told(FIVE)["ell_wave5"] == [8]
+    assert told([*FALL, 100.0, 125.0, 110.0, 170.0, 124.0, 180.0])["ell_wave5"] == []
+
+
+def test_the_third_higher_high_and_low_are_told_once():
+    up = [100.0, 88.0, 110.0, 97.0, 122.0, 108.0, 135.0, 120.0, 150.0, 133.0]
+    down = [100.0, 113.0, 90.0, 101.0, 80.0, 90.0, 70.0, 78.0, 60.0, 67.0]
+    assert [len(told(up)[f"ell_third_{w}"]) for w in ("up", "down")] == [1, 0]
+    assert [len(told(down)[f"ell_third_{w}"]) for w in ("up", "down")] == [0, 1]
+
+
+def test_a_quiet_bounce_is_a_lower_high_on_less_volume_than_the_fall_before_it():
+    closes = [90.0, 130.0, 100.0, 120.0, 107.0]
+    assert told(closes, [1.0, 1.0, 9.0, 2.0, 1.0])["ell_bounce_quiet"] == [4]
+    assert told(closes, [1.0, 1.0, 2.0, 9.0, 1.0])["ell_bounce_quiet"] == []
+
+
+def test_what_was_told_of_the_past_never_changes():
+    n = 420
+    closes = [100 + 14 * ((i * 7919) % 13 - 6) / 6 + i / 20 for i in range(n)]
+    b = {"days": [(date(2020, 1, 1) + timedelta(days=i)).isoformat() for i in range(n)], "close": closes, "high": closes, "low": closes,
+         "volume": [float(1 + (i * 31) % 17) for i in range(n)], "value": [1e12] * n}
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 01"}
+    whole = _moments(b)
+    assert any(whole[k] for k in ids)
+    for cut in (250, 333):
+        part = _moments({k: v[:cut] for k, v in b.items()})
+        for k in ids:
+            assert part[k] == [i for i in whole[k] if i < cut], k

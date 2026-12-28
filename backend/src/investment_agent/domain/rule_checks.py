@@ -21,6 +21,7 @@ from investment_agent.market.indicators import macd, rsi
 
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
+from .elliott import elliott_moments
 from .history_stats import forward_returns, group_summary, t_needed
 from .lesson_eight import distribution, loud, medium_term, retest_passed, size_thirds, strong_days
 from .lesson_five import channel_moments, room_moments, turn_moments
@@ -197,6 +198,15 @@ RULES = (
     {"id": "day_turn_top", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Nến đảo chiều ngày ở đỉnh, sau nhịp tăng từ 20% (bài: xác suất thấp)"},
     {"id": "week_sto20", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "better", "text": "Stochastic tuần từ 20 trở xuống: không nên bán"},
     {"id": "high_week_behind", "lesson": "Cao cấp, Bài 06", "scope": "stocks", "expect": "worse", "text": "Giá lên cao nhất 60 phiên mà MACD tuần dưới Signal: hết đà"},
+    {"id": "ell_wave3", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "better", "text": "Sau đáy mới có đáy cao hơn, đóng cửa vượt đỉnh sóng 1: vào sóng 3"},
+    {"id": "ell_wave3_deep", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh sóng 1 sau khi sóng 2 giảm từ 70% sóng 1"},
+    {"id": "ell_wave3_quiet", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh sóng 1, khối lượng sóng 2 thấp hơn sóng 1"},
+    {"id": "ell_third_up", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "better", "text": "Đỉnh thứ 3 và đáy thứ 3 cao dần: xác nhận xu hướng tăng"},
+    {"id": "ell_third_down", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Đỉnh thứ 3 và đáy thứ 3 thấp dần: xác nhận xu hướng giảm"},
+    {"id": "ell_wave5", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Vượt đỉnh sóng 3 sau sóng 4 đúng luật: sóng 5, chỉ mua nhẹ tay"},
+    {"id": "ell_five", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Đủ 5 sóng đúng 3 nguyên tắc, giá rời đỉnh 10%: đảo chiều giảm"},
+    {"id": "ell_five_quiet", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Đủ 5 sóng, khối lượng sóng 5 thấp hơn sóng 3: đảo chiều giảm"},
+    {"id": "ell_bounce_quiet", "lesson": "Elliott, Bài 01", "scope": "stocks", "expect": "worse", "text": "Hồi lên đỉnh thấp hơn với khối lượng thấp hơn nhịp giảm: bẫy tăng giá"},
 )
 
 
@@ -334,7 +344,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
     candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
-    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]

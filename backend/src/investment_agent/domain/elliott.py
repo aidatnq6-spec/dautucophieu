@@ -1,4 +1,4 @@
-"""Sóng Elliott, Bài 01 and 02 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+"""Sóng Elliott, Bài 01 to 03 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
 
 No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
 which wave the price is in; it names moments, each known on its day."""
@@ -150,3 +150,55 @@ def diagonal_moments(closes: Sequence[float], pivots: Sequence[dict]) -> dict[st
         "ell_diag_fall": [q[5]["known"] for q, sign, _ in found if sign < 0],
     }
     return {k: sorted(set(v)) for k, v in out.items()}
+
+
+SMALL = 0.05                # corrections are smaller than the waves they are in: turns of this size (as lesson_patterns.SMALL)
+FLAT_B, ZIGZAG_B, SAME_C, LONG_C = 0.9, 0.8, 0.25, 2.618    # the limits of the web's lib/correction-count.ts: the lesson gives words only
+
+
+def _correction(start: float, top: float, a: float, b: float, c: float) -> str | None:
+    """The rule of a correction A-B-C in the rise start-top, by prices alone; None when it is none of the four told, or the rise was given back."""
+    if min(a, c) <= start:
+        return None
+    first = top - a
+    back, last = (b - a) / first, (b - c) / first
+    if back < ZIGZAG_B:
+        return "ell_zigzag" if c < a else None
+    if back < FLAT_B or last >= LONG_C:
+        return None
+    if back > 1:
+        return "ell_flat_wide" if c < a else "ell_flat_run"
+    return "ell_flat" if abs(last - 1) <= SAME_C else None
+
+
+def _triangle_entries(closes: Sequence[float], q: Sequence[dict]) -> tuple[int | None, int | None]:
+    """The first close over the line through the highs B and D of a narrowing triangle, and the first over D, before one under C or under the line A-C."""
+    _, a, b, c, d = q
+    upper, lower = ((z["price"] - y["price"]) / (z["at"] - y["at"]) for y, z in ((b, d), (a, c)))
+    on = None
+    for i in range(d["known"], len(closes)):
+        edge, floor = d["price"] + upper * (i - d["at"]), c["price"] + lower * (i - c["at"])
+        if (on is None and edge <= floor) or closes[i] < min(floor, c["price"]):
+            break
+        if on is None and closes[i] > edge:
+            on = i
+        if closes[i] > d["price"]:
+            return on, i
+    return on, None
+
+
+def correction_moments(closes: Sequence[float]) -> dict[str, list[int]]:
+    """Bài 03: the corrections of a rise once their last low is known, and the two entries of a narrowing triangle. The triangle asks for no rise
+    before it: with one there were six in ten years."""
+    pivots = swings(list(closes), SMALL)["pivots"]
+    out: dict[str, set[int]] = {k: set() for k in ("ell_flat", "ell_flat_run", "ell_flat_wide", "ell_zigzag", "ell_tri_line", "ell_tri_top")}
+    for q in zip(pivots, pivots[1:], pivots[2:], pivots[3:], pivots[4:]):
+        p = [x["price"] for x in q]
+        if q[0]["kind"] == "low":
+            if name := _correction(*p):
+                out[name].add(q[4]["known"])
+        elif p[4] < p[2] < p[0] and p[3] > p[1]:
+            for name, i in zip(("ell_tri_line", "ell_tri_top"), _triangle_entries(closes, q)):
+                if i is not None:
+                    out[name].add(i)
+    return {k: sorted(v) for k, v in out.items()}

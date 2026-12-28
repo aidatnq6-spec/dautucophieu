@@ -1,0 +1,25 @@
+# RSI theo bài, trên biểu đồ Xu hướng (chủ sở hữu duyệt 28/12/2026)
+
+Bốn bước từ DHE Phân tích kỹ thuật cao cấp, Bài 01. Bài coi RSI 40–80 là vùng của xu hướng tăng (40 đỡ), 20–60 là vùng của xu hướng giảm (60 cản), từ 80 dừng mua, từ 20 dừng bán;
+phân kỳ chỉ là cảnh báo, chờ giá đóng cửa thủng mốc Confirm.
+
+## Số đo làm căn cứ (28/12/2026, VN100 từ 2016, trừ VN-Index, so với bình thường; xu hướng là MA50 so với MA200)
+
+- RSI tuần trong 40–80: 93% số tuần tăng, 66% số tuần giảm. Trong 20–60: 95% số tuần giảm, 55% số tuần tăng.
+- Xu hướng tăng, RSI tuần giảm chạm 45, 40, 35 rồi quay lên 5 điểm trước khi giảm thêm 5 điểm: 41% (762 lần), 50% (334), 57% (99). RSI ngày: 39%, 45%, 52%.
+- RSI tuần về 37–43 rồi quay lên: 261 lần, −0,1 (20 phiên), +0,1 (60), không rõ. Dưới 37 rồi quay lên: 73 lần, −3,6 rõ ở 20 phiên.
+- RSI ngày mất 40 trong xu hướng tăng: 3.667 lần, −0,8 rõ ở 20 phiên. RSI tuần mất 40: 282 lần, không rõ.
+- RSI ngày từ 80: 171 lần, không rõ. Từ 20 trở xuống: 46 lần, chưa đủ.
+- Phân kỳ ngày 351 lần, tuần 275 lần: không rõ. Thủng Confirm có phân kỳ không khác thủng Confirm không phân kỳ.
+- Mốc riêng cho từng mã không giữ được qua hai nửa giai đoạn (tương quan −0,11), nên không làm.
+
+Không làm: đếm sóng Elliott tự động, nhắc mua khi RSI về 40.
+
+## Bước 1: khối "RSI theo bài" (tab Tra một mã, khung Ngày, Tuần, Tháng)
+
+- RSI (14) của ngày, tuần, tháng đã xong, vùng theo bài, và MA50 so với MA200.
+- Giá đóng cửa của kỳ kế tiếp đưa RSI về đúng 20, 40, 60, 80, kèm khoảng cách tới giá đóng cửa mới nhất: phép tính ngược công thức RSI, không phải dự báo. Không có giá dương nào thì "—".
+  Cột Ngày của cổ phiếu: số ngoài biên độ ±7% in mờ.
+- Số đo ở trên nằm ngay dưới bảng (số cố định). Chỉ cho chỉ số và cổ phiếu theo dõi.
+
+`domain/rsi_zones.py`, `rsi_close` trong `market/indicators.py`, `GET /internal/trend/rsi/{mã}`, `components/rsi-zones.tsx`.

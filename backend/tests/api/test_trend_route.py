@@ -270,6 +270,30 @@ def test_the_macd_case_of_a_ticker_by_day_and_week(tmp_path, monkeypatch):
     assert call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["record"] is None and call(c, clock, "GET", "/internal/trend/macd/DXY").status_code == 404
 
 
+def test_the_rsi_of_a_watched_ticker_by_day_week_and_month(tmp_path, monkeypatch):
+    """RSI theo bài (DHE cao cấp, Bài 01, 28/12/2026)."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [d for i in range(600, 0, -1) if (d := today - timedelta(days=i)).weekday() < 5]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": d, "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 5} for d, v in ((d, 100 + i / 10 + i % 2) for i, d in enumerate(days))]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/rsi/FPT").json()
+    assert (out["trend"], out["index"], out["bar"], out["close"]) == ("up", False, days[-1].date().isoformat(), 100 + (len(days) - 1) / 10 + (len(days) - 1) % 2)
+    assert out["frames"]["day"]["zone"] == "both" and [x["level"] for x in out["frames"]["day"]["levels"]] == [20, 40, 60, 80]
+    assert out["frames"]["month"]["rsi"] > 60
+    assert call(c, clock, "GET", "/internal/trend/rsi/VNINDEX").json()["index"] is True
+    assert call(c, clock, "GET", "/internal/trend/rsi/DXY").status_code == 404 and call(c, clock, "GET", "/internal/trend/rsi/ZZZ").status_code == 404
+
+
 def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path, monkeypatch):
     """Nến bản lề tuần (DHE Bài 07, 27/12/2026)."""
     from datetime import datetime, timedelta, timezone

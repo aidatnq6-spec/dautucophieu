@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
+import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
 type At = { price: number; on: string };
@@ -44,7 +45,7 @@ export function Retests() {
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
         {shown.length === 0 ? <p>Hiện không có mã nào. Hình giá này hiếm nên danh sách thường trống hoặc rất ngắn.</p> : <table className="fv-table" aria-label="Các mã thử lại đáy">
           <thead><tr><th>Mã</th><th className="num">Đáy đầu</th><th className="num">Đỉnh hồi</th><th className="num">Đáy vừa thử</th><th className="num">Khối lượng</th><th>Tình trạng</th></tr></thead>
-          <tbody>{shown.map((r) => <tr key={r.symbol}><td data-label="Mã"><strong>{r.symbol}</strong></td>
+          <tbody>{shown.map((r) => <tr key={r.symbol}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
             {([["Đáy đầu", r.low], ["Đỉnh hồi", r.top], ["Đáy vừa thử", r.test]] as const).map(([label, p]) => <td key={label} data-label={label} className="num">{num(p.price)}<div className="caption">{dmy(p.on)}</div></td>)}
             <td data-label="Khối lượng" className="num">{Math.round(r.volume_share * 100)}%<div className="caption">so với quanh đáy đầu</div></td>
             <td data-label="Tình trạng">{stateText(r)}<div className="caption">giá đóng cửa gần nhất {num(r.close)}</div></td></tr>)}</tbody>

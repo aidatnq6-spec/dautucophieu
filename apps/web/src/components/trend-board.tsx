@@ -2,6 +2,7 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, SeriesType, Time } from "lightweight-charts";
 import { ApiError, api } from "../lib/api";
+import { type ChartPick, PICKED, pickFrom } from "../lib/chart-pick";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageOverlay, useAverages } from "./average-lines";
@@ -347,9 +348,15 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
 /** Bảng giá và biểu đồ: indices and watched tickers during the session, and candles with MACD and RSI for the one picked. */
 export function TrendBoard() {
   const [board, setBoard] = useState<Board | null>(null);
-  const [selected, setSelected] = useState("VNINDEX");
+  const [asked] = useState(() => (typeof window === "undefined" ? null : pickFrom(window.location.search)));
+  const [selected, setSelected] = useState(asked?.symbol ?? "VNINDEX");
   const [mode, setMode] = useState<HeldMode>("all");
-  const [interval, setInterval_] = useState<Interval>("1D");
+  const [interval, setInterval_] = useState<Interval>(asked?.interval ?? "1D");
+  useEffect(() => {
+    const pick = (e: Event) => { const { symbol, interval: iv } = (e as CustomEvent<ChartPick>).detail; setSelected(symbol); setInterval_(iv); };
+    window.addEventListener(PICKED, pick);
+    return () => window.removeEventListener(PICKED, pick);
+  }, []);
   const [chart, setChart] = useState<Chart | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -426,7 +433,7 @@ export function TrendBoard() {
     return () => clearTimeout(timer);
   }, [behind, current]);  // each read that still lacks the new candle waits RELOAD_GAP before the next
   return (
-    <section className="surface" aria-label="Bảng giá và biểu đồ">
+    <section id="bieu-do" className="surface" aria-label="Bảng giá và biểu đồ">
       <h2>Bảng giá và biểu đồ</h2>
       <div className="tb-layout">
         <div className="tb-chart" role="group" aria-label={`Biểu đồ ${selected}`}>

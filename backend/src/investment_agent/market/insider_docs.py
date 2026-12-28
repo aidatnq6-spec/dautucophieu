@@ -64,6 +64,7 @@ _STATED = {"mua": (True, None), "ban": (False, None), "duoc cho": (True, "Nhận
            "nhan chuyen quyen so huu": (True, "Nhận chuyển nhượng"), "chuyen quyen so huu": (False, "Chuyển nhượng")}
 MISSING = "thiếu số trước, đã giao dịch hoặc sau"
 MISMATCH, NOTHING = "cộng trừ không khớp", "không giao dịch cổ phiếu nào"
+MIXED = "các tệp khác loại"  # why a notice of several kinds was refused until 28/12/2026; it is now kept as one part per kind
 # The second way (owner, 28/12/2026), over the plain text. Most forms are bilingual and print each figure twice: the English half of a
 # label is often whole where OCR broke the Vietnamese one, and the other way round ("afier the iransaction", "ircinsaclion").
 _BEFORE_EN = re.compile(r"\bbe\S{2,5}\s+the\s+(?:\W{1,4}\s+)?[it1]\w+")
@@ -229,6 +230,13 @@ def news_id(doc_url) -> str | None:
     return m.group(1) if m else None
 
 
+def _summed(readings: list[dict]) -> dict:
+    """The files of one kind added up; the holding before and after only when there is a single file."""
+    one = readings[0] if len(readings) == 1 else {}
+    return {"kind": readings[0]["kind"], "shares": sum(r["shares"] for r in readings), "files": len(readings),
+            "rong": any(r["rong"] for r in readings), "before": one.get("before"), "after": one.get("after")}
+
+
 def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_bytes: Callable[[str], bytes],
                 pdf_text: Callable[[bytes], list[str]], sleep: Callable[[float], None], now: datetime) -> dict:
     """One notice's reading; a failing call raises, so nothing is stored and the notice is tried again on the next run."""
@@ -254,11 +262,8 @@ def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_by
         if "reason" in got:
             return done(reason=f"{name}: {got['reason']}")
         readings.append(got)
-    if len({r["kind"] for r in readings}) > 1:
-        return done(reason="các tệp khác loại")
-    one = readings[0] if len(readings) == 1 else {}
-    return done({"kind": readings[0]["kind"], "shares": sum(r["shares"] for r in readings), "files": len(readings),
-                 "rong": any(r["rong"] for r in readings), "before": one.get("before"), "after": one.get("after")})
+    parts = [_summed([r for r in readings if r["kind"] == kind]) for kind in dict.fromkeys(r["kind"] for r in readings)]
+    return done(parts[0] if len(parts) == 1 else {"parts": parts})  # buyers and sellers in one notice (owner, 28/12/2026)
 
 
 class DocStore:
@@ -286,19 +291,27 @@ def _lacking(d: dict) -> bool:
     return d.get("kind") is None or d.get("shares") is None
 
 
+def _filled(d: dict, part: dict, rec: dict, **more) -> dict:
+    return {**d, "kind": d.get("kind") or part["kind"], "shares": part["shares"],
+            "tu_van_ban": {"truoc": part["before"], "sau": part["after"], "so_tep": part["files"], "rong": part["rong"],
+                           "doc_luc": rec.get("read_at"), **more}}
+
+
 def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
-    """Deals with what VNDirect lacks filled in from accepted readings; VNDirect's own kind and volume are never replaced."""
+    """Deals with what VNDirect lacks filled in from accepted readings; VNDirect's own kind and volume are never replaced. A notice
+    of several kinds becomes one line per kind, unless VNDirect states a kind of its own: that one stays without a volume."""
     out = []
     for d in deals:
         nid = news_id(d.get("doc_url")) if _lacking(d) else None
         rec = docs.read(nid) if nid else None
         result = (rec or {}).get("result")
         kind = d.get("kind")
+        if result and "parts" in result:
+            out += [_filled(d, part, rec, tach=True) for part in result["parts"]] if kind is None else [d]
+            continue
         # VNDirect's kind, when it has one, must point the same way as the document's (ESOP is a purchase)
         if result and (kind is None or (kind == "Mua") == (result["kind"] in ("Mua", "ESOP"))):
-            d = {**d, "kind": kind or result["kind"], "shares": result["shares"],
-                 "tu_van_ban": {"truoc": result["before"], "sau": result["after"], "so_tep": result["files"],
-                                "rong": result["rong"], "doc_luc": rec.get("read_at")}}
+            d = _filled(d, result, rec)
         out.append(d)
     return out
 
@@ -311,7 +324,7 @@ def _reportable(title: str) -> bool:
 
 
 def _due(rec: dict | None) -> bool:
-    if rec is None or rec.get("reader", 1) < 5:
+    if rec is None or rec.get("reader", 1) < 5 or rec.get("reason") == MIXED:
         return True
     settled = rec.get("result") or (rec.get("reason") or "").endswith(NOTHING)  # reader 6 changes only what reader 5 did not take
     return rec["reader"] < READER and not settled

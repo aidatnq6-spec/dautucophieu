@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatVnd } from "../lib/format";
 
-type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null };
+type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null; tach?: boolean };
 type Deal = { date: string; kind: string | null; shares: number | null; source: string | null; title: string; url: string | null;
   doc_url?: string | null; tu_van_ban?: FromDoc };
 type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number;
@@ -16,10 +16,11 @@ const KIND: Record<string, [string, string]> = { "Mua": ["Mua", "good"], "Bán":
   "Đăng kí bán": ["Đăng ký bán", ""], "ESOP": ["ESOP", ""], "Cho tặng": ["Cho tặng", ""], "Nhận tặng": ["Nhận tặng", ""],
   "Chuyển nhượng": ["Chuyển nhượng", ""], "Nhận chuyển nhượng": ["Nhận chuyển nhượng", ""] };
 const FIRST = 15;
-const fromDocTitle = (f: FromDoc) => [
+export const fromDocTitle = (f: FromDoc) => [
   "Đọc từ văn bản HOSE" + (f.so_tep > 1 ? ` (${f.so_tep} tệp, cộng lại)` : ""),
   f.truoc !== null && f.sau !== null ? `trước ${shares(f.truoc)} → sau ${shares(f.sau)} cổ phiếu` : null,
   f.rong ? "số ròng của cả nhóm cổ đông lớn" : null,
+  f.tach ? "tách từ thông báo có nhiều loại giao dịch" : null,
 ].filter(Boolean).join("; ");
 
 /** Insider and major-shareholder trade notices published on HOSE (via VNDirect), newest first, with a 12-month tally of done trades. */
@@ -59,10 +60,10 @@ export function InsiderDeals({ symbol }: { symbol: string }) {
           })}</tbody>
         </table>
         {view.deals.length > FIRST && <div className="actions"><button className="btn" onClick={() => setAll(!all)}>
-          {all ? "Thu gọn" : `Hiện tất cả ${view.deals.length} thông báo`}</button></div>}
+          {all ? "Thu gọn" : `Hiện tất cả ${view.deals.length} dòng`}</button></div>}
         {view.deals.some((d) => d.tu_van_ban) && <p className="caption" data-testid="insider-from-doc">* Loại và khối lượng đọc từ văn bản
           đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; nhóm cổ đông lớn là
-          số ròng của cả nhóm. Rê chuột lên dấu * để xem số trước và sau.</p>}
+          số ròng của cả nhóm; thông báo có cả người mua và người bán được tách mỗi loại một dòng. Rê chuột lên dấu * để xem số trước và sau.</p>}
         <p className="caption">Nguồn: thông báo trên HOSE do VNDirect tổng hợp (từ 2024), đọc ngày {day(view.fetched_at)}
           {view.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}; tự đọc lại sau 1 ngày. Loại và khối lượng theo nguồn; &quot;Đăng ký&quot; là ý định,
           chưa phải giao dịch. Gồm cả người có liên quan và cổ đông lớn.</p>

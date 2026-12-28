@@ -25,8 +25,8 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Đã giao dịch 0 cổ phiếu (đăng ký mà không mua bán): để thiếu, lý do "không giao dịch cổ phiếu nào".
 - Nhóm cổ đông lớn vừa mua vừa bán trong một văn bản (chủ sở hữu chọn): ghi số ròng của cả nhóm, kiểm trên tổng nhóm, đánh dấu `rong`.
 - ESOP (chủ sở hữu chọn): báo cáo có "ESOP" trong tiêu đề hoặc phương thức "mua trực tiếp từ tổ chức phát hành" có loại `ESOP`; không cộng vào số mua 12 tháng mà đếm riêng.
-- Một tin có nhiều tệp (mỗi người một tệp): mọi tệp phải nhận được và cùng loại; số lượng là tổng các tệp. Một tệp không nhận được thì cả tin vẫn thiếu.
-- Không nhận thì ghi lý do: "không có tệp đính kèm", "không đọc được chữ", "thiếu số trước, đã giao dịch hoặc sau", "cộng trừ không khớp", "chiều không khớp", "các tệp khác loại".
+- Một tin có nhiều tệp (mỗi người một tệp): mọi tệp phải nhận được; số lượng là tổng các tệp cùng loại (khác loại: xem mục Tin có nhiều loại giao dịch). Một tệp không nhận được thì cả tin vẫn thiếu.
+- Không nhận thì ghi lý do: "không có tệp đính kèm", "không đọc được chữ", "thiếu số trước, đã giao dịch hoặc sau", "cộng trừ không khớp", "chiều không khớp". (Lý do "các tệp khác loại" bỏ từ 28/12/2026, xem mục Tin có nhiều loại giao dịch.)
 
 ## Dùng ở đâu
 
@@ -49,3 +49,10 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Mẫu có hỏi loại giao dịch thì phải đọc được loại (tiếng Việt hoặc tiếng Anh) và khớp chiều; không đọc được thì loại ("không đọc được loại giao dịch"). Mẫu cổ đông lớn
   không hỏi loại: lấy chiều từ trước → sau như cũ.
 - Tin bộ đọc 5 đã nhận hoặc đã ghi "không giao dịch cổ phiếu nào" giữ nguyên, không đọc lại; tin còn lại đọc lại một lần.
+
+## Tin có nhiều loại giao dịch (chủ sở hữu chọn 28/12/2026)
+
+- Một tin có người mua, người bán (hoặc ESOP, cho tặng, chuyển nhượng) được tách mỗi loại một dòng, cùng ngày và tiêu đề; các tệp cùng loại cộng lại. Tổng 12 tháng, cảnh báo
+  Telegram và điều kiện luận điểm tính từng dòng như một báo cáo.
+- Mọi tệp vẫn phải tự khớp số; một tệp không nhận được thì cả tin vẫn thiếu. VNDirect đã ghi loại thì giữ nguyên dòng của VNDirect, không tách.
+- Lưu ở `result.parts` của `data/insider-docs/<mã tin>.json`; `tu_van_ban` của dòng tách có `tach`. Tin từng bị loại vì "các tệp khác loại" được đọc lại một lần.

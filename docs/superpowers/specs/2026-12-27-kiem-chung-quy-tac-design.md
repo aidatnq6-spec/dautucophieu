@@ -104,3 +104,6 @@ sáng sau thử lại.
 - Hạn chế: VN100 là danh sách hôm nay (mã còn trụ lại); VN-Index chưa có cổ tức; chưa trừ phí cổ phiếu.
 
 `domain/rule_checks.py`, `domain/swings.py`, `market/rule_checks.py`, `/internal/history-stats/rules`, `rule-checks.tsx`.
+
+## Bổ sung 28/12/2026: "Cao cấp, Bài 05"
+Mười một quy tắc về mô hình (hai đỉnh, hai đáy, vai đầu vai, tam giác, phân kỳ RSI ba lần, xác nhận sớm, nhịp lùi 0,5 đến 0,618), định nghĩa và số đo ở [2026-12-28-nhip-giam-tu-dinh-design.md](2026-12-28-nhip-giam-tu-dinh-design.md).

@@ -30,6 +30,7 @@ from .lesson_nine import step_moments
 from .lesson_intensity import intensity_moments
 from .lesson_macd import channel_moments as donchian_moments
 from .lesson_macd import macd_moments
+from .lesson_patterns import pattern_moments
 from .lesson_rsi import rsi_moments
 from .lesson_rsi_filter import filter_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
@@ -172,6 +173,17 @@ RULES = (
     {"id": "rsi_break_cool", "lesson": "Cao cấp, Bài 04", "scope": "stocks", "expect": "better", "text": "Đóng cửa vượt đỉnh cũ lúc RSI ngày dưới 70: mua được"},
     {"id": "rsi_break_wait", "lesson": "Cao cấp, Bài 04", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh cũ lúc RSI từ 70, chờ RSI nguội về dưới 60: điểm mua tốt hơn"},
     {"id": "rsi_break_weak", "lesson": "Cao cấp, Bài 04", "scope": "stocks", "expect": "worse", "text": "Xu hướng giảm, giá vượt đỉnh cũ mà RSI chưa vượt đỉnh của nó: bẫy tăng giá"},
+    {"id": "double_high_lost", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Hai đỉnh ngang nhau, giá đóng cửa dưới đáy giữa: đảo chiều giảm"},
+    {"id": "double_high_passed", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Hai đỉnh ngang nhau, giá đóng cửa trên cả hai: tiếp diễn tăng"},
+    {"id": "double_low_lost", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Hai đáy ngang nhau, giá đóng cửa dưới cả hai: tiếp diễn giảm"},
+    {"id": "double_low_passed", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Hai đáy ngang nhau, giá đóng cửa trên đỉnh giữa: đảo chiều tăng"},
+    {"id": "shoulders_lost", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Vai đầu vai, giá đóng cửa dưới đường cổ: đảo chiều giảm"},
+    {"id": "shoulders_passed", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Vai đầu vai ngược, giá đóng cửa trên đường cổ: đảo chiều tăng"},
+    {"id": "triangle_down", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Tam giác, giá đóng cửa dưới đáy gần nhất: giảm"},
+    {"id": "triangle_up", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Tam giác, giá đóng cửa trên đỉnh gần nhất: tăng"},
+    {"id": "rsi_third", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Phân kỳ RSI ba lần: ba đỉnh giá cao dần, đỉnh RSI thấp dần"},
+    {"id": "early_lost", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "worse", "text": "Xác nhận sớm: sau nhịp tăng từ 20%, thủng đáy nhỏ gần nhất"},
+    {"id": "second_wave", "lesson": "Cao cấp, Bài 05", "scope": "stocks", "expect": "better", "text": "Nhịp lùi 0,5 đến 0,618 của nhịp tăng đầu tiên: chờ sóng 3"},
 )
 
 
@@ -308,7 +320,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         parts = [slice(a + 1, z + 1) for a, z in zip([-1, *last], last)]
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
-    for group in (filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments({"open": opens, "high": high, "low": low, "close": c}, ends, bars(ends), months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
+    for group in (pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments({"open": opens, "high": high, "low": low, "close": c}, ends, bars(ends), months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]

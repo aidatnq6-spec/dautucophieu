@@ -57,11 +57,19 @@ export const DOUBLE_RECORD = "Đáy đôi là hai đáy liền nhau lệch nhau 
   + "so với VN-Index và 60 phiên sau kém khoảng 4 điểm %, đều rõ; 36% số lần hơn VN-Index sau 20 phiên. Các lần thủng đáy khác (1.362 lần) không khác ngày thường rõ. So thẳng hai loại, đáy đôi kém hơn khoảng 2 điểm % sau 20 phiên (chỉ khá rõ) "
   + "và 4 điểm % sau 60 phiên, rõ. Tính riêng từ giữa 2021 thì cùng chiều nhưng không còn rõ.";
 
+// Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-cho-hoi-roi-ban-design.md); fixed records, not worked out on the page.
+export const WAIT_RECORD = "Bán ngay hay chờ hồi: so bán ở giá đóng cửa phiên thủng với chờ giá hồi 5% rồi mới bán, sau 20 phiên không hồi đủ thì bán theo giá lúc đó. Thủng đáy cũ (1.490 lần): 64% hồi đủ, nhưng tính chung chờ kém bán ngay 0,7% "
+  + "sau khi trừ VN-Index, không rõ, vì những lần không hồi đủ giá thấp hơn 7,2% (mức đứng giữa). Riêng đáy đôi (128 lần): 59% hồi đủ, chờ kém 2,1%, rõ, từ giữa 2021 vẫn rõ (2,5%); chờ hồi 7% kém 3,0%, rõ. "
+  + "Ở một phiên bất kỳ, chờ như vậy gần như ngang bán ngay. Chưa trừ phí, thuế và coi như bán được đúng giá hồi.";
+export const COLD_RECORD = "Bài cao cấp 06 nói thủng lúc RSI đã quá bán là bẫy, giá dễ bật lên. Số đo không ủng hộ: RSI ngày từ 30 trở xuống lúc thủng đáy cũ (715 lần) thì 20 và 60 phiên sau không khác ngày thường rõ, "
+  + "và ở mô hình vai đầu vai thì còn kém hơn thường.";
+
 /** The short conclusion over one group's table; null for the group that was never measured. */
 export function groupShort(id: (typeof GROUPS)[number][0], rule: Rule | null): string | null {
   const own = shortRecord(rule, "20"), hot = id === "high_closed" ? "nhóm RSI từ 70 không kém hơn, nhưng từ giữa 2021 lợi thế của nhóm này không còn rõ" : null;
   const twice = id === "low_closed" ? "thủng đáy đôi thì kém hơn thường rõ sau 20 và 60 phiên, nhưng riêng từ giữa 2021 không còn rõ" : null;
-  return [own, hot, twice].filter(Boolean).join("; ") || null;
+  const wait = id === "low_closed" ? "chờ hồi rồi bán không hơn bán ngay, với đáy đôi thì kém hơn rõ" : null;
+  return [own, hot, twice, wait].filter(Boolean).join("; ") || null;
 }
 
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
@@ -95,7 +103,7 @@ export function OldLevels() {
               <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th className="num">RSI ngày</th><th>Giá đóng cửa gần nhất</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
                 <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
-                <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div>{r.double && <><span className="pill">đáy đôi</span><div className="caption">{r.double.map(dmy).join(" và ")}</div></>}</td>
+                <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div>{r.double && <><span className="pill">đáy đôi</span><div className="caption">{r.double.map(dmy).join(" và ")}; đã đo: chờ hồi 5% kém bán ngay 2,1%</div></>}</td>
                 <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div>{isLoud(r) && <span className="pill">khối lượng lớn</span>}</>}</td>
                 <td data-label="RSI ngày" className="num">{r.rsi === null ? <span className="muted">chưa có</span> : <>{r.rsi}<div className="caption">phiên đó</div>{isHot(r) && <span className="pill">RSI từ 70</span>}</>}</td>
                 <td data-label="Giá đóng cửa gần nhất">{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</td></tr>)}</tbody>
@@ -111,6 +119,7 @@ export function OldLevels() {
             {VOLUME_RECORD[id] && <p>{rows.filter(isLoud).length} trong {rows.length} lần ở bảng có khối lượng lớn. {VOLUME_RECORD[id]}</p>}
             {id === "high_closed" && <p>{rows.filter(isHot).length} trong {rows.length} lần ở bảng có RSI từ 70. {RSI_RECORD}</p>}
             {id === "low_closed" && <p>{rows.filter((r) => r.double).length} trong {rows.length} lần ở bảng là đáy đôi. {DOUBLE_RECORD}</p>}
+            {id === "low_closed" && <><p>{WAIT_RECORD}</p><p>{COLD_RECORD}</p></>}
             {id === "high_closed" && <p>{MARKS_RECORD}</p>}
           </div>; })}
           <p>Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên.</p>

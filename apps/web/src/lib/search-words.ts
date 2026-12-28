@@ -30,7 +30,7 @@ export const WORDS: Record<string, string[]> = {
   "Mã đang đi ngang": ["sideway", "tích lũy", "tắc nghẽn", "nhiễu", "whipsaw", "MA10"],
   "Sáu bước trước khi mua": ["quy trình 6 bước", "VWA", "mua ngay", "chờ mua", "đứng ngoài", "chiến lược giao dịch", "dấu hiệu xấu", "nhận định"],
   "Thử lại đáy khối lượng thấp": ["Wyckoff", "tích lũy", "spring", "test đáy"],
-  "Phá đỉnh, thủng đáy": ["breakout", "khối lượng phá đỉnh", "phá vỡ", "hỗ trợ", "kháng cự"],
+  "Phá đỉnh, thủng đáy": ["đáy đôi", "chờ hồi rồi bán", "breakout", "khối lượng phá đỉnh", "phá vỡ", "hỗ trợ", "kháng cự"],
   "Chu kỳ VN-Index bằng ngày thật": ["thị trường giá lên", "thị trường giá xuống", "bull", "bear", "đỉnh đáy VN-Index"],
   "Độ trễ khi xác nhận đỉnh, đáy VN-Index": ["độ trễ", "MACD tháng", "MA10 tuần", "đáy 2020", "xác nhận đáy"],
   "Các đợt Stochastic tháng cao của VN-Index": ["quá mua", "dư địa", "hết dư địa", "đỉnh lịch sử"],

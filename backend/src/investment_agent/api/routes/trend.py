@@ -268,6 +268,26 @@ def _divergence(rows: list[tuple[date, float]], d: dict | None) -> dict | None:
             "known": day(d["known"]), "confirm": {"t": day(d["low"]["at"]), "price": f"{d['low']['price']:.2f}"}, "broken": None if d["broken"] is None else day(d["broken"])}
 
 
+@router.get("/trend/macd-divergence/{symbol}")
+def weekly_macd_pairs(symbol: str, request: Request):
+    """Phân kỳ MACD tuần: the two newest highs and the two newest lows of an index or a watched ticker that its finished weekly MACD does not follow,
+    with the Confirm level between them."""
+    from investment_agent.domain.macd_divergence import story
+    from investment_agent.domain.moving_averages import monday
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
+    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "week": monday(rows[-1][0]).isoformat() if rows else None,
+            **story(rows, at.astimezone(VN))}
+
+
 @router.get("/trend/hinge/{symbol}")
 def weekly_hinge(symbol: str, request: Request):
     """Nến bản lề tuần: the large weekly candle whose range still holds an index or a watched ticker, or was left in the last weeks."""

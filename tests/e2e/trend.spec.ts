@@ -339,6 +339,29 @@ test("a divergence is drawn on the price and on the RSI with its Confirm level, 
   await expect(pair).toHaveCount(0);
 });
 
+test("a weekly MACD divergence is drawn on the price and on the MACD, with an alert at its Confirm level (DHE cao cấp, Bài 02, 28/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
+  const [a, mid, z, last] = [-9, -6, -3, -1].map((i) => bars.at(i)!.t);
+  await page.route("**/api/internal/trend/macd-divergence/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: last, week: last, high: null,
+    low: { kind: "low", known: last, passed: null, passed_t: null, confirm: { t: mid, on: mid, price: "57.30" }, points: [{ t: a, on: a, price: 51, macd_t: a, macd: -0.1 }, { t: z, on: z, price: 50, macd_t: z, macd: -0.05 }] } } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const pair = box.getByRole("group", { name: "Phân kỳ MACD tuần" });
+  await expect(pair).toHaveCount(0);  // the weekly chart only
+  await box.getByRole("radio", { name: "Tuần" }).click();
+  await expect(pair).toContainText("chưa có phiên nào đóng cửa trên mốc này");
+  await expect(canvas).toHaveAttribute("data-divergence", "3");
+  if (process.env.SHOT_MACD) await canvas.screenshot({ path: process.env.SHOT_MACD });
+  await pair.getByRole("button", { name: "Đặt cảnh báo FPT trên 57,30" }).click();
+  await expect(pair).toContainText("Đã đặt cảnh báo FPT ≥ 57,30");
+  await box.getByRole("region", { name: "Cảnh báo giá" }).getByRole("button", { name: "Xóa cảnh báo FPT ≥ 57.3" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await pair.getByRole("button", { name: "Ẩn" }).click();
+  await expect(canvas).toHaveAttribute("data-divergence", "0");
+});
+
 test("the averages are drawn on the daily and weekly charts with the lesson's state (DHE Bài 03, 27/12/2026)", async ({ page }) => {
   const h = { n: 900, windows: 120, median: -0.0121, usual: -0.0051, won: 0.42, usual_won: 0.46, gap: -0.007, verdict: "yes" };
   const points = [{ t: "2026-10-19", p: 60 }, { t: "2026-10-23", p: 61 }];

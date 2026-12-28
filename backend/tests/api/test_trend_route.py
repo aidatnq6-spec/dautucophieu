@@ -294,6 +294,32 @@ def test_the_rsi_of_a_watched_ticker_by_day_week_and_month(tmp_path, monkeypatch
     assert call(c, clock, "GET", "/internal/trend/rsi/DXY").status_code == 404 and call(c, clock, "GET", "/internal/trend/rsi/ZZZ").status_code == 404
 
 
+def test_the_weekly_macd_pairs_of_a_watched_ticker(tmp_path, monkeypatch):
+    """Phân kỳ MACD tuần (DHE cao cấp, Bài 02, 28/12/2026)."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    path = [100.0]
+    for n, to in ((200, 100), (30, 60), (40, 75), (60, 58), (8, 65)):
+        start = path[-1]
+        path += [round(start + (to - start) * k / n, 2) for k in range(1, n + 1)]
+    days = [d for i in range(700, 0, -1) if (d := today - timedelta(days=i)).weekday() < 5][-len(path):]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": d, "open": str(v), "high": str(v), "low": str(v), "close": str(v), "volume": 5} for d, v in zip(days, path)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/macd-divergence/FPT").json()
+    assert out["high"] is None and out["low"]["confirm"]["price"] == "75.00" and out["low"]["passed"] is None and out["index"] is False
+    assert out["bar"] == days[-1].date().isoformat() and out["week"] == (days[-1] - timedelta(days=days[-1].weekday())).date().isoformat()
+    assert call(c, clock, "GET", "/internal/trend/macd-divergence/DXY").status_code == 404
+
+
 def test_a_divergence_is_told_with_its_days_and_confirm_level():
     from datetime import date, timedelta
 

@@ -23,7 +23,7 @@ COMMON = 10    # tickers read before "half of them match it" makes a rule one ab
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
                        "key_lost", "key_held", "hinge_up", "hinge_down", "hinge_in", "retest_passed", "high_loud", "strong_day", "distribution", "week_ma10_wick",
-                       "dc_narrow_up", "dc_loud_up", "dc_hot", "dc_mid"})
+                       "dc_narrow_up", "dc_loud_up", "dc_hot", "dc_mid", "ti_week_up", "ti_week_month", "ti_week_wave3", "ti_week_down", "ti_dip_near", "ti_dip_base", "month_sto85"})
 
 
 def clear_rules(checks: dict | None) -> dict[str, dict]:
@@ -40,16 +40,17 @@ def clear_rules(checks: dict | None) -> dict[str, dict]:
 
 def ticker_candles(closes: list[tuple[str, float]], charted: list[dict], newest: list[tuple]) -> tuple[dict, bool]:
     """(the series the rules read, whether the newest CANDLES sessions all have a candle). charted: the chart's bars; newest: (day, high, low,
-    close, volume). Older sessions without one are cut off when there are candles; otherwise the close stands alone and only close rules count."""
-    by_day = {b["t"]: (float(b["h"]) / float(b["c"]), float(b["l"]) / float(b["c"]), float(b["v"] or 0)) for b in charted if float(b["c"] or 0) > 0}
-    by_day |= {d.isoformat(): (float(h / c), float(lo / c), float(v)) for d, h, lo, c, v in newest if c and v and d.isoformat() not in by_day}
+    close, volume, and the open when it is known). "open" is there only when every session told has one. Older sessions without one are cut off when there are candles; otherwise the close stands alone and only close rules count."""
+    by_day = {b["t"]: (float(b["h"]) / float(b["c"]), float(b["l"]) / float(b["c"]), float(b["v"] or 0), float(b["o"]) / float(b["c"]) if b.get("o") else None) for b in charted if float(b["c"] or 0) > 0}
+    by_day |= {d.isoformat(): (float(h / c), float(lo / c), float(v), float(o[0] / c) if o and o[0] else None) for d, h, lo, c, v, *o in newest if c and v and d.isoformat() not in by_day}
     whole = len(closes) >= CANDLES and all(d in by_day and by_day[d][2] > 0 for d, _ in closes[-CANDLES:])
     if whole:
         gap = next((i for i in range(len(closes) - 1, -1, -1) if closes[i][0] not in by_day), -1)
         closes = closes[gap + 1:]
     rows = [(d, c, *((c * k for k in by_day[d][:2]) if whole else (c, c)), by_day[d][2] if whole else 0.0) for d, c in closes]
     days, close, high, low, volume = (list(x) for x in zip(*rows)) if rows else ([], [], [], [], [])
-    return {"days": days, "close": close, "high": high, "low": low, "volume": volume, "value": [float("inf")] * len(rows)}, whole
+    starts = [None if by_day[d][3] is None else c * by_day[d][3] for d, c in closes] if whole else [None]
+    return ({} if None in starts else {"open": starts}) | {"days": days, "close": close, "high": high, "low": low, "volume": volume, "value": [float("inf")] * len(rows)}, whole
 
 
 def shared(matched: int, tickers: int) -> bool:

@@ -1403,7 +1403,7 @@ def clear_rules_save(data_dir: Path, *, now=None) -> int:
     from investment_agent.market.watchlist import load_watchlist
     from investment_agent.services.flow_board import stored_bars
     at = (now or datetime.now(timezone.utc)).astimezone(VN)
-    board = rules_board(data_dir, list(load_watchlist(data_dir).symbols), stored_bars(data_dir), read_rule_checks(data_dir), at)
+    board = rules_board(data_dir, list(load_watchlist(data_dir).symbols), stored_bars(data_dir, opens=True), read_rule_checks(data_dir), at)
     print(json.dumps({"status": save_board(data_dir, board), "date": board["date"], "rules": len(board["rules"]), "tickers": len(board["rows"]), "short": len(board["short"]), "missing": len(board["missing"])}))
     return 0
 

@@ -27,6 +27,7 @@ from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
 from .lesson_seven import hinge_moments, stacked, start_lost
 from .lesson_nine import step_moments
+from .lesson_intensity import intensity_moments
 from .lesson_macd import channel_moments as donchian_moments
 from .lesson_macd import macd_moments
 from .lesson_rsi import rsi_moments
@@ -154,6 +155,14 @@ RULES = (
     {"id": "dc_loud_up", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Đóng cửa tuần vượt kênh Donchian 20 tuần với khối lượng từ 1,5 lần: tăng tiếp"},
     {"id": "dc_hot", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "worse", "text": "Vượt kênh Donchian 20 tuần lúc RSI ngày đã từ 70: không mua đuổi"},
     {"id": "dc_mid", "lesson": "Cao cấp, Bài 02", "scope": "stocks", "expect": "better", "text": "Xu hướng tăng, giá về đường giữa kênh Donchian 20 tuần: được đỡ"},
+    {"id": "ti_week_up", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "better", "text": "Tuần xếp đủ lớp: nến Heiken Ashi xanh > EMA6 > MA10 > MA30: tăng mạnh"},
+    {"id": "ti_week_month", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "better", "text": "Như trên, RSI tháng trên 60: tăng mượt hơn"},
+    {"id": "ti_week_wave3", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "better", "text": "Tuần: EMA6 và MA10 cùng lên trên MA30, nến xanh (sóng 3)"},
+    {"id": "ti_week_down", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "worse", "text": "Tuần xếp đủ lớp giảm: nến đỏ < EMA6 < MA10 < MA30: giảm mạnh"},
+    {"id": "ti_day_wave1", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "worse", "text": "Ngày: EMA6 cắt lên MA10 khi còn dưới MA30 (sóng 1): nên bỏ qua"},
+    {"id": "ti_dip_near", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "better", "text": "Nhịp chỉnh ngày chỉ chạm EMA6, MA10 rồi nến xanh lại: tăng tiếp"},
+    {"id": "ti_dip_base", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "better", "text": "Nhịp chỉnh ngày chạm MA30 rồi nến xanh lại: tăng tiếp"},
+    {"id": "month_sto85", "lesson": "Cao cấp, Bài 03", "scope": "stocks", "expect": "worse", "text": "Stochastic tháng từ 85: hết dư địa tăng"},
 )
 
 
@@ -282,7 +291,13 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
     way = lambda i: None if lines[200][i] is None or lines[50][i] == lines[200][i] else "up" if lines[50][i] > lines[200][i] else "down"  # noqa: E731
     ends = [i for i, _, _ in done]
     spans = [slice(a + 1, z + 1) for a, z in zip([-1, *ends], ends)]
-    for group in (rsi_moments(c, strength, ends, rsi(closes), trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
+    months = [i for i in range(n - 1) if b["days"][i][:7] != b["days"][i + 1][:7]]
+    opens = b.get("open")
+
+    def bars(last: list[int]) -> dict:
+        parts = [slice(a + 1, z + 1) for a, z in zip([-1, *last], last)]
+        return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
+    for group in (intensity_moments({"open": opens, "high": high, "low": low, "close": c}, ends, bars(ends), months, bars(months)), rsi_moments(c, strength, ends, rsi(closes), trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
@@ -333,7 +348,7 @@ def matches_now(b: dict, *, week_over: bool) -> dict[str, int]:
     if week_over:
         last = date.fromisoformat(b["days"][-1])
         c = b["close"][-1]
-        more = {"days": (last + timedelta(days=7 - last.weekday())).isoformat(), "close": c, "high": c, "low": c, "volume": 0.0, "value": 0.0}
+        more = {"days": (last + timedelta(days=7 - last.weekday())).isoformat(), "open": c, "close": c, "high": c, "low": c, "volume": 0.0, "value": 0.0}
         b = {k: [*v, more[k]] for k, v in b.items()}
     out = {}
     for rule, sessions in _moments(b, at=n - 1).items():
@@ -404,7 +419,7 @@ def _listed(b: dict, index: list[tuple[str, float]]) -> dict:
 
 
 def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whole: dict[str, dict[str, float]], banks: set[str]) -> list[dict]:
-    """stocks: ticker -> {"days", "close", "high", "low", "volume", "value"} (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
+    """stocks: ticker -> {"days", "close", "high", "low", "volume", "value"} and "open" when every session has one (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
     ticker's closes by day."""
     stocks = {s: _listed(b, index) for s, b in stocks.items()}
     number, level = {d: i for i, (d, _) in enumerate(index)}, dict(index)

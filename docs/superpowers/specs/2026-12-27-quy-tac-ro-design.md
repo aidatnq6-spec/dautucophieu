@@ -40,5 +40,11 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Đã đo các kiểu nhắc (VN100 từ 2016, số lần một năm mỗi mã, chênh lệch sau 20 và 60 phiên): mỗi khi thêm một quy tắc xấu riêng 64 lần, −0,4 và −0,6 (rõ trên toàn bộ, không rõ ở giai đoạn thử); chạm 3 sau 20 phiên yên 1,8 lần, không rõ; chạm 5 sau 20 phiên yên 2,2 lần, −0,4 và −0,5, không rõ; chạm 6 thì 2,0 lần, −0,8 (rõ) và −1,0 (không rõ), không rõ ở giai đoạn thử.
 - Vì vậy không kiểu nhắc nào báo trước được giá; mức 5 được chọn vì là trạng thái duy nhất còn rõ khi thử ngoài mẫu và số tin ít. Tin là lời nhắc xem lại.
 
+## Rút gọn khối ở tab Đã đo được (chủ sở hữu duyệt ngày 28/12/2026)
+- Đo ở phiên 25/12/2026, 59 mã: bảng in 203 quy tắc riêng, mỗi quy tắc từ 2 dòng (Bài 05, 06 cao cấp chỉ góp 4); cột "tốt" có 24; phần thay đổi có 23 dòng, 11 của quy tắc chung.
+- Mỗi mã một dòng đếm ("5 xấu, thêm 2 không tính vào mức 5 · 1 tốt"); bấm vào hiện đủ từng quy tắc, con số, ngày và ghi chú, xấu trước tốt sau. Mã từ 5 quy tắc xấu riêng mở sẵn. Nút "Mở tất cả" mở hết, "Thu gọn" về như ban đầu.
+- Phần thay đổi hiện sẵn quy tắc riêng; quy tắc chung thu vào một dòng bấm có số đếm.
+- Cách tính, thứ tự mã, tin Telegram, thẻ Sáu bước và Kiểm tra trước khi mua giữ nguyên.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

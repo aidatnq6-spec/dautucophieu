@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, percent } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { NotesButton, Short } from "./chart-notes";
 import { PAIR_LIMITS, PAIR_RECORD, type WeekPair } from "./macd-divergence";
 
 /** gap: the Confirm level against the last close; sessions: since the close that passed it. */
@@ -52,16 +53,15 @@ export function MacdBoard() {
       {board && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}
       {board?.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
+        <Short text="ở đỉnh thì kém hơn thường sau 60 phiên; ở đáy chỉ tốt hơn thường khi đã đóng cửa vượt Confirm" />
         {parts.map(([title, rows, none]) => <div key={title}>
           <h3>{title}</h3>
           {shown(rows).length > 0 ? <PairTable rows={shown(rows)} label={title} /> : <p>{rows.length > 0 ? "Không có mã nào khớp bộ lọc." : none}</p>}
         </div>)}
-        <p className="caption">{PAIR_RECORD.high}</p>
-        <p className="caption">{PAIR_RECORD.low}</p>
-        <p className="caption">{PAIR_LIMITS}</p>
         <p className="caption">Xét {board.checked} mã đến phiên {dmy(board.date)}, giá đóng cửa đã điều chỉnh (nghìn đồng), MACD chỉ tính tuần đã xong.
           {board.older.length > 0 && ` Đã qua Confirm lâu hơn 20 phiên: ${board.older.join(", ")}.`}
           {board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
+        <NotesButton><p>{PAIR_RECORD.high}</p><p>{PAIR_RECORD.low}</p><p>{PAIR_LIMITS}</p></NotesButton>
       </>}
     </section>
   );

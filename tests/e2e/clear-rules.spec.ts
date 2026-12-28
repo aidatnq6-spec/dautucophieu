@@ -14,8 +14,15 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" });
   await expect(box.getByTestId("cr-common")).toContainText("Giá dưới MA50 thì giảm tiếp: 2 trong 2 mã");
-  await expect(box.getByTestId("cr-common")).toContainText("chỉ còn 3 trong 21");
-  await expect(box).toContainText("Mã có từ 5 quy tắc xấu riêng đứng đầu bảng");
+  await expect(box.getByTestId("cr-common").locator("ul")).toBeHidden();
+  await box.getByTestId("cr-common").locator("summary").click();
+  await expect(box.getByTestId("cr-common").locator("ul")).toBeVisible();
+  const notes = box.getByTestId("notes");
+  await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
+  await expect(notes).toContainText("chỉ còn 3 trong 21");
+  await expect(notes).toContainText("Mã có từ 5 quy tắc xấu riêng đứng đầu bảng");
   const fpt = box.getByRole("row", { name: /FPT/ });
   await expect(fpt).toContainText("−3,3% sau 60 phiên; đang có");
   await expect(fpt).toContainText("+1,4% sau 20 phiên; kết quả trái với bài; 3 phiên trước (22/12/2026)");
@@ -25,6 +32,7 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   const changes = box.getByRole("group", { name: "Thay đổi quy tắc từ phiên trước" });
   await expect(changes).toContainText("so với phiên 24/12/2026");
   await expect(changes).toContainText("Hết (xấu) Giá dưới MA50 thì giảm tiếp: HPG");
+  if (process.env.SHOT_TAB) { await page.setViewportSize({ width: 1440, height: 1800 }); await page.reload(); await page.waitForTimeout(3000); await page.screenshot({ path: process.env.SHOT_TAB, fullPage: true }); await page.setViewportSize({ width: 375, height: 900 }); }
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(changes).not.toContainText("HPG");
   await expect(box.getByRole("table")).not.toContainText("HPG");

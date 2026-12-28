@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { percent } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { NotesButton, Short } from "./chart-notes";
 
 export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean };
 export type Match = { id: string; ago: number; on: string };
@@ -84,9 +85,10 @@ export function ClearRules() {
       {board?.month && board.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
         {board.changes ? <ChangeList changes={board.changes} rules={rules} keep={(s) => inHeld(s, board.held, mode)} /> : <p className="caption">Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00.</p>}
-        {common.length > 0 && <div data-testid="cr-common"><p>{common.length} quy tắc đang khớp từ nửa số mã trở lên. Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
-          <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul>
-          <p className="caption">{SHARED_RECORD}</p></div>}
+        {common.length > 0 && <details data-testid="cr-common"><summary>{common.length} quy tắc đang khớp từ nửa số mã trở lên</summary>
+          <p>Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
+          <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></details>}
+        <Short text="phần lớn quy tắc chỉ chênh 1 đến 3 điểm % so với ngày thường; các quy tắc trùng nhau nhiều nên không cộng các con số lại" />
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
           <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
           <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
@@ -95,12 +97,15 @@ export function ClearRules() {
             <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
             <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
         </table> : <p>Không có mã nào khớp bộ lọc.</p>}
-        <p className="caption">Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD} Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào.</p>
-        <p className="caption">Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
-        <p className="caption">Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
-          {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
         <p className="caption">Tính đến phiên {dmy(board.date)}, giá đã điều chỉnh.{board.no_candles.length > 0 && ` Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa: ${board.no_candles.join(", ")}.`}
           {board.short.length > 0 && ` Chưa đủ 250 phiên: ${board.short.join(", ")}.`}{board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
+        <NotesButton>
+        <p>Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD} Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào.</p>
+        <p>Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
+        <p>Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
+          {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
+        {common.length > 0 && <p>{SHARED_RECORD}</p>}
+        </NotesButton>
       </>}
     </section>
   );

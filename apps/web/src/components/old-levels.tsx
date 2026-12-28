@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { NotesButton, Short, shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
@@ -51,6 +52,12 @@ export const RSI_RECORD = "Bài cao cấp 04 dặn không mua đuổi khi RSI đ
   + "RSI dưới 70 (874 lần) hơn khoảng 0,8 điểm %, không rõ. So thẳng hai nhóm thì chưa thấy khác biệt rõ. Chờ RSI nguội về dưới 60 rồi mới mua thì kém mua ngay khoảng 2 điểm %, rõ, và chỉ 55% số lần được giá rẻ hơn. "
   + "Từ giữa 2021 phần hơn của nhóm RSI từ 70 còn khoảng 1,2 điểm % sau 20 phiên và gần bằng 0 sau 60 phiên, không còn rõ.";
 
+/** The short conclusion over one group's table; null for the group that was never measured. */
+export function groupShort(id: (typeof GROUPS)[number][0], rule: Rule | null): string | null {
+  const own = shortRecord(rule, "20"), hot = id === "high_closed" ? "nhóm RSI từ 70 không kém hơn, nhưng từ giữa 2021 lợi thế của nhóm này không còn rõ" : null;
+  return [own, hot].filter(Boolean).join("; ") || null;
+}
+
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
 export function OldLevels() {
   const [board, setBoard] = useState<Board | null>(null);
@@ -62,6 +69,7 @@ export function OldLevels() {
     return () => { live = false; };
   }, []);
   const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];
+  const groups = GROUPS.map(([id, title, kind, how]) => ({ id, title, kind, rule: id === "low_wick" ? null : board?.records[id] ?? null, rows: shown.filter((r) => r.kind === kind && r.how === how) })).filter((g) => g.rows.length > 0);
   return (
     <section className="surface" aria-label="Phá đỉnh, thủng đáy">
       <h2>Phá đỉnh, thủng đáy</h2>
@@ -72,15 +80,11 @@ export function OldLevels() {
       {board?.date && <>
         <HeldFilter mode={mode} onChange={setMode} unknown={board.held == null} />
         {shown.length === 0 && <p>Không có mã nào trong {board.recent} phiên gần nhất.</p>}
-        {GROUPS.map(([id, title, kind, how]) => {
-          const rows = shown.filter((r) => r.kind === kind && r.how === how), rule = id === "low_wick" ? null : board.records[id];
-          const record = rule ? measured(rule, "20", MOMENT[id]) : null;
-          return rows.length > 0 && <div key={id}>
+        {groups.map(({ id, title, kind, rule, rows }) => {
+          const short = groupShort(id, rule);
+          return <div key={id}>
             <h3>{title} ({rows.length})</h3>
-            {record && <p className="caption">{record}</p>}
-            {VOLUME_RECORD[id] && <p className="caption">{rows.filter(isLoud).length} trong {rows.length} lần dưới đây có khối lượng lớn. {VOLUME_RECORD[id]}</p>}
-            {id === "high_closed" && <p className="caption">{rows.filter(isHot).length} trong {rows.length} lần dưới đây có RSI từ 70. {RSI_RECORD}</p>}
-            {id === "high_closed" && <p className="caption">{MARKS_RECORD}</p>}
+            {short ? <Short text={short} /> : <p className="caption">{id === "low_wick" ? "Nhóm này chưa đo." : "Chưa có kết quả đo tháng này."}</p>}
             <table className="fv-table" aria-label={title}>
               <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th className="num">RSI ngày</th><th>Giá đóng cửa gần nhất</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
@@ -92,8 +96,18 @@ export function OldLevels() {
             </table>
           </div>;
         })}
-        <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên.
+        <p className="caption">Tính đến phiên {dmy(board.date)}, {board.checked} mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00.
           {board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Dùng để xem lại, không phải tín hiệu mua bán.</p>
+        <NotesButton>
+          {groups.map(({ id, title, rule, rows }) => { const record = rule && measured(rule, "20", MOMENT[id]); return (record || VOLUME_RECORD[id]) && <div key={id}>
+            <h3>{title}</h3>
+            {record && <p>{record}</p>}
+            {VOLUME_RECORD[id] && <p>{rows.filter(isLoud).length} trong {rows.length} lần ở bảng có khối lượng lớn. {VOLUME_RECORD[id]}</p>}
+            {id === "high_closed" && <p>{rows.filter(isHot).length} trong {rows.length} lần ở bảng có RSI từ 70. {RSI_RECORD}</p>}
+            {id === "high_closed" && <p>{MARKS_RECORD}</p>}
+          </div>; })}
+          <p>Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên.</p>
+        </NotesButton>
       </>}
     </section>
   );

@@ -14,6 +14,11 @@ test("the tickers waiting for Confirm and just past it are listed, and fit a pho
   await expect(box.getByRole("table", { name: "Đang chờ Confirm" })).toContainText("chờ đóng cửa trên mốc");
   await expect(box.getByRole("table", { name: "Vừa qua Confirm trong 20 phiên" })).toContainText("ngày 22/12/2026, 3 phiên trước");
   await expect(box).toContainText("Đã qua Confirm lâu hơn 20 phiên: VCB");
+  const notes = box.getByTestId("notes");
+  await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
+  await expect(notes).toContainText("Đã đo 336 lần");
   await box.getByRole("button", { name: "Đang nắm" }).click();
   await expect(box).not.toContainText("HPG");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

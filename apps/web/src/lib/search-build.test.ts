@@ -30,6 +30,7 @@ describe("the search index", () => {
         "components/month-check.tsx: <h2 data-testid="mc-lead">{leadText(view)}</h2>",
         "components/month-check.tsx: <h3>{c.name}{c.ticked && <>{" "}<span className="pill good">",
         "components/old-levels.tsx: <h3>{title} ({rows.length})</h3>",
+        "components/old-levels.tsx: <h3>{title}</h3>",
         "components/operating-figures.tsx: <h3>{g.name} <span className="caption">— {g.unit} · theo {KI",
         "components/portfolio-process.tsx: <h3>Năm {y.year}{y.partial ? \` (\${dmy(y.from)} đến \${dmy(y.t",
         "components/related-receivables.tsx: <h3>Năm {y.year} <span className="caption">— {y.source}</spa",

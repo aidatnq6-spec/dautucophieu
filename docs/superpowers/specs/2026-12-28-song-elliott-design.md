@@ -42,3 +42,19 @@ Sóng là các đỉnh, đáy đã biết của `domain.swings` (đảo chiều 
 - Khối lượng trung bình một phiên từng sóng so với bảng của bài, chỉ khi đếm sóng tăng; thiếu khối lượng ở nến nào thì nói không đủ, không ước lượng.
 - Chỉ lưu ngày và phía của từng điểm trên trình duyệt (`trend-wave-count`), giá đọc lại từ biểu đồ nên theo đúng giá đã điều chỉnh. Không ghi vào kho hình vẽ, không gửi đi đâu.
 - App không tự chọn điểm và không đoán sóng tiếp theo.
+
+# Bài 02: sóng đẩy, sóng chéo (chủ sở hữu duyệt hai bước 28/12/2026, mỗi bước một nhánh)
+Không làm: giá mục tiêu theo Fibonacci, tự nhận sóng chéo rồi nhắc, kiểm tra sóng con, trùng khung, nguyên lý hoán đổi (cần đếm nhiều cấp sóng, mà cách đếm đổi theo mức đảo chiều).
+
+## Đã đo (VN100 hiện nay từ 2016, đảo chiều 10%; 8% và 12% cùng bức tranh)
+- Sóng 2 gần 0,382; 0,5; 0,618 (±0,05): 49% (461 lần sau đó vượt đỉnh sóng 1), dời mốc đi chỗ khác 34% đến 47%. Sóng 3 gần 1,618; 2; 2,618; 3,618 (±0,1): 11% (462), dời đi 10% đến 14%; ngắn hơn sóng 1: 47%. Sóng 4 nông hơn sóng 2: 46% (306).
+- Sóng 3 từ 1,618: sóng 5 bằng 0,8 đến 1,25 lần sóng 1 chỉ 14% (76), giữa là 2,02.
+- Sau khi vượt đỉnh sóng 1, tới 1,618 trước khi thủng đáy sóng 2: 52% (448), ngày bất kỳ cùng mã với cùng khoảng cách %: 49%; từ 7/2021 43% so với 49%.
+- Sau sóng chéo tăng, về đáy sóng 4 trước khi có đỉnh mới 51%, về đáy sóng 2 39% (98); ngày bất kỳ cùng khoảng cách 46%, 32%.
+- Bài không khớp: Bài 01 ghi sóng 2 lùi 70% đến 90%, Bài 02 ghi 0,382 đến 0,618 (sóng đẩy), 0,786 đến 0,8 (sóng chéo thu hẹp); mục 3.3 cho Leading Diagonal 5-3-5-3-5 mà 3.4 bắt mọi sóng con là zigzag; ví dụ BID gộp 5-3-5-3-5 với W-X-Y.
+
+## Bước 1: Kiểm tra cách đếm phân biệt sóng đẩy và sóng chéo (thay cách xét sóng 4 ở bước 3 của Bài 01)
+- Sóng 4 chạm vùng giá sóng 1: có điểm 4 thì ghi "Chờ" (chỉ còn hợp lệ nếu là sóng chéo). Đủ điểm 5: sóng 1 > 3 > 5 là sóng chéo thu hẹp, 1 < 3 < 5 là mở rộng, còn lại là phạm.
+- Đủ 6 điểm kết luận một trong bốn: khớp sóng đẩy, sóng chéo thu hẹp, sóng chéo mở rộng, không khớp dạng nào (phạm bất kỳ nguyên tắc nào). Khớp là khớp về giá; không xét sóng con.
+- Thêm độ dài sóng 3, sóng 5 so với sóng 1, thời gian sóng 5; sóng 2 nêu mốc của cả hai bài. Sóng chéo thì vẽ nét đứt hai đường 1-3, 2-4 tới điểm 5, thẳng theo số nến, không kéo ra tương lai.
+- Chờ vượt đỉnh sóng 1: phần số đo ghi rõ 1,618 không đáng dùng làm giá mục tiêu.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Break, groupShort, isHot, isLoud, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD } from "./old-levels";
+import { type Break, DOUBLE_RECORD, groupShort, isHot, isLoud, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD } from "./old-levels";
 
 const row: Break = { symbol: "FPT", kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, rsi: 72, close: 123, away: 0.025, holds: true };
 
@@ -22,7 +22,8 @@ describe("old levels", () => {
   it("keeps one conclusion over each table, from the month's result, and none for the group never measured", () => {
     const h = { n: 1, windows: 1, median: 0, usual: 0, won: 0, usual_won: 0, gap: -0.01, verdict: "yes" as const };
     const rule = { id: "low_closed", lesson: "Bài 04", scope: "stocks" as const, expect: "worse" as const, text: "x", h: { "20": h, "60": h }, verdict: "yes" as const };
-    expect(groupShort("low_closed", rule)).toBe("kém hơn thường sau 20 phiên");
+    expect(groupShort("low_closed", rule)).toBe("kém hơn thường sau 20 phiên; thủng đáy đôi thì kém hơn thường rõ sau 20 và 60 phiên, nhưng riêng từ giữa 2021 không còn rõ");
+    expect(DOUBLE_RECORD).toMatch(/Tính riêng từ giữa 2021 .*không còn rõ/);
     expect(groupShort("high_closed", null)).toMatch(/^nhóm RSI từ 70 không kém hơn.*không còn rõ$/);
     expect(groupShort("low_wick", null)).toBeNull();
   });

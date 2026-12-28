@@ -109,7 +109,7 @@ def test_a_confirmed_count_is_taken_with_its_document(tmp_path):
     d = rec["shares_document"]
     assert "shares_conflict_since" not in rec
     assert (d["shares"], d["id"], d["ngay"], d["cach"]) == ("5322306454", "6", "2026-12-18", "ghi_dung_so")
-    assert out == {"checked": 1, "confirmed": 1, "kept": 0, "errors": {}} and asked == ["6", "5"]
+    assert out == {"checked": 1, "confirmed": 1, "by_issue": 0, "kept": 0, "errors": {}} and asked == ["6", "5"]
 
 
 def test_an_unconfirmed_count_stays_and_its_documents_are_read_once(tmp_path):
@@ -136,6 +136,13 @@ def test_a_news_item_without_a_hose_page_keeps_the_count(tmp_path):
     store = store_with(tmp_path)
     out, asked = run(tmp_path, {}, rows=[news("a-b", "2026-12-18", "Báo cáo kết quả đợt chào bán cổ phiếu")])
     assert asked == [] and out["kept"] == 1 and store.read("SHB")["shares_outstanding"] == "5343703838"
+
+
+def test_a_count_taken_by_the_issues_ratio_is_not_told_as_the_old_count_kept(tmp_path):
+    store = lagging(tmp_path, [{"date": "2026-12-23", "kind": "bonus", "ratio": "1"}], held="173771864")
+    store.save({**store.read("SHB"), "shares_issue": {"shares": "173771864", "ngay": "2026-12-23", "ty_le": "1"}})
+    out, _ = run(tmp_path, {})
+    assert out == {"checked": 1, "confirmed": 0, "by_issue": 1, "kept": 0, "errors": {}} and store.read("SHB")["shares_outstanding"] == "173771864"
 
 
 # Số cổ phiếu hai chiều (owner, 25/12/2026)

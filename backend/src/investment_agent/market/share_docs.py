@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
-from .fundamentals import FundamentalsStore, confirmed_by_document, sources_disagree
+from .fundamentals import FundamentalsStore, confirmed_by_document, confirmed_by_issue, sources_disagree
 from .insider_docs import MAX_BYTES, MAX_FILES, MEDIA, PAUSE, STATIC, _plain, news_id
 from .leading import with_retries
 
@@ -122,7 +122,7 @@ def sync_share_docs(data_dir: Path, symbols: list[str], *, get_text, read_text, 
     store = FundamentalsStore(Path(data_dir) / "fundamentals")
     get_text = with_retries(get_text, sleep)
     since = (now - timedelta(days=DAYS)).date().isoformat()
-    checked, confirmed, kept, errors = 0, 0, 0, {}
+    checked, confirmed, by_issue, kept, errors = 0, 0, 0, 0, {}
     for ma in symbols:
         record = store.read(ma)
         check = (record or {}).get("shares_check") or {}
@@ -137,7 +137,10 @@ def sync_share_docs(data_dir: Path, symbols: list[str], *, get_text, read_text, 
             found = next(((f, want, other, name) for want, other, name in ((hose, vndirect, "HOSE"), (vndirect, hose, "VNDirect"))
                           if (f := confirm(record["shares_outstanding"], want, docs, other=other))), None)
             if found is None:
-                kept += 1
+                if confirmed_by_issue(record):  # already VNDirect's, by the ratio of a free issue; a document is still awaited
+                    by_issue += 1
+                else:
+                    kept += 1
                 continue
             doc, count, other, name = found
             record["shares_outstanding"] = count
@@ -149,4 +152,4 @@ def sync_share_docs(data_dir: Path, symbols: list[str], *, get_text, read_text, 
             confirmed += 1
         except Exception as exc:  # noqa: BLE001 - the held count stays and the next run tries again
             errors[ma] = f"error:{type(exc).__name__}"
-    return {"checked": checked, "confirmed": confirmed, "kept": kept, "errors": errors}
+    return {"checked": checked, "confirmed": confirmed, "by_issue": by_issue, "kept": kept, "errors": errors}

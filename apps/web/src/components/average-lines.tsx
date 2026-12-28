@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import type { Segment } from "./channel-overlay";
-import { Short, shortRecord } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { type Overlay, measured } from "./swing-marks";
 
@@ -54,23 +55,28 @@ export function useAverages(symbol: string, frame: "1D" | "1W" | null) {
   return { on: shown, choose, data: mine?.data ?? null, failed: mine !== null && mine.data === null };
 }
 
+/** The averages by where the last close is against them. */
+export function sides(lines: Line[]): [string, number[]][] {
+  const at = (l: Line) => (l.now === null || l.away === null ? "chưa đủ nến cho" : l.away > 0 ? "giá trên" : l.away < 0 ? "giá dưới" : "giá đúng ở");
+  return ["giá trên", "giá đúng ở", "giá dưới", "chưa đủ nến cho"].map((side): [string, number[]] => [side, lines.filter((l) => at(l) === side).map((l) => l.n)]).filter(([, ns]) => ns.length > 0);
+}
+const Key = ({ n }: { n: number }) => <span className="ma-key" style={{ background: COLOUR[n] }} aria-hidden="true" />;
+
 /** Đường trung bình (DHE Bài 03, 27/12/2026): the lines, how far the price is from each, and the lesson's weekly state. Not a buy or sell signal. */
 export function AverageLines({ averages }: { averages: ReturnType<typeof useAverages> }) {
-  const { on, choose, data, failed } = averages;
+  const { on, data, failed } = averages;
+  if (!on) return null;
   return (
-    <div className="tb-channels" role="group" aria-label="Đường trung bình">
-      <span className="caption">Đường trung bình</span>
-      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
-      {on && !data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được đường trung bình.</span>}
-      {data?.reason && <span className="caption">{data.reason}.</span>}
-      {data && !data.reason && data.bar && <div data-testid="ma-state">
-        {data.state && <p><strong className={TONE[data.state]}>{STATE[data.state]}</strong> từ tuần {dmy(data.since!)}: {WHY[data.state]}.</p>}
-        <ul className="ma-lines">{data.lines.map((l) => <li key={l.n}><span className="ma-key" style={{ background: COLOUR[l.n] }} aria-hidden="true" />{awayText(l)}</li>)}</ul>
+    <ChartLine name="Đường trung bình" label="Đường trung bình" waiting={!data && !failed} trouble={failed ? "Chưa tính được đường trung bình." : data?.reason && `${data.reason}.`} testId="ma-state"
+      short={data?.state && data.state !== "open" ? shortRecord(data.record, "20") : null}
+      summary={data?.bar && <>{data.state && <><strong className={TONE[data.state]}>{STATE[data.state]}</strong> · </>}
+        {sides(data.lines).map(([side, ns], i) => <span key={side}>{i > 0 && " · "}{side} {ns.map((n, k) => <span key={n}>{k > 0 && ", "}<Key n={n} />MA{n}</span>)}</span>)}</>}>
+      {data?.bar && <>
+        {data.state && <p>{STATE[data.state]} từ tuần {dmy(data.since!)}: {WHY[data.state]}.</p>}
+        <ul className="ma-lines">{data.lines.map((l) => <li key={l.n}><Key n={l.n} />{awayText(l)}</li>)}</ul>
         {data.cross && <p>{crossText(data.cross)}</p>}
-        {data.state && data.state !== "open" && <Short text={shortRecord(data.record, "20")} />}
-      </div>}
-    </div>
+      </>}
+    </ChartLine>
   );
 }
 

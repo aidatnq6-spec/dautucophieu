@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
-import { NOT_FOR_INDEX, Short } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { NOT_FOR_INDEX } from "./chart-notes";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 
 /** depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
@@ -22,6 +23,11 @@ export function dipText(n: PullbackNow): string {
   if (!d) return n.order === "up" ? "Không có nhịp chỉnh nào trong 20 phiên qua." : "Không có nhịp chỉnh từ lớp tăng nào trong 20 phiên qua.";
   const depth = d.depth === "base" ? `đã chạm MA30 (lần đầu ngày ${dmy(d.base_at!)})` : d.depth === "near" ? "mới chạm EMA6, MA10, chưa chạm MA30" : "chưa chạm đường nào";
   return d.end === null ? `Đang có nhịp chỉnh từ ngày ${dmy(d.from)}: ${depth}.` : `Nhịp chỉnh gần nhất từ ngày ${dmy(d.from)}, nến xanh lại ngày ${dmy(d.end)}: ${depth}.`;
+}
+export function dipSummary({ dip: d }: PullbackNow): string {
+  if (!d) return "không có trong 20 phiên qua";
+  const depth = d.depth === "base" ? "đã chạm MA30" : d.depth === "near" ? "mới chạm EMA6, MA10" : "chưa chạm đường nào";
+  return `${d.end === null ? `đang chỉnh từ ${dmy(d.from)}` : `xong ngày ${dmy(d.end)}`}, ${depth}`;
 }
 /** MA30 is worth an alert while the dip, or the rise before one, has not reached it. */
 export const baseToWatch = (n: PullbackNow) => n.order === "up" && n.close > n.base && !(n.dip?.end === null && n.dip.depth === "base");
@@ -56,19 +62,14 @@ export function usePullback(symbol: string, daily: boolean) {
 export function PullbackLine({ pullback, onAlert }: { pullback: ReturnType<typeof usePullback>; onAlert: () => void }) {
   const { data, failed } = pullback, n = data?.now, alert = useLevelAlert(`${data?.symbol}-${data?.bar}`, onAlert);
   return (
-    <div className="tb-channels" role="group" aria-label="Nhịp chỉnh">
-      <span className="caption">Nhịp chỉnh</span>
-      {!data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được nhịp chỉnh.</span>}
-      {data?.reason && <span className="caption">{data.reason}.</span>}
-      {data && !data.reason && !n && <span className="caption">Chưa đủ 30 phiên.</span>}
-      {data?.bar && n && <div data-testid="pullback">
+    <ChartLine name="Nhịp chỉnh" label="Nhịp chỉnh" waiting={!data && !failed} trouble={failed ? "Chưa tính được nhịp chỉnh." : data?.reason ? `${data.reason}.` : data && !n && "Chưa đủ 30 phiên."}
+      summary={n && dipSummary(n)} short={data && dipShort(data)} testId="pullback">
+      {data && n && <>
         <p>{dipText(n)} {orderText(n)}</p>
         {baseToWatch(n) && <p>MA30 phiên này ở {num(n.base)}, đổi sau mỗi phiên.{" "}<AlertButton alert={alert} symbol={data.symbol} side="below" price={n.base.toFixed(2)} /></p>}
         <AlertNote alert={alert} />
-        <Short text={dipShort(data)} />
-      </div>}
-    </div>
+      </>}
+    </ChartLine>
   );
 }
 

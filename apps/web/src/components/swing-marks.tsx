@@ -4,7 +4,8 @@ import { BellPlus } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import { type Marker, OVERLAY, type Segment } from "./channel-overlay";
-import { Short, shortRecord } from "./chart-notes";
+import { ChartLine } from "./chart-line";
+import { shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 
 type State = "up" | "down" | "mixed";
@@ -40,6 +41,11 @@ export function mergeOverlays(a: Overlay | null, b: Overlay | null): Overlay | n
 
 export const levelText = (side: "above" | "below", level: Level) =>
   `Đóng cửa ${side === "above" ? "trên" : "dưới"} ${formatDecimal(level.price, 2)}: chuyển sang ${level.state ? WORD[level.state] : "chưa rõ"}`;
+
+export function levelsSummary(above: Level | null, below: Level | null): string {
+  const told = [above && `trên ${formatDecimal(above.price, 2)}`, below && `dưới ${formatDecimal(below.price, 2)}`].filter(Boolean);
+  return told.length > 0 ? `${told.join(" hoặc ")} thì đổi` : "chưa có giá nào làm đổi ở phiên tới";
+}
 
 export const recordText = (d: Swings) => (d.record && d.state ? measured(d.record, "60", `có xu hướng ${WORD[d.state]}`) : null);
 
@@ -100,26 +106,22 @@ export function AlertNote({ alert }: { alert: ReturnType<typeof useLevelAlert> }
 
 /** Đỉnh, đáy tự động (DHE Bài 02, 27/12/2026): the state, the closes that would change it, and an alert at them. Not a buy or sell signal. */
 export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useSwings>; onAlert: () => void }) {
-  const { on, choose, data, failed } = swings;
+  const { on, data, failed } = swings, state = data?.state;
   const alert = useLevelAlert(`${data?.symbol}-${data?.bar}`, onAlert);
   const levels = data ? (["above", "below"] as const).flatMap((side) => (data[side] ? [[side, data[side]!] as const] : [])) : [];
+  if (!on) return null;
   return (
-    <div className="tb-channels" role="group" aria-label="Đỉnh, đáy">
-      <span className="caption">Đỉnh, đáy</span>
-      {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
-      {on && !data && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {failed && <span className="caption">Chưa tính được đỉnh, đáy.</span>}
-      {data?.reason && !data.state && <span className="caption">{data.reason}.</span>}
-      {data && !data.reason && !data.state && <span className="caption">Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng.</span>}
-      {data?.state && <div data-testid="sw-state">
-        <p>Xu hướng <strong className={TONE[data.state]}>{WORD[data.state]}</strong> từ {dmy(data.since!)}: {WHY[data.state]}.</p>
+    <ChartLine name="Đỉnh, đáy" label="Đỉnh, đáy" waiting={!data && !failed} testId="sw-state"
+      trouble={failed ? "Chưa tính được đỉnh, đáy." : data && !state && (data.reason ? `${data.reason}.` : "Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng.")}
+      summary={data && state && <>Xu hướng <strong className={TONE[state]}>{WORD[state]}</strong> · {levelsSummary(data.above, data.below)}</>} short={data && shortRecord(data.record, "60")}>
+      {data && state && <>
+        <p>Xu hướng {WORD[state]} từ {dmy(data.since!)}: {WHY[state]}.</p>
         {levels.map(([side, level]) => <p key={side}>{levelText(side, level)}{" "}
           <AlertButton alert={alert} symbol={data.symbol} side={side} price={level.price} /></p>)}
         {levels.length === 0 && <p>Phiên tới chưa có mức giá nào làm đổi trạng thái.</p>}
         <AlertNote alert={alert} />
-        <Short text={shortRecord(data.record, "60")} />
-      </div>}
-    </div>
+      </>}
+    </ChartLine>
   );
 }
 

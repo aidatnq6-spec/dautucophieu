@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OVERLAY } from "./channel-overlay";
-import { type Swings, levelText, mergeOverlays, recordText, swingOverlay } from "./swing-marks";
+import { type Swings, levelText, levelsSummary, mergeOverlays, recordText, swingOverlay } from "./swing-marks";
 
 const h = { n: 100, windows: 40, median: -0.005, usual: -0.0078, won: 0.5, usual_won: 0.5, gap: -0.0046, verdict: "none" as const };
 const view: Swings = { symbol: "FPT", turn: 0.1, reason: null, bar: "2026-12-25", state: "down", since: "2026-11-02", below: null, above: { price: "120.00", state: "mixed" },
@@ -22,5 +22,9 @@ describe("swing marks", () => {
     expect(levelText("above", view.above!)).toBe("Đóng cửa trên 120,00: chuyển sang lẫn lộn");
     expect(recordText(view)).toBe("Đã đo: 60 phiên sau khi cổ phiếu có xu hướng giảm, mức đứng giữa so với VN-Index là −0,5%, bình thường −0,7%. Không thấy khác biệt rõ.");
     expect(recordText({ ...view, record: null })).toBeNull();
+  });
+  it("names the closes that would change the trend in a few words", () => {
+    const at = (price: string) => ({ price, state: null });
+    expect([levelsSummary(at("13.26"), null), levelsSummary(at("13.26"), at("11")), levelsSummary(null, null)]).toEqual(["trên 13,26 thì đổi", "trên 13,26 hoặc dưới 11,00 thì đổi", "chưa có giá nào làm đổi ở phiên tới"]);
   });
 });

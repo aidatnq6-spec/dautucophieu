@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Top, TopBeforeBuy, TopDepth, topNotes, topShort, topText } from "./top-depth";
+import { type Top, TopBeforeBuy, TopDepth, topNotes, topShort, topSummary, topText } from "./top-depth";
 
 const top: Top = { on: "2026-09-10", price: 50, known_on: "2026-10-01", known_price: 44.5, low: 40.05, low_on: "2026-11-02", fell: -0.1, ago: 60, bar: "2026-12-25", close: 42, away: -0.16, rsi: 83, group: "80" };
 const plain = (node: React.ReactElement) => renderToStaticMarkup(node).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -10,6 +10,9 @@ describe("Nhịp giảm từ đỉnh", () => {
   it("names the high, the day the price was 10% under it, and the deepest close since", () => {
     expect(topText(top)).toBe("Đỉnh gần nhất 50,00 (10/09/2026), RSI tháng quanh đỉnh 83. Giá đóng cửa đã thấp hơn đỉnh từ 10% kể từ 01/10/2026. Từ giá 44,50 hôm đó đã giảm thêm sâu nhất 10,0% (40,05, 02/11/2026).");
     expect(topText({ ...top, fell: 0 })).toContain("Từ giá 44,50 hôm đó chưa giảm thêm.");
+  });
+  it("tells the same in a few words", () => {
+    expect([topSummary(top), topSummary({ ...top, fell: 0 })]).toEqual(["Đỉnh 50,00 · đã giảm thêm sâu nhất 10,0%", "Đỉnh 50,00 · chưa giảm thêm"]);
   });
   it("tells the depth of its own group, and the record says it is no forecast against VN-Index", () => {
     expect(topShort(top)).toBe("trong 276 đỉnh có RSI tháng từ 80, 70% số lần giá giảm thêm từ 20% trong 250 phiên sau lúc như vậy, một nửa giảm thêm từ 30%");

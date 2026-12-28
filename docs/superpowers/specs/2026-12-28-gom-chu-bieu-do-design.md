@@ -8,6 +8,17 @@
   kết luận ngắn lấy từ kết quả tháng đó.
 - Khối Đáy nhịp và kênh tăng (tab Tham khảo) và Kiểm tra trước khi mua không đổi.
 
+## Mỗi phần một dòng dưới biểu đồ Ngày (chủ sở hữu duyệt 28/12/2026)
+- Đo trên 20 mã theo dõi, dữ liệu thật: phần chữ cao đứng giữa 643 điểm ảnh trên máy tính, 1.095 trên điện thoại (dài nhất 962 và 1.456); 16 mã không có phân kỳ nào vẫn hiện hai dòng.
+- Đường trung bình, Phân kỳ, Nhịp chỉnh, Nhịp giảm từ đỉnh, Đỉnh đáy mỗi phần một dòng tóm tắt kèm "Đã đo", bấm mở đủ câu chữ, ngày và nút Đặt cảnh báo, như MACD và RSI theo bài.
+- Phân kỳ MACD và RSI gộp một dòng; cùng cặp đỉnh, đáy nên mốc Confirm và nút cảnh báo chỉ hiện một lần. Đỉnh và đáy cùng có thì kể riêng.
+- Nút Hiện, Ẩn của Đường trung bình, Phân kỳ MACD, Phân kỳ RSI, Đỉnh đáy gom về hàng "Vẽ trên biểu đồ" ngay dưới biểu đồ, nhớ lựa chọn như trước; tắt thì hình và dòng chữ cùng ẩn.
+- Biểu đồ Tuần dùng chung Đường trung bình và Phân kỳ nên đổi theo; Kênh Donchian và Nến bản lề giữ nguyên.
+
+- Đo lại đúng 20 mã đó sau khi làm: đứng giữa 251 điểm ảnh trên máy tính (19 mã, một mã đo lúc trang chưa tải xong nên bỏ), 482 trên điện thoại; dài nhất 272 và 600.
+
+`components/chart-line.tsx`.
+
 ## Tab Đã đo được (chủ sở hữu duyệt 28/12/2026)
 - Năm khối (Quy tắc có kết quả rõ, Phá đỉnh thủng đáy, Mã đang đi ngang, Phân kỳ MACD tuần, Thử lại đáy) mỗi khối một nút "Số đo và cách tính" riêng ở cuối khối, mặc định đóng, giữ nguyên các đoạn số đo.
 - Trên bảng còn một kết luận ngắn "Đã đo: …"; ở Phá đỉnh, thủng đáy mỗi nhóm một dòng lấy từ kết quả Kiểm chứng tháng đó, nhóm chỉ râu nến xuống dưới đáy ghi "chưa đo".

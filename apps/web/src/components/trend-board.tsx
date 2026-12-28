@@ -7,7 +7,8 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageNotes, averageOverlay, useAverages } from "./average-lines";
 import { ChartNotes, type Note } from "./chart-notes";
-import { pairNotes, pairsOverlay, PriceDivergence, usePairs } from "./price-divergence";
+import { ChartSwitches } from "./chart-line";
+import { pairNotes, pairsOverlay, DivergenceLine, usePairs } from "./price-divergence";
 import { MacdStateLine, macdNotes, useMacdState } from "./macd-state";
 import { RsiZones, rsiNotes, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingNotes, swingOverlay, useSwings } from "./swing-marks";
@@ -485,11 +486,15 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
               overlay={drawn} mono={mono && current.style !== "line"} trend={rsiTrend} />
+            <ChartSwitches switches={[
+              ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
+                { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),
+              ...(hasSwings ? [{ label: "Đỉnh, đáy", on: swings.on, choose: swings.choose }] : [])]} />
             {channelData && <KeyLevel data={channelData} />}
             {averageFrame && <MacdStateLine macd={macd} />}
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
-            {averageFrame && (["macd", "rsi"] as const).map((s) => <PriceDivergence key={s} pairs={pairs} source={s} interval={averageFrame} onAlert={() => setAlertsRead((n) => n + 1)} />)}
+            {averageFrame && <DivergenceLine pairs={pairs} interval={averageFrame} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}

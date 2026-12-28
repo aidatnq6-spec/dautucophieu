@@ -23,3 +23,8 @@ Không làm: đếm sóng Elliott tự động, nhắc mua khi RSI về 40.
 - Số đo ở trên nằm ngay dưới bảng (số cố định). Chỉ cho chỉ số và cổ phiếu theo dõi.
 
 `domain/rsi_zones.py`, `rsi_close` trong `market/indicators.py`, `GET /internal/trend/rsi/{mã}`, `components/rsi-zones.tsx`.
+
+## Bước 2: mốc của bài trên khung RSI của biểu đồ
+
+Khung Ngày và Tuần: MA50 trên MA200 thì vẽ mốc 80 và 40, dưới thì 60 và 20 (nét đứt, có nhãn); 70 và 30 còn lại là chấm mờ không nhãn. Chưa đủ 200 phiên, khung khác, hay hàng Vĩ mô thì vẫn
+70 và 30 như trước. Chú thích dưới biểu đồ ghi mốc nào đang vẽ. `rsiLevels` trong `components/trend-board.tsx`.

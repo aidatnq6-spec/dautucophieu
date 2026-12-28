@@ -66,3 +66,16 @@ def test_the_crosses_of_vn_index_or_that_there_is_no_history(tmp_path):
     SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2010, 1, 1) + timedelta(days=i), str(v)) for i, v in enumerate(level)])
     out = call(c, clock, "GET", "/internal/history-stats/crosses").json()
     assert out["reason"] is None and [r["kind"] for r in out["rows"]] == ["down"] and out["down"]["count"] == 1
+
+
+def test_the_months_of_a_high_stochastic_or_that_there_is_no_history(tmp_path):
+    """Các đợt Stochastic tháng cao của VN-Index (DHE cao cấp, Bài 03, 28/12/2026)."""
+    from datetime import datetime, timedelta
+
+    from investment_agent.market.series import SeriesStore
+    c, clock = client(tmp_path)
+    (tmp_path / "trend-sources" / "VNINDEX-1d.json").unlink(missing_ok=True)
+    assert call(c, clock, "GET", "/internal/history-stats/stretch").json() == {"reason": "no_index"}
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2020, 1, 1) + timedelta(days=i), str(1000 + i)) for i in range(800)])
+    out = call(c, clock, "GET", "/internal/history-stats/stretch").json()
+    assert (out["reason"], out["count"], out["spells"][0]["open"], out["now"]) == (None, 1, True, 100.0)

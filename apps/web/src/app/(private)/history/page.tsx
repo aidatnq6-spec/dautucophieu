@@ -3,6 +3,7 @@ import { CheapMoments } from "../../../components/cheap-moments";
 import { HistoryStatsView } from "../../../components/history-stats";
 import { IndexCrosses } from "../../../components/index-crosses";
 import { IndexDelay } from "../../../components/index-delay";
+import { IndexStretch } from "../../../components/index-stretch";
 import { IndexCycles } from "../../../components/index-cycles";
 import { RuleChecks } from "../../../components/rule-checks";
 
@@ -16,6 +17,7 @@ export default function HistoryPage() {
       <IndexCycles />
       <IndexCrosses />
       <IndexDelay />
+      <IndexStretch />
       <BuyingWays />
       <RuleChecks />
     </>

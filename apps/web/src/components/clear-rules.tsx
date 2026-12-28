@@ -4,7 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { percent } from "../lib/format";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
-export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean };
+export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean };
 export type Match = { id: string; ago: number; on: string };
 type Row = { symbol: string; close: number; thin: boolean | null; matches: Match[] };
 export type Changes = { since: string; came: Record<string, string[]>; gone: Record<string, string[]> };
@@ -27,10 +27,11 @@ export const MANY_OWN = 5;
 export const COUNT_RECORD = "Đã đo 9.249 lần trên VN100 từ 2016: mã có từ 5 quy tắc xấu riêng thì sau 20 phiên kém các mã còn lại khoảng 1,3 điểm %, sau 60 phiên khoảng 3 điểm %. Các quy tắc lại được chọn trên chính dữ liệu đó, nên số thật yếu hơn: "
   + "chọn bằng dữ liệu trước tháng 7/2021 rồi thử trên giai đoạn sau thì còn khoảng 0,9 điểm % sau 20 phiên, sau 60 phiên không còn rõ. Từ 0 đến 4 quy tắc thì ở giai đoạn thử chưa thấy nhiều hơn là kém hơn.";
 
-/** One ticker's matches: its own by side, and how many it shares with half of the list. */
+/** One ticker's matches: its own by side, how many of the bad ones count towards MANY_OWN (those of the course it was measured with), and how many it shares with half of the list. */
 export function split(row: Pick<Row, "matches">, rules: Record<string, ClearRule>) {
   const own = row.matches.filter((m) => !rules[m.id].common);
-  return { better: own.filter((m) => rules[m.id].way === "better"), worse: own.filter((m) => rules[m.id].way === "worse"), shared: row.matches.length - own.length };
+  const worse = own.filter((m) => rules[m.id].way === "worse");
+  return { better: own.filter((m) => rules[m.id].way === "better"), worse, counted: worse.filter((m) => rules[m.id].counted !== false).length, shared: row.matches.length - own.length };
 }
 
 /** Changes of one side by rule, only the tickers the filter keeps. */
@@ -56,7 +57,7 @@ function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
   if (found.length === 0) return <span className="muted">không có</span>;
   return <>{found.map((m) => <div key={m.id}>{rules[m.id].text}
-    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}</div></div>)}</>;
+    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
 }
 
 /** Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026): the measured rules each watched ticker matches now. No score, no advice. */
@@ -88,12 +89,12 @@ export function ClearRules() {
         {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
           <thead><tr><th>Mã</th><th>Riêng mã này: xấu</th><th>Riêng mã này: tốt</th><th className="num">Quy tắc chung</th></tr></thead>
           <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
-            <td data-label="Mã"><strong>{r.symbol}</strong>{s.worse.length >= MANY_OWN && <div className="caption">{s.worse.length} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
+            <td data-label="Mã"><strong>{r.symbol}</strong>{s.counted >= MANY_OWN && <div className="caption">{s.counted} quy tắc xấu riêng</div>}{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
             <td data-label="Riêng mã này: xấu"><List found={s.worse} rules={rules} /></td>
             <td data-label="Riêng mã này: tốt"><List found={s.better} rules={rules} /></td>
             <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
         </table> : <p>Không có mã nào khớp bộ lọc.</p>}
-        <p className="caption">Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD}</p>
+        <p className="caption">Mã có từ {MANY_OWN} quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. {COUNT_RECORD} Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào.</p>
         <p className="caption">Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
         <p className="caption">Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
           {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
@@ -130,9 +131,9 @@ export function RulesOfTicker({ symbol }: { symbol: string }) {
       {now?.error && <p className="caption">{now.error}</p>}
       {v && v.reason !== null && <p className="caption">{NOT_TOLD[v.reason]}</p>}
       {told && s && <>
-        <div><strong>Xấu{s.worse.length > 0 && ` (${s.worse.length})`}:</strong> <List found={s.worse} rules={told.rules} /></div>
+        <div><strong>Xấu{s.counted > 0 && ` (${s.counted})`}:</strong> <List found={s.worse} rules={told.rules} /></div>
         <div><strong>Tốt:</strong> <List found={s.better} rules={told.rules} /></div>
-        <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.{s.worse.length >= MANY_OWN && ` ${COUNT_RECORD}`}
+        <p className="caption">{s.shared > 0 && `Ngoài ra khớp ${s.shared} quy tắc mà từ nửa trong ${told.of} mã theo dõi cũng đang khớp; chúng nói về cả thị trường nên không kể ở đây. `}Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại.{s.counted >= MANY_OWN && ` ${COUNT_RECORD}`}
           {!told.candles && " Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa."}{told.thin && " Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>
       </>}
     </div>
@@ -149,7 +150,7 @@ export function OwnRules({ symbol, above }: { symbol: string; above: ReadonlySet
       {now?.error && <p className="caption">{now.error}</p>}
       {v && v.reason !== null && <p className="caption">{NOT_TOLD[v.reason]}</p>}
       {told && s && <>
-        <p><strong>{s.worse.length} quy tắc xấu riêng của mã</strong>{said > 0 && `, trong đó ${said} quy tắc trùng với dấu hiệu nêu trên`}{rest.length > 0 ? ":" : "."}</p>
+        <p><strong>{s.counted} quy tắc xấu riêng của mã</strong>{s.worse.length > s.counted && `, thêm ${s.worse.length - s.counted} quy tắc RSI không tính vào mức ${MANY_OWN}`}{said > 0 && `, trong đó ${said} quy tắc trùng với dấu hiệu nêu trên`}{rest.length > 0 ? ":" : "."}</p>
         {rest.length > 0 && <List found={rest} rules={told.rules} />}
         {s.better.length > 0 && <details><summary>{s.better.length} quy tắc tốt riêng của mã</summary><List found={s.better} rules={told.rules} /></details>}
         {(!told.candles || told.thin) && <p className="caption">{!told.candles && "Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa. "}{told.thin && "Mã giao dịch dưới 10 tỷ đồng một phiên, ngoài nhóm đã đo."}</p>}

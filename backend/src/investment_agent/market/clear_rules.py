@@ -17,7 +17,8 @@ from .live_board import ChartStore
 from .price_history import PriceHistoryStore
 
 FOLDER, KEPT = "clear-rules", 250  # one file a session, about a year
-MANY_OWN = 5   # worse rules of its own: the only count found to matter (measured 27/12/2026, spec 2026-12-27-quy-tac-ro-design.md)
+MANY_OWN = 5   # worse rules of its own: the only count found to matter (measured 27/12/2026, spec 2026-12-27-quy-tac-ro-design.md),
+               # with the first course's rules; one from elsewhere ("counted" false) is told but does not count towards it
 COMMON = 10    # tickers read before "half of them match it" makes a rule one about the whole market
 CANDLES = 300  # the newest sessions that must have a candle before the rules on wicks and volume are told
 BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wick", "high_small", "high_large", "up_more", "up_less", "down_more", "down_less", "short_high", "short_low",
@@ -31,7 +32,8 @@ def clear_rules(checks: dict | None) -> dict[str, dict]:
         clear = {int(h): o["gap"] for h, o in r["h"].items() if r["scope"] == "stocks" and o["verdict"] in ("yes", "opposite")}
         if clear and len({g > 0 for g in clear.values()}) == 1:
             out[r["id"]] = {"id": r["id"], "lesson": r["lesson"], "text": r["text"], "way": "better" if min(clear.values()) > 0 else "worse", "as_told": r["verdict"] == "yes",
-                            "state": r["id"] in STATES, "gaps": {str(h): clear[h] for h in HORIZONS if h in clear}}
+                            "state": r["id"] in STATES,
+                            "counted": r["lesson"].startswith("Bài "), "gaps": {str(h): clear[h] for h in HORIZONS if h in clear}}
     return out
 
 
@@ -55,9 +57,9 @@ def shared(matched: int, tickers: int) -> bool:
 
 
 def own_worse(matched: dict[str, list[str]], rules: dict[str, dict]) -> dict[str, list[str]]:
-    """Per ticker, the worse rules it matches that are not shared. matched: ticker -> rule ids of one session."""
+    """Per ticker, the worse rules it matches that count towards MANY_OWN and are not shared. matched: ticker -> rule ids of one session."""
     count = Counter(rule for ids in matched.values() for rule in ids)
-    return {s: [i for i in ids if i in rules and rules[i]["way"] == "worse" and not shared(count[i], len(matched))] for s, ids in matched.items()}
+    return {s: [i for i in ids if i in rules and rules[i]["way"] == "worse" and rules[i]["counted"] and not shared(count[i], len(matched))] for s, ids in matched.items()}
 
 
 def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list], checks: dict | None, now: datetime) -> dict:

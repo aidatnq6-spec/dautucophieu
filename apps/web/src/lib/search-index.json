@@ -396,7 +396,7 @@
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
-  "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Không mua bán thẳng VN-Index được, và cổ phiếu về tài khoản sau hai ngày nên không ra vào nhanh như bảng này. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
+  "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI của khóa cao cấp, Bài 01) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Không mua bán thẳng VN-Index được, và cổ phiếu về tài khoản sau hai ngày nên không ra vào nhanh như bảng này. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
  },
  {
   "title": "Vào ra theo VN-Index hay mua rồi giữ",
@@ -3224,7 +3224,7 @@
   "label": "Xu hướng",
   "tab": "#da-do",
   "tabLabel": "Đã đo được",
-  "text": "Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học. Đang tính, mất vài giây… Không có thay đổi nào. Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00. Mã có từ quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn. Dùng quy tắc cổ phiếu có kết quả rõ, tính tháng . Trạn"
+  "text": "Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học. Đang tính, mất vài giây… Không có thay đổi nào. Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00. Mã có từ quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. Mức này đo với quy tắc của khóa trung cấp; quy tắc thêm sau (RSI) chỉ nêu, không tính vào. Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp n"
  },
  {
   "title": "Phá đỉnh, thủng đáy",

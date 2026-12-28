@@ -37,4 +37,13 @@ Khung Ngày và Tuần: MA50 trên MA200 thì vẽ mốc 80 và 40, dưới thì
 - Chữ: chưa thủng thì có nút đặt cảnh báo giá ở mốc Confirm; đã thủng thì ghi ngày. Số đo nằm ngay dưới: riêng phân kỳ chưa phải lý do để bán.
 - Chỉ phân kỳ ở đỉnh. Không có phân kỳ ở đáy, tam đoạn hay khung tuần.
 
-`divergences`, `divergence_now` trong `domain/rsi_zones.py`, `components/rsi-divergence.tsx`; nút cảnh báo dùng chung với Đỉnh, đáy (`useLevelAlert`).
+`domain/divergence.py`, `divergence_now` trong `domain/rsi_zones.py`, `components/rsi-divergence.tsx`; nút cảnh báo dùng chung với Đỉnh, đáy (`useLevelAlert`).
+
+## Bước 4: quy tắc của bài trong Kiểm chứng quy tắc kỹ thuật
+
+- Chín quy tắc "Cao cấp, Bài 01" (`domain/lesson_rsi.py`): RSI tuần về quanh 40 rồi quay lên, RSI ngày và RSI tuần mất 40 (đều trong xu hướng tăng), RSI tuần lên quanh 60 rồi quay xuống (xu hướng giảm), RSI ngày từ
+  80, từ 20 trở xuống, phân kỳ, thủng Confirm khi có phân kỳ, ba đáy giá và RSI cao dần. Đo lại mỗi tháng như các quy tắc khác; nút lọc riêng "Cao cấp, Bài 01".
+- Quy tắc nào có kết quả rõ thì hiện ở Mã theo dõi theo các quy tắc có kết quả rõ và ở Kiểm tra trước khi mua, nhưng không tính vào mức 5 quy tắc xấu riêng, thứ tự bảng và lời nhắc Telegram:
+  mức đó đo với quy tắc của khóa trung cấp (`counted` trong `market/clear_rules.py`). "Ngoài khóa" cũng vậy.
+- Đo bằng mã của ứng dụng 28/12/2026: chỉ RSI ngày mất 40 trong xu hướng tăng là rõ (3.669 lần, kém 0,75 điểm % sau 20 phiên, 60 phiên không rõ); tám quy tắc còn lại "Không thấy"; không kết luận nào khác của bảng thay
+  đổi. Phân kỳ ra 360 lần và thủng Confirm 173 lần thay vì 351 và 170, vì bảng bắt đầu từ phiên thứ 120 của mã, bản đo ban đầu từ phiên 200.

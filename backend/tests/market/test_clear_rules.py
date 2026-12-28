@@ -36,6 +36,14 @@ def test_only_clear_rules_count_and_their_side_is_what_was_measured():
     assert clear_rules(None) == {}
 
 
+def test_a_rule_added_after_the_count_was_measured_is_told_but_not_counted():
+    """MANY_OWN was measured with the rules of the first course only (owner, 28/12/2026)."""
+    rules = clear_rules({"rules": [told("week_down", ("yes", "yes"), (-0.01, -0.02)), told("rsi_d40_lost", ("yes", "none"), (-0.01, -0.01), lesson="Cao cấp, Bài 01"),
+                                   told("rsi_low", ("opposite", "none"), (-0.01, -0.01), lesson="Ngoài khóa")]})
+    assert {k: v["counted"] for k, v in rules.items()} == {"week_down": True, "rsi_d40_lost": False, "rsi_low": False}
+    assert own_worse({"S": list(rules)}, rules) == {"S": ["week_down"]}
+
+
 def test_the_lists_name_real_rules():
     assert (STATES | COMPARED | BY_CANDLE) <= {r["id"] for r in RULES if r["scope"] == "stocks"}
 
@@ -136,7 +144,7 @@ def test_one_ticker_is_told_beside_the_watched_list(tmp_path):
 
 
 def test_a_tickers_own_worse_rules_leave_out_the_shared_and_the_better_ones():
-    rules = {"a": {"way": "worse"}, "b": {"way": "worse"}, "c": {"way": "better"}}
+    rules = {i: {"way": way, "counted": True} for i, way in (("a", "worse"), ("b", "worse"), ("c", "better"))}
     matched = {f"S{i}": ["a"] for i in range(5)} | {f"T{i}": [] for i in range(4)} | {"X": ["b", "c", "gone"]}
     assert own_worse(matched, rules) == {f"S{i}": [] for i in range(5)} | {f"T{i}": [] for i in range(4)} | {"X": ["b"]}  # half of ten match a
     assert own_worse({"S": ["a"], "T": ["a"]}, rules) == {"S": ["a"], "T": ["a"]}  # too few tickers to call it shared

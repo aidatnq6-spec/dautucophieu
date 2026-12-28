@@ -27,6 +27,7 @@ from .lesson_five import channel_moments, room_moments, turn_moments
 from .lesson_six import breakout_moments, pace_moments
 from .lesson_seven import hinge_moments, stacked, start_lost
 from .lesson_nine import step_moments
+from .lesson_rsi import rsi_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
 from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
@@ -42,6 +43,7 @@ MANY, SOME_BANKS = 150, 5         # tickers and banks with a price at both ends,
 LEFT, BACK, RETEST = 0.05, 0.02, 60   # a broken high is tested again once the price has been 5% over it and comes back within 2%, in 60 sessions
 FLAT, FLAT_NEAR = 0.03, 0.05     # VN-Index has moved this little in 20 sessions, this near its high of a year
 RSI_HIGH, RSI_LOW = 70, 30        # on the whole number the board of Xu hướng shows
+RSI_OVER, RSI_UNDER = 80, 20      # the advanced course's ends
 ENOUGH = 8                       # windows a test needs
 COST = 0.002                     # of each change in or out, for following VN-Index's trend
 
@@ -133,6 +135,15 @@ RULES = (
     # Not from the course (owner, 28/12/2026): the common reading of the RSI cells of Xu hướng.
     {"id": "rsi_high", "lesson": "Ngoài khóa", "scope": "stocks", "expect": "worse", "text": "RSI ngày từ 70 (quá mua): sắp quay xuống"},
     {"id": "rsi_low", "lesson": "Ngoài khóa", "scope": "stocks", "expect": "better", "text": "RSI ngày từ 30 trở xuống (quá bán): sắp bật lên"},
+    {"id": "rsi_w40_turn", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "better", "text": "Xu hướng tăng, RSI tuần lùi về quanh 40 rồi quay lên: tăng tiếp"},
+    {"id": "rsi_d40_lost", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Xu hướng tăng mà RSI ngày rơi xuống dưới 40: yếu đi"},
+    {"id": "rsi_w40_lost", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Xu hướng tăng mà RSI tuần rơi xuống dưới 40: yếu đi"},
+    {"id": "rsi_w60_turn", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Xu hướng giảm, RSI tuần hồi lên quanh 60 rồi quay xuống: giảm tiếp"},
+    {"id": "rsi_over80", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "RSI ngày từ 80: dừng mua"},
+    {"id": "rsi_under20", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "better", "text": "RSI ngày từ 20 trở xuống: dừng bán"},
+    {"id": "rsi_div", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Phân kỳ: đỉnh giá cao hơn mà RSI ngày thấp hơn"},
+    {"id": "rsi_div_broken", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "worse", "text": "Có phân kỳ rồi đóng cửa thủng mốc Confirm"},
+    {"id": "rsi_lows", "lesson": "Cao cấp, Bài 01", "scope": "stocks", "expect": "better", "text": "Ba đáy giá cao dần, RSI ngày ở các đáy cũng cao dần: tăng tiếp"},
 )
 
 
@@ -202,6 +213,8 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         whole = None if strength[i] is None else int(strength[i] + 0.5)
         if whole is not None and not RSI_LOW < whole < RSI_HIGH:
             out["rsi_high" if whole >= RSI_HIGH else "rsi_low"].append(i)
+            if not RSI_UNDER < whole < RSI_OVER:
+                out["rsi_over80" if whole >= RSI_OVER else "rsi_under20"].append(i)
         if trend["state"][i] in ("up", "down"):
             out[f"dow_{trend['state'][i]}"].append(i)
         for k, line in lines.items():
@@ -256,6 +269,9 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
     for i in range(n):
         k += k < len(done) and done[k][0] == i
         seen.append(week_cases[k - 1] if k else None)
+    way = lambda i: None if lines[200][i] is None or lines[50][i] == lines[200][i] else "up" if lines[50][i] > lines[200][i] else "down"  # noqa: E731
+    for rule, sessions in rsi_moments(c, strength, [i for i, _, _ in done], rsi(closes), trend["pivots"], way).items():
+        out[rule] += [i for i in sessions if i >= WARM and traded(i)]
     for rule, sessions in breakout_moments(c, trend["pivots"], cases, seen).items():
         out[rule] += [i for i in sessions if i >= WARM and traded(i)]
         if rule == "break_line":
@@ -288,7 +304,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
 
 
 STATES = frozenset({"dow_up", "dow_down", "up_more", "up_less", "down_more", "down_less", "room_narrow", "low_near", "high_near", "ma_order", "month_filter", "week_up", "week_down",
-                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
+                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", "rsi_over80", "rsi_under20", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
                     *(f"ma{n}_{side}" for n in (20, 50, 200) for side in ("above", "below"))})
 COMPARED = frozenset({"pace_fast", "pace_slow", "large_high", "middle_high", "middle_low"})  # told only beside the other tickers of VN100
 

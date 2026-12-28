@@ -140,4 +140,4 @@ def test_daily_rsi_is_read_as_the_trend_board_rounds_it_and_only_while_it_lasts(
 def test_the_edges_of_rsi_are_those_of_the_board(monkeypatch, value, rule):
     monkeypatch.setattr("investment_agent.domain.rule_checks.rsi", lambda closes: [value] * len(closes))
     found = _moments(bars([100.0 + i % 2 for i in range(200)]))
-    assert {k for k in found if k.startswith("rsi")} == ({rule} if rule else set())
+    assert {k for k, sessions in found.items() if sessions and k.startswith("rsi")} == ({rule} if rule else set())

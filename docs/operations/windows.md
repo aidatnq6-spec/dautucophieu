@@ -84,7 +84,7 @@ Nhật ký: `logs\scheduler.log` chỉ ghi thời điểm, mã thoát và tóm t
 
 ### Tự cập nhật ứng dụng
 
-Tác vụ `InvestmentAgent-Update` (đăng ký cùng `register-tasks.ps1 -Register`) chạy `scripts\windows\update-app.ps1` 10 phút một lần và khi đăng nhập. Khi `main` trên GitHub có commit mới: kéo về (chỉ fast-forward), cài lại thư viện nếu `backend/requirements.lock`, `backend/pyproject.toml` hoặc `apps/web/package-lock.json` đổi, build giao diện, rồi khởi động lại API và web bằng `start-app.ps1`.
+Tác vụ `InvestmentAgent-Update` (đăng ký cùng `register-tasks.ps1 -Register`) chạy `scripts\windows\update-app.ps1` 10 phút một lần và khi đăng nhập. Khi `main` trên GitHub có commit mới: kéo về (chỉ fast-forward), cài lại thư viện nếu `backend/requirements.lock`, `backend/pyproject.toml` hoặc `apps/web/package-lock.json` đổi, build giao diện, rồi khởi động lại API và web bằng `start-app.ps1`. Khi một lượt `run-after-close.ps1` (08:30, 15:30, 20:00, đăng nhập) đang chạy thì không cập nhật gì, ghi `skip after-close`, và lượt 10 phút đầu tiên sau khi lượt đó kết thúc làm nốt.
 
 - Chỉ chạy khi thư mục đang ở nhánh `main` và không có thay đổi chưa commit; đang làm trên nhánh khác thì bỏ qua.
 - Build lỗi thì quay về commit trước, build lại và khởi động bản đó.

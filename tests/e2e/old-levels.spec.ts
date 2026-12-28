@@ -24,8 +24,9 @@ test("tickers past an old high or low are listed, the wick alone apart, and fit 
   await expect(box).toContainText("Đã đo: 20 phiên sau khi cổ phiếu đóng cửa vượt đỉnh cũ");
   await expect(box.getByRole("table", { name: "Chỉ râu nến vượt đỉnh cũ" })).toContainText("HPG");
   await expect(box).toContainText("Đã đo: tốt hơn thường sau 20 phiên; nhóm RSI từ 70 không kém hơn");
-  await expect(box.getByRole("table", { name: "Đóng cửa dưới đáy cũ" })).toContainText("đáy đôi03/08/2026 và 06/09/2026");
+  await expect(box.getByRole("table", { name: "Đóng cửa dưới đáy cũ" })).toContainText("đáy đôi03/08/2026 và 06/09/2026; đã đo: chờ hồi 5% kém bán ngay 2,1%");
   await expect(box).toContainText("1 trong 1 lần ở bảng là đáy đôi");
+  await expect(box).toContainText("chờ hồi rồi bán không hơn bán ngay");
   const notes = box.getByTestId("notes");
   await expect(notes.locator("p").first()).toBeHidden();  // closed at first (spec 2026-12-28-gom-chu-bieu-do-design.md)
   await notes.locator("summary").click();

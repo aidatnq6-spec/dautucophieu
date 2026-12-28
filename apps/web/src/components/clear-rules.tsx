@@ -5,6 +5,7 @@ import { percent } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short } from "./chart-notes";
+import { RowList } from "./row-list";
 
 export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean };
 export type Match = { id: string; ago: number; on: string };
@@ -43,6 +44,10 @@ export function ownCount(s: { worse: readonly unknown[]; counted: number; better
   return [worse, s.better.length > 0 && `${s.better.length} tốt`].filter(Boolean).join(" · ") || null;
 }
 
+/** The same for a narrow line: every bad one together; the open list marks those outside the count. */
+export const shortCount = (s: { worse: readonly unknown[]; better: readonly unknown[] }): string =>
+  [s.worse.length > 0 && `${s.worse.length} xấu`, s.better.length > 0 && `${s.better.length} tốt`].filter(Boolean).join(" · ") || "không có quy tắc riêng";
+
 /** Changes of one side by rule, only the tickers the filter keeps. */
 export function changeLines(side: Record<string, string[]>, rules: Record<string, ClearRule>, keep: (symbol: string) => boolean) {
   return Object.values(rules).flatMap((r) => { const who = (side[r.id] ?? []).filter(keep); return who.length ? [{ id: r.id, text: r.text, way: r.way, who }] : []; });
@@ -77,16 +82,16 @@ function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRul
     <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
 }
 
-/** One line per ticker, its rules on a tap; open at first from MANY_OWN bad ones on. */
-function OwnCell({ s, rules, whole }: { s: ReturnType<typeof split>; rules: Record<string, ClearRule>; whole: boolean }) {
+type Own = { s: ReturnType<typeof split>; rules: Record<string, ClearRule> };
+function OwnList({ s, rules }: Own) {
+  return <>{s.worse.length > 0 && <div><strong>Xấu:</strong> <List found={s.worse} rules={rules} /></div>}{s.better.length > 0 && <div><strong>Tốt:</strong> <List found={s.better} rules={rules} /></div>}</>;
+}
+
+/** The count of a ticker's own rules, the rules on a tap. */
+function OwnCell({ s, rules, open }: Own & { open: boolean }) {
   const count = ownCount(s);
   if (!count) return <span className="muted">không có</span>;
-  return (
-    <details key={String(whole)} open={whole || s.counted >= MANY_OWN}><summary>{count}</summary>
-      {s.worse.length > 0 && <div><strong>Xấu:</strong> <List found={s.worse} rules={rules} /></div>}
-      {s.better.length > 0 && <div><strong>Tốt:</strong> <List found={s.better} rules={rules} /></div>}
-    </details>
-  );
+  return <details open={open}><summary>{count}</summary><OwnList s={s} rules={rules} /></details>;
 }
 
 /** Mã theo dõi theo các quy tắc có kết quả rõ (27/12/2026): the measured rules each watched ticker matches now. No score, no advice. */
@@ -118,13 +123,11 @@ export function ClearRules() {
           <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></details>}
         <Short text="phần lớn quy tắc chỉ chênh 1 đến 3 điểm % so với ngày thường; các quy tắc trùng nhau nhiều nên không cộng các con số lại" />
         {shown.length > 0 && <p><button type="button" className="btn" aria-pressed={whole} onClick={() => setWhole(!whole)}>{whole ? "Thu gọn" : "Mở tất cả"}</button></p>}
-        {shown.length > 0 ? <table className="fv-table" aria-label="Quy tắc từng mã đang khớp">
-          <thead><tr><th>Mã</th><th>Quy tắc riêng</th><th className="num">Quy tắc chung</th></tr></thead>
-          <tbody>{shown.map((r) => { const s = split(r, rules); return <tr key={r.symbol}>
-            <td data-label="Mã"><ChartLink symbol={r.symbol} />{r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>}</td>
-            <td data-label="Quy tắc riêng"><OwnCell s={s} rules={rules} whole={whole} /></td>
-            <td data-label="Quy tắc chung" className="num">{s.shared} trong {common.length}</td></tr>; })}</tbody>
-        </table> : <p>Không có mã nào khớp bộ lọc.</p>}
+        {shown.length > 0 ? <RowList key={String(whole)} label="Quy tắc từng mã đang khớp" columns={[["Quy tắc riêng"], ["Quy tắc chung", true]]} rows={shown.map((r) => {
+          const s = split(r, rules), shared = `${s.shared} trong ${common.length}`, open = whole || s.counted >= MANY_OWN;
+          return { key: r.symbol, symbol: r.symbol, open, line: `${shortCount(s)} · chung ${shared}`, body: s.worse.length + s.better.length > 0 && <OwnList s={s} rules={rules} />,
+            under: r.thin && <div className="caption">giao dịch dưới 10 tỷ đồng một phiên</div>, cells: [<OwnCell key="own" s={s} rules={rules} open={open} />, shared] };
+        })} /> : <p>Không có mã nào khớp bộ lọc.</p>}
         <p className="caption">Tính đến phiên {dmy(board.date)}, giá đã điều chỉnh.{board.no_candles.length > 0 && ` Thiếu nến hoặc khối lượng nên chỉ xét quy tắc theo giá đóng cửa: ${board.no_candles.join(", ")}.`}
           {board.short.length > 0 && ` Chưa đủ 250 phiên: ${board.short.join(", ")}.`}{board.missing.length > 0 && ` Chưa có giá phiên này: ${board.missing.join(", ")}.`} Không phải tín hiệu mua bán.</p>
         <NotesButton>

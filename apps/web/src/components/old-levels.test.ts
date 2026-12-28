@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Break, COLD_RECORD, DOUBLE_RECORD, groupShort, isHot, isLoud, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD, WAIT_RECORD } from "./old-levels";
+import { type Break, COLD_RECORD, DOUBLE_RECORD, groupShort, isHot, lineText, isLoud, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD, WAIT_RECORD } from "./old-levels";
 
 const row: Break = { symbol: "FPT", kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, rsi: 72, close: 123, away: 0.025, holds: true };
 
@@ -36,5 +36,11 @@ describe("old levels", () => {
     expect(placeText({ ...row, close: 118, away: -0.0167, holds: false })).toBe("118,00, thấp hơn mức cũ 1,6%, đã lùi về dưới");
     expect(placeText({ ...row, kind: "low", close: 121, away: 0.0083, holds: false })).toContain("đã hồi lên trên");
     expect(placeText({ ...row, how: "wick", close: 118, away: -0.0167, holds: false })).not.toContain("đã lùi");
+  });
+  it("tells one break in one short line for a narrow screen", () => {
+    const b = { symbol: "FPT", kind: "low", how: "close", on: "2026-12-24", ago: 1, level: 20, level_on: "2026-09-06", volume_ratio: null, rsi: null, close: 19.5, away: -0.025, holds: true } as Break;
+    expect(lineText(b)).toBe("24/12 · thấp hơn mức cũ 2,5%");
+    expect(lineText({ ...b, close: 20.4, away: 0.02, holds: false })).toBe("24/12 · cao hơn mức cũ 2,0%, đã hồi lên trên");
+    expect(lineText({ ...b, away: 0 })).toBe("24/12 · đúng ở mức cũ");
   });
 });

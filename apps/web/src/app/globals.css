@@ -650,3 +650,6 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
   main table.er-results[data-cards]:not(.er-all) td.er-more{display:none}
 }
 .tb-notes{margin:10px 0}.tb-notes>summary{display:inline-block;cursor:pointer;padding:3px 10px;font-size:12px}.tb-notes>summary::before{content:"▸ "}.tb-notes[open]>summary::before{content:"▾ "}.tb-notes h3{margin:12px 0 4px;font-size:14px}.tb-notes p,.tb-notes li{font-size:13px}
+/* Một dòng mỗi mã trên màn hình hẹp (row-list.tsx). */
+.row-list{list-style:none;margin:8px 0;padding:0;font-size:14px}.row-list>li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row-list summary{cursor:pointer}.row-list details[open]>summary{margin-bottom:4px}.row-cell{padding:3px 0}

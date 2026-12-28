@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { againstWhat, type ClearRule, changeLines, gapText, ownCount, split, whenText } from "./clear-rules";
+import { againstWhat, type ClearRule, changeLines, gapText, ownCount, shortCount, split, whenText } from "./clear-rules";
 
 const rule = (id: string, over: Partial<ClearRule> = {}): ClearRule => ({ id, lesson: "Bài 03", text: id, way: "worse", as_told: true, state: true, gaps: { "20": -0.009, "60": -0.022 }, matched: 1, common: false, ...over });
 
@@ -26,6 +26,10 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
   it("counts a ticker's own rules in one line, those outside the measured count apart", () => {
     const of = (worse: number, counted: number, better: number) => ownCount({ worse: Array(worse).fill(null), counted, better: Array(better).fill(null) });
     expect([of(7, 5, 0), of(2, 2, 1), of(2, 0, 0), of(0, 0, 3), of(0, 0, 0)]).toEqual(["5 xấu, thêm 2 không tính vào mức 5", "2 xấu · 1 tốt", "2 xấu không tính vào mức 5", "3 tốt", null]);
+  });
+  it("counts all the bad ones together on a narrow line", () => {
+    const of = (worse: number, better: number) => shortCount({ worse: Array(worse).fill(null), better: Array(better).fill(null) });
+    expect([of(7, 1), of(2, 0), of(0, 3), of(0, 0)]).toEqual(["7 xấu · 1 tốt", "2 xấu", "3 tốt", "không có quy tắc riêng"]);
   });
   it("keeps the rules half the list matches apart from the ticker's own", () => {
     const rules = { a: rule("a", { common: true }), b: rule("b"), c: rule("c", { way: "better" }) };

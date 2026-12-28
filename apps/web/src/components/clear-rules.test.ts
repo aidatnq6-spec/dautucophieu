@@ -18,6 +18,11 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
   it("lists the changes by rule for the tickers kept by the filter", () => {
     expect(changeLines({ b: ["HPG"], a: ["FPT", "HPG"] }, { a: rule("a"), b: rule("b") }, (s) => s === "FPT")).toEqual([{ id: "a", text: "a", way: "worse", who: ["FPT"] }]);
   });
+  it("lists a bad rule added after the count was measured, without counting it", () => {
+    const rules = { a: rule("a"), b: rule("b", { counted: false }) };
+    const got = split({ matches: ["a", "b"].map((id) => ({ id, ago: 0, on: "2026-12-25" })) }, rules);
+    expect([got.worse.length, got.counted]).toEqual([2, 1]);
+  });
   it("keeps the rules half the list matches apart from the ticker's own", () => {
     const rules = { a: rule("a", { common: true }), b: rule("b"), c: rule("c", { way: "better" }) };
     const got = split({ matches: ["a", "b", "c"].map((id) => ({ id, ago: 0, on: "2026-12-25" })) }, rules);

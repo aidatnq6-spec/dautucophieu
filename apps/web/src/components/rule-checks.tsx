@@ -26,8 +26,10 @@ export function ruleLead(rules: Rule[]): string {
   return `${rules.length} quy tắc: ${parts.filter(Boolean).join(", ")}.`;
 }
 
-/** The lessons to filter by, and last the rules that come from no lesson, by their own name. */
-export const lessonsOf = (rules: Pick<Rule, "lesson">[]): string[] => [...new Set(rules.flatMap((r) => r.lesson.match(/\d+/g) ?? [r.lesson]))].sort();
+const ofCourse = (lesson: string) => lesson.startsWith("Bài ");
+/** The lessons of the first course by number, then the other sources by their own name. */
+export const lessonsOf = (rules: Pick<Rule, "lesson">[]): string[] => [...new Set(rules.flatMap((r) => (ofCourse(r.lesson) && r.lesson.match(/\d+/g)) || [r.lesson]))].sort();
+export const inLesson = (r: Pick<Rule, "lesson">, picked: string) => (ofCourse(r.lesson) ? /^\d/.test(picked) && r.lesson.includes(picked) : r.lesson === picked);
 
 /** Each comparison at the 5% level is "different" one time in twenty by luck alone. */
 export function byChance(rules: Rule[]): { tests: number; luck: string } {
@@ -69,7 +71,7 @@ export function RuleChecks() {
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
-      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
+      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI của khóa cao cấp, Bài 01) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view?.reason === "not_yet" && <p className="notice">Chưa tính lần nào. Lượt 08:30 tính lại mỗi tháng một lần.</p>}
@@ -81,7 +83,7 @@ export function RuleChecks() {
         </div>}
         <table className="fv-table" aria-label="Kết quả từng quy tắc">
           <thead><tr><th>Quy tắc</th><th>Bài nói</th><th className="num">Số lần</th><th className="num">Sau 20 phiên</th><th className="num">Sau 60 phiên</th><th>Kết luận</th></tr></thead>
-          <tbody>{kept.rules.filter((r) => !lesson || r.lesson.includes(lesson)).map((r) => <tr key={r.id}>
+          <tbody>{kept.rules.filter((r) => !lesson || inLesson(r, lesson)).map((r) => <tr key={r.id}>
             <td data-label="Quy tắc">{r.text}<div className="caption">{r.lesson}, {r.scope === "stocks" ? "cổ phiếu, so với VN-Index" : "VN-Index"}</div></td>
             <td data-label="Bài nói">{r.expect === "better" ? "tốt hơn thường" : "kém hơn thường"}</td>
             <td data-label="Số lần" className="num">{formatDecimal(String(r.h["20"].n), 0)}<div className="caption">{r.h["20"].windows} đợt tách nhau</div></td>
@@ -113,6 +115,7 @@ export function RuleChecks() {
             <li>MA là trung bình đơn giản của giá đóng cửa. MA theo tuần chỉ tính tuần đã xong. Giá vượt MA10 tuần và MA50 cắt MA200 chỉ tính lúc vừa xảy ra.</li>
             <li>&quot;Giá cao hơn&quot; là tỷ lệ số lần giá của chính mã cao hơn sau 20 hoặc 60 phiên, để so với tỷ lệ thắng bài nêu. MACD dùng bộ 12, 26, 9.</li>
             <li>&quot;Ngoài khóa&quot; là quy tắc không thuộc bài nào; cột Bài nói khi đó là cách hiểu thường gặp. RSI 14 phiên theo giá đóng cửa, làm tròn như bảng ở Xu hướng.</li>
+            <li>&quot;Cao cấp, Bài 01&quot;: xu hướng tăng hay giảm là MA50 trên hay dưới MA200. Quanh 40 là 37 đến 43, quanh 60 là 57 đến 63, tính ở lần quay đầu đầu tiên. Phân kỳ tính từ phiên biết đỉnh sau, thủng Confirm trong 120 phiên.</li>
             <li>Phá đỉnh là lần đầu đóng cửa trên đỉnh cũ trong 250 phiên từ khi biết đó là đỉnh. Giá quay về tính khi đã lên hơn đỉnh 5% rồi về lại trong 2%, trong 60 phiên.</li>
           </ul>
         </details>

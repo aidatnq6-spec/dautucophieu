@@ -31,6 +31,7 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Từ 5 quy tắc xấu riêng so với còn lại: −1,3 điểm % sau 20 phiên, −3,0 sau 60, rõ cả hai. Quy tắc được chọn trên chính dữ liệu này nên có phần tự khen mình.
 - Chọn quy tắc bằng dữ liệu trước 7/2021 rồi thử trên giai đoạn sau (6.039 mẫu): từ 5 còn −0,9 sau 20 phiên (rõ), −2,4 sau 60 (không rõ). Từ 3 so với dưới 3: −0,5 và +0,5, không rõ. Chọn bằng nửa sau thử nửa trước thì chỉ có 6 mẫu từ 5 quy tắc, không nói được.
 - Vì vậy bảng chỉ đưa mã có từ 5 quy tắc xấu riêng lên đầu, còn lại xếp theo tên.
+- Chỉ quy tắc của khóa trung cấp ("Bài …") được đếm vào mức 5; quy tắc thêm sau (RSI) được nêu nhưng không đếm (chủ sở hữu duyệt 28/12/2026).
 
 ## Nhắc qua Telegram (chủ sở hữu chọn ngày 27/12/2026)
 - `own-rule-alerts` (`services/own_rule_alerts.py`), lượt 20:00 ngay sau khi lưu bảng: một tin gộp khi mã đang nắm có từ 5 quy tắc xấu riêng, sau 20 tối đã lưu đều dưới 5. Tin nêu tên các quy tắc và nói rõ giới hạn của số đo.

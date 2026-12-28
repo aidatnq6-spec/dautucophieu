@@ -86,6 +86,9 @@ sáng sau thử lại.
 - 4 trong 32 phép so là rõ, riêng may rủi cho khoảng 1,6. Các lần cắt qua 70, 30 và khung tháng hầu như không rõ. H4, H1 chưa đo: kho nến giờ chỉ có khoảng một năm.
 - Không thêm RSI tuần dưới 50: yếu dần từ giữa 2021, và thêm một quy tắc xấu làm lệch mức 5 quy tắc xấu riêng đã đo. RSI từ 70 vào bảng quy tắc ở bên tốt nên không đụng mức đó.
 
+## Thêm RSI của khóa cao cấp, Bài 01 (chủ sở hữu duyệt 28/12/2026)
+- Chín quy tắc, xem bước 4 của [2026-12-28-rsi-theo-bai-design.md](2026-12-28-rsi-theo-bai-design.md).
+
 ## Đã kiểm khi làm (tháng 12/2026, 100 mã)
 - 15 quy tắc: không quy tắc nào "Có"; 3 "Ngược lại" (mua đuổi phiên bùng nổ, về sát đáy cũ, lên sát đỉnh cũ); 12 "Không thấy". Riêng may rủi cho khoảng 1,5 trong 30 phép so.
 - Từ 2009, 1 đồng thành 5,02 khi mua rồi giữ; 4,48 khi ra lúc xu hướng giảm (4,18 từ khi giá trước 2009 cũng được dùng để nhận xu hướng); 2,20 khi chỉ giữ lúc xu hướng tăng.

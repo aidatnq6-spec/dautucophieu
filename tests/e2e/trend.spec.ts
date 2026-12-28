@@ -39,7 +39,7 @@ test("the price board lists the indices and watched tickers in exchange colours 
   await expect(fpt.getByTestId("tb-canvas")).toHaveAttribute("data-live-close", "56.3");  // today's candle follows the board
   await fpt.getByRole("radio", { name: "Tuần" }).click();
   await expect(fpt.getByTestId("tb-chart-caption")).toContainText("Nến tuần");
-  await expect(fpt.getByTestId("tb-chart-caption")).toContainText("gộp từ nến ngày");
+  await expect(fpt.getByTestId("chart-notes")).toContainText("gộp từ nến ngày");
   await fpt.getByRole("radio", { name: "Tháng" }).click();
   await expect(fpt.getByTestId("tb-chart-caption")).toContainText("Nến tháng");
   await expect(fpt.getByTestId("tb-canvas").locator("canvas").first()).toBeVisible();
@@ -285,7 +285,8 @@ test("the lesson's MACD case is named by day and week beside what was measured (
   await expect(state).toContainText("Ngày: giảm rất mạnh · Tuần: giảm điều chỉnh");
   await state.locator("summary").click();
   await expect(state).toContainText("đến nay đã có 2 nhịp tăng tuần");
-  await expect(state).toContainText("Giá cao hơn 50% số lần, bình thường 52%");
+  await expect(state).toContainText("Đã đo: không khác thường rõ sau 20 phiên");
+  await expect(box.getByTestId("chart-notes")).toContainText("Giá cao hơn 50% số lần, bình thường 52%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await box.getByRole("radio", { name: "Tháng" }).click();
   await expect(state).toHaveCount(0);
@@ -302,11 +303,11 @@ test("the chart tells the lesson's RSI zone by frame and the closes that bring R
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const card = box.getByRole("group", { name: "RSI theo bài" });
   await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-rsi-levels", "60,20");
-  await expect(box.getByTestId("tb-chart-caption")).toContainText("mốc 60 và 20 của bài vì MA50 dưới MA200");
+  await expect(box.getByTestId("chart-notes")).toContainText("mốc 60 và 20 của bài vì MA50 dưới MA200");
   await expect(card.locator("summary")).toContainText("Ngày: 38,2 · Tuần: 47,0 · Tháng: chưa đủ nến");
   await card.locator("summary").click();
   await expect(card.getByRole("table", { name: "Giá đóng cửa đưa RSI về từng mốc" }).getByRole("row", { name: /^40/ })).toContainText("53,60");
-  await expect(card).toContainText("Mốc 40 không đặc biệt");
+  await expect(box.getByTestId("chart-notes")).toContainText("Mốc 40 không đặc biệt");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await box.getByRole("radio", { name: "Tháng" }).click();
   await expect(card).toBeVisible();
@@ -380,7 +381,8 @@ test("the averages are drawn on the daily and weekly charts with the lesson's st
   await expect(canvas).toHaveAttribute("data-averages", "3");
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(lines.getByTestId("ma-state")).toContainText("Xác nhận giảm từ tuần 14/09/2026");
-  await expect(lines).toContainText("Đã đo: 20 phiên sau khi cổ phiếu có MA tuần xác nhận giảm");
+  await expect(lines).toContainText("Đã đo: kém hơn thường sau 20 phiên");
+  await expect(box.getByTestId("chart-notes")).toContainText("Đã đo: 20 phiên sau khi cổ phiếu có MA tuần xác nhận giảm");
   await expect(canvas).toHaveAttribute("data-averages", "2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await lines.getByRole("button", { name: "Ẩn" }).click();
@@ -402,7 +404,8 @@ test("the weekly chart shades the range of a hinge candle and says what a break 
   await expect(hinge).toHaveCount(0);  // the weekly chart only
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(hinge.getByTestId("hinge-state")).toContainText(`FPT đóng cửa vượt lên trên vùng 50,00 đến 54,00 (rộng 8,0%) của nến tuần ${dmy(from)} ở tuần ${dmy(out)}`);
-  await expect(hinge).toContainText("số liệu lại ngược");
+  await expect(hinge).toContainText("ngược với bài");
+  await expect(box.getByTestId("chart-notes")).toContainText("số liệu lại ngược");
   await expect(canvas).toHaveAttribute("data-bands", "1");
   if (process.env.SHOT) await canvas.screenshot({ path: process.env.SHOT });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -423,7 +426,7 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   await expect(channel).toHaveCount(0);  // the weekly chart only
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(channel).toContainText("Kênh đang hẹp: 12% số tuần");
-  await expect(channel).toContainText("Đường giữa không phải chỗ đỡ");
+  await expect(channel).toContainText("đường giữa không phải chỗ đỡ");
   await expect(canvas).toHaveAttribute("data-donchian", "3");
   if (process.env.SHOT_DC) await canvas.screenshot({ path: process.env.SHOT_DC });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -459,7 +462,17 @@ test("the daily chart marks the turns, says which close would change the trend, 
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const marks = box.getByRole("group", { name: "Đỉnh, đáy" });
   await expect(marks.getByTestId("sw-state")).toContainText("Xu hướng giảm từ 01/09/2026");
-  await expect(marks).toContainText("Không thấy khác biệt rõ");
+  await expect(marks).toContainText("Đã đo: không khác thường rõ sau 60 phiên");
+  // the chart comes before every state, and the records wait behind one button (spec 2026-12-28-gom-chu-bieu-do-design.md)
+  const notes = box.getByTestId("chart-notes"), told = notes.getByText("Không thấy khác biệt rõ"), top = async (l: typeof marks) => (await l.boundingBox())!.y;
+  expect(await top(box.getByTestId("tb-canvas"))).toBeLessThan(await top(marks));
+  expect(await top(marks)).toBeLessThan(await top(notes));
+  await expect(told).toBeHidden();
+  await notes.locator("summary").click();
+  await expect(told).toBeVisible();
+  await expect(notes.getByRole("heading", { name: "Đỉnh, đáy" })).toBeVisible();
+  if (process.env.SHOT_NOTES) { await page.setViewportSize({ width: 1440, height: 900 }); await notes.locator("summary").click(); await box.screenshot({ path: process.env.SHOT_NOTES });
+    await notes.locator("summary").click(); await box.screenshot({ path: process.env.SHOT_NOTES.replace(".png", "-open.png") }); await page.setViewportSize({ width: 375, height: 900 }); }
   await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-overlay", "2");
   await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 66,20" }).click();
   await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 66,20");

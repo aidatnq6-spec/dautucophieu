@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { formatDecimal } from "../lib/format";
 import { OVERLAY, type Segment } from "./channel-overlay";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 import type { Divergence, RsiStory } from "./rsi-zones";
 import { AlertButton, AlertNote, type Overlay, useLevelAlert } from "./swing-marks";
 
@@ -12,6 +13,8 @@ const readShown = () => { try { return typeof window === "undefined" || window.l
 // Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-rsi-theo-bai-design.md); a fixed record, not worked out on the page.
 export const DIVERGENCE_RECORD = "Đã đo trên cổ phiếu VN100 từ 2016: sau 351 lần phân kỳ ở khung ngày, giá sau 20 và 60 phiên không khác bình thường rõ. Đóng cửa thủng mốc Confirm khi có phân kỳ (170 lần) cũng không khác "
   + "khi không có phân kỳ (361 lần). Vì vậy riêng phân kỳ chưa phải lý do để bán.";
+
+const DIVERGENCE_SHORT = "phân kỳ không khác thường rõ, chưa phải lý do để bán";
 
 /** The two price highs joined, the two RSI peaks joined on the RSI pane, and the Confirm level from its low to the break or the last candle. */
 export function divergenceOverlay(d: Divergence, bar: string): Overlay {
@@ -46,10 +49,17 @@ export function RsiDivergence({ data, shown, choose, onAlert }: { data: RsiStory
         <p>Mốc Confirm {formatDecimal(d.confirm.price, 2)}, đáy ngày {dmy(d.confirm.t)} giữa hai đỉnh: {d.broken ? `đã có phiên đóng cửa dưới mốc này, lần đầu ngày ${dmy(d.broken)}.` : "chưa có phiên nào đóng cửa dưới mốc này. "}
           {!d.broken && <AlertButton alert={alert} symbol={data.symbol} side="below" price={d.confirm.price} />}</p>
         <AlertNote alert={alert} />
-        <p>{DIVERGENCE_RECORD}</p>
-        <p className="caption">Theo bài, phân kỳ chỉ là cảnh báo và chỉ xét khi giá đóng cửa thủng mốc Confirm; cảnh báo giá báo ngay khi chạm trong phiên. Đỉnh sau chỉ biết từ phiên {dmy(d.known)}, khi giá đã giảm 10%.
-          Đỉnh, đáy tính trên giá đóng cửa; theo dõi trong 120 phiên.</p>
+        <Short text={data.index ? NOT_FOR_INDEX : DIVERGENCE_SHORT} />
       </div>}
     </div>
   );
+}
+
+export function divergenceNotes(data: RsiStory | null, shown: boolean) {
+  const d = shown ? data?.divergence : null;
+  return d ? <>
+    <p>{DIVERGENCE_RECORD}</p>
+    <p>Theo bài, phân kỳ chỉ là cảnh báo và chỉ xét khi giá đóng cửa thủng mốc Confirm; cảnh báo giá báo ngay khi chạm trong phiên. Đỉnh sau chỉ biết từ phiên {dmy(d.known)}, khi giá đã giảm 10%.
+      Đỉnh, đáy tính trên giá đóng cửa; theo dõi trong 120 phiên.</p>
+  </> : null;
 }

@@ -3276,7 +3276,7 @@
   "label": "Xu hướng",
   "tab": "#tham-khao",
   "tabLabel": "Tham khảo",
-  "text": "Đang tải kênh… Chưa có kênh: . Thang thường, nến . Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức trong vùng; vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong . Kênh = các cạnh của bao lồi dưới nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước; cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kênh final đang có hiệu lực lúc đó (chỉ dùng các đáy đã xác nhận tới nến đó). "
+  "text": "Đang tải kênh… Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Chưa có kênh: . Thang thường, nến . Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức trong vùng; vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong . Kênh = các cạnh của bao lồi dưới nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước; cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kê"
  },
  {
   "title": "Bảng giá và biểu đồ",
@@ -3285,7 +3285,7 @@
   "label": "Xu hướng",
   "tab": "#tra-ma",
   "tabLabel": "Tra một mã",
-  "text": "Đang tải biểu đồ… . Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong . Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. Các mốc là cách gọi của bài, không phải tín hiệu mua bán. Tính đến phiên . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Đỉnh, đáy tính trên giá đóng cửa ngày và chỉ biết khi giá đã đảo chiều 10%; MACD chỉ tính tuần đã xong; theo dõi trong 120 phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn Confirm tính theo giá đóng cửa. Không phải tín hiệu "
+  "text": "Đang tải biểu đồ… . Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Đã đo: . Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. . Các dòng trên để xem lại, không phải tín hiệu mua bán. Đang tải bảng giá… . Nến đang mở trên biểu đồ chạy theo giá này; MACD, RSI và nến mới cập nhật khi đọc lại nguồn. Cổ phiếu tính bằng nghìn đồng, chỉ số bằng điểm; tím là giá trần, xanh lơ là giá sàn, vàng là tham chiếu. Vĩ mô: Bitcoin và vàng (PAXG, token bám giá vàng) theo Coinbase, so với 24 giờ trước; DXY, US10Y, VN"
  },
  {
   "title": "Cảnh báo giá (Telegram)",

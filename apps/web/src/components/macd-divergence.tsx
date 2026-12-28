@@ -1,4 +1,5 @@
 "use client";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
@@ -21,6 +22,8 @@ export const PAIR_RECORD: Record<Kind, string> = {
     + "41% số lần vẫn hơn VN-Index.",
   low: "Đã đo 152 lần phân kỳ ở đáy mà giá đóng cửa vượt Confirm: sau 20 phiên hơn ngày thường khoảng 4,6 điểm % so với VN-Index, rõ; sau 60 phiên không rõ. Chưa vượt Confirm thì chưa thấy khác ngày thường. 39% số lần đã vượt vẫn kém VN-Index.",
 };
+export const pairShort = (d: WeekPair) => (d.kind === "high" ? `kém hơn thường ${d.passed ? "khi đã đóng cửa dưới Confirm, nhưng từ giữa 2021 không còn rõ" : "sau 60 phiên"}`
+  : d.passed ? "tốt hơn thường sau 20 phiên" : "chưa vượt Confirm thì không khác thường");
 export const PAIR_LIMITS = "Đo trên các mã VN100 hiện nay từ 2016 nên có thể đẹp hơn thực tế; đã so khoảng 140 cặp số nên vài kết quả có thể do may rủi.";
 
 /** For one pair: the two prices joined, the two MACD peaks joined on the MACD pane, the Confirm level to the week it was passed or the last week. */
@@ -72,12 +75,20 @@ export function MacdDivergence({ pairs, onAlert }: { pairs: ReturnType<typeof us
           <p>{pairText(d)}</p>
           <p>{confirmText(d)}{" "}
             {!d.passed && <AlertButton alert={alert} symbol={data.symbol} side={d.kind === "high" ? "below" : "above"} price={d.confirm.price} />}</p>
-          {!data.index && <p>{PAIR_RECORD[d.kind]}</p>}
+          {!data.index && <Short text={pairShort(d)} />}
         </div>)}
+        {data.index && <Short text={NOT_FOR_INDEX} />}
         <AlertNote alert={alert} />
-        <p className="caption">{data.index ? "Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số." : PAIR_LIMITS} Đỉnh, đáy tính trên giá đóng cửa ngày và chỉ biết khi giá đã đảo chiều 10%; MACD chỉ tính tuần đã xong; theo dõi trong 120 phiên.
-          Cảnh báo báo ngay khi giá chạm trong phiên, còn Confirm tính theo giá đóng cửa. Không phải tín hiệu mua bán.</p>
       </div>}
     </div>
   );
+}
+
+export function macdPairNotes({ data, on }: Pick<ReturnType<typeof useMacdPairs>, "data" | "on">) {
+  const found = on && data ? [data.high, data.low].filter((p) => p !== null) : [];
+  return data && found.length > 0 ? <>
+    {!data.index && found.map((d) => <p key={d.kind}>{PAIR_RECORD[d.kind]}</p>)}
+    <p>{data.index ? "Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số." : PAIR_LIMITS} Đỉnh, đáy tính trên giá đóng cửa ngày và chỉ biết khi giá đã đảo chiều 10%; MACD chỉ tính tuần đã xong; theo dõi trong 120 phiên.
+      Cảnh báo báo ngay khi giá chạm trong phiên, còn Confirm tính theo giá đóng cửa. Không phải tín hiệu mua bán.</p>
+  </> : null;
 }

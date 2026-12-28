@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import type { Segment } from "./channel-overlay";
+import { Short, shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { type Overlay, measured } from "./swing-marks";
 
@@ -56,8 +57,6 @@ export function useAverages(symbol: string, frame: "1D" | "1W" | null) {
 /** Đường trung bình (DHE Bài 03, 27/12/2026): the lines, how far the price is from each, and the lesson's weekly state. Not a buy or sell signal. */
 export function AverageLines({ averages }: { averages: ReturnType<typeof useAverages> }) {
   const { on, choose, data, failed } = averages;
-  const weekly = data?.frame === "1W";
-  const record = data?.state && data.state !== "open" && data.record ? measured(data.record, "20", `có MA tuần ${STATE[data.state].toLowerCase()}`) : null;
   return (
     <div className="tb-channels" role="group" aria-label="Đường trung bình">
       <span className="caption">Đường trung bình</span>
@@ -69,10 +68,18 @@ export function AverageLines({ averages }: { averages: ReturnType<typeof useAver
         {data.state && <p><strong className={TONE[data.state]}>{STATE[data.state]}</strong> từ tuần {dmy(data.since!)}: {WHY[data.state]}.</p>}
         <ul className="ma-lines">{data.lines.map((l) => <li key={l.n}><span className="ma-key" style={{ background: COLOUR[l.n] }} aria-hidden="true" />{awayText(l)}</li>)}</ul>
         {data.cross && <p>{crossText(data.cross)}</p>}
-        {record && <p>{record}</p>}
-        <p className="caption">{weekly ? `Trung bình giá đóng cửa 6 và 10 tuần, tính đến tuần đã xong gần nhất (bắt đầu ${dmy(data.bar)}); tuần đang chạy chưa tính.`
-          : `Trung bình giá đóng cửa 20, 50 và 200 phiên, tính đến phiên ${dmy(data.bar)}.`} Đường trung bình đi sau giá, không phải tín hiệu mua bán.</p>
+        {data.state && data.state !== "open" && <Short text={shortRecord(data.record, "20")} />}
       </div>}
     </div>
   );
+}
+
+export function averageNotes(data: Averages | null) {
+  const weekly = data?.frame === "1W";
+  const record = data?.state && data.state !== "open" && data.record ? measured(data.record, "20", `có MA tuần ${STATE[data.state].toLowerCase()}`) : null;
+  return data?.bar && !data.reason ? <>
+    {record && <p>{record}</p>}
+    <p>{weekly ? `Trung bình giá đóng cửa 6 và 10 tuần, tính đến tuần đã xong gần nhất (bắt đầu ${dmy(data.bar)}); tuần đang chạy chưa tính.`
+          : `Trung bình giá đóng cửa 20, 50 và 200 phiên, tính đến phiên ${dmy(data.bar)}.`} Đường trung bình đi sau giá, không phải tín hiệu mua bán.</p>
+  </> : null;
 }

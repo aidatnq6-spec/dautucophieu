@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipText, orderText } from "./pullback-line";
+import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipShort, dipText, orderText, pullbackNotes } from "./pullback-line";
 
 const dip = { from: "2026-12-14", end: null, depth: "near" as const, base_at: null, sessions: null };
 const now: PullbackNow = { order: "up", green: false, close: 60, fast: 61, middle: 60.5, base: 57.25, dip };
-const text = (over: Partial<PullbackView>) => renderToStaticMarkup(<PullbackLine pullback={{ data: { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", now, ...over }, failed: false }} onAlert={() => {}} />)
+const view = (over: Partial<PullbackView>): PullbackView => ({ symbol: "FPT", index: false, reason: null, bar: "2026-12-25", now, ...over });
+const noted = (over: Partial<PullbackView>) => renderToStaticMarkup(<>{pullbackNotes(view(over))}</>);
+const text = (over: Partial<PullbackView>) => renderToStaticMarkup(<PullbackLine pullback={{ data: view(over), failed: false }} onAlert={() => {}} />)
   .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("Nhịp chỉnh", () => {
@@ -24,9 +26,12 @@ describe("Nhịp chỉnh", () => {
     expect(text({})).toContain("MA30 phiên này ở 57,25");
   });
   it("tells no record for an index, nor with no rise and no dip", () => {
-    expect(text({})).toContain("4.276 nhịp");
-    expect(text({ index: true })).not.toContain("4.276 nhịp");
-    expect(text({ now: { ...now, order: "down", dip: null } })).not.toContain("4.276 nhịp");
+    expect(noted({})).toContain("4.276 nhịp");
+    expect(noted({ index: true })).not.toContain("4.276 nhịp");
+    expect(noted({ now: { ...now, order: "down", dip: null } })).not.toContain("4.276 nhịp");
+    expect([noted({ now: null }), dipShort(view({ now: { ...now, order: "down", dip: null } }))]).toEqual(["", null]);
+    expect(dipShort(view({ index: true }))).toContain("chưa đo cho chỉ số");
+    expect(dipShort(view({ now: { ...now, dip: { ...dip, end: "2026-12-22", depth: "base" } } }))).toBe("nhịp đã chạm MA30 thì kém hơn thường sau 20 và 60 phiên");
     expect(text({ now: null })).toContain("Chưa đủ 30 phiên");
   });
 });

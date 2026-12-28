@@ -1,0 +1,30 @@
+import { Fragment, type ReactNode } from "react";
+import type { Rule } from "./rule-checks";
+
+/** What a monthly check found, in a few words; the numbers are under Số đo và cách tính. */
+export function shortRecord(rule: Rule | null | undefined, h: "20" | "60"): string | null {
+  const o = rule?.h[h];
+  if (!o) return null;
+  if (o.verdict === "none") return `không khác thường rõ sau ${h} phiên`;
+  if ((o.verdict !== "yes" && o.verdict !== "opposite") || o.gap === null) return "chưa đủ lần để kết luận";
+  return `${o.gap > 0 ? "tốt hơn" : "kém hơn"} thường sau ${h} phiên${o.verdict === "opposite" ? ", ngược với bài" : ""}`;
+}
+export const NOT_FOR_INDEX = "chỉ đo trên cổ phiếu, chưa đo cho chỉ số";
+
+/** The one conclusion that stays beside a state, so that a state is not read as advice. */
+export function Short({ text }: { text: string | null }) {
+  return text && <p className="caption"><strong>Đã đo:</strong> {text}.</p>;
+}
+
+export type Note = readonly [title: string, body: ReactNode];
+
+/** Số đo và cách tính (spec 2026-12-28-gom-chu-bieu-do-design.md): the records and definitions of every block shown with the chart, behind one button. */
+export function ChartNotes({ notes }: { notes: Note[] }) {
+  const told = notes.filter(([, body]) => body);
+  return (
+    <details className="tb-notes" data-testid="chart-notes">
+      <summary className="btn">Số đo và cách tính</summary>
+      {told.map(([title, body]) => <Fragment key={title}><h3>{title}</h3>{body}</Fragment>)}
+    </details>
+  );
+}

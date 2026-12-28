@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 
 type Zone = "under20" | "down" | "both" | "up" | "over80";
 type Level = { level: number; price: number | null; away: number | null };
@@ -23,6 +24,8 @@ export const RSI_RECORD = [
   "RSI tuần về 37–43 rồi quay lên trong xu hướng tăng (261 lần): sau 20 và 60 phiên không khác bình thường rõ. Rơi xuống dưới 37 rồi mới quay lên (73 lần): sau 20 phiên kém bình thường khoảng 3,6 điểm %.",
   "RSI ngày từ 80 trở lên (171 lần): không thấy kém đi. Từ 20 trở xuống chỉ có 46 lần, chưa kết luận được.",
 ];
+
+const RSI_SHORT = "mốc 40 và mức từ 80 không khác thường rõ";
 
 export const zoneText = (f: Frame) => `RSI ${formatDecimal(String(f.rsi), 1)}, vùng ${ZONE[f.zone]}`;
 /** Where the lesson puts a value: 40 to 80 belongs to a rise, 20 to 60 to a fall, so 40 to 60 says neither. */
@@ -63,7 +66,7 @@ export function RsiZones({ rsi }: { rsi: ReturnType<typeof useRsi> }) {
         <summary>{FRAMES.map(([k, label], i) => <span key={k}>{i > 0 && " · "}{label}: <strong>{d.frames[k] ? formatDecimal(String(d.frames[k]!.rsi), 1) : "chưa đủ nến"}</strong></span>)}</summary>
         <ul>
           {FRAMES.map(([k, label]) => { const f = d.frames[k]; return f && <li key={k}>Khung {label.toLowerCase()}: {zoneText(f)} ({LESSON[f.zone]}).</li>; })}
-          <li>{d.trend === null ? "Chưa đủ 200 phiên để so MA50 với MA200." : `MA50 đang ${d.trend === "up" ? "trên" : "dưới"} MA200, tức xu hướng ${d.trend === "up" ? "tăng" : "giảm"} theo cách dùng để đo các số bên dưới.`}</li>
+          <li>{d.trend === null ? "Chưa đủ 200 phiên để so MA50 với MA200." : `MA50 đang ${d.trend === "up" ? "trên" : "dưới"} MA200, tức xu hướng ${d.trend === "up" ? "tăng" : "giảm"} theo cách dùng để đo các số ở nút Số đo và cách tính.`}</li>
         </ul>
         <table aria-label="Giá đóng cửa đưa RSI về từng mốc">
           <caption className="caption">Giá đóng cửa đưa RSI về từng mốc, và cách giá {formatDecimal(String(d.close), 2)} bao nhiêu</caption>
@@ -73,10 +76,16 @@ export function RsiZones({ rsi }: { rsi: ReturnType<typeof useRsi> }) {
         </table>
         <p className="caption">Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp{!d.index && ", số mờ nằm ngoài biên độ ±7% nên một phiên không tới được"}; cột Tuần
           và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu.</p>
-        <p><strong>Đã đo trên cổ phiếu VN100 từ 2016</strong></p>
-        <ul>{RSI_RECORD.map((r) => <li key={r}>{r}</li>)}</ul>
-        <p className="caption">Các mốc là cách gọi của bài, không phải tín hiệu mua bán. Tính đến phiên {dmy(d.bar!)}.</p>
       </details>}
+      {d && !d.reason && <Short text={d.index ? NOT_FOR_INDEX : RSI_SHORT} />}
     </div>
   );
+}
+
+export function rsiNotes(d: RsiStory | null) {
+  return d && !d.reason ? <>
+    <p><strong>Đã đo trên cổ phiếu VN100 từ 2016</strong></p>
+    <ul>{RSI_RECORD.map((r) => <li key={r}>{r}</li>)}</ul>
+    <p>Các mốc là cách gọi của bài, không phải tín hiệu mua bán. Tính đến phiên {dmy(d.bar!)}.</p>
+  </> : null;
 }

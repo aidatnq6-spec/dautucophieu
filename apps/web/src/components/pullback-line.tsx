@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 
 /** depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
@@ -29,6 +30,16 @@ export const baseToWatch = (n: PullbackNow) => n.order === "up" && n.close > n.b
 export const DIP_RECORD = "Đã đo từ lúc nến xanh lại, so với VN-Index: 4.276 nhịp chạm MA30 kém ngày thường khoảng 0,6 điểm % sau 20 phiên và 0,9 điểm % sau 60 phiên, đều rõ; 6.250 nhịp chỉ chạm EMA6, MA10 không khác ngày thường. "
   + "So thẳng hai loại, nhịp chạm MA30 kém hơn 0,9 điểm % sau 20 phiên. Chênh lệch nhỏ: 46% số nhịp chạm MA30 vẫn hơn VN-Index, loại kia 48%.";
 
+/** null when nothing measured speaks of the ticker now: neither a dip nor a rise. */
+export function dipShort(d: PullbackView): string | null {
+  const n = d.now;
+  if (!n || (!n.dip && n.order !== "up")) return null;
+  if (d.index) return NOT_FOR_INDEX;
+  if (n.dip?.end && n.dip.depth === "base") return "nhịp đã chạm MA30 thì kém hơn thường sau 20 và 60 phiên";
+  if (n.dip?.end && n.dip.depth === "near") return "nhịp chỉ chạm EMA6, MA10 thì không khác thường";
+  return "sau khi nến xanh lại, nhịp chạm MA30 kém hơn thường, nhịp chỉ chạm EMA6, MA10 không khác thường";
+}
+
 export function usePullback(symbol: string, daily: boolean) {
   const [got, setGot] = useState<{ symbol: string; data: PullbackView | null } | null>(null);
   useEffect(() => {
@@ -55,10 +66,17 @@ export function PullbackLine({ pullback, onAlert }: { pullback: ReturnType<typeo
         <p>{dipText(n)} {orderText(n)}</p>
         {baseToWatch(n) && <p>MA30 phiên này ở {num(n.base)}, đổi sau mỗi phiên.{" "}<AlertButton alert={alert} symbol={data.symbol} side="below" price={n.base.toFixed(2)} /></p>}
         <AlertNote alert={alert} />
-        {!data.index && (n.dip || n.order === "up") && <p className="caption">{DIP_RECORD}</p>}
-        <p className="caption">Tính đến phiên {dmy(data.bar)}. Nhịp chỉnh là chuỗi nến Heiken Ashi đỏ khi ba đường đang xếp lớp tăng, chạm tính cả râu nến; nến này chỉ dùng để gọi màu, giá nêu ra đều là giá thật.
-          {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
+        <Short text={dipShort(data)} />
       </div>}
     </div>
   );
+}
+
+export function pullbackNotes(data: PullbackView | null) {
+  const n = data?.now;
+  return data?.bar && n ? <>
+    {!data.index && (n.dip || n.order === "up") && <p>{DIP_RECORD}</p>}
+    <p>Tính đến phiên {dmy(data.bar)}. Nhịp chỉnh là chuỗi nến Heiken Ashi đỏ khi ba đường đang xếp lớp tăng, chạm tính cả râu nến; nến này chỉ dùng để gọi màu, giá nêu ra đều là giá thật.
+      {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
+  </> : null;
 }

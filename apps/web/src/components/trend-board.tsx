@@ -5,19 +5,20 @@ import { ApiError, api } from "../lib/api";
 import { type ChartPick, PICKED, pickFrom } from "../lib/chart-pick";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
-import { AverageLines, averageOverlay, useAverages } from "./average-lines";
-import { MacdDivergence, macdPairOverlay, useMacdPairs } from "./macd-divergence";
-import { MacdStateLine } from "./macd-state";
-import { RsiDivergence, divergenceOverlay, useDivergenceShown } from "./rsi-divergence";
-import { RsiZones, useRsi } from "./rsi-zones";
-import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
+import { AverageLines, averageNotes, averageOverlay, useAverages } from "./average-lines";
+import { ChartNotes, type Note } from "./chart-notes";
+import { MacdDivergence, macdPairNotes, macdPairOverlay, useMacdPairs } from "./macd-divergence";
+import { MacdStateLine, macdNotes, useMacdState } from "./macd-state";
+import { RsiDivergence, divergenceNotes, divergenceOverlay, useDivergenceShown } from "./rsi-divergence";
+import { RsiZones, rsiNotes, useRsi } from "./rsi-zones";
+import { type Overlay, SwingMarks, mergeOverlays, swingNotes, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
 import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
-import { DonchianChannel, donchianOverlay, useDonchian } from "./donchian-channel";
-import { HingeCandle, hingeOverlay, useHinge } from "./hinge-candle";
-import { KeyLevel } from "./key-level";
+import { DonchianChannel, donchianNotes, donchianOverlay, useDonchian } from "./donchian-channel";
+import { HingeCandle, hingeNotes, hingeOverlay, useHinge } from "./hinge-candle";
+import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
-import { PullbackLine, usePullback } from "./pullback-line";
+import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
@@ -407,6 +408,7 @@ export function TrendBoard() {
   const swings = useSwings(selected, hasSwings);
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
   const averages = useAverages(selected, averageFrame);
+  const macd = useMacdState(selected, averageFrame !== null);
   const hinge = useHinge(selected, averageFrame === "1W");
   const pullback = usePullback(selected, hasSwings);
   const donchian = useDonchian(selected, averageFrame === "1W");
@@ -434,6 +436,27 @@ export function TrendBoard() {
     const timer = setTimeout(() => { reloadedAt.current = Date.now(); setReload((n) => n + 1); }, wait);
     return () => clearTimeout(timer);
   }, [behind, current]);  // each read that still lacks the new candle waits RELOAD_GAP before the next
+  const grouped = interval === "1W" || interval === "1M";
+  const notes: Note[] = !current || current.reason ? [] : [
+    ["Kênh", overlay && <><p data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
+      (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame!].unit};
+      mũi tên đỏ: nến phá kênh final; nét đứt đỏ: Key Level khi giá đã ra khỏi kênh. Luật xem ở khối Đáy nhịp và kênh tăng, tab Tham khảo; không kéo ra tương lai.</p>
+      {keyMeasured(channelData!) && <p>{KEY_RECORD}</p>}</>],
+    ["MACD theo bài", averageFrame && macdNotes(macd.data)],
+    ["RSI theo bài", hasRsi && rsiNotes(rsi.data)],
+    ["Đường trung bình", averageFrame && averageNotes(averages.data)],
+    ["Phân kỳ MACD tuần", averageFrame === "1W" && macdPairNotes(macdPairs)],
+    ["Kênh Donchian 20 tuần", averageFrame === "1W" && donchianNotes(donchian.data)],
+    ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
+    ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
+    ["Phân kỳ RSI", hasSwings && divergenceNotes(rsi.data, pairShown)],
+    ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
+    ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
+      Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
+        : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}.
+      {" "}Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView.
+      Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ.</p>],
+  ];
   return (
     <section id="bieu-do" className="surface" aria-label="Bảng giá và biểu đồ">
       <h2>Bảng giá và biểu đồ</h2>
@@ -457,20 +480,7 @@ export function TrendBoard() {
                 onClick={() => setChannelN((old) => ({ ...old, [frame]: v }))}>{v === 0 ? "Tắt" : `${v} ${LOOKBACK[frame].unit}`}</button>)}
               {channelOn > 0 && !channelData && <span className="caption fx-loading" role="status">Đang tải kênh…</span>}
               {channelData?.reason && <span className="caption">Chưa có kênh: {channelData.reason}.</span>}
-              {overlay && <span className="caption" data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
-                (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame].unit};
-                mũi tên đỏ: nến phá kênh final; nét đứt đỏ: Key Level khi giá đã ra khỏi kênh. Luật xem ở khối Đáy nhịp và kênh tăng, tab Tham khảo; không kéo ra tương lai.</span>}
-              {channelData && <KeyLevel data={channelData} />}
             </div>}
-            {averageFrame && <MacdStateLine symbol={selected} />}
-            {hasRsi && <RsiZones rsi={rsi} />}
-            {averageFrame && <AverageLines averages={averages} />}
-            {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
-            {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
-            {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
-            {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
-            {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
-            {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
               <span className="caption">Màu nến</span>
               {([[false, "Xanh đỏ"], [true, "Trắng đen"]] as const).map(([on, label]) => <button key={label} type="button" className={`btn ${mono === on ? "primary" : ""}`}
@@ -479,16 +489,21 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
               overlay={drawn} mono={mono && current.style !== "line"} trend={rsiTrend} />
+            {channelData && <KeyLevel data={channelData} brief />}
+            {averageFrame && <MacdStateLine macd={macd} />}
+            {hasRsi && <RsiZones rsi={rsi} />}
+            {averageFrame && <AverageLines averages={averages} />}
+            {averageFrame === "1W" && <MacdDivergence pairs={macdPairs} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
+            {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
+            {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            <ChartNotes notes={notes} />
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"
-              ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
-              : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}
-              {current.interval === "1W" || current.interval === "1M" ? ` · gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy` : ""}
-              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
-                : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}
-              {current.style === "line" ? " · dữ liệu phần mềm đã lưu cho bảng Xu hướng"
-                : ` · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}
-              {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}. Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView.
-              Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ.</p>
+              ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"} · dữ liệu phần mềm đã lưu cho bảng Xu hướng`
+              : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""} · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}
+              {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}. Các dòng trên để xem lại, không phải tín hiệu mua bán.</p>
             <DrawingList tools={tools} />
           </>}
         </div>

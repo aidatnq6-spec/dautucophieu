@@ -17,6 +17,7 @@ describe("the search index", () => {
         "components/accumulation.tsx: <h3>{plan.name}</h3>",
         "components/brief-market.tsx: <h3>{proprietaryHead(market.proprietary)}</h3>",
         "components/building-tool.tsx: <h2>{name ?? "Phương án chưa lưu"}</h2>",
+        "components/chart-notes.tsx: <h3>{title}</h3>",
         "components/commitment-book.tsx: <h3>Năm {y.year} <span className="caption">· {y.source}</spa",
         "components/decision-summary.tsx: <h2 id="decision-title" style={{ fontSize: 24, margin: "12px",
         "components/forward-valuation.tsx: <h3>Năm {y.year}: EPS {formatVnd(y.eps)} · BVPS {formatVnd(y",

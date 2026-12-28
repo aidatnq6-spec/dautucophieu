@@ -1,4 +1,5 @@
 "use client";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
@@ -40,6 +41,8 @@ export const NARROW_RECORD = "Kênh hẹp là hẹp hơn ít nhất 80% số tu�
   + "Kết quả này không chắc: đổi số tuần của kênh hoặc mức hẹp thì phần lớn không còn rõ.";
 export const MIDDLE_RECORD = "Đường giữa không phải chỗ đỡ: 2.862 lần giá chạm đường này khi MA50 trên MA200, sau 20 phiên kém ngày thường khoảng 0,9 điểm %, sau 60 phiên khoảng 1,4 điểm %, đều rõ. 53% số lần giá lên tới cạnh trên trước khi chạm cạnh dưới.";
 
+const DONCHIAN_SHORT = "vượt kênh hẹp thì tốt hơn thường sau 20 phiên nhưng không chắc; đường giữa không phải chỗ đỡ";
+
 /** The channel of the ticker on its weekly chart; the switch is remembered on this browser. */
 export function useDonchian(symbol: string, weekly: boolean) {
   const [on, setOn] = useState(readShown);
@@ -70,10 +73,16 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
       {data?.bar && c && <div data-testid="donchian">
         <p>{edgesText(c)} {sizeText(c)}</p>
         {outText(c) && <p>{outText(c)}</p>}
-        {!data.index && <><p className="caption">{NARROW_RECORD}</p><p className="caption">{MIDDLE_RECORD}</p></>}
-        <p className="caption">Cạnh trên và cạnh dưới là giá cao nhất và thấp nhất 20 tuần, kể cả râu nến, đến tuần đã xong gần nhất (bắt đầu {dmy(data.bar)}); nét đứt là đường giữa.
-          {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
+        <Short text={data.index ? NOT_FOR_INDEX : DONCHIAN_SHORT} />
       </div>}
     </div>
   );
+}
+
+export function donchianNotes(data: DonchianView | null) {
+  return data?.bar && data.channel ? <>
+    {!data.index && <><p>{NARROW_RECORD}</p><p>{MIDDLE_RECORD}</p></>}
+    <p>Cạnh trên và cạnh dưới là giá cao nhất và thấp nhất 20 tuần, kể cả râu nến, đến tuần đã xong gần nhất (bắt đầu {dmy(data.bar)}); nét đứt là đường giữa.
+      {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
+  </> : null;
 }

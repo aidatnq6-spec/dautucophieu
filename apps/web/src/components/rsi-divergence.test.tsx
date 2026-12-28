@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { RsiDivergence, divergenceOverlay } from "./rsi-divergence";
+import { RsiDivergence, divergenceNotes, divergenceOverlay } from "./rsi-divergence";
 import type { Divergence, RsiStory } from "./rsi-zones";
 
 const d: Divergence = { highs: [{ t: "2026-09-01", price: 60, rsi_t: "2026-08-31", rsi: 74.1 }, { t: "2026-10-01", price: 62, rsi_t: "2026-10-01", rsi: 66 }], known: "2026-10-09", confirm: { t: "2026-09-15", price: "54.20" }, broken: null };
@@ -17,6 +17,8 @@ describe("Phân kỳ RSI", () => {
   it("offers an alert only while the level holds, always beside what was measured", () => {
     expect(text(d)).toContain("Đặt cảnh báo");
     expect(text(d)).toContain("chưa phải lý do để bán");
+    expect(renderToStaticMarkup(<>{divergenceNotes(story(d), true)}</>)).toContain("sau 351 lần phân kỳ");
+    expect([divergenceNotes(story(d), false), divergenceNotes(story(null), true)]).toEqual([null, null]);
     const lost = text({ ...d, broken: "2026-10-20" });
     expect(lost).toContain("lần đầu ngày 20/10/2026");
     expect(lost).not.toContain("Đặt cảnh báo");

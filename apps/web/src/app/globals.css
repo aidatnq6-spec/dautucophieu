@@ -649,3 +649,4 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
   main table.er-results[data-cards] td[data-label="Quý này thường chiếm"]::before{content:"Thường chiếm: "}
   main table.er-results[data-cards]:not(.er-all) td.er-more{display:none}
 }
+.tb-notes{margin:10px 0}.tb-notes>summary{display:inline-block;cursor:pointer;padding:3px 10px;font-size:12px}.tb-notes>summary::before{content:"▸ "}.tb-notes[open]>summary::before{content:"▾ "}.tb-notes h3{margin:12px 0 4px;font-size:14px}.tb-notes p,.tb-notes li{font-size:13px}

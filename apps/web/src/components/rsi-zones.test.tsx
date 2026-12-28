@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { rsiLevels, rsiScale } from "./trend-board";
-import { type RsiStory, RsiZones, awayText, outOfBand } from "./rsi-zones";
+import { type RsiStory, RsiZones, awayText, outOfBand, rsiNotes } from "./rsi-zones";
 
 const frame = { rsi: 38.2, zone: "down" as const, bar: "2026-12-25", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 51.3, away: 0.012 }, { level: 60, price: 58.1, away: 0.1461 }, { level: 80, price: 70, away: 0.3807 }] };
 const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null }, divergence: null };
@@ -20,7 +20,8 @@ describe("RSI theo bài", () => {
     expect(seen).toContain("51,30 +1,2%");
     expect(seen).toContain("20 — — —");
     expect(seen).toContain("không phải dự báo");
-    expect(seen).toContain("Mốc 40 không đặc biệt");
+    expect(seen).toContain("mốc 40 và mức từ 80 không khác thường rõ");
+    expect(renderToStaticMarkup(<>{rsiNotes(story)}</>)).toContain("Mốc 40 không đặc biệt");
   });
   it("draws the lesson's pair for the trend, and 70 and 30 with labels only when no trend is known", () => {
     const labelled = (t: "up" | "down" | null) => rsiLevels(t).filter((l) => l.main).map((l) => l.level);

@@ -1,4 +1,5 @@
 "use client";
+import { NOT_FOR_INDEX, Short } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
@@ -32,6 +33,8 @@ const RECORD: Record<Hinge["state"], string> = {
   up: "Bài học coi vượt lên là điểm mua, số liệu lại ngược: sau 245 lần đóng cửa tuần vượt lên, 20 phiên sau kém ngày thường khoảng 1,8 điểm % so với VN-Index, rõ cả trước và sau giữa 2021. Sau 60 phiên kém khoảng 2,4 điểm % nhưng chỉ rõ ở 2 trong 5 cách đo.",
   down: "Đã đo 212 lần đóng cửa tuần xuống dưới vùng này: không thấy khác ngày thường rõ ở 20 và 60 phiên.",
 };
+const SHORT: Record<Hinge["state"], string> = { inside: "còn trong vùng này đến tuần thứ 5 thì kém hơn thường sau 60 phiên", up: "vượt lên thì kém hơn thường sau 20 phiên, ngược với bài", down: "xuống dưới thì không khác thường rõ" };
+const hingeShort = (d: HingeView) => (!d.hinge ? null : d.index ? NOT_FOR_INDEX : SHORT[d.hinge.state]);
 export const hingeRecord = (d: HingeView) => (d.hinge && !d.index ? `${RECORD[d.hinge.state]} Đo trên các mã VN100 từ 2016; đã thử khoảng 20 cách đo nên một vài kết quả có thể do may rủi.` : null);
 
 const readShown = () => { try { return typeof window === "undefined" || window.localStorage.getItem(KEY) !== "0"; } catch { return true; } };
@@ -57,10 +60,9 @@ export function useHinge(symbol: string, weekly: boolean) {
 }
 
 function Facts({ data }: { data: HingeView }) {
-  const record = hingeRecord(data);
   return data.reason ? <p className="caption">{data.reason}.</p> : <>
     <p>{hingeText(data)}</p>
-    {record && <p className="caption">{record}</p>}
+    <Short text={hingeShort(data)} />
   </>;
 }
 
@@ -75,7 +77,12 @@ export function HingeCandle({ hinge }: { hinge: ReturnType<typeof useHinge> }) {
       {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
       {on && !data && !error && <span className="caption fx-loading" role="status">Đang tính…</span>}
       {on && error && <span className="caption">{error}</span>}
-      {on && data && <div data-testid="hinge-state"><Facts data={data} /><p className="caption">{HINGE_RULE}</p></div>}
+      {on && data && <div data-testid="hinge-state"><Facts data={data} /></div>}
     </div>
   );
+}
+
+export function hingeNotes(data: HingeView | null) {
+  const record = data && hingeRecord(data);
+  return data && !data.reason ? <>{record && <p>{record}</p>}<p>{HINGE_RULE}</p></> : null;
 }

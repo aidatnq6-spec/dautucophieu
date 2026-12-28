@@ -4,6 +4,7 @@ import { BellPlus } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 import { type Marker, OVERLAY, type Segment } from "./channel-overlay";
+import { Short, shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 
 type State = "up" | "down" | "mixed";
@@ -101,7 +102,7 @@ export function AlertNote({ alert }: { alert: ReturnType<typeof useLevelAlert> }
 export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useSwings>; onAlert: () => void }) {
   const { on, choose, data, failed } = swings;
   const alert = useLevelAlert(`${data?.symbol}-${data?.bar}`, onAlert);
-  const record = data && recordText(data), levels = data ? (["above", "below"] as const).flatMap((side) => (data[side] ? [[side, data[side]!] as const] : [])) : [];
+  const levels = data ? (["above", "below"] as const).flatMap((side) => (data[side] ? [[side, data[side]!] as const] : [])) : [];
   return (
     <div className="tb-channels" role="group" aria-label="Đỉnh, đáy">
       <span className="caption">Đỉnh, đáy</span>
@@ -116,10 +117,17 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
           <AlertButton alert={alert} symbol={data.symbol} side={side} price={level.price} /></p>)}
         {levels.length === 0 && <p>Phiên tới chưa có mức giá nào làm đổi trạng thái.</p>}
         <AlertNote alert={alert} />
-        {record && <p>{record}</p>}
-        <p className="caption">Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ {formatRatio(String(data.turn), 0)}, tính đến phiên {dmy(data.bar!)}; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi
-          phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán.</p>
+        <Short text={shortRecord(data.record, "60")} />
       </div>}
     </div>
   );
+}
+
+export function swingNotes(data: Swings | null) {
+  const record = data && recordText(data);
+  return data?.state ? <>
+    {record && <p>{record}</p>}
+    <p>Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ {formatRatio(String(data.turn), 0)}, tính đến phiên {dmy(data.bar!)}; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi
+          phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán.</p>
+  </> : null;
 }

@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Channel20, DonchianChannel, type DonchianView, donchianOverlay, outText, sizeText } from "./donchian-channel";
+import { type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, outText, sizeText } from "./donchian-channel";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
 const channel: Channel20 = { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } };
 const view: DonchianView = { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 58, channel };
 const text = (data: DonchianView) => renderToStaticMarkup(<DonchianChannel donchian={{ on: true, choose: () => {}, data, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+const noted = (data: DonchianView) => renderToStaticMarkup(<>{donchianNotes(data)}</>);
 
 describe("Kênh Donchian 20 tuần", () => {
   it("draws three lines, the middle one dashed", () => {
@@ -22,8 +24,10 @@ describe("Kênh Donchian 20 tuần", () => {
     expect(outText({ ...channel, out: "down", out_size: "wide" })).toBe("Tuần gần nhất đóng cửa dưới cạnh dưới của 20 tuần trước đó.");
   });
   it("warns that the middle line is no support, and tells no stock record for an index", () => {
-    expect(text(view)).toContain("Đường giữa không phải chỗ đỡ");
-    expect(text({ ...view, index: true })).not.toContain("chỗ đỡ");
+    expect(noted(view)).toContain("Đường giữa không phải chỗ đỡ");
+    expect(text(view)).toContain("đường giữa không phải chỗ đỡ");  // the conclusion stays beside the channel, the numbers do not
+    expect(text(view)).not.toContain("2.862");
+    expect(text({ ...view, index: true }) + noted({ ...view, index: true })).not.toContain("chỗ đỡ");
     expect(text({ ...view, channel: null })).toContain("Chưa đủ 20 tuần");
   });
 });

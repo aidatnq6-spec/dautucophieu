@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { Short, shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
@@ -31,21 +32,26 @@ export function caseText(frame: "Ngày" | "Tuần", n: Now): string {
   return `, ${CASE[n.case].why}, từ ${frame === "Tuần" ? "tuần " : ""}${dmy(n.since)}.`;
 }
 
-/** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */
-export function MacdStateLine({ symbol }: { symbol: string }) {
+export function useMacdState(symbol: string, on: boolean) {
   const [got, setGot] = useState<{ symbol: string; data: MacdState | null } | null>(null);
   useEffect(() => {
+    if (!on) return;
     let alive = true;
     api<MacdState>(`trend/macd/${encodeURIComponent(symbol)}`).then((data) => { if (alive) setGot({ symbol, data }); }, () => { if (alive) setGot({ symbol, data: null }); });
     return () => { alive = false; };
-  }, [symbol]);
-  const mine = got?.symbol === symbol ? got : null, d = mine?.data;
-  const record = d?.record && d.day ? measured(d.record, "20", CASE[d.day.case].moment) : null, rose = d?.record?.h["20"];
+  }, [symbol, on]);
+  const mine = on && got?.symbol === symbol ? got : null;
+  return { data: mine?.data ?? null, failed: mine !== null && mine.data === null };
+}
+
+/** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */
+export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> }) {
+  const { data: d, failed } = macd;
   return (
     <div className="tb-channels" role="group" aria-label="Trạng thái MACD">
       <span className="caption">MACD theo bài</span>
-      {!mine && <span className="caption fx-loading" role="status">Đang tính…</span>}
-      {mine && !d && <span className="caption">Chưa tính được trạng thái MACD.</span>}
+      {!d && !failed && <span className="caption fx-loading" role="status">Đang tính…</span>}
+      {failed && <span className="caption">Chưa tính được trạng thái MACD.</span>}
       {d?.reason && <span className="caption">{d.reason}.</span>}
       {d && !d.reason && <details data-testid="macd-state">
         <summary>{d.day ? <>Ngày: <strong className={CASE[d.day.case].tone}>{CASE[d.day.case].name}</strong></> : "Ngày: chưa đủ nến"}{" · "}
@@ -55,10 +61,17 @@ export function MacdStateLine({ symbol }: { symbol: string }) {
           {d.week && <li>Khung tuần: {CASE[d.week.case].name}{caseText("Tuần", d.week)}</li>}
           <li>{spellText(d)}</li>
         </ul>
-        {record && <p>{record}{rose?.rose != null && rose.usual_rose != null && ` Giá cao hơn ${Math.round(rose.rose * 100)}% số lần, bình thường ${Math.round(rose.usual_rose * 100)}%.`}</p>}
-        {d.spell && <p className="caption">{SPELL_RECORD}</p>}
-        <p className="caption">Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong{d.day && `; đến phiên ${dmy(d.day.bar)}`}.</p>
       </details>}
+      {d && !d.reason && d.day && <Short text={shortRecord(d.record, "20")} />}
     </div>
   );
+}
+
+export function macdNotes(d: MacdState | null) {
+  const record = d?.record && d.day ? measured(d.record, "20", CASE[d.day.case].moment) : null, rose = d?.record?.h["20"];
+  return d && !d.reason ? <>
+    {record && <p>{record}{rose?.rose != null && rose.usual_rose != null && ` Giá cao hơn ${Math.round(rose.rose * 100)}% số lần, bình thường ${Math.round(rose.usual_rose * 100)}%.`}</p>}
+    {d.spell && <p>{SPELL_RECORD}</p>}
+    <p>Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong{d.day && `; đến phiên ${dmy(d.day.bar)}`}.</p>
+  </> : null;
 }

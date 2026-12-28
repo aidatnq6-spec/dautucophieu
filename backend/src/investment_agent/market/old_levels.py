@@ -11,6 +11,7 @@ from typing import Callable
 from investment_agent.domain.breakouts import first_breaks
 from investment_agent.domain.swings import swings
 
+from .indicators import rsi
 from .price_history import PriceHistoryStore
 
 RECENT, USUAL = 20, 20  # sessions looked at; sessions the volume is set beside
@@ -27,8 +28,10 @@ def range_marks(closes: list[tuple[str, float]], at: int, i: int) -> dict:
 
 
 def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: int = RECENT) -> list[dict]:
-    """closes: (day, adjusted close); bars: (day, high, low, close, volume). Newest first; the farthest level when one session passes several."""
+    """closes: (day, adjusted close); bars: (day, high, low, close, volume). Newest first; the farthest level when one session passes several.
+    rsi: RSI(14) by day at the close of the break, as a whole number."""
     level = [c for _, c in closes]
+    strength = rsi(level)
     by_day = {b[0].isoformat(): b for b in bars}
 
     def side(at):
@@ -42,6 +45,7 @@ def ticker_breaks(closes: list[tuple[str, float]], bars: list[tuple], recent: in
         old = found.get((i, up, how))
         if old is None or (p["price"] > old["level"] if up else p["price"] < old["level"]):
             found[(i, up, how)] = {"kind": p["kind"], "how": how, "on": closes[i][0], "level": p["price"], "level_on": closes[p["at"]][0], "ago": len(closes) - 1 - i,
+                                   "rsi": None if strength[i] is None else int(strength[i] + 0.5),
                                    "range": range_marks(closes, p["at"], i) if up and how == "close" else None}
     days = [b[0].isoformat() for b in bars]
     for row in found.values():

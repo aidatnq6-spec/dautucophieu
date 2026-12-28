@@ -3240,7 +3240,7 @@
   "label": "Xu hướng",
   "tab": "#da-do",
   "tabLabel": "Đã đo được",
-  "text": "Mã theo dõi vừa đi qua đỉnh cũ hoặc đáy cũ trong 20 phiên gần nhất. Chỉ giá đóng cửa mới tính là phá; râu nến vượt rồi rút lại được ghi riêng. Đang tính… trong lần dưới đây có khối lượng lớn. Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên. Dùng để xem lại, không phải tín hiệu mua bán."
+  "text": "Mã theo dõi vừa đi qua đỉnh cũ hoặc đáy cũ trong 20 phiên gần nhất. Chỉ giá đóng cửa mới tính là phá; râu nến vượt rồi rút lại được ghi riêng. Đang tính… trong lần dưới đây có khối lượng lớn. trong lần dưới đây có RSI từ 70. Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên. Dùng để xem lại, không phải tín hiệu mua bán."
  },
  {
   "title": "Mã đang đi ngang",

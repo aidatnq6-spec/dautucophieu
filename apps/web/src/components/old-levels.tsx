@@ -7,7 +7,7 @@ import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import type { Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
-export type Break = { symbol: string; kind: "high" | "low"; how: "close" | "wick"; on: string; ago: number; level: number; level_on: string; volume_ratio: number | null; close: number; away: number; holds: boolean;
+export type Break = { symbol: string; kind: "high" | "low"; how: "close" | "wick"; on: string; ago: number; level: number; level_on: string; volume_ratio: number | null; rsi: number | null; close: number; away: number; holds: boolean;
   range?: { base: number; base_lost: boolean; marks: { times: number; price: number; reached: string | null }[] } | null };
 type Board = { date: string | null; recent: number; checked: number; missing: string[]; rows: Break[]; records: Record<"high_closed" | "high_wick" | "low_closed", Rule | null>; held?: string[] | null };
 
@@ -44,6 +44,13 @@ export const VOLUME_RECORD: Partial<Record<string, string>> = {
   low_closed: "Khối lượng lúc thủng đáy: gấp từ 2 lần (212 lần) thì 20 phiên sau kém ngày thường khoảng 1,7 điểm % so với VN-Index, khá rõ; dưới 2 lần (1.278 lần) kém khoảng 0,9 điểm %, không rõ. So thẳng hai nhóm thì chưa thấy khác biệt rõ.",
 };
 
+export const HOT = 70;  // daily RSI, the whole number shown (advanced course, Bài 04)
+export const isHot = (b: Break) => b.how === "close" && b.kind === "high" && b.rsi !== null && b.rsi >= HOT;
+// Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-rsi-pha-dinh-design.md); a fixed record, not worked out on the page.
+export const RSI_RECORD = "Bài cao cấp 04 dặn không mua đuổi khi RSI đã quá mua, nhưng số đo không ủng hộ: RSI từ 70 lúc vượt đỉnh (829 lần) thì 20 phiên sau hơn ngày thường khoảng 2 điểm % so với VN-Index, rõ; "
+  + "RSI dưới 70 (874 lần) hơn khoảng 0,8 điểm %, không rõ. So thẳng hai nhóm thì chưa thấy khác biệt rõ. Chờ RSI nguội về dưới 60 rồi mới mua thì kém mua ngay khoảng 2 điểm %, rõ, và chỉ 55% số lần được giá rẻ hơn. "
+  + "Từ giữa 2021 phần hơn của nhóm RSI từ 70 còn khoảng 1,2 điểm % sau 20 phiên và gần bằng 0 sau 60 phiên, không còn rõ.";
+
 /** Phá đỉnh, thủng đáy (DHE Bài 04, 27/12/2026): the watched tickers that passed an old high or low lately. Not a buy or sell signal. */
 export function OldLevels() {
   const [board, setBoard] = useState<Board | null>(null);
@@ -72,13 +79,15 @@ export function OldLevels() {
             <h3>{title} ({rows.length})</h3>
             {record && <p className="caption">{record}</p>}
             {VOLUME_RECORD[id] && <p className="caption">{rows.filter(isLoud).length} trong {rows.length} lần dưới đây có khối lượng lớn. {VOLUME_RECORD[id]}</p>}
+            {id === "high_closed" && <p className="caption">{rows.filter(isHot).length} trong {rows.length} lần dưới đây có RSI từ 70. {RSI_RECORD}</p>}
             {id === "high_closed" && <p className="caption">{MARKS_RECORD}</p>}
             <table className="fv-table" aria-label={title}>
-              <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th>Giá đóng cửa gần nhất</th></tr></thead>
+              <thead><tr><th>Mã</th><th className="num">Phiên</th><th className="num">Mức cũ</th><th className="num">Khối lượng</th><th className="num">RSI ngày</th><th>Giá đóng cửa gần nhất</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={`${r.symbol}-${r.on}`}><td data-label="Mã"><ChartLink symbol={r.symbol} /></td>
                 <td data-label="Phiên" className="num">{dmy(r.on)}<div className="caption">{r.ago === 0 ? "phiên gần nhất" : `${r.ago} phiên trước`}</div></td>
                 <td data-label="Mức cũ" className="num">{num(r.level)}<div className="caption">{kind === "high" ? "đỉnh" : "đáy"} {dmy(r.level_on)}</div></td>
                 <td data-label="Khối lượng" className="num">{r.volume_ratio === null ? <span className="muted">chưa có</span> : <>gấp {formatDecimal(String(r.volume_ratio), 1)} lần<div className="caption">trung bình 20 phiên</div>{isLoud(r) && <span className="pill">khối lượng lớn</span>}</>}</td>
+                <td data-label="RSI ngày" className="num">{r.rsi === null ? <span className="muted">chưa có</span> : <>{r.rsi}<div className="caption">phiên đó</div>{isHot(r) && <span className="pill">RSI từ 70</span>}</>}</td>
                 <td data-label="Giá đóng cửa gần nhất">{placeText(r)}{r.range && <div className="caption">{marksText(r.range)}</div>}</td></tr>)}</tbody>
             </table>
           </div>;

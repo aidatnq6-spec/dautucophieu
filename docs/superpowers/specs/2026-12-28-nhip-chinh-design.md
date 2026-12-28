@@ -39,3 +39,11 @@ Không làm: vẽ nến Heiken Ashi (giá mở, đóng là số tính ra); bộ 
 - Nến tải thêm giá mở cửa. Mã có phiên thiếu giá mở cửa thì không nêu các quy tắc cần Heiken Ashi. Không quy tắc nào của khóa cao cấp tính vào mức 5 quy tắc xấu riêng.
 
 `domain/lesson_intensity.py`.
+
+## Bước 3: Các đợt Stochastic tháng cao của VN-Index (Thống kê lịch sử)
+
+- Stochastic 14 tháng, trung bình 3 tháng, chỉ tháng đã xong, tính trên giá đóng cửa ngày (kho chưa có giá cao, thấp của VN-Index trước 2016). Mỗi đợt là các tháng liền nhau từ 85.
+- Nêu mức hiện tại, từng đợt (số tháng, VN-Index trong đợt, 3 và 12 tháng sau tháng đầu), và 3 tháng sau một tháng như vậy so với mọi tháng.
+- Đến 11/2026: 13 đợt từ 2004, dài nhất 22 tháng; 12 tháng sau tháng đầu VN-Index cao hơn ở 9/13 đợt. 3 tháng sau: +1,9% so với +1,2% của mọi tháng. Không thấy là hết dư địa.
+
+`domain/index_stretch.py`, `GET /internal/history-stats/stretch`, `components/index-stretch.tsx`.

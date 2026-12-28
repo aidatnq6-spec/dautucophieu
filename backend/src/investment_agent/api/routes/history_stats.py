@@ -128,6 +128,19 @@ def get_index_delay(request: Request):
     return {**out, "reason": None} if out else {"reason": "no_index"}
 
 
+@router.get("/history-stats/stretch")
+def get_index_stretch(request: Request):
+    """Các đợt Stochastic tháng cao của VN-Index: each spell the lesson calls out of room, and what VN-Index did."""
+    from investment_agent.domain.index_stretch import index_stretch
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    out = index_stretch([(t.date(), float(v)) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")])
+    return {**out, "reason": None} if out else {"reason": "no_index"}
+
+
 @router.get("/history-stats/{h}")
 def get_history_stats(request: Request, h: int):
     """h: sessions ahead, as a path segment (the web proxy forwards no query string)."""

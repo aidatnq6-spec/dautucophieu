@@ -19,3 +19,5 @@ VN100 hiện nay, từ 2016, cứ 20 phiên lấy một phiên; chênh lệch so
 | Sát đỉnh cũ (3%) | 1.594 | −0,06 đến −0,12 | −0,21 đến +0,28 | 0 / 0 | không rõ |
 
 Giới hạn: VN100 hiện nay bỏ sót mã đã rời rổ. Nhiều quy tắc được thử cùng lúc nên một vài kết quả rõ có thể do ngẫu nhiên.
+
+**Từ 28/12/2026** (khối nằm trong Xem thêm; dư địa hẹp và sát đáy cũ thuộc bốn dấu hiệu xấu, không còn là cảnh báo): xem `2026-12-28-bo-cuc-xu-huong-design.md`.

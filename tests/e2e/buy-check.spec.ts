@@ -51,7 +51,10 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await form.getByLabel("Mã cổ phiếu").fill("FPT");
   await form.getByLabel("Số lượng").fill("500");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("100000");
+  await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).not.toHaveClass(/warn/);  // a narrow room and a near low are signs, not warnings
   const room = form.getByRole("group", { name: "Dư địa giá" });
+  await expect(room).toBeHidden();
+  await form.getByText(/^Xem thêm: dư địa giá/).click();
   await expect(room).toContainText("Khoảng giữa hai mức: 13,2%");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
   await expect(room.getByRole("group", { name: "Nguy cơ thủng đáy" })).toContainText("Đáy 60 phiên là 95,50 (20/11/2026), giá đang cao hơn 4,7%");
@@ -134,8 +137,42 @@ test("a burst session is told with its half and base and what waiting did in the
   await form.getByLabel("Số lượng").fill("1");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
   const check = form.getByRole("region", { name: "Kiểm tra trước khi mua" });
-  await expect(check).toContainText("nửa nến 103.500, chân nến 100.000");
+  await expect(check).not.toHaveClass(/warn/);
+  await expect(check.getByText("nửa nến 103.500, chân nến 100.000")).toBeHidden();
+  await check.getByText("Xem thêm: dư địa giá, sáu bước, phiên bùng nổ, xa MA10 tuần").click();
+  await expect(check.getByText("nửa nến 103.500, chân nến 100.000")).toBeVisible();
   await expect(check).toContainText("Đã đo 1.235 phiên như vậy");
   await expect(check).toContainText("Đã đo 928 lần như vậy");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the four signs come first, a rule they already say is only counted, and the steps under Xem thêm do not repeat them", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000", basis: null, momentum: null, burst: "none", flags: [{ kind: "near_low" }] } }));
+  await page.route("**/api/internal/trend/steps/FPT", (route) => route.fulfill({ json: { symbol: "FPT", steps: { on: "2026-12-25", close: 100, above: null, below: { level: 98, on: "2026-10-01", away: -0.02 }, room: null,
+    week: "down", week_on: "2026-12-21", dow: "down", macd_week: "neg_down", signs: { week_down: true, under_ma50: false, near_low: true, narrow: false }, count: 2, unknown: 0, flat: null } } }));
+  await page.route("**/api/internal/trend/hinge/FPT", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 100, hinge: null } }));
+  const rule = (id: string, text: string, way = "worse") => ({ id, text, lesson: "Bài 05", way, as_told: true, state: true, gaps: { "20": -0.01 }, matched: 3, common: false });
+  await page.route("**/api/internal/trend/clear-rules/FPT", (route) => route.fulfill({ json: { reason: null, symbol: "FPT", of: 59, candles: true, thin: false,
+    rules: { low_near: rule("low_near", "Giá trong 3% trên đáy cũ"), death: rule("death", "MA50 cắt xuống MA200"), high_loud: rule("high_loud", "Vượt đỉnh khối lượng lớn", "better") },
+    matches: ["low_near", "death", "high_loud"].map((id) => ({ id, ago: 0, on: "2026-12-25" })) } }));
+  await page.goto("/portfolio#tat-ca");
+  await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();
+  const form = page.getByRole("form", { name: "Ghi nhận giao dịch" });
+  await form.getByLabel("Loại giao dịch").selectOption("buy");
+  await form.getByLabel("Mã cổ phiếu").fill("FPT");
+  await form.getByLabel("Số lượng").fill("1");
+  await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
+  const check = form.getByRole("region", { name: "Kiểm tra trước khi mua" }), signs = check.getByRole("group", { name: "Dấu hiệu đã đo" });
+  await expect(signs).toContainText("2/4 dấu hiệu xấu: tuần xác nhận giảm, giá trong 3% trên đáy cũ.");
+  await expect(signs).toContainText("2 quy tắc xấu riêng của mã, trong đó 1 quy tắc trùng với dấu hiệu nêu trên:");
+  await expect(signs).toContainText("MA50 cắt xuống MA200");
+  await expect(signs).not.toContainText("Giá trong 3% trên đáy cũ");
+  await expect(signs.getByText("Vượt đỉnh khối lượng lớn")).toBeHidden();
+  await expect(signs.getByRole("group", { name: "Nến bản lề tuần" })).toHaveCount(0);
+  await check.getByText("Xem thêm: dư địa giá, sáu bước").click();
+  const steps = check.getByRole("group", { name: "Sáu bước của FPT" });
+  await expect(steps).toContainText("Hỗ trợ gần nhất 98,00");
+  await expect(steps).not.toContainText("dấu hiệu xấu:");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

@@ -36,16 +36,24 @@ function Choice({ symbol }: { symbol: string }) {
   );
 }
 
-/** Sáu bước trước khi mua (DHE Bài 09, 27/12/2026): three steps read from the prices, two chosen by the owner. Never a verdict. */
-export function SixSteps({ symbol }: { symbol: string }) {
-  const [got, setGot] = useState<{ symbol: string; steps?: Steps | null; error?: string } | null>(null);
+export type StepsRead = { symbol: string; steps?: Steps | null; error?: string } | null;
+/** The steps of a ticker; null while they are read, or when there is no ticker yet. */
+export function useSteps(symbol: string | null): StepsRead {
+  const [got, setGot] = useState<StepsRead>(null);
   useEffect(() => {
+    if (!symbol) return;
     let alive = true;
     api<{ steps: Steps | null }>(`trend/steps/${encodeURIComponent(symbol)}`).then((d) => { if (alive) setGot({ symbol, steps: d.steps }); },
       (e) => { if (alive) setGot({ symbol, error: e instanceof ApiError ? e.failure.message : "Chưa đọc được giá." }); });
     return () => { alive = false; };
   }, [symbol]);
-  const now = got?.symbol === symbol ? got : null, d = now?.steps;
+  return got?.symbol === symbol ? got : null;
+}
+
+/** Sáu bước trước khi mua (DHE Bài 09, 27/12/2026): three steps read from the prices, two chosen by the owner. Never a verdict.
+ * `brief`: in Kiểm tra trước khi mua, whose first part already told the signs, the rules and a flat ticker. */
+export function StepsCard({ symbol, now, brief = false }: { symbol: string; now: StepsRead; brief?: boolean }) {
+  const d = now?.steps;
   return (
     <div role="group" aria-label={`Sáu bước của ${symbol}`}>
       <strong>Sáu bước trước khi mua: {symbol}</strong>
@@ -55,21 +63,25 @@ export function SixSteps({ symbol }: { symbol: string }) {
       {d && <>
         <ol>
           <li><strong>Kháng cự, hỗ trợ.</strong> {levelsText(d)}</li>
-          <li><strong>Chiều xu hướng.</strong> {wayText(d)}{d.flat && <> {flatText(d.flat)}{d.flat.flat && <span className="caption"> {FLAT_RECORD}</span>}</>}</li>
+          <li><strong>Chiều xu hướng.</strong> {wayText(d)}{d.flat && !(brief && d.flat.flat) && <> {flatText(d.flat)}{d.flat.flat && <span className="caption"> {FLAT_RECORD}</span>}</>}</li>
           <li><strong>Vị thế xu hướng.</strong> {placeText(d)}{isDip(d) && <span className="caption"> {DIP_RECORD}</span>}</li>
         </ol>
-        <p><strong>{signsText(d)}</strong></p>
-        <p className="caption">{signsRecord(d)} {CAVEAT}</p>
-        <RulesOfTicker symbol={symbol} />
+        {brief ? <p className="caption">Dấu hiệu xấu và quy tắc của mã nằm ở Dấu hiệu đã đo phía trên.</p> : <>
+          <p><strong>{signsText(d)}</strong></p>
+          <p className="caption">{signsRecord(d)} {CAVEAT}</p>
+          <RulesOfTicker symbol={symbol} />
+        </>}
         <p><strong>4 và 5. Khung thời gian, chiến lược.</strong> Bạn chọn.</p>
         <p className="caption">{NO_VERDICT}</p>
         <Choice key={symbol} symbol={symbol} />
-        <p><strong>6. Công thức giao dịch.</strong> Mức dừng lỗ, khối lượng và mốc lời nằm trong Kiểm tra trước khi mua ở form ghi lệnh mua.</p>
+        <p><strong>6. Công thức giao dịch.</strong> {brief ? "Mức dừng lỗ, khối lượng và mốc lời nằm ở Lệnh này phía trên." : "Mức dừng lỗ, khối lượng và mốc lời nằm trong Kiểm tra trước khi mua ở form ghi lệnh mua."}</p>
         <p className="caption">Tính theo giá đóng cửa {dmy(d.on)} là {formatDecimal(String(d.close), 2)} (nghìn đồng, đã điều chỉnh), khung tuần chỉ tính tuần đã xong. Không phải khuyến nghị.</p>
       </>}
     </div>
   );
 }
+
+const SixSteps = ({ symbol }: { symbol: string }) => <StepsCard symbol={symbol} now={useSteps(symbol)} />;
 
 /** The same steps for any HOSE ticker, on Xu hướng. */
 export function SixStepsSection() {

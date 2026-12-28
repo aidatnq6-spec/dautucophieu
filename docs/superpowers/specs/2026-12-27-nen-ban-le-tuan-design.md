@@ -11,3 +11,5 @@ Bước 1 của Bài 07, chủ sở hữu chọn làm cả bốn bước ngày 2
   - Còn trong vùng ở tuần thứ 5 (187 lần): 60 phiên sau kém 3,3 đến 4,1 điểm %, rõ 5/5.
   - Đóng cửa xuống dưới (212 lần): không rõ. Khung ngày: hầu như không rõ, nên không làm.
   - Đã thử khoảng 20 cách đo, vài kết quả có thể do may rủi. Số đo chỉ áp dụng cho cổ phiếu, không hiện với chỉ số.
+
+**Từ 28/12/2026** (ở Kiểm tra trước khi mua chỉ hiện khi có vùng đang giữ giá hoặc vừa bị phá): xem `2026-12-28-bo-cuc-xu-huong-design.md`.

@@ -17,3 +17,5 @@ Nến VNDirect của 100 mã VN100 hiện hành từ 01/2016, phiên từ 10 t�
 - Hạn chế: chọn theo VN100 hôm nay nên bỏ sót mã đã suy yếu; chưa trừ phí.
 
 `domain/buy_check.py` (`burst`), `/internal/buy-check`, `buy-check.tsx`.
+
+**Từ 28/12/2026** (nằm trong Xem thêm, không còn là cảnh báo): xem `2026-12-28-bo-cuc-xu-huong-design.md`.

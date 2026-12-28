@@ -30,3 +30,5 @@ Từ DHE Bài 09. Chủ sở hữu duyệt ngày 27/12/2026 ("làm cả bốn b�
 - Loại `signs_three` "Từ 3 trong 4 dấu hiệu xấu" (`domain/thesis.py`), đọc giá đã điều chỉnh của kho dài hạn, kiểm sau lượt 20:00.
 - Bị phá khi mã có từ 3 dấu hiệu kể từ ngày đặt, sau 20 phiên liền không có; mã đã có trong 20 phiên trước khi đặt thì chờ lần kế tiếp. Lý do của 20 phiên: tính mọi lần chuyển sang thì khoảng 8,5 lần một năm mỗi mã và giá sau đó không khác ngày thường (7.857 lần, −0,5 và −0,7 điểm %, không rõ); sau 20 phiên yên thì khoảng 2 lần một năm, −0,6 điểm % sau 20 phiên (1.880 lần) và −1,5 sau 60 (1.826 lần), rõ cả hai. Thử 10 và 40 phiên thì cùng dấu nhưng mỗi cách chỉ rõ ở một mốc, nên kết quả còn phụ thuộc cách chọn. Đã bị phá thì giữ nguyên tới khi chủ sở hữu ghi lý do giữ hoặc đóng luận điểm, nên số dấu hiệu lên xuống từng ngày không gây nhắc lặp.
 - Thiếu giá để xét đủ bốn dấu hiệu thì ghi "Chưa kiểm được". Dấu hiệu do cùng một hàm với quy tắc `signs_three` đã đo (`domain/bad_signs.signs_through`).
+
+**Từ 28/12/2026** (trong Kiểm tra trước khi mua, bốn dấu hiệu lên phần đầu, các bước nằm trong Xem thêm): xem `2026-12-28-bo-cuc-xu-huong-design.md`.

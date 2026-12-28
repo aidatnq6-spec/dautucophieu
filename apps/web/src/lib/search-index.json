@@ -3211,52 +3211,46 @@
   "text": ""
  },
  {
-  "title": "Bảng giá và biểu đồ",
-  "level": 2,
-  "page": "/trend",
-  "label": "Xu hướng",
-  "text": "Đang tải biểu đồ… . Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ , tính đến phiên ; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán. · dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), đường 70/30 . Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView. Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đườn"
- },
- {
-  "title": "Cảnh báo giá (Telegram)",
-  "level": 3,
+  "title": "Xu hướng",
+  "level": 1,
   "page": "/trend",
   "label": "Xu hướng",
   "text": ""
- },
- {
-  "title": "Sáu bước trước khi mua",
-  "level": 2,
-  "page": "/trend",
-  "label": "Xu hướng",
-  "text": "Đi theo thứ tự của bài: kháng cự và hỗ trợ, chiều, vị thế, khung thời gian, chiến lược, rồi mới tới công thức. Tra được mọi mã HOSE có trong kho giá dài hạn. Đang đọc giá… Kho giá dài hạn chưa có nên chưa điền được các bước. Đang xét quy tắc, mất vài giây… Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại. Tính theo giá đóng cửa là (nghìn đồng, đã điều chỉnh), khung tuần chỉ tính tuần đã xong. Không phải khuyến nghị."
  },
  {
   "title": "Mã theo dõi theo các quy tắc có kết quả rõ",
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
+  "tab": "#da-do",
+  "tabLabel": "Đã đo được",
   "text": "Chỉ dùng những quy tắc mà Kiểm chứng quy tắc kỹ thuật đo thấy khác ngày thường rõ rệt. Tốt hay xấu xếp theo kết quả đo được, không theo lời bài học. Đang tính, mất vài giây… Không có thay đổi nào. Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00. Mã có từ quy tắc xấu riêng đứng đầu bảng, còn lại xếp theo tên. Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn. Dùng quy tắc cổ phiếu có kết quả rõ, tính tháng . Trạn"
- },
- {
-  "title": "Mã đang đi ngang",
-  "level": 2,
-  "page": "/trend",
-  "label": "Xu hướng",
-  "text": "Mã theo dõi có 60 phiên đi lên đi xuống nhiều nhưng cuối cùng gần như đứng yên: giữ được dưới 10% quãng đường đã đi. Bài học khuyên đứng ngoài ở vùng này vì đường trung bình và kênh giá bị nhiễu. Đang tính… Tính đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng), tuần đã xong. Không phải tín hiệu mua bán."
  },
  {
   "title": "Phá đỉnh, thủng đáy",
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
+  "tab": "#da-do",
+  "tabLabel": "Đã đo được",
   "text": "Mã theo dõi vừa đi qua đỉnh cũ hoặc đáy cũ trong 20 phiên gần nhất. Chỉ giá đóng cửa mới tính là phá; râu nến vượt rồi rút lại được ghi riêng. Đang tính… trong lần dưới đây có khối lượng lớn. Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng), cập nhật lúc 20:00. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên. Dùng để xem lại, không phải tín hiệu mua bán."
+ },
+ {
+  "title": "Mã đang đi ngang",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "tab": "#da-do",
+  "tabLabel": "Đã đo được",
+  "text": "Mã theo dõi có 60 phiên đi lên đi xuống nhiều nhưng cuối cùng gần như đứng yên: giữ được dưới 10% quãng đường đã đi. Bài học khuyên đứng ngoài ở vùng này vì đường trung bình và kênh giá bị nhiễu. Đang tính… Tính đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng), tuần đã xong. Không phải tín hiệu mua bán."
  },
  {
   "title": "Thử lại đáy khối lượng thấp",
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
+  "tab": "#da-do",
+  "tabLabel": "Đã đo được",
   "text": "Mô hình tích lũy Wyckoff của bài: mã theo dõi đã giảm từ 20%, hồi lên, rồi quay về gần đáy cũ với khối lượng thấp hơn hẳn. Hai mức cần canh là đỉnh hồi và đáy vừa thử. Đang tính… Tính đến phiên , mã, giá đã điều chỉnh (nghìn đồng). Đáy vừa thử lệch đáy đầu không quá 7%, chỉ biết sau khi giá đã bật 10%. Mã đã vượt đỉnh hồi hoặc thủng đáy được giữ phiên. Không phải tín hiệu mua bán."
  },
  {
@@ -3264,14 +3258,36 @@
   "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
+  "tab": "#tham-khao",
+  "tabLabel": "Tham khảo",
   "text": "Đang tải kênh… Chưa có kênh: . Thang thường, nến . Vùng đáy: từ lúc MACD (12/26/9) cắt xuống Signal đến lúc cắt lên; đáy là mức trong vùng; vùng vẽ từ 2 nến trước đáy; đáy chỉ được biết từ nến cắt lên. Điểm 0 = đáy vùng thấp nhất trong . Kênh = các cạnh của bao lồi dưới nối các vùng đáy từ điểm 0, đo theo số nến (khoảng nghỉ cuối tuần, ban đêm không làm cong đường); mỗi vùng nối ở điểm thoải nhất nhìn từ điểm nối trước; cạnh trên song song qua đỉnh cao nhất giữa hai điểm nối, gấp đôi = hai lần độ rộng. Giá trị chỉ tính tới nến đã kết thúc gần nhất, không kéo kênh ra tương lai. Phá kênh = nến đầu tiên đóng cửa dưới kênh final đang có hiệu lực lúc đó (chỉ dùng các đáy đã xác nhận tới nến đó). "
  },
  {
-  "title": "Xu hướng",
-  "level": 1,
+  "title": "Bảng giá và biểu đồ",
+  "level": 2,
   "page": "/trend",
   "label": "Xu hướng",
+  "tab": "#tra-ma",
+  "tabLabel": "Tra một mã",
+  "text": "Đang tải biểu đồ… . Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong . Đường trung bình đi sau giá, không phải tín hiệu mua bán. Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ , tính đến phiên ; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán. · dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), đường 70/30 . Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView. Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đườn"
+ },
+ {
+  "title": "Cảnh báo giá (Telegram)",
+  "level": 3,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "tab": "#tra-ma",
+  "tabLabel": "Tra một mã",
   "text": ""
+ },
+ {
+  "title": "Sáu bước trước khi mua",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "tab": "#tra-ma",
+  "tabLabel": "Tra một mã",
+  "text": "Đi theo thứ tự của bài: kháng cự và hỗ trợ, chiều, vị thế, khung thời gian, chiến lược, rồi mới tới công thức. Tra được mọi mã HOSE có trong kho giá dài hạn. Đang đọc giá… Kho giá dài hạn chưa có nên chưa điền được các bước. Dấu hiệu xấu và quy tắc của mã nằm ở Dấu hiệu đã đo phía trên. Đang xét quy tắc, mất vài giây… Con số là phần hơn kém trung bình so với ngày thường, đã trừ VN-Index; các quy tắc trùng nhau nhiều nên không cộng lại. Tính theo giá đóng cửa là (nghìn đồng, đã điều chỉnh), khung tuần chỉ tính tuần đã xong. Không phải khuyến nghị."
  },
  {
   "title": "Hiệu suất theo kỳ",

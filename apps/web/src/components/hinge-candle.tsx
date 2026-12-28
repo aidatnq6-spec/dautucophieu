@@ -36,7 +36,7 @@ export const hingeRecord = (d: HingeView) => (d.hinge && !d.index ? `${RECORD[d.
 
 const readShown = () => { try { return typeof window === "undefined" || window.localStorage.getItem(KEY) !== "0"; } catch { return true; } };
 
-function useHingeView(symbol: string | null) {
+export function useHingeView(symbol: string | null) {
   const [got, setGot] = useState<{ symbol: string; data?: HingeView; error?: string } | null>(null);
   useEffect(() => {
     if (!symbol) return;
@@ -64,7 +64,7 @@ function Facts({ data }: { data: HingeView }) {
   </>;
 }
 
-const RULE = "Nến bản lề là nến tuần có biên độ từ 1,5 lần trung bình 10 tuần trước, bao trọn ít nhất 3 tuần sau nó. Chỉ tính tuần đã xong. Không phải tín hiệu mua bán.";
+export const HINGE_RULE = "Nến bản lề là nến tuần có biên độ từ 1,5 lần trung bình 10 tuần trước, bao trọn ít nhất 3 tuần sau nó. Chỉ tính tuần đã xong. Không phải tín hiệu mua bán.";
 
 /** Nến bản lề tuần (DHE Bài 07, 27/12/2026) beside the weekly chart. Not a buy or sell signal. */
 export function HingeCandle({ hinge }: { hinge: ReturnType<typeof useHinge> }) {
@@ -75,19 +75,7 @@ export function HingeCandle({ hinge }: { hinge: ReturnType<typeof useHinge> }) {
       {([[true, "Hiện"], [false, "Ẩn"]] as const).map(([v, label]) => <button key={label} type="button" className={`btn ${on === v ? "primary" : ""}`} aria-pressed={on === v} onClick={() => choose(v)}>{label}</button>)}
       {on && !data && !error && <span className="caption fx-loading" role="status">Đang tính…</span>}
       {on && error && <span className="caption">{error}</span>}
-      {on && data && <div data-testid="hinge-state"><Facts data={data} /><p className="caption">{RULE}</p></div>}
-    </div>
-  );
-}
-
-/** The same facts before a buy. */
-export function HingeCheck({ symbol }: { symbol: string }) {
-  const got = useHingeView(symbol);
-  return (
-    <div role="group" aria-label="Nến bản lề tuần">
-      <strong>Nến bản lề tuần</strong>
-      {!got ? <p className="caption fx-loading">Đang đọc nến tuần…</p> : got.data ? <Facts data={got.data} /> : <p className="caption">{got.error}</p>}
-      <p className="caption">{RULE}</p>
+      {on && data && <div data-testid="hinge-state"><Facts data={data} /><p className="caption">{HINGE_RULE}</p></div>}
     </div>
   );
 }

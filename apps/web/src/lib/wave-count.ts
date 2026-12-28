@@ -7,13 +7,16 @@ export type Side = "high" | "low";
 /** Only the candle and its side are kept; the price is read from the chart, whose prices are adjusted again after a dividend. */
 export type Pick = { t: string; side: Side };
 export type Check = { id: string; kind: "rule" | "back" | "volume" | "note"; state: "ok" | "bad" | "off" | "wait" | "info"; text: string };
-export type Count = { rising: boolean; broken: number; checks: Check[] };
+/** What the six points make (Bài 02): an impulse, a diagonal narrowing (1 > 3 > 5) or widening (1 < 3 < 5), or none of them; null before the sixth. */
+export type Shape = "impulse" | "narrowing" | "widening" | "none";
+export type Count = { rising: boolean; broken: number; shape: Shape | null; checks: Check[] };
 
 export const POINTS = 6;
 const REACH = 2;  // candles each side of the press among which the furthest is taken: a finger does not hit one candle
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(v.toFixed(2), 2);
+const times = (v: number) => formatDecimal(v.toFixed(4), 2);
 const share = (v: number) => `${formatDecimal((v * 100).toFixed(2), 0)}%`;
 export const priceOf = (bar: CountBar, side: Side) => Number((side === "high" ? bar.h : bar.l) ?? bar.c);
 const other = (side: Side): Side => (side === "high" ? "low" : "high");
@@ -62,15 +65,22 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
     const lengths = `sóng 1, 3, 5 dài ${[1, 3, 5].map((k) => num(len(k))).join("; ")}`, short = len(3) < Math.min(len(1), len(5));
     add("rule", "third", short ? "bad" : "ok", short ? `Sóng 3 ngắn nhất (${lengths}).` : `Sóng 3 không ngắn nhất (${lengths}).`);
   }
-  if (n < 5) add("rule", "fourth", "wait", "Sóng 4 không được vào vùng giá sóng 1: cần điểm 4.");
-  else if (way * (price[4] - price[1]) <= 0) add("rule", "fourth", "bad", `Sóng 4 về ${num(price[4])}, chạm vùng giá sóng 1 (${num(price[1])}). Bài chỉ cho phép khi cả cụm là sóng chéo.`);
+  const touching = n >= 5 && way * (price[4] - price[1]) <= 0;
+  const tapered: Shape | null = n < 6 ? null : len(1) > len(3) && len(3) > len(5) ? "narrowing" : len(1) < len(3) && len(3) < len(5) ? "widening" : null;
+  const into = n >= 5 ? `Sóng 4 về ${num(price[4])}, chạm vùng giá sóng 1 (${num(price[1])})` : "";
+  if (n < 5) add("rule", "fourth", "wait", "Sóng 4 không được vào vùng giá sóng 1, trừ sóng chéo: cần điểm 4.");
+  else if (touching && n < 6) add("rule", "fourth", "wait", `${into}: không còn là sóng đẩy, chỉ còn hợp lệ nếu là sóng chéo. Cần điểm 5.`);
+  else if (touching && !tapered) add("rule", "fourth", "bad", `${into}, mà sóng 1, 3, 5 không ngắn dần cũng không dài dần: không phải sóng đẩy, không phải sóng chéo.`);
+  else if (touching) add("rule", "fourth", "ok", `${into}: sóng chéo thì phải như vậy; sóng 1, 3, 5 ${tapered === "narrowing" ? "ngắn" : "dài"} dần.`);
   else add("rule", "fourth", "ok", `Sóng 4 về ${num(price[4])}, chưa vào vùng giá sóng 1 (${num(price[1])}).`);
 
   if (n >= 3 && way * (price[2] - price[0]) > 0) {
     const back = len(2) / len(1);
-    add("back", "back2", "info", `Bài nêu sóng 2 thường lùi 70% đến 90%: ${back >= 0.7 && back <= 0.9 ? "nằm trong khoảng này" : `${share(back)} là ngoài khoảng này`}.`);
+    add("back", "back2", "info", `Sóng 2 lùi ${share(back)}: Bài 01 nêu 70% đến 90%; Bài 02 nêu 38%, 50%, 62% cho sóng đẩy và khoảng 80% cho sóng chéo thu hẹp.`);
   }
-  if (n >= 5) add("back", "back4", "info", `Sóng 4 lùi lại ${share(len(4) / len(3))} sóng 3; bài không nêu mức cho sóng 4.`);
+  if (n >= 4) add("back", "long3", "info", `Sóng 3 dài ${times(len(3) / len(1))} lần sóng 1; bài nêu 1,618; 2; 2,618 cho sóng đẩy và 0,618; 0,786 cho sóng chéo thu hẹp.`);
+  if (n >= 5) add("back", "back4", "info", `Sóng 4 lùi lại ${share(len(4) / len(3))} sóng 3; bài nêu 24% hoặc 38% cho sóng đẩy.`);
+  if (n >= 6) add("back", "long5", "info", `Sóng 5 dài ${times(len(5) / len(1))} lần sóng 1, thời gian ${times((at[5] - at[4]) / (at[1] - at[0]))} lần; bài nêu gần bằng nhau khi sóng 3 mở rộng.`);
   if (n >= 6 && way * (price[5] - price[3]) <= 0) add("back", "cut5", "info", "Sóng 5 không qua đỉnh sóng 3: bài gọi là sóng 5 bị cụt, vẫn được phép.".replace("đỉnh", rising ? "đỉnh" : "đáy"));
 
   if (rising && n >= 3) {
@@ -88,5 +98,14 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
     for (let j = from + 1; j < to; j++) if (sign * (priceOf(bars[j], p.side) - priceOf(bars[far], p.side)) > 0) far = j;
     if (far !== at[i]) add("note", `past${i}`, "info", `Nến ngày ${dmy(String(bars[far].t))} ${sign > 0 ? "cao" : "thấp"} hơn điểm ${i} (${num(priceOf(bars[far], p.side))}); xem lại điểm này.`);
   });
-  return { rising, broken: checks.filter((c) => c.state === "bad").length, checks };
+  const broken = checks.filter((c) => c.state === "bad").length;
+  return { rising, broken, shape: n < 6 ? null : broken > 0 ? "none" : touching ? tapered : "impulse", checks };
+}
+
+/** The lines 1-3 and 2-4 of a diagonal, straight by candles as the chart draws them, up to the fifth point. */
+export function diagonalLines(bars: CountBar[], picks: Pick[]): { t: string; p: number }[][] {
+  const { shape } = countChecks(bars, picks);
+  if (shape !== "narrowing" && shape !== "widening") return [];
+  const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side));
+  return [[1, 3], [2, 4]].map(([a, z]) => [{ t: picks[a].t, p: price[a] }, { t: picks[5].t, p: price[a] + ((price[z] - price[a]) / (at[z] - at[a])) * (at[5] - at[a]) }]);
 }

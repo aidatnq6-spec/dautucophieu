@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CountBar, type Pick, addPick, countChecks, readPicks } from "./wave-count";
+import { type CountBar, type Pick, addPick, countChecks, diagonalLines, readPicks } from "./wave-count";
 
 const bar = (i: number, h: number, l: number, v = 100): CountBar => ({ t: `2026-01-${String(i + 1).padStart(2, "0")}`, o: String(l), h: String(h), l: String(l), c: String(h), v });
 /** One candle every three sessions at the given price, quiet ones on the way: turns stay apart, so nothing near a press outdoes them. */
@@ -31,8 +31,8 @@ describe("the owner's own count", () => {
   it("names each broken rule", () => {
     expect(rule([100, 120, 99], "second")).toMatchObject({ state: "bad" });
     expect(rule([100, 130, 110, 135, 131, 160], "third")).toMatchObject({ state: "bad" });
-    expect(rule([100, 120, 105, 150, 118], "fourth")).toMatchObject({ state: "bad" });
-    expect(told([100, 120, 105, 150, 118]).broken).toBe(1);
+    expect(rule([100, 120, 105, 150, 118, 160], "fourth")).toMatchObject({ state: "bad" });
+    expect(told([100, 120, 105, 150, 118, 160]).broken).toBe(1);
   });
   it("does not judge a rule before its points are there", () => {
     expect(rule([100, 120, 105, 150], "third")).toMatchObject({ state: "wait" });
@@ -57,6 +57,34 @@ describe("the owner's own count", () => {
     const { bars, picks } = picked(GOOD);
     const spiked = bars.map((b, i) => (i === 6 ? { ...b, h: "125" } : b));
     expect(countChecks(spiked, picks).checks.find((c) => c.id === "past1")!.text).toContain("cao hơn điểm 1");
+  });
+});
+
+describe("an impulse or a diagonal (Bài 02)", () => {
+  const NARROW = [100, 130, 108, 132, 115, 133], WIDE = [100, 120, 105, 130, 112, 150];  // 30 > 24 > 18 and 20 < 25 < 38, both with wave 4 inside wave 1
+  it("waits for the fifth point when the fourth wave enters the first: a diagonal may do that, an impulse may not", () => {
+    const four = told(NARROW.slice(0, 5));
+    expect([four.broken, four.shape, four.checks.find((c) => c.id === "fourth")!.state]).toEqual([0, null, "wait"]);
+    expect(four.checks.find((c) => c.id === "fourth")!.text).toContain("chỉ còn hợp lệ nếu là sóng chéo");
+  });
+  it("names the shape with all six points", () => {
+    expect([GOOD, NARROW, WIDE, [100, 120, 105, 150, 118, 160]].map((t) => told(t).shape)).toEqual(["impulse", "narrowing", "widening", "none"]);
+    expect([told(NARROW).broken, told(WIDE).broken]).toEqual([0, 0]);
+    expect(told(NARROW.map((v) => 300 - v)).shape).toBe("narrowing");  // a fall, turned over
+    expect(told([100, 130, 110, 135, 131, 160]).shape).toBe("none");   // the third is the shortest
+    expect(told([100, 130, 99, 150, 120, 200]).shape).toBe("none");    // the second lost the start
+  });
+  it("tells the length of each wave against the lessons' marks, both lessons where they differ", () => {
+    expect(rule(GOOD, "back2")!.text).toContain("Bài 01 nêu 70% đến 90%; Bài 02 nêu 38%, 50%, 62%");
+    expect(rule(GOOD, "long3")!.text).toContain("Sóng 3 dài 2,25 lần sóng 1");
+    expect(rule(GOOD, "long5")!.text).toContain("Sóng 5 dài 1,50 lần sóng 1, thời gian 1,00 lần");
+  });
+  it("draws the lines 1-3 and 2-4 of a diagonal by candles, up to the fifth point, and none for an impulse", () => {
+    const { bars, picks } = picked(NARROW), lines = diagonalLines(bars, picks);
+    expect(lines.map((l) => l.map((p) => p.t))).toEqual([[bars[4].t, bars[20].t], [bars[8].t, bars[20].t]]);
+    expect(lines.map((l) => l[1].p)).toEqual([134, 118.5]);
+    const good = picked(GOOD);
+    expect(diagonalLines(good.bars, good.picks)).toEqual([]);
   });
 });
 

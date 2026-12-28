@@ -442,7 +442,7 @@ export function TrendBoard() {
   const notes: Note[] = !current || current.reason ? [] : [
     ["Kênh", overlay && <><p data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
       (chấm) tới nến {fmtT(channelData!.last_bar!)}; nâu: vùng đáy MACD, d1… từ điểm 0 trong {channelOn} {LOOKBACK[frame!].unit};
-      mũi tên đỏ: nến phá kênh final; nét đứt đỏ: Key Level khi giá đã ra khỏi kênh. Luật xem ở khối Đáy nhịp và kênh tăng, tab Tham khảo; không kéo ra tương lai.</p>
+      mũi tên đỏ: nến phá kênh final; nét đứt đỏ: Key Level khi giá đã ra khỏi kênh. Luật xem ở nút Số đo và cách tính của khối Đáy nhịp và kênh tăng, tab Tham khảo; không kéo ra tương lai.</p>
       {keyMeasured(channelData!) && <p>{KEY_RECORD}</p>}</>],
     ["MACD theo bài", averageFrame && macdNotes(macd.data)],
     ["RSI theo bài", hasRsi && rsiNotes(rsi.data)],
@@ -492,7 +492,7 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
               overlay={drawn} mono={mono && current.style !== "line"} trend={rsiTrend} />
-            {channelData && <KeyLevel data={channelData} brief />}
+            {channelData && <KeyLevel data={channelData} />}
             {averageFrame && <MacdStateLine macd={macd} />}
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}

@@ -15,3 +15,7 @@
 - Danh sách quy tắc khớp từ nửa số mã trở lên thu gọn còn một dòng, bấm mới mở.
 
 `components/chart-notes.tsx`, `components/trend-board.tsx`, hàm `…Notes` trong tệp của từng khối.
+
+## Tab Tham khảo (chủ sở hữu duyệt 28/12/2026)
+- MACD, RSI theo khung: đầu tab còn một kết luận ngắn "Đã đo: …"; đoạn số đo dài nằm trong nút "Số đo và cách tính" sau các thẻ. Ngày của bảng, chú thích màu và lý do thiếu dữ liệu trên từng thẻ vẫn hiện.
+- Đáy nhịp và kênh tăng: số đo Key Level và luật vẽ kênh vào một nút "Số đo và cách tính" ở cuối khối; dòng Key Level giữ kết luận ngắn khi có số đo. Nến chưa kết thúc, ghi chú nguồn và câu "không phải tín hiệu mua bán" vẫn hiện.

@@ -28,3 +28,13 @@ Không làm: đếm sóng Elliott tự động, nhắc mua khi RSI về 40.
 
 Khung Ngày và Tuần: MA50 trên MA200 thì vẽ mốc 80 và 40, dưới thì 60 và 20 (nét đứt, có nhãn); 70 và 30 còn lại là chấm mờ không nhãn. Chưa đủ 200 phiên, khung khác, hay hàng Vĩ mô thì vẫn
 70 và 30 như trước. Chú thích dưới biểu đồ ghi mốc nào đang vẽ. `rsiLevels` trong `components/trend-board.tsx`.
+
+## Bước 3: phân kỳ và giá Confirm (khung Ngày)
+
+- Hai đỉnh gần nhau nhất của Đỉnh, đáy (đảo chiều 10%): đỉnh sau cao hơn mà RSI ngày (cao nhất trong 3 phiên quanh đỉnh, không đọc quá phiên biết đỉnh) thấp hơn từ 2 điểm. Hết theo dõi khi giá đóng cửa vượt đỉnh
+  sau, có đỉnh mới, hoặc quá 120 phiên.
+- Vẽ: nối hai đỉnh giá, nối hai đỉnh RSI trên khung RSI, đường đứt ở mốc Confirm (đáy giữa hai đỉnh) tới phiên thủng hoặc phiên cuối. Ẩn, hiện được.
+- Chữ: chưa thủng thì có nút đặt cảnh báo giá ở mốc Confirm; đã thủng thì ghi ngày. Số đo nằm ngay dưới: riêng phân kỳ chưa phải lý do để bán.
+- Chỉ phân kỳ ở đỉnh. Không có phân kỳ ở đáy, tam đoạn hay khung tuần.
+
+`divergences`, `divergence_now` trong `domain/rsi_zones.py`, `components/rsi-divergence.tsx`; nút cảnh báo dùng chung với Đỉnh, đáy (`useLevelAlert`).

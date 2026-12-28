@@ -69,25 +69,38 @@ export function useSwings(symbol: string, available: boolean) {
   return { on, choose, data: mine?.data ?? null, failed: mine !== null && mine.data === null };
 }
 
-/** Đỉnh, đáy tự động (DHE Bài 02, 27/12/2026): the state, the closes that would change it, and an alert at them. Not a buy or sell signal. */
-export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useSwings>; onAlert: () => void }) {
-  const { on, choose, data, failed } = swings;
+/** Sets a price alert from the chart and keeps what came of it, told under `key` until the ticker or the session changes. */
+export function useLevelAlert(key: string, onAlert: () => void) {
   const [note, setNote] = useState<{ key: string; text: string; bad: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const key = `${data?.symbol}-${data?.bar}`;
-  async function alertAt(side: "above" | "below", level: Level) {
-    if (!data) return;
+  async function set(symbol: string, side: "above" | "below", price: string) {
     setBusy(true);
     try {
       const { version } = await api<{ version: number }>("trend/alerts");
-      await api("trend/alerts", { method: "PUT", body: { action: "add", symbol: data.symbol, op: side, price: level.price, expected_version: version, request_id: requestId() } });
-      setNote({ key, text: `Đã đặt cảnh báo ${data.symbol} ${side === "above" ? "≥" : "≤"} ${formatDecimal(level.price, 2)}.`, bad: false });
+      await api("trend/alerts", { method: "PUT", body: { action: "add", symbol, op: side, price, expected_version: version, request_id: requestId() } });
+      setNote({ key, text: `Đã đặt cảnh báo ${symbol} ${side === "above" ? "≥" : "≤"} ${formatDecimal(price, 2)}.`, bad: false });
       onAlert();
     } catch (e) {
       setNote({ key, text: e instanceof ApiError ? e.failure.message : "Lỗi lưu cảnh báo.", bad: true });
     }
     setBusy(false);
   }
+  return { note: note?.key === key ? note : null, busy, set };
+}
+
+export function AlertButton({ alert, symbol, side, price }: { alert: ReturnType<typeof useLevelAlert>; symbol: string; side: "above" | "below"; price: string }) {
+  return <button type="button" className="btn" disabled={alert.busy} aria-label={`Đặt cảnh báo ${symbol} ${side === "above" ? "trên" : "dưới"} ${formatDecimal(price, 2)}`}
+    onClick={() => void alert.set(symbol, side, price)}><BellPlus size={15} aria-hidden="true" />Đặt cảnh báo</button>;
+}
+
+export function AlertNote({ alert }: { alert: ReturnType<typeof useLevelAlert> }) {
+  return alert.note && <p className={alert.note.bad ? "errors" : "notice"} role={alert.note.bad ? "alert" : "status"}>{alert.note.text}</p>;
+}
+
+/** Đỉnh, đáy tự động (DHE Bài 02, 27/12/2026): the state, the closes that would change it, and an alert at them. Not a buy or sell signal. */
+export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useSwings>; onAlert: () => void }) {
+  const { on, choose, data, failed } = swings;
+  const alert = useLevelAlert(`${data?.symbol}-${data?.bar}`, onAlert);
   const record = data && recordText(data), levels = data ? (["above", "below"] as const).flatMap((side) => (data[side] ? [[side, data[side]!] as const] : [])) : [];
   return (
     <div className="tb-channels" role="group" aria-label="Đỉnh, đáy">
@@ -100,10 +113,9 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
       {data?.state && <div data-testid="sw-state">
         <p>Xu hướng <strong className={TONE[data.state]}>{WORD[data.state]}</strong> từ {dmy(data.since!)}: {WHY[data.state]}.</p>
         {levels.map(([side, level]) => <p key={side}>{levelText(side, level)}{" "}
-          <button type="button" className="btn" disabled={busy} aria-label={`Đặt cảnh báo ${data.symbol} ${side === "above" ? "trên" : "dưới"} ${formatDecimal(level.price, 2)}`}
-            onClick={() => void alertAt(side, level)}><BellPlus size={15} aria-hidden="true" />Đặt cảnh báo</button></p>)}
+          <AlertButton alert={alert} symbol={data.symbol} side={side} price={level.price} /></p>)}
         {levels.length === 0 && <p>Phiên tới chưa có mức giá nào làm đổi trạng thái.</p>}
-        {note?.key === key && <p className={note.bad ? "errors" : "notice"} role={note.bad ? "alert" : "status"}>{note.text}</p>}
+        <AlertNote alert={alert} />
         {record && <p>{record}</p>}
         <p className="caption">Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ {formatRatio(String(data.turn), 0)}, tính đến phiên {dmy(data.bar!)}; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi
           phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán.</p>

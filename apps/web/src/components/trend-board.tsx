@@ -6,6 +6,7 @@ import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
 import { AverageLines, averageOverlay, useAverages } from "./average-lines";
 import { MacdStateLine } from "./macd-state";
+import { RsiDivergence, divergenceOverlay, useDivergenceShown } from "./rsi-divergence";
 import { RsiZones, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
@@ -301,7 +302,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current, makeMarkers = MarkersRef.current;
     if (!chart || !series || !Line || !makeMarkers || !overlay) {
-      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = box.current.dataset.bands = "0";
+      if (box.current) box.current.dataset.overlay = box.current.dataset.averages = box.current.dataset.bands = box.current.dataset.divergence = "0";
       return;
     }
     const added: ISeriesApi<SeriesType>[] = [];
@@ -316,13 +317,13 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
     }
     for (const seg of overlay.segments) {
       const line = chart.addSeries(Line, { color: resolveColor(seg.color), lineWidth: seg.width, lineStyle: seg.style, lastValueVisible: false, priceLineVisible: false,
-        crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
+        crosshairMarkerVisible: false, autoscaleInfoProvider: () => null }, seg.pane ?? 0);
       line.setData(seg.points.map((pt) => ({ time: pt.t as Time, value: pt.p })));
       added.push(line);
     }
     const markers: ISeriesMarkersPluginApi<Time> = makeMarkers(series, overlay.markers.map((m) => ({ ...m, color: resolveColor(m.color), time: m.time as Time })));
-    const lines = overlay.segments.filter((s) => s.key.startsWith("ma-")).length;
-    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.bands = String(overlay.bands?.length ?? 0); box.current.dataset.overlay = String(overlay.segments.length - lines); }
+    const lines = overlay.segments.filter((s) => s.key.startsWith("ma-")).length, pair = overlay.segments.filter((s) => s.key.startsWith("div-")).length;
+    if (box.current) { box.current.dataset.averages = String(lines); box.current.dataset.bands = String(overlay.bands?.length ?? 0); box.current.dataset.divergence = String(pair); box.current.dataset.overlay = String(overlay.segments.length - lines - pair); }
     return () => {
       if (chartRef.current !== chart) return;
       markers.detach();
@@ -397,8 +398,10 @@ export function TrendBoard() {
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
-  const drawn = useMemo(() => mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
-    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)), [frame, overlay, swings.data, averages.data, hinge.data]);
+  const [pairShown, showPair] = useDivergenceShown();
+  const pair = useMemo(() => (hasSwings && pairShown && rsi.data?.divergence && rsi.data.bar ? divergenceOverlay(rsi.data.divergence, rsi.data.bar) : null), [hasSwings, pairShown, rsi.data]);
+  const drawn = useMemo(() => mergeOverlays(pair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
+    mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, frame, overlay, swings.data, averages.data, hinge.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
   const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
@@ -443,6 +446,7 @@ export function TrendBoard() {
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
+            {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {current.style !== "line" && <div className="tb-channels" role="group" aria-label="Màu nến">
               <span className="caption">Màu nến</span>

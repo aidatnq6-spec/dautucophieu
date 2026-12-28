@@ -301,6 +301,8 @@ test("the chart tells the lesson's RSI zone by frame and the closes that bring R
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const card = box.getByRole("group", { name: "RSI theo bài" });
+  await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-rsi-levels", "60,20");
+  await expect(box.getByTestId("tb-chart-caption")).toContainText("mốc 60 và 20 của bài vì MA50 dưới MA200");
   await expect(card.locator("summary")).toContainText("Ngày: 38,2 · Tuần: 47,0 · Tháng: chưa đủ nến");
   await card.locator("summary").click();
   await expect(card.getByRole("table", { name: "Giá đóng cửa đưa RSI về từng mốc" }).getByRole("row", { name: /^40/ })).toContainText("53,60");
@@ -308,6 +310,7 @@ test("the chart tells the lesson's RSI zone by frame and the closes that bring R
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await box.getByRole("radio", { name: "Tháng" }).click();
   await expect(card).toBeVisible();
+  await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-rsi-levels", "70,30");  // measured by day and week only
   await box.getByRole("radio", { name: "1 giờ" }).click();
   await expect(card).toHaveCount(0);
 });

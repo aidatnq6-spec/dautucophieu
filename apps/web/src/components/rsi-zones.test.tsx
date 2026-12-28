@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { rsiLevels } from "./trend-board";
 import { type RsiStory, RsiZones, awayText, outOfBand } from "./rsi-zones";
 
 const frame = { rsi: 38.2, zone: "down" as const, bar: "2026-12-25", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 51.3, away: 0.012 }, { level: 60, price: 58.1, away: 0.1461 }, { level: 80, price: 70, away: 0.3807 }] };
@@ -20,6 +21,11 @@ describe("RSI theo bài", () => {
     expect(seen).toContain("20 — — —");
     expect(seen).toContain("không phải dự báo");
     expect(seen).toContain("Mốc 40 không đặc biệt");
+  });
+  it("draws the lesson's pair for the trend, and 70 and 30 with labels only when no trend is known", () => {
+    const labelled = (t: "up" | "down" | null) => rsiLevels(t).filter((l) => l.main).map((l) => l.level);
+    expect([labelled("up"), labelled("down"), labelled(null)]).toEqual([[80, 40], [60, 20], [70, 30]]);
+    expect(rsiLevels("up").map((l) => l.level)).toEqual([80, 40, 70, 30]);
   });
   it("greys only a ticker's daily closes past the 7% band", () => {
     expect([outOfBand("day", false, 0.071), outOfBand("day", false, -0.07), outOfBand("week", false, 0.2), outOfBand("day", true, 0.2)]).toEqual([true, false, false, false]);

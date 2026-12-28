@@ -46,6 +46,9 @@ export function candleLook(mono: boolean, c: { up: string; down: string; ink: st
 }
 /** A MACD bar is strong while it grows away from zero (or has just changed side) and pale while it shrinks (DHE Bài 04, 27/12/2026). */
 export const histAlpha = (now: number, before: number | undefined) => (before === undefined || now >= 0 !== before >= 0 || Math.abs(now) > Math.abs(before) ? 0.8 : 0.3);
+/** The levels on the RSI pane: 70 and 30 always; with a trend also the lesson's pair for it, labelled (80 and 40 in a rise, 60 and 20 in a fall). */
+export const rsiLevels = (trend: "up" | "down" | null): { level: number; main: boolean }[] =>
+  [...(trend === null ? [] : trend === "up" ? [80, 40] : [60, 20]).map((level) => ({ level, main: true })), ...[70, 30].map((level) => ({ level, main: trend === null }))];
 const readMono = () => { try { return typeof window !== "undefined" && window.localStorage.getItem(MONO_KEY) === "1"; } catch { return false; } };
 
 /** Which candle the row's latest price belongs to, keyed like the chart's bars: a date for daily bars (the trading date for stocks,
@@ -137,9 +140,9 @@ function applyLive({ box, price, last, latest }: ChartRefs, style: Chart["style"
 }
 
 type ChartProps = { data: Chart; liveT: string | number | null; livePrice: number | null; drawings: Drawing[]; tool: Tool;
-  onDrawn: (add: Add) => void; overlay: Overlay | null; mono: boolean };
+  onDrawn: (add: Add) => void; overlay: Overlay | null; mono: boolean; trend: "up" | "down" | null };
 
-function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay, mono }: ChartProps) {
+function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay, mono, trend }: ChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const chartRef = useRef<IChartApi | null>(null);
@@ -151,6 +154,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
   const drawnRef = useRef(onDrawn);
   useEffect(() => { toolRef.current = tool; drawnRef.current = onDrawn; });
   const price = useRef<ISeriesApi<SeriesType> | null>(null);
+  const rsiRef = useRef<ISeriesApi<"Line"> | null>(null);
   const last = useRef<Bar | null>(null);
   const latest = useRef<{ t: string | number | null; p: number | null }>({ t: null, p: null });
   useEffect(() => {
@@ -187,7 +191,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       chart.addSeries(LineSeries, { color: C.signal, lineWidth: 1, priceLineVisible: false }, 1).setData(data.macd.map((m) => ({ time: t(m.t), value: m.signal })));
       const rsi = chart.addSeries(LineSeries, { color: C.rsi, lineWidth: 1, priceLineVisible: false }, 2);
       rsi.setData(data.rsi.map((r) => ({ time: t(r.t), value: r.v })));
-      for (const level of [70, 30]) rsi.createPriceLine({ price: level, color: C.muted, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "" });
+      rsiRef.current = rsi;
       // Shares, not pixels: the chart is still unsized here (autoSize), so pixel heights came out as a sliver for MACD.
       // 320/110/90 of the 520 px box, kept in proportion on the 420 px phone layout.
       chart.panes().forEach((pane, i) => pane.setStretchFactor([320, 110, 90][i] ?? 1));
@@ -285,6 +289,14 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, overlay,
       for (const t of trends) chart.removeSeries(t);
     };
   }, [drawings, built]);
+  useEffect(() => {
+    const chart = chartRef.current, series = rsiRef.current;
+    if (!chart || !series) return;
+    const C = palette(), levels = rsiLevels(trend);
+    const lines = levels.map(({ level, main }) => series.createPriceLine({ price: level, color: C.muted, lineWidth: 1, lineStyle: main ? 2 : 1, axisLabelVisible: main, title: "" }));
+    if (box.current) box.current.dataset.rsiLevels = levels.filter((l) => l.main).map((l) => l.level).join(",");
+    return () => { if (chartRef.current === chart) for (const l of lines) series.removePriceLine(l); };
+  }, [trend, built]);
   // Kênh: read-only lines and markers from the weekly channel rules, kept apart from the owner's own drawings.
   useEffect(() => {
     const chart = chartRef.current, series = price.current, Line = LineRef.current, makeMarkers = MarkersRef.current;
@@ -384,6 +396,7 @@ export function TrendBoard() {
   const hinge = useHinge(selected, averageFrame === "1W");
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
+  const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
   const drawn = useMemo(() => mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, hinge.data ? hingeOverlay(hinge.data) : null),
     mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null)), [frame, overlay, swings.data, averages.data, hinge.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
@@ -438,12 +451,13 @@ export function TrendBoard() {
               {mono && <span className="caption">Thân trắng là nến tăng, thân đen là nến giảm; khối lượng và cột MACD một màu.</span>}
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tools.tool} onDrawn={tools.onDrawn}
-              overlay={drawn} mono={mono && current.style !== "line"} />
+              overlay={drawn} mono={mono && current.style !== "line"} trend={rsiTrend} />
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"}`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""}`}
               {current.interval === "1W" || current.interval === "1M" ? ` · gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy` : ""}
-              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), đường 70/30
+              {" "}· dưới: MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14), {rsiTrend === null ? "đường 70/30"
+                : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}
               {current.style === "line" ? " · dữ liệu phần mềm đã lưu cho bảng Xu hướng"
                 : ` · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}
               {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}. Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView.

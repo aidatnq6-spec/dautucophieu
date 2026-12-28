@@ -71,3 +71,20 @@ Sóng chéo: sáu đỉnh, đáy đã biết (đảo chiều 10%) nối tiếp c
 | Sóng chéo giảm xong, giá rời đáy 10% | hơn | 66 | +1,2 | +0,6 | Không thấy |
 
 - Đảo chiều 8%, 12%, 15% và chia trước, từ 7/2021 cũng không quy tắc nào rõ. Đường 2-4 chỉ xét khi chưa có đỉnh mới. Không tính vào mức 5 quy tắc xấu riêng.
+
+# Bài 03: nhịp chỉnh (chủ sở hữu duyệt hai bước 28/12/2026, mỗi bước một nhánh)
+Không làm: giá mục tiêu tam giác và mốc Fibonacci của sóng B, C; danh sách mã đang có flat, tam giác; quy tắc 45°; sóng con ở khung 4 giờ, 1 giờ.
+
+## Đã đo (VN100 hiện nay từ 2016, nhịp chỉnh trong nhịp tăng, đảo chiều 5%; thử thêm tới 10%)
+- Sau 20 phiên, điểm % so với ngày thường đã trừ VN-Index: flat tiêu chuẩn +6,2 rõ (49), chạy đà +0,5 (1.759), mở rộng −0,4 (416), zigzag −0,8 (299). Flat tiêu chuẩn dương ở cả sáu mức đảo chiều 4% đến 10%, rõ ở ba mức; nới định nghĩa thì phần lớn không rõ; sau 60 phiên không rõ.
+- Về đỉnh cũ trước khi thủng đáy C sau zigzag: 46%, ngày bất kỳ cùng khoảng cách 45%. Giá mục tiêu "lọt lòng" của tam giác: 44% so với 39% (45 lần); ở 10% là 35% so với 39%.
+- Sóng B 1,236 đến 1,382 lần A: 8%, dời mốc 6% đến 8%. Sóng C 1; 1,618; 2,618 lần A: 24%, dời mốc 22% đến 24%.
+- Độ dốc, so các nhịp tăng dài tương đương: nhịp dốc có đỉnh mới sau 23 phiên, thoải sau 50; nhịp sau của nhịp thoải cũng chậm hơn. Ngược với bài; chỉ tính các lần đã có đỉnh mới, và mã biến động mạnh vốn dốc hơn.
+- Bài sai: 0,786 ghi là 7/8 (0,875); zigzag ba W-X-Y-X-Z ghi hai sóng nối là "X và Z", đúng ra đều là X.
+
+## Bước 1: Đếm nhịp chỉnh (`lib/correction-count.ts`, `components/correction-count.tsx`)
+- Nút cạnh Đếm sóng, dùng chung cách chọn điểm (`CountFrame`, `useWaveCount`), nhớ riêng trên trình duyệt (`trend-correction-count`). Điểm: 0, 1 (đầu, cuối sóng trước), A, B, C, rồi D, E nếu xét tam giác. Hai chiều tăng, giảm xét như nhau.
+- Có C thì gọi tên theo giá, mức do app chọn vì bài chỉ nói bằng chữ: flat khi B ≥ 0,9A; tiêu chuẩn khi C lệch A tối đa 25%; B quá điểm đầu sóng A là chạy đà (C chưa qua A) hoặc mở rộng (C qua A); kéo dài khi C ≥ 2,618A; zigzag khi B < 0,8A và C qua A. Còn lại là không khớp loại nào.
+- Có D: thu hẹp, loe rộng, kháng cự, hỗ trợ (cạnh ngang khi hai điểm lệch tối đa 10% sóng A), chạy đà; E phải nằm đúng phía. Lùi hết sóng trước thì không còn là nhịp chỉnh.
+- Tam giác: nét đứt A-C và B-D tới nến mới nhất, hai điểm vào theo hướng sóng trước (đóng cửa qua đường B-D, qua D) kèm ngày đã qua hoặc nút Đặt cảnh báo ở D; nhắc không được ở sóng 2; nói rõ không nêu giá mục tiêu.
+- Câu "Đã đo" theo đúng loại vừa gọi tên. Không xét sóng con, không tự tìm nhịp chỉnh.

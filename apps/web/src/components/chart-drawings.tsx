@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChartNoAxesColumnIncreasing, Minus, MousePointer2, Spline, Trash2 } from "lucide-react";
+import { ChartNoAxesColumnDecreasing, ChartNoAxesColumnIncreasing, Minus, MousePointer2, Spline, Trash2 } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 
@@ -8,8 +8,9 @@ export type Interval = "1D" | "1H" | "1W" | "1M";
 export type Point = { t: string | number; p: string };
 export type Drawing = { id: string; symbol: string; kind: "hline" | "trend"; interval: Interval | null; price: string | null;
   points: [Point, Point] | null; created_at: string };
-/** waves: the presses go to the owner's wave count (wave-count.tsx), not to the drawings. */
-export type Tool = "pointer" | "hline" | "trend" | "waves";
+/** waves, correction: the presses go to the owner's own count (wave-count.tsx, correction-count.tsx), not to the drawings. */
+export type Tool = "pointer" | "hline" | "trend" | "waves" | "correction";
+export const isCount = (tool: Tool) => tool === "waves" || tool === "correction";
 type View = { version: number; drawings: Drawing[] };
 export type Add = { kind: "hline"; price: string } | { kind: "trend"; points: [Point, Point] };
 export type At = { t: string | number; p: number };
@@ -30,7 +31,7 @@ export function roundPrice(p: number): string | null {
  * different candles. Anything else draws nothing. */
 export function dragResult(tool: Tool, from: At, to: At): Add | null {
   const p = roundPrice(to.p);
-  if (tool === "pointer" || tool === "waves" || p === null) return null;
+  if (tool === "pointer" || isCount(tool) || p === null) return null;
   if (tool === "hline") return { kind: "hline", price: p };
   const start = roundPrice(from.p);
   return start === null || from.t === to.t ? null : { kind: "trend", points: [{ t: from.t, p: start }, { t: to.t, p }] };
@@ -77,8 +78,8 @@ export function DrawingToolbar({ tools, symbol, waves }: { tools: ReturnType<typ
     <div className="tb-draw" role="toolbar" aria-label="Công cụ vẽ">
       {TOOLS.map(([t, label, Icon]) => <button key={t} type="button" className={`btn ${tool === t ? "primary" : ""}`} aria-pressed={tool === t}
         disabled={!ready} onClick={() => setTool(tool === t ? "pointer" : t)}><Icon size={15} aria-hidden="true" />{label}</button>)}
-      {waves && <button type="button" className={`btn ${tool === "waves" ? "primary" : ""}`} aria-pressed={tool === "waves"} onClick={() => setTool(tool === "waves" ? "pointer" : "waves")}>
-        <ChartNoAxesColumnIncreasing size={15} aria-hidden="true" />Đếm sóng</button>}
+      {waves && ([["waves", "Đếm sóng", ChartNoAxesColumnIncreasing], ["correction", "Đếm nhịp chỉnh", ChartNoAxesColumnDecreasing]] as const).map(([t, label, Icon]) => <button key={t} type="button"
+        className={`btn ${tool === t ? "primary" : ""}`} aria-pressed={tool === t} onClick={() => setTool(tool === t ? "pointer" : t)}><Icon size={15} aria-hidden="true" />{label}</button>)}
       <button type="button" className="btn" disabled={!ready || shown.length === 0}
         onClick={() => { if (window.confirm(`Xóa mọi hình vẽ của ${symbol}?`)) clear(); }}><Trash2 size={15} aria-hidden="true" />Xóa hết</button>
       <span className="caption" role="status">{tool === "hline" ? "Bấm vào khung giá, hoặc kéo tới mức giá rồi thả."

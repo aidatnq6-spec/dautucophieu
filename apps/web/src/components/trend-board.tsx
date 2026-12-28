@@ -2,7 +2,6 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, SeriesType, Time } from "lightweight-charts";
 import { ApiError, api } from "../lib/api";
-import { POINTS } from "../lib/wave-count";
 import { type ChartPick, PICKED, pickFrom } from "../lib/chart-pick";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 import { channelMarkers, channelSegments } from "./channel-overlay";
@@ -14,7 +13,7 @@ import { MacdStateLine, macdNotes, useMacdState } from "./macd-state";
 import { RsiZones, rsiNotes, useRsi } from "./rsi-zones";
 import { type Overlay, SwingMarks, mergeOverlays, swingNotes, swingOverlay, useSwings } from "./swing-marks";
 import { alpha, resolveColor, useTheme } from "../lib/theme";
-import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, useChartDrawings } from "./chart-drawings";
+import { type Add, type At, type Drawing, DrawingList, DrawingToolbar, type Interval, type Tool, dragResult, isCount, useChartDrawings } from "./chart-drawings";
 import { DonchianChannel, donchianNotes, donchianOverlay, useDonchian } from "./donchian-channel";
 import { HingeCandle, hingeNotes, hingeOverlay, useHinge } from "./hinge-candle";
 import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
@@ -22,6 +21,7 @@ import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
+import { CORRECTION, CorrectionCount, correctionNotes } from "./correction-count";
 import { WaveCount, countNotes, useWaveCount } from "./wave-count";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
@@ -221,7 +221,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, onPoint,
         const x = e.clientX - at.left, y = e.clientY - at.top;
         const nearest = Math.round(c.timeScale().coordinateToLogical(x) ?? -1);
         // a count's press beside the newest candle is that candle, where a drawing takes candles only
-        const bar = data.bars[toolRef.current === "waves" ? Math.min(Math.max(nearest, 0), data.bars.length - 1) : nearest];
+        const bar = data.bars[isCount(toolRef.current) ? Math.min(Math.max(nearest, 0), data.bars.length - 1) : nearest];
         const p = price.current?.coordinateToPrice(y);
         return bar && p != null && x <= c.timeScale().width() && y >= 0 && y <= (c.panes()[0]?.getHeight() ?? 0) ? { t: bar.t, p } : null;
       };
@@ -257,7 +257,7 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, onPoint,
         if (!from) return;
         const start = from, end = pointAt(e) ?? to ?? from;
         stop();
-        if (toolRef.current === "waves") { pointRef.current(end); return; }
+        if (isCount(toolRef.current)) { pointRef.current(end); return; }
         const add = dragResult(toolRef.current, start, end);
         if (add) drawnRef.current(add);
       };
@@ -438,9 +438,10 @@ export function TrendBoard() {
     const timer = setTimeout(() => { reloadedAt.current = Date.now(); setReload((n) => n + 1); }, wait);
     return () => clearTimeout(timer);
   }, [behind, current]);  // each read that still lacks the new candle waits RELOAD_GAP before the next
-  const count = useWaveCount(selected, hasSwings && current && !current.reason ? current.bars : null);
-  const picking = hasSwings && tools.tool === "waves", tool = tools.tool === "waves" && !hasSwings ? "pointer" : tools.tool;
-  const shownOverlay = useMemo(() => mergeOverlays(drawn, count.overlay), [drawn, count.overlay]);
+  const countBars = hasSwings && current && !current.reason ? current.bars : null;
+  const count = useWaveCount(selected, countBars), correction = useWaveCount(selected, countBars, CORRECTION);
+  const tool = isCount(tools.tool) && !hasSwings ? "pointer" : tools.tool;
+  const shownOverlay = useMemo(() => mergeOverlays(drawn, mergeOverlays(count.overlay, correction.overlay)), [drawn, count.overlay, correction.overlay]);
   const grouped = interval === "1W" || interval === "1M";
   const notes: Note[] = !current || current.reason ? [] : [
     ["Kênh", overlay && <><p data-testid="tb-channel-caption">Xanh: kênh basic, tăng tốc (nét đứt), final (đậm), cạnh trên và gấp đôi
@@ -458,6 +459,7 @@ export function TrendBoard() {
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
+    ["Nhịp chỉnh của bạn", hasSwings && correctionNotes(correction.picks)],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
       Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
         : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}.
@@ -495,8 +497,9 @@ export function TrendBoard() {
               {mono && <span className="caption">Thân trắng là nến tăng, thân đen là nến giảm; khối lượng và cột MACD một màu.</span>}
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tool} onDrawn={tools.onDrawn}
-              onPoint={(at) => { if (count.add(at) === POINTS) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
-            {hasSwings && <WaveCount count={count} bars={current.bars} picking={picking} />}
+              onPoint={(at) => { if ((tool === "correction" ? correction : count).add(at)) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
+            {hasSwings && <WaveCount count={count} bars={current.bars} picking={tool === "waves"} />}
+            {hasSwings && <CorrectionCount count={correction} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),

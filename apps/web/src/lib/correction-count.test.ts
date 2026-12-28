@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { type CountBar, type Pick, addPick } from "./wave-count";
+import { CORRECTION_LABELS, correctionChecks, triangleEntries, triangleLines } from "./correction-count";
+
+/** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
+function picked(turns: number[], tail: number[] = []) {
+  const levels = turns.flatMap((p, k) => (k === 0 ? [p] : [1, 2, 3, 4].map((i) => turns[k - 1] + ((p - turns[k - 1]) * i) / 4)));
+  const bars: CountBar[] = [...levels, ...tail].map((p, i) => ({ t: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), o: String(p), h: String(p), l: String(p), c: String(p), v: 100 }));
+  let picks: Pick[] = [];
+  turns.forEach((p, k) => { const got = addPick(bars, picks, { t: bars[k * 4].t, p }, turns[1] > turns[0], CORRECTION_LABELS); if ("why" in got) throw new Error(got.why); picks = got.picks; });
+  return { bars, picks };
+}
+const kind = (turns: number[]) => { const { bars, picks } = picked(turns); return correctionChecks(bars, picks).kind; };
+const text = (turns: number[], id: string) => { const { bars, picks } = picked(turns); return correctionChecks(bars, picks).checks.find((c) => c.id === id)?.text; };
+const down = (turns: number[]) => turns.map((v) => 400 - v);
+
+describe("the name of a correction (Bài 03)", () => {
+  // a rise from 100 to 200, then A at 160: 40 long
+  const THREE: [string, number[]][] = [["regular", [100, 200, 160, 198, 158]], ["running", [100, 200, 160, 210, 165]], ["expanded", [100, 200, 160, 210, 150]],
+    ["elongated", [100, 240, 210, 238, 155]], ["zigzag", [100, 200, 160, 180, 130]], ["none", [100, 200, 160, 180, 165]], ["none", [100, 200, 160, 194, 150]], ["none", [100, 200, 160, 198, 175]]];
+  const FIVE: [string, number[]][] = [["contracting", [100, 200, 150, 190, 160, 180]], ["contracting", [100, 200, 150, 190, 160, 180, 168]], ["resistance", [100, 200, 150, 190, 165, 191]], ["support", [100, 200, 150, 190, 152, 175]],
+    ["expanding", [100, 200, 170, 190, 160, 205]], ["running-triangle", [100, 200, 170, 210, 180, 200]], ["none", [100, 200, 150, 190, 151, 191]], ["none", [100, 200, 150, 190, 160, 180, 155]], ["none", [100, 200, 170, 190, 160, 205, 175]]];
+  it.each(THREE)("three legs: %s", (name, turns) => { expect(kind(turns)).toBe(name); expect(kind(down(turns))).toBe(name); });
+  it.each(FIVE)("five legs: %s", (name, turns) => {
+    expect(kind(turns)).toBe(name);
+    const turned = { resistance: "support", support: "resistance" }[name] ?? name;  // in a fall the flat edge is on the other side
+    expect(kind(down(turns))).toBe(turned);
+  });
+  it("is not told before C, and is none once the whole wave before is given back", () => {
+    expect(kind([100, 200, 160, 180])).toBeNull();
+    expect(kind([100, 200, 160, 180, 95])).toBe("none");
+    expect(text([100, 200, 160, 180, 95], "depth")).toContain("lùi hết sóng trước");
+  });
+  it("tells the depth and the lengths of B and C against the lesson", () => {
+    const zigzag = [100, 200, 160, 180, 130];
+    expect(text(zigzag, "depth")).toBe("Nhịp chỉnh lùi lại 70% sóng trước; bài nêu 50% đến 79% cho zigzag.");
+    expect(text(zigzag, "lengths")).toBe("Sóng B dài 0,50 lần sóng A, sóng C dài 1,25 lần sóng A.");
+    expect(text([100, 200, 160, 210, 150], "lengths")).toContain("1,618");
+  });
+});
+
+describe("a triangle's edges and entries", () => {
+  const turns = [100, 200, 150, 190, 160, 180];
+  it("runs A-C and B-D straight by candles to the last candle, and only for a triangle", () => {
+    const { bars, picks } = picked(turns, [178, 176]);
+    const lines = triangleLines(bars, picks);
+    expect(lines.map((l) => l[0].p)).toEqual([150, 190]);
+    expect(lines.map((l) => l[1].p)).toEqual([150 + (10 / 8) * 14, 190 - (10 / 8) * 10]);
+    expect(triangleLines(...(Object.values(picked([100, 200, 160, 180, 130])) as [CountBar[], Pick[]]))).toEqual([]);
+  });
+  it("names the first close past each entry, or the level still waited for", () => {
+    const wait = picked(turns, [170, 172]);
+    expect(triangleEntries(wait.bars, wait.picks)).toEqual({ side: "above", line: { price: 177.5, on: null }, top: { price: 180, on: null } });
+    const done = picked(turns, [170, 179, 185]);
+    const got = triangleEntries(done.bars, done.picks)!;
+    expect([got.line.on, got.top.on]).toEqual([done.bars[22].t, done.bars[23].t]);
+    const fall = picked(down(turns), [230, 228, 226, 215]);
+    expect(triangleEntries(fall.bars, fall.picks)).toMatchObject({ side: "below", top: { price: 220, on: fall.bars[24].t } });
+    const none = picked([100, 200, 160, 180, 130]);
+    expect(triangleEntries(none.bars, none.picks)).toBeNull();
+  });
+});

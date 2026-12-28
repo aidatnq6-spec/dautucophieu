@@ -1,0 +1,81 @@
+import { type Check, type CountBar, type Pick, outdone, priceOf, share, times } from "./wave-count";
+
+/** Đếm nhịp chỉnh (spec 2026-12-28-song-elliott-design.md, Bài 03): the owner picks where the wave before starts (0) and ends (1), then A, B, C and
+ * perhaps D, E; this names the correction by its prices alone. The lesson's inner waves (3-3-5, 5-3-5) are not looked at. */
+export const CORRECTION_LABELS = ["0", "1", "A", "B", "C", "D", "E"];
+export type Kind = "regular" | "running" | "expanded" | "elongated" | "zigzag" | "contracting" | "expanding" | "resistance" | "support" | "running-triangle" | "none";
+export type Correction = { rising: boolean; kind: Kind | null; checks: Check[] };
+
+export const KIND_NAME: Record<Kind, string> = { regular: "flat tiêu chuẩn", running: "flat chạy đà", expanded: "flat mở rộng", elongated: "flat kéo dài", zigzag: "zigzag", contracting: "tam giác thu hẹp", expanding: "tam giác loe rộng",
+  resistance: "tam giác kháng cự (cạnh trên nằm ngang)", support: "tam giác hỗ trợ (cạnh dưới nằm ngang)", "running-triangle": "tam giác chạy đà", none: "không khớp loại nào của bài" };
+const TRIANGLES: Kind[] = ["contracting", "expanding", "resistance", "support", "running-triangle"];
+export const isTriangle = (kind: Kind | null) => kind !== null && TRIANGLES.includes(kind);
+
+// The lesson gives words, not limits, for these; chosen here and told in the notes.
+const FLAT_B = 0.9, ZIGZAG_B = 0.8, SAME_C = 0.25, LONG_C = 2.618, LEVEL = 0.1;
+
+const placed = (bars: CountBar[], picks: Pick[]) => picks.map((p) => bars.findIndex((b) => b.t === p.t));
+const prices = (bars: CountBar[], picks: Pick[], at: number[]) => picks.map((p, i) => priceOf(bars[at[i]], p.side));
+
+function threeLegs(b: number, c: number, pastA: boolean): Kind {
+  if (b >= FLAT_B && c >= LONG_C) return "elongated";
+  if (b > 1) return pastA ? "expanded" : "running";
+  if (b >= FLAT_B) return Math.abs(c - 1) <= SAME_C ? "regular" : "none";
+  return b < ZIGZAG_B && pastA ? "zigzag" : "none";
+}
+
+/** x: the prices turned so that the wave before rises; level: how far apart two turns may be and still lie on one level. */
+function fiveLegs(x: number[], rising: boolean): Kind {
+  const [, top, a, b, c, d, e] = x, level = LEVEL * (top - a);
+  const flatBD = Math.abs(d - b) <= level, flatAC = Math.abs(c - a) <= level;
+  if (flatBD && flatAC) return "none";
+  if (d > b && c < a) return e === undefined || e < c ? "expanding" : "none";
+  if (e !== undefined && e < c - (flatAC ? level : 0)) return "none";
+  if (flatBD && c > a) return rising ? "resistance" : "support";
+  if (flatAC && d < b) return rising ? "support" : "resistance";
+  if (d < b && c > a) return b > top ? "running-triangle" : "contracting";
+  return "none";
+}
+
+export function correctionChecks(bars: CountBar[], picks: Pick[]): Correction {
+  const at = placed(bars, picks), price = prices(bars, picks, at), n = picks.length;
+  const rising = picks[0]?.side !== "high", x = price.map((p) => (rising ? p : -p));
+  const checks: Check[] = [], note = (id: string, text: string, state: Check["state"] = "info") => { checks.push({ id, kind: "note", state, text }); };
+  let kind: Kind | null = null;
+  if (n >= 5) {
+    const [start, top, a, b, c] = x, first = top - a, back = (top - Math.min(...x.slice(2))) / (top - start);
+    const lengthB = (b - a) / first, lengthC = (b - c) / first;
+    kind = back >= 1 ? "none" : n > 5 ? fiveLegs(x, rising) : threeLegs(lengthB, lengthC, c < a);
+    const shallow = kind === "zigzag" ? "50% đến 79% cho zigzag" : isTriangle(kind) ? "30% đến 50% cho tam giác" : kind === "none" ? "30% đến 50% cho flat, tam giác và 50% đến 79% cho zigzag" : "30% đến 50% cho flat";
+    if (back >= 1) note("depth", "Nhịp này đã lùi hết sóng trước: không còn là nhịp chỉnh của sóng đó.", "bad");
+    else note("depth", `Nhịp chỉnh lùi lại ${share(back)} sóng trước; bài nêu ${shallow}.`);
+    const marks = kind === "running" || kind === "expanded" ? "; bài nêu B 1,236 đến 1,382, C 1,618 khi mở rộng" : kind === "regular" ? "; bài nêu C bằng A" : kind === "elongated" ? "; bài nêu C 2,618" : "";
+    note("lengths", `Sóng B dài ${times(lengthB)} lần sóng A, sóng C dài ${times(lengthC)} lần sóng A${marks}.`);
+    if (n === 5 && kind === "none" && back < 1 && c > a) note("maybe", "Sóng C chưa qua điểm A: nếu còn sóng D, E thì bấm thêm để xét là tam giác.");
+    if (isTriangle(kind)) note("second", "Bài cấm tam giác ở sóng 2: nếu sóng trước là sóng 1 thì cách đếm này sai.");
+  }
+  for (const c of outdone(bars, picks, at, CORRECTION_LABELS)) checks.push(c);
+  return { rising, kind, checks };
+}
+
+type End = { t: string; p: number };
+/** The edges A-C and B-D of a triangle, by candles as the chart draws them, up to the last candle; E is not used, as the lesson says. */
+export function triangleLines(bars: CountBar[], picks: Pick[]): [End, End][] {
+  if (!isTriangle(correctionChecks(bars, picks).kind)) return [];
+  const at = placed(bars, picks), price = prices(bars, picks, at), last = bars.length - 1;
+  return [[2, 4], [3, 5]].map(([a, z]) => [{ t: picks[a].t, p: price[a] }, { t: String(bars[last].t), p: price[a] + ((price[z] - price[a]) / (at[z] - at[a])) * (last - at[a]) }]);
+}
+
+export type Entry = { price: number; on: string | null };
+/** The lesson's two entries in the direction of the wave before: a close past the edge B-D, then one past D. on: the first such close after the last point;
+ * line.price: the edge at the last candle. */
+export function triangleEntries(bars: CountBar[], picks: Pick[]): { side: "above" | "below"; line: Entry; top: Entry } | null {
+  const edge = triangleLines(bars, picks)[1];
+  if (!edge) return null;
+  const at = placed(bars, picks), price = prices(bars, picks, at), way = picks[0].side === "low" ? 1 : -1;
+  const slope = (price[5] - price[3]) / (at[5] - at[3]), first = (level: (i: number) => number) => {
+    const i = bars.findIndex((b, j) => j > at[at.length - 1] && way * (Number(b.c) - level(j)) > 0);
+    return i < 0 ? null : String(bars[i].t);
+  };
+  return { side: way > 0 ? "above" : "below", line: { price: edge[1].p, on: first((i) => price[3] + slope * (i - at[3])) }, top: { price: price[5], on: first(() => price[5]) } };
+}

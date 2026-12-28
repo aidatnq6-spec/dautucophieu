@@ -23,7 +23,7 @@ export const WORDS: Record<string, string[]> = {
   "Xuất nhập khẩu theo tháng (Hải quan)": ["hải quan"],
   "Chỉ số vĩ mô": ["PMI", "M2", "FDI", "tín dụng"],
   "Độ rộng thị trường": ["A–D", "advance decline", "số mã tăng giảm", "MA50", "phiên một chiều"],
-  "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình", "MACD", "histogram", "nến bản lề", "inside bar", "RSI", "quá mua", "quá bán", "phân kỳ", "phân kỳ MACD", "giá Confirm", "Donchian", "kênh Donchian", "nhịp chỉnh", "Heiken Ashi", "EMA6", "MA30", "nhịp giảm từ đỉnh", "giảm sâu", "RSI tháng", "đếm sóng", "kiểm tra cách đếm", "sóng Elliott"],
+  "Bảng giá và biểu đồ": ["đỉnh đáy", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình", "MACD", "histogram", "nến bản lề", "inside bar", "RSI", "quá mua", "quá bán", "phân kỳ", "phân kỳ MACD", "giá Confirm", "Donchian", "kênh Donchian", "nhịp chỉnh", "Heiken Ashi", "EMA6", "MA30", "nhịp giảm từ đỉnh", "giảm sâu", "RSI tháng", "đếm sóng", "kiểm tra cách đếm", "đếm nhịp chỉnh", "zigzag", "flat", "tam giác", "sóng Elliott"],
   "Mã theo dõi theo các quy tắc có kết quả rõ": ["quy tắc", "tín hiệu", "kiểm chứng", "dấu hiệu", "MA20", "MA200", "MACD", "lọc mã"],
   "Các Nhận định và giá sau đó": ["nhận định", "đứng ngoài", "mua ngay", "kết quả", "đúng sai", "Sáu bước"],
   "Chờ vượt đỉnh sóng 1": ["sóng Elliott", "Elliott", "sóng 1", "sóng 2", "sóng 3", "đếm sóng"],

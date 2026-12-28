@@ -10,6 +10,7 @@ import { NARROW_RECORD, narrowText, NEAR_LOW_RECORD, nearLowText, PriceRoom, typ
 import { type Held, RiskSize } from "./risk-size";
 import { StepsCard, useSteps } from "./six-steps";
 import { type Stop, StopLevels } from "./stop-levels";
+import { type Top, TopBeforeBuy } from "./top-depth";
 import type { PlanPick } from "./trade-plan";
 
 export type ThesisState = { state: "none" | "held" | "broken"; label: string | null; on: string | null };
@@ -18,7 +19,7 @@ type Flag = { kind: "average_down" | "twins" | "ticker" | "sector" | "stocks_lay
 /** A session up 6% or more on twice the usual volume, in the last 15 (DHE Bài 01, 27/12/2026). Prices are adjusted, in đồng. */
 export type Burst = { on: string; sessions_ago: number; change: string; volume_ratio: string; close: string; half: string; base: string; last: string; last_on: string;
   place: "above" | "upper" | "lower" | "under" };
-type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; room?: Room | null; held?: Held | null; basis: "equity_budget" | "investable_capital" | null };
+type Check = { symbol: string; burst?: "seen" | "none" | "missing"; flags: Flag[]; stop?: Stop; room?: Room | null; top?: Top | null; held?: Held | null; basis: "equity_budget" | "investable_capital" | null };
 
 const LAYER: Record<string, string> = { cash: "Tiền mặt", deposit: "Tiền gửi", bond: "Trái phiếu", gold: "Vàng", stocks: "Cổ phiếu", crypto: "Tiền số" };
 const pct = (r: string) => formatRatio(r, 1).replace(",0%", "%");
@@ -97,6 +98,7 @@ export function BuyCheck({ symbol, amount, order, onPlan }: { symbol: string; am
         </>}
       </div>}
       {check && <BuySigns symbol={check.symbol} steps={steps} hinge={hinge}>{parts.signs.length > 0 && <Told flags={parts.signs} check={check} />}</BuySigns>}
+      {check && <TopBeforeBuy top={check.top} />}
       {check?.stop && <StopLevels key={`stop-${symbol}`} symbol={check.symbol} stop={check.stop} />}
       {check && order && <RiskSize key={`size-${symbol}`} stop={check.stop} quantity={order.quantity} price={order.price} held={check.held} room={check.room} onPlan={onPlan && ((p) => onPlan({ ...p, symbol: check.symbol }))} />}
       <BuyContext key={symbol} symbol={symbol} />

@@ -1,0 +1,23 @@
+# Nhịp giảm từ đỉnh, đáy đôi và các mô hình của Bài 05 (chủ sở hữu duyệt 28/12/2026)
+
+Kaizen từ DHE Phân tích kỹ thuật cao cấp, Bài 05 (mô hình tiếp diễn và đảo chiều). Không làm: đếm sóng Elliott, WXY, luật luân phiên (không có định nghĩa duy nhất), khung 4H và 1H (chỉ có khoảng một năm nến giờ), cảnh báo bán theo
+hai đỉnh, phân kỳ ba lần hay xác nhận sớm (số đo không ủng hộ). Mỗi bước một nhánh.
+
+## Bước 1: Nhịp giảm từ đỉnh
+- Đỉnh là của `domain/swings.py` (đảo chiều từ 10%), biết từ phiên đầu tiên giá đóng cửa thấp hơn đỉnh từ 10%. Nêu đỉnh gần nhất khi chưa có giá đóng cửa vượt lại và chưa quá 250 phiên kể từ lúc biết.
+- RSI tháng quanh đỉnh: RSI(14) cao hơn trong hai tháng đã xong gần nhất trước đỉnh, làm tròn số nguyên; nhóm dưới 60, 60 đến 70, 70 đến 80, từ 80. Chưa đủ 15 tháng giá thì không nêu gì.
+- Hiện ở biểu đồ ngày của cổ phiếu (Xu hướng, Tra một mã; không cho chỉ số) và ở Kiểm tra trước khi mua, trên Điểm dừng lỗ; không phải cảnh báo nên không đổi màu ô. Giá từ kho giá dài hạn.
+- Đã đo (VN100 hiện nay từ 2016, bằng chính `tops`, giảm thêm so với giá đóng cửa của phiên biết đỉnh, trong 250 phiên sau):
+
+| RSI tháng | Đỉnh | Giảm thêm, trung vị | Từ 20% | Từ 30% | Có lúc vượt lại đỉnh | Từ 20%, trước và từ 7/2021 |
+|---|---|---|---|---|---|---|
+| Dưới 60 | 1.069 | −16% | 42% | 24% | 80% | 41%, 42% |
+| 60 đến 70 | 501 | −21% | 52% | 34% | 68% | 36%, 59% |
+| 70 đến 80 | 333 | −28% | 60% | 46% | 66% | 46%, 69% |
+| Từ 80 | 276 | −30% | 70% | 50% | 64% | 64%, 74% |
+
+- Từ 80 so với 60 đến 70, phần giảm thêm từ 20%, khoảng 95% khi lấy mẫu lại theo quý: +7 đến +28 điểm % (rõ); trước 7/2021 +13 đến +41 (rõ); từ 7/2021 −0 đến +29 (sát ranh giới). Trong cùng một quý: +14 (12 quý). 70 đến 80 so với
+  60 đến 70: −1 đến +16, chưa rõ.
+- Lợi suất trừ VN-Index sau 20 và 60 phiên không nhóm nào khác ngày thường rõ, nên khối chỉ nói độ sâu. RSI tuần từ 80 không cho thấy điều tương tự.
+
+`domain/top_depth.py`, `GET /internal/trend/top/{mã}`, `components/top-depth.tsx`.

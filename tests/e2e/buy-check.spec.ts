@@ -40,6 +40,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "50000000", basis: null, momentum: null, burst: "none", flags: [{ kind: "narrow_room" }, { kind: "near_low" }],
     room: { on: "2026-12-25", close: "100.00", above: { level: "111.00", on: "2026-11-10", away: "0.1100", money: "5500000" }, below: { level: "98.00", on: "2026-12-04", away: "-0.0200", money: "1000000" },
       room: "0.1327", wave: "129.00", low60: { level: "95.50", on: "2026-11-20", away: "0.0471" }, narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
+    top: { on: "2026-10-20", price: 125, known_on: "2026-11-05", known_price: 112, low: 98, low_on: "2026-12-04", fell: -0.125, ago: 36, bar: "2026-12-25", close: 100, away: -0.2, rsi: 74, group: "70" },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
   await page.route("**/api/internal/trend/hinge/FPT", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 100,
@@ -51,6 +52,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await form.getByLabel("Mã cổ phiếu").fill("FPT");
   await form.getByLabel("Số lượng").fill("500");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("100000");
+  await expect(form.getByRole("group", { name: "Nhịp giảm từ đỉnh" })).toContainText("60% số lần giá giảm thêm từ 20%");
   await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).not.toHaveClass(/warn/);  // a narrow room and a near low are signs, not warnings
   const room = form.getByRole("group", { name: "Dư địa giá" });
   await expect(room).toBeHidden();

@@ -11,6 +11,7 @@ from investment_agent.domain.average_down import buying_down
 from investment_agent.domain.buy_check import burst, buy_flags, far_week, three_month_change
 from investment_agent.domain.price_room import price_room
 from investment_agent.domain.stop_levels import stop_levels
+from investment_agent.domain.top_depth import top_now
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
@@ -88,5 +89,5 @@ def buy_check(request: Request, symbol: str, amount: str):
     stop, room = stop_levels(closes, bars, cost), price_room(closes, cost)
     if room:
         flags += [{"kind": kind} for kind, on in (("narrow_room", room["narrow"]), ("near_low", room["near_low"])) if on]
-    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "room": room,
+    return {"symbol": symbol, "amount": format(cost, "f"), "flags": flags, "stop": stop, "room": room, "top": top_now(closes),
             "held": {"quantity": mine["quantity"], "average_cost": mine["average_cost"]} if mine else None, "momentum": momentum, "burst": seen["status"], "basis": after.get("basis")}

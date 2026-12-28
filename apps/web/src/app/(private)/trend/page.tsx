@@ -23,7 +23,7 @@ export default function TrendPage() {
         <TabPart block="board"><TrendBoard /></TabPart>
         <TabPart block="steps"><SixStepsSection /></TabPart>
         <TabPart block="frames">
-          <p className="notice">Phần để xem thêm. RSI ngày từ 70 không phải lý do để bán: đo 883 lần trên VN100 từ 2016, 20 phiên sau hơn ngày thường 1,9 điểm % so với VN-Index, rõ; tính riêng từ giữa 2021 thì cùng chiều nhưng không còn rõ. RSI ngày hoặc tuần từ 30 trở xuống không cho thấy giá bật lên rõ. RSI tháng hầu như không khác ngày thường. Khung H4 và H1 chưa đo được vì nến giờ chỉ có khoảng một năm. MACD khung ngày: chỉ lúc MACD âm là đo thấy kém ngày thường. Kênh giá: các quy tắc đã đo hầu như không khác ngày thường rõ.</p>
+          <p className="notice">Phần để xem thêm. RSI ngày từ 70 không phải lý do để bán: đo 883 lần trên VN100 từ 2016, 20 phiên sau hơn ngày thường 1,9 điểm % so với VN-Index, rõ; tính riêng từ giữa 2021 thì cùng chiều nhưng không còn rõ. RSI ngày hoặc tuần từ 30 trở xuống không cho thấy giá bật lên rõ. RSI tháng hầu như không khác ngày thường sau 20 và 60 phiên, nhưng nhịp giảm từ một đỉnh có RSI tháng từ 80 thường sâu hơn (dòng Nhịp giảm từ đỉnh ở Tra một mã). Khung H4 và H1 chưa đo được vì nến giờ chỉ có khoảng một năm. MACD khung ngày: chỉ lúc MACD âm là đo thấy kém ngày thường. Kênh giá: các quy tắc đã đo hầu như không khác ngày thường rõ.</p>
           <TrendView />
         </TabPart>
         <TabPart block="channels"><BarChannels /></TabPart>

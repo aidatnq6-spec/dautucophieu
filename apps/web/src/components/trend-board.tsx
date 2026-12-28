@@ -18,6 +18,7 @@ import { DonchianChannel, donchianNotes, donchianOverlay, useDonchian } from "./
 import { HingeCandle, hingeNotes, hingeOverlay, useHinge } from "./hinge-candle";
 import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
+import { TopDepth, topNotes, useTop } from "./top-depth";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
@@ -411,6 +412,7 @@ export function TrendBoard() {
   const macd = useMacdState(selected, averageFrame !== null);
   const hinge = useHinge(selected, averageFrame === "1W");
   const pullback = usePullback(selected, hasSwings);
+  const hasTop = hasSwings && row?.kind === "stock", top = useTop(selected, hasTop);  // measured on tickers, not on an index
   const donchian = useDonchian(selected, averageFrame === "1W");
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
@@ -449,6 +451,7 @@ export function TrendBoard() {
     ["Kênh Donchian 20 tuần", averageFrame === "1W" && donchianNotes(donchian.data)],
     ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
+    ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Phân kỳ RSI", hasSwings && divergenceNotes(rsi.data, pairShown)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
@@ -497,6 +500,7 @@ export function TrendBoard() {
             {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasTop && <TopDepth top={top} />}
             {hasSwings && rsi.data && !rsi.data.reason && <RsiDivergence data={rsi.data} shown={pairShown} choose={showPair} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartNotes notes={notes} />

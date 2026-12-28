@@ -71,7 +71,7 @@ export function RuleChecks() {
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
-      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 03) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
+      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view?.reason === "not_yet" && <p className="notice">Chưa tính lần nào. Lượt 08:30 tính lại mỗi tháng một lần.</p>}
@@ -120,6 +120,8 @@ export function RuleChecks() {
               khối lượng so với trung bình 20 tuần. Phân kỳ MACD tuần tính từ phiên biết đỉnh hoặc đáy sau, qua Confirm trong 120 phiên.</li>
             <li>&quot;Cao cấp, Bài 03&quot;: nến Heiken Ashi tính từ giá mở, cao, thấp, đóng cửa. Xếp đủ lớp tính ở tuần đầu tiên, sau ít nhất 4 tuần không có. Nhịp chỉnh là chuỗi nến đỏ khi EMA6 &gt; MA10 &gt; MA30, tính từ lúc nến xanh lại; chạm tính cả râu nến.
               Stochastic tháng (14, 3) và RSI tháng chỉ tính tháng đã xong.</li>
+            <li>&quot;Cao cấp, Bài 04&quot;: RSI tuần là của tuần đã xong gần nhất. Vượt nhiều đỉnh trong một phiên tính một lần. Chờ RSI nguội là phiên đầu tiên RSI ngày dưới 60 trong 40 phiên sau khi vượt đỉnh. Đỉnh RSI lấy trong 3 phiên quanh đỉnh giá.
+              Bài coi MACD tuần cắt xuống khi RSI tuần 40 đến 60 là nhiễu; cột Bài nói ghi &quot;tốt hơn thường&quot; theo nghĩa chưa phải lúc bán.</li>
             <li>Phá đỉnh là lần đầu đóng cửa trên đỉnh cũ trong 250 phiên từ khi biết đó là đỉnh. Giá quay về tính khi đã lên hơn đỉnh 5% rồi về lại trong 2%, trong 60 phiên.</li>
           </ul>
         </details>

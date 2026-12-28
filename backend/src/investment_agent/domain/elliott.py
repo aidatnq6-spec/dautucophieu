@@ -7,6 +7,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 
+from .swings import swings
+
+FRESH = 20                  # sessions after the first wave's high was passed that it still counts as just passed
 DEEP = 0.7                  # the lesson: the second wave usually gives back 70% to 90% of the first
 
 
@@ -35,6 +38,18 @@ def first_waves(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
         out.append({"start": start, "top": top, "low": low, "passed": on if rose else None, "lost": None if rose else on, "over": k + 4 < len(pivots) and on is None,
                     "given": (top["price"] - low["price"]) / (top["price"] - start["price"])})
     return out
+
+
+def wave_now(closes: Sequence[float]) -> dict | None:
+    """The first wave whose high a close is still waited for, or was passed within FRESH sessions; sessions: since that close; fell: closed under the
+    second wave's low since. None when there is neither."""
+    for w in reversed(first_waves(closes, swings(list(closes))["pivots"])):
+        if w["passed"] is None:
+            if w["lost"] is None and not w["over"]:
+                return {**w, "state": "waiting", "sessions": None, "fell": False}
+        elif (ago := len(closes) - 1 - w["passed"]) <= FRESH:
+            return {**w, "state": "passed", "sessions": ago, "fell": min(closes[w["passed"]:]) < w["low"]["price"]}
+    return None
 
 
 def broken_rules(prices: Sequence[float]) -> list[str]:

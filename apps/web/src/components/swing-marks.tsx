@@ -7,11 +7,12 @@ import { type Marker, OVERLAY, type Segment } from "./channel-overlay";
 import { ChartLine } from "./chart-line";
 import { shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
+import { type Wave, WaveNotes, WaveText, waveShort, waveSummary } from "./first-wave";
 
 type State = "up" | "down" | "mixed";
 type Level = { price: string; state: State | null };
 export type Swings = { symbol: string; turn: number; reason: string | null; bar: string | null; state: State | null; since: string | null; below: Level | null; above: Level | null;
-  pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null };
+  pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null; wave?: Wave | null };
 /** A shaded price range between two candles. */
 export type Band = { key: string; color: string; from: string; to: string; low: number; high: number };
 export type Overlay = { segments: Segment[]; markers: Marker[]; bands?: Band[] };
@@ -113,12 +114,15 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
   return (
     <ChartLine name="Đỉnh, đáy" label="Đỉnh, đáy" waiting={!data && !failed} testId="sw-state"
       trouble={failed ? "Chưa tính được đỉnh, đáy." : data && !state && (data.reason ? `${data.reason}.` : "Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng.")}
-      summary={data && state && <>Xu hướng <strong className={TONE[state]}>{WORD[state]}</strong> · {levelsSummary(data.above, data.below)}</>} short={data && shortRecord(data.record, "60")}>
+      summary={data && state && <>Xu hướng <strong className={TONE[state]}>{WORD[state]}</strong> · {levelsSummary(data.above, data.below)}{data.wave && ` · ${waveSummary(data.wave)}`}</>}
+      short={data && ([shortRecord(data.record, "60"), data.wave && waveShort(data.wave)].filter(Boolean).join("; ") || null)}>
       {data && state && <>
         <p>Xu hướng {WORD[state]} từ {dmy(data.since!)}: {WHY[state]}.</p>
         {levels.map(([side, level]) => <p key={side}>{levelText(side, level)}{" "}
           <AlertButton alert={alert} symbol={data.symbol} side={side} price={level.price} /></p>)}
         {levels.length === 0 && <p>Phiên tới chưa có mức giá nào làm đổi trạng thái.</p>}
+        {data.wave && <WaveText wave={data.wave}>{data.wave.state === "waiting" && Number(data.above?.price) !== data.wave.top.price
+          && <>{" "}<AlertButton alert={alert} symbol={data.symbol} side="above" price={data.wave.top.price.toFixed(2)} /></>}</WaveText>}
         <AlertNote alert={alert} />
       </>}
     </ChartLine>
@@ -131,5 +135,6 @@ export function swingNotes(data: Swings | null) {
     {record && <p>{record}</p>}
     <p>Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ {formatRatio(String(data.turn), 0)}, tính đến phiên {dmy(data.bar!)}; chỉ biết sau khi giá đã đảo chiều. Mức giá có thể đổi sau mỗi
           phiên. Cảnh báo báo ngay khi giá chạm trong phiên, còn trạng thái chỉ đổi theo giá đóng cửa. Dùng để đặt điều kiện cho luận điểm, không phải tín hiệu mua bán.</p>
+    {data.wave && <WaveNotes />}
   </> : null;
 }

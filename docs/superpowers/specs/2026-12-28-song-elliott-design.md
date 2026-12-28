@@ -29,3 +29,9 @@ Sóng là các đỉnh, đáy đã biết của `domain.swings` (đảo chiều 
 - Không quy tắc nào tính vào mức 5 quy tắc xấu riêng. Ba quy tắc khối lượng cần đủ nến ngày; thiếu thì không nêu.
 
 `domain/elliott.py`.
+
+## Bước 2: Chờ vượt đỉnh sóng 1
+- Đáy mới (thấp hơn đáy trước), đỉnh, đáy cao hơn: sóng 1 và sóng 2 theo cách gọi của bài. Đang chờ: chưa đóng cửa trên đỉnh đó, chưa đóng cửa dưới đáy sóng 2, chưa có đỉnh, đáy tiếp theo. Vừa vượt: trong 20 phiên; nếu sau đó đã thủng đáy sóng 2 thì ghi rõ và không kèm câu "Đã đo" (`wave_now`).
+- Dòng Đỉnh, đáy dưới biểu đồ Ngày (`GET /internal/trend/swings/{mã}`, trường `wave`; `components/first-wave.tsx`): thêm mức chờ vượt, phần sóng 2 đã lùi lại, câu "Đã đo" kèm chỗ chưa chắc. Nút Đặt cảnh báo của mức trên dùng lại; chỉ thêm nút khi mức đó khác đỉnh sóng 1. Chỉ số không có vì chỉ đo trên cổ phiếu.
+- Khối Chờ vượt đỉnh sóng 1 ở tab Đã đo được (`market/wave_board.py`, `GET /internal/trend/waves`, `components/wave-board.tsx`), từ kho giá dài hạn: đang chờ (gần nhất trước), vừa vượt (mới nhất trước), lọc mã đang nắm. Không có mã nào thì một dòng.
+- Không vào Telegram, không tự nhắc.

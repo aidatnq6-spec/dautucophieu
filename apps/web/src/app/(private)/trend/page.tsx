@@ -3,6 +3,7 @@ import { TrendView } from "../../../components/trend-view";
 import { OldLevels } from "../../../components/old-levels";
 import { FlatBoard } from "../../../components/flat-board";
 import { DivergenceBoard } from "../../../components/divergence-board";
+import { WaveBoard } from "../../../components/wave-board";
 import { ClearRules } from "../../../components/clear-rules";
 import { SixStepsSection } from "../../../components/six-steps";
 import { Retests } from "../../../components/retests";
@@ -20,6 +21,7 @@ export default function TrendPage() {
         <TabPart block="breaks"><OldLevels /></TabPart>
         <TabPart block="flat"><FlatBoard /></TabPart>
         <TabPart block="macd-pairs"><DivergenceBoard /></TabPart>
+        <TabPart block="waves"><WaveBoard /></TabPart>
         <TabPart block="retests"><Retests /></TabPart>
         <TabPart block="board"><TrendBoard /></TabPart>
         <TabPart block="steps"><SixStepsSection /></TabPart>

@@ -50,17 +50,18 @@ export function readPicks(raw: string | null, bars: CountBar[], labels = WAVE_LA
   } catch { return []; }
 }
 
-/** The candles further than a picked turn inside the two waves beside it. */
-export function outdone(bars: CountBar[], picks: Pick[], at: number[], labels: string[]): Check[] {
+/** The candles further than a picked turn inside the two waves beside it. advice: what to do about the one at turn i; before: it comes before that turn. */
+export function outdone(bars: CountBar[], picks: Pick[], at: number[], labels: string[], advice: (i: number, before: boolean) => string = () => "xem lại điểm này"): Check[] {
   return picks.flatMap((p, i) => {
     const sign = p.side === "high" ? 1 : -1, from = at[i - 1] ?? at[i], to = at[i + 1] ?? at[i];
     let far = at[i];
     for (let j = from + 1; j < to; j++) if (sign * (priceOf(bars[j], p.side) - priceOf(bars[far], p.side)) > 0) far = j;
-    return far === at[i] ? [] : [{ kind: "note" as const, id: `past${i}`, state: "info" as const, text: `Nến ngày ${dmy(String(bars[far].t))} ${sign > 0 ? "cao" : "thấp"} hơn điểm ${labels[i]} (${num(priceOf(bars[far], p.side))}); xem lại điểm này.` }];
+    return far === at[i] ? [] : [{ kind: "note" as const, id: `past${i}`, state: "info" as const, text: `Nến ngày ${dmy(String(bars[far].t))} ${sign > 0 ? "cao" : "thấp"} hơn điểm ${labels[i]} (${num(priceOf(bars[far], p.side))}); ${advice(i, far < at[i])}.` }];
   });
 }
 
-/** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table. */
+/** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table (a diagonal has
+ * its own, Bài 06). */
 export function countChecks(bars: CountBar[], picks: Pick[]): Count {
   const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side));
   const rising = picks[0]?.side !== "high", way = rising ? 1 : -1, n = picks.length;
@@ -103,13 +104,18 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
   if (rising && n >= 3) {
     const volume = picks.slice(1).map((_, i) => { const part = bars.slice(at[i] + 1, at[i + 1] + 1).map((b) => b.v); return part.length > 0 && part.every((v) => typeof v === "number" && v > 0) ? (part as number[]).reduce((a, v) => a + v, 0) / part.length : null; });
     if (volume.some((v) => v === null)) add("volume", "volume", "info", "Nến của mã này không đủ khối lượng để so.");
-    else for (const [a, more, b] of [[2, false, 1], [3, true, 2], [4, false, 3], [5, false, 3]] as const) {
+    else if (touching && n < 6) add("volume", "volume", "wait", "Khối lượng: cần điểm 5 để biết so theo sóng chéo thu hẹp hay mở rộng.");
+    else if (touching) {
+      const [one, , three, , five] = volume as number[], shrinks = tapered === "narrowing";
+      if (tapered) add("volume", "volume", (shrinks ? one > three && three > five : one < three && three < five) ? "ok" : "off",
+        `Khối lượng trung bình một phiên của sóng 3 và 5 bằng ${share(three / one)} và ${share(five / one)} sóng 1; bài: ${shrinks ? "giảm dần ở sóng chéo thu hẹp" : "tăng dần ở sóng chéo mở rộng"}.`);
+    } else for (const [a, more, b] of [[2, false, 1], [3, true, 2], [4, false, 3], [5, false, 3]] as const) {
       if (n <= a) continue;
       const ratio = volume[a - 1]! / volume[b - 1]!, ok = more ? ratio > 1 : ratio < 1;
       add("volume", `volume${a}`, ok ? "ok" : "off", `Khối lượng trung bình một phiên của sóng ${a} bằng ${share(ratio)} sóng ${b}; bài: ${more ? "cao hơn" : "thấp hơn"}.`);
     }
   }
-  checks.push(...outdone(bars, picks, at, WAVE_LABELS));
+  checks.push(...outdone(bars, picks, at, WAVE_LABELS, (i, before) => (i === 4 && before && !touching ? "nếu sóng 4 là tam giác thì bài cho phép, miễn điểm 4 nằm ngoài vùng giá sóng 1; không thì " : "") + "xem lại điểm này"));
   const broken = checks.filter((c) => c.state === "bad").length;
   return { rising, broken, shape: n < 6 ? null : broken > 0 ? "none" : touching ? tapered : "impulse", checks };
 }

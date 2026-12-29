@@ -177,3 +177,17 @@ Không làm: tự hạ cấp độ sóng, sóng 1 và 5 cùng là sóng chéo (c
 ## Bước 2: hoán đổi trong Đếm sóng (`feat/elliott-bai-05-hoan-doi`, chỉ web)
 - Từ điểm 4, khi còn có thể là sóng đẩy (sóng 4 chưa chạm vùng giá sóng 1, sóng 2 chưa qua điểm 0): nêu độ sâu và số phiên của sóng 2, sóng 4 cạnh nhau. Hai chiều tăng, giảm như nhau.
 - Gần nhau là độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần (app chọn). Gần nhau cả hai thì ghi "Khác bài", không ghi "Phạm" và không tính vào số nguyên tắc bị phạm; còn lại ghi "Đúng". Chú thích kèm số đo và nói rõ không xét được kết cấu.
+
+# Bài 06: thực hành (chủ sở hữu chọn cả ba bước ngày 29/12/2026, làm theo thứ tự 1, 3, 2, mỗi bước một nhánh)
+Không làm: nhắc mua sau sóng chéo khởi đầu, giá mục tiêu ở chân sóng 4, tự đếm từ khung Tháng xuống Ngày, kiểm tra sóng con, đổi mức gọi tên flat (B từ 0,9).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026, đảo chiều 5%, 7%, 10%, 12%; điểm % so với ngày thường, đã trừ VN-Index)
+- Nhịp lùi vừa xong, kéo dài bằng hoặc hơn nhịp tăng: sau 60 phiên −1,9; −3,3; −4,8 (rõ) và −1,9 (không rõ). Ngắn hơn một phần tư nhịp tăng: +1,6; +1,6; +0,5; +0,5 (không rõ). Bài nói ngược lại: chỉnh quá nhanh là chưa xong.
+- Đang lùi lâu bằng hoặc hơn nhịp tăng, đảo chiều 10%: sau 60 phiên −2,7 (rõ, trước 7/2021 −3,1, từ đó −2,3, đều rõ); 12% −2,7 (rõ); 7% −2,1 (không rõ). So trong nhóm đã dưới MA200 thì −0,4 (không rõ), trên MA200 −4,2 (rõ, 235 lần).
+- Khối lượng sóng chéo thu hẹp giảm dần 29% đến 36%, mở rộng tăng dần 21% đến 30% số lần. Sóng 2 sau sóng chéo về chân sóng 4 (±3%): 12% đến 24%, mức giữa sóng 4 và 5: 17% đến 39%. Vượt đỉnh sóng chéo khởi đầu: 17 đến 42 lần, không rõ.
+- Flat với B từ 2/3 thay vì 0,9 lần A: phần hơn ngày thường mất đi. Zigzag cụt, bằng, kéo dài: không khác nhau ổn định.
+- Bài không khớp: PVH không phải Bảo Việt (BVH); sóng B của VCB năm 2021 theo giá đóng cửa đã điều chỉnh dài khoảng 1,56 lần A, bài ghi 1,272 đến 1,382.
+
+## Bước 1: sửa Đếm sóng (`feat/elliott-bai-06-dem-song`, chỉ web)
+- Sóng 4 chạm vùng giá sóng 1 thì không so bảng khối lượng của sóng đẩy nữa: chờ điểm 5; thu hẹp so giảm dần, mở rộng so tăng dần qua sóng 1, 3, 5; không phải sóng chéo thì không so.
+- Nến trong sóng 4 vượt quá điểm 4: nêu ngoại lệ tam giác của bài trước khi bảo xem lại điểm. Nến sau điểm 4 vẫn là xem lại điểm.

@@ -100,7 +100,8 @@ export function countNotes(picks: Pick[]) {
     <p>Vì sao cần thận trọng: trên VN100 từ 2016, trong 105 lần đủ 5 sóng đúng ba nguyên tắc (đảo chiều 10%), chỉ 5 lần ra cùng các điểm khi đổi mức đảo chiều sang 8% và 12%. Sau 89 lần đủ 5 sóng, giá 20 và 60 phiên tiếp theo không khác ngày
       thường rõ. Khối lượng đúng cả bảng của bài chỉ 8% số lần; sóng 2 lùi từ 70% đến 90% chỉ 12% số lần.</p>
     <p>Sóng đẩy hay sóng chéo (Bài 02): sóng 4 không chạm vùng giá sóng 1 thì xét là sóng đẩy; có chạm thì chỉ là sóng chéo khi sóng 1, 3, 5 ngắn dần (thu hẹp) hoặc dài dần (mở rộng), nét đứt là đường 1-3 và 2-4. App không xét được cấu
-      trúc sóng con, nên khớp ở đây là khớp về giá, chưa phải đúng mọi điều kiện của bài.</p>
+      trúc sóng con, nên khớp ở đây là khớp về giá, chưa phải đúng mọi điều kiện của bài. Khối lượng của sóng chéo so theo bảng riêng (Bài 06): giảm dần qua sóng 1, 3, 5 khi thu hẹp, tăng dần khi mở rộng. Trên VN100 từ 2016, đúng như vậy chỉ 29% đến 36% và 21%
+      đến 30% số lần, nên khác bài ở đây là chuyện thường.</p>
     <p>Tỷ lệ đã đo (VN100 từ 2016, đảo chiều 10%): 49% số sóng 2 nằm gần 0,382; 0,5; 0,618, dời các mốc đi chỗ khác vẫn được 34% đến 47%. Sóng 3 gần 1,618; 2; 2,618; 3,618 lần sóng 1: 11%, dời đi được 10% đến 14%; 47% số sóng 3 ngắn hơn
       sóng 1. Khi sóng 3 mở rộng, sóng 5 dài gần bằng sóng 1 chỉ 14% số lần (76 lần).</p>
     <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên

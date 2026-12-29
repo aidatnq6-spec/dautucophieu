@@ -166,3 +166,29 @@ describe("the second and fourth waves alternate (Bài 05)", () => {
     expect([GOOD.slice(0, 4), [100, 130, 108, 132, 115], [100, 130, 99, 150, 135]].map(swap)).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe("a diagonal has its own volume, and a triangle may pierce wave 1 (Bài 06)", () => {
+  const NARROW = [100, 130, 108, 132, 115, 133], WIDE = [100, 120, 105, 130, 112, 150];
+  const volume = (turns: number[], v: number[]) => told(turns, v).checks.filter((c) => c.kind === "volume").map((c) => [c.state, c.text]);
+  it("shrinks through waves 1, 3, 5 of a narrowing one, and is not held against the impulse's table", () => {
+    expect(volume(NARROW, [100, 300, 80, 300, 60])).toEqual([["ok", "Khối lượng trung bình một phiên của sóng 3 và 5 bằng 80% và 60% sóng 1; bài: giảm dần ở sóng chéo thu hẹp."]]);
+    expect(volume(NARROW, [100, 50, 120, 50, 60])[0][0]).toBe("off");
+  });
+  it("grows through them in a widening one", () => {
+    expect(volume(WIDE, [100, 50, 120, 50, 150])).toEqual([["ok", "Khối lượng trung bình một phiên của sóng 3 và 5 bằng 120% và 150% sóng 1; bài: tăng dần ở sóng chéo mở rộng."]]);
+    expect(volume(WIDE, [100, 50, 100, 50, 150])[0][0]).toBe("off");
+  });
+  it("waits for point 5 once wave 4 is inside wave 1, and has no table for what is neither", () => {
+    expect(volume(NARROW.slice(0, 5), [100, 80, 120, 80])).toEqual([["wait", "Khối lượng: cần điểm 5 để biết so theo sóng chéo thu hẹp hay mở rộng."]]);
+    expect(volume([100, 120, 105, 150, 118, 160], [100, 80, 120, 80, 90])).toEqual([]);
+  });
+  it("still says when a candle has no volume", () => {
+    const { bars, picks } = picked(NARROW);
+    expect(countChecks(bars.map((b) => ({ ...b, v: undefined })), picks).checks.filter((c) => c.kind === "volume").map((c) => c.text)).toEqual(["Nến của mã này không đủ khối lượng để so."]);
+  });
+  it("allows a candle inside wave 4 past its end when that wave is a triangle, not one after it", () => {
+    const { bars, picks } = picked(GOOD), past = (at: number) => countChecks(bars.map((b, i) => (i === at ? { ...b, l: "118" } : b)), picks).checks.find((c) => c.id === "past4")!.text;
+    expect(past(14)).toContain("nếu sóng 4 là tam giác thì bài cho phép, miễn điểm 4 nằm ngoài vùng giá sóng 1; không thì xem lại điểm này.");
+    expect(past(18)).toMatch(/\(118,00\); xem lại điểm này\.$/);
+  });
+});

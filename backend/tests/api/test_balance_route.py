@@ -124,3 +124,16 @@ def test_the_balance_carries_the_inventory_provision_flow(tmp_path):
     c, clock = client(tmp_path)
     flow = call(c, clock, "GET", "/internal/stock/FPT/balance").json()["inventory_provision_flow"]
     assert flow["quarter"] == "2026-Q1" and flow["kind"] is None and flow["rows"][-1]["change"] is None  # no provision lines: blank
+
+
+def test_the_balance_carries_the_loans_of_the_companys_own_note(tmp_path):
+    from investment_agent.market.filings import FilingStore
+    c, clock = client(tmp_path)
+    assert call(c, clock, "GET", "/internal/stock/FPT/balance").json()["loan_notes"] == {"thieu": True, "ky": []}
+    front = ("123 3. Đầu tư nắm giữ đến ngày đáo hạn ngắn hạn 5 100.000.000.000 70.000.000.000\n131 Phải thu 90.000.000.000 80.000.000.000\n"
+             "TỔNG CỘNG TÀI SẢN 280 900.000.000.000 800.000.000.000")
+    note = "Đầu tư nắm giữ đến ngày đáo hạn\nTiền gửi 60.000.000.000 50.000.000.000\nCho vay 40.000.000.000 20.000.000.000"
+    FilingStore(tmp_path / "filings").save({"ma": "FPT", "id": "a" * 16, "loai": "bctc", "tieu_de": "Báo cáo tài chính hợp nhất quý 1 năm 2026",
+                                            "ngay": "2026-04-28", "nguon": "https://x/a", "trang": ["bìa", front, *[""] * 6, note]})
+    row = call(c, clock, "GET", "/internal/stock/FPT/balance").json()["loan_notes"]["ky"][0]
+    assert row["ky"] == "Quý 1/2026" and row["ngan"]["cuoi"]["so"] == "40000000000" and row["ngan"]["cuoi"]["trang"] == 9

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from investment_agent.domain.balance_watch import borrowing_flag, carry, cover_thinning, gross_loss, interest_stress, year_end_provision, inventory_pace, inventory_provision_flow, inventory_view, lending_view, liquidity_rows, provision_flow, net_debt_rows, property_cash, raise_prepay, receivables_view, sector_debt
 from investment_agent.market.financial_ratios import kind_of
 from investment_agent.market.fundamentals import FundamentalsStore
+from investment_agent.market.loan_notes import loan_view
 from investment_agent.market.sectors import load_sectors
 from investment_agent.market.statements import StatementStore
 from investment_agent.market.watchlist import load_watchlist
@@ -50,6 +51,7 @@ def balance(symbol: str, request: Request):
             "liquidity": liquidity_rows(quarters), "interest_stress": interest_stress(quarters), "carry": carry(quarters),
             "receivables": receivables_view(quarters, {s: qs for s, qs in peers.items() if s != symbol}),
             "raise_prepay": raise_prepay(quarters, (FundamentalsStore(data_dir / "fundamentals").read(symbol) or {}).get("share_issues")),
+            "loan_notes": loan_view(data_dir, symbol),  # Cho vay theo thuyết minh (29/12/2026)
             "lending": lending_view(quarters), "provision_flow": provision_flow(quarters), "inventory": inventory_view(quarters),
             "inventory_provision_flow": inventory_provision_flow(quarters), "gross_loss": gross_loss(quarters, property=sector == PROPERTY),
             "cover_thinning": cover_thinning(quarters, property=sector == PROPERTY),

@@ -83,7 +83,7 @@ export function RuleChecks() {
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
-      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 04 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
+      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 04 và Bài 06 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view?.reason === "not_yet" && <p className="notice">Chưa tính lần nào. Lượt 08:30 tính lại mỗi tháng một lần.</p>}
@@ -142,6 +142,8 @@ export function RuleChecks() {
               tính ở phiên đầu tiên đóng cửa qua một phía. Đáy nhỏ là chỗ giá đảo chiều từ 5%.</li>
             <li>&quot;Cao cấp, Bài 06&quot;: nến đảo chiều là thân nến ôm trọn thân nến trước, hoặc bóng dài từ 2 lần thân và 60% cây nến; ở đỉnh (đáy) là mức cao nhất (thấp nhất) của 12 tuần hoặc 60 phiên. Phân kỳ của mô hình cần cả RSI ngày và MACD ngày.
               Stochastic tuần (14, 3) và RSI tuần chỉ tính tuần đã xong. &quot;Bẫy&quot; ghi &quot;tốt hơn thường&quot; vì bài cho rằng giá sẽ bật lên.</li>
+            <li>&quot;Elliott, Bài 06&quot;: đỉnh, đáy đảo chiều từ 10%. Thời gian của nhịp lùi tính từ đỉnh, của nhịp tăng từ đáy trước tới đỉnh. Bài cho rằng chỉnh quá nhanh là chưa xong, nên cột Bài nói ghi &quot;tốt hơn thường&quot; khi nhịp lùi đã đủ dài. Phần lớn các lần
+              đang lùi lâu thì giá cũng đã dưới MA200, và trong nhóm đó không thấy khác biệt rõ (đo 29/12/2026).</li>
             <li>&quot;Elliott, Bài 04&quot;: đỉnh, đáy đảo chiều từ 5%. Nhịp chỉnh kép là hai nhịp chỉnh (mỗi nhịp là flat hoặc zigzag theo mức của Bài 03) nối bằng một sóng X, chưa lùi hết nhịp tăng. Độ dài sóng Y tính ở đúng phiên đó, từ 3 phiên trở lên, khi chưa biết đáy.
               Cạn khối lượng là trung bình 5 phiên trước ngày phá lên dưới 80% trung bình 50 phiên. 5 sóng mất điểm đầu chỉ tính khi chưa có đỉnh mới (hoặc đáy mới với 5 sóng giảm); chiều giảm là app xét ngược lại, bài chỉ nói chiều tăng.</li>
             <li>&quot;Elliott, Bài 03&quot;: nhịp chỉnh A-B-C nằm trong một nhịp tăng, đỉnh, đáy đảo chiều từ 5% vì nhịp chỉnh nhỏ hơn sóng chính, tính từ lúc biết đáy C. Mức phân loại giống nút Đếm nhịp chỉnh ở Xu hướng. Flat tiêu chuẩn chỉ có 49 lần, phần hơn ngày thường đến từ 12 lần trước giữa 2021; 37 lần từ đó đến nay không rõ (đo 28/12/2026). Tam giác không đòi trước đó phải tăng, vì đòi thì chỉ còn 6 lần.</li>

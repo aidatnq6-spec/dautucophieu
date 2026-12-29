@@ -1,4 +1,4 @@
-"""Sóng Elliott, Bài 01 to 04 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+"""Sóng Elliott, Bài 01 to 06 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
 
 No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
 which wave the price is in; it names moments, each known on its day."""
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 
-from .swings import swings
+from .swings import falling, swings
 
 FRESH = 20                  # sessions after the first wave's high was passed that it still counts as just passed
 DEEP = 0.7                  # the lesson: the second wave usually gives back 70% to 90% of the first
@@ -255,3 +255,12 @@ def complex_moments(closes: Sequence[float], volume: Sequence[float]) -> dict[st
             if (on := _start_lost(closes, q[:6], sign)) is not None:
                 out[name].add(on)
     return {k: sorted(v) for k, v in out.items()}
+
+
+def dip_moments(closes: Sequence[float], pivots: Sequence[dict], grid: Sequence[int]) -> dict[str, list[int]]:
+    """Bài 06: a correction needs time against the wave before it. ell_dip_long: at the sessions of `grid`, a fall under way that has lasted at least as
+    long as the rise before it; ell_dip_done: such a dip once its low is known. Neither once the whole rise is given back."""
+    now = ((i, falling(closes, pivots, i)) for i in grid)
+    done = [low["known"] for a, top, low in zip(pivots, pivots[1:], pivots[2:])
+            if low["kind"] == "low" and low["price"] > a["price"] and low["at"] - top["at"] >= top["at"] - a["at"]]
+    return {"ell_dip_long": [i for i, d in now if d and not d["gone"] and d["sessions"] >= d["rose"]], "ell_dip_done": done}

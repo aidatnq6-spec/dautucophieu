@@ -1,6 +1,6 @@
 import pytest
 
-from investment_agent.domain.swings import dip_now, swings
+from investment_agent.domain.swings import dip_now, falling, swings
 
 UP = [100, 120, 105, 130, 115, 140]      # higher highs, higher lows
 DOWN = [140, 115, 130, 105, 120, 100]
@@ -86,3 +86,22 @@ def test_there_is_no_dip_once_the_high_is_passed_or_while_its_low_is_not_known_o
     assert dip_now([*DIP, 151.0]) is None and dip_now([*DIP, 151.0, 149.0]) is None
     assert dip_now(DIP[:4]) is None and dip_now([*DIP, 129.0]) is None       # falling, its low still to come
     assert dip_now([110.0, 100.0, 150.0, 99.0, 110.0]) is None and dip_now([]) is None and dip_now([150.0, 130.0, 144.0]) is None
+
+
+RISE = [110.0, 100.0, 115.0, 130.0, 150.0]     # three sessions from 100 to 150
+
+
+def test_a_fall_under_way_tells_its_depth_and_length_against_the_rise_and_the_close_that_would_make_its_low_known():
+    closes = [*RISE, 134.0, 125.0, 128.0]
+    now = falling(closes, swings(closes)["pivots"], 7)
+    assert (now["start"]["price"], now["top"]["price"], now["low"], now["given"], now["sessions"], now["rose"], now["gone"]) == (100.0, 150.0, 6, 0.5, 3, 3, False)
+    assert round(now["confirm"], 6) == 137.5                                  # 10% over the lowest close so far
+    assert falling([*closes, 137.5], swings([*closes, 137.5])["pivots"], 8) is None   # known: no longer under way
+
+
+def test_a_fall_to_the_start_of_the_rise_is_gone_and_a_rise_under_way_is_no_fall():
+    closes = [*RISE, 134.0, 100.0]
+    assert falling(closes, swings(closes)["pivots"], 6)["gone"] is True
+    assert falling(RISE, swings(RISE)["pivots"], 4) is None and falling([], [], -1) is None
+    first = [150.0, 130.0]                                                    # a high with no rise known before it
+    assert falling(first, swings(first)["pivots"], 1) is None

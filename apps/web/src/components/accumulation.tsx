@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CalendarCheck, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
 import { formatVnd, groupDigitsInput, hanoiDate, parseMoneyInput } from "../lib/format";
-import { GoldPriceNotes, type GoldPriceMoves } from "./gold-price-note";
+import { GoldPriceNotes, shopOf, type GoldPriceMoves } from "./gold-price-note";
 
 type Plan = { id: string; name: string; asset: "gold" | "fund"; day: number; start: string; chi: string | null; amount: string | null; kind: string | null; fund: string | null };
 type Buy = { id: string; plan: string; on: string; amount: string; quantity: string; book_row?: string | null };
@@ -154,7 +154,7 @@ export function Accumulation({ onPosted }: { onPosted?: () => void } = {}) {
       </form>
       {message && <p className="errors" role="alert">{message}</p>}
       {view && view.data.plans.length === 0 && <p className="muted">Chưa có kế hoạch nào.</p>}
-      {view?.data.plans.map((p) => <PlanCard key={p.id} plan={p} status={view.plans.find((s) => s.id === p.id)!} buys={view.data.buys.filter((b) => b.plan === p.id)} busy={busy} source={p.asset === "gold" ? view.gold_source : view.nav_source} moves={view.gold_moves} bookExists={view.book_exists} onPost={(b, row) => void post(b, row)}
+      {view?.data.plans.map((p) => <PlanCard key={p.id} plan={p} status={view.plans.find((s) => s.id === p.id)!} buys={view.data.buys.filter((b) => b.plan === p.id)} busy={busy} source={p.asset === "gold" ? shopOf(p.kind ?? "") : view.nav_source} moves={view.gold_moves} bookExists={view.book_exists} onPost={(b, row) => void post(b, row)}
         onBuy={(b) => put(view.data.plans, [...view.data.buys, { ...b, id: requestId(), plan: p.id }])} onDelete={removeBuy} onEdit={() => edit(p)} onRemove={() => removePlan(p)} />)}
     </section>
   );

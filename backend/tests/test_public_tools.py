@@ -171,12 +171,17 @@ def test_open_funds_list_and_one_fund_without_the_apps_own_scores(data):
     assert data.quy_mo("ZZ")["thieu"] is True and data.quy_mo("../x")["thieu"] is True
 
 
-def test_gold_history_lists_kinds_then_reads_buy_prices(data):
+def test_gold_history_lists_kinds_then_reads_buy_prices(data, tmp_path):
     assert data.gia_vang_lich_su()["loai"] == ["Nhẫn", "Vàng miếng SJC"]
     out = data.gia_vang_lich_su("Vàng miếng SJC", so_ngay=2)
     assert {k: v for k, v in out.items() if k != "tep_cap_nhat_luc"} == {"loai": "Vàng miếng SJC", "gia": "mua", "don_vi": "đồng/chỉ", "nguon": "Phú Quý",
                    "diem": [["2026-11-13", "103"], ["2026-11-14", "104"]]}
     assert data.gia_vang_lich_su("Bạc")["thieu"] is True
+    write(tmp_path / "gold-price-ngoc-thinh.json", {"source": "Ngọc Thịnh", "as_of": "y", "kinds": {"Ngọc Thịnh: Nhẫn": {"buy": "3", "sell": "4"}}})
+    write(tmp_path / "gold-price-history.json", {"Ngọc Thịnh: Nhẫn": {"2026-12-29": "3"}, "SJC": {"2026-12-29": "1"}})
+    assert data.gia_vang()["kinds"]["Ngọc Thịnh: Nhẫn"] == {"buy": "3", "sell": "4", "as_of": "y"}
+    assert (data.gia_vang_lich_su("Ngọc Thịnh: Nhẫn")["nguon"], data.gia_vang_lich_su("SJC")["nguon"]) == ("Ngọc Thịnh", "Phú Quý")
+    assert data.gia_vang_lich_su()["nguon"] == "Phú Quý, Ngọc Thịnh"
 
 
 def test_server_exposes_exactly_the_approved_read_only_tools(data):

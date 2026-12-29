@@ -190,6 +190,18 @@ def test_a_gold_row_is_valued_at_chi_times_the_buying_price_in_the_book_and_the_
     assert bad.status_code == 422
 
 
+def test_a_gold_row_of_another_shop_carries_that_shop_s_own_time(tmp_path):
+    import json
+    ring = "Ngọc Thịnh: Vàng 9999 (nhẫn tròn)"
+    (tmp_path / "gold-price-ngoc-thinh.json").write_text(json.dumps({"source": "Ngọc Thịnh", "as_of": "2027-01-10T15:56:00+07:00",
+                                                                     "kinds": {ring: {"buy": "11680000", "sell": "11800000"}}}), encoding="utf-8")
+    c, clock = client(tmp_path)  # today 15/01/2027; Phú Quý's table is not there at all
+    body = call(c, clock, "PUT", "/internal/deposit-book", {"deposits": [], "accounts": [], "expected_version": 0, "request_id": "db1",
+                                                           "gold": [{"id": "g", "name": "Vàng nhẫn", "amount": "10000000", "kind": ring, "chi": "1"}]}).json()
+    v = body["gold_values"][0]
+    assert (v["value"], v["as_of"], v["stale"]) == ("11680000", "2027-01-10T15:56:00+07:00", True) and body["gold_kinds"] == [ring]
+
+
 def test_the_book_and_the_accumulation_plans_carry_the_thirty_day_gold_moves(tmp_path):
     import json
     from datetime import datetime

@@ -79,7 +79,7 @@ def main() -> int:
     ic = commands.add_parser("index-closes-rebuild", help="rebuild VN-Index and VN30 daily closes in points (VNDirect from 08/2017, CafeF before), "
                              "after a backup into backups/; run once")
     ic.add_argument("--data-dir", type=Path, required=True)
-    gp = commands.add_parser("gold-price-sync", help="Phú Quý's gold buying and selling prices per chỉ into data/gold-price.json, one page")
+    gp = commands.add_parser("gold-price-sync", help="Phú Quý's and Ngọc Thịnh's gold buying and selling prices per chỉ, one page each")
     gp.add_argument("--data-dir", type=Path, required=True)
     wb = commands.add_parser("weekly-brief", help="Bản tin tuần over Telegram on the weekend, once per week")
     wb.add_argument("--data-dir", type=Path, required=True)
@@ -1946,10 +1946,10 @@ def fund_holdings_sync_cli(data_dir: Path, *, post=None, get=None) -> int:
 
 
 def gold_price_sync_cli(data_dir: Path, *, get=None) -> int:
-    """Phú Quý's public gold price table for Sổ tài sản's gold rows; the request names nothing about the owner."""
+    """Phú Quý's and Ngọc Thịnh's public gold price tables for Sổ tài sản's gold rows; the request names nothing about the owner."""
     from datetime import datetime, timezone
 
-    from investment_agent.market.gold_price import GoldPriceStore, gold_price_sync
+    from investment_agent.market.gold_price import GoldPriceStore, gold_price_sync, ngoc_thinh_sync
     if get is None:
         import httpx
 
@@ -1957,8 +1957,11 @@ def gold_price_sync_cli(data_dir: Path, *, get=None) -> int:
             response = httpx.get(url, timeout=30, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
             response.raise_for_status()
             return response.text
-    out = gold_price_sync(GoldPriceStore(data_dir), get=get, now=datetime.now(timezone.utc))
-    print(json.dumps(out))
+    now = datetime.now(timezone.utc)
+    parts = {"Phú Quý": gold_price_sync(GoldPriceStore(data_dir), get=get, now=now), "Ngọc Thịnh": ngoc_thinh_sync(data_dir, get=get, now=now)}
+    failed = [f"{shop}: {p['reason']}" for shop, p in parts.items() if p["status"] == "error"]
+    out = {"status": "error" if failed else "ok", "kinds": sum(p.get("kinds", 0) for p in parts.values()), **({"reason": "; ".join(failed)} if failed else {})}
+    print(json.dumps(out, ensure_ascii=False))
     return 1 if out["status"] == "error" else 0
 
 

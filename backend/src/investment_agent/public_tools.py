@@ -16,6 +16,7 @@ from pathlib import Path
 from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
 from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
+from investment_agent.market.gold_price import gold_prices, shop_of
 from investment_agent.market.goodwill_notes import with_goodwill
 from investment_agent.market.loan_notes import told_loans
 from investment_agent.market.segments import segment_view
@@ -1113,18 +1114,18 @@ class PublicData:
         return self._json("macro", "asia-indices.json") or _missing("Chưa có chỉ số châu Á trong kho.")
 
     def gia_vang(self) -> dict:
-        return self._json("gold-price.json") or _missing("Chưa có giá vàng trong kho.")
+        return gold_prices(self.root) or _missing("Chưa có giá vàng trong kho.")
 
     def gia_vang_lich_su(self, loai=None, so_ngay=30) -> dict:
         history = self._json("gold-price-history.json")
         if not history:
             return _missing("Chưa có lịch sử giá vàng trong kho.")
         if not loai:
-            return {"nguon": "Phú Quý", "tep_cap_nhat_luc": self._written_at("gold-price-history.json"), "loai": sorted(history)}
+            return {"nguon": ", ".join(sorted({shop_of(k) for k in history}, reverse=True)), "tep_cap_nhat_luc": self._written_at("gold-price-history.json"), "loai": sorted(history)}
         if loai not in history:
             return _missing("Không có loại vàng này; gọi không kèm loai để xem danh sách.")
         points = sorted(history[loai].items())[-_count(so_ngay, 30, 1000):]
-        return {"loai": loai, "gia": "mua", "don_vi": "đồng/chỉ", "nguon": "Phú Quý", "tep_cap_nhat_luc": self._written_at("gold-price-history.json"),
+        return {"loai": loai, "gia": "mua", "don_vi": "đồng/chỉ", "nguon": shop_of(loai), "tep_cap_nhat_luc": self._written_at("gold-price-history.json"),
                 "diem": [list(p) for p in points]}
 
     # Quỹ mở (Fmarket, toàn thị trường). fund-scores.json is the app's own scoring and stays out.

@@ -73,6 +73,14 @@ function extension(price: number[]): string {
   return `Sóng mở rộng: sóng ${first}, dài ${times(ratio)} lần sóng dài nhì. Khi đó bài nêu ${marks}.`;
 }
 
+/** The average volume of one session in each wave between two points; null for a wave with a candle without volume. at: the points' candles. */
+export function waveVolumes(bars: CountBar[], at: number[]): (number | null)[] {
+  return at.slice(1).map((to, i) => {
+    const part = bars.slice(at[i] + 1, to + 1).map((b) => b.v);
+    return part.length > 0 && part.every((v) => typeof v === "number" && v > 0) ? (part as number[]).reduce((a, v) => a + v, 0) / part.length : null;
+  });
+}
+
 /** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table (a diagonal has
  * its own, Bài 06). */
 export function countChecks(bars: CountBar[], picks: Pick[]): Count {
@@ -116,7 +124,7 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
   if (n >= 6 && way * (price[5] - price[3]) <= 0) add("back", "cut5", "info", "Sóng 5 không qua đỉnh sóng 3: bài gọi là sóng 5 bị cụt, vẫn được phép.".replace("đỉnh", rising ? "đỉnh" : "đáy"));
 
   if (rising && n >= 3) {
-    const volume = picks.slice(1).map((_, i) => { const part = bars.slice(at[i] + 1, at[i + 1] + 1).map((b) => b.v); return part.length > 0 && part.every((v) => typeof v === "number" && v > 0) ? (part as number[]).reduce((a, v) => a + v, 0) / part.length : null; });
+    const volume = waveVolumes(bars, at);
     if (volume.some((v) => v === null)) add("volume", "volume", "info", "Nến của mã này không đủ khối lượng để so.");
     else if (touching && n < 6) add("volume", "volume", "wait", "Khối lượng: cần điểm 5 để biết so theo sóng chéo thu hẹp hay mở rộng.");
     else if (touching) {

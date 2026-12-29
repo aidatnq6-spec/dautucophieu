@@ -283,3 +283,7 @@ Không làm: tự tìm W-X-Y, công thức thời gian của sóng B, nhắc mua
 ## Bước 1: nối Đếm sóng với Đếm nhịp chỉnh (`feat/elliott-bai-09-noi-dem-song`, chỉ web)
 - Trong Đếm sóng, có điểm 1 thì có nút "Xét sóng 2 trong Đếm nhịp chỉnh", có điểm 3 thì thêm nút cho sóng 4: chép hai đầu sóng trước (0-1 hoặc 2-3) làm điểm 0, 1 của Đếm nhịp chỉnh và chuyển sang bấm điểm A. Đang có nhịp chỉnh khác thì nút nói rõ là thay.
 - Đếm nhịp chỉnh biết đang xét sóng nào khi hai điểm đầu trùng với Đếm sóng; không lưu thêm gì. Tam giác: sóng 2 thì báo phạm, sóng 4 thì báo bài cho phép, không biết thì nhắc như cũ.
+
+## Bước 2: ba điều kiện và khối lượng từng sóng trong Đếm nhịp chỉnh (`feat/elliott-bai-09-hai-dong`, chỉ web)
+- Có C, chưa lùi hết sóng trước: một dòng kết cấu, độ sâu (mốc 1/3 của bài), thời gian so với sóng trước (app chọn, bài không cho số). Nông và ngắn thì nêu bài coi là còn mở rộng, kèm số đo: thủng đáy trước khi có đỉnh mới 54/290 (19%), nhịp lùi từ 1/3 là 966/2.953 (33%), xáo trộn 20% và 31%. Sau sóng giảm chưa đo thì nói chưa đo.
+- Tam giác đủ E: khối lượng trung bình một phiên của B đến E so với A, E có thấp nhất không. Thiếu khối lượng thì nói thiếu.

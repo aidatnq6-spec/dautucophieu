@@ -100,6 +100,7 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
   await press(50, "top");
   await expect(count).toContainText("khớp tam giác thu hẹp");
   await expect(count).toContainText("Bài cấm tam giác ở sóng 2");
+  await expect(count).toContainText(/Ba điều kiện của bài: kết cấu khớp tam giác thu hẹp; độ sâu 6\d% sóng trước, đủ 1\/3/);
   await expect(count).toContainText("Điểm vào 1 của bài: đóng cửa trên đường B-D; ở nến mới nhất đường này là 136,50");
   await expect(count).toContainText(/Khối lượng 5 phiên gần nhất bằng \d+% trung bình 50 phiên; bài: cạn dần ở cuối tam giác/);
   await count.getByRole("button", { name: /^Đặt cảnh báo FPT trên 136,50/ }).click();

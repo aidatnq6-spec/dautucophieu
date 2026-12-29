@@ -1,4 +1,4 @@
-import { type Check, type CountBar, type Pick, outdone, priceOf, share, times } from "./wave-count";
+import { type Check, type CountBar, type Pick, outdone, priceOf, share, times, waveVolumes } from "./wave-count";
 
 /** Đếm nhịp chỉnh (spec 2026-12-28-song-elliott-design.md, Bài 03): the owner picks where the wave before starts (0) and ends (1), then A, B, C and
  * perhaps D, E; this names the correction by its prices alone. The lesson's inner waves (3-3-5, 5-3-5) are not looked at. */
@@ -13,6 +13,7 @@ export const isTriangle = (kind: Kind | null) => kind !== null && TRIANGLES.incl
 
 // The lesson gives words, not limits, for these; chosen here and told in the notes.
 const FLAT_B = 0.9, ZIGZAG_B = 0.8, SAME_C = 0.25, LONG_C = 2.618, LEVEL = 0.1;
+const DEEP = 1 / 3;  // Bài 09, the lesson's own; it gives no number for "long enough", so the time is set against the wave before
 
 const placed = (bars: CountBar[], picks: Pick[]) => picks.map((p) => bars.findIndex((b) => b.t === p.t));
 const prices = (bars: CountBar[], picks: Pick[], at: number[]) => picks.map((p, i) => priceOf(bars[at[i]], p.side));
@@ -35,6 +36,21 @@ function fiveLegs(x: number[], rising: boolean): Kind {
   if (flatAC && d < b) return rising ? "support" : "resistance";
   if (d < b && c > a) return b > top ? "running-triangle" : "contracting";
   return "none";
+}
+
+/** Bài 09: with its structure done but neither depth nor time, the lesson expects the correction to extend. Measured only after a rise, 29/12/2026. */
+function terms(kind: Kind, back: number, days: number, before: number, rising: boolean): string {
+  const short = days < before, told = `Ba điều kiện của bài: kết cấu ${kind === "none" ? "chưa khớp loại nào" : `khớp ${KIND_NAME[kind]}`}; độ sâu ${share(back)} sóng trước, ${back < DEEP ? "chưa đủ" : "đủ"} 1/3; thời gian ${days} phiên, ${short ? "" : "không "}ngắn hơn sóng trước (${before} phiên).`;
+  if (!short || back >= DEEP) return told;
+  return `${told} Bài coi là chưa xong, còn mở rộng; ${rising ? "số đo không thấy vậy: nhịp nông và ngắn như thế chỉ 19% thủng đáy trước khi có đỉnh mới, nhịp lùi từ 1/3 là 33%" : "app chỉ đo sau sóng tăng"}.`;
+}
+
+/** Bài 09: the volume of the waves A to E against wave A. */
+function legsCheck(bars: CountBar[], at: number[]): Check {
+  const legs = waveVolumes(bars, at.slice(1)), names = CORRECTION_LABELS.slice(2), base = { id: "legs", kind: "volume" as const };
+  if (legs.some((v) => v === null)) return { ...base, state: "info", text: "Nến của mã này không đủ khối lượng để so các sóng A đến E." };
+  const all = legs as number[], least = all.indexOf(Math.min(...all)), ok = least === 4;
+  return { ...base, state: ok ? "ok" : "off", text: `Khối lượng trung bình một phiên so với sóng A: ${all.slice(1).map((v, i) => `${names[i + 1]} ${share(v / all[0])}`).join(", ")}; bài: thấp nhất ở sóng E${ok ? "" : `, ở đây là sóng ${names[least]}`}.` };
 }
 
 export type Corrected = 2 | 4;
@@ -61,6 +77,8 @@ export function correctionChecks(bars: CountBar[], picks: Pick[], wave: Correcte
     const marks = kind === "running" || kind === "expanded" ? "; bài nêu B 1,236 đến 1,382, C 1,618 khi mở rộng" : kind === "regular" ? "; bài nêu C bằng A" : kind === "elongated" ? "; bài nêu C 2,618" : "";
     note("lengths", `Sóng B dài ${times(lengthB)} lần sóng A, sóng C dài ${times(lengthC)} lần sóng A${marks}.`);
     if (n === 5 && kind === "none" && back < 1 && c > a) note("maybe", "Sóng C chưa qua điểm A: nếu còn sóng D, E thì bấm thêm để xét là tam giác.");
+    if (back < 1) note("terms", terms(kind, back, at[n - 1] - at[1], at[1] - at[0], rising));
+    if (isTriangle(kind) && n === 7) checks.push(legsCheck(bars, at));
     if (isTriangle(kind)) {
       if (wave === 2) note("second", "Đây là sóng 2 trong Đếm sóng, mà bài cấm tam giác ở sóng 2: theo bài, một trong hai cách đếm sai.", "bad");
       else if (wave === 4) note("second", "Đây là sóng 4 trong Đếm sóng: bài cho phép tam giác ở đó.", "ok");

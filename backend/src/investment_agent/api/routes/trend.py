@@ -149,7 +149,8 @@ def finished_closes(bars: list[dict], at) -> list[tuple[str, str]]:
 def turns(symbol: str, request: Request):
     """Đỉnh, đáy tự động: the highs and lows of an index's or a watched ticker's daily closes, the trend they make, the prices that would
     change it, and what the monthly check found after that trend (Kiểm chứng quy tắc kỹ thuật)."""
-    from investment_agent.domain.swings import TURN, dip_now, next_changes, swings
+    from investment_agent.domain.moving_averages import sma
+    from investment_agent.domain.swings import TURN, dip_now, falling, next_changes, swings
     from investment_agent.market.rule_checks import read_rule_checks
     from investment_agent.market.wave_board import told_wave
     require_owner(request)
@@ -174,11 +175,17 @@ def turns(symbol: str, request: Request):
     dip = None if index else dip_now(closes)
     if dip:
         dip |= {k: {"t": rows[dip[k]["at"]][0], "price": dip[k]["price"]} for k in ("start", "top", "low")}
+    down = None if index else falling(closes, found["pivots"], len(closes) - 1)
+    if down:
+        average = sma(closes, 200)[-1]
+        down |= {k: {"t": rows[down[k]["at"]][0], "price": down[k]["price"]} for k in ("start", "top")} | {
+            "low": {"t": rows[down["low"]][0], "price": closes[down["low"]]}, "confirm": f"{down['confirm']:.2f}",
+            "below200": None if average is None else closes[-1] < average, "record": rules.get("ell_dip_long")}
     return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
             "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
             "record": rules.get(f"{'index_' if index else ''}dow_{state}"),
-            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes),  # this and the dip: measured on tickers only
-            "dip": dip}
+            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes),  # this and the two dips: measured on tickers only
+            "dip": dip, "falling": down}
 
 
 @router.get("/trend/averages/{symbol}/{interval}")

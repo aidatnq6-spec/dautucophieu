@@ -195,3 +195,8 @@ Không làm: nhắc mua sau sóng chéo khởi đầu, giá mục tiêu ở châ
 ## Bước 3 (làm thứ hai): hai quy tắc "Elliott, Bài 06" trong Kiểm chứng (`feat/elliott-bai-06-kiem-chung`, `dip_moments` trong `domain/elliott.py`, `falling` trong `domain/swings.py`)
 - `ell_dip_long` là trạng thái (đọc mỗi 20 phiên): đang lùi từ một đỉnh đã biết, số phiên từ đỉnh bằng hoặc hơn số phiên của nhịp tăng trước, chưa lùi hết. `ell_dip_done`: đáy vừa được biết, nhịp lùi dài bằng hoặc hơn nhịp tăng.
 - Cột Bài nói ghi "tốt hơn thường" vì bài coi đủ thời gian là nhịp chỉnh hoàn chỉnh; kết quả đo ngược lại. Không tính vào mức 5 quy tắc xấu riêng, chỉ dùng giá đóng cửa.
+
+## Bước 2 (làm sau cùng): Nhịp đang lùi (`feat/elliott-bai-06-dang-lui`, trường `falling` của `GET /internal/trend/swings/{mã}`, `components/falling-now.tsx`)
+- Trong dòng Đỉnh, đáy dưới biểu đồ Ngày, chỉ cổ phiếu, khi đỉnh đã biết mà đáy chưa: đã lùi bao nhiêu phần nhịp tăng (nông, vừa, sâu theo Bài 05), số phiên lùi so với số phiên tăng, giá đóng cửa làm đáy được xác nhận (đáy đang có cộng 10%) kèm nút Đặt cảnh báo. Dòng rút gọn nêu phần đã lùi.
+- Đã xuống tới hoặc dưới điểm đầu nhịp tăng: nói không còn là nhịp chỉnh của nhịp tăng đó, không kèm số đo.
+- Lùi lâu bằng hoặc hơn nhịp tăng: kèm số đo 60 phiên của quy tắc `ell_dip_long` (tính lại mỗi tháng). Giá dưới MA200 thì nói thêm rằng riêng nhóm đó không khác thường rõ; chưa đủ 200 phiên thì nói chưa biết. Không nhắc, không vào Telegram.

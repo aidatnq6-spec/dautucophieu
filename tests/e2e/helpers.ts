@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
 // Shared by browser specs. Synthetic data only; seeding is idempotent so specs run in any order.
 const ORIGIN = process.env.APP_ORIGIN ?? "http://127.0.0.1:3100";
@@ -27,7 +27,24 @@ export async function seedOwner(page: Page) {
   }
 }
 
+let putBack = false;  // a retry starts a worker of its own, which then goes on to the next files
+/** The store as it was before a test's first attempt, put back once when it is retried: a serial file then runs whole again from its first test,
+ * and would trip over what the failed attempt had saved (29/12/2026). store_marks.py. */
+async function markStore() {
+  const { testId, retry } = test.info();
+  const ask = (step: string) => fetch(`http://127.0.0.1:${process.env.E2E_PYTHON_PORT ?? "8765"}/e2e/${step}?test=${encodeURIComponent(testId)}`, { method: "POST" });
+  if (retry > 0) {
+    if (putBack) return;
+    putBack = true;
+    if ((await ask("restore")).ok) return;  // 404: the first attempt failed before it signed in
+  }
+  const marked = await ask("mark");
+  if (!marked.ok) throw new Error(`The test backend did not mark its store: ${marked.status}`);
+}
+
+/** Every spec signs in through here, before anything is saved. */
 export async function signIn(context: import("@playwright/test").BrowserContext) {
+  await markStore();
   await context.addCookies([{ name: "investment_session", value: process.env.INVESTMENT_E2E_SESSION!, domain: "127.0.0.1", path: "/" }]);
 }
 

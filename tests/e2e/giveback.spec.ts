@@ -18,12 +18,10 @@ test("Danh mục shows the peak gain and what went back for each holding, withou
 test("a spending goal is added and can be closed", async ({ page }) => {
   await page.goto("/portfolio#tat-ca");
   const box = page.getByRole("region", { name: "Lãi đã trả lại thị trường" });
-  // the file runs in order, so any failure runs it whole again on the same store: each attempt adds a goal of its own
-  const goal = `Mua xe e2e ${test.info().retry + 1}`;
-  await box.getByLabel("Tên mục tiêu").fill(goal);
+  await box.getByLabel("Tên mục tiêu").fill("Mua xe e2e");
   await box.getByLabel("Số tiền (đ)").fill("1000000");
   await box.getByRole("button", { name: "Thêm mục tiêu" }).click();
-  const row = box.getByRole("table", { name: "Các mục tiêu" }).getByRole("row", { name: goal });
+  const row = box.getByRole("table", { name: "Các mục tiêu" }).getByRole("row", { name: /Mua xe e2e/ });
   await expect(row).toContainText("1.000.000 đ");
   await row.getByRole("button", { name: "Bỏ mục tiêu" }).click();
   await expect(row).toContainText("Đã bỏ ngày");

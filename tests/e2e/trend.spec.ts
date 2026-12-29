@@ -92,6 +92,7 @@ test("a level and a trend line are drawn on the price pane, kept per frame, and 
   await expect(canvas).toHaveAttribute("data-drawings", "1");
   await fpt.getByRole("radio", { name: "1 giờ" }).click();
   await expect(fpt.getByTestId("tb-chart-caption")).toContainText("Nến 1 giờ");
+  await expect(fpt.getByTestId("tb-chart-caption")).toContainText(/Nguồn chỉ giữ khoảng 6 tháng nến giờ, ở đây từ \d\d\/\d\d\/\d{4}/);
   await expect(canvas).toHaveAttribute("data-ready", "1H");  // the hourly chart is built and takes presses
   await expect(list).toContainText("Đường ngang");  // a level shows on both frames
   await expect(tools.getByRole("button", { name: "Con trỏ" })).toHaveAttribute("aria-pressed", "true");  // back to the pointer once drawn

@@ -31,7 +31,7 @@ type Row = { symbol: string; kind: "index" | "macro" | "stock"; price: string | 
 type Board = { as_of: string; stocks_as_of?: string; session_open: boolean; rows: Row[]; missing: string[]; errors: string[]; held?: string[] | null };
 type Bar = { t: string | number; o?: string; h?: string; l?: string; c: string; v?: number };
 type Chart = { symbol: string; interval: Interval; bars: Bar[]; macd: { t: string | number; macd: number; signal: number; hist: number }[];
-  rsi: { t: string | number; v: number }[]; fetched_at: string | null; stale: boolean; reason: string | null; unit?: string;
+  rsi: { t: string | number; v: number }[]; fetched_at: string | null; stale: boolean; reason: string | null; unit?: string; dropped?: string[];
   style?: "line"; as_of?: string | null };
 const GROUPS: [Row["kind"], string][] = [["index", "Chỉ số"], ["macro", "Vĩ mô"], ["stock", "Cổ phiếu"]];
 const day = (iso: string) => iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
@@ -75,6 +75,12 @@ function liveKey(row: Row, board: Board, interval: Interval): string | number | 
   return day === null ? null : periodStart(day, interval);
 }
 
+/** What the hourly source lacks, told under its chart (29/12/2026). */
+export function hoursNote(bars: { t: string | number }[], dropped: string[]): string {
+  const dmy = (d: string) => d.split("-").reverse().join("/"), first = bars[0] && dmy(new Date(Number(bars[0].t) * 1000).toISOString().slice(0, 10));
+  return `${first ? ` Nguồn chỉ giữ khoảng 6 tháng nến giờ, ở đây từ ${first}; nến cuối ngày có thể thiếu lệnh khớp đóng cửa nên khác giá đóng cửa.` : ""}${dropped.length > 0
+    ? ` Bỏ ${dropped.length} phiên có nến giờ không khớp nến ngày: ${dropped.slice(-5).map(dmy).join(", ")}${dropped.length > 5 ? " và các phiên trước" : ""}.` : ""}`;
+}
 const FRAMES: [Interval, string, string][] = [["1H", "1 giờ", "giờ"], ["1D", "Ngày", "ngày"], ["1W", "Tuần", "tuần"], ["1M", "Tháng", "tháng"]];
 const SHOWN: Record<Interval, number> = { "1H": 120, "1D": 180, "1W": 104, "1M": 120 };
 
@@ -520,7 +526,7 @@ export function TrendBoard() {
             <p className="caption" data-testid="tb-chart-caption">{current.style === "line"
               ? `Giá đóng cửa theo ${frameWord} · ${current.bars.length} điểm · ${current.unit ?? ""} · số mới nhất ${current.as_of ?? "—"} · dữ liệu phần mềm đã lưu cho bảng Xu hướng`
               : `${current.interval === "1H" ? "Nến 1 giờ" : `Nến ${frameWord}`} · ${current.bars.length} nến · ${current.unit ?? ""} · VNDirect, đọc ${current.fetched_at ? new Date(current.fetched_at).toLocaleString("vi-VN") : "—"}`}
-              {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}. Các dòng trên để xem lại, không phải tín hiệu mua bán.</p>
+              {current.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}.{current.dropped && hoursNote(current.bars, current.dropped)} Các dòng trên để xem lại, không phải tín hiệu mua bán.</p>
             <DrawingList tools={tools} />
           </>}
         </div>

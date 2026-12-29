@@ -71,3 +71,36 @@ def test_the_unadjusted_close_of_one_day_in_dong_for_the_esop_book():
     assert unadjusted_close("fpt", "2024-06-03", get=get) == Decimal("136900")
     assert "code:FPT~date:2024-06-03" in seen[0] and "close" in seen[0]
     assert unadjusted_close("FPT", "2024-06-01", get=lambda url: '{"data":[]}') is None  # no session that day: none, never the nearest one
+
+
+def _hours(*days, hours=(9, 10, 11, 13, 14)):
+    from investment_agent.market.live_board import VN
+    t = [int(datetime.fromisoformat(d).replace(hour=h, tzinfo=VN).timestamp()) for d in days for h in hours]
+    n = range(len(t))
+    return json.dumps({"s": "ok", "t": t, "o": [10.0 + i for i in n], "h": [10.5 + i for i in n], "l": [9.5 + i for i in n], "c": [10.2 + i for i in n], "v": [100 + i for i in n]})
+
+
+def test_the_chart_reads_hourly_candles_in_hanoi_time():
+    urls = []
+    market = VndirectMarket(get=lambda url: urls.append(url) or _hours("2026-11-12", "2026-11-13"))
+    frame = market.equity("fpt").ohlcv(start="2026-01-01", end="2026-11-13", interval="1H", chart=True)
+    assert "resolution=60&symbol=FPT&" in urls[0]
+    assert len(frame) == 10 and frame.iloc[0]["time"].isoformat() == "2026-11-12T09:00:00" and frame.iloc[-1]["time"].hour == 14
+    assert (frame.iloc[0]["open"], frame.iloc[0]["high"], frame.iloc[0]["low"], frame.iloc[0]["close"], frame.iloc[0]["volume"]) == (10.0, 10.5, 9.5, 10.2, 100)
+
+
+def test_only_the_newest_unbroken_run_of_hourly_sessions_is_kept():
+    # VNDirect holds about six months, and single quarter ends before them, still on the prices before dividends
+    market = VndirectMarket(get=lambda url: _hours("2025-12-31", "2026-03-31", "2026-06-29", "2026-07-10"))
+    days = {t.date().isoformat() for t in market.index("VNINDEX").ohlcv(start="2026-01-01", end="2026-07-10", interval="1H", chart=True)["time"]}
+    assert days == {"2026-06-29", "2026-07-10"}
+    empty = VndirectMarket(get=lambda url: '{"t":[],"s":"no_data"}').equity("FPT").ohlcv(start="2026-01-01", end="2026-07-10", interval="1H", chart=True)
+    assert len(empty) == 0
+
+
+def test_the_provider_asks_for_hourly_candles_for_the_chart_only():
+    p = VnstockProvider(market=VndirectMarket(get=lambda url: _hours("2026-11-13")), fundamental=object(), clock=lambda: NOW)
+    rows = p.ohlcv_rows("FPT", "1H", date(2026, 11, 1), date(2026, 11, 13), index=False)
+    assert len(rows) == 5 and rows[0]["time"] == datetime(2026, 11, 13, 9)
+    with pytest.raises(DailyOnly):  # the Xu hướng table: its stored hours stop at 10/11/2026, on another price scale
+        p.fetch_closes("FPT", date(2026, 11, 1), date(2026, 11, 13), interval="1H", index=False)

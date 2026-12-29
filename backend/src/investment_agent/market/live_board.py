@@ -139,6 +139,23 @@ def _bars(raw: list[dict], interval: str) -> list[dict]:
     return [out[k] for k in sorted(out)]
 
 
+APART = 0.005  # an hourly candle may pass its daily one by this much, for rounding
+
+
+def _in_daily(bars: list[dict], daily: list[dict], today: str) -> tuple[list[dict], list[str]]:
+    """(the hourly candles of sessions that lie in their daily candle, the days left out). A session on another price scale, as before a dividend, or
+    without a daily candle is left out whole; today's daily candle is not final, so today is not checked."""
+    by_day, sessions = {b["t"]: b for b in daily}, {}
+    for b in bars:
+        sessions.setdefault(datetime.fromtimestamp(b["t"], timezone.utc).date().isoformat(), []).append(b)
+
+    def fits(day: str) -> bool:
+        d = by_day.get(day)
+        return day >= today or (d is not None and all(float(b["h"]) <= float(d["h"]) * (1 + APART) and float(b["l"]) >= float(d["l"]) * (1 - APART) for b in sessions[day]))
+    dropped = [day for day in sessions if not fits(day)]
+    return [b for day, rows in sessions.items() if day not in dropped for b in rows], dropped
+
+
 def _indicators(bars: list[dict]) -> tuple[list[dict], list[dict]]:
     closes = [float(b["c"]) for b in bars]
     line, signal = macd(closes)
@@ -178,10 +195,13 @@ def chart(store: ChartStore, symbol: str, interval: str, *, fetch: Callable, now
         record, stale = saved, False
     else:
         try:
-            bars = _bars(fetch(symbol, interval, (now - INTERVALS[interval]).astimezone(VN).date(), now.astimezone(VN).date(), index), interval)
+            start, today = (now - INTERVALS[interval]).astimezone(VN).date(), now.astimezone(VN).date()
+            bars, more = _bars(fetch(symbol, interval, start, today, index), interval), {}
+            if interval == "1H" and not index:  # an index has no dividend to be adjusted for
+                bars, more["dropped"] = _in_daily(bars, _bars(fetch(symbol, "1D", start, today, index), "1D"), today.isoformat())
             if not bars:
                 raise ValueError("no bars")
-            record, stale = {"symbol": symbol, "interval": interval, "bars": bars, "fetched_at": now.isoformat(), "source": "vnstock"}, False
+            record, stale = {"symbol": symbol, "interval": interval, "bars": bars, "fetched_at": now.isoformat(), "source": "vndirect", **more}, False
             try:
                 store.save(symbol, interval, record)
             except OSError:
@@ -193,4 +213,5 @@ def chart(store: ChartStore, symbol: str, interval: str, *, fetch: Callable, now
             record, stale = saved, True
     m, r = _indicators(record["bars"])
     return {"symbol": symbol, "interval": interval, "bars": record["bars"], "macd": m, "rsi": r, "fetched_at": record["fetched_at"],
-            "stale": stale, "reason": None, "unit": "điểm" if index else "nghìn đồng"}
+            "stale": stale, "reason": None, "unit": "điểm" if index else "nghìn đồng",
+            **({"dropped": record.get("dropped", [])} if interval == "1H" else {})}

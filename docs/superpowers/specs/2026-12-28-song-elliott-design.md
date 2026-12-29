@@ -287,3 +287,14 @@ Không làm: tự tìm W-X-Y, công thức thời gian của sóng B, nhắc mua
 ## Bước 2: ba điều kiện và khối lượng từng sóng trong Đếm nhịp chỉnh (`feat/elliott-bai-09-hai-dong`, chỉ web)
 - Có C, chưa lùi hết sóng trước: một dòng kết cấu, độ sâu (mốc 1/3 của bài), thời gian so với sóng trước (app chọn, bài không cho số). Nông và ngắn thì nêu bài coi là còn mở rộng, kèm số đo: thủng đáy trước khi có đỉnh mới 54/290 (19%), nhịp lùi từ 1/3 là 966/2.953 (33%), xáo trộn 20% và 31%. Sau sóng giảm chưa đo thì nói chưa đo.
 - Tam giác đủ E: khối lượng trung bình một phiên của B đến E so với A, E có thấp nhất không. Thiếu khối lượng thì nói thiếu.
+
+## Bước 3: hai quy tắc "Elliott, Bài 09" trong Kiểm chứng (`feat/elliott-bai-09-kiem-chung`, `balance_moments` trong `domain/elliott_balance.py`)
+Đều là sự kiện, đỉnh, đáy đảo chiều 5% như Bài 03. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 28/12/2026:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_shallow`: flat hoặc zigzag trong nhịp tăng, lùi dưới 1/3 và ngắn hơn nhịp tăng, vừa biết đáy C | kém | 218 | +0,4 | −0,5 |
+| `ell_tri_least`: tam giác thu hẹp A đến E trong nhịp tăng, khối lượng trung bình thấp nhất ở E, vừa biết đáy E | hơn | 60 | −1,0 | −1,8 |
+
+- Không quy tắc nào rõ ở 4%, 5%, 7%, 10%, tính cả giai đoạn hay tách trước, từ 7/2021 (`ell_tri_least` trước 7/2021 ở 7%, 10% có dưới 10 lần, quá ít để kết luận).
+- `ell_tri_least` cần khối lượng; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.

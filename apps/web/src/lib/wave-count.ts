@@ -13,6 +13,7 @@ export type Count = { rising: boolean; broken: number; shape: Shape | null; chec
 
 export const WAVE_LABELS = ["0", "1", "2", "3", "4", "5"];
 const ALIKE_DEPTH = 0.1, ALIKE_TIME = 1.5;  // the lesson only says "the same": two depths under 10 points apart, one wave under 1,5 times as long
+const EXTENDED = 1.618;  // Bài 07 only says "much longer than the other two"
 const REACH = 2;  // candles each side of the press among which the furthest is taken: a finger does not hit one candle
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
@@ -60,6 +61,18 @@ export function outdone(bars: CountBar[], picks: Pick[], at: number[], labels: s
   });
 }
 
+/** Bài 07: the one of waves 1, 3, 5 far longer than the next, by price, and the lesson's marks for the other two in that case. price: points 0 to 5. */
+function extension(price: number[]): string {
+  const run = (a: number, z: number) => Math.abs(price[z] - price[a]), long = (k: number) => run(k - 1, k);
+  const [first, second] = [1, 3, 5].sort((a, b) => long(b) - long(a)), ratio = long(first) / long(second);
+  if (ratio < EXTENDED) return `Không có sóng mở rộng: sóng dài nhất (sóng ${first}) chỉ bằng ${times(ratio)} lần sóng dài nhì, dưới mức 1,618 app chọn vì bài không cho số.`;
+  const base = "lần quãng từ điểm 0 đến điểm 3";
+  const marks = first === 3 ? `sóng 5 bằng 1; 0,618; 0,5 hoặc 0,382 lần sóng 1 (ở đây ${times(long(5) / long(1))}), hoặc bằng 0,382; 0,5; 0,618 ${base} (ở đây ${times(long(5) / run(0, 3))})`
+    : first === 5 ? `sóng 5 bằng 1,618; 2 hoặc 2,618 ${base} (ở đây ${times(long(5) / run(0, 3))})`
+      : `sóng 5 bằng 1 hoặc 0,618 lần sóng 3 (ở đây ${times(long(5) / long(3))}), và quãng từ điểm 2 đến điểm 5 bằng 0,618; 0,786 hoặc 1 lần sóng 1 (ở đây ${times(run(2, 5) / long(1))})`;
+  return `Sóng mở rộng: sóng ${first}, dài ${times(ratio)} lần sóng dài nhì. Khi đó bài nêu ${marks}.`;
+}
+
 /** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table (a diagonal has
  * its own, Bài 06). */
 export function countChecks(bars: CountBar[], picks: Pick[]): Count {
@@ -98,7 +111,8 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
     const verdict = deep && long ? "gần nhau cả độ sâu và thời gian, bài đòi khác ít nhất một" : deep ? "độ sâu gần nhau, khác thời gian" : long ? "khác độ sâu, thời gian gần nhau" : "khác cả độ sâu và thời gian";
     add("back", "alternate", deep && long ? "off" : "ok", `Hoán đổi: sóng 2 lùi ${share(depth[0])} trong ${time[0]} phiên, sóng 4 lùi ${share(depth[1])} trong ${time[1]} phiên; ${verdict}.`);
   }
-  if (n >= 6) add("back", "long5", "info", `Sóng 5 dài ${times(len(5) / len(1))} lần sóng 1, thời gian ${times((at[5] - at[4]) / (at[1] - at[0]))} lần; bài nêu gần bằng nhau khi sóng 3 mở rộng.`);
+  if (n >= 6) add("back", "long5", "info", `Sóng 5 dài ${times(len(5) / len(1))} lần sóng 1, thời gian ${times((at[5] - at[4]) / (at[1] - at[0]))} lần.`);
+  if (n >= 6 && !touching && checks.every((c) => c.state !== "bad")) add("back", "extended", "info", extension(price));
   if (n >= 6 && way * (price[5] - price[3]) <= 0) add("back", "cut5", "info", "Sóng 5 không qua đỉnh sóng 3: bài gọi là sóng 5 bị cụt, vẫn được phép.".replace("đỉnh", rising ? "đỉnh" : "đáy"));
 
   if (rising && n >= 3) {
@@ -128,11 +142,14 @@ export function diagonalLines(bars: CountBar[], picks: Pick[]): { t: string; p: 
   return [[1, 3], [2, 4]].map(([a, z]) => [{ t: picks[a].t, p: price[a] }, { t: picks[5].t, p: price[a] + ((price[z] - price[a]) / (at[z] - at[a])) * (at[5] - at[a]) }]);
 }
 
-/** Bài 04: a close past point 0 after a finished impulse says the five waves were no wave 1. on: the first such close after point 5; null unless an impulse. */
-export function startWatch(bars: CountBar[], picks: Pick[]): { side: "above" | "below"; price: number; on: string | null } | null {
-  const { shape, rising } = countChecks(bars, picks);
-  if (shape !== "impulse") return null;
-  const price = priceOf(bars.find((b) => b.t === picks[0].t)!, picks[0].side), end = bars.findIndex((b) => b.t === picks[5].t);
+/** The close that ends the count. Bài 04: past point 0 after a finished impulse, the five waves were no wave 1. Bài 07: past point 4 while the fifth
+ * wave runs. on: the first such close after the last point; null when neither can be said. */
+export function startWatch(bars: CountBar[], picks: Pick[]): { point: 0 | 4; side: "above" | "below"; price: number; on: string | null } | null {
+  const { shape, rising, broken, checks } = countChecks(bars, picks);
+  const running = picks.length === 5 && broken === 0 && checks.some((c) => c.id === "fourth" && c.state === "ok");
+  if (shape !== "impulse" && !running) return null;
+  const point = running ? 4 : 0;
+  const price = priceOf(bars.find((b) => b.t === picks[point].t)!, picks[point].side), end = bars.findIndex((b) => b.t === picks[picks.length - 1].t);
   const past = bars.find((b, i) => i > end && (rising ? Number(b.c) < price : Number(b.c) > price));
-  return { side: rising ? "below" : "above", price, on: past ? String(past.t) : null };
+  return { point, side: rising ? "below" : "above", price, on: past ? String(past.t) : null };
 }

@@ -67,14 +67,16 @@ export function CountFrame({ count, bars, picking, name, tool, labels, ask, chec
   );
 }
 
-/** Bài 04: whether the five waves can still be a wave 1, as the lesson has it. */
+/** The close that rules the count out, as the lessons have it: point 4 while wave 5 runs (Bài 07), point 0 after it (Bài 04). */
 function StartWatch({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks: Pick[]; symbol: string; onAlert: () => void }) {
   const alert = useLevelAlert(`${symbol}-${picks.map((p) => p.t).join()}`, onAlert), watch = startWatch(bars, picks);
   if (!watch) return null;
-  const { side, price, on } = watch, past = `${side === "below" ? "dưới" : "trên"} ${num(price)} (điểm 0)`;
+  const { point, side, price, on } = watch, past = `${side === "below" ? "dưới" : "trên"} ${num(price)} (điểm ${point})`;
+  const [done, ahead] = point === 4 ? ["cách đếm này không còn đúng", "cách đếm này không còn đúng; chưa tới mức đó thì chưa bị loại"]
+    : ["5 sóng này không phải sóng 1 mà là sóng C của nhịp chỉnh", "5 sóng này không phải sóng 1"];
   return <>
-    <p>{on ? `Đã đóng cửa ${past} ngày ${dmy(on)}: theo bài, 5 sóng này không phải sóng 1 mà là sóng C của nhịp chỉnh.`
-      : <>Đóng cửa {past} thì theo bài, 5 sóng này không phải sóng 1. <AlertButton alert={alert} symbol={symbol} side={side} price={price.toFixed(2)} /></>}</p>
+    <p>{on ? `Đã đóng cửa ${past} ngày ${dmy(on)}: theo bài, ${done}.`
+      : <>Đóng cửa {past} thì theo bài, {ahead}. <AlertButton alert={alert} symbol={symbol} side={side} price={price.toFixed(2)} /></>}</p>
     <AlertNote alert={alert} />
   </>;
 }
@@ -104,6 +106,9 @@ export function countNotes(picks: Pick[]) {
       đến 30% số lần, nên khác bài ở đây là chuyện thường.</p>
     <p>Tỷ lệ đã đo (VN100 từ 2016, đảo chiều 10%): 49% số sóng 2 nằm gần 0,382; 0,5; 0,618, dời các mốc đi chỗ khác vẫn được 34% đến 47%. Sóng 3 gần 1,618; 2; 2,618; 3,618 lần sóng 1: 11%, dời đi được 10% đến 14%; 47% số sóng 3 ngắn hơn
       sóng 1. Khi sóng 3 mở rộng, sóng 5 dài gần bằng sóng 1 chỉ 14% số lần (76 lần).</p>
+    <p>Sóng mở rộng (Bài 07): sóng dài nhất gấp từ 1,618 lần sóng dài nhì, tính theo giá như bài dặn. Các tỷ lệ của bài không đáng dùng làm giá mục tiêu: trên VN100 từ 2016 (đảo chiều 5%, 319 lần đủ 5 sóng), dời các mốc đi chỗ khác vẫn trúng ngang nhau. Trong
+      các lần có sóng mở rộng, 72% là sóng 3, giá xáo trộn ngẫu nhiên cũng 72%, vì nguyên tắc sóng 3 không ngắn nhất đã loại bớt các cách đếm khác.</p>
+    <p>Đóng cửa qua điểm 4 khi sóng 5 chưa xong (Bài 07) cũng chỉ là cách loại một cách đếm sai; đặt dừng lỗ ở đó thường xa giá, nên mỗi lần cắt lỗ nặng.</p>
     <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
       VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
     <p>Đóng cửa qua điểm 0 (Bài 04): trong 670 lần đủ 5 sóng tăng đúng ba nguyên tắc (VN100 từ 2016, đảo chiều 5%), 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới. Đây là cách loại một cách đếm sai, không phải mức cắt lỗ.</p>

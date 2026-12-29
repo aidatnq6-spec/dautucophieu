@@ -120,4 +120,4 @@ Từ khi bỏ Vnstock (11/2026) cột H4, H1 của cổ phiếu và chỉ số c
 - Phiên không nằm trong nến ngày đã điều chỉnh thì bỏ (như biểu đồ 1 giờ). Hai đoạn không có phần chung thì chỉ giữ đoạn mới: không tính RSI qua chỗ hổng nhiều tháng.
 - Kho cũ `data/intraday/` của cổ phiếu, chỉ số (Vnstock, dừng 10/11/2026) không dùng nữa vì khác thang giá: FPT lệch 10% ở 12/2025 và 2% ở 11/2026. Bitcoin và vàng vẫn dùng thư mục đó.
 - Đọc 4 mã một lúc; mã lỗi thử lại một lần; 8 mã đầu đều lỗi thì coi như nguồn hỏng. Lỗi nến giờ chỉ làm trống H4, H1 ("Lỗi nguồn"), không làm mất M, W, D1. Đo 29/12/2026: 102 mã 51 giây, không mã nào lỗi.
-- Nến cuối ngày có khi thiếu lệnh khớp đóng cửa nên RSI H1, H4 có thể lệch nhẹ; trang có nói. Kho không nằm trong bản sao lưu.
+- Nến cuối ngày có khi thiếu lệnh khớp đóng cửa nên RSI H1, H4 có thể lệch nhẹ; trang có nói. Kho nằm trong bản sao lưu, gói mã hóa không lộ tên mã (chủ sở hữu chọn 29/12/2026, docs/operations/backup-and-recovery.md).

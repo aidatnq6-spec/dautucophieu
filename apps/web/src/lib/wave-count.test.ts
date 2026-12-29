@@ -137,3 +137,32 @@ describe("closing past the start of a finished impulse (Bài 04)", () => {
     expect([after([100, 130, 108, 132, 115, 133], [90]), after([100, 120, 105, 150, 118, 160], [90]), after(GOOD.slice(0, 5), [90])]).toEqual([null, null, null]);
   });
 });
+
+describe("the second and fourth waves alternate (Bài 05)", () => {
+  const swap = (turns: number[]) => rule(turns, "alternate");
+  it("tells the depth and the time of both waves, and what differs", () => {
+    expect(swap(GOOD)).toMatchObject({ kind: "back", state: "ok", text: "Hoán đổi: sóng 2 lùi 75% trong 4 phiên, sóng 4 lùi 44% trong 4 phiên; khác độ sâu, thời gian gần nhau." });
+    expect(swap(GOOD.slice(0, 5))).toMatchObject({ state: "ok" });       // point 4 is enough
+    expect(swap(GOOD.map((v) => 300 - v))).toMatchObject({ state: "ok" });
+  });
+  it("differs from the lesson when both are alike, and breaks no rule", () => {
+    const alike = [100, 120, 110, 150, 130, 160];
+    expect(swap(alike)).toMatchObject({ state: "off", text: "Hoán đổi: sóng 2 lùi 50% trong 4 phiên, sóng 4 lùi 50% trong 4 phiên; gần nhau cả độ sâu và thời gian, bài đòi khác ít nhất một." });
+    expect([told(alike).broken, told(alike).shape]).toEqual([0, "impulse"]);
+  });
+  it("counts the sessions of each wave: 1,5 times as long is another time", () => {
+    const lasting = (four: number) => {
+      const ends: [number, number][] = [[100, 1], [120, 4], [110, 4], [150, 4], [130, four], [160, 4]], bars: CountBar[] = [], picks: Pick[] = [];
+      ends.forEach(([p, n], k) => {
+        for (let i = 1; i <= n; i++) { const from = k ? ends[k - 1][0] : p, v = from + ((p - from) * i) / n; bars.push(bar(bars.length, v, v)); }
+        picks.push({ t: String(bars.at(-1)!.t), side: k % 2 ? "high" : "low" });
+      });
+      return countChecks(bars, picks).checks.find((c) => c.id === "alternate")!;
+    };
+    expect(lasting(5).state).toBe("off");
+    expect(lasting(6)).toMatchObject({ state: "ok", text: "Hoán đổi: sóng 2 lùi 50% trong 4 phiên, sóng 4 lùi 50% trong 6 phiên; độ sâu gần nhau, khác thời gian." });
+  });
+  it("is silent before point 4, for a wave 4 inside wave 1 and for a second wave that lost the start", () => {
+    expect([GOOD.slice(0, 4), [100, 130, 108, 132, 115], [100, 130, 99, 150, 135]].map(swap)).toEqual([undefined, undefined, undefined]);
+  });
+});

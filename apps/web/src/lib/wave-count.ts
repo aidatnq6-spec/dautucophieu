@@ -12,6 +12,7 @@ export type Shape = "impulse" | "narrowing" | "widening" | "none";
 export type Count = { rising: boolean; broken: number; shape: Shape | null; checks: Check[] };
 
 export const WAVE_LABELS = ["0", "1", "2", "3", "4", "5"];
+const ALIKE_DEPTH = 0.1, ALIKE_TIME = 1.5;  // the lesson only says "the same": two depths under 10 points apart, one wave under 1,5 times as long
 const REACH = 2;  // candles each side of the press among which the furthest is taken: a finger does not hit one candle
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
@@ -90,6 +91,12 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
   }
   if (n >= 4) add("back", "long3", "info", `Sóng 3 dài ${times(len(3) / len(1))} lần sóng 1; bài nêu 1,618; 2; 2,618 cho sóng đẩy và 0,618; 0,786 cho sóng chéo thu hẹp.`);
   if (n >= 5) add("back", "back4", "info", `Sóng 4 lùi lại ${share(len(4) / len(3))} sóng 3; bài nêu 24% hoặc 38% cho sóng đẩy.`);
+  if (n >= 5 && !touching && way * (price[2] - price[0]) > 0) {
+    const depth = [len(2) / len(1), len(4) / len(3)], time = [at[2] - at[1], at[4] - at[3]];
+    const deep = Math.abs(depth[0] - depth[1]) < ALIKE_DEPTH, long = Math.max(...time) / Math.min(...time) < ALIKE_TIME;
+    const verdict = deep && long ? "gần nhau cả độ sâu và thời gian, bài đòi khác ít nhất một" : deep ? "độ sâu gần nhau, khác thời gian" : long ? "khác độ sâu, thời gian gần nhau" : "khác cả độ sâu và thời gian";
+    add("back", "alternate", deep && long ? "off" : "ok", `Hoán đổi: sóng 2 lùi ${share(depth[0])} trong ${time[0]} phiên, sóng 4 lùi ${share(depth[1])} trong ${time[1]} phiên; ${verdict}.`);
+  }
   if (n >= 6) add("back", "long5", "info", `Sóng 5 dài ${times(len(5) / len(1))} lần sóng 1, thời gian ${times((at[5] - at[4]) / (at[1] - at[0]))} lần; bài nêu gần bằng nhau khi sóng 3 mở rộng.`);
   if (n >= 6 && way * (price[5] - price[3]) <= 0) add("back", "cut5", "info", "Sóng 5 không qua đỉnh sóng 3: bài gọi là sóng 5 bị cụt, vẫn được phép.".replace("đỉnh", rising ? "đỉnh" : "đáy"));
 

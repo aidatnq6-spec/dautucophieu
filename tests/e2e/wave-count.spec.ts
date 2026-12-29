@@ -128,6 +128,7 @@ test("five waves that fit an impulse name the close that rules them out as a wav
   await expect(count).not.toContainText("không phải sóng 1");
   await press(50, "top");
   await expect(count).toContainText("khớp sóng đẩy");
+  await expect(count).toContainText(/Hoán đổi: sóng 2 lùi 76% trong 10 phiên, sóng 4 lùi 46% trong 10 phiên; khác độ sâu, thời gian gần nhau/);
   await expect(count).toContainText("Đóng cửa dưới 99,50 (điểm 0) thì theo bài, 5 sóng này không phải sóng 1.");
   await count.getByRole("button", { name: "Đặt cảnh báo FPT dưới 99,50" }).click();
   await expect(count).toContainText("Đã đặt cảnh báo FPT ≤ 99,50");

@@ -1,6 +1,6 @@
 import pytest
 
-from investment_agent.domain.swings import swings
+from investment_agent.domain.swings import dip_now, swings
 
 UP = [100, 120, 105, 130, 115, 140]      # higher highs, higher lows
 DOWN = [140, 115, 130, 105, 120, 100]
@@ -69,3 +69,20 @@ def test_every_level_told_is_where_the_state_really_changes():
 def test_no_state_no_level():
     from investment_agent.domain.swings import next_changes
     assert next_changes([], 0.10) == next_changes([100, 101], 0.10) == {"below": None, "above": None}
+
+
+DIP = [110.0, 100.0, 150.0, 130.0, 144.0]      # 100 to 150, back to 130: 40% given back, known at 144 (4,2% under the high)
+
+
+def test_the_dip_now_is_the_last_known_low_under_a_high_no_close_has_passed_since():
+    now = dip_now(DIP)
+    assert (now["start"]["price"], now["top"]["price"], now["low"]["price"], round(now["given"], 3)) == (100.0, 150.0, 130.0, 0.4)
+    assert (round(now["gap_known"], 4), round(now["gap"], 4), now["sessions"]) == (0.0417, 0.0417, 0)
+    later = dip_now([*DIP, 146.0, 150.0])                                    # a close at the high is not over it
+    assert (round(later["gap_known"], 4), later["gap"], later["sessions"]) == (0.0417, 0.0, 2)
+
+
+def test_there_is_no_dip_once_the_high_is_passed_or_while_its_low_is_not_known_or_when_the_whole_rise_is_given_back():
+    assert dip_now([*DIP, 151.0]) is None and dip_now([*DIP, 151.0, 149.0]) is None
+    assert dip_now(DIP[:4]) is None and dip_now([*DIP, 129.0]) is None       # falling, its low still to come
+    assert dip_now([110.0, 100.0, 150.0, 99.0, 110.0]) is None and dip_now([]) is None and dip_now([150.0, 130.0, 144.0]) is None

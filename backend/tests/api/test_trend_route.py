@@ -194,6 +194,9 @@ def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_a
     (tmp_path / "again" / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
     wave = call(later, clock, "GET", "/internal/trend/swings/FPT").json()["wave"]
     assert (wave["state"], wave["top"], round(wave["given"], 2)) == ("waiting", {"t": (today - timedelta(days=3)).date().isoformat(), "price": 125.0}, 0.8)
+    dip = call(later, clock, "GET", "/internal/trend/swings/FPT").json()["dip"]
+    assert (dip["low"], round(dip["given"], 2), round(dip["gap"], 4), dip["sessions"]) == ({"t": (today - timedelta(days=2)).date().isoformat(), "price": 105.0}, 0.8, 0.0593, 0)
+    assert out["dip"] is None and call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["dip"] is None  # measured on tickers only
     assert call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["wave"] is None
     assert call(c, clock, "GET", "/internal/trend/swings/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/swings/DXY").status_code == 404
 

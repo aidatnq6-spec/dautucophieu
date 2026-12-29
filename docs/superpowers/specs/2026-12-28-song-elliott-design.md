@@ -149,3 +149,27 @@ Không làm: góc 75° và kim đồng hồ (góc đổi theo cỡ biểu đồ)
 ## Kiểm tra
 - Bước 1: test cho cả hai chiều, chưa qua, đã qua, bằng đúng điểm 0, sóng chéo, thiếu khối lượng; một test trình duyệt cho dòng mới và nút Đặt cảnh báo.
 - Bước 2: mỗi quy tắc một chuỗi giá dựng tay có và không có sự kiện; thêm phiên về sau không làm đổi ngày của sự kiện cũ.
+
+# Bài 05: hoán đổi sóng (chủ sở hữu chọn bước 1 và 2 ngày 29/12/2026, mỗi bước một nhánh)
+Mục đích: biết nên kiên nhẫn bao lâu với một nhịp lùi, và đối chiếu cách đếm với bài mà không loại nhầm vì hoán đổi.
+Không làm: tự hạ cấp độ sóng, sóng 1 và 5 cùng là sóng chéo (cần sóng con), giá chốt lời theo 1,618, góc 75° và trục 45°, năm quy tắc Bài 05 trong Kiểm chứng (để lại).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026; so với giá đó xáo trộn theo khối 5 phiên)
+- Hoán đổi độ sâu (một sóng từ 50%, một sóng dưới): 55% đến 58% ở đảo chiều 5% đến 12%, xáo trộn 60% đến 64%. Hoán đổi thời gian (gấp đôi trở lên): 52% đến 62%, xáo trộn 57% đến 61%.
+- Giống cả độ sâu (lệch dưới 10 điểm %) và thời gian (dưới 1,5 lần): 30 trong 670 (4,5%, xáo trộn 5,1%) ở 5%; 30 trong 406 (7,4%, 5,1%) ở 7%; 20 trong 238 (8,4%, 6,3%) ở 10%. Sau đó có đỉnh mới trước khi thủng đáy sóng 4: 19/30, 15/30, 7/20; các lần khác 50%, 51%, 55%.
+- Bộ sóng chuẩn (mở rộng, có hoán đổi) kém ngày thường rõ chỉ ở 7%; phân kỳ RSI, MACD ở sóng 5 không rõ. Đỉnh sóng 3 không dồn trước mốc 1,618.
+- Lùi nông (tới 38% nhịp tăng) có đỉnh mới nhanh hơn lùi sâu (từ 57%), so các lần cùng quãng đường về đỉnh, gộp các lần cùng đợt 20 phiên: còn cách 3% đến 10% lúc biết đáy, rõ ở 5% (68% và 47%), 7% (67% và 44%), 10% (62% và 40%), không rõ ở 12% (55% và 40%). Khoảng 3% đến 6% thì không rõ.
+  Lợi nhuận sau 20 và 60 phiên của cả hai nhóm không hơn ngày thường rõ.
+- Bài không khớp: 2.1 bắt buộc khác kết cấu, 2.4 chỉ cấm giống cả ba; Bài 01 chờ sóng 2 lùi 70% đến 90% rồi vào sóng 3 mạnh, 8.3 nói lùi sâu thì tăng chậm.
+
+## Bước 1: Nhịp lùi nông hay sâu (`feat/elliott-bai-05-nhip-lui`, `dip_now` trong `domain/swings.py`, trường `dip` của `GET /internal/trend/swings/{mã}`, `components/dip-depth.tsx`)
+- Trong dòng Đỉnh, đáy dưới biểu đồ Ngày, chỉ cổ phiếu. Đỉnh, đáy đảo chiều 10% theo giá đóng cửa. Có khi đáy đã biết, cao hơn đáy trước, và từ đó chưa đóng cửa trên đỉnh cũ.
+- Nêu đỉnh, đáy, phần nhịp tăng đã lùi (nông, vừa, sâu) và quãng đường còn lại. Số đo chọn theo quãng đường **lúc biết đáy**, vì đo như vậy:
+
+| Cách đỉnh cũ lúc biết đáy | Lùi nông | Lùi vừa | Lùi sâu |
+|---|---|---|---|
+| dưới 3% | 82% (173) | 80% (134) | 80% (186) |
+| 3% đến 10% | 62% (110) | 56% (144) | 40% (252) |
+| từ 10% | 17 lần, không kết luận | 31% (87) | 11% (282) |
+
+- Tỷ lệ là có đỉnh mới trong 20 phiên từ khi biết đáy. Quá 20 phiên thì nói số đo không còn áp dụng. Không nhắc, không vào Telegram.

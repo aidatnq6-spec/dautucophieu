@@ -247,3 +247,20 @@ Không làm: giá mục tiêu sóng 5, sóng C, lịch ngày đảo chiều, ki�
 - Khi điểm 3 là điểm cuối đã chọn, qua điểm 1, và sóng 2 chưa qua điểm đầu: vẽ nét đứt đường 1-3, đường song song qua điểm 2 và đường giữa, tới nến mới nhất. Hai chiều tăng, giảm như nhau.
 - Dưới biểu đồ: giá của đường giữa và biên dưới ở nến mới nhất, ngày đầu tiên đóng cửa qua từng đường kể từ điểm 3, kèm số đo (chỉ sóng tăng đã đo). Không có nút Đặt cảnh báo vì mức đổi theo từng phiên.
 - Có nến vượt điểm 3: chỉ nói dời kênh, không nêu mức. Chọn điểm 4 thì kênh hết.
+
+## Bước 2: bảy quy tắc "Elliott, Bài 08" trong Kiểm chứng (`feat/elliott-bai-08-kiem-chung`, `mark_moments` trong `domain/elliott_marks.py`)
+Đều là sự kiện. Đỉnh, đáy đảo chiều 10%; kênh nhịp chỉnh 5% như Bài 03. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 28/12/2026:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_mark_138`: đóng cửa từ 1,382 lần nhịp lùi trên đáy | kém | 797 | +0,7 | +0,4 |
+| `ell_mark_2`: như trên, 2 lần | kém | 630 | +1,1 | +0,4 |
+| `ell_temp_mid`: đóng cửa dưới đường giữa kênh tạm | kém | 1.028 | +0,1 | −0,7 |
+| `ell_temp_edge`: đóng cửa dưới biên dưới kênh tạm | kém | 950 | +0,3 | −0,4 |
+| `ell_corr_out`: đóng cửa trên kênh nhịp chỉnh | hơn | 637 | −0,7 | −1,7 rõ |
+| `ell_corr_back`: vượt kênh, trong 20 phiên giá thấp nhất về cách biên tối đa 1% rồi đóng cửa cao hơn phiên trước | hơn | 144 | −1,8 rõ | −4,1 rõ |
+| `ell_fib_week`: tuần giảm ngay sau tuần tăng thứ 5, 8, 13, 21, 34, 55 | kém | 1.233 | −0,1 | −0,7 |
+
+- **Hai quy tắc kênh nhịp chỉnh ngược với bài nhưng chưa chắc:** ở mức 7% (391 và 88 lần) và 10% (272 và 68 lần) đều không rõ, có lúc đổi dấu. `ell_corr_back` từ 7/2021 −5,4 (rõ), trước đó −2,7 (không rõ).
+- Các quy tắc khác không rõ ở cả ba mức đảo chiều khi tính cả giai đoạn.
+- `ell_corr_back` cần nến ngày; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.

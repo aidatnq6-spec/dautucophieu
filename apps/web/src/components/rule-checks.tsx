@@ -83,7 +83,7 @@ export function RuleChecks() {
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
       <h2>Kiểm chứng quy tắc kỹ thuật</h2>
-      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 04, Bài 06 và Bài 07 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
+      <p className="caption">Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 04, Bài 06, Bài 07 và Bài 08 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!view && !message && <p className="muted fx-loading" role="status">Đang tải…</p>}
       {view?.reason === "not_yet" && <p className="notice">Chưa tính lần nào. Lượt 08:30 tính lại mỗi tháng một lần.</p>}
@@ -142,6 +142,8 @@ export function RuleChecks() {
               tính ở phiên đầu tiên đóng cửa qua một phía. Đáy nhỏ là chỗ giá đảo chiều từ 5%.</li>
             <li>&quot;Cao cấp, Bài 06&quot;: nến đảo chiều là thân nến ôm trọn thân nến trước, hoặc bóng dài từ 2 lần thân và 60% cây nến; ở đỉnh (đáy) là mức cao nhất (thấp nhất) của 12 tuần hoặc 60 phiên. Phân kỳ của mô hình cần cả RSI ngày và MACD ngày.
               Stochastic tuần (14, 3) và RSI tuần chỉ tính tuần đã xong. &quot;Bẫy&quot; ghi &quot;tốt hơn thường&quot; vì bài cho rằng giá sẽ bật lên.</li>
+            <li>&quot;Elliott, Bài 08&quot;: mốc 1,382 và 2, kênh tạm tính trên đỉnh, đáy đảo chiều từ 10%; kênh nhịp chỉnh từ 5% như Bài 03, là đường qua đỉnh của nhịp tăng và đỉnh thấp hơn sau đó. Bài không cho số cho &quot;về kiểm tra lại&quot;, app chọn: trong 20 phiên, giá thấp nhất cách biên kênh
+              tối đa 1%, rồi đóng cửa cao hơn phiên trước. Kết quả của hai quy tắc kênh nhịp chỉnh chỉ rõ ở mức đảo chiều 5%; ở 7% và 10% thì không rõ. Tuần tăng đếm từ đáy, bỏ qua tuần giảm như bài dặn.</li>
             <li>&quot;Elliott, Bài 07&quot;: bài chỉ nói nến ngược chiều bé và ít, app chọn mức: trong 20 phiên có tối đa 6 phiên ngược chiều, mỗi phiên trung bình không quá 60% phiên thuận chiều, tính theo giá đóng cửa. Kết quả của quy tắc này đổi theo ngày lấy
               mẫu: đo 29/12/2026, bốn cách lấy mẫu cho phần hơn sau 60 phiên từ 1,5 đến 5,7 điểm %, chỉ một cách rõ. Kênh 0-2 là đường qua đỉnh sóng 1, song song với đường nối điểm 0 và đáy sóng 2; đảo chiều 10% thì rõ, 5% và 7% thì không.</li>
             <li>&quot;Elliott, Bài 06&quot;: đỉnh, đáy đảo chiều từ 10%. Thời gian của nhịp lùi tính từ đỉnh, của nhịp tăng từ đáy trước tới đỉnh. Bài cho rằng chỉnh quá nhanh là chưa xong, nên cột Bài nói ghi &quot;tốt hơn thường&quot; khi nhịp lùi đã đủ dài. Phần lớn các lần

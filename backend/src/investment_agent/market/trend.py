@@ -1,6 +1,6 @@
 """Trend board: MACD state and RSI over M, W, D1, H4, H1 for the owner's 17 instruments.
 
-Closes come from Vnstock (Vietnamese stocks and indices), Coinbase public candles (BTC, PAXG as a
+Closes come from VNDirect (Vietnamese stocks and indices, hourly ones through hour_store), Coinbase public candles (BTC, PAXG as a
 gold proxy) and FRED (dollar index, US 10-year, WTI; daily only). One snapshot per session, built
 from the 15:30 slot on, is compared with the previous saved snapshot so changed cells can be
 highlighted. Missing cells carry a reason; nothing is interpolated. Not a recommendation.
@@ -14,6 +14,7 @@ from pathlib import Path
 
 from investment_agent.domain.pinned import CONFIG_DIR
 
+from .hour_store import HourStore, sync_hours
 from .indicators import four_hourly, macd_state, monthly, rsi_value, weekly
 from .series import SeriesStore
 from .trend_scale import SESSIONS, reload
@@ -24,7 +25,7 @@ BOARD_PATH = CONFIG_DIR / "trend-board.json"
 FRAMES = ("M", "W", "D1", "H4", "H1")
 VN = timezone(timedelta(hours=7))
 CLOSE = time(15, 30)
-FULL_DAYS, REFRESH_DAYS, HOURLY_FULL_DAYS, HOURLY_REFRESH_DAYS = 2920, 60, 365, 30
+FULL_DAYS, REFRESH_DAYS = 2920, 60
 
 
 def load_board(path: Path = BOARD_PATH) -> list[dict]:
@@ -171,8 +172,11 @@ def run_trend(data_dir: Path, cal, *, now: datetime, provider, get, pause: float
     data_dir = Path(data_dir)
     days, hours = SeriesStore(data_dir / "trend-sources"), SeriesStore(data_dir / "intraday")
     errors: dict[str, str] = {}
-    groups = []
-    for group in _board(data_dir):
+    groups, board = [], _board(data_dir)
+    no_hours = sync_hours(data_dir, [(r["id"], r["source"]["index"]) for g in board for r in g["rows"] if r["source"]["kind"] == "vn"],
+                          lambda s, i, start, end, index: provider.ohlcv_rows(s, i, start, end, index=index), today=today, now=now, pause=pause, sleep=time_module.sleep)
+    errors.update({f"{s}-1h": e for s, e in no_hours.items()})
+    for group in board:
         rows = []
         for row in group["rows"]:
             src, rid = row["source"], row["id"]
@@ -181,17 +185,9 @@ def run_trend(data_dir: Path, cal, *, now: datetime, provider, get, pause: float
                     _refresh(days, f"{rid}-1d", lambda s: provider.fetch_closes(rid, s, today, interval="1D", index=src["index"]),
                              today=today, full=FULL_DAYS, refresh=REFRESH_DAYS, enough=400, pause=pause, fresh_through=today, pace=pace,
                              rescaled=not src["index"])
-                    hourly = True
-                    try:
-                        _refresh(hours, f"{rid}-1h", lambda s: provider.fetch_closes(rid, s, today, interval="1H", index=src["index"]),
-                                 today=today, full=HOURLY_FULL_DAYS, refresh=HOURLY_REFRESH_DAYS, enough=1, pause=pause, fresh_through=today,
-                                 pace=pace)
-                    except Exception as exc:  # a daily-only source: the daily, weekly and monthly cells still count
-                        if not _permanent(exc):
-                            raise
-                        hourly = False
-                    cells = build_cells(days.read(f"{rid}-1d"), hours.read(f"{rid}-1h") if hourly else None, session_date=today,
-                                        hourly_supported=hourly)
+                    cells = build_cells(days.read(f"{rid}-1d"), HourStore(data_dir).closes(rid), session_date=today, hourly_supported=True)
+                    if rid in no_hours:  # the daily, weekly and monthly cells still count
+                        cells |= {f: _cell(None, "Lỗi nguồn") for f in ("H4", "H1")}
                 elif src["kind"] == "coinbase":
                     _refresh(days, f"{rid}-1d", lambda s: coinbase_closes(get, src["product"], 86400, s, today),
                              today=today, full=FULL_DAYS, refresh=REFRESH_DAYS, enough=400, pause=pause)

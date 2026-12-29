@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from investment_agent.market.indicators import MIN_RSI_BARS, rsi, rsi_close
+from investment_agent.market.indicators import MIN_RSI_BARS, four_hourly, rsi, rsi_close
 
 from .macd_state import months
 from .moving_averages import sma, weeks
@@ -23,6 +23,15 @@ def trend_of(closes: Sequence[float]) -> str | None:
     """"up" while the 50-day average is over the 200-day one, "down" while under: the trend the lesson's zones were measured with."""
     fast, slow = (sma(closes, n)[-1] if closes else None for n in (50, 200))
     return None if slow is None or fast == slow else "up" if fast > slow else "down"
+
+
+def four_hours(points: Sequence[tuple[datetime, float]]) -> dict | None:
+    """RSI of four-hour bars from the hourly closes stored (Elliott, Bài 10): the lesson reads it while the daily one is between 40 and 60. Not measured:
+    sessions and since say how much there is to measure."""
+    closes, days = four_hourly(points), sorted({t.date() for t, _ in points})
+    if len(closes) < MIN_RSI_BARS:
+        return None
+    return {"rsi": round(rsi(closes)[-1], 1), "bar": days[-1].isoformat(), "sessions": len(days), "since": days[0].isoformat()}
 
 
 def frames(rows: Sequence[tuple[date, float]], now: datetime) -> dict[str, dict | None]:

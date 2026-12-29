@@ -9,7 +9,9 @@ type Level = { level: number; price: number | null; away: number | null };
 type Frame = { rsi: number; zone: Zone; bar: string; levels: Level[] };
 /** highs: the two price highs with the RSI peak beside each; confirm: the low between them; broken: the first close under it. */
 type FrameName = "day" | "week" | "month";
-export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null> };
+/** RSI of the four-hour bars stored after each close: how many sessions there are, and from which day. */
+export type FourHours = { rsi: number; bar: string; sessions: number; since: string };
+export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null>; hours: FourHours | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const FRAMES: [FrameName, string][] = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]];
@@ -32,6 +34,14 @@ export const LESSON: Record<Zone, string> = { under20: "bài: dừng bán", down
 export const awayText = (away: number) => (away > 0 ? `+${formatRatio(String(away), 1)}` : formatRatio(String(away), 1));
 /** The next session cannot close there: past HOSE's 7% band. Only the daily column of a ticker has such a bound. */
 export const outOfBand = (frame: FrameName, index: boolean, away: number) => frame === "day" && !index && Math.abs(away) > BAND;
+
+/** Elliott, Bài 10: while the daily RSI is between 40 and 60 the lesson looks one frame down, for a four-hour RSI under 40. Null in the other zones. */
+function smaller({ frames, hours: h }: RsiStory): string | null {
+  if (frames.day?.zone !== "both") return null;
+  const head = "RSI ngày đang ở vùng giữa nên bài xem thêm khung nhỏ hơn: ";
+  if (!h) return `${head}chưa có đủ nến giờ của mã này để tính RSI 4 giờ.`;
+  return `${head}RSI 4 giờ ${formatDecimal(String(h.rsi), 1)} (phiên ${dmy(h.bar)}), ${h.rsi < 40 ? "dưới 40, bài coi là RSI ngày sắp rời vùng giữa để đi xuống" : "chưa dưới 40, bài coi là vẫn trong vùng giữa"}. Chưa đo: kho nến giờ mới có ${h.sessions} phiên, từ ${dmy(h.since)}.`;
+}
 
 /** RSI of the ticker by finished day, week and month; read only on the charts that show it. */
 export function useRsi(symbol: string, on: boolean) {
@@ -65,6 +75,7 @@ export function RsiZones({ rsi }: { rsi: ReturnType<typeof useRsi> }) {
         <summary>{FRAMES.map(([k, label], i) => <span key={k}>{i > 0 && " · "}{label}: <strong>{d.frames[k] ? formatDecimal(String(d.frames[k]!.rsi), 1) : "chưa đủ nến"}</strong></span>)}</summary>
         <ul>
           {FRAMES.map(([k, label]) => { const f = d.frames[k]; return f && <li key={k}>Khung {label.toLowerCase()}: {zoneText(f)} ({LESSON[f.zone]}).</li>; })}
+          {smaller(d) && <li>{smaller(d)}</li>}
           <li>{d.trend === null ? "Chưa đủ 200 phiên để so MA50 với MA200." : `MA50 đang ${d.trend === "up" ? "trên" : "dưới"} MA200, tức xu hướng ${d.trend === "up" ? "tăng" : "giảm"} theo cách dùng để đo các số ở nút Số đo và cách tính.`}</li>
         </ul>
         <table aria-label="Giá đóng cửa đưa RSI về từng mốc">

@@ -70,9 +70,15 @@ class FakeVn:
 
     def fetch_closes(self, symbol, start, end, *, interval, index):
         self.calls.append((symbol, interval, start))
+        return [(t, str(v)) for t, v in daily(1200, end=end)]
+
+    def ohlcv_rows(self, symbol, interval, start, end, *, index):
+        self.calls.append((symbol, f"rows {interval}", start))
+        points = [(t.replace(tzinfo=None), v) for t, v in hourly(400, end=end)]
         if interval == "1D":
-            return [(t, str(v)) for t, v in daily(1200, end=end)]
-        return [(t, str(v)) for t, v in hourly(400, end=end)]
+            points = list({t.date(): (datetime(t.year, t.month, t.day), v) for t, v in points}.values())
+            return [{"time": t, "open": v, "high": v, "low": v - 4, "close": v, "volume": 1} for t, v in points]
+        return [{"time": t, "open": v, "high": v, "low": v, "close": v, "volume": 1} for t, v in points]
 
 
 def fake_get(url):
@@ -95,6 +101,7 @@ def test_run_builds_saves_and_reports_source_errors(tmp_path):
     snap = SnapshotStore(tmp_path / "trend").latest()
     rows = {r["id"]: r for g in snap["groups"] for r in g["rows"]}
     assert rows["FPT"]["cells"]["D1"]["macd"] == "up,>0" and rows["BTC"]["cells"]["D1"]["reason"] == "Lỗi nguồn"
+    assert rows["FPT"]["cells"]["H1"]["rsi"] == 100 and rows["VNINDEX"]["cells"]["H4"]["macd"] == "up,>0"  # hourly candles of VNDirect
     assert rows["VN10Y"]["cells"]["M"]["reason"] == "Không có nguồn miễn phí hợp lệ" and rows["US10Y"]["cells"]["H1"]["reason"] == "Nguồn chỉ có giá ngày"
     assert ("FPT", "1D", date(2026, 10, 23) - timedelta(days=2920)) in vn.calls  # first run backfills the full window
     run_trend(tmp_path, CAL, now=datetime(2026, 10, 26, 15, 35, tzinfo=VN), provider=vn, get=fake_get, pause=0, pace=0)
@@ -184,21 +191,19 @@ def test_dxy_row_is_computed_from_ecb_in_its_own_series(tmp_path):
 
 
 class DailyOnlyVn(FakeVn):
-    """VNDirect: daily closes only; an hourly request fails at once with a coded error, which no wait can cure."""
-    def fetch_closes(self, symbol, start, end, *, interval, index):
+    """Its hourly candles fail at once with a coded error, which no wait can cure."""
+    def ohlcv_rows(self, symbol, interval, start, end, *, index):
         from investment_agent.market.providers.vndirect_market import DailyOnly
-        if interval != "1D":
-            raise DailyOnly("daily only")
-        return super().fetch_closes(symbol, start, end, interval=interval, index=index)
+        raise DailyOnly("daily only")
 
 
-def test_a_daily_only_source_still_gives_daily_weekly_monthly_cells_and_no_wait(tmp_path, monkeypatch):
+def test_failing_hourly_candles_leave_the_daily_weekly_monthly_cells_and_do_not_wait(tmp_path, monkeypatch):
     waits = []
     monkeypatch.setattr("investment_agent.market.trend.time_module.sleep", waits.append)
     result = run_trend(tmp_path, CAL, now=datetime(2026, 10, 23, 15, 35, tzinfo=VN), provider=DailyOnlyVn(), get=fake_get, pause=65, pace=0)
     rows = {r["id"]: r for g in SnapshotStore(tmp_path / "trend").latest()["groups"] for r in g["rows"]}
-    assert rows["FPT"]["cells"]["D1"]["macd"] == "up,>0" and rows["FPT"]["cells"]["H1"]["reason"] == "Nguồn chỉ có giá ngày"
-    assert "FPT" not in result["errors"]
+    assert rows["FPT"]["cells"]["D1"]["macd"] == "up,>0" and rows["FPT"]["cells"]["H1"]["reason"] == "Lỗi nguồn"
+    assert "FPT" not in result["errors"] and result["errors"]["FPT-1h"] == "error:DailyOnly"
     assert waits.count(65) <= 1  # only the offline BTC feed waits; coded, permanent errors do not
 
 

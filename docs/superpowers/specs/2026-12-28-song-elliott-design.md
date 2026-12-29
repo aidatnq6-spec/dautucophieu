@@ -324,3 +324,8 @@ Không làm: tự gán nhãn sóng theo RSI, nhắc mua bán ở mốc 80, 20, d
 
 - RSI của đỉnh cũ chỉ đọc tới phiên biết đỉnh. Đảo chiều 5% và 7%: không quy tắc nào rõ. Từ 7/2021 ở 10%: `ell_rsi_both` +1,6 (rõ) và +1,0; `ell_rsi_alone` +0,5 và −1,0; `ell_rsi_fifth` −0,8 và −0,2.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 3: kho nến giờ và RSI 4 giờ (`feat/elliott-bai-10-nen-gio`, `market/hour_store.py`, `four_hours` trong `domain/rsi_zones.py`)
+- Sau giờ đóng cửa, `trend-run` lưu nến 1 giờ của cổ phiếu trong danh sách, VN-Index, VN30 vào `data/hours/` (chi tiết ở spec 2026-10-25-xu-huong-design.md, mục Kho nến giờ), nên cột H4, H1 của bảng MACD, RSI theo khung (tab Tham khảo) có số trở lại.
+- RSI theo bài: khi RSI ngày ở 40 đến dưới 60, thêm một dòng RSI 4 giờ đã lưu, dưới 40 hay chưa, bài nói gì, tính đến phiên nào. Vùng khác thì không hiện. Chưa đủ nến giờ thì nói thiếu.
+- Chưa đo ý này của bài: ngày 29/12/2026 kho mới có 128 phiên. Dòng luôn ghi "Chưa đo" kèm số phiên đã lưu; không vào Kiểm chứng, không nhắc Telegram.

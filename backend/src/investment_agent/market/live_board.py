@@ -156,6 +156,14 @@ def _in_daily(bars: list[dict], daily: list[dict], today: str) -> tuple[list[dic
     return [b for day, rows in sessions.items() if day not in dropped for b in rows], dropped
 
 
+def hour_bars(fetch: Callable, symbol: str, start: date, today: date, index: bool) -> tuple[list[dict], list[str]]:
+    """The source's hourly candles that lie in their daily ones, and the days left out."""
+    bars = _bars(fetch(symbol, "1H", start, today, index), "1H")
+    if index or not bars:  # an index has no dividend to be adjusted for
+        return bars, []
+    return _in_daily(bars, _bars(fetch(symbol, "1D", start, today, index), "1D"), today.isoformat())
+
+
 def _indicators(bars: list[dict]) -> tuple[list[dict], list[dict]]:
     closes = [float(b["c"]) for b in bars]
     line, signal = macd(closes)
@@ -196,9 +204,11 @@ def chart(store: ChartStore, symbol: str, interval: str, *, fetch: Callable, now
     else:
         try:
             start, today = (now - INTERVALS[interval]).astimezone(VN).date(), now.astimezone(VN).date()
-            bars, more = _bars(fetch(symbol, interval, start, today, index), interval), {}
-            if interval == "1H" and not index:  # an index has no dividend to be adjusted for
-                bars, more["dropped"] = _in_daily(bars, _bars(fetch(symbol, "1D", start, today, index), "1D"), today.isoformat())
+            more = {}
+            if interval == "1H":
+                bars, more["dropped"] = hour_bars(fetch, symbol, start, today, index)
+            else:
+                bars = _bars(fetch(symbol, interval, start, today, index), interval)
             if not bars:
                 raise ValueError("no bars")
             record, stale = {"symbol": symbol, "interval": interval, "bars": bars, "fetched_at": now.isoformat(), "source": "vndirect", **more}, False

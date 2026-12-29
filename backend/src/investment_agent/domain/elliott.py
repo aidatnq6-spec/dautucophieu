@@ -1,4 +1,4 @@
-"""Sóng Elliott, Bài 01 to 03 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+"""Sóng Elliott, Bài 01 to 04 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
 
 No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
 which wave the price is in; it names moments, each known on its day."""
@@ -201,4 +201,57 @@ def correction_moments(closes: Sequence[float]) -> dict[str, list[int]]:
             for name, i in zip(("ell_tri_line", "ell_tri_top"), _triangle_entries(closes, q)):
                 if i is not None:
                     out[name].add(i)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+TIME, SHORTEST = 1.618, 3    # the lesson's length of the wave Y in sessions: 1,618 x W - X; under 3 sessions it says nothing
+LATE, USUAL, DRY = 5, 50, 0.8    # sessions, and the share of the usual volume under which a triangle's end counts as dried up
+
+
+def _joined(p: Sequence[float]) -> bool:
+    """Nine turns: a rise, the correction W, the wave X up, the correction Y, both flats or zigzags of _correction, the rise never given back."""
+    return min(p[2:]) > p[0] and _correction(*p[:5]) is not None and _correction(p[0], *p[5:]) is not None
+
+
+def _timed(pivots: Sequence[dict], n: int) -> Iterator[int]:
+    """The session TIME x W - X after the end of X, once that end is known and while the low of Y is not."""
+    for k, (a, w, x) in enumerate(zip(pivots, pivots[1:], pivots[2:])):
+        length = TIME * (w["at"] - a["at"]) - (x["at"] - w["at"])
+        if a["kind"] == "high" and x["price"] < a["price"] and length >= SHORTEST:
+            i = x["at"] + round(length)
+            if x["known"] <= i < (pivots[k + 3]["known"] if k + 3 < len(pivots) else n):
+                yield i
+
+
+def _start_lost(closes: Sequence[float], q: Sequence[dict], sign: int) -> int | None:
+    """The first close past the start of five waves that keep the three rules, unless one past their end comes first. sign: 1 rising, -1 falling."""
+    p = [sign * x["price"] for x in q]
+    if not all(z > a for a, z in zip(p, p[2:])) or broken_rules(p):
+        return None
+    on = next((i for i in range(q[5]["known"], len(closes)) if sign * closes[i] > p[5] or sign * closes[i] < p[0]), None)
+    return on if on is not None and sign * closes[on] < p[0] else None
+
+
+def _dried(volume: Sequence[float], on: int) -> bool:
+    return on >= USUAL and sum(volume[on - LATE:on]) / LATE < DRY * sum(volume[on - USUAL:on]) / USUAL
+
+
+def complex_moments(closes: Sequence[float], volume: Sequence[float]) -> dict[str, list[int]]:
+    """Bài 04: a double correction, the length of its last wave, a triangle left on little volume, five waves that lose their start."""
+    pivots = swings(list(closes), SMALL)["pivots"]
+    out: dict[str, set[int]] = {k: set() for k in ("ell_wxy", "ell_time", "ell_tri_dry", "ell_five_lost", "ell_fall_lost")}
+    out["ell_time"].update(_timed(pivots, len(closes)))
+    for k, first in enumerate(pivots):
+        q = pivots[k:k + 9]
+        p = [x["price"] for x in q]
+        if len(q) == 9 and first["kind"] == "low" and _joined(p):
+            out["ell_wxy"].add(q[8]["known"])
+        if len(q) >= 5 and first["kind"] == "high" and p[4] < p[2] < p[0] and p[3] > p[1]:
+            on, _ = _triangle_entries(closes, q[:5])
+            if on is not None and _dried(volume, on):
+                out["ell_tri_dry"].add(on)
+        if len(q) >= 6:
+            name, sign = ("ell_five_lost", 1) if first["kind"] == "low" else ("ell_fall_lost", -1)
+            if (on := _start_lost(closes, q[:6], sign)) is not None:
+                out[name].add(on)
     return {k: sorted(v) for k, v in out.items()}

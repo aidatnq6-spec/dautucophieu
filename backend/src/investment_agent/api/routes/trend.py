@@ -257,8 +257,9 @@ def macd_story(symbol: str, request: Request):
 @router.get("/trend/rsi/{symbol}")
 def rsi_story(symbol: str, request: Request):
     """RSI theo bài: RSI(14) of an index or a watched ticker by finished day, week and month, the lesson's zone it is in, and the next close that
-    would bring it to 20, 40, 60 or 80."""
-    from investment_agent.domain.rsi_zones import frames, trend_of
+    would bring it to 20, 40, 60 or 80. hours: RSI of the four-hour bars stored after the last close."""
+    from investment_agent.domain.rsi_zones import four_hours, frames, trend_of
+    from investment_agent.market.hour_store import HourStore
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
@@ -270,7 +271,7 @@ def rsi_story(symbol: str, request: Request):
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
     return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "close": rows[-1][1] if rows else None,
-            "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN))}
+            "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN)), "hours": four_hours(HourStore(Path(data_dir)).closes(sym))}
 
 
 @router.get("/trend/divergence/{symbol}/{interval}")

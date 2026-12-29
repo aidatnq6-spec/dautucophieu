@@ -64,4 +64,4 @@ Chủ sở hữu thấy thao tác vẽ khó, muốn kéo để vẽ, và muốn 
 - Từng phiên phải nằm trong nến ngày đã điều chỉnh (sai lệch tối đa 0,5%); phiên lệch hoặc không có nến ngày thì bỏ cả phiên và nêu ngày dưới biểu đồ. Phiên hôm nay chưa xét vì nến ngày chưa chốt. Đo 29/12/2026: từ 29/06/2026
   không phiên nào của 100 mã VN100 bị lệch. Chỉ số không điều chỉnh cổ tức nên không xét (có vài phiên râu nến giờ dài hơn nến ngày 0,5% đến 1,1%, giá đóng cửa vẫn khớp).
 - Nến cuối ngày có khi thiếu lệnh khớp đóng cửa, nên giá đóng cửa có thể khác giá chính thức (189 trong 13.000 phiên lệch trên 1%, gồm cả các phiên lẻ cũ); dưới biểu đồ có nói.
-- Bảng Xu hướng (cột 1 giờ, 4 giờ của cổ phiếu) chưa dùng nguồn này: kho giờ cũ dừng ở 10/11/2026, thang giá có thể khác.
+- Bảng Xu hướng (cột 1 giờ, 4 giờ của cổ phiếu) dùng nguồn này từ 29/12/2026 qua kho riêng `data/hours/` (spec 2026-10-25-xu-huong-design.md, mục Kho nến giờ).

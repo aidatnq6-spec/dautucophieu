@@ -87,3 +87,19 @@ def test_the_rsi_of_a_high_is_not_read_past_the_session_it_was_known():
     closes, strength = [10, 12, 9, 9, 9, 9, 14, 12, 12, 12], [50, 70, 40, 40, 40, 40, 60, 55, 99, 99]
     pivots = [{"kind": "high", "at": 1, "price": 12, "known": 2}, {"kind": "low", "at": 2, "price": 9, "known": 6}, {"kind": "high", "at": 6, "price": 14, "known": 7}]
     assert divergences(closes, strength, pivots)[0]["rsi"] == (70, 60)
+
+
+def test_the_four_hour_rsi_is_of_two_bars_a_session_with_the_sessions_kept():
+    """Elliott, Bài 10: the lesson reads it while the daily one is between 40 and 60."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.domain.rsi_zones import four_hours
+    from investment_agent.market.indicators import rsi
+    vn = timezone(timedelta(hours=7))
+    points, ends = [], []
+    for k in range(20):
+        for h, v in ((9, 50), (10, 50 + k % 3), (11, 49), (13, 48), (14, 50 - k % 4)):
+            points.append((datetime(2026, 12, 1, h, tzinfo=vn) + timedelta(days=k), float(v)))
+        ends += [float(50 + k % 3), float(50 - k % 4)]          # the morning ends at 10:00's candle, the rest of the session at 14:00's
+    assert four_hours(points) == {"rsi": round(rsi(ends)[-1], 1), "bar": "2026-12-20", "sessions": 20, "since": "2026-12-01"}
+    assert four_hours(points[:20]) is None and four_hours([]) is None

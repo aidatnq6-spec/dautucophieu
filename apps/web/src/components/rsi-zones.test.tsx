@@ -4,7 +4,7 @@ import { rsiLevels, rsiScale } from "./trend-board";
 import { type RsiStory, RsiZones, awayText, outOfBand, rsiNotes } from "./rsi-zones";
 
 const frame = { rsi: 38.2, zone: "down" as const, bar: "2026-12-25", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 51.3, away: 0.012 }, { level: 60, price: 58.1, away: 0.1461 }, { level: 80, price: 70, away: 0.3807 }] };
-const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null } };
+const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", hours: { rsi: 38.2, bar: "2026-12-25", sessions: 125, since: "2026-06-29" }, frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null } };
 const text = (d: RsiStory) => renderToStaticMarkup(<RsiZones rsi={{ data: d, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("RSI theo bài", () => {
@@ -22,6 +22,13 @@ describe("RSI theo bài", () => {
     expect(seen).toContain("không phải dự báo");
     expect(seen).toContain("mốc 40 và mức từ 80 không khác thường rõ");
     expect(renderToStaticMarkup(<>{rsiNotes(story)}</>)).toContain("Mốc 40 không đặc biệt");
+  });
+  it("reads the four-hour RSI only while the daily one is between 40 and 60, and says it is not measured (Elliott, Bài 10)", () => {
+    const middle = { ...story, frames: { ...story.frames, day: { ...frame, rsi: 52.3, zone: "both" as const } } };
+    expect(text(story)).not.toContain("RSI 4 giờ");
+    expect(text(middle)).toContain("RSI ngày đang ở vùng giữa nên bài xem thêm khung nhỏ hơn: RSI 4 giờ 38,2 (phiên 25/12/2026), dưới 40, bài coi là RSI ngày sắp rời vùng giữa để đi xuống. Chưa đo: kho nến giờ mới có 125 phiên, từ 29/06/2026.");
+    expect(text({ ...middle, hours: { ...story.hours!, rsi: 40 } })).toContain("RSI 4 giờ 40,0 (phiên 25/12/2026), chưa dưới 40, bài coi là vẫn trong vùng giữa.");
+    expect(text({ ...middle, hours: null })).toContain("chưa có đủ nến giờ của mã này để tính RSI 4 giờ.");
   });
   it("draws the lesson's pair for the trend, and 70 and 30 with labels only when no trend is known", () => {
     const labelled = (t: "up" | "down" | null) => rsiLevels(t).filter((l) => l.main).map((l) => l.level);

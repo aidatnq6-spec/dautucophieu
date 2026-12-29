@@ -301,7 +301,7 @@ test("the lesson's MACD case is named by day and week beside what was measured (
 });
 
 const rsiFrame = { rsi: 38.2, zone: "down", bar: "2026-10-23", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 53.6, away: 0.0094 }, { level: 60, price: 61.2, away: 0.1525 }, { level: 80, price: 74, away: 0.3936 }] };
-const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
+const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", hours: null, frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
 
 test("the chart tells the lesson's RSI zone by frame and the closes that bring RSI to its levels (DHE cao cấp, Bài 01, 28/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/rsi/*", (route) => route.fulfill({ json: { ...rsiStory, symbol: route.request().url().split("/").at(-1) } }));

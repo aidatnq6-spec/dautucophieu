@@ -57,7 +57,7 @@ def test_each_year_is_set_against_the_company_s_own_cost_of_borrowing_from_the_s
     assert view["years"][0]["borrowing_cost"] == {"cost": "0.08", "interest": "80", "avg_debt": "1000", "reason": None}
     assert [f["kind"] for f in view["findings"] if f["kind"] == "cheap_to_related"] == ["cheap_to_related"]
     assert call(c, clock, "GET", "/internal/related-receivables/VJC").json()["years"][0]["borrowing_cost"]["cost"] == "0.08"
-    assert view["years"][0]["lines"][0] == {"row_kind": "loan", "term": "long", "related": "200", "line": "250", "share": "0.8", "with_loans": False, "over": False}
+    assert view["years"][0]["lines"][0] == {"row_kind": "loan", "term": "long", "related": "200", "line": "250", "share": "0.8", "not_split": False, "over": False}
     assert view["years"][0]["related_lending"] == {"amount": "200", "equity": "500", "share": "0.4"}
     assert "related_lending_high" in [f["kind"] for f in view["findings"]]
 

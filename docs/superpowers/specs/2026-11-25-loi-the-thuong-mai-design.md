@@ -26,3 +26,18 @@ dữ liệu công khai, không gọi AI.
   Hiện số hai năm. Nhắc đọc thuyết minh hợp nhất kinh doanh (có thể ghi ở Thương vụ mua bán, sáp nhập).
 - Thiếu dòng hoặc vốn chủ công ty mẹ không dương: không đánh giá được. Lợi thế thương mại bằng 0: không bật.
 - Chỉ hiện trên trang. Hiện chưa mã nào trong 41 mã theo dõi bật.
+
+## Từ năm 2026: nguồn không tách riêng (29/12/2026, chủ sở hữu duyệt)
+- Mẫu bảng cân đối của Thông tư 99 đưa lợi thế thương mại vào nhóm tài sản dài hạn khác. VNDirect trả 0 cho dòng 12690; số thật nằm trong
+  12680 "Tài sản dài hạn khác" (đối chiếu BCTC của MSN, KDC, DXG, NVL, VIC, VSC). Phải thu về cho vay (11345, 12140) cũng vậy: trả 0, số thật
+  nằm trong đầu tư nắm giữ đến ngày đáo hạn.
+- `market/statements.drop_unsplit`, áp khi đọc kho: số 0 của ba dòng này từ kỳ 2026 là **thiếu**, không phải bằng 0. Số khác 0 (công ty còn
+  dùng mẫu cũ) giữ nguyên. Lợi thế thương mại bằng 0 khi cả dòng 12680 bằng 0. `LINES_VERSION` lên 24 để lấy dòng 12680. Tệp trong kho giữ
+  đúng số nguồn trả về.
+- Nhãn "Lợi thế thương mại lớn" từ 2026: cả dòng 12680 dưới 10% vốn chủ công ty mẹ thì chắc chắn không bật; từ 10% thì **chưa đánh giá được**.
+  Đo trên 42 mã ở quý 3/2026: 39 mã kết luận được, còn VHM, VIC, KDC.
+- P/B loại lợi thế thương mại, lợi thế thương mại ÷ vốn chủ: để trống. Bảng cân đối rút gọn: gộp vào "Tài sản dài hạn khác" và so với năm
+  trước trên cùng cách gộp.
+- Nhãn "Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay" và "Dồn tích dịch chuyển": cho vay dài hạn năm trước cộng vào đầu tư dài hạn năm
+  trước, để việc chuyển dòng không bị coi là tiền chạy ra.
+- Các nhãn và ghi chú coi đầu tư ngắn hạn như tiền (nợ vay ròng, khả năng thanh toán) nhắc rằng từ 2026 dòng đó có thể gồm cả khoản cho vay.

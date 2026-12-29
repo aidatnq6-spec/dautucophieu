@@ -587,7 +587,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         HĐKD + lãi vay × (1 − thuế ÷ LNTT) + capex; kỳ LNTT ≤ 0 lấy thuế suất 0% (lỗ thì không nộp thuế, lãi vay không có lá chắn thuế). Vốn hoá năm = giá đóng cửa thực (chưa điều chỉnh) phiên cuối năm × số cổ
         phiếu cuối năm (vốn góp ÷ 10.000 đ); giá thực có từ 2013, năm trước đó để trống; vốn hoá quý tương tự theo phiên cuối quý và số cổ
         phiếu cuối quý, còn P/E, EV/EBITDA, EV/doanh thu, lợi suất FCFF và ROE của quý tính trên 4 quý tới quý đó (thiếu một quý thì để trống); vốn hoá ở thẻ 4 quý theo giá gần nhất × số cổ phiếu hiện tại; nợ ròng = nợ vay
-        ngắn + dài hạn − tiền − đầu tư tài chính ngắn hạn; EV = vốn hoá + nợ ròng + lợi ích cổ đông không kiểm soát; P/B trên vốn chủ của công ty mẹ;
+        ngắn + dài hạn − tiền − đầu tư tài chính ngắn hạn; từ 2026 đầu tư tài chính ngắn hạn có thể gồm cả khoản cho vay (Thông tư 99); EV = vốn hoá + nợ ròng + lợi ích cổ đông không kiểm soát; P/B trên vốn chủ của công ty mẹ;
         ROE = LNST công ty mẹ ÷ vốn chủ bình quân đầu và cuối kỳ. Thiếu một thành phần thì để trống, không ước lượng. Kiểm tra chéo: lãi gộp với doanh thu
         − giá vốn, tổng 4 quý với cả năm, LNST với nguồn Vnstock, giá trị còn lại với nguyên giá + hao mòn lũy kế; dòng tiền quý những năm cũ thường lệch số cả năm đã kiểm toán.
         Tài sản cố định: số dư cuối kỳ (không cộng 4 quý). Mức hao mòn = hao mòn lũy kế ÷ nguyên giá TSCĐ hữu hình: tài sản đã cũ đến đâu.
@@ -599,6 +599,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         của kỳ (quý: 4 quý). Tăng, giảm chi phí trả trước lấy từ lưu chuyển tiền tệ, chỉ phần vận hành, nên có thể khác chênh lệch số dư. VNDirect không có số phân bổ trong năm.
         Lợi thế thương mại: phần trả cao hơn tài sản thuần khi mua công ty, phân bổ dần tối đa 10 năm; dòng phân bổ của VNDirect thường để trống. P/B loại lợi thế
         thương mại = vốn hoá ÷ (vốn chủ công ty mẹ − lợi thế thương mại); không trừ TSCĐ vô hình vì ở Việt Nam phần lớn là quyền sử dụng đất.
+        Từ 2026 nguồn không tách riêng lợi thế thương mại (Thông tư 99, nằm trong tài sản dài hạn khác) nên các dòng này để trống.
         Tăng trưởng kép 3 năm (CAGR, ứng dụng tính) dưới doanh thu thuần và LNST công ty mẹ = (kỳ đó ÷ cùng kỳ 3 năm trước)^(1/3) − 1 (quý: 4 quý);
         để trống khi một trong hai mốc không dương; đọc cạnh số trung bình 3 năm của VNDirect, vốn bị một năm giảm sâu kéo lệch.
         Phân bổ EBIT: lãi vay, thuế TNDN và LNST (cả phần cổ đông không kiểm soát) chia cho EBIT, cộng lại đúng 100% (quý: 4 quý); bài giảng CGBA lấy

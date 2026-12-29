@@ -217,17 +217,38 @@ def test_a_raise_spent_elsewhere_a_bonus_issue_or_old_raises_are_not_flagged():
     assert raise_prepay(qs, [{"date": "2020-03-01", "kind": "raise"}])["events"] == []  # outside the stored quarters
 
 
-# L3 Phải thu khác so với ngành: other receivables and loans (merged by Thông tư 99 from 2026) against total assets, latest quarter,
+# L3 Phải thu khác so với ngành: other receivables and loans against total assets, latest quarter,
 # against the median of the sector's watched tickers; "high" at twice the median or more and 5% of total assets or more.
 def test_other_receivables_and_loans_against_the_sector_median():
     def one(other, loans=0):
         return {"2026-Q3": q(other_receivables=other, other_receivables_lt=0, st_loans_receivable=loans, lt_loans_receivable=0, total_assets=1000)}
     v = receivables_view(one(150, loans=50), peers={"A": one(40), "B": one(60), "C": one(90)})
-    assert v["other_vs_sector"] == {"quarter": "2026-Q3", "share": "0.2000", "sector_median": "0.0600", "sector_count": 3, "high": True}
+    assert v["other_vs_sector"] == {"quarter": "2026-Q3", "share": "0.2000", "sector_median": "0.0600", "sector_count": 3, "high": True, "with_loans": True}
     usual = receivables_view(one(70), peers={"A": one(40), "B": one(60), "C": one(90)})["other_vs_sector"]
     assert (usual["share"], usual["high"]) == ("0.0700", False)
+    assert v["other_vs_sector"]["with_loans"] is True
     alone = receivables_view(one(70))["other_vs_sector"]
     assert (alone["sector_median"], alone["sector_count"], alone["high"]) == (None, 0, None)
+
+
+def test_from_2026_the_sector_is_compared_on_other_receivables_alone_when_any_loans_line_is_gone():
+    # Thông tư 99 (owner, 29/12/2026): one side with its loans and the other without would not be like for like
+    def one(other, **loans):
+        return {"2026-Q3": q(other_receivables=other, other_receivables_lt=0, total_assets=1000, **loans)}
+    with_loans = dict(st_loans_receivable=300, lt_loans_receivable=0)
+    v = receivables_view(one(70), peers={"A": one(40, **with_loans), "B": one(60)})["other_vs_sector"]
+    assert (v["share"], v["sector_median"], v["with_loans"]) == ("0.0700", "0.0500", False)
+    v = receivables_view(one(70, **with_loans), peers={"A": one(40)})["other_vs_sector"]
+    assert (v["share"], v["with_loans"]) == ("0.0700", False)
+
+
+def test_from_2026_lending_without_the_loans_line_is_a_floor_and_never_called_off():
+    from investment_agent.domain.balance_watch import lending_view
+    old = {"st_loans_receivable": "50", "lt_loans_receivable": "0", "other_receivables": "10", "other_receivables_lt": "0", "equity": "100"}
+    new = {"other_receivables": "12", "other_receivables_lt": "0", "equity": "100"}
+    out = lending_view({"2025-Q3": old, "2026-Q3": new})
+    assert [r["partial"] for r in out["rows"]] == [False, True] and out["partial"] is True
+    assert (out["share"], out["year_ago"], out["flag"]) == ("0.1200", "0.6000", None)
 
 
 def test_loans_and_other_receivables_against_equity_flag_from_30_percent_or_up_10_points():
@@ -239,7 +260,7 @@ def test_loans_and_other_receivables_against_equity_flag_from_30_percent_or_up_1
     quarters = {"2025-Q1": q(50, 50, 1000), "2025-Q2": q(50, 60, 1000), "2025-Q3": q(60, 60, 1000), "2025-Q4": q(70, 60, 1000)}
     quarters["2026-Q1"] = {"other_receivables": str(210 * B), "other_receivables_lt": "0", "equity": str(1000 * B)}  # Thông tư 99: no loans line
     out = lending_view(quarters)
-    assert out["rows"][-1] == {"quarter": "2026-Q1", "lent": str(210 * B), "equity": str(1000 * B), "share": "0.2100", "equity_not_positive": False}
+    assert out["rows"][-1] == {"quarter": "2026-Q1", "lent": str(210 * B), "equity": str(1000 * B), "share": "0.2100", "equity_not_positive": False, "partial": True}
     assert out["share"] == "0.2100" and out["year_ago"] == "0.1000" and out["flag"] == "rising"  # +11 points on a year
     high = lending_view({**quarters, "2026-Q1": {**quarters["2026-Q1"], "other_receivables": str(300 * B)}})
     assert high["flag"] == "high"

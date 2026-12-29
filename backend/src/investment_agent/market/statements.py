@@ -36,7 +36,7 @@ PRICE_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:
 FIRST_START, REFRESH_DAYS, MAX_AGE_DAYS, PACE_SECONDS = "2010-01-01", 730, 7, 1.0
 # Raised when LINES gains lines: a non-financial ticker kept with an older version is due and takes its whole history once, so the new
 # lines reach back as far as the old ones. 2: customer advances and inventory.
-LINES_VERSION = 23  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
+LINES_VERSION = 24  # 3: current assets, receivables, current and long-term liabilities, EPS; 4: the parts of receivables; 5: interest received;
 # 6: inventory at cost and its provision (Khối Tồn kho, 22/11/2026); 7: no new line, the whole history read once for the update days of
 # years before the 2-year refresh (Dự phòng chốt khi kiểm toán, review 23/11/2026)
 # 8: fixed assets, investment property and construction in progress (Tài sản cố định, 25/11/2026); 9: prepaid expenses (Chi phí trả trước);
@@ -49,6 +49,7 @@ LINES_VERSION = 23  # 3: current assets, receivables, current and long-term liab
 # 20: other income and other expense (Thu nhập khác bất thường lớn, 14/12/2026)
 # 21: preferred shares as a liability and inside equity (Nợ chịu lãi, CGBA buổi 5, 18/12/2026)
 # 22: trade payables short and long term (Bảng cân đối rút gọn, Nguồn và sử dụng vốn, 21/12/2026)
+# 24: "Tài sản dài hạn khác", which holds goodwill from 2026 (Thông tư 99, 29/12/2026)
 # 23: net cash flow, cash at the start and the end, the exchange effect (Báo cáo lưu chuyển tiền tệ, 22/12/2026)
 FIN_LINES_VERSION = 7  # 7: the securities firm's balance-sheet blocks (Bảng cân đối rút gọn công ty chứng khoán, 21/12/2026); 6: the bank's balance-sheet blocks (Bảng cân đối rút gọn ngân hàng, 21/12/2026); 5: the securities firm's FVTPL and AFS revaluation lines (Lãi đánh giá lại, 14/12/2026); 4: the bank's off-balance lines (Ngoại bảng ngân hàng, 29/11/2026); banks, securities firms and insurers: 2: basic EPS (23001 in each of their layouts); 3: the bank's loans, loan
 # reserve, accrued interest, interest income and provision expense (Chất lượng tài sản ngân hàng, 23/11/2026; the others re-read once too)
@@ -88,6 +89,8 @@ LINES = {
     (1, 11510): "prepaid_st", (1, 12610): "prepaid_lt", (3, 31160): "prepaid_change",
     # Lợi thế thương mại (25/11/2026; names checked the same day): goodwill, and its amortisation added back in operating cash flow
     (1, 12690): "goodwill", (3, 31111): "goodwill_amort",
+    # Tài sản dài hạn khác (29/12/2026; checked against the BCTC of MSN, KDC, DXG, NVL, VIC and VSC): from 2026 it holds goodwill (line 279)
+    (1, 12680): "other_long_item",
     # Nợ vay (25/11/2026; names checked the same day): borrowings received, principal repaid (negative), unrealised exchange gains and losses
     (3, 33300): "borrow_in", (3, 33400): "borrow_out", (3, 31100): "fx_unrealised",
     # Vốn chủ sở hữu (25/11/2026; names checked the same day): share premium, treasury shares (negative), exchange differences, development fund,
@@ -276,6 +279,32 @@ def _period_end_closes(text: str, *, symbol: str, period: Callable[[str], str]) 
     return dict(sorted(out.items()))
 
 
+# Thông tư 99 (years from 01/01/2026; owner, 29/12/2026): the new balance sheet no longer splits out these lines and VNDirect answers 0
+# for them. Goodwill sits in other_long_item; loans in the investments held to maturity (st_investments, lt_investments), not in the other
+# receivables (FPT, MWG, DXG, NVL and KBC say so in their 2026 notes).
+UNSPLIT_SINCE = 2026
+UNSPLIT = ("goodwill", "st_loans_receivable", "lt_loans_receivable")
+
+
+def _is_zero(value) -> bool:
+    return value not in (None, "") and Decimal(value) == 0
+
+
+def drop_unsplit(record: dict | None) -> dict | None:
+    """The record with those 0s left out from 2026: a figure the source does not give, not nothing. A company still on the old form keeps
+    the figures it gives; goodwill is nothing when the whole line that holds it is."""
+    if not isinstance(record, dict) or record.get("kind"):  # nothing stored, a broken file (its reader says so), or another layout
+        return record
+
+    def kept(period: str, row: dict) -> dict:
+        if not isinstance(row, dict) or not period[:4].isdigit() or int(period[:4]) < UNSPLIT_SINCE:
+            return row
+        return {k: v for k, v in row.items()
+                if not (k in UNSPLIT and _is_zero(v) and not (k == "goodwill" and _is_zero(row.get("other_long_item"))))}
+    return {**record, **{key: {p: kept(p, row) for p, row in record[key].items()} for key in ("quarters", "years")
+                        if isinstance(record.get(key), dict)}}
+
+
 class StatementStore:
     def __init__(self, root: Path):
         self.root = Path(root)
@@ -287,7 +316,7 @@ class StatementStore:
 
     def read(self, symbol: str) -> dict | None:
         path = self._path(symbol)
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        return drop_unsplit(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else None
 
     def save(self, record: dict) -> None:
         self.root.mkdir(parents=True, exist_ok=True)

@@ -7,7 +7,7 @@ export type RrRow = { name: string; amount: string; grouped: boolean; related: b
 export type RrTerm = "short" | "long";
 export const TERM: Record<RrTerm, string> = { short: "Ngắn hạn", long: "Dài hạn" };
 export type BorrowingCost = { cost: string | null; interest: string | null; avg_debt: string | null; reason: "no_prior_year" | "missing" | "no_debt" | "below_floor" | null };
-export type RrLine = { row_kind: RrKind; term: RrTerm; related: string; line: string | null; share: string | null; with_loans: boolean; over: boolean };
+export type RrLine = { row_kind: RrKind; term: RrTerm; related: string; line: string | null; share: string | null; not_split: boolean; over: boolean };
 export type RrLending = { amount: string; equity: string | null; share: string | null };
 export type DealType = "sale" | "purchase" | "lend" | "collect" | "buy_asset" | "sell_asset" | "other" | "payable";
 export const DEAL: Record<DealType, string> = { sale: "Bán hàng, dịch vụ", purchase: "Mua hàng, dịch vụ", lend: "Cho vay, cho mượn", collect: "Thu hồi cho vay",
@@ -65,8 +65,8 @@ const EMPTY: Draft = { name: "", amount: "", grouped: false, related: true, secu
 const pct = (v: string) => `${(Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
 
 /** The balance-sheet line a related part sits in. */
-export function lineName(l: Pick<RrLine, "row_kind" | "term" | "with_loans">): string {
-  return `${LINE_KIND[l.row_kind]} ${TERM[l.term].toLowerCase()}${l.with_loans ? " (gồm cả cho vay, Thông tư 99)" : ""}`;
+export function lineName(l: Pick<RrLine, "row_kind" | "term" | "not_split">): string {
+  return `${LINE_KIND[l.row_kind]} ${TERM[l.term].toLowerCase()}${l.not_split ? " (từ 2026 VNDirect không tách riêng dòng này, Thông tư 99)" : ""}`;
 }
 
 /** Related lending against equity, or why there is no share. */
@@ -129,7 +129,7 @@ export function findingText(f: Finding): string {
       + `Hỏi giá ${f.type === "sale" ? "bán" : "mua"} có theo giá thị trường không: giá nâng lên hay hạ xuống là cách chuyển lợi nhuận giữa các công ty.`;
   }
   if (f.kind === "over_line") {
-    return `Năm ${f.year}, phần bên liên quan của ${lineName({ row_kind: f.row_kind, term: f.term, with_loans: false }).toLowerCase()} (${ty(f.related)}) `
+    return `Năm ${f.year}, phần bên liên quan của ${lineName({ row_kind: f.row_kind, term: f.term, not_split: false }).toLowerCase()} (${ty(f.related)}) `
       + `lớn hơn cả dòng đó trên bảng cân đối (${ty(f.line)}): nhập sai số, sai loại, hoặc khác kỳ với báo cáo năm.`;
   }
   return `${f.name}: phải thu bên liên quan ${ty(f.amount)} năm ${f.year}, không có bảo đảm và không tính lãi.`;

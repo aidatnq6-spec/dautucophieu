@@ -202,7 +202,7 @@ def test_large_other_receivables_are_a_sign_from_a_tenth_of_total_assets_or_doub
     big = with_other(8, 3)  # 11 of 105
     assert (big["flag"], big["label"]) == (True, "Phải thu khác lớn")
     assert big["detail"] == "Năm 2025: phải thu khác 11 tỷ (ngắn hạn 8 tỷ, dài hạn 3 tỷ), bằng 10,5% tổng tài sản 105 tỷ"
-    assert big["rule"] == ("phải thu khác và phải thu về cho vay (ngắn và dài hạn; từ 2026 Thông tư 99 gộp cho vay vào phải thu khác) từ 10% tổng tài sản, "
+    assert big["rule"] == ("phải thu khác và phải thu về cho vay (ngắn và dài hạn; từ 2026 chỉ phải thu khác, vì nguồn không tách riêng cho vay) từ 10% tổng tài sản, "
                            "hoặc gấp đôi năm trước khi năm trước đã từ 1% tổng tài sản")
     assert with_other(6, 2, 2, 1)["flag"] is True   # 8 against 3 a year before (3% of 100): more than doubled
     assert with_other(1, 0, 0.3, 0.1)["flag"] is False  # doubled, but from 0,4% of total assets: not material
@@ -236,9 +236,8 @@ def test_large_prepayments_to_suppliers_are_a_sign_from_a_tenth_of_total_assets_
     assert none["flag"] is None and "Thiếu trả trước cho người bán" in none["detail"]
 
 
-def test_loans_merged_into_other_receivables_from_2026_do_not_read_as_doubling():
-    # Thông tư 99 (from 2026) drops "phải thu về cho vay": loans move into other receivables. Both years count them, so the move alone
-    # is no jump: 2024 other 3 + loans 5 against 2025 other 8 + loans 0.
+def test_loans_are_counted_with_other_receivables_in_both_years():
+    # a company moving its loans into other receivables is no jump: 2024 other 3 + loans 5 against 2025 other 8 + loans 0
     rec = {"annual": {k: dict(v) for k, v in STRONG["annual"].items()}, "share_issues": STRONG["share_issues"]}
     rec["annual"]["2024"].update(other_receivables=str(2 * BN), other_receivables_lt=str(1 * BN), st_loans_receivable=str(4 * BN), lt_loans_receivable=str(1 * BN))
     rec["annual"]["2025"].update(other_receivables=str(7 * BN), other_receivables_lt=str(1 * BN), st_loans_receivable="0", lt_loans_receivable="0")
@@ -1612,7 +1611,7 @@ def test_debt_due_within_a_year_large_owner_14_12_2026():
     sign = q4("debt_due_large", quarters=due_quarters())
     assert sign["flag"] is True and sign["label"] == "Nợ vay đến hạn trong 12 tháng lớn"
     assert sign["detail"] == ("Q3/2026: vay ngắn hạn (gồm vay dài hạn đến hạn trả) 900 tỷ, gấp 1,50 lần tiền 400 tỷ và đầu tư ngắn hạn 200 tỷ; "
-                              "bằng 15,0% tổng tài sản 6.000 tỷ")
+                              "bằng 15,0% tổng tài sản 6.000 tỷ; đầu tư ngắn hạn từ 2026 có thể gồm cả khoản cho vay (Thông tư 99), không chắc rút được như tiền gửi")
     assert "1,5 lần" in sign["rule"] and "5% tổng tài sản" in sign["rule"]
     dry = q4("debt_due_large", quarters=due_quarters(cash=0, st_investments=0))
     assert dry["flag"] is True and dry["detail"].startswith("Q3/2026: vay ngắn hạn (gồm vay dài hạn đến hạn trả) 900 tỷ, không có tiền")
@@ -2284,7 +2283,7 @@ def test_debt_signs_name_the_cash_ratio_when_the_quarter_has_it_owner_22_12_2026
     """Bài Bộ chỉ số thanh khoản (owner, 22/12/2026): both debt signs say (tiền + tương đương tiền) ÷ nợ ngắn hạn beside their own figures,
     with no threshold; a quarter without the lines keeps the detail as it was."""
     due = q4("debt_due_large", quarters=due_quarters(current_liabilities=2000))
-    assert due["detail"].endswith("; bằng 15,0% tổng tài sản 6.000 tỷ; thanh toán bằng tiền (tiền ÷ nợ ngắn hạn 2.000 tỷ) 0,20 lần")
+    assert due["detail"].endswith("; bằng 15,0% tổng tài sản 6.000 tỷ; thanh toán bằng tiền (tiền ÷ nợ ngắn hạn 2.000 tỷ) 0,20 lần; đầu tư ngắn hạn từ 2026 có thể gồm cả khoản cho vay (Thông tư 99), không chắc rút được như tiền gửi")
     dry = q4("debt_due_large", quarters=due_quarters(cash=0, st_investments=0, current_liabilities=2000))
     assert dry["detail"].endswith("thanh toán bằng tiền (tiền ÷ nợ ngắn hạn 2.000 tỷ) 0,00 lần")
     assert "thanh toán bằng tiền" not in q4("debt_due_large", quarters=due_quarters(st_debt=250, current_liabilities=2000))["detail"]

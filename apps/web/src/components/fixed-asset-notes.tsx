@@ -727,7 +727,8 @@ export function FixedAssetNotes({ symbol }: { symbol: string }) {
         </table>
         <p className="caption">Đầu năm, cuối năm: báo cáo VNDirect đã lưu (tỷ đồng). Tăng: lợi thế thương mại dương của các thương vụ bạn ghi trong năm. Phân bổ: số bạn ghi từ thuyết
           minh, vì dòng phân bổ của VNDirect thường để trống. Giảm khác = đầu năm + tăng − phân bổ − cuối năm: thoái vốn, xóa sổ hay thương vụ chưa ghi, báo cáo không tách được.
-          Chưa ghi phân bổ thì hiện tổng mức giảm. Phân bổ nằm trong chi phí quản lý doanh nghiệp.</p>
+          Chưa ghi phân bổ thì hiện tổng mức giảm. Phân bổ nằm trong chi phí quản lý doanh nghiệp.
+          Từ 2026 VNDirect không tách riêng lợi thế thương mại (Thông tư 99) nên bảng dừng ở 2025.</p>
       </>}
       <p className="caption">Bạn tự đọc thuyết minh báo cáo tài chính và nhập; VNDirect không có nội dung thuyết minh. XDCB và nguyên giá ở cột &quot;Số của cả công ty&quot; là số dư
         của cả doanh nghiệp từ báo cáo đã lưu, báo cáo không tách theo dự án, nên phần mềm không tự kết luận dự án đã xong. Khi báo cáo của quý hoàn thành dự kiến về, Việc cần

@@ -19,7 +19,7 @@ Sổ phải thu bên liên quan cộng phần bên liên quan nhưng không cho 
 
   - Dòng bên liên quan chưa ghi loại hoặc kỳ hạn thì không đặt, và năm đó ghi tên các dòng đó.
   - Dòng không phải bên liên quan thì không tính.
-- **Thông tư 99 (từ 2026):** báo cáo không còn dòng cho vay, cho vay gộp vào phải thu khác. Khi năm từ 2026 và dòng cho vay của kỳ hạn đó không có trên VNDirect, phần cho vay bên liên quan cộng vào phải thu khác cùng kỳ hạn, và ghi "gồm cả cho vay, Thông tư 99".
+- **Thông tư 99 (từ 2026):** báo cáo không còn dòng cho vay riêng; khoản cho vay nằm trong đầu tư nắm giữ đến ngày đáo hạn (đính chính 29/12/2026: trước đó ghi nhầm là gộp vào phải thu khác). Khi năm từ 2026 và dòng cho vay của kỳ hạn đó không có trên VNDirect, phần cho vay bên liên quan hiện số nhưng không có dòng để so (`not_split`), không cộng vào phải thu khác. So với vốn chủ thì vẫn tính.
 - **Lớn hơn cả dòng** (`over_line`): phần bên liên quan vượt dòng VNDirect quá 0,5 tỷ cho mỗi dòng đã cộng, vì số chép từ thuyết minh thường làm tròn tỷ. Báo là nhập sai số, sai loại, hoặc khác kỳ.
 - **Cho bên liên quan vay so với vốn chủ:** tổng các dòng bên liên quan loại cho vay (mọi kỳ hạn) chia vốn chủ sở hữu (14000) cuối năm.
   - Từ **30%** trở lên thì báo `related_lending_high` (chủ sở hữu chọn, cùng ngưỡng với dấu hiệu "Cho vay lớn so với vốn chủ").

@@ -19,7 +19,9 @@ gọi AI, không đoán số. Áp dụng cho mã phi tài chính đang theo dõi
 ## 2. Cho vay và phải thu khác so với vốn chủ
 - Mỗi quý: (phải thu về cho vay ngắn và dài hạn + phải thu khác ngắn và dài hạn) ÷ vốn chủ sở hữu. Vốn chủ không dương thì không tính và
   ghi lý do. Dòng thiếu thì để trống.
-- Từ năm 2026 Thông tư 99 gộp phải thu về cho vay vào phải thu khác; cộng hai phần nên tỷ lệ không bị gãy qua năm.
+- Đính chính 29/12/2026: từ năm 2026 (Thông tư 99) khoản cho vay nằm trong đầu tư nắm giữ đến ngày đáo hạn, không vào phải thu khác, và
+  nguồn không tách riêng. Tỷ lệ từ 2026 chỉ còn phải thu khác, tức là mức tối thiểu (`partial`): đủ bật cờ thì bật, không bật thì ghi
+  "chưa đánh giá được", Bảng dấu hiệu phải thu để trống chứ không ghi tắt. So với ngành: chỉ tính cho vay khi mọi mã đem so đều có dòng này.
 - Hiện trong khối Phải thu (12 quý). Cờ khi quý mới nhất **từ 30%**, hoặc **tăng từ 10 điểm** so với cùng kỳ năm trước.
 - Bảng dấu hiệu phải thu (Ngành theo quý) thêm cột này; cờ bật kèm liên kết Sổ phải thu bên liên quan của mã.
 
@@ -37,7 +39,7 @@ gọi AI, không đoán số. Áp dụng cho mã phi tài chính đang theo dõi
 - Phần 1 (22/11/2026): `market/statement_revisions.py`; nhật ký `data/statement-revisions/<MÃ>.json`; nhắc mã đang giữ trong Danh mục hôm nay
   (đã báo lưu ở `data/alerts/statement-revisions.json`).
 - Phần 2 (22/11/2026): `lending_view` trong khối Phải thu (dòng có nhãn khi bật cờ) và cột "Cho vay lớn so với vốn chủ" trên Bảng dấu hiệu
-  phải thu, kèm câu nhắc xem Sổ phải thu bên liên quan. Trước 2026, thiếu dòng cho vay thì để trống; từ 2026 (Thông tư 99) coi là không có.
+  phải thu, kèm câu nhắc xem Sổ phải thu bên liên quan. Trước 2026, thiếu dòng cho vay thì để trống; từ 2026 xem đính chính 29/12/2026 ở mục 2.
 - Phần 3 (22/11/2026): `provision_flow` trong khối Phải thu: dòng quý mới nhất (tăng/giảm, tỷ lệ so với LNTT; LNTT không dương thì không
   tính tỷ lệ), nhãn "Giảm dự phòng lớn so với lợi nhuận" khi giảm từ 20% LNTT, luôn kèm câu không tách được hoàn nhập với xóa nợ.
 - Phần 4, giá trị thuần và mức bao phủ (chủ sở hữu chọn 22/11/2026): tổng phải thu của VNDirect đã trừ dự phòng nên là **giá trị thuần**;

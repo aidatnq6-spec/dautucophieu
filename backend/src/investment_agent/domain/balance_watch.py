@@ -291,26 +291,37 @@ def _provision(q: dict) -> tuple[Decimal | None, Decimal | None]:
 OTHER_HIGH, OTHER_FLOOR = Decimal(2), Decimal("0.05")  # twice the sector's median, and 5% of total assets
 
 
-def _other_share(q: dict) -> Decimal | None:
-    """Other receivables and loans (Thông tư 99 merges the two from 2026) against total assets; loan lines missing count as none."""
+UNSPLIT_SINCE = 2026  # Thông tư 99: the source no longer splits out loans receivable (market/statements.drop_unsplit; owner, 29/12/2026)
+
+
+def _loans_unsplit(q: dict, period: str) -> bool:
+    """Neither loans line from 2026: the loans, if any, sit in the investments held to maturity and their size is not known."""
+    return int(period[:4]) >= UNSPLIT_SINCE and all(v is None for v in _get(q, "st_loans_receivable", "lt_loans_receivable"))
+
+
+def _other_share(q: dict, with_loans: bool) -> Decimal | None:
+    """Other receivables, and loans when with_loans, against total assets; loan lines missing before 2026 count as none."""
     other = _both(q, "other_receivables", "other_receivables_lt")
     (assets,) = _get(q, "total_assets")
     if other is None or not assets or assets <= 0:
         return None
     loans = sum((v for v in _get(q, "st_loans_receivable", "lt_loans_receivable") if v is not None), Decimal(0))
-    return (other + loans) / assets
+    return (other + loans if with_loans else other) / assets
 
 
 def _other_vs_sector(quarters: dict, peers: dict | None) -> dict:
     latest = max(quarters) if quarters else None
-    share = _other_share(quarters[latest]) if latest else None
-    peer = sorted(s for s in (_other_share(qs[max(qs)]) for qs in (peers or {}).values() if qs) if s is not None)
+    last = [(max(qs), qs[max(qs)]) for qs in (peers or {}).values() if qs]
+    # one side with its loans and the other without is not like for like: loans are counted only when every ticker's are known
+    with_loans = not any(_loans_unsplit(q, p) for p, q in last + ([(latest, quarters[latest])] if latest else []))
+    share = _other_share(quarters[latest], with_loans) if latest else None
+    peer = sorted(s for s in (_other_share(q, with_loans) for _, q in last) if s is not None)
     median = None
     if peer:
         mid = len(peer) // 2
         median = peer[mid] if len(peer) % 2 else (peer[mid - 1] + peer[mid]) / 2
     high = None if share is None or median is None else share >= OTHER_FLOOR and share >= OTHER_HIGH * median
-    return {"quarter": latest, "share": _r(share), "sector_median": _r(median), "sector_count": len(peer), "high": high}
+    return {"quarter": latest, "share": _r(share), "sector_median": _r(median), "sector_count": len(peer), "high": high, "with_loans": with_loans}
 
 
 def receivables_view(quarters: dict, peers: dict | None = None, n: int = 12) -> dict:
@@ -356,25 +367,26 @@ LENDING_HIGH, LENDING_RISE = Decimal("0.30"), Decimal("0.10")  # Cho vay và ph�
 
 
 def _lent(q: dict, period: str) -> Decimal | None:
-    """Loans receivable plus other receivables, short and long term. From 2026 Thông tư 99 folds loans into other receivables and drops
-    the loans line: a missing loans line counts as nothing from then on, and leaves the cell blank before (never guessed)."""
+    """Loans receivable plus other receivables, short and long term. A missing loans line leaves the cell blank before 2026 (never guessed);
+    from 2026 the source does not split the loans out, and the other receivables alone are a floor (lending_view's partial)."""
     other = _both(q, "other_receivables", "other_receivables_lt")
     if other is None:
         return None
     st, lt = _get(q, "st_loans_receivable", "lt_loans_receivable")
     if st is None and lt is None:
-        return other if int(period[:4]) >= 2026 else None
+        return other if _loans_unsplit(q, period) else None
     return other + (st or Decimal(0)) + (lt or Decimal(0))
 
 
 def lending_view(quarters: dict, n: int = 12) -> dict:
-    """Cho vay và phải thu khác so với vốn chủ: each of the last n quarters, and a flag on the latest from 30%, or up 10 points on a year."""
+    """Cho vay và phải thu khác so với vốn chủ: each of the last n quarters, and a flag on the latest from 30%, or up 10 points on a year.
+    partial: the quarter's loans are not known (2026 on), so its share is a floor: a flag it raises holds, and without one nothing is said."""
     rows = []
     for period in sorted(quarters)[-n:]:
         lent, (equity,) = _lent(quarters[period], period), _get(quarters[period], "equity")
         share = lent / equity if lent is not None and equity is not None and equity > 0 else None
         rows.append({"quarter": period, "lent": _s(lent), "equity": _s(equity), "share": _r(share),
-                     "equity_not_positive": equity is not None and equity <= 0})
+                     "equity_not_positive": equity is not None and equity <= 0, "partial": _loans_unsplit(quarters[period], period)})
     latest = max(quarters) if quarters else None
     flag = None
     if latest:
@@ -389,8 +401,8 @@ def lending_view(quarters: dict, n: int = 12) -> dict:
             flag = "high"
         elif share is not None and ago is not None and share - ago >= LENDING_RISE:
             flag = "rising"
-        return {"rows": rows, "quarter": latest, "share": _r(share), "year_ago": _r(ago), "flag": flag}
-    return {"rows": rows, "quarter": None, "share": None, "year_ago": None, "flag": None}
+        return {"rows": rows, "quarter": latest, "share": _r(share), "year_ago": _r(ago), "flag": flag, "partial": _loans_unsplit(quarters[latest], latest)}
+    return {"rows": rows, "quarter": None, "share": None, "year_ago": None, "flag": None, "partial": False}
 
 
 RELEASE_SHARE = Decimal("0.20")  # Dự phòng đi vào lợi nhuận (owner, 22/11/2026)

@@ -17,6 +17,7 @@ from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
 from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
 from investment_agent.market.segments import segment_view
+from investment_agent.market.statements import UNSPLIT, UNSPLIT_SINCE, drop_unsplit
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
 from investment_agent.market.insider_docs import DocStore, fill_from_docs
@@ -70,6 +71,9 @@ def _sessions(start: date, end: date, data_dir: Path) -> tuple[set[date], str | 
     return found, "; ".join(named) or None
 
 
+UNSPLIT_NOTE = ("Từ 2026 (Thông tư 99) VNDirect không tách riêng lợi thế thương mại (goodwill, nằm trong tài sản dài hạn khác) và phải thu về cho vay "
+                "(st_loans_receivable, lt_loans_receivable, nằm trong đầu tư nắm giữ đến ngày đáo hạn): kỳ không có các dòng này là thiếu số, không phải "
+                "bằng 0; phải thu giảm so với 2025 có thể chỉ do chuyển dòng, và đầu tư ngắn hạn có thể gồm cả khoản cho vay.")
 LINE_NAMES = REPO_ROOT / "config" / "statement-line-names.json"  # each stored line's own name in VNDirect's financial_models
 # What the stored lines cover (statements.py: equity includes non-controlling interests in every layout)
 SCOPE = {"npat": "LNST của cả doanh nghiệp, gồm phần của cổ đông không kiểm soát",
@@ -153,7 +157,8 @@ class PublicData:
 
     def _json(self, *parts: str):
         path = self.root.joinpath(*parts)
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        return drop_unsplit(record) if parts[0] == "statements" else record  # Thông tư 99 (29/12/2026): as StatementStore.read
 
     def _written_at(self, *parts: str) -> str | None:
         """When the file was last written, for files that keep no fetch time of their own; a write time, not a source's publish time."""
@@ -654,6 +659,8 @@ class PublicData:
         lines = {line for row in kept.values() for line in row}
         out = {"ma": symbol, "loai": record.get("kind"), "nguon": record.get("source"), "lay_luc": record.get("fetched_at"),
                "don_vi": "đồng", "pham_vi": SCOPE, "ten_dong": {k: names[k] for k in sorted(lines) if k in names}, "ky": kept}
+        if record.get("kind") is None and any(int(p[:4]) >= UNSPLIT_SINCE and not all(k in row for k in UNSPLIT) for p, row in kept.items()):
+            out["khong_tach"] = UNSPLIT_NOTE  # Thông tư 99 (owner, 29/12/2026): missing lines are said, with the reason
         # Bài Báo cáo lưu chuyển tiền tệ (owner, 22/12/2026): the CFO · CFI · CFF sign pattern of Bảng số tài chính, so Claude need not read it
         patterns = {p: text for p, row in kept.items() if (text := cash_pattern(row))}
         if patterns:

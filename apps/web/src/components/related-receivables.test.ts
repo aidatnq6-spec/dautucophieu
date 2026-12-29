@@ -63,11 +63,11 @@ describe("tỷ trọng bên liên quan", () => {
       .toBe("Năm 2021, phần bên liên quan của cho vay ngắn hạn (6.600 tỷ) lớn hơn cả dòng đó trên bảng cân đối (6.516 tỷ): nhập sai số, sai loại, "
         + "hoặc khác kỳ với báo cáo năm.");
   });
-  it("names the line a part sits in, with loans folded into other receivables from 2026", () => {
-    expect(lineName({ row_kind: "loan", term: "long", with_loans: false }))
+  it("names the line a part sits in, and says when the source no longer splits the loans line", () => {
+    expect(lineName({ row_kind: "loan", term: "long", not_split: false }))
       .toBe("Cho vay dài hạn");
-    expect(lineName({ row_kind: "other", term: "short", with_loans: true }))
-      .toBe("Phải thu khác ngắn hạn (gồm cả cho vay, Thông tư 99)");
+    expect(lineName({ row_kind: "loan", term: "short", not_split: true }))
+      .toBe("Cho vay ngắn hạn (từ 2026 VNDirect không tách riêng dòng này, Thông tư 99)");
   });
   it("says related lending against equity, or why there is no share", () => {
     expect(lendingText({ amount: "8760", equity: "4673", share: "1.8746" })).toBe("Cho bên liên quan vay 8.760 tỷ, bằng 187,5% vốn chủ (4.673 tỷ).");

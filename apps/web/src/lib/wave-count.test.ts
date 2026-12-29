@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CountBar, type Pick, addPick, countChecks, diagonalLines, readPicks } from "./wave-count";
+import { type CountBar, type Pick, addPick, countChecks, diagonalLines, readPicks, startWatch } from "./wave-count";
 
 const bar = (i: number, h: number, l: number, v = 100): CountBar => ({ t: `2026-01-${String(i + 1).padStart(2, "0")}`, o: String(l), h: String(h), l: String(l), c: String(h), v });
 /** One candle every three sessions at the given price, quiet ones on the way: turns stay apart, so nothing near a press outdoes them. */
@@ -107,5 +107,33 @@ describe("picking the points", () => {
     const { picks } = picked(GOOD);
     expect(readPicks(JSON.stringify(picks), bars)).toEqual(picks);
     expect([readPicks(JSON.stringify(picks), bars.slice(3)), readPicks("{", bars), readPicks('[{"t":1}]', bars), readPicks(null, bars)]).toEqual([[], [], [], []]);
+  });
+});
+
+describe("closing past the start of a finished impulse (Bài 04)", () => {
+  /** The six points, then candles that open at 110 and close at the given prices. */
+  const after = (turns: number[], tail: number[]) => {
+    const { bars, picks } = picked(turns);
+    const more = tail.map((c, i) => ({ ...bar(0, c, c), t: `2026-02-${String(i + 1).padStart(2, "0")}` }));
+    return startWatch([...bars, ...more], picks);
+  };
+  it("waits at point 0, and a close equal to it is not past it", () => {
+    expect(after(GOOD, [])).toEqual({ side: "below", price: 100, on: null });
+    expect(after(GOOD, [120, 100])).toEqual({ side: "below", price: 100, on: null });
+  });
+  it("names the first close past it", () => {
+    expect(after(GOOD, [120, 99, 98])).toEqual({ side: "below", price: 100, on: "2026-02-02" });
+  });
+  it("looks at the close, not at the lowest price", () => {
+    const { bars, picks } = picked(GOOD);
+    expect(startWatch([...bars, { ...bar(0, 110, 90), t: "2026-02-01" }], picks)!.on).toBeNull();
+  });
+  it("turns over for a fall", () => {
+    const fall = GOOD.map((v) => 300 - v);
+    expect(after(fall, [200])).toEqual({ side: "above", price: 200, on: null });
+    expect(after(fall, [201])).toEqual({ side: "above", price: 200, on: "2026-02-01" });
+  });
+  it("says nothing of a diagonal, a broken count or one without its six points", () => {
+    expect([after([100, 130, 108, 132, 115, 133], [90]), after([100, 120, 105, 150, 118, 160], [90]), after(GOOD.slice(0, 5), [90])]).toEqual([null, null, null]);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
-import { CORRECTION_LABELS, type Kind, KIND_NAME, correctionChecks, isTriangle, triangleEntries, triangleLines } from "../lib/correction-count";
-import type { CountBar, Pick } from "../lib/wave-count";
+import { CORRECTION_LABELS, type Kind, KIND_NAME, correctionChecks, isTriangle, triangleEntries, triangleLines, triangleVolume } from "../lib/correction-count";
+import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 import { CountFrame, type Counted, type useWaveCount } from "./wave-count";
@@ -23,10 +23,12 @@ export function measuredOf(kind: Kind | null): string {
 function Entries({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks: Pick[]; symbol: string; onAlert: () => void }) {
   const alert = useLevelAlert(`${symbol}-${picks.map((p) => p.t).join()}`, onAlert), entry = triangleEntries(bars, picks);
   if (!entry) return null;
+  const { ratio, before } = triangleVolume(bars, picks)!, five = before ? `5 phiên trước ngày ${dmy(before)}` : "5 phiên gần nhất";
   const { side, line, top } = entry, word = side === "above" ? "trên" : "dưới";
   return <>
     <p>Điểm vào 1 của bài: đóng cửa {word} đường B-D{line.on ? `, đã có ngày ${dmy(line.on)}.` : `; ở nến mới nhất đường này là ${num(line.price)}, đổi theo từng phiên.`}</p>
     <p>Điểm vào 2 của bài: đóng cửa {word} điểm D ({num(top.price)}){top.on ? `, đã có ngày ${dmy(top.on)}.` : <>. <AlertButton alert={alert} symbol={symbol} side={side} price={top.price.toFixed(2)} /></>}</p>
+    <p>{ratio === null ? `Chưa đủ 50 phiên có khối lượng để so ${five}.` : `Khối lượng ${five} bằng ${share(ratio)} trung bình 50 phiên; bài: cạn dần ở cuối tam giác.`}</p>
     <AlertNote alert={alert} />
   </>;
 }
@@ -43,7 +45,8 @@ export function CorrectionCount({ count, bars, picking, symbol, onAlert }: { cou
   );
 }
 
-export function correctionNotes(picks: Pick[]) {
+export function correctionNotes(picks: Pick[], bars: CountBar[]) {
+  const { rising, kind } = correctionChecks(bars, picks);
   return picks.length > 0 && <>
     <p>Bạn chọn điểm, app gọi tên theo tỷ lệ giá; không xét được sóng con (3-3-5, 5-3-5, 3-3-3-3-3) nên khớp ở đây chưa phải đúng mọi điều kiện của bài. Bài không cho giới hạn bằng số, đây là mức app chọn: flat khi B từ 0,9 lần A; tiêu chuẩn khi C
       lệch A tối đa 25%; chạy đà, mở rộng khi B quá điểm đầu sóng A; kéo dài khi C từ 2,618 lần A; zigzag khi B dưới 0,8 lần A và C qua điểm A; cạnh tam giác nằm ngang khi hai điểm lệch nhau tối đa 10% sóng A. Hai cạnh A-C và B-D kẻ tới nến mới
@@ -51,5 +54,6 @@ export function correctionNotes(picks: Pick[]) {
     <p>Đã đo trên VN100 từ 2016, các nhịp chỉnh trong nhịp tăng, đảo chiều 5%. Flat tiêu chuẩn: 49 lần, sau 20 phiên hơn ngày thường khoảng 6,2 điểm % so với VN-Index, sau 60 phiên không rõ; 12 lần trước giữa 2021 hơn 17,1 điểm %, 37 lần từ đó đến nay hơn 1,5 điểm % và không rõ. Flat chạy đà
       1.581 lần, flat mở rộng 290 lần, zigzag 299 lần: không khác ngày thường rõ. Sau zigzag, 46% về lại đỉnh cũ trước khi thủng đáy C, ngày bất kỳ với cùng khoảng cách là 45%.</p>
     <p>App không nêu giá mục tiêu của tam giác: 44% số lần tới nơi, ngày bất kỳ 39% (45 lần), và ở mức đảo chiều 10% thì kém ngày bất kỳ. Các mốc 1,236 đến 1,382 của sóng B, 1; 1,618; 2,618 của sóng C không hơn mốc bất kỳ.</p>
+    {isTriangle(kind) && <p>Khối lượng cuối tam giác (Bài 04): 50 phiên gồm cả 5 phiên kia; đã đóng cửa qua đường B-D thì tính ngay trước ngày đó.{kind === "contracting" && rising && " Đã đo trên VN100 từ 2016: tam giác thu hẹp có khối lượng 5 phiên dưới 80% trung bình 50 phiên rồi phá lên chỉ có 21 lần, giá sau đó chưa khác ngày thường rõ."}</p>}
   </>;
 }

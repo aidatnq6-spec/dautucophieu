@@ -101,6 +101,7 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
   await expect(count).toContainText("khớp tam giác thu hẹp");
   await expect(count).toContainText("Bài cấm tam giác ở sóng 2");
   await expect(count).toContainText("Điểm vào 1 của bài: đóng cửa trên đường B-D; ở nến mới nhất đường này là 136,50");
+  await expect(count).toContainText(/Khối lượng 5 phiên gần nhất bằng \d+% trung bình 50 phiên; bài: cạn dần ở cuối tam giác/);
   await count.getByRole("button", { name: /^Đặt cảnh báo FPT trên 136,50/ }).click();
   await expect(count).toContainText("Đã đặt cảnh báo FPT ≥ 136,50");
   await expect(waves).toHaveCount(0);  // the two counts are kept apart
@@ -115,4 +116,25 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
   const alerts = page.getByRole("region", { name: "Cảnh báo giá" });
   await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 136.5" }).click();  // the e2e store is shared with the other specs
   await expect(alerts).not.toContainText("136,50");
+});
+
+test("five waves that fit an impulse name the close that rules them out as a wave 1, and set an alert there (Bài 04)", async ({ page, context }) => {
+  const { box, count, press } = await start(page, context, [100, 120, 105, 150, 130, 160]);
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  for (const [k, i] of [0, 10, 20, 30, 40].entries()) {
+    await press(i, k % 2 ? "top" : "bottom");
+    await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${k + 1}`);
+  }
+  await expect(count).not.toContainText("không phải sóng 1");
+  await press(50, "top");
+  await expect(count).toContainText("khớp sóng đẩy");
+  await expect(count).toContainText("Đóng cửa dưới 99,50 (điểm 0) thì theo bài, 5 sóng này không phải sóng 1.");
+  await count.getByRole("button", { name: "Đặt cảnh báo FPT dưới 99,50" }).click();
+  await expect(count).toContainText("Đã đặt cảnh báo FPT ≤ 99,50");
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-start.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const alerts = page.getByRole("region", { name: "Cảnh báo giá" });
+  await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≤ 99.5" }).click();  // the e2e store is shared with the other specs
+  await expect(alerts).not.toContainText("99,50");
 });

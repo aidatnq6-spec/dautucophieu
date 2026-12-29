@@ -191,3 +191,7 @@ Không làm: nhắc mua sau sóng chéo khởi đầu, giá mục tiêu ở châ
 ## Bước 1: sửa Đếm sóng (`feat/elliott-bai-06-dem-song`, chỉ web)
 - Sóng 4 chạm vùng giá sóng 1 thì không so bảng khối lượng của sóng đẩy nữa: chờ điểm 5; thu hẹp so giảm dần, mở rộng so tăng dần qua sóng 1, 3, 5; không phải sóng chéo thì không so.
 - Nến trong sóng 4 vượt quá điểm 4: nêu ngoại lệ tam giác của bài trước khi bảo xem lại điểm. Nến sau điểm 4 vẫn là xem lại điểm.
+
+## Bước 3 (làm thứ hai): hai quy tắc "Elliott, Bài 06" trong Kiểm chứng (`feat/elliott-bai-06-kiem-chung`, `dip_moments` trong `domain/elliott.py`, `falling` trong `domain/swings.py`)
+- `ell_dip_long` là trạng thái (đọc mỗi 20 phiên): đang lùi từ một đỉnh đã biết, số phiên từ đỉnh bằng hoặc hơn số phiên của nhịp tăng trước, chưa lùi hết. `ell_dip_done`: đáy vừa được biết, nhịp lùi dài bằng hoặc hơn nhịp tăng.
+- Cột Bài nói ghi "tốt hơn thường" vì bài coi đủ thời gian là nhịp chỉnh hoàn chỉnh; kết quả đo ngược lại. Không tính vào mức 5 quy tắc xấu riêng, chỉ dùng giá đóng cửa.

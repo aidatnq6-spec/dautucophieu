@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import complex_moments, correction_moments, diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
+from investment_agent.domain.elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -187,6 +187,24 @@ def test_five_waves_that_lose_their_start_before_a_new_high_are_told_and_a_fall_
     assert "ell_five_lost" not in complexes([100.0, 125.0, 110.0, 170.0, 124.0, 180.0, 165.0, 99.0])   # the fourth fell into the first
     assert complexes([*down, 130.0, 200.0, 201.0])["ell_fall_lost"] == [8]
     assert "ell_fall_lost" not in complexes([*down, 130.0, 119.0, 201.0])
+
+
+def dips(closes):
+    return dip_moments(closes, pivots(closes), range(len(closes)))
+
+
+def test_the_sixth_lessons_two_rules_are_a_state_and_an_event_on_closes_alone():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 06"}
+    assert ids == set(dips([1.0, 1.0])) == {"ell_dip_long", "ell_dip_done"} and ids & STATES == {"ell_dip_long"} and not ids & BY_CANDLE
+
+
+def test_a_dip_is_long_from_the_session_it_has_lasted_as_long_as_the_rise():
+    rise = [110.0, 100.0, 115.0, 130.0, 150.0]                        # three sessions up
+    assert dips([*rise, 134.0, 133.0, 132.0, 131.0, 145.0]) == {"ell_dip_long": [7, 8], "ell_dip_done": [9]}   # 145 makes the low known
+    assert dips([*rise, 134.0, 132.0, 146.0]) == {"ell_dip_long": [], "ell_dip_done": []}                     # two sessions down
+    assert dips([*rise, 134.0, 133.0, 100.0, 99.0, 112.0]) == {"ell_dip_long": [], "ell_dip_done": []}        # the whole rise given back
+    closes = [*rise, 134.0, 133.0, 132.0, 131.0]
+    assert dip_moments(closes, pivots(closes), range(8, 9))["ell_dip_long"] == [8]                            # only the sessions asked
 
 
 def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():

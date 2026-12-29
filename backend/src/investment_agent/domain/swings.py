@@ -76,3 +76,16 @@ def dip_now(closes: list[float]) -> dict | None:
         return None
     return {"start": start, "top": top, "low": low, "given": (high - low["price"]) / (high - start["price"]),
             "gap_known": high / closes[known] - 1, "gap": high / closes[-1] - 1, "sessions": len(closes) - 1 - known}
+
+
+def falling(closes: list[float], pivots: list[dict], i: int) -> dict | None:
+    """The fall under way at session `i` (Elliott, Bài 06): the last turn known by then is a high after a known low. pivots: those known by then or
+    more. low: the session of the lowest close since the high; given: the part of the rise given back so far; sessions, rose: how long the fall and the
+    rise have lasted; confirm: the close that would make that low known; gone: the whole rise is given back. None in a rise."""
+    known = [p for p in pivots if p["known"] <= i]
+    if len(known) < 2 or known[-1]["kind"] != "high":
+        return None
+    start, top = known[-2:]
+    low = min(range(top["at"], i + 1), key=closes.__getitem__)
+    return {"start": start, "top": top, "low": low, "given": (top["price"] - closes[low]) / (top["price"] - start["price"]), "sessions": i - top["at"],
+            "rose": top["at"] - start["at"], "confirm": closes[low] * (1 + TURN), "gone": closes[low] <= start["price"]}

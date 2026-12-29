@@ -363,7 +363,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
 
     @tool
     def gia_vang_lich_su(loai: str | None = None, so_ngay: int = 30) -> dict:
-        """Lịch sử giá mua vàng trong nước theo ngày (đồng/chỉ, Phú Quý); không kèm loai thì trả danh sách loại vàng."""
+        """Lịch sử giá mua vàng trong nước theo ngày (đồng/chỉ, Phú Quý và Ngọc Thịnh); không kèm loai thì trả danh sách loại vàng."""
         return vn_times(data.gia_vang_lich_su(loai, so_ngay))
 
     @tool

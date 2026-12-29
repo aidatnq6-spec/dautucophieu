@@ -5,10 +5,13 @@ export type GoldPriceMoves = { threshold: string; world: GoldMove | null; kinds:
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
+/** The shop whose price table a kind is in (backend: market/gold_price.shop_of). */
+export const shopOf = (kind: string) => (kind.startsWith("Ngọc Thịnh: ") ? "Ngọc Thịnh" : "Phú Quý");
+
 /** Nhắc "đừng hành động theo giá": a 30-day move of 10% or more, by the kind's own buying price or the world price standing in. */
 export function priceNote(move: GoldMove | null | undefined, kind: string | null): string | null {
   if (!move || !move.strong) return null;
-  const price = move.basis === "kind" ? `${kind} (giá mua vào Phú Quý)`
+  const price = move.basis === "kind" ? `${kind} (giá mua vào ${shopOf(kind ?? "")})`
     : kind ? `vàng thế giới (PAXG-USD; giá ${kind} chưa đủ 30 ngày)` : "vàng thế giới (PAXG-USD)";
   const word = move.change.startsWith("-") ? "giảm" : "tăng";
   const size = formatRatio(move.change.replace(/^-/, ""));

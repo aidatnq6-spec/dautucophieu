@@ -223,7 +223,7 @@ def gold_values(book: DepositBook, gold: dict, *, today: date) -> list[dict]:
                 row |= {"source": "no_price", "kind": g.kind}
             else:
                 value = _gold_value(g, gold)
-                as_of = gold["as_of"]
+                as_of = price.get("as_of") or gold["as_of"]  # another shop's kind has its own time
                 row |= {"value": _s(value), "source": "price", "kind": g.kind,
                         "buy_per_chi": price["buy"], "as_of": as_of,
                         "stale": (today - date.fromisoformat(as_of[:10])).days > GOLD_STALE_DAYS, "change": _s(value - g.amount)}

@@ -5,7 +5,7 @@ import { ApiError, api, requestId } from "../lib/api";
 import { formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { FundCheck } from "./funds-view";
 import { type Purpose, type PurposesView, PurposeSelect } from "./money-purposes";
-import { GoldPriceNotes, type GoldPriceMoves } from "./gold-price-note";
+import { GoldPriceNotes, shopOf, type GoldPriceMoves } from "./gold-price-note";
 
 type Account = { id: string; name: string; amount: string; liquid: boolean };
 type Deposit = { id: string; bank: string; matures: string; principal: string; rate: string | null; interest: string | null;
@@ -258,14 +258,15 @@ function ChangeFromCost({ value, cost, change }: { value: string; cost: string; 
 }
 
 /** A gold row's value: chi × the buying price per chỉ with the time the table gave it, or why it is still at cost. Never a guessed price. */
-function GoldValueCell({ v, source }: { v: GoldValue | undefined; source: string | null }) {
+function GoldValueCell({ v }: { v: GoldValue | undefined }) {
   if (!v) return null;
-  if (v.source === "no_price") return <span className="muted">{v.kind} không còn trong bảng giá{source ? ` ${source}` : ""}, đang tính bằng vốn đã mua</span>;
+  const source = shopOf(v.kind ?? "");
+  if (v.source === "no_price") return <span className="muted">{v.kind} không còn trong bảng giá {source}, đang tính bằng vốn đã mua</span>;
   if (v.source === "amount") return <span className="muted">bằng vốn đã mua</span>;
   const at = v.as_of!;
   return <>
     <ChangeFromCost value={v.value} cost={v.cost} change={v.change!} />
-    <div className="caption">giá {source ?? ""} mua vào {formatVnd(v.buy_per_chi!)}/chỉ lúc {at.slice(11, 16)} {at.slice(8, 10)}/{at.slice(5, 7)}/{at.slice(0, 4)}
+    <div className="caption">giá {source} mua vào {formatVnd(v.buy_per_chi!)}/chỉ lúc {at.slice(11, 16)} {at.slice(8, 10)}/{at.slice(5, 7)}/{at.slice(0, 4)}
       {v.stale && <span className="pill warn">giá đã cũ</span>}</div>
   </>;
 }
@@ -416,10 +417,10 @@ export function DepositBook({ onSaved, refresh }: { onSaved?: () => void; refres
       {table("bonds", { label: "Giá trị hiện tại", cell: (id) => <BondValueCell v={view?.bond_values.find((x) => x.id === id)} source={view?.nav_source ?? null} /> })}
       <h3>Vàng</h3>
       <p className="caption wrap">Chọn loại giá và nhập số chỉ đang có: giá trị hiện tại = số chỉ × giá mua vào/chỉ
-        {view?.gold_source ? ` của ${view.gold_source}` : ""} (số tiền thực nhận nếu bán lại), cập nhật mỗi lượt chạy theo lịch; Tháp tài sản dùng giá trị
-        này. Vàng hãng khác (ví dụ nhẫn PNJ) chỉ là giá tham chiếu theo loại gần nhất bạn chọn. Vốn đã mua là số tiền đã bỏ ra.
+        của Phú Quý hoặc Ngọc Thịnh (số tiền thực nhận nếu bán lại), cập nhật mỗi lượt chạy theo lịch; Tháp tài sản dùng giá trị
+        này. Chọn đúng nơi bạn bán lại: cùng là nhẫn tròn 9999 nhưng hai nơi mua vào khác nhau nhiều. Vàng hãng khác (ví dụ nhẫn PNJ) chỉ là giá tham chiếu theo loại gần nhất bạn chọn. Vốn đã mua là số tiền đã bỏ ra.
         {view && !view.gold_kinds.length && " Chưa có bảng giá: lượt chạy theo lịch sẽ tải."}</p>
-      {table("gold", { label: "Giá trị hiện tại", cell: (id) => <GoldValueCell v={view?.gold_values.find((x) => x.id === id)} source={view?.gold_source ?? null} /> },
+      {table("gold", { label: "Giá trị hiện tại", cell: (id) => <GoldValueCell v={view?.gold_values.find((x) => x.id === id)} /> },
         view?.gold_kinds)}
       {editing?.list === "gold" && <GoldPriceNotes moves={view?.gold_moves} kinds={[(editing.draft as GoldDraft).kind || null]} />}
       <h3>Tiền số</h3>

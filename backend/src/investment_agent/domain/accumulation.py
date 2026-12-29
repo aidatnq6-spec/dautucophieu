@@ -77,7 +77,7 @@ def _quote(plan: Plan, quotes: dict) -> tuple[dict | None, str | None]:
             return None, "no_kind"
         gold = quotes.get("gold") or {}
         row = (gold.get("kinds") or {}).get(plan.kind)
-        return ({"price": row["buy"], "on": gold["as_of"][:10], "limit": GOLD_STALE_DAYS}, None) if row else (None, "no_price")
+        return ({"price": row["buy"], "on": (row.get("as_of") or gold["as_of"])[:10], "limit": GOLD_STALE_DAYS}, None) if row else (None, "no_price")
     if plan.fund is None:
         return None, "no_kind"
     row = (quotes.get("funds") or {}).get(plan.fund)

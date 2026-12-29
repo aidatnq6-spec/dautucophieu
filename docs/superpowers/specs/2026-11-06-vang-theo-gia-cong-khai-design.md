@@ -16,6 +16,14 @@ giá trị theo giá **mua vào** (số tiền thực nhận nếu bán lại); 
 - Lệnh `gold-price-sync` mỗi lượt sau giờ đóng cửa; lưu `data/gold-price.json` (loại, mua vào, bán ra theo chỉ, giờ cập nhật, nguồn). Trang
   lỗi, rỗng hoặc đổi đơn vị thì giữ bản cũ.
 
+## Ngọc Thịnh (chủ sở hữu duyệt 29/12/2026)
+- Thêm bảng giá trên trang chủ ngocthinh-jewelry.vn (robots.txt cho đọc trang chủ, kiểm tra 29/12/2026): các loại vàng, mua vào và bán ra
+  theo chỉ, giờ "CẬP NHẬT LÚC". Tên loại có tiền tố "Ngọc Thịnh: ". Lưu riêng `data/gold-price-ngoc-thinh.json`; đổi đơn vị, đổi thứ tự
+  cột hoặc trang rỗng thì giữ bản cũ và báo lỗi. Hai nguồn đọc riêng: một nguồn lỗi không làm mất giá nguồn kia, nhưng bước
+  `gold-price-sync` ghi lỗi kèm tên nguồn. Bỏ dòng bạc.
+- Mỗi loại dùng giờ của chính bảng giá đó để ghi giờ và để biết giá đã cũ. Dòng vàng đang có không bị đổi loại giá.
+- Từ ngày này lưu cả giá bán ra từng ngày của hai nguồn (`data/gold-price-sell-history.json`); trước đó chỉ có giá mua vào.
+
 ## Sổ tài sản
 - Bảng Vàng có thêm **Loại giá** (chọn trong bảng Phú Quý) và **Số chỉ** (lớn hơn 0, tối đa 2 chữ số thập phân); có cả hai hoặc không có ô
   nào. Ô số tiền đổi tên **Vốn đã mua (đ)**.

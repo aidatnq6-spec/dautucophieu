@@ -90,3 +90,21 @@ Chủ sở hữu duyệt ngày 21/11/2026 (kaizen từ FireAnt Quant AI). Trang 
   "; chưa rõ khác các lúc còn lại (t = 0,84, cần 2,20)" (chủ sở hữu duyệt 22/11/2026). Ảnh chụp phiên lưu trước 22/11/2026 không có phép
   kiểm nên dòng của chúng giữ như cũ.
 - Kết quả đầu tiên (22/11/2026): kỳ 20 phiên 2/27 nhóm khác rõ, 60 phiên 1/25, 120 phiên 1/23, 250 và 500 phiên 0, gần với số do ngẫu nhiên.
+
+## Chia tab (chủ sở hữu duyệt 29/12/2026)
+
+Trang xếp dọc 11 khối và tải mọi khối ngay khi mở. Chia thành năm tab theo câu hỏi người đọc mang đến, cùng khung với Danh mục, Vĩ mô
+([spec](2026-12-27-tab-danh-muc-vi-mo-design.md)).
+
+| Tab (đường dẫn) | Khối, theo thứ tự |
+|---|---|
+| Mua lúc này (`#mua-luc-nay`, mở đầu tiên) | Mua ở mức P/E này thì sau đó thường ra sao; Rẻ như 2022, nhưng khác gì |
+| Vĩ mô & cú sốc (`#vi-mo`) | Sau một cú sốc; Trạng thái vĩ mô: hai điều kiện; Kiểm tra ngưỡng Đèn |
+| Chu kỳ VN-Index (`#chu-ky`) | Chu kỳ bằng ngày thật; Các lần MA50 cắt MA200; Độ trễ khi xác nhận đỉnh, đáy; Các đợt Stochastic tháng cao |
+| Cách mua (`#cach-mua`) | Mua một lần, mua đều hay mua thêm khi giảm sâu |
+| Kiểm chứng quy tắc (`#kiem-chung`) | Kiểm chứng quy tắc kỹ thuật |
+| Tất cả (`#tat-ca`) | Mọi khối, thứ tự như trước khi chia |
+
+- Câu tóm tắt hôm nay luôn ở trên thanh tab. Nút chọn số phiên nhìn tới chỉ hiện ở tab có khối dùng đến nó (Mua lúc này, Vĩ mô & cú sốc,
+  Tất cả) và là một lựa chọn chung cho các tab đó.
+- Khối chỉ tải khi tab của nó được mở lần đầu, rồi được giữ khi chuyển tab. Không đổi số, nội dung hay API của khối nào.

@@ -5,7 +5,7 @@ import { signIn } from "./helpers";
 test("three ways of buying VN-Index are compared and fit a phone", async ({ page, context }) => {
   await signIn(context);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/history");
+  await page.goto("/history#cach-mua");
   const box = page.getByRole("region", { name: "Mua một lần, mua đều hay mua thêm khi giảm sâu" });
   await box.getByRole("radio", { name: "10 năm" }).click();
   await expect(box).toContainText(/chưa đủ cho kỳ 10 năm|thiếu tháng|đủ lãi tiền gửi/);

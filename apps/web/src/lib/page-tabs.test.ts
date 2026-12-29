@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ALL, isTab, placeOf, tabFromHash } from "./page-tabs";
 import { ANCHORS } from "../components/macro-summary";
 import { EARNINGS_TABS } from "./earnings-tabs";
+import { HISTORY_TABS } from "./history-tabs";
 import { MACRO_TABS } from "./macro-tabs";
 import { PORTFOLIO_TABS } from "./portfolio-tabs";
 import { PROCESS_TABS } from "./process-tabs";
@@ -23,7 +24,7 @@ it("every row of Bảng tóm tắt vĩ mô leads to the tab holding its block, b
 
 describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx"], ["/macro", MACRO_TABS, "src/app/(private)/macro/page.tsx"],
   ["/earnings", EARNINGS_TABS, "src/components/earnings-view.tsx"], ["/process", PROCESS_TABS, "src/components/portfolio-process.tsx"],
-  ["/trend", TREND_TABS, "src/app/(private)/trend/page.tsx"]] as const)("the tabs of %s", (path, set, page) => {
+  ["/trend", TREND_TABS, "src/app/(private)/trend/page.tsx"], ["/history", HISTORY_TABS, "src/components/history-view.tsx"]] as const)("the tabs of %s", (path, set, page) => {
   it("put every block of the page in exactly one tab, and Tất cả last", () => {
     const placed = Object.values(set.blocks).flat() as string[];
     const drawn = [...readFileSync(page, "utf8").matchAll(/<TabPart block="([^"]+)"/g)].map((m) => m[1]);
@@ -37,7 +38,7 @@ describe.each([["/portfolio", PORTFOLIO_TABS, "src/components/portfolio-view.tsx
     const sources = [...files("src"), ...["services", "domain"].flatMap((d) => readdirSync(`../../backend/src/investment_agent/${d}`).filter((f) => f.endsWith(".py"))
       .map((f) => `../../backend/src/investment_agent/${d}/${f}`))].filter((f) => !f.includes(".test."));
     const hashes = sources.flatMap((f) => [...readFileSync(f, "utf8").matchAll(new RegExp(`"${path}#([a-z-]+)"`, "g"))].map((m) => m[1]));
-    expect(hashes.length).toBeGreaterThan(0);
+    if (path !== "/history") expect(hashes.length).toBeGreaterThan(0);  // Thống kê lịch sử is linked as a whole page only
     const sections = (set as { sections?: Record<string, string> }).sections ?? {};
     expect(hashes.filter((h) => !isTab(set, h) && !(h in sections))).toEqual([]);
   });

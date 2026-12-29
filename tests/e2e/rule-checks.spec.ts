@@ -5,7 +5,7 @@ import { signIn } from "./helpers";
 test("each rule stands beside what usually happens, and fits a phone", async ({ page, context }) => {
   await signIn(context);
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto("/history");
+  await page.goto("/history#kiem-chung");
   const box = page.getByRole("region", { name: "Kiểm chứng quy tắc kỹ thuật" });
   await expect(box).toContainText("Chưa tính lần nào");
   const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict, rose: 0.53, usual_rose: 0.52 });

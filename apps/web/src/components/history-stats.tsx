@@ -122,7 +122,7 @@ function StateChart({ s }: { s: States }) {
 const FX = ["0.5", "1", "2", "3"];
 
 /** Trạng thái vĩ mô 2×2: two conditions chosen by the owner, VN-Index h sessions later in the four combinations. */
-function StatesView({ h }: { h: number }) {
+export function StatesView({ h }: { h: number }) {
   const [a, setA] = useState("cpi_up"), [b, setB] = useState("fx_up"), [fx, setFx] = useState("1");
   const [loaded, setData] = useState<States | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -168,89 +168,89 @@ function StatesView({ h }: { h: number }) {
   );
 }
 
-/** Thống kê lịch sử: VN-Index some sessions later by P/E group and by the macro lights' levels, with the evidence each rests on. */
-export function HistoryStatsView() {
-  const [h, setH] = useState(250);
-  const [loaded, setData] = useState<HistoryStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    api<HistoryStats>(`history-stats/${h}`).then((d) => { if (live) setData(d); }, (e) => { if (live) setError(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
-    return () => { live = false; };
-  }, [h]);
-  const data = loaded && loaded.h === h ? loaded : null;  // a figure of another horizon is never shown under this one
+/** How many sessions ahead the figures look: one choice, followed by every block that uses it. */
+export function HorizonPicker({ h, setH, data }: { h: number; setH: (h: number) => void; data: HistoryStats | null }) {
   return (
-    <>
-      <section className="surface" aria-label="Số phiên nhìn tới">
-        {data?.summary && <p className="hs-summary" data-testid="history-summary">{data.summary}
-          <span className="caption"> (câu viết theo mẫu từ chính các số trên trang, không dùng AI)</span></p>}
-        <div className="chips" role="radiogroup" aria-label="VN-Index sau bao nhiêu phiên">
-          {(data?.horizons ?? [20, 60, 120, 250, 500]).map((x) => <button key={x} type="button" role="radio" aria-checked={h === x} className={`chip${h === x ? " on" : ""}`}
-            onClick={() => setH(x)}>{x} phiên</button>)}
-        </div>
-        <p className="caption">Mỗi phiên trong quá khứ được xếp theo trạng thái đã biết ngay hôm đó, rồi xem VN-Index {h} phiên sau. Các khoảng {h} phiên của
-          những ngày liền nhau gối lên nhau, nên ngoài số mẫu còn ghi số <strong>khoảng không chồng lấn</strong> (cách nhau ít nhất {h} phiên). Độ tin cậy so mỗi nhóm
-          với các lúc còn lại của cùng bảng (thống kê t Welch, chỉ trên các khoảng đó), không so với 0, vì VN-Index tăng dần theo thời gian; ngưỡng t
-          theo số khoảng (ít khoảng thì cần t cao hơn). &ldquo;Ổn định ở hai nửa lịch sử&rdquo; là nhóm lệch cùng chiều ở cả nửa đầu và nửa sau.
-          {data?.tested ? ` Trang so ${data.tested} nhóm; dù không có quan hệ thật, khoảng ${Math.round(data.tested * 0.05)} nhóm vẫn vượt ngưỡng do ngẫu nhiên.` : ""} Nhóm có dưới 5 khoảng không chồng lấn thì không hiện số. P10 là kết quả xấu thường gặp (1 trong 10 lần tệ hơn), P90 là
-          kết quả tốt thường gặp; &ldquo;giảm sâu nhất trong kỳ&rdquo; là mức VN-Index thấp nhất so với ngày vào trong {h} phiên sau đó. Kết quả quá khứ không bảo
-          đảm tương lai; không phải khuyến nghị.</p>
-      </section>
-      {error && <p className="errors" role="alert">{error}</p>}
-      {!data && !error && <p className="muted fx-loading" role="status">Đang tính…</p>}
-      {data && <>
-        <section className="surface" aria-label="Mua ở mức P/E này thì sau đó ra sao">
-          <h2>Mua ở mức P/E này thì sau đó thường ra sao?</h2>
-          {data.pe.today && <p>Hôm nay ({dmy(data.pe.today.date)}) P/E VN-Index <strong>{num(Number(data.pe.today.pe), 2)}</strong>, cao hơn hoặc bằng{" "}
-            {num(Number(data.pe.today.position) * 100, 0)}% số phiên 5 năm trước đó: nhóm <strong>{data.pe.groups[data.pe.today.bucket].label.toLowerCase()}</strong>.</p>}
-          <p className="caption">Nhóm theo vị trí P/E so với 5 năm trước chính ngày đó (cần ít nhất 250 phiên), không theo toàn bộ lịch sử, để không dùng số của
-            tương lai; vì vậy khoảng P/E của các nhóm gối lên nhau. P/E VN-Index có từ 12/2017{data.pe.from ? `, nhóm có từ ${dmy(data.pe.from)}` : ""}.</p>
-          <Scatter pe={data.pe} />
-          {data.pe.trend && <p className="caption">Đường xu hướng: R² = {num(Number(data.pe.trend.r2), 2)} (P/E giải thích được khoảng {num(Number(data.pe.trend.r2) * 100, 0)}%
-            biến động của VN-Index {h} phiên sau). Vạch dọc là P/E hôm nay.</p>}
-          <table className="fv-table" aria-label="VN-Index sau đó theo nhóm P/E">{HEAD}
-            <tbody>{data.pe.groups.map((g) => <Row key={g.bucket} label={`${g.label}${g.pe_low ? ` (P/E ${num(Number(g.pe_low), 1)}–${num(Number(g.pe_high), 1)})` : ""}`}
-              s={g} mark={data.pe.today?.bucket === g.bucket} />)}
-              <Row label="Mọi lúc" s={data.pe.all} /></tbody>
-          </table>
-        </section>
-        {data.shocks && <section className="surface" aria-label="Sau một cú sốc thì sao">
-          <h2>Sau một cú sốc thì sao?</h2>
-          <p className="caption">Các ngày VN-Index gặp một cú sốc, và VN-Index {h} phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên
-            vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ {data.shocks.from ? dmy(data.shocks.from) : "—"}.</p>
-          <table className="fv-table" aria-label="VN-Index sau cú sốc">{HEAD}
-            <tbody>{data.shocks.groups.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
-              s={sh} mark={sh.today} />)}
-              <Row label="Mọi lúc" s={data.shocks.all} /></tbody>
-          </table>
-          {data.shocks.combos && <>
-            <h3>Cú sốc chồng cú sốc</h3>
-            <p className="caption">Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu
-              nhóm &ldquo;dưới&rdquo; kém hẳn nhóm &ldquo;trên&rdquo; với đủ khoảng độc lập thì rủi ro có cộng dồn.</p>
-            <table className="fv-table" aria-label="VN-Index sau cú sốc chồng cú sốc">{HEAD}
-              <tbody>{data.shocks.combos.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
-                s={sh} mark={sh.today} />)}
-                <Row label="Mọi lúc" s={data.shocks.all} /></tbody>
-            </table>
-          </>}
-        </section>}
-        <StatesView h={h} />
-        <section className="surface" aria-label="Kiểm tra ngưỡng đèn bằng lịch sử">
-          <h2>Kiểm tra ngưỡng Đèn tín hiệu rủi ro vĩ mô</h2>
-          <p className="caption">Mức của mỗi đèn tính đúng như trên trang Vĩ mô với ngưỡng bạn đã duyệt, cho từng ngày trong quá khứ. Một ngưỡng có ích khi
-            nhóm &ldquo;Nguy hiểm&rdquo; đi kèm VN-Index kém hơn hẳn &ldquo;Mọi lúc&rdquo;, với đủ khoảng độc lập.</p>
-          {data.lights.map((lg) => (
-            <div key={lg.id} data-testid={`light-history-${lg.id}`}>
-              <h3>{lg.name} {lg.today && <span className="caption">· hôm nay {LEVEL[lg.today].toLowerCase()}</span>}
-                <span className="caption"> · {lg.from ? `có từ ${dmy(lg.from)}` : "chưa có lịch sử"}</span></h3>
-              <table className="fv-table" aria-label={`VN-Index sau đó theo mức đèn ${lg.name}`}>{HEAD}
-                <tbody>{lg.groups.map((g) => <Row key={g.level} label={LEVEL[g.level]} s={g} mark={lg.today === g.level} />)}
-                  <Row label="Mọi lúc" s={lg.all} /></tbody>
-              </table>
-            </div>
-          ))}
-        </section>
+    <section className="surface" aria-label="Số phiên nhìn tới">
+      <div className="chips" role="radiogroup" aria-label="VN-Index sau bao nhiêu phiên">
+        {(data?.horizons ?? [20, 60, 120, 250, 500]).map((x) => <button key={x} type="button" role="radio" aria-checked={h === x} className={`chip${h === x ? " on" : ""}`}
+          onClick={() => setH(x)}>{x} phiên</button>)}
+      </div>
+      <p className="caption">Mỗi phiên trong quá khứ được xếp theo trạng thái đã biết ngay hôm đó, rồi xem VN-Index {h} phiên sau. Các khoảng {h} phiên của
+        những ngày liền nhau gối lên nhau, nên ngoài số mẫu còn ghi số <strong>khoảng không chồng lấn</strong> (cách nhau ít nhất {h} phiên). Độ tin cậy so mỗi nhóm
+        với các lúc còn lại của cùng bảng (thống kê t Welch, chỉ trên các khoảng đó), không so với 0, vì VN-Index tăng dần theo thời gian; ngưỡng t
+        theo số khoảng (ít khoảng thì cần t cao hơn). &ldquo;Ổn định ở hai nửa lịch sử&rdquo; là nhóm lệch cùng chiều ở cả nửa đầu và nửa sau.
+        {data?.tested ? ` Trang so ${data.tested} nhóm; dù không có quan hệ thật, khoảng ${Math.round(data.tested * 0.05)} nhóm vẫn vượt ngưỡng do ngẫu nhiên.` : ""} Nhóm có dưới 5 khoảng không chồng lấn thì không hiện số. P10 là kết quả xấu thường gặp (1 trong 10 lần tệ hơn), P90 là
+        kết quả tốt thường gặp; &ldquo;giảm sâu nhất trong kỳ&rdquo; là mức VN-Index thấp nhất so với ngày vào trong {h} phiên sau đó. Kết quả quá khứ không bảo
+        đảm tương lai; không phải khuyến nghị.</p>
+    </section>
+  );
+}
+
+/** VN-Index some sessions later by the P/E group known that day. */
+export function PeView({ data, h }: { data: HistoryStats; h: number }) {
+  return (
+    <section className="surface" aria-label="Mua ở mức P/E này thì sau đó ra sao">
+      <h2>Mua ở mức P/E này thì sau đó thường ra sao?</h2>
+      {data.pe.today && <p>Hôm nay ({dmy(data.pe.today.date)}) P/E VN-Index <strong>{num(Number(data.pe.today.pe), 2)}</strong>, cao hơn hoặc bằng{" "}
+        {num(Number(data.pe.today.position) * 100, 0)}% số phiên 5 năm trước đó: nhóm <strong>{data.pe.groups[data.pe.today.bucket].label.toLowerCase()}</strong>.</p>}
+      <p className="caption">Nhóm theo vị trí P/E so với 5 năm trước chính ngày đó (cần ít nhất 250 phiên), không theo toàn bộ lịch sử, để không dùng số của
+        tương lai; vì vậy khoảng P/E của các nhóm gối lên nhau. P/E VN-Index có từ 12/2017{data.pe.from ? `, nhóm có từ ${dmy(data.pe.from)}` : ""}.</p>
+      <Scatter pe={data.pe} />
+      {data.pe.trend && <p className="caption">Đường xu hướng: R² = {num(Number(data.pe.trend.r2), 2)} (P/E giải thích được khoảng {num(Number(data.pe.trend.r2) * 100, 0)}%
+        biến động của VN-Index {h} phiên sau). Vạch dọc là P/E hôm nay.</p>}
+      <table className="fv-table" aria-label="VN-Index sau đó theo nhóm P/E">{HEAD}
+        <tbody>{data.pe.groups.map((g) => <Row key={g.bucket} label={`${g.label}${g.pe_low ? ` (P/E ${num(Number(g.pe_low), 1)}–${num(Number(g.pe_high), 1)})` : ""}`}
+          s={g} mark={data.pe.today?.bucket === g.bucket} />)}
+          <Row label="Mọi lúc" s={data.pe.all} /></tbody>
+      </table>
+    </section>
+  );
+}
+
+/** VN-Index some sessions after a shock. */
+export function ShocksView({ shocks, h }: { shocks: NonNullable<HistoryStats["shocks"]>; h: number }) {
+  return (
+    <section className="surface" aria-label="Sau một cú sốc thì sao">
+      <h2>Sau một cú sốc thì sao?</h2>
+      <p className="caption">Các ngày VN-Index gặp một cú sốc, và VN-Index {h} phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên
+        vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ {shocks.from ? dmy(shocks.from) : "—"}.</p>
+      <table className="fv-table" aria-label="VN-Index sau cú sốc">{HEAD}
+        <tbody>{shocks.groups.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
+          s={sh} mark={sh.today} />)}
+          <Row label="Mọi lúc" s={shocks.all} /></tbody>
+      </table>
+      {shocks.combos && <>
+        <h3>Cú sốc chồng cú sốc</h3>
+        <p className="caption">Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu
+          nhóm &ldquo;dưới&rdquo; kém hẳn nhóm &ldquo;trên&rdquo; với đủ khoảng độc lập thì rủi ro có cộng dồn.</p>
+        <table className="fv-table" aria-label="VN-Index sau cú sốc chồng cú sốc">{HEAD}
+          <tbody>{shocks.combos.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
+            s={sh} mark={sh.today} />)}
+            <Row label="Mọi lúc" s={shocks.all} /></tbody>
+        </table>
       </>}
-    </>
+    </section>
+  );
+}
+
+/** The levels of the macro lights checked on the past. */
+export function LightsView({ data }: { data: HistoryStats }) {
+  return (
+    <section className="surface" aria-label="Kiểm tra ngưỡng đèn bằng lịch sử">
+      <h2>Kiểm tra ngưỡng Đèn tín hiệu rủi ro vĩ mô</h2>
+      <p className="caption">Mức của mỗi đèn tính đúng như trên trang Vĩ mô với ngưỡng bạn đã duyệt, cho từng ngày trong quá khứ. Một ngưỡng có ích khi
+        nhóm &ldquo;Nguy hiểm&rdquo; đi kèm VN-Index kém hơn hẳn &ldquo;Mọi lúc&rdquo;, với đủ khoảng độc lập.</p>
+      {data.lights.map((lg) => (
+        <div key={lg.id} data-testid={`light-history-${lg.id}`}>
+          <h3>{lg.name} {lg.today && <span className="caption">· hôm nay {LEVEL[lg.today].toLowerCase()}</span>}
+            <span className="caption"> · {lg.from ? `có từ ${dmy(lg.from)}` : "chưa có lịch sử"}</span></h3>
+          <table className="fv-table" aria-label={`VN-Index sau đó theo mức đèn ${lg.name}`}>{HEAD}
+            <tbody>{lg.groups.map((g) => <Row key={g.level} label={LEVEL[g.level]} s={g} mark={lg.today === g.level} />)}
+              <Row label="Mọi lúc" s={lg.all} /></tbody>
+          </table>
+        </div>
+      ))}
+    </section>
   );
 }

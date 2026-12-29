@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./helpers";
 
 // Synthetic data only. The backend fixture keeps state for the whole run, so steps are serial.
 test.describe.configure({ mode: "serial" });
 
-test.beforeEach(async ({ context }) => {
-  await context.addCookies([{ name: "investment_session", value: process.env.INVESTMENT_E2E_SESSION!, domain: "127.0.0.1", path: "/" }]);
-});
+test.beforeEach(async ({ context }) => signIn(context));
 
 async function addEvent(page: Page, fields: { type: string; day: string; seq?: string; ticker?: string; qty?: string; price?: string; amount?: string }) {
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();

@@ -378,4 +378,5 @@ if __name__ == "__main__":
                                          "Chi phí xây dựng cơ bản dở dang: dự án Nhà máy mẫu 120, dự kiến hoàn thành quý 2 năm 2027.",
                                          "Thuế thu nhập doanh nghiệp: Công ty con mẫu được hưởng thuế suất ưu đãi 10% đến hết năm 2028."]
     app.state.ai_resolve = lambda host: ["93.184.216.34"]
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ["E2E_PYTHON_PORT"]), workers=1, access_log=False)
+    from store_marks import StoreMarks  # beside this file, on the path only when it is run
+    uvicorn.run(StoreMarks(repository, data).beside(app), host="127.0.0.1", port=int(os.environ["E2E_PYTHON_PORT"]), workers=1, access_log=False)

@@ -200,3 +200,20 @@ Không làm: nhắc mua sau sóng chéo khởi đầu, giá mục tiêu ở châ
 - Trong dòng Đỉnh, đáy dưới biểu đồ Ngày, chỉ cổ phiếu, khi đỉnh đã biết mà đáy chưa: đã lùi bao nhiêu phần nhịp tăng (nông, vừa, sâu theo Bài 05), số phiên lùi so với số phiên tăng, giá đóng cửa làm đáy được xác nhận (đáy đang có cộng 10%) kèm nút Đặt cảnh báo. Dòng rút gọn nêu phần đã lùi.
 - Đã xuống tới hoặc dưới điểm đầu nhịp tăng: nói không còn là nhịp chỉnh của nhịp tăng đó, không kèm số đo.
 - Lùi lâu bằng hoặc hơn nhịp tăng: kèm số đo 60 phiên của quy tắc `ell_dip_long` (tính lại mỗi tháng). Giá dưới MA200 thì nói thêm rằng riêng nhóm đó không khác thường rõ; chưa đủ 200 phiên thì nói chưa biết. Không nhắc, không vào Telegram.
+
+# Bài 07: sóng mở rộng (chủ sở hữu chọn cả ba bước ngày 29/12/2026, mỗi bước một nhánh)
+Không làm: giá mục tiêu và vùng giao thoa Fibonacci, góc 30° đến 45°, tự nhận mở rộng kép hay 9 sóng (cần sóng con), kiểm tra "trùng khung".
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026; so với giá đó xáo trộn theo khối 5 phiên)
+- Sóng mở rộng (dài nhất từ 1,618 lần sóng dài nhì, theo giá), đảo chiều 5%, 319 lần đủ 5 sóng: không có 58%, sóng 3 30%, sóng 5 8%, sóng 1 3%; xáo trộn 61%, 28%, 9%, 2%. Trong các lần có mở rộng, sóng 3 chiếm 72%, xáo trộn cũng 72%.
+- Mốc của bài khi sóng 3 mở rộng (97 lần): sóng 5 so với sóng 1 trúng 23% (dời mốc 18% đến 29%), so với quãng 0 đến 3 trúng 32% (18% đến 40%). Sóng 5 mở rộng (26 lần) 19% (19% đến 46%). Mốc từ sóng 2, sóng 4 (thước Reverse) cũng ngang nhau.
+- Hai sóng 1 và 5 gần bằng nhau về giá thì khác thời gian: 78%, không bằng nhau thì 76%.
+- Khối lượng phiên vượt đỉnh sóng 3 lớn hơn mọi phiên của sóng 3: 107 lần ở 5%, 26 lần ở 10%, không khác rõ so với lúc khối lượng thường; sóng 5 dài từ 1,618 lần sóng 3 11% và 7% (5%), 15% và 13% (10%).
+- Bài không cho số cho "dài hơn bình thường"; "Maider" không phải thuật ngữ tiếng Anh tìm được, chỉ hiểu theo nghĩa bài giải thích là mỏng hơn.
+
+## Bước 1: đỉnh cũ vừa vượt trong Điểm dừng lỗ (`feat/elliott-bai-07-dung-lo`)
+- Xem [2026-12-27-diem-dung-lo-design.md](2026-12-27-diem-dung-lo-design.md).
+
+## Bước 2: sóng mở rộng trong Đếm sóng (`feat/elliott-bai-07-dem-song`, chỉ web)
+- Đủ điểm 5, khớp sóng đẩy: gọi tên sóng mở rộng và chỉ nêu các tỷ lệ của bài cho trường hợp đó, kèm tỷ lệ của cách đếm này; không có thì nói không có. Dòng Sóng 5 không còn nhắc chuyện sóng 3 mở rộng. Sóng chéo không xét.
+- Có điểm 4, chưa có điểm 5, sóng 4 chưa chạm vùng giá sóng 1, chưa phạm nguyên tắc nào: "Đóng cửa dưới … (điểm 4) thì theo bài, cách đếm này không còn đúng" kèm nút Đặt cảnh báo; đã đóng cửa qua thì nêu ngày. Hai chiều tăng, giảm như nhau. Có điểm 5 thì xét điểm 0 như Bài 04.

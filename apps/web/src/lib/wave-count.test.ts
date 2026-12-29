@@ -79,6 +79,16 @@ describe("an impulse or a diagonal (Bài 02)", () => {
     expect(rule(GOOD, "long3")!.text).toContain("Sóng 3 dài 2,25 lần sóng 1");
     expect(rule(GOOD, "long5")!.text).toContain("Sóng 5 dài 1,50 lần sóng 1, thời gian 1,00 lần");
   });
+  it("names the extended wave by its price length, with the lesson's marks for that case only (Bài 07)", () => {
+    const said = (turns: number[]) => rule(turns, "extended")?.text;
+    expect(said([100, 110, 105, 145, 130, 140])).toBe("Sóng mở rộng: sóng 3, dài 4,00 lần sóng dài nhì. Khi đó bài nêu sóng 5 bằng 1; 0,618; 0,5 hoặc 0,382 lần sóng 1 (ở đây 1,00), hoặc bằng 0,382; 0,5; 0,618 lần quãng từ điểm 0 đến điểm 3 (ở đây 0,22).");
+    expect(said([100, 110, 105, 120, 112, 152])).toBe("Sóng mở rộng: sóng 5, dài 2,67 lần sóng dài nhì. Khi đó bài nêu sóng 5 bằng 1,618; 2 hoặc 2,618 lần quãng từ điểm 0 đến điểm 3 (ở đây 2,00).");
+    expect(said([100, 140, 130, 150, 142, 152])).toBe("Sóng mở rộng: sóng 1, dài 2,00 lần sóng dài nhì. Khi đó bài nêu sóng 5 bằng 1 hoặc 0,618 lần sóng 3 (ở đây 0,50), và quãng từ điểm 2 đến điểm 5 bằng 0,618; 0,786 hoặc 1 lần sóng 1 (ở đây 0,55).");
+    expect(said(GOOD)).toBe("Không có sóng mở rộng: sóng dài nhất (sóng 3) chỉ bằng 1,50 lần sóng dài nhì, dưới mức 1,618 app chọn vì bài không cho số.");
+    expect(said([100, 110, 105, 145, 130, 140].map((v) => 300 - v))).toContain("sóng 3, dài 4,00 lần");
+    expect([said(NARROW), said(GOOD.slice(0, 5)), said([100, 120, 105, 150, 118, 160])]).toEqual([undefined, undefined, undefined]);
+    expect(rule(GOOD, "long5")!.text).not.toContain("mở rộng");
+  });
   it("draws the lines 1-3 and 2-4 of a diagonal by candles, up to the fifth point, and none for an impulse", () => {
     const { bars, picks } = picked(NARROW), lines = diagonalLines(bars, picks);
     expect(lines.map((l) => l.map((p) => p.t))).toEqual([[bars[4].t, bars[20].t], [bars[8].t, bars[20].t]]);
@@ -118,11 +128,11 @@ describe("closing past the start of a finished impulse (Bài 04)", () => {
     return startWatch([...bars, ...more], picks);
   };
   it("waits at point 0, and a close equal to it is not past it", () => {
-    expect(after(GOOD, [])).toEqual({ side: "below", price: 100, on: null });
-    expect(after(GOOD, [120, 100])).toEqual({ side: "below", price: 100, on: null });
+    expect(after(GOOD, [])).toEqual({ point: 0, side: "below", price: 100, on: null });
+    expect(after(GOOD, [120, 100])).toEqual({ point: 0, side: "below", price: 100, on: null });
   });
   it("names the first close past it", () => {
-    expect(after(GOOD, [120, 99, 98])).toEqual({ side: "below", price: 100, on: "2026-02-02" });
+    expect(after(GOOD, [120, 99, 98])).toEqual({ point: 0, side: "below", price: 100, on: "2026-02-02" });
   });
   it("looks at the close, not at the lowest price", () => {
     const { bars, picks } = picked(GOOD);
@@ -130,11 +140,18 @@ describe("closing past the start of a finished impulse (Bài 04)", () => {
   });
   it("turns over for a fall", () => {
     const fall = GOOD.map((v) => 300 - v);
-    expect(after(fall, [200])).toEqual({ side: "above", price: 200, on: null });
-    expect(after(fall, [201])).toEqual({ side: "above", price: 200, on: "2026-02-01" });
+    expect(after(fall, [200])).toEqual({ point: 0, side: "above", price: 200, on: null });
+    expect(after(fall, [201])).toEqual({ point: 0, side: "above", price: 200, on: "2026-02-01" });
   });
-  it("says nothing of a diagonal, a broken count or one without its six points", () => {
-    expect([after([100, 130, 108, 132, 115, 133], [90]), after([100, 120, 105, 150, 118, 160], [90]), after(GOOD.slice(0, 5), [90])]).toEqual([null, null, null]);
+  it("says nothing of a diagonal, a broken count or one without its fifth point", () => {
+    expect([after([100, 130, 108, 132, 115, 133], [90]), after([100, 120, 105, 150, 118, 160], [90]), after(GOOD.slice(0, 4), [90])]).toEqual([null, null, null]);
+  });
+  it("watches point 4 while the fifth wave runs (Bài 07), not once it entered the first wave or a rule is broken", () => {
+    const four = GOOD.slice(0, 5);
+    expect(after(four, [140, 130])).toEqual({ point: 4, side: "below", price: 130, on: null });
+    expect(after(four, [155, 129])).toEqual({ point: 4, side: "below", price: 130, on: "2026-02-02" });
+    expect(after(four.map((v) => 300 - v), [171])).toEqual({ point: 4, side: "above", price: 170, on: "2026-02-01" });
+    expect([after([100, 120, 105, 150, 118], [90]), after([100, 120, 99, 150, 130], [90])]).toEqual([null, null]);
   });
 });
 

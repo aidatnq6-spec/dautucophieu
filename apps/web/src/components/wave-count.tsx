@@ -103,6 +103,8 @@ export function countNotes(picks: Pick[]) {
       trúc sóng con, nên khớp ở đây là khớp về giá, chưa phải đúng mọi điều kiện của bài.</p>
     <p>Tỷ lệ đã đo (VN100 từ 2016, đảo chiều 10%): 49% số sóng 2 nằm gần 0,382; 0,5; 0,618, dời các mốc đi chỗ khác vẫn được 34% đến 47%. Sóng 3 gần 1,618; 2; 2,618; 3,618 lần sóng 1: 11%, dời đi được 10% đến 14%; 47% số sóng 3 ngắn hơn
       sóng 1. Khi sóng 3 mở rộng, sóng 5 dài gần bằng sóng 1 chỉ 14% số lần (76 lần).</p>
+    <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
+      VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
     <p>Đóng cửa qua điểm 0 (Bài 04): trong 670 lần đủ 5 sóng tăng đúng ba nguyên tắc (VN100 từ 2016, đảo chiều 5%), 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới. Đây là cách loại một cách đếm sai, không phải mức cắt lỗ.</p>
   </>;
 }

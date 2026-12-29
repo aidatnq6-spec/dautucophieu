@@ -173,3 +173,7 @@ Không làm: tự hạ cấp độ sóng, sóng 1 và 5 cùng là sóng chéo (c
 | từ 10% | 17 lần, không kết luận | 31% (87) | 11% (282) |
 
 - Tỷ lệ là có đỉnh mới trong 20 phiên từ khi biết đáy. Quá 20 phiên thì nói số đo không còn áp dụng. Không nhắc, không vào Telegram.
+
+## Bước 2: hoán đổi trong Đếm sóng (`feat/elliott-bai-05-hoan-doi`, chỉ web)
+- Từ điểm 4, khi còn có thể là sóng đẩy (sóng 4 chưa chạm vùng giá sóng 1, sóng 2 chưa qua điểm 0): nêu độ sâu và số phiên của sóng 2, sóng 4 cạnh nhau. Hai chiều tăng, giảm như nhau.
+- Gần nhau là độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần (app chọn). Gần nhau cả hai thì ghi "Khác bài", không ghi "Phạm" và không tính vào số nguyên tắc bị phạm; còn lại ghi "Đúng". Chú thích kèm số đo và nói rõ không xét được kết cấu.

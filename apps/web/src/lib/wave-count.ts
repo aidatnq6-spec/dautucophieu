@@ -215,8 +215,29 @@ export function temporaryChannel(bars: CountBar[], picks: Pick[]): { rising: boo
   return { rising, middle: line(0.5), edge: line(0), newer: beyond < 0 ? null : String(bars[beyond].t) };
 }
 
-/** The line 1-3, the middle and the far line of the temporary channel, up to the newest candle. */
+/** Bài 11: the line 2-4 at candle i and `wide`, how far point 3 lies past it; only for a count that is, or while wave 5 runs still may be, an impulse. */
+function finalOf(bars: CountBar[], picks: Pick[]) {
+  if (!startWatch(bars, picks)) return null;
+  const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side));
+  const slope = (price[4] - price[2]) / (at[4] - at[2]), base = (i: number) => price[4] + slope * (i - at[4]);
+  return { at, base, wide: price[3] - base(at[3]) };
+}
+
+export type FinalChannel = { rising: boolean; base: ChannelLine; middle: number; far: number; newer: string | null };
+/** Bài 11, from point 4: the three lines at the newest candle and the first close past the line 2-4 since the last point. newer: the first candle beyond point 5,
+ * which says wave 5 was not over, so no close is read from it on. */
+export function finalChannel(bars: CountBar[], picks: Pick[]): FinalChannel | null {
+  const c = finalOf(bars, picks), n = picks.length, last = bars.length - 1;
+  if (!c) return null;
+  const rising = picks[0].side === "low", way = rising ? 1 : -1, from = c.at[n - 1], five = picks[5];
+  const beyond = five ? bars.findIndex((b, i) => i > from && way * (priceOf(b, five.side) - priceOf(bars[from], five.side)) > 0) : -1, end = beyond < 0 ? bars.length : beyond;
+  const past = bars.find((b, i) => i > from && i < end && way * (Number(b.c) - c.base(i)) < 0);
+  return { rising, base: { price: c.base(last), on: past ? String(past.t) : null }, middle: c.base(last) + c.wide / 2, far: c.base(last) + c.wide, newer: beyond < 0 ? null : String(bars[beyond].t) };
+}
+
+/** The line 1-3, the middle and the far line of the temporary channel, or from point 4 the line 2-4 and its two, up to the newest candle. */
 export function channelLines(bars: CountBar[], picks: Pick[]): { t: string; p: number }[][] {
-  const c = channelOf(bars, picks), last = bars.length - 1;
+  const c = channelOf(bars, picks), last = bars.length - 1, f = finalOf(bars, picks);
+  if (f) return ([[2, 0], [2, 0.5], [3, 1]] as const).map(([k, part]) => [f.at[k], last].map((i) => ({ t: String(bars[i].t), p: f.base(i) + part * f.wide })));
   return c ? ([[1, 1], [2, 0.5], [2, 0]] as const).map(([k, part]) => [c.at[k], last].map((i) => ({ t: String(bars[i].t), p: c.edge(i) + part * c.wide }))) : [];
 }

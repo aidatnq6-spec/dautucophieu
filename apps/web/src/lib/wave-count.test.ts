@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CountBar, type Pick, addPick, channelLines, countChecks, diagonalLines, readPicks, startWatch, temporaryChannel } from "./wave-count";
+import { type CountBar, type Pick, addPick, channelLines, countChecks, diagonalLines, finalChannel, readPicks, startWatch, temporaryChannel } from "./wave-count";
 
 const bar = (i: number, h: number, l: number, v = 100): CountBar => ({ t: `2026-01-${String(i + 1).padStart(2, "0")}`, o: String(l), h: String(h), l: String(l), c: String(h), v });
 /** One candle every three sessions at the given price, quiet ones on the way: turns stay apart, so nothing near a press outdoes them. */
@@ -241,6 +241,39 @@ describe("the temporary channel while the third wave runs (Bài 08)", () => {
       [{ t: "2026-01-09", p: 120 }, { t: "2026-02-01", p: 138.75 }],
       [{ t: "2026-01-09", p: 105 }, { t: "2026-02-01", p: 123.75 }]]);
     expect(channelLines(bars, picks.slice(0, 3))).toEqual([]);
+  });
+});
+
+describe("the final channel along 2-4 (Bài 11)", () => {
+  // points at candles 0, 4, ... 20: the line 2-4 rises 25 in 8 candles (3,125 each) and lies 32,5 under point 3
+  const after = (turns: number[], closes: number[]) => {
+    const { bars, picks } = picked(turns);
+    return { bars: [...bars, ...closes.map((c, i): CountBar => ({ t: `2026-02-${String(i + 1).padStart(2, "0")}`, o: String(c), h: String(c), l: String(c), c: String(c), v: 100 }))], picks };
+  };
+  const channel = (turns: number[], closes: number[] = []) => { const { bars, picks } = after(turns, closes); return finalChannel(bars, picks); };
+  it("gives the line 2-4, the middle and the far line at the newest candle, from point 4 on", () => {
+    expect(channel(GOOD)).toEqual({ rising: true, base: { price: 142.5, on: null }, middle: 158.75, far: 175, newer: null });
+    expect(channel(GOOD.slice(0, 5))).toEqual({ rising: true, base: { price: 130, on: null }, middle: 146.25, far: 162.5, newer: null });
+  });
+  it("names the first close under the line 2-4 since the last point, one at the line is not under it", () => {
+    expect(channel(GOOD, [146, 148.75, 150, 140])).toMatchObject({ base: { on: "2026-02-03" } });
+    expect(channel(GOOD.slice(0, 5), [134, 136])).toMatchObject({ base: { on: "2026-02-02" } });
+  });
+  it("asks for a new point 5 once a candle passes it, and reads no close from there on", () => {
+    expect(channel(GOOD, [155, 161, 100])).toMatchObject({ base: { on: null }, newer: "2026-02-02" });
+  });
+  it("turns over for a fall", () => {
+    expect(channel(GOOD.map((v) => 300 - v), [155])).toEqual({ rising: false, base: { price: 154.375, on: "2026-02-01" }, middle: 138.125, far: 121.875, newer: null });
+  });
+  it("is there for an impulse alone: not before point 4, not for a diagonal, not for a broken count", () => {
+    for (const turns of [GOOD.slice(0, 4), [100, 130, 108, 132, 115, 133], [100, 130, 108, 132, 115], [100, 120, 99, 150, 130, 160]]) expect(channel(turns)).toBeNull();
+  });
+  it("draws the three lines up to the newest candle, with the count's other lines", () => {
+    const { bars, picks } = after(GOOD, [150]);
+    expect(channelLines(bars, picks)).toEqual([
+      [{ t: "2026-01-09", p: 105 }, { t: "2026-02-01", p: 145.625 }],
+      [{ t: "2026-01-09", p: 121.25 }, { t: "2026-02-01", p: 161.875 }],
+      [{ t: "2026-01-13", p: 150 }, { t: "2026-02-01", p: 178.125 }]]);
   });
 });
 

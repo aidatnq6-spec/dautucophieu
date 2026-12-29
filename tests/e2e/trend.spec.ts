@@ -485,7 +485,8 @@ test("the daily chart marks the turns, says which close would change the trend, 
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",
     since: "2026-09-01", below: null, above: { price: "66.20", state: "mixed" }, pivots: [{ kind: "high", t: "2026-08-03", price: "70", known: "2026-08-10" }, { kind: "low", t: "2026-09-01", price: "50", known: "2026-09-08" }],
     record: { id: "dow_down", lesson: "Bài 02", scope: "stocks", expect: "worse", text: "x", h: { "20": h, "60": h }, verdict: "none" },
-    wave: { state: "waiting", start: { t: "2026-09-01", price: 50 }, top: { t: "2026-09-15", price: 66.2 }, low: { t: "2026-10-01", price: 54 }, given: 0.753, gap: 0.05, passed: null, sessions: null, fell: false } } }));
+    wave: { state: "waiting", start: { t: "2026-09-01", price: 50 }, top: { t: "2026-09-15", price: 66.2 }, low: { t: "2026-10-01", price: 54 }, given: 0.753, gap: 0.05, passed: null, sessions: null, fell: false },
+    dip: { start: { t: "2026-09-01", price: 50 }, top: { t: "2026-09-15", price: 66.2 }, low: { t: "2026-10-01", price: 54 }, given: 0.753, gap: 0.05, gap_known: 0.08, sessions: 9 } } }));
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });

@@ -34,7 +34,8 @@ ALLOWED = (re.compile(r"^prices/[^/]+/(manifest\.json|[^/]+\.parquet)$"), re.com
            re.compile(r"^macro/[a-z0-9_]+\.json$"),  # macro values, including the owner's manual entries
            re.compile(r"^market-symbols\.txt$"),  # the owner's watchlist: edited by hand, nothing can fetch it again
            re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$"),  # STATEMENTS below
-           re.compile(r"^hours/[A-Z0-9]+\.json$"))  # HOURS below
+           re.compile(r"^hours/[A-Z0-9]+\.json$"),  # HOURS below
+           re.compile(r"^archive/[a-z0-9-]+\.zip$"))  # ARCHIVE below
 # The stored statements and their revision log (29/11/2026): a re-read can replace a period with VNDirect's newer copy, and a figure
 # revised since is only in the log, so a backup keeps what was there. Their file names are the watched tickers, as are the price
 # folders' (with the index groups' tickers among them), so with a key each group goes into one sealed zip that names none of them,
@@ -43,7 +44,10 @@ STATEMENTS = re.compile(r"^(statements|statements-financial|statement-revisions)
 PRICES = re.compile(r"^prices/[A-Z0-9]+/(manifest\.json|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.parquet)$")  # no ".." or "\\" in a path restored from a zip
 # Hourly candles (29/12/2026): VNDirect keeps about six months, the older ones are only here. A file per watched ticker.
 HOURS = re.compile(r"^hours/[A-Z0-9]+\.json$")
-BUNDLES = {"statements.bundle.zip": STATEMENTS, "prices.bundle.zip": PRICES, "hours.bundle.zip": HOURS}
+# Packs of files the app no longer reads and no source has any more (29/12/2026: Vnstock's hourly candles). A zip lists its members, the
+# watched tickers, in the clear, so the pack is sealed too.
+ARCHIVE = re.compile(r"^archive/[a-z0-9-]+\.zip$")
+BUNDLES = {"statements.bundle.zip": STATEMENTS, "prices.bundle.zip": PRICES, "hours.bundle.zip": HOURS, "archive.bundle.zip": ARCHIVE}
 
 
 def bundle_of(rel: str) -> str | None:

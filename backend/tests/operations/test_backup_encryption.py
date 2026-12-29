@@ -222,6 +222,33 @@ def test_without_a_key_the_hourly_candles_are_copied_as_they_are(data, tmp_path,
     assert [p.name for p in (path / "data" / "hours").iterdir()] == ["ZQX.json"]
 
 
+def _archive(d):
+    """A pack of files no longer used and not to be had again (29/12/2026); a zip lists its members' names, here tickers, in the clear."""
+    import zipfile
+    (d / "archive").mkdir()
+    with zipfile.ZipFile(d / "archive" / "intraday-vnstock-2025-2026.zip", "w") as z:
+        z.writestr("ZQX-1h.parquet", b"old candles")
+    (d / "archive" / "notes.txt").write_text("not a pack", encoding="utf-8")
+
+
+def test_the_archived_packs_are_sealed_without_a_ticker_and_come_back_with_the_key(data, tmp_path, repo):
+    _archive(data)
+    path = backup(data, tmp_path, repo)
+    names = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
+    assert "data/archive.bundle.zip.enc" in names and not [n for n in names if n.startswith("data/archive/")]
+    for p in path.rglob("*"):
+        assert not (p.is_file() and b"ZQX" in p.read_bytes()), p.name
+    target, rel = tmp_path / "restored", "archive/intraday-vnstock-2025-2026.zip"
+    assert [r for r in restore_local(path, target, key=KEY) if "archive" in r] == [f"data/{rel}"]
+    assert (target / rel).read_bytes() == (data / rel).read_bytes()
+
+
+def test_without_a_key_the_archived_packs_are_copied_as_they_are(data, tmp_path, repo):
+    _archive(data)
+    path = create_backup(data, tmp_path / "plain", personal_export=None, now=NOW, kind="daily").path
+    assert [p.name for p in (path / "data" / "archive").iterdir()] == ["intraday-vnstock-2025-2026.zip"]
+
+
 def test_a_bundle_holding_a_path_it_should_not_is_refused(data, tmp_path, repo):
     import io
     import zipfile
@@ -245,7 +272,7 @@ def test_a_bundle_holding_a_path_it_should_not_is_refused(data, tmp_path, repo):
 
 
 @pytest.mark.parametrize("rel", [r"prices/A\..\..\evil/manifest.json", "prices/../manifest.json", r"prices/FPT/..\..\x.parquet",
-                                 "statements/../../x.json", "hours/../../x.json", r"hours/..\x.json"])
+                                 "statements/../../x.json", "hours/../../x.json", r"hours/..\x.json", "archive/../x.zip", r"archive/..\x.zip"])
 def test_a_path_that_could_leave_the_restore_folder_is_never_part_of_a_bundle(rel):
     from investment_agent.operations.backup import bundle_of
     assert bundle_of(rel) is None

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { LoanNotes, type LoanNotesView } from "./loan-notes";
 
 type DebtRow = { quarter: string; debt: string | null; cash: string | null; net_debt: string | null; net_cash: boolean | null; debt_to_equity: string | null };
 type Flag = { kind: "fast_borrowing" | null; quarter: string | null; debt: string | null; debt_2y_ago: string | null; ratio: string | null };
@@ -27,7 +28,7 @@ type Balance = { symbol: string; sector: string | null; debt: { rows: DebtRow[];
   property: { rows: CashRow[]; signal: Signal } | null; liquidity: LiquidityRow[]; carry: Carry;
   receivables: { rows: ArRow[]; dso: Dso; provision: Provision; prepay_days: Dso; other_vs_sector: OtherVsSector }; raise_prepay: { flag: boolean; events: RaiseEvent[] };
   revisions?: Revision[]; lending?: Lending; provision_flow?: ProvisionFlow; inventory?: Inventory;
-  inventory_pace?: InventoryPace; inventory_provision_flow?: InventoryFlow; gross_loss?: GrossLoss; cover_thinning?: CoverThinning;
+  loan_notes?: LoanNotesView; inventory_pace?: InventoryPace; inventory_provision_flow?: InventoryFlow; gross_loss?: GrossLoss; cover_thinning?: CoverThinning;
   year_end_provision?: YearEndProvision; price_check?: PriceCheck | null; interest_stress?: InterestStress };
 /** Q4 as first reported against the source's year: a gap, a match, or not comparable before the source updated the year (23/11/2026). */
 export function compareCell(gap: boolean | null): string {
@@ -404,6 +405,7 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
         {data.raise_prepay.events.map((e) => <p key={e.issue_date} data-testid="raise-prepay" className={e.flag ? "notice" : undefined}>
           {e.flag && <><span className="pill warn">Trả trước tăng sau huy động vốn</span> </>}{raiseText(e)}</p>)}
         {data.lending && <p data-testid="lending">{data.lending.flag && <><span className="pill warn">Cho vay lớn so với vốn chủ</span> </>}{lendingText(data.lending)}</p>}
+        {data.loan_notes && <LoanNotes symbol={symbol} view={data.loan_notes} />}
         {data.provision_flow && <p data-testid="provision-flow">{data.provision_flow.flag && <><span className="pill warn">Giảm dự phòng lớn so với lợi nhuận</span> </>}{provisionFlowText(data.provision_flow)}</p>}
         <p data-testid="provision">{data.receivables.provision.kind === "jump" && <><span className="pill warn">Dự phòng tăng mạnh</span> </>}
           {provisionText(data.receivables.provision)}</p>
@@ -436,7 +438,7 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
           được thu hồi bằng hàng hóa, dịch vụ chứ không bằng tiền. Đợt huy động vốn (không tính cổ phiếu thưởng) được ghi nhận khi trả trước tăng từ một
           nửa số vốn điều lệ vừa thêm, trong quý ghi nhận vốn và quý kế tiếp. Phải thu từ bên liên quan và tên từng khách hàng chỉ có trong thuyết minh, không có ở đây.
           Từ năm 2026, Thông tư 99 bỏ chỉ tiêu phải thu về cho vay: khoản cho vay nằm trong đầu tư nắm giữ đến ngày đáo hạn, nguồn không tách riêng nên cột
-          Cho vay để trống. Phải thu giảm từ quý 1/2026 có thể chỉ do chuyển dòng, chưa chắc đã thu được tiền. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
+          Cho vay để trống; số công ty ghi trong thuyết minh ở phần Cho vay theo thuyết minh. Phải thu giảm từ quý 1/2026 có thể chỉ do chuyển dòng, chưa chắc đã thu được tiền. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
       </section>
       <section className="surface" aria-label="Số đã công bố bị sửa">
         <h2>Số đã công bố bị sửa</h2>

@@ -52,6 +52,7 @@ test.describe("on one opening of FPT's page", () => {
     await expect(cash.getByTestId("carry")).toContainText("Bốn quý đến");
     const ar = page.getByRole("region", { name: "Phải thu" });
     await expect(ar.getByRole("table", { name: "Phải thu FPT" })).toBeVisible();
+    await expect(ar.getByTestId("loan-notes")).toContainText("Chưa có báo cáo tài chính từ 2026");  // the fixture keeps no statement: said, not zero
     await expect(ar.getByTestId("provision")).toContainText("chưa có dòng dự phòng");  // the fixture keeps no receivable parts: blank, not guessed
   });
 

@@ -1,7 +1,7 @@
 "use client";
 import { type ReactNode, useMemo, useState } from "react";
 import { Undo2, X } from "lucide-react";
-import { type Check, type CountBar, type Pick, type Reading, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, num, priceOf, readPicks, startWatch, temporaryChannel } from "../lib/wave-count";
+import { type Check, type CountBar, type Pick, type Reading, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, finalChannel, num, priceOf, readPicks, startWatch, temporaryChannel } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import type { At } from "./chart-drawings";
 import { OVERLAY } from "./channel-overlay";
@@ -96,6 +96,19 @@ function TemporaryChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) 
   </>;
 }
 
+/** Kênh cuối (Bài 11): when price leaves the line 2-4; the lesson's two targets of wave 5 are told as measured, not as targets. */
+function FinalChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) {
+  const channel = finalChannel(bars, picks);
+  if (!channel) return null;
+  const { rising, base, middle, far, newer } = channel, word = rising ? "dưới" : "trên", last = picks.length - 1;
+  if (newer) return <p>Kênh cuối: nến ngày {dmy(newer)} {rising ? "cao" : "thấp"} hơn điểm 5, sóng 5 còn chạy: bỏ điểm cuối rồi chọn lại điểm 5.</p>;
+  return <>
+    <p>Kênh cuối, đường 2-4 ở nến mới nhất là {num(base.price)}, đổi theo từng phiên. {base.on ? `Đã đóng cửa ${word} đường này ngày ${dmy(base.on)}: bài coi là 5 sóng đã xong${last === 4 ? `; nếu sóng 5 đã có ${rising ? "đỉnh" : "đáy"} thì bấm điểm 5` : ""}.` : `Từ điểm ${last} chưa đóng cửa ${word} đường này.`}</p>
+    <p>Đường giữa {num(middle)}, biên {rising ? "trên" : "dưới"} {num(far)}: bài cho sóng 5 dừng ở một trong hai đường này; số đo không thấy vậy, đừng dùng làm giá mục tiêu.</p>
+    <p className="caption">{rising ? `Đã đo${last === 4 ? " khi đã có điểm 5" : ""}: sau khi đóng cửa dưới đường 2-4, 39% đến 43% số lần giá vẫn lập đỉnh mới trước khi thủng điểm 4. Đây là lúc xem lại vị thế, chưa phải lý do để bán.` : "Kênh cuối của sóng giảm chưa đo."}</p>
+  </>;
+}
+
 /** Kiểm tra cách đếm của bạn (28/12/2026): what the picked points break or keep. Checks arithmetic only; says nothing of the next wave. */
 export function WaveCount({ count, bars, rsi, picking, symbol, onAlert, children }: CountProps & { rsi: Reading[]; symbol: string; onAlert: () => void; children?: ReactNode }) {
   const { picks } = count;
@@ -107,6 +120,7 @@ export function WaveCount({ count, bars, rsi, picking, symbol, onAlert, children
         {n > 0 && <>: {shape ? <span className={shape === "none" ? "negative" : undefined}>{SHAPE[shape]}{broken > 0 && `, phạm ${broken} nguyên tắc`}</span> : broken > 0 ? <span className="negative">phạm {broken} nguyên tắc</span> : judged === 0 ? "chưa đủ điểm để xét nguyên tắc nào" : judged < 3 ? `chưa phạm nguyên tắc nào, còn ${3 - judged} nguyên tắc chờ thêm điểm` : "chưa phạm nguyên tắc nào"}</>}</>}
       measured="sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ">
       <TemporaryChannel bars={bars} picks={picks} />
+      <FinalChannel bars={bars} picks={picks} />
       <StartWatch bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
       {children}
     </CountFrame>
@@ -129,6 +143,9 @@ export function countNotes(picks: Pick[]) {
     <p>Kênh tạm (Bài 08): khi điểm 3 là điểm cuối bạn chọn, nét đứt là đường qua điểm 1 và 3, đường song song qua điểm 2 và đường giữa, thẳng theo số nến và chỉ kẻ tới nến mới nhất. Bài nói thủng biên dưới là 100% hết sóng 3. Trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%, tính
       theo giá đóng cửa), sau khi thủng đường giữa 62% đến 64% số lần giá vẫn lập đỉnh mới trước khi thủng đáy sóng 2, sau khi thủng biên dưới là 52% đến 54%; giá 20 và 60 phiên sau không khác ngày thường rõ. Các mốc Fibonacci của bài cho giá và cho ngày đảo chiều không hơn mốc bất
       kỳ, nên app không vẽ.</p>
+    <p>Kênh cuối (Bài 11): từ điểm 4, nếu cách đếm còn hợp với sóng đẩy, nét đứt là đường qua điểm 2 và 4, đường song song qua điểm 3 và đường giữa. Bài nói sóng 2 nông, sóng 4 sâu thì sóng 5 dừng ở đường giữa, ngược lại thì tới biên. Trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%), sóng 5
+      dừng quanh đường giữa 12% đến 24% số lần (giá xáo trộn ngẫu nhiên 20% đến 23%), quanh biên 14% đến 22% (xáo trộn 13% đến 18%). Đóng cửa dưới đường 2-4 sau điểm 5: 236, 142 và 72 lần, 39%, 42% và 43% vẫn lập đỉnh mới trước khi thủng điểm 4; tính riêng theo khoảng cách tới hai mức
+      đã được 36% đến 39%.</p>
     <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
       VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
     <p>RSI ở các điểm (Bài 10): sóng 1, 3, 5 lấy RSI ngày cao nhất trong sóng, điểm 2, 4 lấy RSI thấp nhất trong 3 phiên quanh điểm. Bài đòi sóng 3 có RSI cao nhất và tới 80, đáy sóng 2 và 4 xấp xỉ nhau. App chỉ nêu số, không tính là phạm nguyên tắc: trên VN100 từ 2016 (đảo

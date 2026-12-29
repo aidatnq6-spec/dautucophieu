@@ -343,3 +343,8 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 - Đủ điểm C và khớp flat hoặc zigzag: kênh qua điểm 1 và B, song song qua A, kéo tới nến mới nhất; vẽ ba đường. Nêu đường giữa, biên kênh, đỉnh B: giá ở nến mới nhất khi còn chờ, ngày đóng cửa đầu tiên qua mốc khi đã có. Flat tiêu chuẩn chỉ có đỉnh B.
 - Nút cảnh báo chỉ ở đỉnh B, vì hai đường kia đổi theo từng phiên. Đóng cửa qua điểm C thì nói nhịp chỉnh chưa xong ở C và bỏ nút.
 - B đã qua điểm 1 thì nói rõ giá gặp B trước hoặc cùng lúc với biên. Luôn kèm số đo; chiều sau sóng giảm ghi chưa đo.
+
+## Bước 2: kênh cuối 2-4 trong Đếm sóng (`feat/elliott-bai-11-kenh-cuoi`, chỉ web, `finalChannel`, `channelLines`)
+- Từ điểm 4, khi cách đếm còn hợp với sóng đẩy (không cho sóng chéo hay cách đếm phạm nguyên tắc): đường qua điểm 2 và 4, đường song song qua điểm 3, đường giữa, kẻ tới nến mới nhất. Kênh tạm của Bài 08 chỉ có khi điểm 3 là điểm cuối, nên hai kênh không hiện cùng lúc.
+- Nêu ngày đóng cửa đầu tiên dưới đường 2-4 kể từ điểm cuối đã chọn, kèm số đo: là lúc xem lại vị thế, không phải lý do để bán. Đường giữa và biên trên chỉ nêu giá, nói rõ không phải giá mục tiêu sóng 5.
+- Có nến vượt điểm 5 thì sóng 5 còn chạy: nhắc chọn lại điểm 5, không đọc phiên nào từ nến đó. Không có nút cảnh báo vì đường đổi theo từng phiên. Đếm sóng giảm ghi chưa đo.

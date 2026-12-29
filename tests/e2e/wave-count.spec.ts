@@ -201,6 +201,28 @@ test("the temporary channel is drawn from point 3, tells the closes under its tw
   await expect(count).toContainText(/Kênh tạm: nến ngày [\d/]+ cao hơn điểm 3, sóng 3 còn chạy/);
 });
 
+test("the final channel is drawn from point 4 and tells the close under the line 2-4 (Bài 11)", async ({ page, context }) => {
+  const { box, count, press } = await start(page, context, [100, 120, 112, 150, 140, 141]);
+  const drawn = async () => Number(await box.getByTestId("tb-canvas").getAttribute("data-overlay"));
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  await press(0, "bottom");
+  await expect(count.getByRole("status")).toContainText("Bấm vào điểm 1");
+  const before = await drawn();
+  for (const [k, i] of [10, 20, 30, 40].entries()) {
+    await press(i, k % 2 ? "bottom" : "top");
+    await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${k + 2}`);
+  }
+  await expect.poll(drawn).toBe(before + 7);  // four waves, the line 2-4, the middle and the far line
+  await expect(count).toContainText(/Kênh cuối, đường 2-4 ở nến mới nhất là 153,50, đổi theo từng phiên\. Đã đóng cửa dưới đường này ngày [\d/]+: bài coi là 5 sóng đã xong; nếu sóng 5 đã có đỉnh thì bấm điểm 5/);
+  await expect(count).toContainText("Đường giữa 166,00, biên trên 178,50");
+  await expect(count).toContainText("39% đến 43% số lần giá vẫn lập đỉnh mới");
+  await expect(count).not.toContainText("Kênh tạm");
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-final.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await count.getByRole("button", { name: "Xóa cách đếm" }).click();
+});
+
 test("wave 2 or 4 of a count is taken to Đếm nhịp chỉnh, which then knows the wave it corrects (Bài 09)", async ({ page, context }) => {
   const { box, count: waves, press } = await start(page, context, [100, 150, 120, 140, 128, 136]);
   const correction = box.getByRole("group", { name: "Nhịp chỉnh của bạn" });

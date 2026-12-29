@@ -143,3 +143,29 @@ test("five waves that fit an impulse name the close that rules them out as a wav
   await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≤ 99.5" }).click();  // the e2e store is shared with the other specs
   await expect(alerts).not.toContainText("99,50");
 });
+
+test("the temporary channel is drawn from point 3, tells the closes under its two lines, and asks for a new point 3 after a higher candle (Bài 08)", async ({ page, context }) => {
+  const { box, count, press } = await start(page, context, [100, 120, 105, 150, 140, 128]);
+  const drawn = async () => Number(await box.getByTestId("tb-canvas").getAttribute("data-overlay"));
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  await press(0, "bottom");
+  await expect(count.getByRole("status")).toContainText("Bấm vào điểm 1");
+  const before = await drawn();
+  for (const [k, i] of [10, 20, 30].entries()) {
+    await press(i, k % 2 ? "bottom" : "top");
+    await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${k + 2}`);
+  }
+  await expect.poll(drawn).toBe(before + 6);  // three waves, the line 1-3, the middle and the far line
+  await expect(count).toContainText(/Kênh tạm, đường giữa ở nến mới nhất là 165,00, .* Đã đóng cửa dưới đường này ngày [\d/]+: bài coi là báo sớm sóng 4/);
+  await expect(count).toContainText(/Kênh tạm, biên dưới ở nến mới nhất là 149,50, .* Đã đóng cửa dưới đường này ngày [\d/]+: bài coi là chắc chắn sóng 3 đã xong/);
+  await expect(count).toContainText("52% đến 54% số lần giá vẫn lập đỉnh mới");
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-channel.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await count.getByRole("button", { name: "Bỏ điểm cuối" }).click();
+  await expect(count).not.toContainText("Kênh tạm");
+  await box.getByRole("button", { name: "Đếm sóng" }).scrollIntoViewIfNeeded();  // the button under the chart scrolled it away
+  await press(26, "top");
+  await expect(count).toContainText(/Kênh tạm: nến ngày [\d/]+ cao hơn điểm 3, sóng 3 còn chạy/);
+});

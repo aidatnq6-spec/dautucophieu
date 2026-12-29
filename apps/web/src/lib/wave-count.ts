@@ -153,3 +153,32 @@ export function startWatch(bars: CountBar[], picks: Pick[]): { point: 0 | 4; sid
   const past = bars.find((b, i) => i > end && (rising ? Number(b.c) < price : Number(b.c) > price));
   return { point, side: rising ? "below" : "above", price, on: past ? String(past.t) : null };
 }
+
+/** The far line's price at candle i of the channel along 1-3 through point 2; `wide`: how far the line 1-3 lies from it. */
+function channelOf(bars: CountBar[], picks: Pick[]) {
+  if (picks.length !== 4) return null;
+  const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side)), way = picks[0].side === "low" ? 1 : -1;
+  if (way * (price[2] - price[0]) <= 0 || way * (price[3] - price[1]) <= 0) return null;
+  const slope = (price[3] - price[1]) / (at[3] - at[1]), wide = price[1] + slope * (at[2] - at[1]) - price[2];
+  return { at, way, wide, top: price[3], edge: (i: number) => price[2] + slope * (i - at[2]) };
+}
+
+export type ChannelLine = { price: number; on: string | null };
+/** Bài 08, while point 3 is the last one picked: the middle and the far line at the newest candle, each with the first close past it since point 3.
+ * newer: the first candle beyond point 3; the lesson then moves the channel there, so no close is read from it on. */
+export function temporaryChannel(bars: CountBar[], picks: Pick[]): { rising: boolean; middle: ChannelLine; edge: ChannelLine; newer: string | null } | null {
+  const c = channelOf(bars, picks);
+  if (!c) return null;
+  const rising = c.way > 0, beyond = bars.findIndex((b, i) => i > c.at[3] && c.way * (priceOf(b, rising ? "high" : "low") - c.top) > 0), end = beyond < 0 ? bars.length : beyond;
+  const line = (part: number): ChannelLine => {
+    const level = (i: number) => c.edge(i) + part * c.wide, past = bars.find((b, i) => i > c.at[3] && i < end && c.way * (Number(b.c) - level(i)) < 0);
+    return { price: level(bars.length - 1), on: past ? String(past.t) : null };
+  };
+  return { rising, middle: line(0.5), edge: line(0), newer: beyond < 0 ? null : String(bars[beyond].t) };
+}
+
+/** The line 1-3, the middle and the far line of the temporary channel, up to the newest candle. */
+export function channelLines(bars: CountBar[], picks: Pick[]): { t: string; p: number }[][] {
+  const c = channelOf(bars, picks), last = bars.length - 1;
+  return c ? ([[1, 1], [2, 0.5], [2, 0]] as const).map(([k, part]) => [c.at[k], last].map((i) => ({ t: String(bars[i].t), p: c.edge(i) + part * c.wide }))) : [];
+}

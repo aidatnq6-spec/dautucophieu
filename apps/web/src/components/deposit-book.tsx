@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
-import { formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
+import { formatRatio, formatVnd, groupDigitsInput, parseMoneyInput } from "../lib/format";
 import { FundCheck } from "./funds-view";
 import { type Purpose, type PurposesView, PurposeSelect } from "./money-purposes";
 import { GoldPriceNotes, shopOf, type GoldPriceMoves } from "./gold-price-note";
@@ -15,7 +15,7 @@ type Bond = Holding & { rate: string | null; fund: string | null; units: string 
 type BondValue = { id: string; cost: string; value: string; source: "nav" | "no_nav" | "amount"; fund?: string; nav?: string; nav_date?: string;
   stale?: boolean; change?: string };
 type Gold = Holding & { kind: string | null; chi: string | null };
-type GoldValue = { id: string; cost: string; value: string; source: "price" | "no_price" | "amount"; kind?: string; buy_per_chi?: string;
+type GoldValue = { id: string; cost: string; value: string; source: "price" | "no_price" | "amount"; kind?: string; buy_per_chi?: string; break_even?: string;
   as_of?: string; stale?: boolean; change?: string };
 type Holdings = { bonds: Bond[]; gold: Gold[]; crypto: Holding[] };
 type Month = { month: string; count: number; principal: string; interest: string; missing_interest: number };
@@ -257,6 +257,13 @@ function ChangeFromCost({ value, cost, change }: { value: string; cost: string; 
     <span className={c >= 0 ? "positive" : "negative"}>{c >= 0 ? "+" : "−"}{formatVnd(String(Math.abs(c)))}{pct}</span></>;
 }
 
+/** The buying price per chỉ that gives the money back, and how far today's is from it. */
+export function breakEvenText(buy: string, even: string): string {
+  const gap = Number(buy) / Number(even) - 1;
+  const word = Number(buy) >= Number(even) ? `đã đạt, đang cao hơn ${formatRatio(gap.toFixed(3))}` : `cần tăng thêm ${formatRatio((Number(even) / Number(buy) - 1).toFixed(3))}`;
+  return `Hòa vốn khi giá mua vào từ ${formatVnd(even)}/chỉ: ${word}`;
+}
+
 /** A gold row's value: chi × the buying price per chỉ with the time the table gave it, or why it is still at cost. Never a guessed price. */
 function GoldValueCell({ v }: { v: GoldValue | undefined }) {
   if (!v) return null;
@@ -268,6 +275,7 @@ function GoldValueCell({ v }: { v: GoldValue | undefined }) {
     <ChangeFromCost value={v.value} cost={v.cost} change={v.change!} />
     <div className="caption">giá {source} mua vào {formatVnd(v.buy_per_chi!)}/chỉ lúc {at.slice(11, 16)} {at.slice(8, 10)}/{at.slice(5, 7)}/{at.slice(0, 4)}
       {v.stale && <span className="pill warn">giá đã cũ</span>}</div>
+    {v.break_even && Number(v.cost) > 0 && <div className="caption">{breakEvenText(v.buy_per_chi!, v.break_even)}</div>}
   </>;
 }
 

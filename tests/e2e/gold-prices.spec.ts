@@ -25,3 +25,13 @@ test("one kind's days are drawn, the window can be changed, and the table compar
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("the wait to break even says when the evidence is thin", async ({ page }) => {
+  await page.route("**/api/internal/macro/gold-prices", (route) => route.fulfill({ json: { rows: [],
+    series: [{ kind: "Vàng miếng SJC (CafeF)", days: [["2025-02-08", "8680000", "9030000"], ["2026-12-29", "13040000", "13440000"]] }],
+    break_even: [{ days: 30, bought: 200, recovered: 98, apart: 22, median: "-0.0031" }, { days: 365, bought: 100, recovered: 74, apart: 1, median: "0.1626" }] } }));
+  await page.goto("/macro#ty-gia");
+  const table = page.getByRole("table", { name: "Giữ vàng bao lâu thì hòa vốn" });
+  await expect(table.getByRole("row").nth(1)).toContainText("49%");
+  await expect(table.getByRole("row").nth(2)).toContainText("1 (rất ít)");
+});

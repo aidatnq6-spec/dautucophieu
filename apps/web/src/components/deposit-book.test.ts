@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladderLabel, bookPayload, removeRow, reservePayload, upsertRow, type AccountDraft, type BondDraft, type DepositDraft, type GoldDraft, type HoldingDraft } from "./deposit-book";
+import { breakEvenText, ladderLabel, bookPayload, removeRow, reservePayload, upsertRow, type AccountDraft, type BondDraft, type DepositDraft, type GoldDraft, type HoldingDraft } from "./deposit-book";
 
 const depo = (d: Partial<DepositDraft> = {}): DepositDraft => ({ id: "a", bank: "Ngân hàng A", matures: "2027-03-05", principal: "50.000.000", rate: "",
   interest: "", payout: "end", locked: true, ...d });
@@ -83,4 +83,9 @@ describe("ladderLabel", () => {
     expect(ladderLabel("3_12m", l)).toBe("Đến hạn sau 3 đến 12 tháng (đến 15/01/2028)");
     expect(ladderLabel("overdue", l)).toBe("Đã qua ngày đáo hạn, chưa cập nhật");
   });
+});
+
+it("tells the buying price that gives the cost of gold back, and how far today's is from it", () => {
+  expect(breakEvenText("11680000", "12264000")).toBe("Hòa vốn khi giá mua vào từ 12.264.000 đ/chỉ: cần tăng thêm 5,0%");
+  expect(breakEvenText("11680000", "10000000")).toBe("Hòa vốn khi giá mua vào từ 10.000.000 đ/chỉ: đã đạt, đang cao hơn 16,8%");
 });

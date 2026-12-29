@@ -15,6 +15,8 @@ Từ 29/11/2026, bản sao lưu có cả kho báo cáo tài chính (`data\statem
 
 Cũng từ 29/11/2026, thư mục giá `data\prices\<mã>\` (tên thư mục là các mã theo dõi và mã của các rổ chỉ số) được gói theo cùng cách vào `data\prices.bundle.zip.enc`. Khi khôi phục, mọi đường dẫn trong gói được kiểm theo mẫu của nhóm đó: chỉ tên mã in hoa, không có `..` hay `\`. Gói sai mẫu thì không khôi phục gì từ gói đó.
 
+Từ 29/12/2026, kho nến giờ (`data\hours\<mã>.json`) cũng được sao lưu, vì VNDirect chỉ giữ khoảng 6 tháng nên phần cũ hơn không tải lại được. Khi có khóa, kho được gói vào `data\hours.bundle.zip.enc`, không mang tên mã nào. Sau khi khôi phục, lượt `trend-run` kế tiếp nối phần mới và nhân lại thang giá nếu đã có cổ tức.
+
 Không bao giờ chép: `.env*`, log, khóa, tệp ngoài allowlist. Thiếu kết nối Firestore thì lệnh dừng (mã 2): chỉ sao chép cache cục bộ không được coi là sao lưu đầy đủ. Bản sao lưu chứa dữ liệu tài chính cá nhân: giữ trong `backups\` (Git bỏ qua), giới hạn quyền tài khoản Windows; ứng dụng không tự tải lên nơi khác.
 
 ## Mã hóa

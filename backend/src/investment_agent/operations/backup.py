@@ -33,14 +33,17 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ALLOWED = (re.compile(r"^prices/[^/]+/(manifest\.json|[^/]+\.parquet)$"), re.compile(r"^documents/.+\.(pdf|html|json)$"),
            re.compile(r"^macro/[a-z0-9_]+\.json$"),  # macro values, including the owner's manual entries
            re.compile(r"^market-symbols\.txt$"),  # the owner's watchlist: edited by hand, nothing can fetch it again
-           re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$"))  # STATEMENTS below
+           re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$"),  # STATEMENTS below
+           re.compile(r"^hours/[A-Z0-9]+\.json$"))  # HOURS below
 # The stored statements and their revision log (29/11/2026): a re-read can replace a period with VNDirect's newer copy, and a figure
 # revised since is only in the log, so a backup keeps what was there. Their file names are the watched tickers, as are the price
 # folders' (with the index groups' tickers among them), so with a key each group goes into one sealed zip that names none of them,
 # unpacked file by file on restore.
 STATEMENTS = re.compile(r"^(statements|statements-financial|statement-revisions)/[A-Z0-9]+\.json$")
 PRICES = re.compile(r"^prices/[A-Z0-9]+/(manifest\.json|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.parquet)$")  # no ".." or "\\" in a path restored from a zip
-BUNDLES = {"statements.bundle.zip": STATEMENTS, "prices.bundle.zip": PRICES}
+# Hourly candles (29/12/2026): VNDirect keeps about six months, the older ones are only here. A file per watched ticker.
+HOURS = re.compile(r"^hours/[A-Z0-9]+\.json$")
+BUNDLES = {"statements.bundle.zip": STATEMENTS, "prices.bundle.zip": PRICES, "hours.bundle.zip": HOURS}
 
 
 def bundle_of(rel: str) -> str | None:

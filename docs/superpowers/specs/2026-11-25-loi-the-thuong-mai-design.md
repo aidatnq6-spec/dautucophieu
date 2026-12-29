@@ -44,7 +44,7 @@ dữ liệu công khai, không gọi AI.
 
 ## Lấy lại từ BCTC đã lưu (29/12/2026, chủ sở hữu duyệt bước 2)
 - `market/goodwill_notes.py`, chạy cuối `filings-sync` (lượt 20:00 và lượt đọc bù 08:30): với kỳ từ 2026 mà VNDirect không tách, tìm trên trang
-  bảng cân đối (có dòng 270) của BCTC trong `data/filings/` dòng "Lợi thế thương mại" (mã 279, có công ty ghi 275).
+  bảng cân đối (có dòng 270, hoặc 260 ở mẫu cũ) của BCTC trong `data/filings/` dòng "Lợi thế thương mại" (mã 279, có công ty ghi 275; mẫu cũ 269).
 - **Chỉ nhận khi** số đó, một mình hoặc cộng "Tài sản dài hạn khác" (274) của công ty, đúng bằng dòng 12680 của VNDirect, theo đơn vị của
   BCTC (đồng, nghìn đồng, triệu đồng). OCR sai một chữ số thì không khớp và để trống. Hai cách đọc khác nhau cùng khớp thì không chọn.
 - Lưu `data/goodwill-bctc/<MÃ>.json` kèm tên BCTC, trang và số VNDirect đã đối chiếu; VNDirect đổi số thì bỏ và tìm lại. Đặt vào dòng lợi thế

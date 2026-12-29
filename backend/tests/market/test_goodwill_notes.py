@@ -17,6 +17,11 @@ def test_the_goodwill_line_alone_is_taken_when_it_is_vndirects_whole_line():
     assert find_goodwill(["bìa", KDC], 639_201_143_227) == {"so": "639201143227", "khac": "0", "trang": 2}
 
 
+def test_the_form_before_thong_tu_99_numbers_the_block_260():
+    old = "260 | VI. Tài sản dài hạn khác 4.291.581.669.749 | 1.037.422.402.888\n269 3. Lợi thế thương mại 4 695.893.440.792 724.239.589.576"
+    assert find_goodwill([old], 695_893_440_792)["so"] == "695893440792"
+
+
 def test_with_the_companys_own_other_long_term_assets_it_must_add_up():
     assert find_goodwill([VSC], 374_491_066_224) == {"so": "367491066224", "khac": "7000000000", "trang": 1}
 

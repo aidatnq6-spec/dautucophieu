@@ -13,7 +13,7 @@ DIR = "goodwill-bctc"
 UNITS = (1, 1_000, 1_000_000)  # đồng, nghìn đồng, triệu đồng
 _NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{3})+(?!\d)")
 _GOODWILL = re.compile(r"l[eo]i th[eê]\S* th\S{2,4}ng mai")  # accents folded; the OCR reads "Lợi thể", "Lợi thê"
-_HEADER = re.compile(r"\b270\b")  # the block "Tài sản dài hạn khác" itself: a balance-sheet page
+_HEADER = re.compile(r"\b2[67]0\b")  # the block "Tài sản dài hạn khác" itself (270; 260 on the form before Thông tư 99): a balance-sheet page
 
 
 def _amounts(line: str) -> list[int]:

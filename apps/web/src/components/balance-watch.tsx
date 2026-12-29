@@ -19,7 +19,7 @@ type ArRow = { quarter: string; customers: string | null; prepay: string | null;
   total: string | null; gross?: string | null; coverage?: string | null; total_share: string | null; other_share: string | null; dso: string | null;
   prepay_days: string | null };
 export type Dso = { quarter: string | null; days: string | null; year_ago: string | null; change: string | null; sector_median: string | null; sector_count: number };
-export type OtherVsSector = { quarter: string | null; share: string | null; sector_median: string | null; sector_count: number; high: boolean | null };
+export type OtherVsSector = { quarter: string | null; share: string | null; sector_median: string | null; sector_count: number; high: boolean | null; with_loans: boolean };
 export type RaiseEvent = { issue_date: string; quarter: string; capital_added: string; prepay_before: string | null; prepay_after: string | null;
   after_quarter: string; prepay_added: string | null; flag: boolean };
 export type Provision = { quarter: string | null; amount: string | null; share: string | null; year_ago: string | null; kind: "jump" | "none" | null };
@@ -56,7 +56,7 @@ type InvRow = { quarter: string; gross: string | null; provision: string | null;
 export type Inventory = { rows: InvRow[] };
 type FlowRow = { quarter: string; balance: string | null; change: string | null; pbt: string | null; share: string | null; release: boolean };
 export type ProvisionFlow = { rows: FlowRow[]; flag: boolean; quarter: string | null };
-export type Lending = { quarter: string | null; share: string | null; year_ago: string | null; flag: "high" | "rising" | null };
+export type Lending = { quarter: string | null; share: string | null; year_ago: string | null; flag: "high" | "rising" | null; partial: boolean };
 export type Revision = { kind: "years" | "quarters"; period: string; line: string; label: string; old: string; new: string; seen_on: string };
 
 const SHOWN = 8;  // quarters in each table
@@ -153,7 +153,8 @@ export function hasProgress(rows: { progress?: string | null }[]): boolean {
 /** Other receivables and loans against total assets, set against the sector's median. */
 export function otherSectorText(o: OtherVsSector): string {
   if (!o.quarter || o.share === null) return "Chưa đủ phải thu khác và tổng tài sản để so với ngành.";
-  const own = `Phải thu khác và cho vay ${q(o.quarter)} bằng ${rate(o.share)} tổng tài sản`;
+  const own = o.with_loans ? `Phải thu khác và cho vay ${q(o.quarter)} bằng ${rate(o.share)} tổng tài sản`
+    : `Phải thu khác ${q(o.quarter)} bằng ${rate(o.share)} tổng tài sản (chưa kể cho vay: từ 2026 nguồn không tách riêng)`;
   if (o.sector_median === null) return `${own}; chưa có mã cùng ngành nào trong danh sách theo dõi để so.`;
   const verdict = o.high ? " Cao hơn hẳn các mã cùng ngành: không phải đặc thù ngành, nên đọc thuyết minh xem phải thu của ai." : "";
   return `${own}; trung vị ngành ${rate(o.sector_median)} (${o.sector_count} mã theo dõi khác).${verdict}`;
@@ -177,6 +178,10 @@ export function lendingText(l: Lending): string {
   const ago = l.year_ago !== null ? `; cùng kỳ năm trước ${rate(l.year_ago)}` : "";
   const why = l.flag === "high" ? " Từ 30% vốn chủ: xem ai đang vay, có phải bên liên quan không (Sổ phải thu bên liên quan)."
     : l.flag === "rising" ? " Tăng từ 10 điểm trong một năm: xem khoản cho vay mới là của ai." : "";
+  if (l.partial) {
+    return `${q(l.quarter)}: riêng phải thu khác bằng ${rate(l.share)} vốn chủ${ago}${ago && l.quarter < "2027" ? " gồm cả cho vay" : ""}.${why} Từ 2026 nguồn không tách riêng khoản cho vay `
+      + `(Thông tư 99, nằm trong đầu tư giữ đến ngày đáo hạn) nên ${l.flag ? "mức thật có thể còn cao hơn" : "chưa đánh giá được cho vay có lớn hay không"}.`;
+  }
   return `${q(l.quarter)}: cho vay và phải thu khác bằng ${rate(l.share)} vốn chủ${ago}.${why}`;
 }
 
@@ -346,7 +351,8 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
           </tbody>
         </table>
         {sector && <p data-testid="sector-debt">{sector}</p>}
-        <p className="caption">Nợ vay = vay ngắn hạn + vay dài hạn; nợ vay ròng = nợ vay − tiền − đầu tư ngắn hạn, âm là tiền ròng. Cảnh báo khi nợ vay gấp từ 2 lần
+        <p className="caption">Nợ vay = vay ngắn hạn + vay dài hạn; nợ vay ròng = nợ vay − tiền − đầu tư ngắn hạn, âm là tiền ròng. Từ 2026 đầu tư ngắn hạn có thể gồm cả khoản cho vay (Thông tư 99) nên nợ
+          vay ròng có thể thấp hơn trước chỉ do chuyển dòng. Cảnh báo khi nợ vay gấp từ 2 lần
           tám quý trước và bằng từ 5% tổng tài sản. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
       </section>
       {data.interest_stress && <section className="surface" aria-label="Sức chịu đựng trả lãi">
@@ -385,7 +391,7 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
           </tbody>
         </table>
         <p className="caption">Tiền và tương đương tiền gồm cả tiền gửi kỳ hạn đến 3 tháng; đầu tư tài chính ngắn hạn chủ yếu là tiền gửi 3–12 tháng (có thể có cả
-          chứng khoán kinh doanh). Dưới 1 lần: tiền và đầu tư ngắn hạn chưa đủ trả vay ngắn hạn. Lợi suất trên tiền là ước tính thô: doanh thu tài chính còn gồm lãi
+          chứng khoán kinh doanh; từ 2026 có thể gồm cả khoản cho vay, Thông tư 99, không chắc rút được như tiền gửi). Dưới 1 lần: tiền và đầu tư ngắn hạn chưa đủ trả vay ngắn hạn. Lợi suất trên tiền là ước tính thô: doanh thu tài chính còn gồm lãi
           tỷ giá, cổ tức và lãi bán khoản đầu tư; bình quân trên năm thời điểm cuối quý. “Vay rẻ, gửi đắt” khi nợ vay và tiền đều từ 5% tổng tài sản và chênh lệch
           dương, lợi suất trên tiền không quá 10%/năm và chi phí vay từ 2%/năm. Báo cáo công khai (VNDirect). Không phải khuyến nghị.</p>
       </section>
@@ -429,8 +435,8 @@ export function BalanceWatch({ symbol }: { symbol: string }) {
           tăng từ 50% so với cùng kỳ và bằng từ 1% phải thu ngắn hạn. Số ngày ứng trước = trả trước người bán cuối quý ÷ giá vốn bốn quý × 365: khoản này
           được thu hồi bằng hàng hóa, dịch vụ chứ không bằng tiền. Đợt huy động vốn (không tính cổ phiếu thưởng) được ghi nhận khi trả trước tăng từ một
           nửa số vốn điều lệ vừa thêm, trong quý ghi nhận vốn và quý kế tiếp. Phải thu từ bên liên quan và tên từng khách hàng chỉ có trong thuyết minh, không có ở đây.
-          Từ năm 2026, Thông tư 99 bỏ chỉ tiêu phải thu về cho vay và gộp khoản cho vay vào phải thu khác: cột Cho vay về 0, cột Phải thu khác tăng
-          tương ứng; khi so qua năm hãy cộng hai cột. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
+          Từ năm 2026, Thông tư 99 bỏ chỉ tiêu phải thu về cho vay: khoản cho vay nằm trong đầu tư nắm giữ đến ngày đáo hạn, nguồn không tách riêng nên cột
+          Cho vay để trống. Phải thu giảm từ quý 1/2026 có thể chỉ do chuyển dòng, chưa chắc đã thu được tiền. Báo cáo công khai (VNDirect); ô thiếu số để trống. Không phải khuyến nghị.</p>
       </section>
       <section className="surface" aria-label="Số đã công bố bị sửa">
         <h2>Số đã công bố bị sửa</h2>

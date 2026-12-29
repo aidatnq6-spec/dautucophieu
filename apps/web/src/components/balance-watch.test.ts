@@ -61,10 +61,12 @@ import { advancesText, borrowingText, coverageText, inventoryFlowText, inventory
 
 describe("otherSectorText", () => {
   it("sets the ticker's other receivables and loans against the sector, and says when it stands out", () => {
-    expect(otherSectorText({ quarter: "2026-Q3", share: "0.2700", sector_median: "0.0600", sector_count: 3, high: true }))
+    expect(otherSectorText({ quarter: "2026-Q3", share: "0.2700", sector_median: "0.0600", sector_count: 3, high: true, with_loans: true }))
       .toBe("Phải thu khác và cho vay Q3/2026 bằng 27,0% tổng tài sản; trung vị ngành 6,0% (3 mã theo dõi khác). Cao hơn hẳn các mã cùng ngành: "
         + "không phải đặc thù ngành, nên đọc thuyết minh xem phải thu của ai.");
-    expect(otherSectorText({ quarter: "2026-Q3", share: "0.1900", sector_median: null, sector_count: 0, high: null })).toContain("chưa có mã cùng ngành");
+    expect(otherSectorText({ quarter: "2026-Q3", share: "0.1900", sector_median: null, sector_count: 0, high: null, with_loans: true })).toContain("chưa có mã cùng ngành");
+    expect(otherSectorText({ quarter: "2026-Q3", share: "0.2700", sector_median: "0.0600", sector_count: 3, high: false, with_loans: false }))
+      .toBe("Phải thu khác Q3/2026 bằng 27,0% tổng tài sản (chưa kể cho vay: từ 2026 nguồn không tách riêng); trung vị ngành 6,0% (3 mã theo dõi khác).");
   });
 });
 
@@ -163,9 +165,15 @@ describe("revisionText", () => {
 
 describe("lendingText", () => {
   it("sets lending against equity, says why it is flagged, and never fills a blank", () => {
-    expect(lendingText({ quarter: "2026-Q1", share: "0.35", year_ago: "0.1", flag: "high" })).toMatch(/35.*vốn chủ; cùng kỳ năm trước 10.*Từ 30% vốn chủ/);
-    expect(lendingText({ quarter: "2026-Q1", share: "0.21", year_ago: "0.1", flag: "rising" })).toMatch(/Tăng từ 10 điểm/);
-    expect(lendingText({ quarter: "2026-Q1", share: null, year_ago: null, flag: null })).toMatch(/^Chưa tính được/);
+    expect(lendingText({ quarter: "2026-Q1", share: "0.35", year_ago: "0.1", flag: "high", partial: false })).toMatch(/35.*vốn chủ; cùng kỳ năm trước 10.*Từ 30% vốn chủ/);
+    expect(lendingText({ quarter: "2026-Q1", share: "0.21", year_ago: "0.1", flag: "rising", partial: false })).toMatch(/Tăng từ 10 điểm/);
+    expect(lendingText({ quarter: "2026-Q1", share: null, year_ago: null, flag: null, partial: false })).toMatch(/^Chưa tính được/);
+  });
+  it("from 2026 calls the share a floor, and does not say lending fell", () => {
+    expect(lendingText({ quarter: "2026-Q3", share: "0.102", year_ago: "0.669", flag: null, partial: true }))
+      .toBe("Q3/2026: riêng phải thu khác bằng 10,2% vốn chủ; cùng kỳ năm trước 66,9% gồm cả cho vay. Từ 2026 nguồn không tách riêng khoản cho vay "
+        + "(Thông tư 99, nằm trong đầu tư giữ đến ngày đáo hạn) nên chưa đánh giá được cho vay có lớn hay không.");
+    expect(lendingText({ quarter: "2026-Q3", share: "0.8", year_ago: null, flag: "high", partial: true })).toMatch(/riêng phải thu khác bằng 80,0% vốn chủ.*Từ 30% vốn chủ/);
   });
 });
 

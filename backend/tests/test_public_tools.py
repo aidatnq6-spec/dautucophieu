@@ -85,6 +85,7 @@ def test_missing_file_says_so_instead_of_guessing(data):
 def test_statements_keep_the_newest_periods_and_pick_the_financial_layout(data):
     out = data.bao_cao_tai_chinh("BBB", ky="quy", so_ky=2)
     assert out["ky"] == {"2026-Q2": {"cash": "2"}, "2026-Q3": {"cash": "3"}} and out["don_vi"] == "đồng" and out["nguon"] == "vndirect:finfo"
+    assert "Thông tư 99" in out["khong_tach"] and "khong_tach" not in data.bao_cao_tai_chinh("BBB", ky="nam")  # 2026 only
     assert data.bao_cao_tai_chinh("BBB", ky="nam")["ky"] == {"2024": {"cash": "7"}, "2025": {"cash": "8"}}
     assert data.bao_cao_tai_chinh("AAA")["ky"] == {"2026-Q3": {"loans": "9"}}
     assert data.bao_cao_tai_chinh("BBB", ky="thang")["thieu"] is True

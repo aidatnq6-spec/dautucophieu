@@ -119,7 +119,8 @@ def receivable_signs(data_dir: Path) -> list[dict]:
             signs["provision_jump"] = view["provision"]["kind"] == "jump" if view["provision"]["amount"] is not None else None
             signs["raise_prepay"] = raise_prepay(qs, (record or {}).get("share_issues"))["flag"] if record else None
             lend = lending_view(qs)  # loans and other receivables against equity (owner, 22/11/2026)
-            signs["lending"] = None if lend["share"] is None else lend["flag"] is not None
+            # from 2026 the share without the loans is a floor: it can raise the sign, never clear it (Thông tư 99, 29/12/2026)
+            signs["lending"] = None if lend["share"] is None or (lend["partial"] and lend["flag"] is None) else lend["flag"] is not None
             pace = inventory_pace(qs, peers, property=sector == "Bất động sản")  # Tồn kho tăng nhanh hơn sức bán (owner, 22/11/2026)
             signs["inventory_fast"] = pace["flag"]
             loss = gross_loss(qs, property=sector == "Bất động sản")  # Bán dưới giá vốn nhưng dự phòng không tăng (owner, 23/11/2026)

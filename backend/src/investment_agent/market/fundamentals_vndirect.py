@@ -35,6 +35,7 @@ ANNUAL = {"revenue": "revenue", "gross_profit": "gross_profit", "selling": "sell
           # XDCB dở dang phình kéo dài, vừa kết chuyển (25/11/2026): construction in progress, net and gross tangible assets, depreciation
           "cip": "cip", "ppe_net": "ppe_net", "ppe_gross": "ppe_gross", "depreciation": "depreciation",
           "prepaid_st": "prepaid_st", "prepaid_lt": "prepaid_lt",  # Chi phí trả trước tăng nhanh hơn doanh thu (25/11/2026)
+          "other_long_item": "other_long_item",  # holds goodwill from 2026 (Thông tư 99, 29/12/2026)
           "goodwill": "goodwill", "equity": "equity", "minority_equity": "minority_equity",  # Lợi thế thương mại lớn (25/11/2026)
           "interest": "interest",  # Khả năng trả lãi thấp (25/11/2026)
           # Vốn chủ thay đổi ngoài lợi nhuận; Lỗ lũy kế, vốn chủ dưới vốn góp (25/11/2026)

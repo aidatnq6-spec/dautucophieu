@@ -59,6 +59,10 @@ SHIFT_TO = {"lt_investments": "đầu tư dài hạn", "cip": "XDCB dở dang", 
             "lt_loans_receivable": "cho vay dài hạn"}
 ISSUE_PARTS = {"prepay_suppliers": "trả trước người bán", "lt_investments": "đầu tư dài hạn", "other_receivables": "phải thu khác ngắn hạn",
                "other_receivables_lt": "phải thu khác dài hạn", "st_loans_receivable": "cho vay ngắn hạn", "lt_loans_receivable": "cho vay dài hạn"}
+# Thông tư 99 (owner, 29/12/2026): from 2026 the source splits out neither loans receivable (in the investments held to maturity) nor
+# goodwill (in the other long-term assets); market/statements.drop_unsplit leaves both lines out
+UNSPLIT_SINCE = 2026
+LOANS_UNSPLIT = "từ 2026 nguồn không tách riêng khoản cho vay (Thông tư 99, nằm trong đầu tư giữ đến ngày đáo hạn)"
 CIP_DROP, CIP_MATERIAL, CIP_COST_SHARE = Decimal("0.50"), Decimal("0.10"), Decimal("0.50")
 # Ngoại bảng ngân hàng (owner, 29/11/2026): contingent liabilities growing this many points faster than gross loans, a year apart, once
 # they are at least CONTINGENT_SHARE of the loans
@@ -245,11 +249,16 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
     # Phải thu khác: money out with no sale behind it (advances to others, deposits, lending in all but name); large or doubling, it asks
     # who owes it and why, in the notes (related parties above all)
     label = "Phải thu khác lớn"
-    # From 2026 Thông tư 99 drops "phải thu về cho vay" and loans move into other receivables: loans are counted in both years, so the move
-    # alone never reads as a jump (a year's loan lines missing count as none of it)
+    # Loans are counted in both years, so a company moving one into the other never reads as a jump (a year's loan lines missing count as none
+    # of it). From 2026 the source does not split loans out: the other receivables alone are compared in both years, and the label is not
+    # called off when last year's loans, had they stayed, would have kept it on
     loans = lambda row: row.get("st_loans_receivable", Decimal(0)) + row.get("lt_loans_receivable", Decimal(0))  # noqa: E731
     if all(k in cur for k in ("other_receivables", "other_receivables_lt", "total_assets")) and cur["total_assets"] > 0:
         st, lt = cur["other_receivables"], cur["other_receivables_lt"]
+        unsplit = y >= UNSPLIT_SINCE and not any(k in cur for k in ("st_loans_receivable", "lt_loans_receivable"))
+        lent_before = loans(prev)
+        if unsplit:
+            loans = lambda row: Decimal(0)  # noqa: E731
         other = st + lt + loans(cur)
         share = other / cur["total_assets"]
         before = prev["other_receivables"] + prev["other_receivables_lt"] + loans(prev) \
@@ -260,12 +269,18 @@ def _signs(a: dict[int, dict[str, Decimal]], y: int) -> list[dict]:
         parts = f"phải thu khác ngắn hạn {_bn(st)}, dài hạn {_bn(lt)}" + (f", cho vay {_bn(loans(cur))}" if loans(cur) > 0 else "") \
             if with_loans else f"ngắn hạn {_bn(st)}, dài hạn {_bn(lt)}"
         then = (f"; so với {_bn(before)} năm {y - 1}" + (f" (gồm {_bn(loans(prev))} cho vay)" if loans(prev) > 0 else "")) if before is not None else ""
-        signs.append({"id": "other_receivables", "label": label,
-                      "flag": share >= OTHER_RECEIVABLES_SHARE or (material and other >= 2 * before),
-                      "rule": f"phải thu khác và phải thu về cho vay (ngắn và dài hạn; từ 2026 Thông tư 99 gộp cho vay vào phải thu khác) từ "
+        flag, tail = share >= OTHER_RECEIVABLES_SHARE or (material and other >= 2 * before), ""
+        if unsplit:
+            tail = f"; {LOANS_UNSPLIT}, nên chưa tính vào đây" + (f"; năm {y - 1} cho vay {_bn(lent_before)}" if lent_before > 0 else "")
+            stayed = (other + lent_before) / cur["total_assets"]
+            then_share = (before + lent_before) / prev["total_assets"] if before is not None and prev.get("total_assets", Decimal(0)) > 0 else Decimal(0)
+            if not flag and lent_before > 0 and max(stayed, then_share) >= OTHER_RECEIVABLES_SHARE:
+                flag, tail = None, tail + ": chưa đánh giá được"
+        signs.append({"id": "other_receivables", "label": label, "flag": flag,
+                      "rule": f"phải thu khác và phải thu về cho vay (ngắn và dài hạn; từ 2026 chỉ phải thu khác, vì nguồn không tách riêng cho vay) từ "
                               f"{_num(OTHER_RECEIVABLES_SHARE * 100, 0)}% tổng tài sản, hoặc gấp đôi năm trước khi năm trước đã từ "
                               f"{_num(OTHER_RECEIVABLES_FLOOR * 100, 0)}% tổng tài sản",
-                      "detail": f"Năm {y}: {name} {_bn(other)} ({parts}), bằng {_pct(share)} tổng tài sản {_bn(cur['total_assets'])}{then}"})
+                      "detail": f"Năm {y}: {name} {_bn(other)} ({parts}), bằng {_pct(share)} tổng tài sản {_bn(cur['total_assets'])}{then}{tail}"})
     else:
         signs.append({"id": "other_receivables", "label": label, "flag": None,
                       "detail": f"Thiếu phải thu khác hoặc tổng tài sản năm {y} (có sau lần cập nhật báo cáo tới)"})
@@ -677,7 +692,7 @@ def _supplier_stretch_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
                     "trả người bán quá hạn và vay đến hạn",
             "detail": f"Năm {y}: số ngày trả người bán {_num(now, 0)} ngày (năm {y - 1}: {_num(then, 0)} ngày, "
                       f"{'tăng' if now >= then else 'giảm'} {_num(abs(now - then), 0)} ngày); dòng tiền kinh doanh {_bn(cur['cfo'])}; "
-                      f"tiền và đầu tư ngắn hạn {_bn(liquid)} {'dưới' if liquid < cur['st_debt'] else 'không dưới'} vay ngắn hạn {_bn(cur['st_debt'])}"}
+                      f"tiền và đầu tư ngắn hạn {_bn(liquid)} {'dưới' if liquid < cur['st_debt'] else 'không dưới'} vay ngắn hạn {_bn(cur['st_debt'])}{_loans_note(y)}"}
 
 
 LIQUIDITY_YEARS, LIQUIDITY_MIN = 3, 2  # Khả năng thanh toán giảm 3 năm liền (owner, 22/12/2026)
@@ -701,7 +716,7 @@ def _liquidity_falling_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
     return {"id": id_, "label": label, "flag": len(falling) >= LIQUIDITY_MIN,
             "rule": f"ít nhất hai trong ba hệ số thanh toán hiện hành, nhanh, tức thời (tiền + đầu tư ngắn hạn) cùng giảm cả {LIQUIDITY_YEARS} năm "
                     "gần nhất: khả năng trả nợ ngắn hạn yếu dần, áp lực vay mới hoặc giãn nợ; đọc thuyết minh vay và kế hoạch đầu tư",
-            "detail": f"Năm {years[0]}–{y}: {shown}" + (f"; giảm cả {LIQUIDITY_YEARS} năm: {', '.join(falling)}" if falling else "")}
+            "detail": f"Năm {years[0]}–{y}: {shown}" + (f"; giảm cả {LIQUIDITY_YEARS} năm: {', '.join(falling)}" if falling else "") + _loans_note(y)}
 
 
 LEVERAGE_YEARS = 3  # Đòn bẩy ròng tăng 3 năm liền (owner, 23/12/2026)
@@ -721,7 +736,7 @@ def _leverage_rising_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
             "rule": f"nợ vay ròng (nợ chịu lãi − tiền − đầu tư tài chính ngắn hạn) ÷ vốn chủ tăng cả {LEVERAGE_YEARS} năm gần nhất và năm cuối "
                     "còn dương: doanh nghiệp dựa vào vay ngày càng nhiều; đọc kế hoạch đầu tư, khả năng trả lãi và nợ vay ròng ÷ EBITDA",
             "detail": f"Năm {years[0]}–{y}: nợ vay ròng ÷ vốn chủ " + " → ".join(_ratio(v) for v in net)
-                      + f"; D/E năm {y} {_ratio(debt[-1] / rows[-1]['equity'])} lần"}
+                      + f"; D/E năm {y} {_ratio(debt[-1] / rows[-1]['equity'])} lần{_loans_note(y)}"}
 
 
 DIVIDEND_YEARS = 3  # Chia cổ tức tiền vượt lợi nhuận 3 năm (owner, 23/12/2026)
@@ -765,12 +780,12 @@ def _net_debt_ebitda_sign(a: dict[int, dict[str, Decimal]], y: int) -> dict:
     net, ebitda = debt - cash_like, r["pbt"] + r["interest"] + r["depreciation"]
     if net <= 0:
         return {"id": id_, "label": label, "flag": False, "rule": rule,
-                "detail": f"Năm {y}: tiền và đầu tư tài chính ngắn hạn {_bn(cash_like)} nhiều hơn nợ vay {_bn(debt)}"}
+                "detail": f"Năm {y}: tiền và đầu tư tài chính ngắn hạn {_bn(cash_like)} nhiều hơn nợ vay {_bn(debt)}{_loans_note(y)}"}
     head = f"Năm {y}: nợ vay ròng {_bn(net)}, EBITDA {_bn(ebitda)} (LNTT + lãi vay + khấu hao): "
     if ebitda <= 0:
-        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": head + "EBITDA không dương, không trả được nợ gốc từ EBITDA"}
+        return {"id": id_, "label": label, "flag": True, "rule": rule, "detail": head + "EBITDA không dương, không trả được nợ gốc từ EBITDA" + _loans_note(y)}
     years = net / ebitda
-    return {"id": id_, "label": label, "flag": years >= NET_DEBT_EBITDA, "rule": rule, "detail": head + f"{_ratio(years)} năm EBITDA để trả hết nợ gốc"}
+    return {"id": id_, "label": label, "flag": years >= NET_DEBT_EBITDA, "rule": rule, "detail": head + f"{_ratio(years)} năm EBITDA để trả hết nợ gốc{_loans_note(y)}"}
 
 
 BORROWED_YEARS, BORROWED_PAYOUT = 3, Decimal("0.30")  # Vay để chia cổ tức (owner, 23/12/2026)
@@ -977,7 +992,7 @@ def _issue_outflow_sign(cur: dict, prev: dict, y: int, sector: str | None) -> di
     head = f"Năm {y}: tiền thu phát hành {_bn(issue)} ({_pct(issue / opening)} tổng tài sản đầu năm)"
     if issue < ISSUE_FLOOR * opening:
         return {"id": "issue_cash_outflow", "label": label, "flag": False, "detail": f"{head}, dưới {_num(ISSUE_FLOOR * 100, 0)}% tổng tài sản đầu năm"}
-    moves = {k: cur[k] - prev[k] for k in ISSUE_PARTS if k in cur and k in prev}
+    moves = _long_moves(cur, prev, ISSUE_PARTS)
     if not moves:
         return {"id": "issue_cash_outflow", "label": label, "flag": None,
                 "detail": f"{head}; thiếu các dòng trả trước, đầu tư dài hạn, phải thu khác, cho vay năm {y - 1}–{y}"}
@@ -988,7 +1003,10 @@ def _issue_outflow_sign(cur: dict, prev: dict, y: int, sector: str | None) -> di
               f"{_pct(grown / issue)} số tiền đó" + (f" ({parts})" if parts else "") + (f"; không có dòng {', '.join(absent)}" if absent else ""))
     if sector == "Bất động sản":
         detail += ". Bất động sản: trả trước mua đất, góp vốn dự án là việc thường; đọc thuyết minh xem trả trước cho ai, cho dự án nào"
-    return {"id": "issue_cash_outflow", "label": label, "flag": grown >= ISSUE_OUTFLOW * issue,
+    flag = grown >= ISSUE_OUTFLOW * issue
+    if not flag and y >= UNSPLIT_SINCE and prev.get("st_loans_receivable", Decimal(0)) > 0 and "st_loans_receivable" not in cur:
+        flag, detail = None, detail + f". Cho vay ngắn hạn năm {y - 1} {_bn(prev['st_loans_receivable'])}, {LOANS_UNSPLIT}: chưa đánh giá được"
+    return {"id": "issue_cash_outflow", "label": label, "flag": flag,
             "rule": f"tiền thu từ phát hành cổ phiếu trong năm từ {_num(ISSUE_FLOOR * 100, 0)}% tổng tài sản đầu năm, và trả trước người bán, đầu tư "
                     f"dài hạn, phải thu khác, cho vay cùng năm tăng từ {_num(ISSUE_OUTFLOW * 100, 0)}% số tiền đó: tiền huy động chạy ra ngay sang "
                     "bên khác thay vì vào hoạt động kinh doanh; đọc thuyết minh xem trả trước, cho vay, đầu tư vào ai (bên liên quan?)",
@@ -1011,7 +1029,7 @@ def _shift_sign(cur: dict, prev: dict, y: int) -> dict:
     if down <= 0:
         return {"id": "accrual_shift", "label": label, "flag": False,
                 "detail": f"Năm {y}: phải thu khách hàng và trả trước người bán không giảm (tăng {_bn(-down)})"}
-    moves = {k: cur[k] - prev[k] for k in SHIFT_TO if k in cur and k in prev}
+    moves = _long_moves(cur, prev, SHIFT_TO)
     up = sum(moves.values(), Decimal(0))
     parts = ", ".join(f"{SHIFT_TO[k]} {_signed_bn(v)}" for k, v in sorted(moves.items(), key=lambda kv: -abs(kv[1])) if v != 0)
     absent = [SHIFT_TO[k] for k in SHIFT_TO if k not in moves]
@@ -1131,6 +1149,8 @@ def _goodwill_sign(cur: dict, prev: dict, y: int) -> dict:
     """Goodwill from a tenth of parent equity: paid above the net assets bought; written off if the deal disappoints, it cuts equity."""
     label = "Lợi thế thương mại lớn"
     parent = _parent(cur)
+    if "goodwill" not in cur and y >= UNSPLIT_SINCE and parent is not None and parent > 0:
+        return _goodwill_unsplit(cur, prev, y, label, parent)
     if "goodwill" not in cur or parent is None or parent <= 0:
         return {"id": "goodwill_large", "label": label, "flag": None,
                 "detail": f"Thiếu lợi thế thương mại hoặc vốn chủ năm {y}, hoặc vốn chủ công ty mẹ không dương (có sau lần cập nhật báo cáo tới)"}
@@ -1141,6 +1161,35 @@ def _goodwill_sign(cur: dict, prev: dict, y: int) -> dict:
             "rule": f"lợi thế thương mại từ {_num(GOODWILL_SHARE * 100, 0)}% vốn chủ công ty mẹ: phần trả cao hơn tài sản thuần khi mua công ty; nếu thương "
                     "vụ không như kỳ vọng, khoản này có thể bị xóa sổ và làm giảm vốn chủ; đọc thuyết minh hợp nhất kinh doanh",
             "detail": f"Năm {y}: lợi thế thương mại {_bn(goodwill)}, bằng {_pct(share)} vốn chủ công ty mẹ {_bn(parent)}{then}"}
+
+
+def _goodwill_unsplit(cur: dict, prev: dict, y: int, label: str, parent: Decimal) -> dict:
+    """From 2026 goodwill sits in the other long-term assets: that whole line below the threshold settles that goodwill is not large; from
+    the threshold up its goodwill part is not known."""
+    head = f"Năm {y}: từ 2026 nguồn không tách riêng lợi thế thương mại (Thông tư 99, nằm trong Tài sản dài hạn khác)"
+    before, holder = prev.get("goodwill"), cur.get("other_long_item")
+    then = f"; năm {y - 1}: {_bn(before)}" if before is not None else ""
+    if holder is None:
+        return {"id": "goodwill_large", "label": label, "flag": None, "detail": f"{head}: chưa đánh giá được{then}"}
+    whole = f"cả dòng đó {_bn(holder)}, bằng {_pct(holder / parent)} vốn chủ công ty mẹ {_bn(parent)}"
+    if holder < GOODWILL_SHARE * parent:
+        return {"id": "goodwill_large", "label": label, "flag": False, "detail": f"{head}; {whole}, nên lợi thế thương mại chưa thể lớn{then}"}
+    return {"id": "goodwill_large", "label": label, "flag": None,
+            "detail": f"{head}; {whole}, không biết bao nhiêu là lợi thế thương mại: chưa đánh giá được, đọc thuyết minh{then}"}
+
+
+def _loans_note(y: int) -> str:
+    """Beside the labels that take short-term investments as money at hand."""
+    return "; đầu tư ngắn hạn từ 2026 có thể gồm cả khoản cho vay (Thông tư 99), không chắc rút được như tiền gửi" if y >= UNSPLIT_SINCE else ""
+
+
+def _long_moves(cur: dict, prev: dict, lines: dict) -> dict[str, Decimal]:
+    """The change of each line both years give. Long-term loans the source stops splitting out sit in the long-term investments of the later
+    year, so they are added to the earlier year's: the move from line to line is no money going out."""
+    moves = {k: cur[k] - prev[k] for k in lines if k in cur and k in prev}
+    if "lt_investments" in moves and "lt_loans_receivable" in prev and "lt_loans_receivable" not in cur:
+        moves["lt_investments"] -= prev["lt_loans_receivable"]
+    return moves
 
 
 def _prepaid_sign(cur: dict, prev: dict, y: int) -> dict:
@@ -2078,7 +2127,7 @@ def _due_sign(record: dict) -> dict:
                 "detail": head + f"không có tiền và đầu tư ngắn hạn (tiền {_bn(cash)}, đầu tư ngắn hạn {_bn(invest)})" + tail}
     times = debt / liquid
     return {"id": id_, "label": label, "flag": times >= DUE_TIMES, "rule": rule,
-            "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail}
+            "detail": head + f"gấp {_ratio(times)} lần tiền {_bn(cash)} và đầu tư ngắn hạn {_bn(invest)}" + tail + _loans_note(int(latest[:4]))}
 
 
 # Cân đối tài sản – nguồn vốn (owner, 15/12/2026; CGBA buổi 4 phần IV mục 4): short-term liabilities above short-term assets in each of the

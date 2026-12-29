@@ -89,6 +89,10 @@ SEC_REST = {"sec_other_current": ("current_assets", ("cash", "fvtpl", "htm", "se
             "sec_other_long_liabilities": ("long_liabilities", ("lt_debt",)),
             "sec_other_equity": ("equity_all", ("charter_capital", "share_premium", "realized_profit", "unrealized_profit", "minority"))}
 _Q1 = Decimal("0.1")
+# Thông tư 99 (owner, 29/12/2026): from 2026 the source no longer splits out goodwill, which sits in the other long-term assets
+GOODWILL_IN_OTHER_SINCE = 2026
+GOODWILL_NOTE = (" Từ 2026 (Thông tư 99) VNDirect không tách riêng lợi thế thương mại: số đó nằm trong Tài sản dài hạn khác, và thay đổi so với năm "
+                 "trước đã cộng lợi thế thương mại của năm trước vào cùng dòng.")
 
 
 def _d(v) -> Decimal | None:
@@ -107,8 +111,9 @@ def _less(total: Decimal | None, *parts: Decimal | None) -> Decimal | None:
     return None if total is None or rest is None else total - rest
 
 
-def year_lines(f: dict) -> dict[str, Decimal | None]:
-    """Every line of ROWS for one year end. Non-controlling interests: inside equity from 2015, beside it before; an absent line is none."""
+def year_lines(f: dict, year: str | None = None) -> dict[str, Decimal | None]:
+    """Every line of ROWS for one year end. Non-controlling interests: inside equity from 2015, beside it before; an absent line is none.
+    From 2026 the other long-term assets hold the goodwill the source does not split out."""
     g = {k: _d(v) for k, v in f.items()}
     out = {k: g.get(k) for k in ("total_assets", "current_assets", "cash", "st_investments", "receivables", "inventory", "property_net",
                                  "lt_investments", "goodwill", "current_liabilities", "st_debt", "payables_st", "advances_st",
@@ -120,12 +125,24 @@ def year_lines(f: dict) -> dict[str, Decimal | None]:
     out["minority"] = (g.get("minority_equity") or Decimal(0)) + outside
     out["equity_all"] = None if g.get("equity") is None else g["equity"] + outside
     out["total_sources"] = _sum(g.get("liabilities"), out["equity_all"])
+    folded = out["goodwill"] is None and year is not None and int(year) >= GOODWILL_IN_OTHER_SINCE
     for key, (block, parts) in REST.items():
-        out[key] = _less(out[block], *(out[p] for p in parts))
+        out[key] = _less(out[block], *(out[p] for p in parts if not (folded and p == "goodwill")))
     return out
 
 
-def bank_year_lines(f: dict) -> dict[str, Decimal | None]:
+def _holds_goodwill(lines: dict) -> bool:
+    return "goodwill" in lines and lines["goodwill"] is None and lines["other_long"] is not None
+
+
+def _like(now: dict, then: dict) -> dict:
+    """The year before on this year's lines: its goodwill added to its other long-term assets when this year's holds goodwill."""
+    if not _holds_goodwill(now) or then.get("goodwill") is None:
+        return then
+    return {**then, "goodwill": None, "other_long": _sum(then["other_long"], then["goodwill"])}
+
+
+def bank_year_lines(f: dict, year: str | None = None) -> dict[str, Decimal | None]:
     """Every line of BANK_ROWS for one year end of a bank."""
     g = {k: _d(v) for k, v in f.items()}
     out = {k: g.get(k) for k in ("total_assets", "bank_cash", "sbv_deposits", "interbank_assets", "loans_net", "liabilities", "gov_sbv_debt",
@@ -142,7 +159,7 @@ def bank_year_lines(f: dict) -> dict[str, Decimal | None]:
     return out
 
 
-def sec_year_lines(f: dict) -> dict[str, Decimal | None]:
+def sec_year_lines(f: dict, year: str | None = None) -> dict[str, Decimal | None]:
     """Every line of SEC_ROWS for one year end of a securities firm."""
     g = {k: _d(v) for k, v in f.items()}
     out = {k: g.get(k) for k in ("total_assets", "current_assets", "cash", "fvtpl", "htm", "sec_loans", "afs", "receivables", "lt_investments",
@@ -194,12 +211,13 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
         return {"thieu": True, "ly_do": "Chưa có bảng cân đối năm có tài sản ngắn hạn (công ty bảo hiểm dùng mẫu bảng cân đối riêng, chưa dựng "
                                         "bảng rút gọn)."}
     shown = sorted(years, key=int)[-max(1, so_nam):]
-    lines = {y: layout["lines"](years[y]) for y in years}
+    lines = {y: layout["lines"](years[y], y) for y in years}
+    folded = [y for y in shown if _holds_goodwill(lines[y])]
     rows = []
     for side, key, label, level in layout["rows"]:
         so, share, change, change_pct = [], [], [], []
         for y in shown:
-            v, prior = lines[y][key], (lines.get(str(int(y) - 1)) or {}).get(key)
+            v, prior = lines[y][key], _like(lines[y], lines.get(str(int(y) - 1)) or {}).get(key)
             so.append(_int(v))
             share.append(_pct(v, lines[y]["total_assets"]))
             change.append(_int(v - prior) if v is not None and prior is not None else None)
@@ -211,7 +229,7 @@ def balance_summary(record: dict | None, so_nam: int = 5) -> dict:
         if a is not None and s is not None and a != s:
             gaps.append({"nam": y, "so": int(a - s)})
     return {"thieu": False, "mau": {BANK_ROWS: "ngan_hang", SEC_ROWS: "chung_khoan"}.get(layout["rows"], "chung"), "nam": shown, "don_vi": "đồng", "dong": rows,
-            "lech": gaps, "ghi_chu": layout["note"]}
+            "lech": gaps, "gop_loi_the": folded, "ghi_chu": layout["note"] + (GOODWILL_NOTE if folded else "")}
 
 
 # Nguồn và sử dụng vốn (owner, 21/12/2026, bước 2): each part of ROWS and the kind of money it is
@@ -325,10 +343,15 @@ def sources_uses(record: dict | None, so_nam: int = 3, events: list[dict] | None
         before = str(int(y) - 1)
         if before not in years:
             continue
-        now, then = layout["lines"](years[y]), layout["lines"](years[before])
+        now = layout["lines"](years[y], y)
+        then = _like(now, layout["lines"](years[before], before))
         uses, sources, missing = [], [], []
         for key, kind in layout["parts"].items():
             side, label = labels[key]
+            if _holds_goodwill(now) and key in ("goodwill", "other_long"):
+                if key == "goodwill":
+                    continue  # in the other long-term assets of both years
+                label += " (gồm lợi thế thương mại)"
             if now[key] is None or then[key] is None:
                 missing.append(label)
                 continue

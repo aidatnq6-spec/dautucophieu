@@ -176,9 +176,10 @@ def _share(part: Decimal, whole: Decimal | None) -> str | None:
 
 def _line_shares(y: str, rows: list[dict], sheet: dict | None) -> tuple[list[dict], list[str], dict | None, list[dict]]:
     """The related parts of one year by kind and term against their balance-sheet lines, the related rows that cannot be placed,
-    related loans against equity, and what is found. From 2026 (Thông tư 99) a missing loans line means loans sit in other receivables."""
+    related loans against equity, and what is found. From 2026 (Thông tư 99) the source does not split the loans line out (it sits in the
+    investments held to maturity): not_split, with no line to set the related loans against."""
     related = [r for r in rows if r["related"]]
-    folded = {t for t in ("short", "long") if sheet is not None and int(y) >= 2026 and _line(sheet, LINES[("loan", t)]) is None}
+    unsplit = {t for t in ("short", "long") if sheet is not None and int(y) >= 2026 and _line(sheet, LINES[("loan", t)]) is None}
     groups: dict[tuple[str, str], list[dict]] = {}
     unplaced = []
     for r in related:
@@ -186,14 +187,14 @@ def _line_shares(y: str, rows: list[dict], sheet: dict | None) -> tuple[list[dic
         if not kind or not term:
             unplaced.append(r["name"].strip())
             continue
-        groups.setdefault(("other", term) if kind == "loan" and term in folded else (kind, term), []).append(r)
+        groups.setdefault((kind, term), []).append(r)
     lines, found = [], []
     for key in (k for k in LINES if k in groups):
         part = sum((Decimal(r["amount"]) for r in groups[key]), Decimal(0))
         line = _ty(_line(sheet, LINES[key])) if sheet is not None and LINES[key] else None
         over = line is not None and part - line > ROUNDING_PER_ROW * len(groups[key])
         lines.append({"row_kind": key[0], "term": key[1], "related": _s(part), "line": _s(line.quantize(Decimal(1), ROUND_HALF_UP)) if line is not None else None,
-                      "share": _share(part, line), "with_loans": key[0] == "other" and key[1] in folded, "over": over})
+                      "share": _share(part, line), "not_split": key[0] == "loan" and key[1] in unsplit, "over": over})
         if over:
             found.append({"kind": "over_line", "year": y, "row_kind": key[0], "term": key[1], "related": _s(part), "line": lines[-1]["line"]})
     loans = [Decimal(r["amount"]) for r in related if r.get("kind") == "loan"]

@@ -36,7 +36,7 @@ def test_the_record_has_the_shape_and_signs_the_valuation_reads():
     assert (annual["fin_income"], annual["fin_expense"], annual["pbt"]) == (str(1500 * B), str(700 * B), str(12000 * B))
     assert (annual["other_receivables"], annual["other_receivables_lt"]) == (str(800 * B), str(200 * B))  # for Phải thu khác lớn
     assert annual["prepay_suppliers"] == str(300 * B)  # for Trả trước người bán lớn
-    assert (annual["st_loans_receivable"], annual["lt_loans_receivable"]) == (str(40 * B), str(60 * B))  # cho vay, merged into other from 2026
+    assert (annual["st_loans_receivable"], annual["lt_loans_receivable"]) == (str(40 * B), str(60 * B))  # cho vay
     assert annual["interest_received"] == str(900 * B)  # for Thu nhập tài chính chưa thu được tiền
     assert rec["dividends"] == [{"date": "2026-05-28", "cash": "1000"}]
     assert rec["issues"] == [{"date": "2025-06-10", "ratio": "0.1"}, {"date": "2026-05-25", "ratio": "0.15"}]

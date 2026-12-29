@@ -216,6 +216,14 @@ def test_lending_against_equity_is_a_sign_with_its_figure(tmp_path):
     assert aaa["details"]["lending"] == "Cho vay và phải thu khác bằng 35% vốn chủ (quý 1/2026); xem Sổ phải thu bên liên quan trên hồ sơ mã."
 
 
+def test_lending_is_not_assessed_when_2026_does_not_split_the_loans_and_the_rest_is_low(tmp_path):
+    from investment_agent.market.statements import StatementStore
+    d = data(tmp_path)
+    StatementStore(d / "statements").save({"symbol": "AAA", "years": {}, "quarters": {
+        "2026-Q1": {"other_receivables": "100", "other_receivables_lt": "0", "st_loans_receivable": "0", "lt_loans_receivable": "0", "equity": "1000"}}})
+    assert next(r for r in receivable_signs(d) if r["symbol"] == "AAA")["signs"]["lending"] is None
+
+
 def test_inventory_growing_faster_than_cost_of_sales_is_a_sign_with_its_figures(tmp_path):
     from investment_agent.market.statements import StatementStore
     d = data(tmp_path)

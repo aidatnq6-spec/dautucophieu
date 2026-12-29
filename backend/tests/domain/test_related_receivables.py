@@ -202,7 +202,7 @@ def lesson_2021():
 def test_each_related_part_is_set_against_its_line_on_the_balance_sheet():
     view = review(lesson_2021(), annual=HAG_BS)["years"][0]
     lines = {(x["row_kind"], x["term"]): x for x in view["lines"]}
-    assert lines[("loan", "short")] == {"row_kind": "loan", "term": "short", "related": "6397", "line": "6516", "share": "0.9817", "with_loans": False, "over": False}
+    assert lines[("loan", "short")] == {"row_kind": "loan", "term": "short", "related": "6397", "line": "6516", "share": "0.9817", "not_split": False, "over": False}
     assert (lines[("loan", "long")]["related"], lines[("loan", "long")]["share"]) == ("2363", "0.9633")
     assert (lines[("other", "short")]["related"], lines[("other", "short")]["share"]) == ("480", "0.6107")
     assert (lines[("other", "long")]["related"], lines[("other", "long")]["share"]) == ("639", "0.9831")
@@ -230,16 +230,17 @@ def test_a_related_part_larger_than_its_line_is_called_a_typing_or_period_mismat
         {"kind": "over_line", "year": "2021", "row_kind": "loan", "term": "short", "related": "6600", "line": "6516"}]
 
 
-def test_from_2026_related_loans_are_set_against_other_receivables_when_the_loans_line_is_gone():
+def test_from_2026_related_loans_have_no_line_to_be_set_against_when_the_source_does_not_split_it():
     years = {"2026": {"source": "BCTC 2026", "rows": [{**loan("A", "300"), "term": "short"}, other("B", "100", "short")]}}
     bs = {"2026": {"other_receivables": str(800 * B), "equity": str(1000 * B)}}
     lines = review(years, annual=bs)["years"][0]["lines"]
-    assert lines == [{"row_kind": "other", "term": "short", "related": "400", "line": "800", "share": "0.5", "with_loans": True, "over": False}]
+    assert lines == [{"row_kind": "loan", "term": "short", "related": "300", "line": None, "share": None, "not_split": True, "over": False},
+                     {"row_kind": "other", "term": "short", "related": "100", "line": "800", "share": "0.125", "not_split": False, "over": False}]
 
 
 def test_without_the_year_s_statement_the_parts_are_shown_with_no_line():
     view = review(hag_2021({**loan("A", "300"), "term": "short"}))["years"][0]
-    assert view["lines"] == [{"row_kind": "loan", "term": "short", "related": "300", "line": None, "share": None, "with_loans": False, "over": False}]
+    assert view["lines"] == [{"row_kind": "loan", "term": "short", "related": "300", "line": None, "share": None, "not_split": False, "over": False}]
     assert view["related_lending"] == {"amount": "300", "equity": None, "share": None}
 
 

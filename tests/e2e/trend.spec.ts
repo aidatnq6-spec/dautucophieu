@@ -480,6 +480,30 @@ test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE 
   await expect(dip).toHaveCount(0);  // the daily chart only
 });
 
+test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
+  const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
+  await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",
+    since: "2026-09-01", below: null, above: { price: "70.00", state: "up" }, pivots: [], record: null, wave: null, dip: null,
+    falling: { start: { t: "2026-09-01", price: 50 }, top: { t: "2026-09-15", price: 70 }, low: { t: "2026-10-12", price: 58 }, given: 0.6, sessions: 28, rose: 10, confirm: "63.80", gone: false, below200: true,
+      record: { id: "ell_dip_long", lesson: "Elliott, Bài 06", scope: "stocks", expect: "better", text: "x", h: { "20": h, "60": h }, verdict: "opposite" } } } }));
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  const marks = box.getByRole("group", { name: "Đỉnh, đáy" });
+  await expect(marks.locator("summary")).toHaveText("Xu hướng lẫn lộn · trên 70,00 thì đổi · đang lùi 60% nhịp tăng trước");
+  await marks.locator("summary").click();
+  await expect(marks).toContainText("đã lùi 60% nhịp tăng trước (sâu), kéo dài 28 phiên so với 10 phiên tăng.");
+  await expect(marks).toContainText("Khác biệt rõ nhưng ngược với bài. Giá đang dưới MA200");
+  if (process.env.SHOT_FALL) await marks.screenshot({ path: process.env.SHOT_FALL });
+  await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 63,80" }).click();
+  await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 63,80");
+  const alerts = box.getByRole("region", { name: "Cảnh báo giá" });
+  await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 63.8" }).click();
+  await expect(alerts).not.toContainText("63,80");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("the daily chart marks the turns, says which close would change the trend, and sets an alert there (DHE Bài 02, 27/12/2026)", async ({ page }) => {
   const h = { n: 100, windows: 40, median: -0.0111, usual: -0.0078, won: 0.46, usual_won: 0.47, gap: -0.0061, verdict: "none" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "down",

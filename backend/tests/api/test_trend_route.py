@@ -183,11 +183,16 @@ def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_a
     assert (out["reason"], out["state"], out["turn"]) == (None, "up", 0.1) and out["bar"] == (today - timedelta(days=1)).date().isoformat()
     assert [(p["kind"], p["price"]) for p in out["pivots"]][-2:] == [("low", "115"), ("high", "140")] and out["since"]
     assert out["below"] == {"price": "115.00", "state": "mixed"} and out["above"] is None and out["record"] is None
-    kept = {"month": "2026-12", "rules": [{"id": "dow_up", "h": {"60": {"median": -0.005}}, "verdict": "none"}, {"id": "index_dow_up", "h": {}, "verdict": "none"}]}
+    kept = {"month": "2026-12", "rules": [{"id": "dow_up", "h": {"60": {"median": -0.005}}, "verdict": "none"}, {"id": "index_dow_up", "h": {}, "verdict": "none"}, {"id": "ell_dip_long", "h": {}, "verdict": "opposite"}]}
     (tmp_path / "rule-checks.json").write_text(json.dumps(kept), encoding="utf-8")
     assert call(c, clock, "GET", "/internal/trend/swings/FPT").json()["record"]["id"] == "dow_up"
     assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["record"]["id"] == "index_dow_up"
+    assert call(c, clock, "GET", "/internal/trend/swings/FPT").json()["falling"]["record"]["id"] == "ell_dip_long"
+    assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["falling"] is None  # measured on tickers only
     assert out["wave"] is None
+    down, day = out["falling"], lambda back: (today - timedelta(days=back)).date().isoformat()
+    assert [down[k] for k in ("start", "top", "low")] == [{"t": day(3), "price": 115.0}, {"t": day(2), "price": 140.0}, {"t": day(1), "price": 122.0}]
+    assert (round(down["given"], 2), down["sessions"], down["rose"], down["confirm"], down["gone"], down["below200"], down["record"]) == (0.72, 1, 1, "134.20", False, None, None)
     closes = [150, 120, 135, 100, 125, 105, 118]
     later = client(tmp_path / "again", clock)
     (tmp_path / "again").mkdir()
@@ -196,7 +201,7 @@ def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_a
     assert (wave["state"], wave["top"], round(wave["given"], 2)) == ("waiting", {"t": (today - timedelta(days=3)).date().isoformat(), "price": 125.0}, 0.8)
     dip = call(later, clock, "GET", "/internal/trend/swings/FPT").json()["dip"]
     assert (dip["low"], round(dip["given"], 2), round(dip["gap"], 4), dip["sessions"]) == ({"t": (today - timedelta(days=2)).date().isoformat(), "price": 105.0}, 0.8, 0.0593, 0)
-    assert out["dip"] is None and call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["dip"] is None  # measured on tickers only
+    assert call(later, clock, "GET", "/internal/trend/swings/FPT").json()["falling"] is None and out["dip"] is None and call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["dip"] is None  # measured on tickers only
     assert call(later, clock, "GET", "/internal/trend/swings/VNINDEX").json()["wave"] is None
     assert call(c, clock, "GET", "/internal/trend/swings/ZZZ").status_code == 404 and call(c, clock, "GET", "/internal/trend/swings/DXY").status_code == 404
 

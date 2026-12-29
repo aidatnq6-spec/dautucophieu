@@ -121,6 +121,34 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
   await expect(alerts).not.toContainText("136,50");
 });
 
+test("a zigzag tells the middle and the edge of its channel and the high B, with an alert at B (Bài 11)", async ({ page, context }) => {
+  const { box, press } = await start(page, context, [100, 150, 120, 140, 110, 136]);
+  const count = box.getByRole("group", { name: "Nhịp chỉnh của bạn" }), drawn = async () => Number(await box.getByTestId("tb-canvas").getAttribute("data-overlay"));
+  await box.getByRole("button", { name: "Đếm nhịp chỉnh" }).click();
+  await press(0, "bottom");
+  await expect(count.getByRole("status")).toContainText("Bấm vào điểm 1");
+  const before = await drawn();
+  for (const [k, i] of [10, 20, 30, 40].entries()) {
+    await press(i, k % 2 ? "bottom" : "top");
+    await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${["A", "B", "C", "D"][k]}`);
+  }
+  await expect(count).toContainText("khớp zigzag");
+  await expect.poll(drawn).toBe(before + 7);  // four waves and the three lines of the channel
+  await expect(count).toContainText(/Đường giữa kênh \(bài: chỉ theo dõi\): đóng cửa trên đường này, đã có ngày [\d/]+\./);
+  await expect(count).toContainText(/Biên trên kênh \(bài: lệnh nhỏ\): đóng cửa trên đường này, đã có ngày [\d/]+\./);
+  await expect(count).toContainText("Đỉnh B (bài: xác nhận): đóng cửa trên 140,50");
+  await expect(count).toContainText("chờ xác nhận không phải lý do để mua tối đa");
+  await count.getByRole("button", { name: "Đặt cảnh báo FPT trên 140,50" }).click();
+  await expect(count).toContainText("Đã đặt cảnh báo FPT ≥ 140,50");
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-levels.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await count.getByRole("button", { name: "Xóa cách đếm" }).click();
+  const alerts = page.getByRole("region", { name: "Cảnh báo giá" });
+  await alerts.getByRole("button", { name: "Xóa cảnh báo FPT ≥ 140.5" }).click();  // the e2e store is shared with the other specs
+  await expect(alerts).not.toContainText("140,50");
+});
+
 test("five waves that fit an impulse name the close that rules them out as a wave 1, and set an alert there (Bài 04)", async ({ page, context }) => {
   const { box, count, press } = await start(page, context, [100, 120, 105, 150, 130, 160]);
   await box.getByRole("button", { name: "Đếm sóng" }).click();

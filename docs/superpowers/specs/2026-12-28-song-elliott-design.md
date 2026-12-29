@@ -329,3 +329,17 @@ Không làm: tự gán nhãn sóng theo RSI, nhắc mua bán ở mốc 80, 20, d
 - Sau giờ đóng cửa, `trend-run` lưu nến 1 giờ của cổ phiếu trong danh sách, VN-Index, VN30 vào `data/hours/` (chi tiết ở spec 2026-10-25-xu-huong-design.md, mục Kho nến giờ), nên cột H4, H1 của bảng MACD, RSI theo khung (tab Tham khảo) có số trở lại.
 - RSI theo bài: khi RSI ngày ở 40 đến dưới 60, thêm một dòng RSI 4 giờ đã lưu, dưới 40 hay chưa, bài nói gì, tính đến phiên nào. Vùng khác thì không hiện. Chưa đủ nến giờ thì nói thiếu.
 - Chưa đo ý này của bài: ngày 29/12/2026 kho mới có 128 phiên. Dòng luôn ghi "Chưa đo" kèm số phiên đã lưu; không vào Kiểm chứng, không nhắc Telegram.
+
+# Bài 11: mô hình 5-3 và kênh giá (chủ sở hữu chọn cả ba bước ngày 29/12/2026, theo thứ tự 1, 2, 3, mỗi bước một nhánh)
+Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên xu hướng (bài tự lệch: ví dụ "7 sóng" là 3+3+5 = 11, zigzag 5-3-5 có 13 sóng con), tỷ trọng 10–20% rồi mua tối đa, góc dốc 45–60°, thước thời gian Fibonacci, kênh nhân đôi (bài không nói rõ khi nào dùng mức nào).
+
+## Đã đo (VN100 hiện nay từ 2016, đảo chiều 5% / 7% / 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Đỉnh sóng 5 trên kênh 2-4 (0 là đường 2-4, 1 là đường song song qua đỉnh 3). "2 nông, 4 sâu": trung vị 0,84 / 0,85 / 0,80, ở quanh đường giữa (0,35 đến 0,65) 17% / 12% / 24% (xáo trộn 20% / 22% / 23%). "2 sâu, 4 nông": trung vị 0,71 / 0,77 / 1,01, ở quanh biên trên (0,85 đến 1,15) 14% / 16% / 22% (xáo trộn 13% / 17% / 18%). Kênh không đoán được nơi sóng 5 dừng.
+- Đóng cửa dưới kênh 2-4 rồi vẫn có đỉnh mới trước khi thủng đáy 4: 39% / 42% / 43% (236 / 142 / 72 lần); tính theo khoảng cách tới hai mức đã được 37% / 39% / 36%; xáo trộn 43% / 46% / 44%.
+- Khi đóng cửa qua đường giữa, biên kênh, đỉnh B, giá đã cao hơn đáy C trung vị 7,7% / 12,4% / 10,6% (đảo chiều 5%) và 10,3% / 16,4% / 14,2% (7%).
+- Flat chạy đà, flat mở rộng (5%): cả 1.546 lần vượt B đều vượt trước (1.239) hoặc cùng ngày (307) với biên kênh, vì kênh dốc lên từ B. Thứ tự của bài (qua biên mua nhỏ, vượt B mua thêm) chỉ có ở zigzag.
+
+## Bước 1: ba mốc trong Đếm nhịp chỉnh (`feat/elliott-bai-11-ba-moc`, chỉ web, `correctionLevels`, `correctionLines`)
+- Đủ điểm C và khớp flat hoặc zigzag: kênh qua điểm 1 và B, song song qua A, kéo tới nến mới nhất; vẽ ba đường. Nêu đường giữa, biên kênh, đỉnh B: giá ở nến mới nhất khi còn chờ, ngày đóng cửa đầu tiên qua mốc khi đã có. Flat tiêu chuẩn chỉ có đỉnh B.
+- Nút cảnh báo chỉ ở đỉnh B, vì hai đường kia đổi theo từng phiên. Đóng cửa qua điểm C thì nói nhịp chỉnh chưa xong ở C và bỏ nút.
+- B đã qua điểm 1 thì nói rõ giá gặp B trước hoặc cùng lúc với biên. Luôn kèm số đo; chiều sau sóng giảm ghi chưa đo.

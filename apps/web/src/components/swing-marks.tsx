@@ -8,7 +8,7 @@ import { ChartLine } from "./chart-line";
 import { shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { type Dip, DipNotes, dipMeasured, dipText } from "./dip-depth";
-import { type Falling, FallingNotes, confirmText, fallingMeasured, fallingSummary, fallingText } from "./falling-now";
+import { type Falling, FallingNotes, confirmText, fallingFast, fallingMeasured, fallingSummary, fallingText } from "./falling-now";
 import { type Wave, WaveNotes, WaveText, waveShort, waveSummary } from "./first-wave";
 
 type State = "up" | "down" | "mixed";
@@ -126,6 +126,7 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
         {data.wave && <WaveText wave={data.wave}>{data.wave.state === "waiting" && Number(data.above?.price) !== data.wave.top.price
           && <>{" "}<AlertButton alert={alert} symbol={data.symbol} side="above" price={data.wave.top.price.toFixed(2)} /></>}</WaveText>}
         {data.falling && <><p>{fallingText(data.falling)} {fallingMeasured(data.falling, data.falling.record && measured(data.falling.record, "60", "đang lùi lâu bằng hoặc hơn nhịp tăng trước"))}</p>
+          {fallingFast(data.falling) && <p>{fallingFast(data.falling)}</p>}
           <p>{confirmText(data.falling)}{Number(data.above?.price) !== Number(data.falling.confirm) && <>{" "}<AlertButton alert={alert} symbol={data.symbol} side="above" price={data.falling.confirm} /></>}</p></>}
         {data.dip && <p>{dipText(data.dip)} {dipMeasured(data.dip)}</p>}
         <AlertNote alert={alert} />

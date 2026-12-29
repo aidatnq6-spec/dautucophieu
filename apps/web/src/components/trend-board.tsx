@@ -21,7 +21,7 @@ import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
-import { CORRECTION, CorrectionCount, correctionNotes } from "./correction-count";
+import { CORRECTION, CorrectWave, CorrectionCount, correctionNotes } from "./correction-count";
 import { WaveCount, countNotes, useWaveCount } from "./wave-count";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
@@ -498,8 +498,9 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tool} onDrawn={tools.onDrawn}
               onPoint={(at) => { if ((tool === "correction" ? correction : count).add(at)) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
-            {hasSwings && <WaveCount count={count} bars={current.bars} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
-            {hasSwings && <CorrectionCount count={correction} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasSwings && <WaveCount count={count} bars={current.bars} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)}>
+              <CorrectWave waves={count.picks} correction={correction} onStart={(done) => tools.setTool(done ? "pointer" : "correction")} /></WaveCount>}
+            {hasSwings && <CorrectionCount count={correction} waves={count.picks} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),

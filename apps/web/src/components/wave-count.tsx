@@ -40,7 +40,7 @@ export function useWaveCount(symbol: string, bars: CountBar[] | null, of: Counte
     return { segments: [...points.slice(1).map((z, i) => ({ key: `wave-${i + 1}`, color: "var(--brand)", width: 2 as const, style: 0 as const, points: [points[i], z] })), ...dashed],
       markers: picks.map((p, i) => ({ time: p.t, position: p.side === "high" ? "aboveBar" : "belowBar", shape: p.side === "high" ? "arrowDown" : "arrowUp", color: "var(--brand)", text: labels[i] })) };
   }, [bars, picks, labels, lines]);
-  return { picks, add, undo: () => keep(picks.slice(0, -1)), clear: () => keep([]), why: why?.symbol === symbol ? why.text : null, overlay };
+  return { picks, add, undo: () => keep(picks.slice(0, -1)), clear: () => keep([]), set: keep, why: why?.symbol === symbol ? why.text : null, overlay };
 }
 
 type CountProps = { count: ReturnType<typeof useWaveCount>; bars: CountBar[]; picking: boolean };
@@ -97,7 +97,7 @@ function TemporaryChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) 
 }
 
 /** Kiểm tra cách đếm của bạn (28/12/2026): what the picked points break or keep. Checks arithmetic only; says nothing of the next wave. */
-export function WaveCount({ count, bars, picking, symbol, onAlert }: CountProps & { symbol: string; onAlert: () => void }) {
+export function WaveCount({ count, bars, picking, symbol, onAlert, children }: CountProps & { symbol: string; onAlert: () => void; children?: ReactNode }) {
   const { picks } = count;
   const n = picks.length, { rising, broken, shape, checks } = countChecks(bars, picks);
   const judged = checks.filter((c) => c.kind === "rule" && c.state !== "wait").length;
@@ -108,6 +108,7 @@ export function WaveCount({ count, bars, picking, symbol, onAlert }: CountProps 
       measured="sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ">
       <TemporaryChannel bars={bars} picks={picks} />
       <StartWatch bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
+      {children}
     </CountFrame>
   );
 }

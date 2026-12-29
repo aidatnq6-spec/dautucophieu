@@ -1,5 +1,5 @@
 "use client";
-import { CORRECTION_LABELS, type Kind, KIND_NAME, correctionChecks, isTriangle, triangleEntries, triangleLines, triangleVolume } from "../lib/correction-count";
+import { CORRECTION_LABELS, type Corrected, type Kind, KIND_NAME, correctedWave, correctionChecks, isTriangle, triangleEntries, triangleLines, triangleVolume, waveBefore } from "../lib/correction-count";
 import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
@@ -33,12 +33,24 @@ function Entries({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks: Pi
   </>;
 }
 
+/** Bài 09: takes the wave before wave 2 or 4 of Đếm sóng to Đếm nhịp chỉnh, whose own points it replaces unless they are of that wave already. */
+export function CorrectWave({ waves, correction, onStart }: { waves: Pick[]; correction: ReturnType<typeof useWaveCount>; onStart: (done: boolean) => void }) {
+  const now = correctedWave(waves, correction.picks), offered = ([2, 4] as const).filter((wave) => waveBefore(waves, wave));
+  if (offered.length === 0) return null;
+  const go = (wave: Corrected, button: HTMLElement) => {
+    if (now !== wave) correction.set(waveBefore(waves, wave)!);
+    onStart(now === wave && correction.picks.length === CORRECTION_LABELS.length);
+    button.closest(".tb-chart")?.querySelector(".tb-canvas")?.scrollIntoView({ block: "center" });  // the next press is on the chart above
+  };
+  return <p>{offered.map((wave) => <span key={wave}><button type="button" className="btn" onClick={(e) => go(wave, e.currentTarget)}>Xét sóng {wave} trong Đếm nhịp chỉnh{now !== wave && correction.picks.length > 0 && " (thay nhịp chỉnh đang đếm)"}</button>{" "}</span>)}</p>;
+}
+
 /** Đếm nhịp chỉnh (28/12/2026): names the correction the owner picked by its prices. Finds none by itself; gives no price target. */
-export function CorrectionCount({ count, bars, picking, symbol, onAlert }: { count: ReturnType<typeof useWaveCount>; bars: CountBar[]; picking: boolean; symbol: string; onAlert: () => void }) {
-  const { picks } = count, { rising, kind, checks } = correctionChecks(bars, picks);
+export function CorrectionCount({ count, waves, bars, picking, symbol, onAlert }: { count: ReturnType<typeof useWaveCount>; waves: Pick[]; bars: CountBar[]; picking: boolean; symbol: string; onAlert: () => void }) {
+  const { picks } = count, wave = correctedWave(waves, picks), { rising, kind, checks } = correctionChecks(bars, picks, wave);
   return (
     <CountFrame count={count} bars={bars} picking={picking} name="Nhịp chỉnh của bạn" tool="Đếm nhịp chỉnh" labels={CORRECTION_LABELS} ask={ASK} checks={checks} measured={measuredOf(kind)}
-      head={<><strong>Nhịp chỉnh của bạn{picks.length > 1 && (rising ? " (sau sóng tăng)" : " (sau sóng giảm)")}</strong>
+      head={<><strong>Nhịp chỉnh của bạn{picks.length > 1 && ` (${wave ? `sóng ${wave} trong Đếm sóng, ` : ""}sau sóng ${rising ? "tăng" : "giảm"})`}</strong>
         {picks.length > 0 && <>: {kind ? `${kind === "none" ? "" : "khớp "}${KIND_NAME[kind]}` : "chưa đủ điểm, cần tới điểm C"}</>}</>}>
       <Entries bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
     </CountFrame>
@@ -54,6 +66,8 @@ export function correctionNotes(picks: Pick[], bars: CountBar[]) {
     <p>Đã đo trên VN100 từ 2016, các nhịp chỉnh trong nhịp tăng, đảo chiều 5%. Flat tiêu chuẩn: 49 lần, sau 20 phiên hơn ngày thường khoảng 6,2 điểm % so với VN-Index, sau 60 phiên không rõ; 12 lần trước giữa 2021 hơn 17,1 điểm %, 37 lần từ đó đến nay hơn 1,5 điểm % và không rõ. Flat chạy đà
       1.581 lần, flat mở rộng 290 lần, zigzag 299 lần: không khác ngày thường rõ. Sau zigzag, 46% về lại đỉnh cũ trước khi thủng đáy C, ngày bất kỳ với cùng khoảng cách là 45%.</p>
     <p>App không nêu giá mục tiêu của tam giác: 44% số lần tới nơi, ngày bất kỳ 39% (45 lần), và ở mức đảo chiều 10% thì kém ngày bất kỳ. Các mốc 1,236 đến 1,382 của sóng B, 1; 1,618; 2,618 của sóng C không hơn mốc bất kỳ.</p>
+    {isTriangle(kind) && <p>Tam giác ở sóng 2 (Bài 09): bài cấm, nhưng số đo cho thấy đây là quy ước gọi tên. Trên VN100 từ 2016 (đảo chiều 5%), hình tam giác
+      xuất hiện ở 2,1% số nhịp chỉnh mở đầu từ một đáy mới, nơi sóng 2 đứng (77 trong 3.618), và 2,5% ở các nhịp chỉnh khác (114 trong 4.520). App biết sóng 2 hay sóng 4 khi hai điểm đầu ở đây trùng với hai điểm trong Đếm sóng.</p>}
     {isTriangle(kind) && <p>Khối lượng cuối tam giác (Bài 04): 50 phiên gồm cả 5 phiên kia; đã đóng cửa qua đường B-D thì tính ngay trước ngày đó.{kind === "contracting" && rising && " Đã đo trên VN100 từ 2016: tam giác thu hẹp có khối lượng 5 phiên dưới 80% trung bình 50 phiên rồi phá lên chỉ có 15 lần, giá sau đó chưa khác ngày thường rõ."}</p>}
   </>;
 }

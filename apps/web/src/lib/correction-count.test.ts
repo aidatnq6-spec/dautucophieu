@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctionChecks, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
+import { CORRECTION_LABELS, correctedWave, correctionChecks, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
 function picked(turns: number[], tail: number[] = []) {
@@ -87,5 +87,33 @@ describe("the volume at the end of a triangle (Bài 04)", () => {
   it("is for triangles only", () => {
     const { bars, picks } = picked([100, 200, 160, 180, 130], quiet);
     expect(triangleVolume(bars, picks)).toBeNull();
+  });
+});
+
+describe("which wave of Đếm sóng is being corrected (Bài 09)", () => {
+  const day = (i: number) => `2026-01-0${i + 1}`;
+  const waves = (n: number): Pick[] => Array.from({ length: n }, (_, i) => ({ t: day(i), side: i % 2 ? "high" : "low" }));
+  it("hands over the wave before wave 2 or 4 once its two ends are counted", () => {
+    expect(waveBefore(waves(1), 2)).toBeNull();
+    expect(waveBefore(waves(2), 2)).toEqual(waves(2));
+    expect(waveBefore(waves(3), 4)).toBeNull();
+    expect(waveBefore(waves(6), 4)).toEqual(waves(4).slice(2));
+  });
+  it("knows the wave by the two points both counts share, and is silent otherwise", () => {
+    const later: Pick[] = [{ t: "2026-01-20", side: "low" }, { t: "2026-01-21", side: "high" }];
+    expect(correctedWave(waves(5), [...waves(2), later[0]])).toBe(2);
+    expect(correctedWave(waves(5), [...waves(4).slice(2), later[0]])).toBe(4);
+    expect(correctedWave(waves(3), waves(4).slice(2))).toBeNull();   // point 3 was taken off again
+    expect(correctedWave(waves(5), later)).toBeNull();
+    expect(correctedWave(waves(5), waves(1))).toBeNull();
+    expect(correctedWave([], [])).toBeNull();
+  });
+  it("forbids a triangle in wave 2 only, allows it in wave 4, and warns when the wave is not known", () => {
+    const { bars, picks } = picked([100, 200, 150, 190, 160, 180]), told = (wave: 2 | 4 | null) => correctionChecks(bars, picks, wave).checks.find((c) => c.id === "second")!;
+    expect(told(2)).toMatchObject({ state: "bad", text: expect.stringContaining("Đây là sóng 2 trong Đếm sóng") });
+    expect(told(4)).toMatchObject({ state: "ok", text: expect.stringContaining("Đây là sóng 4 trong Đếm sóng") });
+    expect(told(null)).toMatchObject({ state: "info", text: expect.stringContaining("nếu sóng trước là sóng 1") });
+    const zigzag = picked([100, 200, 160, 180, 130]);
+    expect(correctionChecks(zigzag.bars, zigzag.picks, 2).checks.some((c) => c.id === "second")).toBe(false);
   });
 });

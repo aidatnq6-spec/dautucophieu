@@ -37,7 +37,16 @@ function fiveLegs(x: number[], rising: boolean): Kind {
   return "none";
 }
 
-export function correctionChecks(bars: CountBar[], picks: Pick[]): Correction {
+export type Corrected = 2 | 4;
+/** Bài 09: the two points of Đếm sóng between which the wave before wave 2 or 4 runs; null until both are counted. */
+export const waveBefore = (waves: Pick[], wave: Corrected): Pick[] | null => (waves.length >= wave ? waves.slice(wave - 2, wave) : null);
+/** The wave of Đếm sóng this correction is, known by the points 0 and 1 being the same in both counts; nothing else is kept. */
+export function correctedWave(waves: Pick[], picks: Pick[]): Corrected | null {
+  if (picks.length < 2) return null;
+  return ([2, 4] as const).find((wave) => waveBefore(waves, wave)?.every((p, i) => p.t === picks[i].t && p.side === picks[i].side)) ?? null;
+}
+
+export function correctionChecks(bars: CountBar[], picks: Pick[], wave: Corrected | null = null): Correction {
   const at = placed(bars, picks), price = prices(bars, picks, at), n = picks.length;
   const rising = picks[0]?.side !== "high", x = price.map((p) => (rising ? p : -p));
   const checks: Check[] = [], note = (id: string, text: string, state: Check["state"] = "info") => { checks.push({ id, kind: "note", state, text }); };
@@ -52,7 +61,11 @@ export function correctionChecks(bars: CountBar[], picks: Pick[]): Correction {
     const marks = kind === "running" || kind === "expanded" ? "; bài nêu B 1,236 đến 1,382, C 1,618 khi mở rộng" : kind === "regular" ? "; bài nêu C bằng A" : kind === "elongated" ? "; bài nêu C 2,618" : "";
     note("lengths", `Sóng B dài ${times(lengthB)} lần sóng A, sóng C dài ${times(lengthC)} lần sóng A${marks}.`);
     if (n === 5 && kind === "none" && back < 1 && c > a) note("maybe", "Sóng C chưa qua điểm A: nếu còn sóng D, E thì bấm thêm để xét là tam giác.");
-    if (isTriangle(kind)) note("second", "Bài cấm tam giác ở sóng 2: nếu sóng trước là sóng 1 thì cách đếm này sai.");
+    if (isTriangle(kind)) {
+      if (wave === 2) note("second", "Đây là sóng 2 trong Đếm sóng, mà bài cấm tam giác ở sóng 2: theo bài, một trong hai cách đếm sai.", "bad");
+      else if (wave === 4) note("second", "Đây là sóng 4 trong Đếm sóng: bài cho phép tam giác ở đó.", "ok");
+      else note("second", "Bài cấm tam giác ở sóng 2: nếu sóng trước là sóng 1 thì cách đếm này sai.");
+    }
   }
   for (const c of outdone(bars, picks, at, CORRECTION_LABELS)) checks.push(c);
   return { rising, kind, checks };

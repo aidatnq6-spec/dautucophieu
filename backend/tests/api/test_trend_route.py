@@ -519,3 +519,24 @@ def test_the_quiet_retests_read_candles_only_when_the_kept_ones_do_not_reach(tmp
     assert [(r["symbol"], r["state"]) for r in out["rows"]] == [("FPT", "waiting")] and out["held"] == []
     call(c, clock, "GET", "/internal/trend/retests")
     assert asked == ["FPT"]
+
+
+def test_the_daily_donchian_channel_is_read_on_finished_sessions(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from investment_agent.api.routes import trend
+    vn = timezone(timedelta(hours=7))
+
+    class Days(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):  # 300 days to 1/11/2026, each one higher
+            return [{"time": datetime(2026, 11, 1, tzinfo=vn) - timedelta(days=299 - k), "open": 100 + k, "high": 101 + k, "low": 99 + k, "close": 100 + k, "volume": 5} for k in range(300)]
+    monkeypatch.setattr(trend, "_source", lambda: Days())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
+    last = out["bar"]
+    k = 299 - (datetime(2026, 11, 1).date() - datetime.fromisoformat(last).date()).days
+    assert (out["frame"], out["channel"]["upper"], out["channel"]["lower"]) == ("1D", 101 + k, 99 + k - 19)
+    assert out["channel"]["size"] is not None                       # 250 sessions are enough
+    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["frame"] == "1W"
+    assert call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1M").status_code == 422

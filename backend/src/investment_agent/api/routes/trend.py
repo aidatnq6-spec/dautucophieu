@@ -334,22 +334,25 @@ def daily_pullback(symbol: str, request: Request):
 
 
 @router.get("/trend/donchian/{symbol}")
-def weekly_donchian(symbol: str, request: Request):
-    """Kênh Donchian 20 tuần of an index or a watched ticker on finished weeks, and how wide it is against its own two years."""
-    from investment_agent.domain.donchian import channel_now
+def donchian_channel(symbol: str, request: Request, frame: str = "1W"):
+    """Kênh Donchian of an index or a watched ticker: 20 finished weeks and how wide against its own two years, or (1D) 20 finished sessions against 250."""
+    from investment_agent.domain.donchian import DAYS, PAST, channel_now
     from investment_agent.domain.hinge import week_candles
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
+    if frame not in ("1W", "1D"):
+        return error(422, "invalid_frame", "Kênh Donchian chỉ có khung 1W hoặc 1D.")
     sym, at = symbol.upper(), now(request)
     index = sym in INDICES
     if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     closed = {d for d, _ in finished_closes(candles["bars"], at)}
-    done = week_candles([(date.fromisoformat(b["t"]), float(b["h"]), float(b["l"]), float(b["c"])) for b in candles["bars"] if b["t"] in closed], at.astimezone(VN))
-    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "channel": channel_now(done)}
+    days = [(date.fromisoformat(b["t"]), float(b["h"]), float(b["l"]), float(b["c"])) for b in candles["bars"] if b["t"] in closed]
+    done = [(i, *day) for i, day in enumerate(days)] if frame == "1D" else week_candles(days, at.astimezone(VN))
+    return {"symbol": sym, "index": index, "frame": frame, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "channel": channel_now(done, DAYS if frame == "1D" else PAST)}
 
 
 @router.get("/trend/steps/{symbol}")

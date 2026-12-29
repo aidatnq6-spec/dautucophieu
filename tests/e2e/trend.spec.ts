@@ -443,13 +443,18 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   await openTrend(page);
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
   const line = (p: number) => bars.slice(-12, -1).map((b, i) => ({ t: b.t, p: p + (i > 5 ? 1 : 0) }));
-  await page.route("**/api/internal/trend/donchian/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: bars.at(-2)!.t, close: 58,
+  await page.route("**/api/internal/trend/donchian/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, frame: route.request().url().includes("frame=1D") ? "1D" : "1W", reason: null, bar: bars.at(-2)!.t, close: 58,
     channel: { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } } } }));
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const channel = box.getByRole("group", { name: "Kênh Donchian 20 tuần" });
-  await expect(channel).toHaveCount(0);  // the weekly chart only
+  const daily = box.getByRole("group", { name: "Kênh Donchian 20 phiên" }), chooser = box.getByRole("group", { name: "Vẽ trên biểu đồ" }).getByRole("button", { name: "Kênh Donchian" });
+  await expect(chooser).toHaveAttribute("aria-pressed", "false");  // hidden on the daily chart until asked for
+  await expect(daily).toHaveCount(0);
+  await chooser.click();
+  await expect(daily).toContainText("vượt kênh hẹp ở khung ngày thì kém hơn thường");
+  await expect(channel).toHaveCount(0);
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(channel.locator("summary")).toHaveText("50,00 đến 60,00 · đang hẹp");
   await expect(channel).toContainText("Kênh đang hẹp: 12% số tuần");

@@ -425,7 +425,7 @@ export function TrendBoard() {
   const hinge = useHinge(selected, averageFrame === "1W");
   const pullback = usePullback(selected, hasSwings);
   const hasTop = hasSwings && row?.kind === "stock", top = useTop(selected, hasTop);  // measured on tickers, not on an index
-  const donchian = useDonchian(selected, averageFrame === "1W");
+  const donchian = useDonchian(selected, averageFrame);
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
@@ -459,7 +459,7 @@ export function TrendBoard() {
     ["Đường trung bình", averageFrame && averageNotes(averages.data)],
     [`Phân kỳ MACD ${frameWord}`, averageFrame && pairNotes(pairs, "macd")],
     [`Phân kỳ RSI ${frameWord}`, averageFrame && pairNotes(pairs, "rsi")],
-    ["Kênh Donchian 20 tuần", averageFrame === "1W" && donchianNotes(donchian.data)],
+    [`Kênh Donchian 20 ${averageFrame === "1D" ? "phiên" : "tuần"}`, averageFrame && donchianNotes(donchian.data)],
     ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
@@ -510,14 +510,15 @@ export function TrendBoard() {
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),
-              ...(averageFrame === "1W" ? [{ label: "Kênh Donchian", on: donchian.on, choose: donchian.choose }, { label: "Nến bản lề", on: hinge.on, choose: hinge.choose }] : []),
+              ...(averageFrame ? [{ label: "Kênh Donchian", on: donchian.on, choose: donchian.choose }] : []),
+              ...(averageFrame === "1W" ? [{ label: "Nến bản lề", on: hinge.on, choose: hinge.choose }] : []),
               ...(hasSwings ? [{ label: "Đỉnh, đáy", on: swings.on, choose: swings.choose }] : [])]} />
             {channelData && <KeyLevel data={channelData} />}
             {averageFrame && <MacdStateLine macd={macd} />}
             {hasRsi && <RsiZones rsi={rsi} />}
             {averageFrame && <AverageLines averages={averages} />}
             {averageFrame && <DivergenceLine pairs={pairs} interval={averageFrame} onAlert={() => setAlertsRead((n) => n + 1)} />}
-            {averageFrame === "1W" && <DonchianChannel donchian={donchian} />}
+            {averageFrame && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasTop && <TopDepth top={top} />}

@@ -33,3 +33,11 @@ def test_the_newest_week_is_told_with_the_channel_it_left():
     assert channel_now(weeks_of(wide + calm + [(99.0, 90.0, 94.0)]))["out"] == "down"
     short = channel_now(weeks_of(calm))
     assert (short["size"], short["narrower"], short["out"]) == (None, None, None) and channel_now(weeks_of(calm[:19])) is None
+
+
+def test_a_daily_channel_is_ranked_against_its_own_number_of_sessions():
+    wide, calm = [(130.0, 90.0, 110.0)] * 40, [(105.0, 95.0, 100.0)] * 20
+    assert channel_now(weeks_of(wide + calm))["size"] is None              # not two years of weeks
+    assert channel_now(weeks_of(wide + calm), past=30)["size"] == "narrow"
+    left = channel_now(weeks_of(wide + calm + [(109.0, 99.0, 108.0)]), past=30)
+    assert (left["out"], left["out_size"]) == ("up", "narrow")

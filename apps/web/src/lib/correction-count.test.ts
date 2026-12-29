@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctedWave, correctionChecks, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
+import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
 function picked(turns: number[], tail: number[] = []) {
@@ -157,5 +157,40 @@ describe("the lesson's three terms and the volume of each wave of a triangle (BÃ
   it("needs a triangle with its E", () => {
     expect(legs([500, 200, 180, 160, 120], [100, 200, 150, 190, 160, 180])).toBeUndefined();
     expect(legs([500, 200, 180, 160, 120, 100], [100, 200, 150, 190, 160, 180, 155])).toBeUndefined();
+  });
+});
+
+describe("the three levels after a flat or a zigzag (BÃ i 11)", () => {
+  const ZIGZAG = [100, 200, 160, 180, 130];   // the line 1-B falls 20 in 8 candles; at A it is 190, so the channel is 30 wide
+  const read = (turns: number[], tail: number[]) => { const { bars, picks } = picked(turns, tail); return { got: correctionLevels(bars, picks), bars, picks }; };
+  it("tells the middle and the upper line at the newest candle and the high B, still waited for", () => {
+    expect(read(ZIGZAG, [135, 138]).got).toEqual({ side: "above", first: "edge", middle: { price: 150, on: null }, edge: { price: 165, on: null }, top: { price: 180, on: null }, lost: null });
+  });
+  it("names the first close past each", () => {
+    const { got, bars } = read(ZIGZAG, [153, 170, 175, 185]);
+    expect([got!.middle!.on, got!.edge!.on, got!.top.on]).toEqual([17, 18, 20].map((i) => bars[i].t));
+  });
+  it("stops at a close past C: the correction was not over", () => {
+    const { got, bars } = read(ZIGZAG, [131, 131, 131, 131, 129, 185]);   // far enough from C not to be taken for it
+    expect([got!.lost, got!.middle!.on, got!.top.on]).toEqual([bars[21].t, null, null]);
+  });
+  it("tells that B comes first when it is past the point 1, as the channel then runs with the wave before", () => {
+    expect(read([100, 200, 160, 210, 150], [155]).got!.first).toBe("top");
+    expect(read([100, 200, 160, 210, 165], [170]).got!.first).toBe("top");
+  });
+  it("draws no channel for a plain flat, as the lesson says, only its B", () => {
+    const { got, bars, picks } = read([100, 200, 160, 198, 158], [160]);
+    expect(got).toMatchObject({ middle: null, edge: null, top: { price: 198, on: null } });
+    expect(correctionLines(bars, picks)).toEqual([]);
+  });
+  it("turns over for a correction after a fall, and is silent for a triangle, no kind, or before C", () => {
+    expect(read(down(ZIGZAG), [265, 262]).got).toMatchObject({ side: "below", middle: { price: 250 }, edge: { price: 235 }, top: { price: 220 } });
+    for (const turns of [[100, 200, 150, 190, 160, 180], [100, 200, 160, 180, 165], [100, 200, 160, 180]]) expect(read(turns, [170]).got).toBeNull();
+  });
+  it("draws the three lines from the point 1, B and A to the newest candle", () => {
+    const { bars, picks } = picked(ZIGZAG, [135, 138]), end = String(bars[18].t);
+    expect(correctionLines(bars, picks)).toEqual([[{ t: picks[1].t, p: 200 }, { t: end, p: 165 }], [{ t: picks[2].t, p: 175 }, { t: end, p: 150 }], [{ t: picks[2].t, p: 160 }, { t: end, p: 135 }]]);
+    const five = picked([100, 200, 150, 190, 160, 180], [178]);
+    expect(correctionLines(five.bars, five.picks)).toEqual(triangleLines(five.bars, five.picks));
   });
 });

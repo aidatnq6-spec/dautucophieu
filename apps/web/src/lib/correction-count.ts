@@ -111,6 +111,40 @@ export function triangleEntries(bars: CountBar[], picks: Pick[]): { side: "above
   return { side: way > 0 ? "above" : "below", line: { price: edge[1].p, on: first((i) => price[3] + slope * (i - at[3])) }, top: { price: price[5], on: first(() => price[5]) } };
 }
 
+/** Bài 11: the channel of a flat or a zigzag, along the point 1 and B and through A: upper(i) at candle i, wide from there to the line of A. The lesson draws none
+ * for a plain flat. */
+function channelOf(bars: CountBar[], picks: Pick[]) {
+  const { kind } = correctionChecks(bars, picks);
+  if (picks.length !== 5 || kind === null || kind === "none" || kind === "regular" || isTriangle(kind)) return null;
+  const at = placed(bars, picks), price = prices(bars, picks, at), slope = (price[3] - price[1]) / (at[3] - at[1]);
+  const upper = (i: number) => price[3] + slope * (i - at[3]);
+  return { at, slope, upper, wide: upper(at[2]) - price[2] };
+}
+
+/** What Đếm nhịp chỉnh draws: a triangle's edges, or the upper, middle and lower line of the channel up to the newest candle. */
+export function correctionLines(bars: CountBar[], picks: Pick[]): [End, End][] {
+  const c = channelOf(bars, picks), last = bars.length - 1;
+  if (!c) return triangleLines(bars, picks);
+  return ([[1, 0], [2, 0.5], [2, 1]] as const).map(([k, part]) => [c.at[k], last].map((i) => ({ t: String(bars[i].t), p: c.upper(i) - part * c.wide })) as [End, End]);
+}
+
+export type Levels = { side: "above" | "below"; first: "edge" | "top"; middle: Entry | null; edge: Entry | null; top: Entry; lost: string | null };
+/** Bài 11: the three closes the lesson waits for after a flat or a zigzag: the middle of the channel (watch), its upper line (a small order), the high B (confirmed).
+ * on: the first such close after C, before one past C (lost), which says the correction was not over. first: the one of the last two that price meets first; with B
+ * past the point 1 the channel runs away from B, so B is always the nearer. */
+export function correctionLevels(bars: CountBar[], picks: Pick[]): Levels | null {
+  const { kind } = correctionChecks(bars, picks);
+  if (picks.length !== 5 || kind === null || kind === "none" || isTriangle(kind)) return null;
+  const at = placed(bars, picks), price = prices(bars, picks, at), way = picks[0].side === "low" ? 1 : -1, c = channelOf(bars, picks), last = bars.length - 1;
+  const under = bars.findIndex((b, i) => i > at[4] && way * (Number(b.c) - price[4]) < 0), end = under < 0 ? bars.length : under;
+  const entry = (level: (i: number) => number): Entry => {
+    const past = bars.find((b, i) => i > at[4] && i < end && way * (Number(b.c) - level(i)) > 0);
+    return { price: level(last), on: past ? String(past.t) : null };
+  };
+  return { side: way > 0 ? "above" : "below", first: c && way * c.slope > 0 ? "top" : "edge", middle: c && entry((i) => c.upper(i) - c.wide / 2), edge: c && entry(c.upper),
+    top: entry(() => price[3]), lost: under < 0 ? null : String(bars[under].t) };
+}
+
 const LATE = 5, USUAL = 50;
 /** Bài 04: the average volume of the last 5 candles against the last 50, the 5 among them; right before the first close past the edge B-D (`before`)
  * once there is one. ratio is null with fewer than 50 candles or one without volume; the whole is null unless a triangle. */

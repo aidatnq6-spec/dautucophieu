@@ -1,11 +1,11 @@
 "use client";
-import { CORRECTION_LABELS, type Corrected, type Kind, KIND_NAME, correctedWave, correctionChecks, isTriangle, triangleEntries, triangleLines, triangleVolume, waveBefore } from "../lib/correction-count";
+import { CORRECTION_LABELS, type Corrected, type Kind, KIND_NAME, correctedWave, correctionChecks, correctionLevels, correctionLines, isTriangle, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
 import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 import { CountFrame, type Counted, type useWaveCount } from "./wave-count";
 
-export const CORRECTION: Counted = { key: "trend-correction-count", labels: CORRECTION_LABELS, lines: triangleLines };
+export const CORRECTION: Counted = { key: "trend-correction-count", labels: CORRECTION_LABELS, lines: correctionLines };
 const ASK = ["nơi sóng trước nhịp chỉnh bắt đầu", "nơi sóng trước kết thúc", "nơi sóng A kết thúc", "nơi sóng B kết thúc", "nơi sóng C kết thúc", "nơi sóng D kết thúc (chỉ khi xét tam giác)", "nơi sóng E kết thúc"];
 const dmy = (t: string) => t.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(v.toFixed(2), 2);
@@ -33,6 +33,28 @@ function Entries({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks: Pi
   </>;
 }
 
+// Measured 29/12/2026 on today's VN100 since 2016 (spec 2026-12-28-song-elliott-design.md, Bài 11).
+const CONFIRMED = "vượt đường giữa hay vượt đỉnh B, giá 20 và 60 phiên sau đều không khác ngày thường rõ, nên chờ xác nhận không phải lý do để mua tối đa";
+
+/** Ba mốc của nhịp chỉnh (Bài 11): what the lesson reads in each level, with an alert at B, the only one that does not move. */
+function Levels({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks: Pick[]; symbol: string; onAlert: () => void }) {
+  const alert = useLevelAlert(`${symbol}-${picks.map((p) => p.t).join()}`, onAlert), levels = correctionLevels(bars, picks);
+  if (!levels) return null;
+  const { side, first, middle, edge, top, lost } = levels, rising = side === "above", word = rising ? "trên" : "dưới";
+  const line = (name: string, says: string, entry: { price: number; on: string | null }) =>
+    <p>{name} ({says}): đóng cửa {word} đường này{entry.on ? `, đã có ngày ${dmy(entry.on)}.` : lost ? ", chưa có." : `; ở nến mới nhất là ${num(entry.price)}, đổi theo từng phiên.`}</p>;
+  return <>
+    {middle && line("Đường giữa kênh", "bài: chỉ theo dõi", middle)}
+    {edge && line(`Biên ${rising ? "trên" : "dưới"} kênh`, "bài: lệnh nhỏ", edge)}
+    <p>{rising ? "Đỉnh" : "Đáy"} B (bài: xác nhận): đóng cửa {word} {num(top.price)}{top.on ? `, đã có ngày ${dmy(top.on)}.` : lost ? ", chưa có." : <>. <AlertButton alert={alert} symbol={symbol} side={side} price={top.price.toFixed(2)} /></>}</p>
+    {lost && <p>Đã đóng cửa {rising ? "dưới" : "trên"} điểm C ngày {dmy(lost)}: nhịp chỉnh chưa xong ở C, các mốc trên không còn dùng; xem lại điểm C.</p>}
+    {!middle && <p>Flat tiêu chuẩn đi ngang nên bài không vẽ kênh, chỉ chờ {rising ? "đỉnh" : "đáy"} B.</p>}
+    {edge && first === "top" && <p>B đã qua điểm 1 nên kênh dốc theo sóng trước: giá luôn qua B trước hoặc cùng lúc với biên kênh, ngược thứ tự bài nêu.</p>}
+    <p className="caption">{rising ? `Đã đo: ${CONFIRMED}.` : "Các mốc sau sóng giảm chưa đo."}</p>
+    <AlertNote alert={alert} />
+  </>;
+}
+
 /** Bài 09: takes the wave before wave 2 or 4 of Đếm sóng to Đếm nhịp chỉnh, whose own points it replaces unless they are of that wave already. */
 export function CorrectWave({ waves, correction, onStart }: { waves: Pick[]; correction: ReturnType<typeof useWaveCount>; onStart: (done: boolean) => void }) {
   const now = correctedWave(waves, correction.picks), offered = ([2, 4] as const).filter((wave) => waveBefore(waves, wave));
@@ -53,6 +75,7 @@ export function CorrectionCount({ count, waves, bars, picking, symbol, onAlert }
       head={<><strong>Nhịp chỉnh của bạn{picks.length > 1 && ` (${wave ? `sóng ${wave} trong Đếm sóng, ` : ""}sau sóng ${rising ? "tăng" : "giảm"})`}</strong>
         {picks.length > 0 && <>: {kind ? `${kind === "none" ? "" : "khớp "}${KIND_NAME[kind]}` : "chưa đủ điểm, cần tới điểm C"}</>}</>}>
       <Entries bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
+      <Levels bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
     </CountFrame>
   );
 }
@@ -65,6 +88,8 @@ export function correctionNotes(picks: Pick[], bars: CountBar[]) {
       nhất; bài bỏ qua sóng E khi kẻ.</p>
     <p>Đã đo trên VN100 từ 2016, các nhịp chỉnh trong nhịp tăng, đảo chiều 5%. Flat tiêu chuẩn: 49 lần, sau 20 phiên hơn ngày thường khoảng 6,2 điểm % so với VN-Index, sau 60 phiên không rõ; 12 lần trước giữa 2021 hơn 17,1 điểm %, 37 lần từ đó đến nay hơn 1,5 điểm % và không rõ. Flat chạy đà
       1.581 lần, flat mở rộng 290 lần, zigzag 299 lần: không khác ngày thường rõ. Sau zigzag, 46% về lại đỉnh cũ trước khi thủng đáy C, ngày bất kỳ với cùng khoảng cách là 45%.</p>
+    {picks.length === 5 && kind !== null && kind !== "none" && !isTriangle(kind) && <p>Ba mốc của nhịp chỉnh (Bài 11): kênh kẻ qua điểm 1 và B, song song qua A, thẳng theo số nến tới nến mới nhất. Trên VN100 từ 2016 (nhịp chỉnh sau nhịp tăng, đảo chiều 5%), đóng cửa qua đường giữa 1.438 lần và qua đỉnh B 1.519 lần:
+      sau 20 phiên đều hơn ngày thường 0,2 điểm %, sau 60 phiên +0,6 và −0,2, không khoảng nào rõ; ở mức đảo chiều 7% và 10% cũng vậy. Khi vượt đỉnh B giá đã cao hơn đáy C khoảng 11%. Bài còn nêu nhân đôi kênh khi sóng C kéo dài, nhưng không nói rõ khi nào dùng mức nào, nên app không vẽ.</p>}
     <p>App không nêu giá mục tiêu của tam giác: 44% số lần tới nơi, ngày bất kỳ 39% (45 lần), và ở mức đảo chiều 10% thì kém ngày bất kỳ. Các mốc 1,236 đến 1,382 của sóng B, 1; 1,618; 2,618 của sóng C không hơn mốc bất kỳ.</p>
     <p>Ba điều kiện (Bài 09): bài chỉ cho số cho độ sâu (từ 1/3 sóng trước); thời gian thì app so với độ dài sóng trước, tính tới điểm cuối bạn chọn. Đủ kết cấu mà thiếu cả hai thì bài nói phải mở rộng. Trên VN100 từ 2016 (nhịp chỉnh sau nhịp tăng, đảo chiều 5%), nhịp lùi dưới 1/3 và
       ngắn hơn nhịp tăng thủng đáy trước khi có đỉnh mới 54 trong 290 lần (19%), nhịp lùi từ 1/3 là 966 trong 2.953 lần (33%); giá xáo trộn ngẫu nhiên cho 20% và 31%, và giá 20, 60 phiên sau không khác ngày thường rõ.</p>

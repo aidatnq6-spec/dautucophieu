@@ -325,3 +325,35 @@ def loan_view(data_dir: Path, symbol: str) -> dict:
         out.append({"ky": r["ten_ky"], "ngay": r.get("ngay"), "tieu_de": r["tieu_de"], "nguon": r.get("nguon"), "soat_xet": r["soat_xet"],
                     "thay_ban_soat_xet": kept[0]["soat_xet"] and not r["soat_xet"], **read})
     return {"thieu": not out, "ky": out}
+
+
+LINE = {"ngan": "123", "dai": "265"}
+WHY = {  # the words of the page (loan-notes.tsx) for a figure not taken
+    "mau_cu": "báo cáo còn theo mẫu cũ, có dòng cho vay riêng trên bảng cân đối",
+    "khong_dong": "không đọc được dòng {line} (đầu tư nắm giữ đến ngày đáo hạn) trên bảng cân đối, hoặc công ty không có dòng này",
+    "dong_gach": "bảng cân đối ghi “-” ở dòng {line} (đầu tư nắm giữ đến ngày đáo hạn)",
+    "khong_thay": "không thấy dòng cho vay trong thuyết minh (không có nghĩa là không cho vay)",
+    "ben_lien_quan": "chỉ thấy phần cho bên liên quan vay, không có tổng",
+    "khong_khop": "các dòng đọc được không cộng khớp bảng cân đối",
+}
+TOLD = 4  # periods the public tool gives
+
+
+def why(reason: str, side: str) -> str:
+    return WHY[reason].format(line=LINE[side])
+
+
+def told_loans(data_dir: Path, symbol: str) -> dict:
+    """loan_view for Claude (owner, 29/12/2026): the newest periods, each missing figure with its reason in words."""
+    view = loan_view(data_dir, symbol)
+    if view["thieu"]:
+        return {"thieu": True, "ly_do": "Chưa có báo cáo tài chính từ 2026 trong kho để đọc khoản cho vay."}
+
+    def side(read: dict, name: str) -> dict:
+        cell = lambda c: {"thieu": True, "ly_do": why(c["ly_do"], name)} if "ly_do" in c else c  # noqa: E731
+        return {"dau_nam": cell(read["dau"]), "cuoi_ky": cell(read["cuoi"]), "thay_doi": read["thay_doi"]}
+
+    return {"thieu": False, "ky": [{**{k: v for k, v in p.items() if k not in SIDES}, "ngan_han": side(p["ngan"], "ngan"), "dai_han": side(p["dai"], "dai")} for p in view["ky"][:TOLD]],
+            "luu_y": f"Khoản cho vay (đồng) máy đọc từ thuyết minh Đầu tư nắm giữ đến ngày đáo hạn của chính công ty (thường là bản quét), chỉ nhận khi các dòng cộng khớp bảng cân đối; {TOLD} kỳ mới nhất trong kho, "
+                     "trang là trang của tệp nguon. Từ 2026 VNDirect không tách khoản này. Chỉ so đầu năm với cuối kỳ trong cùng một báo cáo: nhiều công ty nay tính cả lãi phải thu, nên không nối với số VNDirect "
+                     "trước 2026. gach=true: công ty ghi “-”. thieu=true: không có số, không phải bằng 0. thay_ban_soat_xet=true: bản soát xét không đọc được nên lấy bản tự lập."}

@@ -221,3 +221,43 @@ def test_a_label_that_goes_on_in_brackets_and_a_loan_heading_left_without_figure
     assert read_loans(pages(sheet(), HEAD + lines.format("(Thuyết minh số 28)")))["ngan"]["cuoi"]["so"] == "65000000000"
     # whose figures these are is not known: the other loan line alone would be too little, and the sum would still fit
     assert read_loans(pages(sheet(), HEAD + lines.format("Công ty Cổ phần A")))["ngan"]["cuoi"] == {"ly_do": "khong_khop"}
+
+
+def _tool(tmp_path, quarters=(1,), record=None):
+    import json
+    from investment_agent.public_tools import PublicData
+    (tmp_path / "statements").mkdir()
+    lines = {"total_assets": "900000000000", "current_assets": "500000000000", "noncurrent_assets": "400000000000"}
+    (tmp_path / "statements" / "FPT.json").write_text(json.dumps(record or {"symbol": "FPT", "years": {"2025": lines}}), encoding="utf-8")
+    note = HEAD + "Tiền gửi 60.000.000.000 50.000.000.000\nCho vay bên khác 40.000.000.000 20.000.000.000"
+    for q in quarters:
+        FilingStore(tmp_path / "filings").save({"ma": "FPT", "id": f"{q}" * 16, "loai": "bctc", "tieu_de": f"Báo cáo tài chính hợp nhất quý {q % 4 + 1} năm {2026 + q // 4}",
+                                                "ngay": f"{2026 + q // 4}-0{q % 4 + 5}-01", "nguon": f"https://x/{q}", "trang": pages(sheet(), note)})
+    return PublicData(tmp_path).can_doi_ke_toan("FPT")
+
+
+def test_the_public_tool_tells_the_loans_with_their_page_and_a_gap_in_words(tmp_path):
+    got = _tool(tmp_path)["cho_vay_thuyet_minh"]
+    row = got["ky"][0]
+    assert got["thieu"] is False and (row["ky"], row["nguon"]) == ("Quý 2/2026", "https://x/1")
+    assert row["ngan_han"]["cuoi_ky"] == {"so": "40000000000", "sau_du_phong": False, "gach": False, "trang": 9, "dong": [{"nhan": "Cho vay bên khác", "so": "40000000000"}]}
+    assert row["ngan_han"]["dau_nam"]["so"] == "20000000000" and row["ngan_han"]["thay_doi"] == "20000000000"
+    gap = row["dai_han"]["cuoi_ky"]
+    assert set(gap) == {"thieu", "ly_do"} and gap["thieu"] is True and "dòng 265" in gap["ly_do"]
+    assert "không nối" in got["luu_y"]
+
+
+def test_the_public_tool_says_when_no_statement_from_2026_is_stored(tmp_path):
+    got = _tool(tmp_path, quarters=())["cho_vay_thuyet_minh"]
+    assert set(got) == {"thieu", "ly_do"} and "2026" in got["ly_do"]
+
+
+def test_the_public_tool_keeps_the_four_newest_periods(tmp_path):
+    got = _tool(tmp_path, quarters=(0, 1, 2, 3, 4))["cho_vay_thuyet_minh"]
+    assert [k["ky"] for k in got["ky"]] == ["Quý 1/2027", "Quý 4/2026", "Quý 3/2026", "Quý 2/2026"]
+
+
+def test_every_reason_the_reader_gives_has_its_words():
+    from investment_agent.market import loan_notes
+    assert set(loan_notes.WHY) == {"mau_cu", "khong_dong", "dong_gach", "khong_thay", "ben_lien_quan", "khong_khop"}
+    assert all("{" not in loan_notes.why(r, side) for r in loan_notes.WHY for side in ("ngan", "dai"))

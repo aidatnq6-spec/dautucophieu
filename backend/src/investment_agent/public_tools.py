@@ -17,6 +17,7 @@ from investment_agent.market.filings import FilingStore, reading, snippets
 from investment_agent.market.indirect_notes import DOCUMENTS, indirect_view, legal_matters
 from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
 from investment_agent.market.goodwill_notes import with_goodwill
+from investment_agent.market.loan_notes import told_loans
 from investment_agent.market.segments import segment_view
 from investment_agent.market.statements import UNSPLIT, UNSPLIT_SINCE, as_read
 from investment_agent.market.price_history import read_index_sessions
@@ -724,6 +725,7 @@ class PublicData:
         return {"ma": symbol, "nguon": record.get("source"), "lay_luc": record.get("fetched_at"), **out,
                 "nguon_su_dung": sources_uses(record, min(_count(so_nam, 5, 20), 5), events=(self._json("events", f"{symbol}.json") or {}).get("events")),
                 "ghi_chu_nguon_su_dung": uses_note(record),
+                **({"cho_vay_thuyet_minh": told_loans(self.root, symbol)} if out["mau"] == "chung" else {}),  # a bank or broker has its own loan lines
                 "luu_y": "Số cuối năm VNDirect (đồng). mau: chung, ngan_hang (mẫu TT49, không chia ngắn hạn, dài hạn) hoặc chung_khoan (mẫu TT334). cap 1 là khối, cap 2 là dòng trong khối, cap 0 là tổng; ty_trong: % tổng tài sản; thay_doi, "
                          "thay_doi_pt: so với cuối năm trước. Dòng khác là phần còn lại của khối, null khi thiếu một dòng con. lech: năm tổng tài sản "
                          "khác tổng nguồn vốn trong số nguồn, giữ nguyên không sửa. nguon_su_dung: mỗi năm so cuối năm trước, su_dung là "

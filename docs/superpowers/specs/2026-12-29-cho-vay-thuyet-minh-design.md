@@ -42,7 +42,7 @@ Trang mã, tab Thuyết minh & rủi ro, khối "Phải thu", ngay dưới câu 
 ## Không làm
 - Không ghi vào `st_loans_receivable`, `lt_loans_receivable`; không nối với chuỗi VNDirect; không đổi nhãn Chất lượng báo cáo, trung vị ngành,
   hay tỷ lệ cho vay trên vốn chủ.
-- Không nhắc Telegram, không ngưỡng. Không đưa vào công cụ MCP ở bước này. Không gửi gì cho AI.
+- Không nhắc Telegram, không ngưỡng. Không gửi gì cho AI. Công cụ MCP: để bước sau (dưới đây).
 
 ## Kết quả sau khi làm (đo lại 29/12/2026 trên BCTC đã lưu)
 - Quý mới nhất: 17 trong 22 mã còn cho vay cuối 2025 đọc được phần ngắn hạn cuối kỳ (thêm NVL, VIC từ cột sau dự phòng, PNJ ghi "-"); HDG, NKG
@@ -51,3 +51,8 @@ Trang mã, tab Thuyết minh & rủi ro, khối "Phải thu", ngay dưới câu 
   tiên. Nay bảng còn dòng cho vay chưa rõ số thì không nhận số nào, vì tổng vẫn có thể khớp trong khi phần cho vay bị thiếu.
 - Lý do thêm: "báo cáo còn theo mẫu cũ" (năm tài chính bắt đầu trước 2026: CTD), và "bảng cân đối ghi -".
 - BCTC quá 120 trang không có trong kho (VHM) nên không đọc được.
+
+## Công cụ MCP (chủ sở hữu chọn 29/12/2026, `feat/mcp-cho-vay-thuyet-minh`)
+- `can_doi_ke_toan` thêm `cho_vay_thuyet_minh` cho công ty phi tài chính: 4 kỳ mới nhất trong kho, ngắn hạn và dài hạn, đầu năm, cuối kỳ, thay đổi, từng dòng, trang, tên và địa chỉ báo cáo. Chỗ thiếu có `thieu` và lý do
+  bằng chữ như trên trang mã, không phải số 0. Ngân hàng, công ty chứng khoán có dòng cho vay riêng nên không có trường này.
+- Chỉ đọc báo cáo công khai đã lưu. Trả lời từng mã được hỏi, không liệt kê mã nào đang theo dõi.

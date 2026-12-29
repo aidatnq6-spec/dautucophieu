@@ -1,4 +1,4 @@
-"""Sóng Elliott, Bài 01 to 06 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
+"""Sóng Elliott, Bài 01 to 07 (spec 2026-12-28-song-elliott-design.md): the waves of the lesson that the known highs and lows of domain.swings can tell.
 
 No count is chosen: one turn size, and a count starts only at a low under the low before it. Another size gives another count, so nothing here says
 which wave the price is in; it names moments, each known on its day."""
@@ -73,15 +73,15 @@ def five_waves(pivots: Sequence[dict]) -> list[Sequence[dict]]:
     return [q for q in legs if _rising(q) and not broken_rules([p["price"] for p in q])]
 
 
-def _fifths(closes: Sequence[float], pivots: Sequence[dict]) -> list[int]:
-    """The first close over the third wave's high after a fourth that keeps the rules, unless its low is lost first."""
+def _fifths(closes: Sequence[float], pivots: Sequence[dict]) -> list[tuple[Sequence[dict], int]]:
+    """The turns 0 to 4 and the first close over the third wave's high after a fourth that keeps the rules, unless its low is lost first."""
     out = []
     for k in _starts(pivots):
         q = pivots[k:k + 5]
         if len(q) == 5 and _rising(q) and not broken_rules([p["price"] for p in q]):
             on = next((i for i in range(q[4]["known"], len(closes)) if closes[i] > q[3]["price"] or closes[i] < q[4]["price"]), None)
             if on is not None and closes[on] > q[3]["price"]:
-                out.append(on)
+                out.append((q, on))
     return out
 
 
@@ -107,7 +107,7 @@ def elliott_moments(closes: Sequence[float], volume: Sequence[float], pivots: Se
         "ell_wave3_deep": [w["passed"] for w in passed if w["given"] >= DEEP],
         "ell_wave3_quiet": [w["passed"] for w in passed if quiet(w["start"], w["top"], w["top"], w["low"])],
         "ell_third_up": _thirds(pivots, 1), "ell_third_down": _thirds(pivots, -1),
-        "ell_wave5": _fifths(closes, pivots),
+        "ell_wave5": [on for _, on in _fifths(closes, pivots)],
         "ell_five": [q[5]["known"] for q in fives],
         "ell_five_quiet": [q[5]["known"] for q in fives if quiet(q[2], q[3], q[4], q[5])],
         "ell_bounce_quiet": [c["known"] for a, b, c in bounces if quiet(a, b, b, c)],
@@ -264,3 +264,34 @@ def dip_moments(closes: Sequence[float], pivots: Sequence[dict], grid: Sequence[
     done = [low["known"] for a, top, low in zip(pivots, pivots[1:], pivots[2:])
             if low["kind"] == "low" and low["price"] > a["price"] and low["at"] - top["at"] >= top["at"] - a["at"]]
     return {"ell_dip_long": [i for i, d in now if d and not d["gone"] and d["sessions"] >= d["rose"]], "ell_dip_done": done}
+
+
+SPAN, MOVED, FEW, THIN = 20, 0.10, 6, 0.6    # Bài 07 gives words only: over 20 sessions a move from 10%, at most 6 sessions against it, each on average 60% of the others
+LOUD = 1.5                                  # of the average volume of the 20 sessions before
+
+
+def _few_against(closes: Sequence[float], i: int, sign: int) -> bool:
+    """Whether the SPAN sessions to `i` moved far one way (sign 1 up, -1 down) with few and small sessions against it."""
+    if i < SPAN or sign * (closes[i] / closes[i - SPAN] - 1) < MOVED:
+        return False
+    moves = [sign * (closes[j] / closes[j - 1] - 1) for j in range(i - SPAN + 1, i + 1)]
+    along, against = [v for v in moves if v > 0], [-v for v in moves if v < 0]
+    return not against or (len(against) <= FEW and sum(against) / len(against) <= THIN * sum(along) / len(along))
+
+
+def _channel_break(closes: Sequence[float], pivots: Sequence[dict], w: dict) -> int | None:
+    """The first close over the line through the first wave's high along points 0 and 2, before the next high is known or the second wave's low is lost."""
+    start, top, low = w["start"], w["top"], w["low"]
+    slope = (low["price"] - start["price"]) / (low["at"] - start["at"])
+    end = next((p["known"] for p in pivots if p["known"] > low["known"] and p["kind"] == "high"), len(closes))
+    on = next((i for i in range(low["known"], end) if closes[i] < low["price"] or closes[i] > top["price"] + slope * (i - top["at"])), None)
+    return on if on is not None and closes[on] >= low["price"] else None
+
+
+def extension_moments(closes: Sequence[float], volume: Sequence[float], pivots: Sequence[dict], grid: Sequence[int]) -> dict[str, list[int]]:
+    """Bài 07, the signs of an extended wave: few and small sessions against a move (read at the sessions of `grid`), the channel 0-2 left on large
+    volume, the third wave's high passed on more volume than any session of the third wave had."""
+    channel = {_channel_break(closes, pivots, w) for w in first_waves(closes, pivots)} - {None}
+    return {"ell_few_down": [i for i in grid if _few_against(closes, i, 1)], "ell_few_up": [i for i in grid if _few_against(closes, i, -1)],
+            "ell_channel_loud": sorted(i for i in channel if i >= SPAN and volume[i] >= LOUD * sum(volume[i - SPAN:i]) / SPAN),
+            "ell_wave5_loud": sorted({on for q, on in _fifths(closes, pivots) if volume[on] > max(volume[q[2]["at"] + 1:q[3]["at"] + 1])})}

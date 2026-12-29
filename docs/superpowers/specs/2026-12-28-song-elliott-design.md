@@ -217,3 +217,17 @@ Không làm: giá mục tiêu và vùng giao thoa Fibonacci, góc 30° đến 45
 ## Bước 2: sóng mở rộng trong Đếm sóng (`feat/elliott-bai-07-dem-song`, chỉ web)
 - Đủ điểm 5, khớp sóng đẩy: gọi tên sóng mở rộng và chỉ nêu các tỷ lệ của bài cho trường hợp đó, kèm tỷ lệ của cách đếm này; không có thì nói không có. Dòng Sóng 5 không còn nhắc chuyện sóng 3 mở rộng. Sóng chéo không xét.
 - Có điểm 4, chưa có điểm 5, sóng 4 chưa chạm vùng giá sóng 1, chưa phạm nguyên tắc nào: "Đóng cửa dưới … (điểm 4) thì theo bài, cách đếm này không còn đúng" kèm nút Đặt cảnh báo; đã đóng cửa qua thì nêu ngày. Hai chiều tăng, giảm như nhau. Có điểm 5 thì xét điểm 0 như Bài 04.
+
+## Bước 3: bốn quy tắc "Elliott, Bài 07" trong Kiểm chứng (`feat/elliott-bai-07-kiem-chung`, `extension_moments` trong `domain/elliott.py`)
+Đỉnh, đáy đảo chiều 10%. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 28/12/2026:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_few_down`: tăng từ 10% trong 20 phiên, tối đa 6 phiên giảm, mỗi phiên giảm trung bình tối đa 60% phiên tăng (trạng thái) | hơn | 217 | +2,3 | +5,7 rõ |
+| `ell_few_up`: ngược chiều (trạng thái) | kém | 70 | +2,0 | +4,1 |
+| `ell_channel_loud`: đóng cửa vượt kênh 0-2, khối lượng từ 1,5 lần trung bình 20 phiên trước | hơn | 144 | +3,8 rõ | +5,3 rõ |
+| `ell_wave5_loud`: vượt đỉnh sóng 3, khối lượng lớn hơn mọi phiên của sóng 3 | hơn | 26 | −0,5 | −4,3 |
+
+- **`ell_few_down` chưa đáng tin:** dời ngày lấy mẫu 5, 10, 15 phiên thì 60 phiên còn +3,0; +3,5; +1,5, đều không rõ. Đổi các mức (tăng 5% đến 15%, 5 đến 7 phiên, 50% đến 70%) thì luôn dương, phần lớn rõ.
+- **Kênh 0-2:** 5% và 7% không rõ (−0,8 và +0,8 sau 60 phiên); so với vượt kênh mà khối lượng nhỏ cũng không khác rõ. Trước 7/2021 +9,8 (rõ), từ đó +1,7 (không rõ).
+- Hai quy tắc khối lượng cần đủ nến ngày; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.

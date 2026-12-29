@@ -21,7 +21,7 @@ from investment_agent.market.indicators import macd, rsi
 
 from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
-from .elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments
+from .elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments, extension_moments
 from .history_stats import forward_returns, group_summary, t_needed
 from .lesson_eight import distribution, loud, medium_term, retest_passed, size_thirds, strong_days
 from .lesson_five import channel_moments, room_moments, turn_moments
@@ -225,6 +225,10 @@ RULES = (
     {"id": "ell_fall_lost", "lesson": "Elliott, Bài 04", "scope": "stocks", "expect": "better", "text": "5 sóng giảm rồi đóng cửa trên điểm đầu sóng 1 (xét ngược chiều của bài)"},
     {"id": "ell_dip_long", "lesson": "Elliott, Bài 06", "scope": "stocks", "expect": "better", "text": "Đang lùi lâu bằng hoặc hơn nhịp tăng trước, chưa lùi hết: nhịp chỉnh đủ thời gian"},
     {"id": "ell_dip_done", "lesson": "Elliott, Bài 06", "scope": "stocks", "expect": "better", "text": "Nhịp lùi vừa xong, dài bằng hoặc hơn nhịp tăng trước: nhịp chỉnh đủ thời gian"},
+    {"id": "ell_few_down", "lesson": "Elliott, Bài 07", "scope": "stocks", "expect": "better", "text": "Tăng từ 10% trong 20 phiên mà phiên giảm ít và nhỏ: sóng mở rộng, tăng tiếp"},
+    {"id": "ell_few_up", "lesson": "Elliott, Bài 07", "scope": "stocks", "expect": "worse", "text": "Giảm từ 10% trong 20 phiên mà phiên tăng ít và nhỏ: sóng mở rộng, giảm tiếp"},
+    {"id": "ell_channel_loud", "lesson": "Elliott, Bài 07", "scope": "stocks", "expect": "better", "text": "Đóng cửa vượt kênh 0-2 với khối lượng từ 1,5 lần: sóng 3 mở rộng"},
+    {"id": "ell_wave5_loud", "lesson": "Elliott, Bài 07", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh sóng 3 với khối lượng lớn hơn mọi phiên của sóng 3: sóng 5 mở rộng"},
 )
 
 
@@ -362,7 +366,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
     candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
-    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid),
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid), extension_moments(c, vol, trend["pivots"], grid),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]
@@ -398,7 +402,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
 
 
 STATES = frozenset({"dow_up", "dow_down", "up_more", "up_less", "down_more", "down_less", "room_narrow", "low_near", "high_near", "ma_order", "month_filter", "week_up", "week_down",
-                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", "rsi_over80", "rsi_under20", "rsi_d_mid", "rsi_w_mid", "week_sto20", "ell_dip_long", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
+                    "signs_three", "flat60", "clear_rise", "steps_buy", "steps_dip", "steps_sell", "steps_bounce", "rsi_high", "rsi_low", "rsi_over80", "rsi_under20", "rsi_d_mid", "rsi_w_mid", "week_sto20", "ell_dip_long", "ell_few_down", "ell_few_up", *(f"macd_{a}_{z}" for a in ("pos", "neg") for z in ("up", "down")),
                     *(f"ma{n}_{side}" for n in (20, 50, 200) for side in ("above", "below"))})
 COMPARED = frozenset({"pace_fast", "pace_slow", "large_high", "middle_high", "middle_low"})  # told only beside the other tickers of VN100
 

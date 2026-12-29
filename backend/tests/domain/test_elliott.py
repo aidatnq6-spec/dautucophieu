@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments, five_waves, first_waves, wave_now
+from investment_agent.domain.elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments, extension_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -205,6 +205,51 @@ def test_a_dip_is_long_from_the_session_it_has_lasted_as_long_as_the_rise():
     assert dips([*rise, 134.0, 133.0, 100.0, 99.0, 112.0]) == {"ell_dip_long": [], "ell_dip_done": []}        # the whole rise given back
     closes = [*rise, 134.0, 133.0, 132.0, 131.0]
     assert dip_moments(closes, pivots(closes), range(8, 9))["ell_dip_long"] == [8]                            # only the sessions asked
+
+
+def extended(closes, volume=None):
+    return {k: v for k, v in extension_moments(closes, volume or [100.0] * len(closes), pivots(closes), range(len(closes))).items() if v}
+
+
+def test_the_seventh_lessons_four_rules_are_two_states_and_two_events_on_volume():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 07"}
+    assert ids == set(extension_moments([1.0, 1.0], [1.0, 1.0], [], range(2))) == {"ell_few_down", "ell_few_up", "ell_channel_loud", "ell_wave5_loud"}
+    assert ids & STATES == {"ell_few_down", "ell_few_up"} and ids & BY_CANDLE == {"ell_channel_loud", "ell_wave5_loud"}
+
+
+def moves(changes, start=100.0):
+    out = [start]
+    for v in changes:
+        out.append(out[-1] * (1 + v))
+    return out
+
+
+def test_few_and_small_falls_in_a_rise_and_the_other_way_round():
+    few = [0.01, 0.01, -0.005, 0.01, 0.01] * 4                       # four falls of half a rise, up 15% in 20 sessions
+    assert extended(moves(few)) == {"ell_few_down": [20]}
+    assert extended(moves([-v for v in few])) == {"ell_few_up": [20]}
+    assert extended(moves([0.01, 0.01, -0.0065, 0.01, 0.01] * 4)) == {}         # the falls are too large
+    assert extended(moves([0.02, 0.02, -0.005] * 6 + [0.02, 0.02])) == {"ell_few_down": [20]}   # six falls
+    assert extended(moves([0.02, -0.005, 0.02, -0.005, 0.02] * 4)) == {}        # eight falls
+    assert extended(moves([0.005] * 20)) == {"ell_few_down": [20]}              # up 10,5%, none fell
+    assert extended(moves([0.004] * 20)) == {}                                  # up 8%
+
+
+CHANNEL = [150.0, 120.0, 135.0, 100.0, 125.0, 105.0, 118.0]   # the line 0-2 rises 2,5 a session
+
+
+def test_a_close_over_the_channel_0_2_counts_only_on_large_volume():
+    start = [100.0] * 20 + CHANNEL
+    loud = lambda last, v: extended([*start, last], [100.0] * 27 + [v]).get("ell_channel_loud")  # noqa: E731
+    line = 125.0 + (105.0 - 100.0) / 2 * 3                 # through the top, three sessions on
+    assert loud(line + 0.5, 150.0) == [27] and loud(line - 0.5, 150.0) is None and loud(line + 0.5, 140.0) is None
+
+
+def test_the_third_waves_high_passed_on_more_than_any_volume_of_the_third_wave():
+    closes = [150.0, 120.0, 135.0, 100.0, 115.0, 103.0, 125.0, 150.0, 130.0, 145.0, 151.0]
+    vol = [100.0] * 7 + [300.0, 100.0, 100.0]
+    assert extended(closes, [*vol, 301.0])["ell_wave5_loud"] == [10]
+    assert "ell_wave5_loud" not in extended(closes, [*vol, 300.0])
 
 
 def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():

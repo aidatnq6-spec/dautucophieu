@@ -129,21 +129,21 @@ Không làm: góc 75° và kim đồng hồ (góc đổi theo cỡ biểu đồ)
 - **Đếm nhịp chỉnh**, khi là một dạng tam giác: "Khối lượng 5 phiên gần nhất bằng 62% trung bình 50 phiên; bài: cạn dần ở cuối tam giác."
   - Đã đóng cửa qua đường B-D thì tính 5 và 50 phiên ngay trước ngày đó, và nêu ngày. 50 phiên gồm cả 5 phiên kia, đúng như lúc đo.
   - Chưa đủ 50 phiên, hoặc có phiên thiếu khối lượng, thì ghi không đủ; không ước lượng.
-  - Chỉ nêu số, không ghi Đúng hay Phạm. Với tam giác thu hẹp sau sóng tăng, chú thích thêm số đo: dưới 80% rồi phá lên, 21 lần, chưa khác ngày thường rõ.
+  - Chỉ nêu số, không ghi Đúng hay Phạm. Với tam giác thu hẹp sau sóng tăng, chú thích thêm số đo: dưới 80% rồi phá lên, 15 lần, chưa khác ngày thường rõ.
 
 ## Bước 2: năm quy tắc "Elliott, Bài 04" trong Kiểm chứng (`feat/elliott-bai-04-kiem-chung`, `complex_moments` trong `domain/elliott.py`)
-Đỉnh, đáy trên giá đóng cửa, đảo chiều 5%; chỉ dùng những gì đã biết vào ngày đó. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, theo bản đo thử:
+Đỉnh, đáy trên giá đóng cửa, đảo chiều 5%; chỉ dùng những gì đã biết vào ngày đó. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, theo bộ kiểm chứng (giá đến 28/12/2026):
 
 | Quy tắc | Bài nói | Ngày tính | Lần | 20 phiên | 60 phiên |
 |---|---|---|---|---|---|
-| Nhịp chỉnh kép W-X-Y trong nhịp tăng: W và Y đều là flat hoặc zigzag theo mức của Bài 03, chưa lùi hết nhịp tăng | hơn | biết đáy Y | 1.427 | −0,7 | −0,4 |
-| Sóng Y chạm mốc 1,618×W − X (từ 3 nến), giá vẫn chưa có đáy đã biết | hơn | đúng phiên đó | 957 | +0,6 | +0,4 |
-| Tam giác thu hẹp, khối lượng 5 phiên trước dưới 80% trung bình 50 phiên, đóng cửa trên đường B-D | hơn | phiên phá lên | 21 | 0,0 | +5,3 |
-| 5 sóng tăng đúng ba nguyên tắc rồi đóng cửa dưới điểm 0, trước khi có đỉnh mới | kém | phiên đó | 97 | −0,7 | +0,1 |
-| 5 sóng giảm (xét ngược chiều) rồi đóng cửa trên điểm 0, trước khi có đáy mới | hơn | phiên đó | 108 | +1,8 | +3,1 |
+| Nhịp chỉnh kép W-X-Y trong nhịp tăng: W và Y đều là flat hoặc zigzag theo mức của Bài 03, chưa lùi hết nhịp tăng | hơn | biết đáy Y | 1.255 | −0,6 | −0,2 |
+| Sóng Y chạm mốc 1,618×W − X (từ 3 nến), giá vẫn chưa có đáy đã biết | hơn | đúng phiên đó | 774 | +0,1 | −0,2 |
+| Tam giác thu hẹp, khối lượng 5 phiên trước dưới 80% trung bình 50 phiên, đóng cửa trên đường B-D | hơn | phiên phá lên | 15 | −0,5 | +6,0 |
+| 5 sóng tăng đúng ba nguyên tắc rồi đóng cửa dưới điểm 0, trước khi có đỉnh mới | kém | phiên đó | 80 | −1,4 | −1,5 |
+| 5 sóng giảm (xét ngược chiều) rồi đóng cửa trên điểm 0, trước khi có đáy mới | hơn | phiên đó | 94 | +1,9 | +5,3 |
 
 - Không quy tắc nào rõ ở mức 5%. Quy tắc cuối dương ở cả bốn mức, rõ ở 4%; bài chỉ nói chiều tăng, chiều giảm là app xét ngược lại.
-- Bảng này được thay bằng số của bộ kiểm chứng khi làm xong. Lệch đáng kể so với bản đo thử thì báo chủ sở hữu.
+- Bộ kiểm chứng chỉ tính lúc mã giao dịch từ 10 tỷ đồng mỗi phiên, bản đo thử thì không (1.427, 957, 21, 97, 108 lần). Bỏ bộ lọc đó thì hai bên ra cùng số ở cả năm quy tắc. Kết luận không đổi: không quy tắc nào rõ.
 - Quy tắc khối lượng cần đủ nến ngày; thiếu thì không nêu. Sau khi merge, xóa `data/rule-checks.json` để lượt 08:30 tính lại (cách đã có trong spec Kiểm chứng).
 
 ## Kiểm tra

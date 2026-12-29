@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott import correction_moments, diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
+from investment_agent.domain.elliott import complex_moments, correction_moments, diagonal_moments, elliott_moments, five_waves, first_waves, wave_now
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -143,6 +143,50 @@ def test_a_triangles_two_entries_are_the_line_and_then_the_last_high():
     got = corrections([210.0, *legs, 170.0, 174.0, 182.0])       # the line B-D falls 5 a session: 175, 170, 165
     assert (got["ell_tri_line"], got["ell_tri_top"]) == ([8], [9])
     assert not {"ell_tri_line", "ell_tri_top"} & set(corrections([210.0, *legs, 150.0, 185.0]))   # under the last low first
+
+
+def complexes(closes, volume=None):
+    return {k: v for k, v in complex_moments(closes, volume or [1.0] * len(closes)).items() if v}
+
+
+def test_the_fourth_lessons_five_rules_are_events_and_one_needs_volume():
+    ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 04"}
+    assert len(ids) == 5 and ids == set(complex_moments([1.0, 1.0], [1.0, 1.0])) and not ids & STATES and ids & BY_CANDLE == {"ell_tri_dry"}
+
+
+def test_a_double_correction_is_two_named_ones_joined_and_known_with_its_last_low():
+    first = [110.0, 100.0, 200.0, 160.0, 180.0, 130.0]                # a rise, then W: a zigzag
+    for y in ([140.0, 155.0, 120.0], [140.0, 168.0, 138.0]):          # after X at 170, Y: a zigzag, a flat
+        assert complexes([*first, 170.0, *y, y[-1] * 1.06])["ell_wxy"] == [10], y
+    for y in ([140.0, 165.0, 138.0], [140.0, 155.0, 99.0]):           # B between a zigzag's and a flat's; the rise given back
+        assert "ell_wxy" not in complexes([*first, 170.0, *y, y[-1] * 1.06]), y
+
+
+def test_the_length_of_wave_y_is_told_on_its_day_while_no_low_is_known():
+    w, x = [110.0 - 2 * i for i in range(11)], [92.5, 95.0, 97.5, 100.0]     # 10 sessions down, 4 up: 1,618 x 10 - 4 = 12 after the top at 14
+    y = [100 - 0.7 * i for i in range(1, 16)]
+    assert complexes([*w, *x, *y])["ell_time"] == [26]
+    turned = [*w, *x, *y[:9], y[8] * 1.06, *y[10:]]                          # the low is known at session 24
+    assert "ell_time" not in complexes(turned)
+    assert "ell_time" not in complexes([*w, 95.0, 103.0, 108.0, 112.0, *[112 - 0.8 * i for i in range(1, 16)]])   # X over the start of W
+    assert "ell_time" not in complexes([110.0, 106.0, 102.0, 98.0, 94.0, 90.0, 92.0, 94.0, 96.0, 98.0, 99.0, 100.0, 94.0, 93.0, 92.0])   # 2 sessions: too short
+
+
+def test_a_triangle_left_upward_is_told_when_its_last_five_sessions_traded_little():
+    closes = [*[210.0] * 60, 220.0, 200.0, 150.0, 190.0, 152.0, 180.0, 170.0, 174.0]
+    quiet = [100.0] * 62 + [50.0] * 5 + [900.0]                       # the 5 sessions before the break, not the break itself
+    assert complexes(closes, quiet)["ell_tri_dry"] == [67]
+    assert "ell_tri_dry" not in complexes(closes, [100.0] * 62 + [90.0] * 5 + [1.0])
+    assert "ell_tri_dry" not in complexes(closes[30:], quiet[30:])     # under 50 sessions before it
+
+
+def test_five_waves_that_lose_their_start_before_a_new_high_are_told_and_a_fall_turned_over():
+    up, down = [100.0, 125.0, 110.0, 170.0, 140.0, 180.0], [200.0, 175.0, 190.0, 130.0, 160.0, 120.0]
+    assert complexes([*up, 165.0, 100.0, 99.0])["ell_five_lost"] == [8]      # a close at the start is not under it
+    assert "ell_five_lost" not in complexes([*up, 165.0, 181.0, 99.0])
+    assert "ell_five_lost" not in complexes([100.0, 125.0, 110.0, 170.0, 124.0, 180.0, 165.0, 99.0])   # the fourth fell into the first
+    assert complexes([*down, 130.0, 200.0, 201.0])["ell_fall_lost"] == [8]
+    assert "ell_fall_lost" not in complexes([*down, 130.0, 119.0, 201.0])
 
 
 def test_the_wave_now_waits_then_is_passed_for_twenty_sessions():

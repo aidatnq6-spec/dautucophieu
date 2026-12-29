@@ -54,6 +54,6 @@ export function correctionNotes(picks: Pick[], bars: CountBar[]) {
     <p>Đã đo trên VN100 từ 2016, các nhịp chỉnh trong nhịp tăng, đảo chiều 5%. Flat tiêu chuẩn: 49 lần, sau 20 phiên hơn ngày thường khoảng 6,2 điểm % so với VN-Index, sau 60 phiên không rõ; 12 lần trước giữa 2021 hơn 17,1 điểm %, 37 lần từ đó đến nay hơn 1,5 điểm % và không rõ. Flat chạy đà
       1.581 lần, flat mở rộng 290 lần, zigzag 299 lần: không khác ngày thường rõ. Sau zigzag, 46% về lại đỉnh cũ trước khi thủng đáy C, ngày bất kỳ với cùng khoảng cách là 45%.</p>
     <p>App không nêu giá mục tiêu của tam giác: 44% số lần tới nơi, ngày bất kỳ 39% (45 lần), và ở mức đảo chiều 10% thì kém ngày bất kỳ. Các mốc 1,236 đến 1,382 của sóng B, 1; 1,618; 2,618 của sóng C không hơn mốc bất kỳ.</p>
-    {isTriangle(kind) && <p>Khối lượng cuối tam giác (Bài 04): 50 phiên gồm cả 5 phiên kia; đã đóng cửa qua đường B-D thì tính ngay trước ngày đó.{kind === "contracting" && rising && " Đã đo trên VN100 từ 2016: tam giác thu hẹp có khối lượng 5 phiên dưới 80% trung bình 50 phiên rồi phá lên chỉ có 21 lần, giá sau đó chưa khác ngày thường rõ."}</p>}
+    {isTriangle(kind) && <p>Khối lượng cuối tam giác (Bài 04): 50 phiên gồm cả 5 phiên kia; đã đóng cửa qua đường B-D thì tính ngay trước ngày đó.{kind === "contracting" && rising && " Đã đo trên VN100 từ 2016: tam giác thu hẹp có khối lượng 5 phiên dưới 80% trung bình 50 phiên rồi phá lên chỉ có 15 lần, giá sau đó chưa khác ngày thường rõ."}</p>}
   </>;
 }

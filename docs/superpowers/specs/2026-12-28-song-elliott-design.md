@@ -312,3 +312,15 @@ Không làm: tự gán nhãn sóng theo RSI, nhắc mua bán ở mốc 80, 20, d
 ## Bước 1: RSI trong Đếm sóng (`feat/elliott-bai-10-rsi-dem-song`, chỉ web)
 - Từ điểm 1: một dòng RSI ngày cao nhất trong sóng 1, 3, 5 (từ nến sau điểm đầu đến điểm cuối sóng) và thấp nhất trong 3 phiên quanh điểm 2, 4, theo chuỗi RSI của biểu đồ. Có điểm 3 thì so với mốc 80; có điểm 4 thì độ lệch giữa điểm 2 và 4; đủ 6 điểm thì RSI cao nhất ở sóng nào. Mỗi dòng kèm số đo.
 - Chỉ là thông tin (`kind: "rsi"`, `state: "info"`), không tính là phạm nguyên tắc. Thiếu RSI ở một nến của sóng thì ghi thiếu. Đếm sóng giảm chỉ nêu số và nói chưa đo.
+
+## Bước 2: ba quy tắc "Elliott, Bài 10" trong Kiểm chứng (`feat/elliott-bai-10-kiem-chung`, `momentum_moments` trong `domain/elliott_rsi.py`)
+Đều là sự kiện, đỉnh, đáy đảo chiều 10%, chỉ cần giá đóng cửa. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 28/12/2026:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_rsi_both`: lần đầu đóng cửa vượt đỉnh gần nhất đã biết, RSI cũng vượt RSI cao nhất trong 5 phiên quanh đỉnh đó | hơn | 691 | +1,9 (rõ) | +3,2 |
+| `ell_rsi_alone`: như trên, RSI chưa vượt | kém | 609 | +1,2 (rõ, ngược bài) | +0,5 |
+| `ell_rsi_fifth`: vừa biết đỉnh sóng 5 của 5 sóng tăng đúng ba nguyên tắc, RSI cao nhất sóng 5 thấp hơn sóng 3 | kém | 70 | −2,5 | −4,3 |
+
+- RSI của đỉnh cũ chỉ đọc tới phiên biết đỉnh. Đảo chiều 5% và 7%: không quy tắc nào rõ. Từ 7/2021 ở 10%: `ell_rsi_both` +1,6 (rõ) và +1,0; `ell_rsi_alone` +0,5 và −1,0; `ell_rsi_fifth` −0,8 và −0,2.
+- Sau khi merge, tính lại `data/rule-checks.json`.

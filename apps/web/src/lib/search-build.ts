@@ -5,6 +5,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { pageLabel } from "../components/app-nav";
 import { EARNINGS_TABS } from "./earnings-tabs";
+import { HISTORY_TABS } from "./history-tabs";
 import { MACRO_TABS } from "./macro-tabs";
 import { placeOf, type TabSet } from "./page-tabs";
 import { PORTFOLIO_TABS } from "./portfolio-tabs";
@@ -14,7 +15,7 @@ import { STOCK_TABS } from "./stock-tabs";
 import { TREND_TABS } from "./trend-tabs";
 
 const APP = resolve("src/app/(private)");
-const SETS: Record<string, TabSet> = { "/portfolio": PORTFOLIO_TABS, "/macro": MACRO_TABS, "/earnings": EARNINGS_TABS, "/process": PROCESS_TABS, "/trend": TREND_TABS, "/research/*": STOCK_TABS };
+const SETS: Record<string, TabSet> = { "/portfolio": PORTFOLIO_TABS, "/macro": MACRO_TABS, "/earnings": EARNINGS_TABS, "/process": PROCESS_TABS, "/trend": TREND_TABS, "/history": HISTORY_TABS, "/research/*": STOCK_TABS };
 const SKIPPED = new Set(["/onboarding", "/research"]);  // setting up once, and the list of tickers reached from Theo dõi
 const TEXT_AT_MOST = 700;
 

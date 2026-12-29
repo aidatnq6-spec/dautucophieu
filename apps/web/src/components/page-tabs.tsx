@@ -24,6 +24,12 @@ function PlacedPart({ set, open, keep, block, eager, children }: { set: TabSet; 
     {(drawn || (keep && seen)) && children}</div>;
 }
 
+/** Something several tabs share, such as a choice their blocks all follow: shown above the blocks while one of those tabs (or Tất cả) is open. */
+export function TabShared({ tabs, children }: { tabs: readonly string[]; children: ReactNode }) {
+  const at = useContext(Tabs);
+  return <div className="tab-part" hidden={!!at && at.open !== ALL && !tabs.includes(at.open)}>{children}</div>;
+}
+
 const holder = (id: string) => document.getElementById(id)?.closest<HTMLElement>("[data-tab]")?.dataset.tab ?? null;
 const WAIT_MS = 10_000;
 

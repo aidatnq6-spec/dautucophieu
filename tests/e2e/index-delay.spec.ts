@@ -10,7 +10,7 @@ test("each way shows how late it told the large turns, and the block fits a phon
   await page.route("**/api/internal/history-stats/delay", (route) => route.fulfill({ json: { reason: null, date: "2026-12-25", turn: 0.25,
     rows: [{ kind: "low", on: "2020-03-24", close: 659.21, next: "2022-01-06", ways: Object.fromEntries(ids.map((i) => [i, i === "ma50_200" ? { state: "late" } : told])) }],
     ways: Object.fromEntries(ids.map((i, k) => [i, { low: spread, high: spread, changes: 132 - k * 20 }])) } }));
-  await page.goto("/history");
+  await page.goto("/history#chu-ky");
   const box = page.getByRole("region", { name: "Độ trễ khi xác nhận đỉnh, đáy VN-Index" });
   await expect(box.getByRole("table")).toContainText("chậm 6,7 tháng, đã +41,6%");
   await expect(box).toContainText("đổi bên so với MA10 tuần 132 lần");

@@ -322,52 +322,28 @@
   "text": ""
  },
  {
-  "title": "Mua ở mức P/E này thì sau đó thường ra sao?",
-  "level": 2,
-  "page": "/history",
-  "label": "Thống kê lịch sử",
-  "text": "Nhóm theo vị trí P/E so với 5 năm trước chính ngày đó (cần ít nhất 250 phiên), không theo toàn bộ lịch sử, để không dùng số của tương lai; vì vậy khoảng P/E của các nhóm gối lên nhau. P/E VN-Index có từ 12/2017 . Đường xu hướng: R² = (P/E giải thích được khoảng % biến động của VN-Index phiên sau). Vạch dọc là P/E hôm nay."
- },
- {
-  "title": "Sau một cú sốc thì sao?",
-  "level": 2,
-  "page": "/history",
-  "label": "Thống kê lịch sử",
-  "text": "Các ngày VN-Index gặp một cú sốc, và VN-Index phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ . Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu nhóm \"dưới\" kém hẳn nhóm \"trên\" với đủ khoảng độc lập thì rủi ro có cộng dồn."
- },
- {
-  "title": "Cú sốc chồng cú sốc",
-  "level": 3,
+  "title": "Thống kê lịch sử",
+  "level": 1,
   "page": "/history",
   "label": "Thống kê lịch sử",
   "text": ""
  },
  {
-  "title": "Trạng thái vĩ mô: hai điều kiện",
+  "title": "Mua một lần, mua đều hay mua thêm khi giảm sâu?",
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
-  "text": "Mỗi điều kiện chỉ tính từ khi số đã công bố: CPI, sản xuất công nghiệp, xuất khẩu tháng M (World Bank, từ 2010) từ ngày 10 tháng sau; tỷ giá bình quân tháng từ ngày 1 tháng sau; số ngày của FRED từ hôm sau. Lãi suất trong nước chưa có nguồn lịch sử công khai nên chưa có điều kiện này; lợi suất Mỹ 10 năm là của Mỹ, không thay thế lãi suất Việt Nam. Đang tính… A: . B: . Có từ . Vùng tô là các giai đoạn cả A và B cùng đúng; đường là VN-Index theo tuần."
- },
- {
-  "title": "Kiểm tra ngưỡng Đèn tín hiệu rủi ro vĩ mô",
-  "level": 2,
-  "page": "/history",
-  "label": "Thống kê lịch sử",
-  "text": "Mức của mỗi đèn tính đúng như trên trang Vĩ mô với ngưỡng bạn đã duyệt, cho từng ngày trong quá khứ. Một ngưỡng có ích khi nhóm \"Nguy hiểm\" đi kèm VN-Index kém hơn hẳn \"Mọi lúc\", với đủ khoảng độc lập."
- },
- {
-  "title": "Rẻ như 2022, nhưng khác gì?",
-  "level": 2,
-  "page": "/history",
-  "label": "Thống kê lịch sử",
-  "text": "Hôm nay đặt cạnh các lần VN-Index giảm từ 20% trở lên so với mức cao nhất 12 tháng, từ năm 2013. P/E chia cho lợi nhuận đã công bố, nên cần xem thêm lợi nhuận sau đó ra sao. Đang tính… Lợi nhuận: lợi nhuận sau thuế của cổ đông công ty mẹ trong 4 quý so với 4 quý liền trước, cộng các mã HOSE có đủ 8 quý; mã đã hủy niêm yết không còn trong kho. P/E, P/B: VNDirect. P/E cuối tháng trừ Vingroup (VIC, VHM, VRE, VPL) là số tự tính, nên đi kèm số cả sàn tính cùng cách. Giá nghìn đồng, đã điều chỉnh cổ tức và chia tách. Lợi nhuận 4 quý đến và đến , chưa tính số cổ phiếu phát hành thêm và khoản lãi một lần. Đây là danh sách để đọc thêm, không phải gợi ý mua. Rất ít lần để so, nên đây là mô tả quá khứ,"
+  "tab": "#cach-mua",
+  "tabLabel": "Cách mua",
+  "text": "Cùng một số tiền bỏ vào VN-Index theo ba cách, thử từ mọi tháng trong quá khứ: mua hết ngay tháng đầu; chia đều mỗi tháng một phần cho đến hết kỳ; hoặc chia đều nhưng tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất % thì mua hai phần. Tiền chưa mua nằm ở tiền gửi và có lãi. Đang tính… kỳ năm, bắt đầu từ đến ; các kỳ gối lên nhau nên chỉ có khoảng kỳ thật sự tách rời. kỳ có ít nhất một tháng mua hai phần. Lãi giữa: một nửa số kỳ tốt hơn, một nửa kém hơn. Kỳ có hai cách bằng nhau thì cả hai cùng được tính đứng đầu. Mọi mức lãi tính trên tổng số tiền, theo giá VN-Index cuối tháng, chưa gồm cổ tức, phí và thuế. Những năm đầu VN-Index chỉ có vài mã. Kết quả quá khứ, không phải dự báo ha"
  },
  {
   "title": "Chu kỳ VN-Index bằng ngày thật",
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#chu-ky",
+  "tabLabel": "Chu kỳ VN-Index",
   "text": "Các đợt VN-Index tăng hoặc giảm từ 25% trở lên kể từ năm 2009, tính theo giá đóng cửa. Đang tính… Đỉnh hoặc đáy chỉ biết được sau khi VN-Index đã đảo chiều 25%, nên bảng này không báo trước được gì. VN-Index chưa tính cổ tức. Tính đến phiên ."
  },
  {
@@ -375,6 +351,8 @@
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#chu-ky",
+  "tabLabel": "Chu kỳ VN-Index",
   "text": "Đường trung bình 50 phiên cắt lên đường 200 phiên (golden cross) hoặc cắt xuống (death cross), kể từ năm 2009. Đang tính… Ít lần, và các khoảng 250 phiên chồng lên nhau, nên đây là mô tả quá khứ chứ không phải bằng chứng hay dự báo. VN-Index chưa tính cổ tức."
  },
  {
@@ -382,6 +360,8 @@
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#chu-ky",
+  "tabLabel": "Chu kỳ VN-Index",
   "text": "Sau mỗi đỉnh, đáy lớn của VN-Index từ 2009 (đảo chiều từ 25%), từng cách xác nhận quen dùng báo chậm bao lâu và lúc đó chỉ số đã đi bao xa. Đang tính… Số ở bảng là mức đứng giữa của các lần báo kịp. Đỉnh, đáy chỉ biết sau khi đã qua, nên bảng cho biết cái giá của việc chờ xác nhận, không cho biết đỉnh, đáy tới. Rất ít lần, không phải dự báo. Giá đóng cửa đến ."
  },
  {
@@ -389,20 +369,17 @@
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#chu-ky",
+  "tabLabel": "Chu kỳ VN-Index",
   "text": "Stochastic cho biết giá đang ở đâu trong khoảng thấp nhất đến cao nhất của 14 tháng: 100 là ngay đỉnh, 0 là ngay đáy. Bài học coi vùng cao là đã hết dư địa tăng. Đang tính… Từ tháng , tính trên giá đóng cửa ngày vì kho chưa có giá cao, thấp của VN-Index trước 2016; trung bình 3 tháng, chỉ tính tháng đã xong. \"Trong đợt\" là từ hết tháng đầu đến hết tháng cuối. Ít đợt nên đây là mô tả quá khứ, không phải dự báo. VN-Index chưa tính cổ tức."
- },
- {
-  "title": "Mua một lần, mua đều hay mua thêm khi giảm sâu?",
-  "level": 2,
-  "page": "/history",
-  "label": "Thống kê lịch sử",
-  "text": "Cùng một số tiền bỏ vào VN-Index theo ba cách, thử từ mọi tháng trong quá khứ: mua hết ngay tháng đầu; chia đều mỗi tháng một phần cho đến hết kỳ; hoặc chia đều nhưng tháng nào VN-Index thấp hơn mức cao nhất 12 tháng ít nhất % thì mua hai phần. Tiền chưa mua nằm ở tiền gửi và có lãi. Đang tính… kỳ năm, bắt đầu từ đến ; các kỳ gối lên nhau nên chỉ có khoảng kỳ thật sự tách rời. kỳ có ít nhất một tháng mua hai phần. Lãi giữa: một nửa số kỳ tốt hơn, một nửa kém hơn. Kỳ có hai cách bằng nhau thì cả hai cùng được tính đứng đầu. Mọi mức lãi tính trên tổng số tiền, theo giá VN-Index cuối tháng, chưa gồm cổ tức, phí và thuế. Những năm đầu VN-Index chỉ có vài mã. Kết quả quá khứ, không phải dự báo ha"
  },
  {
   "title": "Kiểm chứng quy tắc kỹ thuật",
   "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#kiem-chung",
+  "tabLabel": "Kiểm chứng quy tắc",
   "text": "Mỗi quy tắc trong khóa Phân tích kỹ thuật trung cấp (và RSI, MACD tuần, kênh Donchian, cường độ xu hướng của khóa cao cấp, Bài 01 đến 04, và các mô hình của Bài 05, 06; và Bài 01 đến 04, Bài 06, Bài 07 và Bài 08 của khóa sóng Elliott) được thử trên giá thật của HOSE: sau khi gặp, 20 và 60 phiên tiếp theo ra sao so với bình thường. Đang tải… VN-Index từ đến , mỗi lần ra hoặc vào mất 0,2%, chưa tính cổ tức và lãi tiền gửi khi đứng ngoài. Không mua bán thẳng VN-Index được, và cổ phiếu về tài khoản sau hai ngày nên không ra vào nhanh như bảng này. Tính tháng , mỗi tháng một lần. Đây là quá khứ, chưa trừ phí giao dịch của cổ phiếu, không phải dự báo hay khuyến nghị."
  },
  {
@@ -410,14 +387,63 @@
   "level": 3,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#kiem-chung",
+  "tabLabel": "Kiểm chứng quy tắc",
   "text": ""
  },
  {
-  "title": "Thống kê lịch sử",
-  "level": 1,
+  "title": "Mua ở mức P/E này thì sau đó thường ra sao?",
+  "level": 2,
   "page": "/history",
   "label": "Thống kê lịch sử",
+  "tab": "#mua-luc-nay",
+  "tabLabel": "Mua lúc này",
+  "text": "Nhóm theo vị trí P/E so với 5 năm trước chính ngày đó (cần ít nhất 250 phiên), không theo toàn bộ lịch sử, để không dùng số của tương lai; vì vậy khoảng P/E của các nhóm gối lên nhau. P/E VN-Index có từ 12/2017 . Đường xu hướng: R² = (P/E giải thích được khoảng % biến động của VN-Index phiên sau). Vạch dọc là P/E hôm nay."
+ },
+ {
+  "title": "Rẻ như 2022, nhưng khác gì?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "tab": "#mua-luc-nay",
+  "tabLabel": "Mua lúc này",
+  "text": "Hôm nay đặt cạnh các lần VN-Index giảm từ 20% trở lên so với mức cao nhất 12 tháng, từ năm 2013. P/E chia cho lợi nhuận đã công bố, nên cần xem thêm lợi nhuận sau đó ra sao. Đang tính… Lợi nhuận: lợi nhuận sau thuế của cổ đông công ty mẹ trong 4 quý so với 4 quý liền trước, cộng các mã HOSE có đủ 8 quý; mã đã hủy niêm yết không còn trong kho. P/E, P/B: VNDirect. P/E cuối tháng trừ Vingroup (VIC, VHM, VRE, VPL) là số tự tính, nên đi kèm số cả sàn tính cùng cách. Giá nghìn đồng, đã điều chỉnh cổ tức và chia tách. Lợi nhuận 4 quý đến và đến , chưa tính số cổ phiếu phát hành thêm và khoản lãi một lần. Đây là danh sách để đọc thêm, không phải gợi ý mua. Rất ít lần để so, nên đây là mô tả quá khứ,"
+ },
+ {
+  "title": "Sau một cú sốc thì sao?",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "tab": "#vi-mo",
+  "tabLabel": "Vĩ mô & cú sốc",
+  "text": "Các ngày VN-Index gặp một cú sốc, và VN-Index phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ . Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu nhóm \"dưới\" kém hẳn nhóm \"trên\" với đủ khoảng độc lập thì rủi ro có cộng dồn."
+ },
+ {
+  "title": "Cú sốc chồng cú sốc",
+  "level": 3,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "tab": "#vi-mo",
+  "tabLabel": "Vĩ mô & cú sốc",
   "text": ""
+ },
+ {
+  "title": "Trạng thái vĩ mô: hai điều kiện",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "tab": "#vi-mo",
+  "tabLabel": "Vĩ mô & cú sốc",
+  "text": "Mỗi điều kiện chỉ tính từ khi số đã công bố: CPI, sản xuất công nghiệp, xuất khẩu tháng M (World Bank, từ 2010) từ ngày 10 tháng sau; tỷ giá bình quân tháng từ ngày 1 tháng sau; số ngày của FRED từ hôm sau. Lãi suất trong nước chưa có nguồn lịch sử công khai nên chưa có điều kiện này; lợi suất Mỹ 10 năm là của Mỹ, không thay thế lãi suất Việt Nam. Đang tính… A: . B: . Có từ . Vùng tô là các giai đoạn cả A và B cùng đúng; đường là VN-Index theo tuần."
+ },
+ {
+  "title": "Kiểm tra ngưỡng Đèn tín hiệu rủi ro vĩ mô",
+  "level": 2,
+  "page": "/history",
+  "label": "Thống kê lịch sử",
+  "tab": "#vi-mo",
+  "tabLabel": "Vĩ mô & cú sốc",
+  "text": "Mức của mỗi đèn tính đúng như trên trang Vĩ mô với ngưỡng bạn đã duyệt, cho từng ngày trong quá khứ. Một ngưỡng có ích khi nhóm \"Nguy hiểm\" đi kèm VN-Index kém hơn hẳn \"Mọi lúc\", với đủ khoảng độc lập."
  },
  {
   "title": "Vĩ mô hiện tại",

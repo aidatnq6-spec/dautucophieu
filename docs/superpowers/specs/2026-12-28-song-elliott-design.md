@@ -298,3 +298,17 @@ Không làm: tự tìm W-X-Y, công thức thời gian của sóng B, nhắc mua
 
 - Không quy tắc nào rõ ở 4%, 5%, 7%, 10%, tính cả giai đoạn hay tách trước, từ 7/2021 (`ell_tri_least` trước 7/2021 ở 7%, 10% có dưới 10 lần, quá ít để kết luận).
 - `ell_tri_least` cần khối lượng; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.
+
+# Bài 10: RSI và phân tích đa khung (chủ sở hữu chọn cả ba bước ngày 29/12/2026, mỗi bước một nhánh)
+Không làm: tự gán nhãn sóng theo RSI, nhắc mua bán ở mốc 80, 20, dự báo RSI đáy theo từng mã, thêm công cụ phân kỳ (đã có ở RSI theo bài).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026, đảo chiều 7% / 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Đủ 5 sóng đúng ba nguyên tắc: 168 / 89 lần. RSI cao nhất ở sóng 3: 62% / 65% (xáo trộn 66% / 62%). RSI sóng 3 tới 80: 42% / 66% (xáo trộn 47% / 58%).
+- RSI quanh đáy sóng 2 và 4 lệch trung vị 10,4 / 7,8 điểm (xáo trộn 7,5 / 6,4); lệch trong 5 điểm 24% / 25%.
+- Đỉnh sau khi vượt đỉnh sóng 1, có đỉnh mới trước khi thủng đáy sóng 2: RSI từ 80 là 76% / 81%, dưới 70 là 39% / 40%; tính riêng theo khoảng cách tới hai mức đã được 70% / 67% và 36% / 33%. Ngược ý "chưa tới 80 thì giá còn lên".
+- Lấy RSI đáy trước đoán RSI đáy sau trong xu hướng tăng: sai 7,7 / 7,4 điểm; luôn đoán bằng trung vị chỉ sai 5,8 / 5,9.
+- Bài gắn mốc 80/20 với Wilder; mốc gốc của Wilder là 70/30.
+
+## Bước 1: RSI trong Đếm sóng (`feat/elliott-bai-10-rsi-dem-song`, chỉ web)
+- Từ điểm 1: một dòng RSI ngày cao nhất trong sóng 1, 3, 5 (từ nến sau điểm đầu đến điểm cuối sóng) và thấp nhất trong 3 phiên quanh điểm 2, 4, theo chuỗi RSI của biểu đồ. Có điểm 3 thì so với mốc 80; có điểm 4 thì độ lệch giữa điểm 2 và 4; đủ 6 điểm thì RSI cao nhất ở sóng nào. Mỗi dòng kèm số đo.
+- Chỉ là thông tin (`kind: "rsi"`, `state: "info"`), không tính là phạm nguyên tắc. Thiếu RSI ở một nến của sóng thì ghi thiếu. Đếm sóng giảm chỉ nêu số và nói chưa đo.

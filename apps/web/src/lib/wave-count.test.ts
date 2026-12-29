@@ -243,3 +243,45 @@ describe("the temporary channel while the third wave runs (Bài 08)", () => {
     expect(channelLines(bars, picks.slice(0, 3))).toEqual([]);
   });
 });
+
+describe("RSI at the points of the count (Bài 10)", () => {
+  /** RSI 50 on every candle but those named. */
+  const read = (turns: number[], at: Record<number, number>, skip = 0) => {
+    const { bars, picks } = picked(turns), rsi = bars.map((b, i) => ({ t: b.t, v: at[i] ?? 50 })).slice(skip);
+    return countChecks(bars, picks, rsi);
+  };
+  const lines = (out: ReturnType<typeof countChecks>) => Object.fromEntries(out.checks.filter((c) => c.kind === "rsi").map((c) => [c.id, c.text]));
+  const AT = { 3: 71.24, 9: 43, 12: 78, 17: 38.5, 19: 64 };  // points at candles 0, 4, 8, 12, 16, 20
+
+  it("tells the highest RSI of waves 1, 3, 5 and the lowest beside points 2 and 4, without judging the count", () => {
+    const out = read(GOOD, AT), said = lines(out);
+    expect(said.rsi).toBe("RSI ngày cao nhất trong sóng 1, 3, 5: 71,2; 78,0; 64,0. Thấp nhất quanh điểm 2, 4: 43,0; 38,5.");
+    expect(said.rsi3).toContain("Sóng 3 có RSI cao nhất 78,0, chưa tới 80");
+    expect(said.rsi3).toContain("không phải lý do để bỏ cách đếm");
+    expect(said.rsi24).toContain("lệch 4,5 điểm");
+    expect(said.rsiTop).toContain("RSI cao nhất ở sóng 3, như bài nói");
+    expect([out.broken, out.checks.filter((c) => c.kind === "rsi").every((c) => c.state === "info")]).toEqual([0, true]);
+  });
+  it("says when the third wave reached 80, and which other wave had the highest", () => {
+    const said = lines(read(GOOD, { ...AT, 3: 91, 12: 80 }));
+    expect(said.rsi3).toContain("Sóng 3 có RSI cao nhất 80,0, đã tới 80 như bài đòi");
+    expect(said.rsiTop).toContain("RSI cao nhất ở sóng 1, bài đòi ở sóng 3");
+  });
+  it("does not call 79,96 a reading of 80 while writing 80,0", () => {
+    expect(lines(read(GOOD, { ...AT, 12: 79.96 })).rsi3).toContain("80,0, đã tới 80");
+  });
+  it("tells only the points there are", () => {
+    expect(lines(read(GOOD.slice(0, 1), AT))).toEqual({});
+    expect(lines(read(GOOD.slice(0, 3), { 3: 71.24, 7: 43 }))).toEqual({ rsi: "RSI ngày cao nhất trong sóng 1: 71,2. Thấp nhất quanh điểm 2: 43,0." });
+  });
+  it("says RSI is missing instead of reading part of a wave", () => {
+    const said = lines(read(GOOD, AT, 3));
+    expect(said.rsi).toBe("RSI ngày cao nhất trong sóng 1, 3, 5: thiếu; 78,0; 64,0. Thấp nhất quanh điểm 2, 4: 43,0; 38,5. Thiếu vì RSI cần đủ nến trước đó.");
+    expect(said.rsiTop).toBeUndefined();
+    expect(lines(countChecks(picked(GOOD).bars, picked(GOOD).picks))).toEqual({});
+  });
+  it("turns the readings over for a fall and says that side is not measured", () => {
+    const said = lines(read([200, 180, 195, 150, 170, 140], { 3: 28, 9: 57, 12: 19, 17: 61, 19: 33 }));
+    expect(said).toEqual({ rsi: "RSI ngày thấp nhất trong sóng 1, 3, 5: 28,0; 19,0; 33,0. Cao nhất quanh điểm 2, 4: 57,0; 61,0. Bài chỉ nêu mức cho sóng tăng, sóng giảm chưa đo." });
+  });
+});

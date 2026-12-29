@@ -52,6 +52,8 @@ test("the owner picks the points of a count, sees which rule breaks, takes one b
   await expect(count).toContainText("không khớp sóng đẩy, cũng không khớp sóng chéo, phạm 1 nguyên tắc");
   await expect(box.getByRole("button", { name: "Con trỏ" })).toHaveAttribute("aria-pressed", "true");  // six points: the chart scrolls again
   await expect(box.getByRole("list", { name: "Hình vẽ" })).toHaveCount(0);  // no drawing was saved
+  await expect(found).toContainText(/RSI ngày cao nhất trong sóng 1, 3, 5: (thiếu|\d+,\d); \d+,\d; \d+,\d\. Thấp nhất quanh điểm 2, 4: \d+,\d; \d+,\d\./);  // Bài 10
+  await expect(found).toContainText("nên đây không phải lý do để bỏ cách đếm");
   if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT });
   await count.getByRole("button", { name: "Bỏ điểm cuối" }).click();
   await expect(count).toContainText("Sóng 3 không được ngắn nhất: cần đủ điểm 5");

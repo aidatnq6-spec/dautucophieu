@@ -1,7 +1,7 @@
 "use client";
 import { type ReactNode, useMemo, useState } from "react";
 import { Undo2, X } from "lucide-react";
-import { type Check, type CountBar, type Pick, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, num, priceOf, readPicks, startWatch, temporaryChannel } from "../lib/wave-count";
+import { type Check, type CountBar, type Pick, type Reading, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, num, priceOf, readPicks, startWatch, temporaryChannel } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import type { At } from "./chart-drawings";
 import { OVERLAY } from "./channel-overlay";
@@ -97,9 +97,9 @@ function TemporaryChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) 
 }
 
 /** Kiểm tra cách đếm của bạn (28/12/2026): what the picked points break or keep. Checks arithmetic only; says nothing of the next wave. */
-export function WaveCount({ count, bars, picking, symbol, onAlert, children }: CountProps & { symbol: string; onAlert: () => void; children?: ReactNode }) {
+export function WaveCount({ count, bars, rsi, picking, symbol, onAlert, children }: CountProps & { rsi: Reading[]; symbol: string; onAlert: () => void; children?: ReactNode }) {
   const { picks } = count;
-  const n = picks.length, { rising, broken, shape, checks } = countChecks(bars, picks);
+  const n = picks.length, { rising, broken, shape, checks } = countChecks(bars, picks, rsi);
   const judged = checks.filter((c) => c.kind === "rule" && c.state !== "wait").length;
   return (
     <CountFrame count={count} bars={bars} picking={picking} name="Cách đếm của bạn" tool="Đếm sóng" labels={WAVE_LABELS} ask={["nơi sóng 1 bắt đầu"]} checks={checks}
@@ -131,6 +131,8 @@ export function countNotes(picks: Pick[]) {
       kỳ, nên app không vẽ.</p>
     <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
       VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
+    <p>RSI ở các điểm (Bài 10): sóng 1, 3, 5 lấy RSI ngày cao nhất trong sóng, điểm 2, 4 lấy RSI thấp nhất trong 3 phiên quanh điểm. Bài đòi sóng 3 có RSI cao nhất và tới 80, đáy sóng 2 và 4 xấp xỉ nhau. App chỉ nêu số, không tính là phạm nguyên tắc: trên VN100 từ 2016 (đảo
+      chiều 7% và 10%, 168 và 89 lần đủ 5 sóng), giá xáo trộn ngẫu nhiên cũng đạt các mức đó gần như vậy. Đáy sóng 2 và 4 thường lệch nhau 10,4 và 7,8 điểm, trên giá xáo trộn chỉ 7,5 và 6,4.</p>
     <p>Đóng cửa qua điểm 0 (Bài 04): trong 670 lần đủ 5 sóng tăng đúng ba nguyên tắc (VN100 từ 2016, đảo chiều 5%), 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới. Đây là cách loại một cách đếm sai, không phải mức cắt lỗ.</p>
   </>;
 }

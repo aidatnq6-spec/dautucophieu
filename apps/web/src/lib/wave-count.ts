@@ -6,7 +6,8 @@ export type CountBar = { t: string | number; o?: string; h?: string; l?: string;
 export type Side = "high" | "low";
 /** Only the candle and its side are kept; the price is read from the chart, whose prices are adjusted again after a dividend. */
 export type Pick = { t: string; side: Side };
-export type Check = { id: string; kind: "rule" | "back" | "volume" | "note"; state: "ok" | "bad" | "off" | "wait" | "info"; text: string };
+export type Check = { id: string; kind: "rule" | "back" | "volume" | "rsi" | "note"; state: "ok" | "bad" | "off" | "wait" | "info"; text: string };
+export type Reading = { t: string | number; v: number };
 /** What the six points make (Bài 02): an impulse, a diagonal narrowing (1 > 3 > 5) or widening (1 < 3 < 5), or none of them; null before the sixth. */
 export type Shape = "impulse" | "narrowing" | "widening" | "none";
 export type Count = { rising: boolean; broken: number; shape: Shape | null; checks: Check[] };
@@ -14,6 +15,7 @@ export type Count = { rising: boolean; broken: number; shape: Shape | null; chec
 export const WAVE_LABELS = ["0", "1", "2", "3", "4", "5"];
 const ALIKE_DEPTH = 0.1, ALIKE_TIME = 1.5;  // the lesson only says "the same": two depths under 10 points apart, one wave under 1,5 times as long
 const EXTENDED = 1.618;  // Bài 07 only says "much longer than the other two"
+const RSI_THIRD = 80, RSI_BESIDE = 3;  // Bài 10: the mark for wave 3; the lesson gives no span for the RSI "at" a low
 const REACH = 2;  // candles each side of the press among which the furthest is taken: a finger does not hit one candle
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
@@ -81,9 +83,36 @@ export function waveVolumes(bars: CountBar[], at: number[]): (number | null)[] {
   });
 }
 
+/** Bài 10: RSI on its best in waves 1, 3, 5 and at its worst within RSI_BESIDE candles of points 2 and 4, as it was measured on VN100 29/12/2026. A reading
+ * with a candle missing is told as missing. Never a broken rule: random prices keep the lesson's marks as often. at: the points' candles. */
+function rsiChecks(bars: CountBar[], at: number[], rising: boolean, rsi: Reading[]): Check[] {
+  const n = at.length, by = new Map(rsi.map((r) => [r.t, r.v]));
+  if (n < 2) return [];
+  const best = (from: number, to: number, high: boolean) => {
+    const part = bars.slice(Math.max(0, from), to + 1).map((b) => by.get(b.t));
+    return part.some((v) => v === undefined) ? null : Math.round(10 * (high ? Math.max : Math.min)(...(part as number[]))) / 10;
+  };
+  const one = (v: number | null) => (v === null ? "thiếu" : formatDecimal(v.toFixed(1), 1));
+  const tops = [1, 3, 5].filter((k) => k < n).map((k) => ({ k, v: best(at[k - 1] + 1, at[k], rising) }));
+  const lows = [2, 4].filter((k) => k < n).map((k) => ({ k, v: best(at[k] - RSI_BESIDE, at[k] + RSI_BESIDE, !rising) }));
+  const told = (what: string, all: { k: number; v: number | null }[]) => `${what} ${all.map((x) => x.k).join(", ")}: ${all.map((x) => one(x.v)).join("; ")}.`;
+  const info = (id: string, text: string): Check => ({ kind: "rsi", id, state: "info", text });
+  const out = [info("rsi", [told(`RSI ngày ${rising ? "cao" : "thấp"} nhất trong sóng`, tops), lows.length > 0 && told(`${rising ? "Thấp" : "Cao"} nhất quanh điểm`, lows),
+    [...tops, ...lows].some((x) => x.v === null) && "Thiếu vì RSI cần đủ nến trước đó.", !rising && "Bài chỉ nêu mức cho sóng tăng, sóng giảm chưa đo."].filter(Boolean).join(" "))];
+  if (!rising) return out;
+  const [first, third, fifth] = tops.map((x) => x.v), [second, fourth] = lows.map((x) => x.v);
+  if (third != null) out.push(info("rsi3", `Sóng 3 có RSI cao nhất ${one(third)}, ${third >= RSI_THIRD ? "đã tới 80 như bài đòi" : "chưa tới 80; bài coi đó mới là sóng con đầu tiên của sóng 3"}. Đã đo: 42% đến 66% số sóng 3 đúng ba nguyên tắc tới 80, giá xáo trộn cũng 47% đến 58%, nên đây không phải lý do để bỏ cách đếm.`));
+  if (second != null && fourth != null) out.push(info("rsi24", `RSI quanh điểm 2 và 4 lệch ${one(Math.abs(second - fourth))} điểm; bài nói xấp xỉ nhau. Đã đo: thường lệch 8 đến 10 điểm, chỉ khoảng 1/4 số lần lệch trong 5 điểm.`));
+  if (first != null && third != null && fifth != null) {
+    const top = Math.max(first, third, fifth), where = tops.filter((x) => x.v === top).map((x) => x.k);
+    out.push(info("rsiTop", `RSI cao nhất ở sóng ${where.join(", ")}, ${where.includes(3) ? "như bài nói" : "bài đòi ở sóng 3"}. Đã đo: 62% đến 65% số lần là sóng 3, giá xáo trộn cũng 62% đến 66%.`));
+  }
+  return out;
+}
+
 /** The three classical rules, the share waves 2 and 4 give back, the volume of each wave against the lesson's table (a diagonal has
- * its own, Bài 06). */
-export function countChecks(bars: CountBar[], picks: Pick[]): Count {
+ * its own, Bài 06), RSI when the chart's is given (Bài 10). */
+export function countChecks(bars: CountBar[], picks: Pick[], rsi?: Reading[]): Count {
   const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side));
   const rising = picks[0]?.side !== "high", way = rising ? 1 : -1, n = picks.length;
   const len = (k: number) => Math.abs(price[k] - price[k - 1]);  // wave k runs from point k-1 to point k
@@ -137,6 +166,7 @@ export function countChecks(bars: CountBar[], picks: Pick[]): Count {
       add("volume", `volume${a}`, ok ? "ok" : "off", `Khối lượng trung bình một phiên của sóng ${a} bằng ${share(ratio)} sóng ${b}; bài: ${more ? "cao hơn" : "thấp hơn"}.`);
     }
   }
+  if (rsi) checks.push(...rsiChecks(bars, at, rising, rsi));
   checks.push(...outdone(bars, picks, at, WAVE_LABELS, (i, before) => (i === 4 && before && !touching ? "nếu sóng 4 là tam giác thì bài cho phép, miễn điểm 4 nằm ngoài vùng giá sóng 1; không thì " : "") + "xem lại điểm này"));
   const broken = checks.filter((c) => c.state === "bad").length;
   return { rising, broken, shape: n < 6 ? null : broken > 0 ? "none" : touching ? tapered : "impulse", checks };

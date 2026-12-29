@@ -22,6 +22,11 @@ def _days(data_dir: Path) -> dict[str, dict]:
     return _read(Path(data_dir).joinpath(*FILE), {"days": {}})["days"]
 
 
+def sjc_days(data_dir: Path) -> dict[str, dict]:
+    """Day → {sell, buy}, đồng a lượng."""
+    return _days(data_dir)
+
+
 def gold_days(data_dir: Path) -> dict[str, str]:
     """Day → the selling price, đồng a lượng."""
     return {d: p["sell"] for d, p in _days(data_dir).items()}

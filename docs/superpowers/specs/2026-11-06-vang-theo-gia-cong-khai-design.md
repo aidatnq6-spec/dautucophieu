@@ -24,6 +24,13 @@ giá trị theo giá **mua vào** (số tiền thực nhận nếu bán lại); 
 - Mỗi loại dùng giờ của chính bảng giá đó để ghi giờ và để biết giá đã cũ. Dòng vàng đang có không bị đổi loại giá.
 - Từ ngày này lưu cả giá bán ra từng ngày của hai nguồn (`data/gold-price-sell-history.json`); trước đó chỉ có giá mua vào.
 
+## Giá vàng theo ngày (Vĩ mô, tab Tỷ giá & vàng; chủ sở hữu duyệt 29/12/2026)
+- Biểu đồ mua vào và bán ra của một loại, chọn 7 ngày, 30 ngày, 1 năm hoặc Tất cả (tính lùi từ ngày mới nhất đã lưu); trục ngang là ngày thật,
+  quá 7 ngày không có giá thì đường bị ngắt, không nối qua. Vàng miếng SJC (CafeF, đổi từ lượng sang chỉ) có từ 02/2025; các loại khác có từ
+  ngày bắt đầu lưu, ngày chưa lưu giá bán ra thì chỉ có đường mua vào.
+- Bảng mọi loại: mua vào, bán ra, chênh lệch chia giá mua vào, thay đổi của giá mua vào so với ngày đã lưu liền trước (luôn ghi ngày đó).
+- Không có biểu đồ cao/thấp trong ngày: ứng dụng chỉ đọc vài lượt mỗi ngày.
+
 ## Sổ tài sản
 - Bảng Vàng có thêm **Loại giá** (chọn trong bảng Phú Quý) và **Số chỉ** (lớn hơn 0, tối đa 2 chữ số thập phân); có cả hai hoặc không có ô
   nào. Ô số tiền đổi tên **Vốn đã mua (đ)**.

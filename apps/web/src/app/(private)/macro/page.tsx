@@ -3,6 +3,7 @@ import { IndicatorGroups } from "../../../components/indicator-groups";
 import { MacroSignals } from "../../../components/macro-signals";
 import { RiskBook } from "../../../components/risk-book";
 import { UsChain } from "../../../components/us-chain";
+import { GoldPrices } from "../../../components/gold-prices";
 import { SjcGap } from "../../../components/sjc-gap";
 import { AsiaMarkets } from "../../../components/asia-markets";
 import { UsMarkets } from "../../../components/us-markets";
@@ -41,6 +42,7 @@ export default function MacroPage() {
         <TabPart block="indicator-groups"><IndicatorGroups /></TabPart>
         <TabPart block="chain"><MacroChain /></TabPart>
         <TabPart block="us-chain"><UsChain /></TabPart>
+        <TabPart block="gold-prices"><GoldPrices /></TabPart>
         <TabPart block="sjc-gap"><SjcGap /></TabPart>
         <TabPart block="us-markets"><UsMarkets /></TabPart>
         <TabPart block="asia"><AsiaMarkets /></TabPart>

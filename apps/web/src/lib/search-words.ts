@@ -17,6 +17,7 @@ export const WORDS: Record<string, string[]> = {
   "Lộ trình Fed dự kiến (dot plot)": ["FOMC", "lãi suất Mỹ"],
   "Đóng góp vào CPI theo nhóm hàng": ["lạm phát", "rổ CPI"],
   "Chi phí hoán đổi ngoại tệ": ["swap"],
+  "Giá vàng theo ngày": ["giá vàng", "vàng nhẫn", "nhẫn trơn", "Ngọc Thịnh", "Phú Quý"],
   "Chênh lệch vàng SJC so với thế giới": ["giá vàng"],
   "Đồng hồ đầu tư": ["Merrill Lynch", "investment clock"],
   "Tài khóa và phối hợp chính sách": ["đầu tư công", "ngân sách"],

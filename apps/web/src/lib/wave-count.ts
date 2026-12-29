@@ -114,3 +114,12 @@ export function diagonalLines(bars: CountBar[], picks: Pick[]): { t: string; p: 
   const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), price = picks.map((p, i) => priceOf(bars[at[i]], p.side));
   return [[1, 3], [2, 4]].map(([a, z]) => [{ t: picks[a].t, p: price[a] }, { t: picks[5].t, p: price[a] + ((price[z] - price[a]) / (at[z] - at[a])) * (at[5] - at[a]) }]);
 }
+
+/** Bài 04: a close past point 0 after a finished impulse says the five waves were no wave 1. on: the first such close after point 5; null unless an impulse. */
+export function startWatch(bars: CountBar[], picks: Pick[]): { side: "above" | "below"; price: number; on: string | null } | null {
+  const { shape, rising } = countChecks(bars, picks);
+  if (shape !== "impulse") return null;
+  const price = priceOf(bars.find((b) => b.t === picks[0].t)!, picks[0].side), end = bars.findIndex((b) => b.t === picks[5].t);
+  const past = bars.find((b, i) => i > end && (rising ? Number(b.c) < price : Number(b.c) > price));
+  return { side: rising ? "below" : "above", price, on: past ? String(past.t) : null };
+}

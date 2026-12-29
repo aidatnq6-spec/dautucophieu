@@ -79,3 +79,15 @@ export function triangleEntries(bars: CountBar[], picks: Pick[]): { side: "above
   };
   return { side: way > 0 ? "above" : "below", line: { price: edge[1].p, on: first((i) => price[3] + slope * (i - at[3])) }, top: { price: price[5], on: first(() => price[5]) } };
 }
+
+const LATE = 5, USUAL = 50;
+/** Bài 04: the average volume of the last 5 candles against the last 50, the 5 among them; right before the first close past the edge B-D (`before`)
+ * once there is one. ratio is null with fewer than 50 candles or one without volume; the whole is null unless a triangle. */
+export function triangleVolume(bars: CountBar[], picks: Pick[]): { ratio: number | null; before: string | null } | null {
+  const entry = triangleEntries(bars, picks);
+  if (!entry) return null;
+  const before = entry.line.on, end = before ? bars.findIndex((b) => b.t === before) : bars.length;
+  const volumes = bars.slice(Math.max(0, end - USUAL), end).map((b) => b.v).filter((v): v is number => typeof v === "number" && v > 0);
+  const mean = (part: number[]) => part.reduce((a, v) => a + v, 0) / part.length;
+  return { ratio: volumes.length === USUAL ? mean(volumes.slice(-LATE)) / mean(volumes) : null, before };
+}

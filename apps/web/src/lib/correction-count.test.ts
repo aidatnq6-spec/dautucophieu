@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctionChecks, triangleEntries, triangleLines } from "./correction-count";
+import { CORRECTION_LABELS, correctionChecks, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
 function picked(turns: number[], tail: number[] = []) {
@@ -58,5 +58,34 @@ describe("a triangle's edges and entries", () => {
     expect(triangleEntries(fall.bars, fall.picks)).toMatchObject({ side: "below", top: { price: 220, on: fall.bars[24].t } });
     const none = picked([100, 200, 160, 180, 130]);
     expect(triangleEntries(none.bars, none.picks)).toBeNull();
+  });
+});
+
+describe("the volume at the end of a triangle (Bài 04)", () => {
+  const turns = [100, 200, 150, 190, 160, 180];                    // 21 candles; the edge B-D falls 1,25 a candle
+  const quiet = Array.from({ length: 40 }, (_, i) => 150 - i);     // stays under the edge
+  const volumes = (bars: CountBar[], of: (i: number) => number | undefined) => bars.map((b, i) => ({ ...b, v: of(i) }));
+  it("compares the last 5 candles with the last 50, the 5 among them", () => {
+    const { bars, picks } = picked(turns, quiet), n = bars.length;
+    const got = triangleVolume(volumes(bars, (i) => (i >= n - 5 ? 50 : i >= n - 50 ? 100 : 9999)), picks)!;
+    expect(got.before).toBeNull();
+    expect(got.ratio).toBeCloseTo(50 / 95, 10);
+  });
+  it("stops right before the first close past the edge B-D", () => {
+    const { bars, picks } = picked(turns, [...quiet, 300, 300]), out = bars.length - 2;
+    const got = triangleVolume(volumes(bars, (i) => (i >= out ? 9999 : i >= out - 5 ? 50 : 100)), picks)!;
+    expect(got.before).toBe(bars[out].t);
+    expect(got.ratio).toBeCloseTo(50 / 95, 10);
+  });
+  it("does not guess with fewer than 50 candles or one without volume", () => {
+    const { bars, picks } = picked(turns, quiet);
+    expect(triangleVolume(volumes(bars, (i) => (i === 30 ? undefined : 100)), picks)!.ratio).toBeNull();
+    expect(triangleVolume(volumes(bars, (i) => (i === 2 ? undefined : 100)), picks)!.ratio).toBe(1);   // older than the 50
+    const short = picked(turns, quiet.slice(0, 28));
+    expect([short.bars.length, triangleVolume(short.bars, short.picks)!.ratio]).toEqual([49, null]);
+  });
+  it("is for triangles only", () => {
+    const { bars, picks } = picked([100, 200, 160, 180, 130], quiet);
+    expect(triangleVolume(bars, picks)).toBeNull();
   });
 });

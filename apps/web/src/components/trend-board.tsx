@@ -459,7 +459,7 @@ export function TrendBoard() {
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
-    ["Nhịp chỉnh của bạn", hasSwings && correctionNotes(correction.picks)],
+    ["Nhịp chỉnh của bạn", hasSwings && correctionNotes(correction.picks, countBars ?? [])],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
       Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
         : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}.
@@ -498,7 +498,7 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tool} onDrawn={tools.onDrawn}
               onPoint={(at) => { if ((tool === "correction" ? correction : count).add(at)) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
-            {hasSwings && <WaveCount count={count} bars={current.bars} picking={tool === "waves"} />}
+            {hasSwings && <WaveCount count={count} bars={current.bars} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <CorrectionCount count={correction} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },

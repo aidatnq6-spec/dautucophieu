@@ -8,6 +8,8 @@ hoặc đáy cũ. Phần mềm chỉ nêu mức và số tiền, không đặt l
 - **Đáy nến**: thấp nhất của phiên đó, lấy theo tỷ lệ với giá đóng cửa cùng phiên trong kho giá ngày, nên kho giá ngày ở thang cũ không làm lệch.
   Không có nến của đúng phiên đó, hoặc phiên đóng cửa đúng mức thấp nhất, thì ghi rõ, không thay bằng số khác.
 - **Đáy cũ**: đáy (đảo chiều từ 10%, `domain/swings.py`) mới nhất còn dưới giá, trong 250 phiên. Không có thì ghi không có.
+- **Đỉnh cũ vừa vượt** (thêm 29/12/2026, Elliott Bài 07, chủ sở hữu duyệt): đỉnh mới nhất mà đáy ngay sau nó cao hơn đáy trước, đã có phiên đóng cửa vượt
+  trong 20 phiên gần nhất, từ đó chưa đóng cửa dưới đáy ấy và giá vẫn trên đỉnh. Không có thì không hiện dòng này.
 - Số tiền lỗ = số tiền mua × khoảng cách tới mức, nếu mua quanh giá đóng cửa mới nhất; chưa gồm phí, thuế.
 
 ## Giao diện
@@ -23,5 +25,18 @@ VN100 hiện nay, từ 2016, cứ 20 phiên lấy một phiên bất kỳ, giá 
 | Không cắt | 8.979 | 4,4% | −24,2% | | |
 | Cắt ở đáy nến | 8.979 | 2,1% | −7,0% | 82% | 35% |
 | Cắt ở đáy cũ (cách giá 15%, mức đứng giữa) | 8.782 | 4,0% | −19,5% | 29% | 6% |
+
+### Đỉnh cũ vừa vượt (cố định, 29/12/2026)
+972 lần mua đúng phiên đóng cửa vượt đỉnh cũ (đảo chiều 10%), giữ tối đa 60 phiên, chỉ bán được từ phiên thứ ba (T+2):
+
+| Dừng lỗ | Lời trung bình | 5% xấu nhất | Bị cắt | Bị cắt nhưng sau 60 phiên giá vẫn trên giá mua |
+|---|---|---|---|---|
+| Không cắt | 6,4% | −27,8% | | |
+| Dưới đáy nến | 5,2% | −10,7% | 69% | 21% |
+| Dưới đỉnh cũ (cách giá 1,7%, mức đứng giữa) | 5,0% | −8,7% | 76% | 27% |
+| Dưới đáy cũ (cách giá 15,4%) | 5,7% | −20,7% | 29% | 4% |
+
+Đảo chiều 7% (1.643 lần), 12% (719 lần) cùng bức tranh. Khối lượng phiên vượt lớn hơn mọi phiên của nhịp tăng trước (320 lần) hay không: 77% và 76% bị cắt dưới đỉnh cũ.
+Bài nói đúng là đặt dưới đỉnh cũ dễ bị cắt oan; bài không nói mức lỗ mỗi lần cắt lớn hơn hẳn.
 
 Giới hạn: danh sách VN100 hiện nay nên bỏ sót mã đã rời rổ; chưa trừ phí; phép đo cho bán cả trong hai phiên đầu, thực tế T+2 chưa cho bán.

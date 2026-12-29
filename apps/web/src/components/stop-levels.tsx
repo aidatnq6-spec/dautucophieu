@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatDecimal, formatRatio, formatVnd } from "../lib/format";
 
 type Level = { level: string; on: string; away: string; loss: string };
-export type Stop = { status: "missing" } | { status: "ok"; on: string; close: string; candle: Level | null; candle_reason: "no_bar" | "at_low" | null; old_low: Level | null };
+export type Stop = { status: "missing" } | { status: "ok"; on: string; close: string; candle: Level | null; candle_reason: "no_bar" | "at_low" | null; passed: (Level & { broke: string }) | null; old_low: Level | null };
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** One level and what the buy loses there: "Đáy nến 25/12/2026: 96,00, thấp hơn 4,0%, lỗ khoảng 2.000.000". */
@@ -17,6 +17,13 @@ export const STOP_RECORD = "Đã đo khoảng 9.000 lần mua ở phiên bất k
   + "Cắt ở đáy cũ: lời trung bình 4,0%, lần xấu nhất lỗ từ 19,5%; 29% bị cắt, 6% bị cắt rồi giá lại lên. "
   + "Mức càng sát thì lỗ mỗi lần càng nhỏ nhưng càng dễ bị cắt oan.";
 
+// Measured 29/12/2026 the same way (spec, Đỉnh cũ vừa vượt): 972 buys at the close that passed an old high, sold from T+2 on.
+export const PASSED_RECORD = "Đã đo 972 lần mua đúng phiên đóng cửa vượt đỉnh cũ của các mã VN100 từ 2016, giữ tối đa 60 phiên, từ T+2 mới bán được. "
+  + "Dừng lỗ dưới đỉnh cũ: 76% bị cắt, 27% bị cắt rồi giá lại lên trên giá mua, lời trung bình 5,0%, cứ 20 lần thì lần xấu nhất lỗ từ 8,7%. "
+  + "Dưới đáy cũ: 29% bị cắt, 4% bị cắt rồi giá lại lên, lời trung bình 5,7%, lần xấu nhất lỗ từ 20,7%. "
+  + "Không cắt: lời trung bình 6,4%, lần xấu nhất lỗ từ 27,8%. "
+  + "Bài Elliott 07 đặt dừng lỗ dưới đáy cũ, vì đỉnh vừa vượt hay bị thử lại; đổi lại, mỗi lần cắt lỗ nặng hơn. Khối lượng bùng nổ lúc vượt không làm kết quả khác nhiều.";
+
 const KEY = "thesis-stop-";
 /** The level the owner picked before the buy, kept in this browser until the thesis of that ticker takes it. */
 export const readStop = (symbol: string): string | null => { try { const v = window.localStorage.getItem(KEY + symbol); return v && /^\d+(\.\d+)?$/.test(v) ? v : null; } catch { return null; } };
@@ -29,7 +36,7 @@ export function StopLevels({ symbol, stop }: { symbol: string; stop: Stop }) {
   const keep = (level: string) => {
     try { window.localStorage.setItem(KEY + symbol, level); setKept(level); setFailed(false); } catch { setFailed(true); }
   };
-  const row = (name: string, l: Level) => <li>{levelText(name, l)}.{" "}
+  const row = (name: string, l: Level, more = "") => <li>{levelText(name, l)}{more}.{" "}
     {kept === l.level ? <span className="caption">Đã giữ cho luận điểm.</span>
       : <button type="button" className="btn" aria-label={`Giữ mức ${formatDecimal(l.level, 2)} cho luận điểm`} onClick={() => keep(l.level)}>Giữ mức này cho luận điểm</button>}</li>;
   return (
@@ -37,12 +44,14 @@ export function StopLevels({ symbol, stop }: { symbol: string; stop: Stop }) {
       <strong>Điểm dừng lỗ</strong>
       <ul>
         {stop.candle ? row("Đáy nến", stop.candle) : <li>{stop.candle_reason === "at_low" ? `Phiên ${day(stop.on)} đóng cửa đúng mức thấp nhất, nên đáy nến không cách giá.` : `Chưa có nến phiên ${day(stop.on)} nên không đọc được đáy nến.`}</li>}
+        {stop.passed && row("Đỉnh cũ", stop.passed, `; đóng cửa vượt ngày ${day(stop.passed.broke)}`)}
         {stop.old_low ? row("Đáy cũ", stop.old_low) : <li>Không có đáy cũ nào dưới giá trong 250 phiên gần nhất.</li>}
       </ul>
       {failed && <p className="caption" role="alert">Trình duyệt không cho lưu; hãy ghi tay mức này vào luận điểm.</p>}
       {kept && <p className="caption">Sau khi ghi lệnh, mở Luận điểm đầu tư của {symbol} và bấm thêm điều kiện giá đóng cửa dưới {formatDecimal(kept, 2)}.</p>}
       <p className="caption">Tính nếu mua quanh giá đóng cửa {day(stop.on)} là {formatDecimal(stop.close, 2)} (nghìn đồng), chưa gồm phí và thuế. Cổ phiếu mua về sau T+2, nên hai phiên đầu chưa bán được dù giá đã xuống dưới mức.</p>
       <details><summary>Cắt lỗ trước đây được gì, mất gì</summary><p className="caption">{STOP_RECORD}</p></details>
+      {stop.passed && <details><summary>Vừa vượt đỉnh: dừng lỗ dưới đỉnh cũ hay đáy cũ</summary><p className="caption">{PASSED_RECORD}</p></details>}
     </div>
   );
 }

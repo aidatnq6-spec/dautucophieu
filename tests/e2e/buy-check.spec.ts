@@ -42,6 +42,7 @@ test("a stop level is told with the money lost there, and the one kept becomes a
       room: "0.1327", wave: "129.00", low60: { level: "95.50", on: "2026-11-20", away: "0.0471" }, narrow: true, near_low: true }, held: { quantity: 1000, average_cost: "80000" },
     top: { on: "2026-10-20", price: 125, known_on: "2026-11-05", known_price: 112, low: 98, low_on: "2026-12-04", fell: -0.125, ago: 36, bar: "2026-12-25", close: 100, away: -0.2, rsi: 74, group: "70" },
     stop: { status: "ok", on: "2026-12-25", close: "100.00", candle: { level: "96.00", on: "2026-12-25", away: "-0.0400", loss: "2000000" }, candle_reason: null,
+      passed: { level: "97.50", on: "2026-11-24", away: "-0.0250", loss: "1250000", broke: "2026-12-23" },
       old_low: { level: "85.50", on: "2026-12-04", away: "-0.1450", loss: "7250000" } } } }));
   await page.route("**/api/internal/trend/hinge/FPT", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: "2026-12-21", close: 100,
     hinge: { state: "inside", from: "2026-11-16", high: 106, low: 96, range: 0.1042, weeks: 5, out: null } } }));
@@ -63,6 +64,10 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await expect(form.getByRole("group", { name: "Nến bản lề tuần" })).toContainText("FPT đã 5 tuần nằm trong vùng 96,00 đến 106,00");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });
   await expect(stop).toContainText("Đáy cũ 04/12/2026: 85,50, thấp hơn 14,5%, lỗ khoảng 7.250.000");
+  await expect(stop).toContainText(/Đỉnh cũ 24\/11\/2026: 97,50, thấp hơn 2,5%, lỗ khoảng 1\.250\.000.*; đóng cửa vượt ngày 23\/12\/2026\./);
+  await stop.getByText("Vừa vượt đỉnh: dừng lỗ dưới đỉnh cũ hay đáy cũ").click();
+  await expect(stop).toContainText("Đã đo 972 lần mua đúng phiên đóng cửa vượt đỉnh cũ");
+  if (process.env.SHOT_STOP) await stop.screenshot({ path: process.env.SHOT_STOP });
   const size = form.getByRole("group", { name: "Khối lượng theo mức chịu lỗ" });  // 500 shares at 100.000
   await expect(size).toContainText("mỗi cổ phiếu lỗ 14.500 đ, cả lệnh lỗ khoảng 7.250.000 đ");
   await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
@@ -94,7 +99,7 @@ test("the stop and targets chosen are saved with the buy and followed in the jou
   await seedOwner(page);
   await page.route("**/api/internal/buy-check/**", (route) => route.fulfill({ json: { symbol: "FPT", amount: "1", basis: null, momentum: null, burst: "none", flags: [], held: null,
     room: { on: "2026-12-25", close: "50.00", above: { level: "56.00", on: "2026-11-10", away: "0.1200", money: "1" }, below: null, room: null, wave: "62.00", narrow: false, near_low: false },
-    stop: { status: "ok", on: "2026-12-25", close: "50.00", candle: null, candle_reason: "at_low", old_low: { level: "46.00", on: "2026-12-04", away: "-0.0800", loss: "1" } } } }));
+    stop: { status: "ok", on: "2026-12-25", close: "50.00", candle: null, candle_reason: "at_low", passed: null, old_low: { level: "46.00", on: "2026-12-04", away: "-0.0800", loss: "1" } } } }));
   const why = `Mua theo kế hoạch ${Date.now()}`;
   await page.goto("/portfolio#tat-ca");
   await page.getByRole("button", { name: "Ghi nhận giao dịch" }).click();

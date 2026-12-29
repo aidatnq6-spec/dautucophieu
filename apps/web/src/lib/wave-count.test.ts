@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CountBar, type Pick, addPick, countChecks, diagonalLines, readPicks, startWatch } from "./wave-count";
+import { type CountBar, type Pick, addPick, channelLines, countChecks, diagonalLines, readPicks, startWatch, temporaryChannel } from "./wave-count";
 
 const bar = (i: number, h: number, l: number, v = 100): CountBar => ({ t: `2026-01-${String(i + 1).padStart(2, "0")}`, o: String(l), h: String(h), l: String(l), c: String(h), v });
 /** One candle every three sessions at the given price, quiet ones on the way: turns stay apart, so nothing near a press outdoes them. */
@@ -207,5 +207,39 @@ describe("a diagonal has its own volume, and a triangle may pierce wave 1 (Bài 
     const { bars, picks } = picked(GOOD), past = (at: number) => countChecks(bars.map((b, i) => (i === at ? { ...b, l: "118" } : b)), picks).checks.find((c) => c.id === "past4")!.text;
     expect(past(14)).toContain("nếu sóng 4 là tam giác thì bài cho phép, miễn điểm 4 nằm ngoài vùng giá sóng 1; không thì xem lại điểm này.");
     expect(past(18)).toMatch(/\(118,00\); xem lại điểm này\.$/);
+  });
+});
+
+describe("the temporary channel while the third wave runs (Bài 08)", () => {
+  // points at candles 0, 4, 8, 12: the line 1-3 rises 30 in 8 candles (3,75 each) and lies 30 over point 2, so the edge is 30 under it and the middle 15
+  const THREE = [100, 120, 105, 150];
+  const after = (turns: number[], closes: number[]) => {
+    const { bars, picks } = picked(turns);
+    return { bars: [...bars, ...closes.map((c, i): CountBar => ({ t: `2026-02-${String(i + 1).padStart(2, "0")}`, o: String(c), h: String(c), l: String(c), c: String(c), v: 100 }))], picks };
+  };
+  const channel = (turns: number[], closes: number[]) => { const { bars, picks } = after(turns, closes); return temporaryChannel(bars, picks); };
+  it("gives the middle and the far line at the newest candle", () => {
+    expect(channel(THREE, [])).toEqual({ rising: true, middle: { price: 135, on: null }, edge: { price: 120, on: null }, newer: null });
+    expect(channel(THREE, [149])).toMatchObject({ middle: { price: 138.75, on: null }, edge: { price: 123.75, on: null } });
+  });
+  it("names the first close under each line, one at the line is not under it", () => {
+    expect(channel(THREE, [138.75, 142.5, 131.25, 134])).toMatchObject({ middle: { on: "2026-02-03" }, edge: { on: "2026-02-04" } });
+  });
+  it("asks for a new point 3 once a candle passes it, and reads no close from there on", () => {
+    expect(channel(THREE, [138, 151, 100])).toMatchObject({ middle: { on: "2026-02-01" }, edge: { on: null }, newer: "2026-02-02" });
+  });
+  it("turns over for a fall", () => {
+    expect(channel(THREE.map((v) => 300 - v), [162])).toEqual({ rising: false, middle: { price: 161.25, on: "2026-02-01" }, edge: { price: 176.25, on: null }, newer: null });
+  });
+  it("is there only while point 3 is the last one, past point 1, and wave 2 kept its start", () => {
+    expect([channel(THREE.slice(0, 3), []), channel(GOOD.slice(0, 5), []), channel([100, 120, 105, 118], []), channel([100, 120, 99, 150], [])]).toEqual([null, null, null, null]);
+  });
+  it("draws the three lines up to the newest candle, never past it", () => {
+    const { bars, picks } = after(THREE, [149]);
+    expect(channelLines(bars, picks)).toEqual([
+      [{ t: "2026-01-05", p: 120 }, { t: "2026-02-01", p: 153.75 }],
+      [{ t: "2026-01-09", p: 120 }, { t: "2026-02-01", p: 138.75 }],
+      [{ t: "2026-01-09", p: 105 }, { t: "2026-02-01", p: 123.75 }]]);
+    expect(channelLines(bars, picks.slice(0, 3))).toEqual([]);
   });
 });

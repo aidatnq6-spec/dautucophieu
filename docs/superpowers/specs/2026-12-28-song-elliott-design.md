@@ -231,3 +231,19 @@ Không làm: giá mục tiêu và vùng giao thoa Fibonacci, góc 30° đến 45
 - **`ell_few_down` chưa đáng tin:** dời ngày lấy mẫu 5, 10, 15 phiên thì 60 phiên còn +3,0; +3,5; +1,5, đều không rõ. Đổi các mức (tăng 5% đến 15%, 5 đến 7 phiên, 50% đến 70%) thì luôn dương, phần lớn rõ.
 - **Kênh 0-2:** 5% và 7% không rõ (−0,8 và +0,8 sau 60 phiên); so với vượt kênh mà khối lượng nhỏ cũng không khác rõ. Trước 7/2021 +9,8 (rõ), từ đó +1,7 (không rõ).
 - Hai quy tắc khối lượng cần đủ nến ngày; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.
+
+# Bài 08: thước Fibonacci và kênh sóng (chủ sở hữu chọn cả ba bước ngày 29/12/2026, theo thứ tự 1, 2, 3, mỗi bước một nhánh)
+Không làm: giá mục tiêu sóng 5, sóng C, lịch ngày đảo chiều, kiểm định bộ 5 sóng theo chân sóng 4, nhắc mua khi phá kênh hay kiểm tra lại, giới hạn hai lần chuyển kênh, góc 75°. Hai điểm vào của tam giác đã có từ Bài 03.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026, đảo chiều 5%, 7%, 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Nhịp tăng sau một nhịp lùi dừng gần 1,382; 1,618; 2; 2,618 lần nhịp lùi (±0,05): 16% đến 18%, xáo trộn 16%, dời mốc 18% đến 19%. Đi quá 2,0: 46%.
+- Chân sóng 4 ở 0,382; 0,5; 0,618 của cả bộ 5 sóng (±0,03): 32% đến 34%, xáo trộn 32% đến 40%, dời mốc 32% đến 36%. Sóng 5 chiếm 0,236 đến 0,382 thời gian: 21% đến 26%, xáo trộn 24% đến 25%.
+- Đỉnh tuần ở nến tăng thứ 5, 8, 13, 21, 34, 55: 24% (xáo trộn 26%); đếm mọi nến 19% (21%); 12 đến 14 tuần 9% (11%).
+- Nhịp lùi dài hơn nhịp tăng trước: 27% đến 29% sau 25% nhịp tăng nhanh nhất, 14% sau các nhịp khác (xáo trộn 45% đến 48% và 12% đến 14%). Gần các mốc thời gian của bài không hơn mốc bất kỳ.
+- Kênh tạm: sau khi đóng cửa dưới đường giữa, 62% đến 64% số lần có đỉnh mới trước khi thủng đáy sóng 2; dưới biên dưới 52% đến 54%.
+- Bài không khớp: 0,382 đo từ gốc sóng 1 là sóng 4 sâu, bài ghi là nông; 0,236 gần 1/4, bài ghi 1/8; bảo bỏ mốc 1,382 rồi coi đó là mốc chính. Vàng "luôn dừng ở 0,5": chưa đo.
+
+## Bước 1: Kênh tạm trong Đếm sóng (`feat/elliott-bai-08-kenh-tam`, chỉ web)
+- Khi điểm 3 là điểm cuối đã chọn, qua điểm 1, và sóng 2 chưa qua điểm đầu: vẽ nét đứt đường 1-3, đường song song qua điểm 2 và đường giữa, tới nến mới nhất. Hai chiều tăng, giảm như nhau.
+- Dưới biểu đồ: giá của đường giữa và biên dưới ở nến mới nhất, ngày đầu tiên đóng cửa qua từng đường kể từ điểm 3, kèm số đo (chỉ sóng tăng đã đo). Không có nút Đặt cảnh báo vì mức đổi theo từng phiên.
+- Có nến vượt điểm 3: chỉ nói dời kênh, không nêu mức. Chọn điểm 4 thì kênh hết.

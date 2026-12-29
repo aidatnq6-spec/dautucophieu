@@ -1,7 +1,7 @@
 "use client";
 import { type ReactNode, useMemo, useState } from "react";
 import { Undo2, X } from "lucide-react";
-import { type Check, type CountBar, type Pick, type Shape, WAVE_LABELS, addPick, countChecks, diagonalLines, num, priceOf, readPicks, startWatch } from "../lib/wave-count";
+import { type Check, type CountBar, type Pick, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, num, priceOf, readPicks, startWatch, temporaryChannel } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import type { At } from "./chart-drawings";
 import { OVERLAY } from "./channel-overlay";
@@ -10,7 +10,7 @@ import { AlertButton, AlertNote, type Overlay, useLevelAlert } from "./swing-mar
 const dmy = (t: string) => t.split("-").reverse().join("/");
 /** What is counted: its points' names, where it is kept, and the dashed lines drawn beside the waves. */
 export type Counted = { key: string; labels: string[]; lines: (bars: CountBar[], picks: Pick[]) => { t: string; p: number }[][] };
-const WAVES: Counted = { key: "trend-wave-count", labels: WAVE_LABELS, lines: diagonalLines };
+const WAVES: Counted = { key: "trend-wave-count", labels: WAVE_LABELS, lines: (bars, picks) => [...diagonalLines(bars, picks), ...channelLines(bars, picks)] };
 const stored = (key: string): Record<string, Pick[]> => { try { const kept = JSON.parse(window.localStorage.getItem(key) ?? "{}"); return kept && typeof kept === "object" ? kept : {}; } catch { return {}; } };
 const SHAPE: Record<Shape, string> = { impulse: "khớp sóng đẩy", narrowing: "khớp sóng chéo thu hẹp", widening: "khớp sóng chéo mở rộng", none: "không khớp sóng đẩy, cũng không khớp sóng chéo" };
 const LOOK = { ok: ["positive", "Đúng"], bad: ["negative", "Phạm"], off: ["", "Khác bài"], wait: ["muted", "Chờ"], info: ["muted", ""] } as const;
@@ -81,6 +81,21 @@ function StartWatch({ bars, picks, symbol, onAlert }: { bars: CountBar[]; picks:
   </>;
 }
 
+/** Kênh tạm (Bài 08): what the lesson reads in the two lines, beside how often it was so on VN100. */
+function TemporaryChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) {
+  const channel = temporaryChannel(bars, picks);
+  if (!channel) return null;
+  const { rising, middle, edge, newer } = channel, word = rising ? "dưới" : "trên";
+  if (newer) return <p>Kênh tạm: nến ngày {dmy(newer)} {rising ? "cao" : "thấp"} hơn điểm 3, sóng 3 còn chạy. Theo bài thì dời kênh theo {rising ? "đỉnh" : "đáy"} mới: bỏ điểm cuối rồi chọn lại điểm 3.</p>;
+  const line = (name: string, { price, on }: { price: number; on: string | null }, says: string) =>
+    <p>{name} ở nến mới nhất là {num(price)}, đổi theo từng phiên. {on ? `Đã đóng cửa ${word} đường này ngày ${dmy(on)}: ${says}.` : `Từ điểm 3 chưa đóng cửa ${word} đường này.`}</p>;
+  return <>
+    {line("Kênh tạm, đường giữa", middle, "bài coi là báo sớm sóng 4")}
+    {line(`Kênh tạm, biên ${rising ? "dưới" : "trên"}`, edge, "bài coi là chắc chắn sóng 3 đã xong")}
+    <p className="caption">{rising ? "Đã đo: sau khi đóng cửa dưới biên dưới, 52% đến 54% số lần giá vẫn lập đỉnh mới trước khi thủng điểm 2. Đây là lúc xem lại vị thế, chưa phải lý do để bán." : "Kênh tạm của sóng giảm chưa đo."}</p>
+  </>;
+}
+
 /** Kiểm tra cách đếm của bạn (28/12/2026): what the picked points break or keep. Checks arithmetic only; says nothing of the next wave. */
 export function WaveCount({ count, bars, picking, symbol, onAlert }: CountProps & { symbol: string; onAlert: () => void }) {
   const { picks } = count;
@@ -91,6 +106,7 @@ export function WaveCount({ count, bars, picking, symbol, onAlert }: CountProps 
       head={<><strong>Cách đếm của bạn{n > 1 && (rising ? " (sóng tăng)" : " (sóng giảm)")}</strong>
         {n > 0 && <>: {shape ? <span className={shape === "none" ? "negative" : undefined}>{SHAPE[shape]}{broken > 0 && `, phạm ${broken} nguyên tắc`}</span> : broken > 0 ? <span className="negative">phạm {broken} nguyên tắc</span> : judged === 0 ? "chưa đủ điểm để xét nguyên tắc nào" : judged < 3 ? `chưa phạm nguyên tắc nào, còn ${3 - judged} nguyên tắc chờ thêm điểm` : "chưa phạm nguyên tắc nào"}</>}</>}
       measured="sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ">
+      <TemporaryChannel bars={bars} picks={picks} />
       <StartWatch bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
     </CountFrame>
   );
@@ -109,6 +125,9 @@ export function countNotes(picks: Pick[]) {
     <p>Sóng mở rộng (Bài 07): sóng dài nhất gấp từ 1,618 lần sóng dài nhì, tính theo giá như bài dặn. Các tỷ lệ của bài không đáng dùng làm giá mục tiêu: trên VN100 từ 2016 (đảo chiều 5%, 319 lần đủ 5 sóng), dời các mốc đi chỗ khác vẫn trúng ngang nhau. Trong
       các lần có sóng mở rộng, 72% là sóng 3, giá xáo trộn ngẫu nhiên cũng 72%, vì nguyên tắc sóng 3 không ngắn nhất đã loại bớt các cách đếm khác.</p>
     <p>Đóng cửa qua điểm 4 khi sóng 5 chưa xong (Bài 07) cũng chỉ là cách loại một cách đếm sai; đặt dừng lỗ ở đó thường xa giá, nên mỗi lần cắt lỗ nặng.</p>
+    <p>Kênh tạm (Bài 08): khi điểm 3 là điểm cuối bạn chọn, nét đứt là đường qua điểm 1 và 3, đường song song qua điểm 2 và đường giữa, thẳng theo số nến và chỉ kẻ tới nến mới nhất. Bài nói thủng biên dưới là 100% hết sóng 3. Trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%, tính
+      theo giá đóng cửa), sau khi thủng đường giữa 62% đến 64% số lần giá vẫn lập đỉnh mới trước khi thủng đáy sóng 2, sau khi thủng biên dưới là 52% đến 54%; giá 20 và 60 phiên sau không khác ngày thường rõ. Các mốc Fibonacci của bài cho giá và cho ngày đảo chiều không hơn mốc bất
+      kỳ, nên app không vẽ.</p>
     <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
       VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
     <p>Đóng cửa qua điểm 0 (Bài 04): trong 670 lần đủ 5 sóng tăng đúng ba nguyên tắc (VN100 từ 2016, đảo chiều 5%), 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới. Đây là cách loại một cách đếm sai, không phải mức cắt lỗ.</p>

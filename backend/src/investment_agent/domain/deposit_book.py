@@ -5,7 +5,7 @@ can be withdrawn now against the protected reserve. A deposit not yet due, locke
 import calendar
 from collections import Counter
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -226,6 +226,7 @@ def gold_values(book: DepositBook, gold: dict, *, today: date) -> list[dict]:
                 as_of = price.get("as_of") or gold["as_of"]  # another shop's kind has its own time
                 row |= {"value": _s(value), "source": "price", "kind": g.kind,
                         "buy_per_chi": price["buy"], "as_of": as_of,
+                        "break_even": _s((g.amount / g.chi).quantize(Decimal(1), ROUND_UP)),  # the buying price per chỉ that gives the cost back
                         "stale": (today - date.fromisoformat(as_of[:10])).days > GOLD_STALE_DAYS, "change": _s(value - g.amount)}
         out.append(row)
     return out

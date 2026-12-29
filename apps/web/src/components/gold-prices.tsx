@@ -6,7 +6,8 @@ import { formatRatio, formatVnd } from "../lib/format";
 export type Day = [string, string, string | null];
 type Before = { date: string; buy: string } | null;
 type Row = { kind: string; shop: string; buy: string; sell: string | null; spread: string | null; spread_ratio: string | null; as_of: string; before: Before };
-type View = { rows: Row[]; series: { kind: string; days: Day[] }[] };
+type Wait = { days: number; bought: number; recovered: number; apart: number; median: string | null };
+type View = { rows: Row[]; series: { kind: string; days: Day[] }[]; break_even?: Wait[] };
 
 const H = 220, LEFT = 44, RIGHT = 10, TOP = 10, BOTTOM = 22;
 const GAP_DAYS = 7;  // longer without a price: the line breaks
@@ -88,6 +89,23 @@ function Extremes({ days }: { days: Day[] }) {
     {days.some((d) => d[2] === null) && " Ngày chưa lưu giá bán ra thì chỉ có đường mua vào."}</p>;
 }
 
+/** Giữ bao lâu thì hòa vốn: past purchases of SJC bars, at the shop's selling price and back at its buying price. */
+export function BreakEven({ waits, since }: { waits: Wait[]; since: string }) {
+  return <>
+    <h3>Giữ bao lâu thì hòa vốn chênh lệch mua bán</h3>
+    <p className="caption">Mua vàng miếng SJC ở giá bán ra mỗi ngày từ {dmy(since)}, rồi bán lại ở giá mua vào đúng chừng đó ngày sau. Ngày mua liền nhau có khoảng giữ
+      gối lên nhau, nên cột cuối ghi số khoảng không chồng lấn; dưới 5 khoảng là rất ít bằng chứng. Mô tả quá khứ, không phải dự báo.</p>
+    <table className="fv-table" aria-label="Giữ vàng bao lâu thì hòa vốn">
+      <thead><tr><th>Giữ</th><th className="num">Số ngày mua</th><th className="num">Đã hòa vốn</th><th className="num">Lãi/lỗ trung vị</th><th className="num">Không chồng lấn</th></tr></thead>
+      <tbody>{waits.map((w) => <tr key={w.days}>
+        <td data-label="Giữ">{w.days} ngày</td><td className="num" data-label="Số ngày mua">{w.bought}</td>
+        <td className="num" data-label="Đã hòa vốn">{w.bought ? formatRatio((w.recovered / w.bought).toFixed(2), 0) : "—"}</td>
+        <td className="num" data-label="Lãi/lỗ trung vị">{w.median === null ? "—" : formatRatio(w.median)}</td>
+        <td className="num" data-label="Không chồng lấn">{w.apart}{w.apart < 5 ? " (rất ít)" : ""}</td></tr>)}</tbody>
+    </table>
+  </>;
+}
+
 /** Giá vàng theo ngày: every kind's buying and selling price now, and one kind's days. */
 export function GoldPrices() {
   const [view, setView] = useState<View | null>(null);
@@ -132,6 +150,7 @@ export function GoldPrices() {
           <td data-label="Lúc" className="caption">{r.as_of.slice(11, 16)} {dmy(r.as_of)}</td>
         </tr>)}</tbody>
       </table>}
+      {!!view?.break_even?.length && <BreakEven waits={view.break_even} since={view.series[0].days[0][0]} />}
     </section>
   );
 }

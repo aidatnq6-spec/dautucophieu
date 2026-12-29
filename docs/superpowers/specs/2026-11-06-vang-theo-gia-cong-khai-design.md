@@ -29,6 +29,8 @@ giá trị theo giá **mua vào** (số tiền thực nhận nếu bán lại); 
   quá 7 ngày không có giá thì đường bị ngắt, không nối qua. Vàng miếng SJC (CafeF, đổi từ lượng sang chỉ) có từ 02/2025; các loại khác có từ
   ngày bắt đầu lưu, ngày chưa lưu giá bán ra thì chỉ có đường mua vào.
 - Bảng mọi loại: mua vào, bán ra, chênh lệch chia giá mua vào, thay đổi của giá mua vào so với ngày đã lưu liền trước (luôn ghi ngày đó).
+- Giữ bao lâu thì hòa vốn: mua vàng miếng SJC ở giá bán ra mỗi ngày từ 02/2025, bán lại ở giá mua vào đúng 30, 90, 180, 365 ngày sau; tỷ lệ hòa
+  vốn, trung vị và số khoảng không chồng lấn (dưới 5 ghi "rất ít"). Ngày sau không có giá thì lần mua đó không được tính.
 - Không có biểu đồ cao/thấp trong ngày: ứng dụng chỉ đọc vài lượt mỗi ngày.
 
 ## Sổ tài sản
@@ -36,4 +38,5 @@ giá trị theo giá **mua vào** (số tiền thực nhận nếu bán lại); 
   nào. Ô số tiền đổi tên **Vốn đã mua (đ)**.
 - Có cả hai: giá trị hiện tại = số chỉ × giá mua vào/chỉ, làm tròn đến đồng, kèm chênh lệch so với vốn đã mua và "giá Phú Quý mua vào
   <x> đ/chỉ lúc hh:mm dd/mm/yyyy". Giá cũ hơn 3 ngày ghi "giá đã cũ". Loại không còn trong bảng: tính bằng vốn đã mua và ghi rõ.
+- Giá hòa vốn (29/12/2026): vốn đã mua ÷ số chỉ, làm tròn lên đến đồng, và giá mua vào hôm nay còn cần tăng bao nhiêu hoặc đã cao hơn bao nhiêu.
 - Tháp tài sản dùng giá trị này cho lớp Vàng.

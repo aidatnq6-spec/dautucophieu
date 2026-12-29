@@ -1153,7 +1153,16 @@
   "label": "Vĩ mô",
   "tab": "#ty-gia",
   "tabLabel": "Tỷ giá & vàng",
-  "text": "Mua vào là số tiền tiệm trả khi bạn bán, bán ra là số bạn trả khi mua, đồng/chỉ. Vừa mua xong bán lại ngay thì mất đúng phần chênh lệch. Giá đọc vài lượt mỗi ngày từ trang Phú Quý và Ngọc Thịnh, chỉ để tham khảo; tiệm giao dịch theo bảng giá tại cửa hàng. Đang tải… Chưa có giá: lượt chạy theo lịch sẽ tải. ● Mua vào ● Bán ra · triệu đồng/chỉ · có từ , ngày Giá mua vào trong khoảng này: thấp nhất ( ), cao nhất ( )."
+  "text": "Mua vào là số tiền tiệm trả khi bạn bán, bán ra là số bạn trả khi mua, đồng/chỉ. Vừa mua xong bán lại ngay thì mất đúng phần chênh lệch. Giá đọc vài lượt mỗi ngày từ trang Phú Quý và Ngọc Thịnh, chỉ để tham khảo; tiệm giao dịch theo bảng giá tại cửa hàng. Đang tải… Chưa có giá: lượt chạy theo lịch sẽ tải. ● Mua vào ● Bán ra · triệu đồng/chỉ · có từ , ngày Giá mua vào trong khoảng này: thấp nhất ( ), cao nhất ( ). Mua vàng miếng SJC ở giá bán ra mỗi ngày từ , rồi bán lại ở giá mua vào đúng chừng đó ngày sau. Ngày mua liền nhau có khoảng giữ gối lên nhau, nên cột cuối ghi số khoảng không chồng lấn; dưới 5 khoảng là rất ít bằng chứng. Mô tả quá khứ, không phải dự báo."
+ },
+ {
+  "title": "Giữ bao lâu thì hòa vốn chênh lệch mua bán",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": ""
  },
  {
   "title": "Chênh lệch vàng SJC so với thế giới",

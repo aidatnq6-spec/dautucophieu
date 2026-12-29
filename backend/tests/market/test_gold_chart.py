@@ -38,4 +38,22 @@ def test_the_series_hold_only_days_that_were_read_and_sjc_is_per_chi_like_the_ot
 
 
 def test_nothing_stored_is_nothing_shown(tmp_path):
-    assert gold_view(tmp_path) == {"rows": [], "series": []}
+    assert gold_view(tmp_path) == {"rows": [], "series": [], "break_even": []}
+
+
+def test_the_wait_to_break_even_counts_only_days_whose_later_day_was_read(tmp_path):
+    from datetime import date, timedelta
+
+    from investment_agent.market.gold_chart import break_even
+    start = date(2026, 1, 1)
+    days = {(start + timedelta(n)).isoformat(): {"sell": str(1000 + n), "buy": str(970 + n)} for n in range(100)}  # rises 1 a day, spread 30
+    del days[(start + timedelta(95)).isoformat()]
+    out = {r["days"]: r for r in break_even(days, spans=(30, 20, 90, 365))}
+    assert (out[30]["bought"], out[30]["recovered"], out[30]["apart"]) == (69, 69, 3)  # bought at 1000 + n, sold at 970 + n + 30: exactly even
+    assert (out[20]["bought"], out[20]["recovered"]) == (79, 0) and out[20]["median"].startswith("-0.0")  # 80 days have one 20 days later, but day 95 was not read
+    assert out[90]["bought"] == 9 and out[365] == {"days": 365, "bought": 0, "recovered": 0, "apart": 0, "median": None}
+
+
+def test_the_view_carries_the_wait_only_with_the_long_series(tmp_path):
+    stored(tmp_path)
+    assert [r["days"] for r in gold_view(tmp_path)["break_even"]] == [30, 90, 180, 365]

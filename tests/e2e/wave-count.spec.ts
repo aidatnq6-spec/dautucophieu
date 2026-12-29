@@ -169,3 +169,29 @@ test("the temporary channel is drawn from point 3, tells the closes under its tw
   await press(26, "top");
   await expect(count).toContainText(/Kênh tạm: nến ngày [\d/]+ cao hơn điểm 3, sóng 3 còn chạy/);
 });
+
+test("wave 2 or 4 of a count is taken to Đếm nhịp chỉnh, which then knows the wave it corrects (Bài 09)", async ({ page, context }) => {
+  const { box, count: waves, press } = await start(page, context, [100, 150, 120, 140, 128, 136]);
+  const correction = box.getByRole("group", { name: "Nhịp chỉnh của bạn" });
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  await press(0, "bottom");
+  await expect(waves.getByRole("status")).toContainText("Bấm vào điểm 1");
+  await expect(waves.getByRole("button", { name: /Đếm nhịp chỉnh/ })).toHaveCount(0);  // wave 1 is not over yet
+  await press(10, "top");
+  await waves.getByRole("button", { name: "Xét sóng 2 trong Đếm nhịp chỉnh" }).click();
+  await expect(box.getByRole("button", { name: "Đếm nhịp chỉnh", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(correction).toContainText("sóng 2 trong Đếm sóng");
+  await expect(correction.getByRole("status")).toContainText("Bấm vào điểm A");
+  for (const [k, i] of [20, 30, 40].entries()) {
+    await press(i, k % 2 ? "top" : "bottom");
+    await expect(correction.getByRole("status")).toContainText(`Bấm vào điểm ${["B", "C", "D"][k]}`);
+  }
+  await press(50, "top");
+  await expect(correction).toContainText("khớp tam giác thu hẹp");
+  await expect(correction).toContainText("Đây là sóng 2 trong Đếm sóng, mà bài cấm tam giác ở sóng 2");
+  await waves.getByRole("button", { name: "Xét sóng 2 trong Đếm nhịp chỉnh" }).click();
+  await expect(correction).toContainText("khớp tam giác thu hẹp");  // the same wave: nothing is started again
+  await waves.getByRole("button", { name: "Xóa cách đếm" }).click();
+  await expect(correction).toContainText("nếu sóng trước là sóng 1 thì cách đếm này sai");
+  await correction.getByRole("button", { name: "Xóa cách đếm" }).click();
+});

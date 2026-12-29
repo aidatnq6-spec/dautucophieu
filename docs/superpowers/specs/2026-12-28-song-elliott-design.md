@@ -269,3 +269,17 @@ Không làm: giá mục tiêu sóng 5, sóng C, lịch ngày đảo chiều, ki�
 - Bài: sóng tăng dốc trên 75° thì nhịp chỉnh chắc chắn dài hơn sóng tăng. Góc đổi theo cỡ biểu đồ, nên app tính mức tăng trung bình một phiên của nhịp tăng trước (theo giá đóng cửa), từ 2% là nhanh; một phần tư số nhịp tăng trên VN100 từ 1,89%.
 - Đã đo (đảo chiều 10%): nhịp tăng nhanh 726 lần, 55% mất hết nhịp tăng; trong các lần còn lại 34% lùi lâu bằng hoặc hơn nhịp tăng (327 lần; trước 7/2021 36%, từ đó 32%). Nhịp chậm hơn 2.436 lần: 43% và 16% (1.377 lần). Nhịp tăng nhanh thường ngắn (giữa 7 phiên, so với 37), nên một phần khác biệt chỉ là do vậy; giá xáo trộn cũng cho như thế.
 - Hiện trong dòng Đỉnh, đáy khi giá đang lùi sau nhịp tăng nhanh và chưa mất hết nhịp tăng. Số đo cố định, không nhắc, không vào Telegram.
+
+# Bài 09: sóng điều chỉnh phức tạp (chủ sở hữu chọn cả ba bước ngày 29/12/2026, mỗi bước một nhánh)
+Không làm: tự tìm W-X-Y, công thức thời gian của sóng B, nhắc mua theo tam giác, góc 80° đến 90°, giá mục tiêu tam giác.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026, đảo chiều 4%, 5%, 7%, 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Nhịp chỉnh lùi dưới 1/3 và ngắn (bài: chưa xong, còn mở rộng): thủng đáy C trước khi có đỉnh mới 19% đến 21% ở 4%, 5%, 7% (31% ở 10%); lùi từ 1/3 là 30% đến 43%. Xáo trộn gần như vậy. Không thấy điều bài nói.
+- Tam giác có khối lượng trung bình một phiên thấp nhất ở sóng E: 31% đến 35% (xáo trộn 24% đến 28%); giảm dần đủ A đến E 4% đến 7% (1% đến 2%). E thấp nhất hay không, tỷ lệ có đỉnh mới trước và giá sau đó không khác rõ.
+- Tam giác ở nhịp chỉnh mở đầu từ một đáy mới (vị trí sóng 2) và ở nhịp khác, theo bốn mức: 1,9%; 2,1%; 2,5%; 3,3% và 2,3%; 2,5%; 1,9%; 2,3%. Luật "không ở sóng 2" là quy ước gọi tên.
+- Thời gian B bằng 0,618; 1; 1,618 lần A cộng C (±10%): 6% đến 9%; mốc 0,8; 1,3; 2: 5% đến 8%.
+- Bài tự mâu thuẫn: cấm tam giác ở sóng 2 nhưng có W-X-Y ở sóng 2 mà Y là tam giác.
+
+## Bước 1: nối Đếm sóng với Đếm nhịp chỉnh (`feat/elliott-bai-09-noi-dem-song`, chỉ web)
+- Trong Đếm sóng, có điểm 1 thì có nút "Xét sóng 2 trong Đếm nhịp chỉnh", có điểm 3 thì thêm nút cho sóng 4: chép hai đầu sóng trước (0-1 hoặc 2-3) làm điểm 0, 1 của Đếm nhịp chỉnh và chuyển sang bấm điểm A. Đang có nhịp chỉnh khác thì nút nói rõ là thay.
+- Đếm nhịp chỉnh biết đang xét sóng nào khi hai điểm đầu trùng với Đếm sóng; không lưu thêm gì. Tam giác: sóng 2 thì báo phạm, sóng 4 thì báo bài cho phép, không biết thì nhắc như cũ.

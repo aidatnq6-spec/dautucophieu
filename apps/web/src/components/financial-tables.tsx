@@ -599,7 +599,8 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         của kỳ (quý: 4 quý). Tăng, giảm chi phí trả trước lấy từ lưu chuyển tiền tệ, chỉ phần vận hành, nên có thể khác chênh lệch số dư. VNDirect không có số phân bổ trong năm.
         Lợi thế thương mại: phần trả cao hơn tài sản thuần khi mua công ty, phân bổ dần tối đa 10 năm; dòng phân bổ của VNDirect thường để trống. P/B loại lợi thế
         thương mại = vốn hoá ÷ (vốn chủ công ty mẹ − lợi thế thương mại); không trừ TSCĐ vô hình vì ở Việt Nam phần lớn là quyền sử dụng đất.
-        Từ 2026 nguồn không tách riêng lợi thế thương mại (Thông tư 99, nằm trong tài sản dài hạn khác) nên các dòng này để trống.
+        Từ 2026 nguồn không tách riêng lợi thế thương mại (Thông tư 99, nằm trong tài sản dài hạn khác): số lấy từ bảng cân đối trong BCTC của công ty đã lưu,
+        chỉ khi cộng với tài sản dài hạn khác của công ty đúng bằng số VNDirect; không khớp hoặc chưa có BCTC thì để trống.
         Tăng trưởng kép 3 năm (CAGR, ứng dụng tính) dưới doanh thu thuần và LNST công ty mẹ = (kỳ đó ÷ cùng kỳ 3 năm trước)^(1/3) − 1 (quý: 4 quý);
         để trống khi một trong hai mốc không dương; đọc cạnh số trung bình 3 năm của VNDirect, vốn bị một năm giảm sâu kéo lệch.
         Phân bổ EBIT: lãi vay, thuế TNDN và LNST (cả phần cổ đông không kiểm soát) chia cho EBIT, cộng lại đúng 100% (quý: 4 quý); bài giảng CGBA lấy

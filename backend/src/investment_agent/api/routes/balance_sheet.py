@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 
 from investment_agent.market.balance_sheet import balance_summary, sources_uses, uses_note
 from investment_agent.market.corporate_events import EventStore
-from investment_agent.market.statements import drop_unsplit
+from investment_agent.market.statements import as_read
 from investment_agent.market.watchlist import load_watchlist
 
 from ..auth import require_owner
@@ -31,7 +31,7 @@ def get_balance_sheet(symbol: str, request: Request):
     data_dir, sym = request.app.state.data_dir, symbol.upper()
     if data_dir is None or sym not in load_watchlist(Path(data_dir)).symbols:
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
-    record = drop_unsplit(_read(Path(data_dir) / "statements" / f"{sym}.json")) or _read(Path(data_dir) / "statements-financial" / f"{sym}.json")
+    record = as_read(_read(Path(data_dir) / "statements" / f"{sym}.json"), Path(data_dir), sym) or _read(Path(data_dir) / "statements-financial" / f"{sym}.json")
     if record is None:
         return {"ma": sym, "thieu": True, "ly_do": f"Chưa có BCTC của {sym} trong kho (lượt 20:00 đọc lại)."}
     view = balance_summary(record)

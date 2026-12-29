@@ -1163,6 +1163,16 @@ def _goodwill_sign(cur: dict, prev: dict, y: int) -> dict:
             "detail": f"Năm {y}: lợi thế thương mại {_bn(goodwill)}, bằng {_pct(share)} vốn chủ công ty mẹ {_bn(parent)}{then}"}
 
 
+def _goodwill_page(out: dict, record: dict | None) -> dict:
+    """The document and page of a goodwill read from the company's own statement, from 2026 (market/goodwill_notes; owner, 29/12/2026)."""
+    year = max(((record or {}).get("annual") or {}), default=None)
+    page = ((record or {}).get("goodwill_bctc") or {}).get(year)
+    if not page:
+        return out
+    said = f"; số năm {year} đọc từ {page['tai_lieu']}, trang {page['trang']} (khớp số VNDirect)"
+    return {**out, "signs": [{**s, "detail": s["detail"] + said} if s["id"] == "goodwill_large" else s for s in out["signs"]]}
+
+
 def _goodwill_unsplit(cur: dict, prev: dict, y: int, label: str, parent: Decimal) -> dict:
     """From 2026 goodwill sits in the other long-term assets: that whole line below the threshold settles that goodwill is not large; from
     the threshold up its goodwill part is not known."""
@@ -2896,6 +2906,7 @@ def report_quality(record: dict | None, sector: str | None, ratios: dict | None 
         out = _note_source(out, own_record["annual"], (record or {}).get("notes_fiscal_bctc") or {})
     else:
         out = _year_note_gaps(_quality(record, sector, ratios, bank, statements, legal, audit, quarters, pb_history), record)
+        out = _goodwill_page(out, record)
     if people is not None:  # Mức cô đặc sở hữu (owner, 15/12/2026): every sector
         out = {**out, "signs": out["signs"] + _ownership_signs(people, sector)}
     if insider is not None:  # Bán ra quanh đợt ESOP (owner, 15/12/2026): every sector

@@ -36,8 +36,17 @@ dữ liệu công khai, không gọi AI.
   đúng số nguồn trả về.
 - Nhãn "Lợi thế thương mại lớn" từ 2026: cả dòng 12680 dưới 10% vốn chủ công ty mẹ thì chắc chắn không bật; từ 10% thì **chưa đánh giá được**.
   Đo trên 42 mã ở quý 3/2026: 39 mã kết luận được, còn VHM, VIC, KDC.
-- P/B loại lợi thế thương mại, lợi thế thương mại ÷ vốn chủ: để trống. Bảng cân đối rút gọn: gộp vào "Tài sản dài hạn khác" và so với năm
+- P/B loại lợi thế thương mại, lợi thế thương mại ÷ vốn chủ: để trống khi chưa có số từ BCTC (mục dưới). Bảng cân đối rút gọn: gộp vào "Tài sản dài hạn khác" và so với năm
   trước trên cùng cách gộp.
 - Nhãn "Tiền tăng vốn chạy vào trả trước, đầu tư, cho vay" và "Dồn tích dịch chuyển": cho vay dài hạn năm trước cộng vào đầu tư dài hạn năm
   trước, để việc chuyển dòng không bị coi là tiền chạy ra.
 - Các nhãn và ghi chú coi đầu tư ngắn hạn như tiền (nợ vay ròng, khả năng thanh toán) nhắc rằng từ 2026 dòng đó có thể gồm cả khoản cho vay.
+
+## Lấy lại từ BCTC đã lưu (29/12/2026, chủ sở hữu duyệt bước 2)
+- `market/goodwill_notes.py`, chạy cuối `filings-sync` (lượt 20:00 và lượt đọc bù 08:30): với kỳ từ 2026 mà VNDirect không tách, tìm trên trang
+  bảng cân đối (có dòng 270) của BCTC trong `data/filings/` dòng "Lợi thế thương mại" (mã 279, có công ty ghi 275).
+- **Chỉ nhận khi** số đó, một mình hoặc cộng "Tài sản dài hạn khác" (274) của công ty, đúng bằng dòng 12680 của VNDirect, theo đơn vị của
+  BCTC (đồng, nghìn đồng, triệu đồng). OCR sai một chữ số thì không khớp và để trống. Hai cách đọc khác nhau cùng khớp thì không chọn.
+- Lưu `data/goodwill-bctc/<MÃ>.json` kèm tên BCTC, trang và số VNDirect đã đối chiếu; VNDirect đổi số thì bỏ và tìm lại. Đặt vào dòng lợi thế
+  thương mại lúc đọc kho báo cáo và bản ghi cơ bản; tệp gốc trong `data/statements/` không đổi. Nhãn "Lợi thế thương mại lớn" ghi BCTC và trang.
+- Đo trên 42 mã, ba quý đầu 2026 (29/12/2026): 60 kỳ có dòng 12680 khác 0, 42 kỳ khớp.

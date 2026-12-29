@@ -98,8 +98,10 @@ class FundamentalsStore:
         return self.root / f"{symbol.upper()}.json"
 
     def read(self, symbol: str) -> dict | None:
+        from .goodwill_notes import with_goodwill
         path = self._path(symbol)
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        return with_goodwill(record, self.root.parent, symbol.upper(), {"annual": "years"})  # from 2026 (Thông tư 99, 29/12/2026)
 
     def save(self, record: dict) -> None:
         self.root.mkdir(parents=True, exist_ok=True)

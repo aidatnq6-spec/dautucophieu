@@ -63,6 +63,13 @@ def test_goodwill_is_not_large_when_the_whole_line_holding_it_is_below_the_thres
     assert s["flag"] is False and "Tài sản dài hạn khác" in s["detail"] and "6,0%" in s["detail"]
 
 
+def test_goodwill_read_from_the_companys_statement_is_assessed_and_names_the_page():
+    rec = goodwill({"other_long_item": 130, "goodwill": 125})
+    rec["goodwill_bctc"] = {"2026": {"tai_lieu": "BCTC hợp nhất năm 2026", "trang": 7}}
+    s = sign(rec, "goodwill_large")
+    assert s["flag"] is True and s["detail"].endswith("; số năm 2026 đọc từ BCTC hợp nhất năm 2026, trang 7 (khớp số VNDirect)")
+
+
 def test_goodwill_without_the_line_holding_it_says_the_source_does_not_split_it():
     assert "không tách riêng" in sign(goodwill({}), "goodwill_large")["detail"]
 

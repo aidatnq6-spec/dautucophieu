@@ -175,6 +175,14 @@ def test_the_sjc_gap_history_and_the_owners_threshold(tmp_path):
     assert off["threshold"] is None
 
 
+def test_the_gold_prices_by_day_are_served(tmp_path):
+    import json
+    clock = Clock()
+    (tmp_path / "gold-price-ngoc-thinh.json").write_text(json.dumps({"as_of": "2027-01-15T15:56:00+07:00", "kinds": {"Ngọc Thịnh: Nhẫn": {"buy": "100", "sell": "110"}}}), encoding="utf-8")
+    body = call(client(tmp_path, clock), clock, "GET", "/internal/macro/gold-prices").json()
+    assert body["rows"][0]["spread_ratio"] == "0.100" and body["series"] == []
+
+
 def test_the_asian_markets_last_read_is_served_with_its_line(tmp_path):
     import json
     clock = Clock()

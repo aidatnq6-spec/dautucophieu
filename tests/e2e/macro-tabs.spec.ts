@@ -8,7 +8,7 @@ const tab = (page: Page, name: string) => page.getByRole("tablist", { name: "Cá
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 2, name, exact: true });
 const TITLES: Record<string, string[]> = {
   "Lãi suất & tiền tệ": ["Mốc chu kỳ lãi suất", "Thanh khoản hệ thống (thị trường mở)"],
-  "Tỷ giá & vàng": ["Tỷ giá trung tâm và biên độ", "Chi phí hoán đổi ngoại tệ", "Cán cân ngoại tệ hằng tháng"],
+  "Tỷ giá & vàng": ["Tỷ giá trung tâm và biên độ", "Chi phí hoán đổi ngoại tệ", "Cán cân ngoại tệ hằng tháng", "Giá vàng theo ngày"],
   "Kinh tế Việt Nam": ["Tăng trưởng GDP Việt Nam"],
   "Thế giới": ["Chứng khoán Mỹ", "Chứng khoán châu Á"],
   "Chu kỳ & tác động": ["Đồng hồ đầu tư", "Chuỗi tác động vĩ mô"],

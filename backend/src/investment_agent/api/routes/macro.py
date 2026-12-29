@@ -219,6 +219,14 @@ def _sjc_gap_view(request: Request, threshold, version: int) -> dict:
     return {"points": points, "threshold": None if threshold is None else format(threshold, "f"), "version": version, "moves": moves}
 
 
+@router.get("/gold-prices")
+def gold_price_days(request: Request):
+    """Giá vàng theo ngày: every kind's buying and selling price per chỉ, and the days kept."""
+    from investment_agent.market.gold_chart import gold_view
+    require_owner(request)
+    return unavailable() if request.app.state.data_dir is None else gold_view(Path(request.app.state.data_dir))
+
+
 @router.get("/sjc-gap")
 def sjc_gap(request: Request):
     """Chênh lệch vàng SJC so với thế giới: the kept daily gap and the owner's alert threshold."""

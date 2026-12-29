@@ -7,7 +7,7 @@ export const MACRO_TABS = {
   blocks: {
     "tong-quan": ["summary", "signals", "risk-book", "indicators"],
     "lai-suat": ["rate-cycle", "rate-rises", "transmission", "corridor", "omo"],
-    "ty-gia": ["fx-pressure", "central-rate", "rate-spread", "fx-balance", "sjc-gap"],
+    "ty-gia": ["fx-pressure", "central-rate", "rate-spread", "fx-balance", "gold-prices", "sjc-gap"],
     "viet-nam": ["gdp", "cpi", "customs", "fiscal"],
     "the-gioi": ["us-chain", "us-markets", "asia", "fed-path"],
     "tac-dong": ["indicator-groups", "clock", "shocks", "chain", "impact", "sensitivity", "phase"],

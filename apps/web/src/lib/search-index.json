@@ -1147,6 +1147,15 @@
   "text": "Mỗi biến số ghi nguồn ở cột Nguồn và ghi chú dưới tên khi cần. Số tự động cập nhật mỗi lần lịch chạy (08:30, 15:30, 20:00); khi nguồn chính lỗi thì lấy nguồn dự phòng, nếu vẫn lỗi thì báo lỗi nguồn và cho nhập tay kèm link. Ngày ở cột Cập nhật là ngày của số liệu, không phải ngày tải về."
  },
  {
+  "title": "Giá vàng theo ngày",
+  "level": 2,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#ty-gia",
+  "tabLabel": "Tỷ giá & vàng",
+  "text": "Mua vào là số tiền tiệm trả khi bạn bán, bán ra là số bạn trả khi mua, đồng/chỉ. Vừa mua xong bán lại ngay thì mất đúng phần chênh lệch. Giá đọc vài lượt mỗi ngày từ trang Phú Quý và Ngọc Thịnh, chỉ để tham khảo; tiệm giao dịch theo bảng giá tại cửa hàng. Đang tải… Chưa có giá: lượt chạy theo lịch sẽ tải. ● Mua vào ● Bán ra · triệu đồng/chỉ · có từ , ngày Giá mua vào trong khoảng này: thấp nhất ( ), cao nhất ( )."
+ },
+ {
   "title": "Chênh lệch vàng SJC so với thế giới",
   "level": 2,
   "page": "/macro",

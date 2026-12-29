@@ -1134,7 +1134,9 @@ def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up
                        read_pdf=read_pdf, now=now, sleep=sleep, max_files=limit, budget_seconds=minutes * 60)
     (Path(data_dir) / FILINGS_WAITING).write_text(json.dumps({"at": now.isoformat(), "pending": out.get("pending", 0)}), encoding="utf-8")
     failed = bool(out["errors"] or out.get("page_errors"))
-    out = {**out, "held_first": held_first}
+    from investment_agent.market.goodwill_notes import sync_goodwill  # Lợi thế thương mại từ BCTC (owner, 29/12/2026): from the files just read
+    out = {**out, "held_first": held_first, "goodwill": sync_goodwill(data_dir, list(load_watchlist(data_dir).symbols))}
+    failed = failed or bool(out["goodwill"]["errors"])
     print(json.dumps({"status": "partial" if failed else "ok", **out}, ensure_ascii=False))
     return 1 if failed else 0
 

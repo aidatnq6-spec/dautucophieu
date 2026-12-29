@@ -34,6 +34,7 @@ def test_filings_sync_prints_what_it_read_and_exits_1_on_errors(tmp_path, capsys
     out = json.loads(capsys.readouterr().out)
     assert code == 1 and out["status"] == "partial" and len(out["read"]) == 1 and len(out["errors"]) == 1  # the decision's file fails
     assert (tmp_path / "filings" / "KDH").is_dir()
+    assert out["goodwill"] == {"found": 0, "kept": 0, "missing": {}, "errors": {}}  # Lợi thế thương mại từ BCTC, after the files are read
 
 
 def test_filings_sync_takes_a_file_limit_and_minutes_for_a_run_by_hand(tmp_path, capsys, monkeypatch):

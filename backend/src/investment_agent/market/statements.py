@@ -305,6 +305,13 @@ def drop_unsplit(record: dict | None) -> dict | None:
                         if isinstance(record.get(key), dict)}}
 
 
+def as_read(record: dict | None, data_dir: Path, symbol: str) -> dict | None:
+    from .goodwill_notes import with_goodwill
+    if not isinstance(record, dict) or record.get("kind"):
+        return record
+    return with_goodwill(drop_unsplit(record), data_dir, symbol, {"quarters": "quarters", "years": "years"})
+
+
 class StatementStore:
     def __init__(self, root: Path):
         self.root = Path(root)
@@ -315,8 +322,14 @@ class StatementStore:
         return self.root / f"{symbol.upper()}.json"
 
     def read(self, symbol: str) -> dict | None:
+        """The record as features read it: the lines the source does not split out from 2026 missing, the goodwill read from the company's own
+        statement in its place (goodwill_notes)."""
+        return as_read(self.read_raw(symbol), self.root.parent, symbol.upper())
+
+    def read_raw(self, symbol: str) -> dict | None:
+        """The file as the source gave it, for the sync that merges into it."""
         path = self._path(symbol)
-        return drop_unsplit(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else None
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     def save(self, record: dict) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -393,7 +406,7 @@ def sync_statements(store: StatementStore, sectors: dict[str, str | None], *, ge
     cash flow, is read whatever its age, beside the limit (owner, 27 and 28/12/2026)."""
     ages, waiting = [], []
     for symbol in sorted(s for s, sector in sectors.items() if kind_of(sector) in kinds):
-        rec = store.read(symbol)
+        rec = store.read_raw(symbol)
         fetched = datetime.fromisoformat(rec["fetched_at"]) if rec else None
         if rec and wait_for and not is_whole(rec, wait_for):
             waiting.append(symbol)
@@ -404,7 +417,7 @@ def sync_statements(store: StatementStore, sectors: dict[str, str | None], *, ge
     for i, symbol in enumerate(waiting + (todo if limit is None else todo[:limit])):
         if i:
             sleep(PACE_SECONDS)
-        old = store.read(symbol)
+        old = store.read_raw(symbol)
         start = FIRST_START if old is None or _old_lines(old, sectors[symbol]) else (now.date() - timedelta(days=REFRESH_DAYS)).isoformat()
         try:
             layout = LAYOUTS[kind_of(sectors[symbol])]

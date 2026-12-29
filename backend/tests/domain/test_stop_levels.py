@@ -42,3 +42,27 @@ def test_what_is_not_on_file_is_said_not_filled_in():
     assert stop_levels([], [], Decimal(1)) == {"status": "missing"}
     assert (s := stop_levels(closes(PATH), [bar(3, 80000, 85000)], Decimal(1)))["candle"] is None and s["candle_reason"] == "no_bar"
     assert (s := stop_levels(closes(PATH), [bar(4, 100000, 100000)], Decimal(1)))["candle"] is None and s["candle_reason"] == "at_low"
+
+
+RISE = [100, 80, 100, 90, 99, 104]  # low 80, high 100, higher low 90, then a close over 100
+
+
+def test_a_high_the_price_just_closed_over_is_a_level_too():
+    s = stop_levels(closes(RISE), [], Decimal(52_000_000))
+    assert s["passed"] == {"level": "100.00", "on": "2026-01-03", "away": "-0.0385", "loss": "2000000", "broke": "2026-01-06"}
+    assert s["old_low"]["level"] == "90.00"
+
+
+def test_no_passed_high_before_the_break_after_a_fall_back_or_once_it_is_old():
+    assert stop_levels(closes(RISE[:-1]), [], Decimal(1))["passed"] is None
+    assert stop_levels(closes([*RISE, 100]), [], Decimal(1))["passed"] is None  # back at the high: no longer under the price
+    assert stop_levels(closes(RISE + [104] * 20), [], Decimal(1))["passed"]["broke"] == "2026-01-06"
+    assert stop_levels(closes(RISE + [104] * 21), [], Decimal(1))["passed"] is None
+
+
+def test_a_high_after_a_low_under_the_one_before_was_not_measured_so_is_not_offered():
+    assert stop_levels(closes([100, 80, 100, 78, 99, 104]), [], Decimal(1))["passed"] is None
+
+
+def test_a_break_that_lost_its_low_and_came_back_is_not_a_fresh_one():
+    assert stop_levels(closes([*RISE, 89, 101]), [], Decimal(1))["passed"] is None

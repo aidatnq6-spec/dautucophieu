@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { levelText, readStop, STOP_RECORD } from "./stop-levels";
+import { levelText, PASSED_RECORD, readStop, STOP_RECORD } from "./stop-levels";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,6 +10,10 @@ describe("Điểm dừng lỗ", () => {
   it("gives both sides of cutting and no advice", () => {
     expect(STOP_RECORD).toMatch(/82%.*35%.*29%.*6%/);
     expect(STOP_RECORD).not.toMatch(/nên |hãy /);
+  });
+  it("sets the passed high against the old low, both ways", () => {
+    expect(PASSED_RECORD).toMatch(/dưới đỉnh cũ: 76%.*27%.*8,7%.*Dưới đáy cũ: 29%.*4%.*20,7%/);
+    expect(PASSED_RECORD).not.toMatch(/nên |hãy /);
   });
   it("reads back only a plain level", () => {
     const kept: Record<string, string> = { "thesis-stop-FPT": "85.00", "thesis-stop-ACB": "x" };

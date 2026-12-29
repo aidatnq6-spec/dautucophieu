@@ -264,3 +264,8 @@ Không làm: giá mục tiêu sóng 5, sóng C, lịch ngày đảo chiều, ki�
 - **Hai quy tắc kênh nhịp chỉnh ngược với bài nhưng chưa chắc:** ở mức 7% (391 và 88 lần) và 10% (272 và 68 lần) đều không rõ, có lúc đổi dấu. `ell_corr_back` từ 7/2021 −5,4 (rõ), trước đó −2,7 (không rõ).
 - Các quy tắc khác không rõ ở cả ba mức đảo chiều khi tính cả giai đoạn.
 - `ell_corr_back` cần nến ngày; thiếu thì không nêu (`BY_CANDLE`). Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 3: nhịp tăng nhanh trong Nhịp đang lùi (`feat/elliott-bai-08-tang-nhanh`, chỉ web)
+- Bài: sóng tăng dốc trên 75° thì nhịp chỉnh chắc chắn dài hơn sóng tăng. Góc đổi theo cỡ biểu đồ, nên app tính mức tăng trung bình một phiên của nhịp tăng trước (theo giá đóng cửa), từ 2% là nhanh; một phần tư số nhịp tăng trên VN100 từ 1,89%.
+- Đã đo (đảo chiều 10%): nhịp tăng nhanh 726 lần, 55% mất hết nhịp tăng; trong các lần còn lại 34% lùi lâu bằng hoặc hơn nhịp tăng (327 lần; trước 7/2021 36%, từ đó 32%). Nhịp chậm hơn 2.436 lần: 43% và 16% (1.377 lần). Nhịp tăng nhanh thường ngắn (giữa 7 phiên, so với 37), nên một phần khác biệt chỉ là do vậy; giá xáo trộn cũng cho như thế.
+- Hiện trong dòng Đỉnh, đáy khi giá đang lùi sau nhịp tăng nhanh và chưa mất hết nhịp tăng. Số đo cố định, không nhắc, không vào Telegram.

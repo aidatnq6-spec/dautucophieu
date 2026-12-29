@@ -495,6 +495,7 @@ test("a fall under way tells its depth, its length and the close that would make
   await marks.locator("summary").click();
   await expect(marks).toContainText("đã lùi 60% nhịp tăng trước (sâu), kéo dài 28 phiên so với 10 phiên tăng.");
   await expect(marks).toContainText("Khác biệt rõ nhưng ngược với bài. Giá đang dưới MA200");
+  await expect(marks).toContainText("Nhịp tăng trước nhanh, trung bình 4,0% một phiên.");  // Bài 08
   if (process.env.SHOT_FALL) await marks.screenshot({ path: process.env.SHOT_FALL });
   await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 63,80" }).click();
   await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 63,80");

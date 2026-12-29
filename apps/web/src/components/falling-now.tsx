@@ -24,7 +24,17 @@ export function fallingMeasured(f: Falling, told: string | null): string | null 
   return told + (f.below200 === null ? " Chưa đủ 200 phiên để biết giá trên hay dưới MA200." : f.below200 ? " Giá đang dưới MA200: riêng trong nhóm đó, lùi lâu không khác thường rõ." : "");
 }
 
+const FAST = 0.02;  // a session on average; a quarter of the rises on VN100 (1,89%). The lesson's 75 degrees turns with the chart's size
+/** Bài 08: what came after a fast rise, on VN100 since 2016; fixed records of 29/12/2026 (spec). */
+export function fallingFast(f: Falling): string | null {
+  const pace = (f.top.price / f.start.price - 1) / f.rose;
+  if (f.gone || pace < FAST - 1e-9) return null;
+  return `Nhịp tăng trước nhanh, trung bình ${formatDecimal((pace * 100).toFixed(4), 1)}% một phiên. Đã đo: sau nhịp tăng nhanh như vậy, 55% số lần giá mất hết nhịp tăng (nhịp tăng chậm hơn: 43%); các lần còn lại, 34% lùi lâu bằng hoặc hơn nhịp tăng (chậm hơn: 16%).`;
+}
+
 export function FallingNotes() {
   return <p>Nhịp đang lùi (Elliott, Bài 06): tính theo giá đóng cửa với đỉnh, đáy đảo chiều 10%; đáy chỉ biết sau khi giá đã bật 10%. Bài cho rằng chỉnh quá nhanh là chưa xong. Đo trên VN100 hiện nay từ 2016 thì ngược lại: nhịp lùi kéo dài bằng hoặc hơn nhịp tăng
-    trước thì 60 phiên sau kém ngày thường rõ, cả trước và sau giữa 2021. Phần lớn các lần đó giá cũng đã dưới MA200, và so trong nhóm dưới MA200 thì không thấy khác biệt. Để biết nên kiên nhẫn, không phải tín hiệu bán.</p>;
+    trước thì 60 phiên sau kém ngày thường rõ, cả trước và sau giữa 2021. Phần lớn các lần đó giá cũng đã dưới MA200, và so trong nhóm dưới MA200 thì không thấy khác biệt. Để biết nên kiên nhẫn, không phải tín hiệu bán.
+    Sau nhịp tăng nhanh (Bài 08): bài nói sóng tăng dốc trên 75° thì nhịp chỉnh chắc chắn dài hơn sóng tăng; góc đổi theo cỡ biểu đồ nên app tính từ 2% một phiên, khoảng một phần tư số nhịp tăng. Đo trên VN100 từ 2016: 726 nhịp tăng nhanh, 2.436 nhịp chậm hơn;
+    lùi lâu hơn thì hay gặp hơn, nhưng không chắc chắn, một phần vì nhịp tăng nhanh thường ngắn (giữa là 7 phiên, so với 37).</p>;
 }

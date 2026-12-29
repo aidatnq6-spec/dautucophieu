@@ -3,7 +3,7 @@ highs in a row, and Stochastic at 20 and 80 while price goes sideways."""
 
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott_macd import crosses_down, histogram_pairs, oscillator_moments, tired
+from investment_agent.domain.elliott_macd import crosses_down, histogram_pairs, oscillator_moments, tired, tired_since
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.market.clear_rules import BY_CANDLE
 
@@ -57,6 +57,15 @@ def test_a_turn_without_bars_on_its_own_side_of_zero_is_no_reading_and_bars_afte
     closes, hist = [100.0] * 20, [0.0] * 20
     hist[5], hist[18] = -1.0, -2.0                                                    # the low of session 15 is known at 17
     assert not any(histogram_pairs(closes, hist, [turn("low", 90.0, 5, 7), turn("high", 100.0, 10, 12), turn("low", 95.0, 15, 17)]).values())
+
+
+def test_the_tiredness_of_now_is_told_from_its_first_session_and_not_once_macd_turns():
+    base = [100 + i * 0.1 for i in range(60)]
+    waves = [100, 112, 106, 120, 113, 130, 123, 131]
+    closes = base[:40] + [a + (b - a) * i / 8 for a, b in zip(waves, waves[1:]) for i in range(8)] + [131.0, 130.0, 129.0, 128.5]
+    since = tired_since(closes)
+    assert since is not None and since == next(i for i in range(len(closes)) if all(tired_since(closes[:k + 1]) is not None for k in range(i, len(closes))))
+    assert tired_since(closes + [140.0, 150.0]) is None and tired_since([]) is None and tired_since([1.0]) is None
 
 
 def test_the_check_reads_them_from_the_tickers_own_prices():

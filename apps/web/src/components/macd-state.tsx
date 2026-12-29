@@ -7,7 +7,7 @@ import { measured } from "./swing-marks";
 
 type Case = "pos_up" | "pos_down" | "neg_up" | "neg_down";
 type Now = { case: Case; since: string; bar: string; line: number; signal: number };
-export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null };
+export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 /** The lesson's name for each case, with what the lines do. */
@@ -44,6 +44,12 @@ export function useMacdState(symbol: string, on: boolean) {
   return { data: mine?.data ?? null, failed: mine !== null && mine.data === null };
 }
 
+/** Elliott, Bài 12: said beside the state while it lasts, so that a holder sees it without opening anything. */
+function Tired({ since, record }: NonNullable<MacdState["tired"]>) {
+  const told = (["20", "60"] as const).map((h) => shortRecord(record, h)).filter(Boolean).join(", ");
+  return <p className="caption"><strong>Xu hướng tăng đang suy yếu</strong> từ {dmy(since)}: đỉnh, đáy giá còn tăng mà MACD ngày dưới Signal và đi xuống. Bài: rủi ro giảm mạnh. {told ? `Đã đo: ${told}.` : "Chưa có số đo cho mã này."} Lúc xem lại, không phải lệnh bán.</p>;
+}
+
 /** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */
 export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> }) {
   const { data: d, failed } = macd;
@@ -63,6 +69,7 @@ export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> 
         </ul>
       </details>}
       {d && !d.reason && d.day && <Short text={shortRecord(d.record, "20")} />}
+      {d && !d.reason && d.tired && <Tired {...d.tired} />}
     </div>
   );
 }
@@ -72,6 +79,8 @@ export function macdNotes(d: MacdState | null) {
   return d && !d.reason ? <>
     {record && <p>{record}{rose?.rose != null && rose.usual_rose != null && ` Giá cao hơn ${Math.round(rose.rose * 100)}% số lần, bình thường ${Math.round(rose.usual_rose * 100)}%.`}</p>}
     {d.spell && <p>{SPELL_RECORD}</p>}
+    {d.tired && <p>Xu hướng tăng suy yếu (Elliott, Bài 12): đỉnh, đáy tính theo mức đảo chiều 5%, nhạy hơn mức 10% của dòng Đỉnh, đáy, nên hai dòng có thể khác nhau; MACD đi xuống ít nhất hai phiên liền.
+      {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${(o.gap * 100).toFixed(1).replace(".", ",").replace("-", "−")} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
     <p>Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong{d.day && `; đến phiên ${dmy(d.day.bar)}`}.</p>
   </> : null;
 }

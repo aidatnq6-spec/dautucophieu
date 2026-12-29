@@ -30,6 +30,12 @@ def starts(held: Sequence[bool]) -> list[int]:
     return [i for i, now in enumerate(held) if now and not (i and held[i - 1])]
 
 
+def tired_since(closes: Sequence[float]) -> int | None:
+    """The first session of the tiredness still there on the last one, or None."""
+    held = tired(swings(list(closes), SMALL)["state"], *macd(list(closes)))
+    return starts(held)[-1] if held and held[-1] else None
+
+
 def histogram_pairs(closes: Sequence[float], bars: Sequence[float | None], pivots: Sequence[dict]) -> dict[str, list[int]]:
     """Two lows, or two highs, in a row against the histogram's furthest bar beside each, as a share of the price; a turn whose bars are all on the
     other side of zero is not read. Each is told the day the later turn is known."""

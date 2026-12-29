@@ -57,3 +57,11 @@ Chủ sở hữu thấy thao tác vẽ khó, muốn kéo để vẽ, và muốn 
   khối lượng cộng dồn; tuần tính từ thứ Hai, tháng từ ngày 1. Biến Vĩ mô lấy giá đóng cửa cuối kỳ. MACD và RSI tính lại trên giá đóng của
   khung đó. Kỳ cuối là kỳ đang chạy và nhận giá của bảng giá như nến ngày. Nến ngày chỉ có từ khoảng 2018 nên khung tháng có khoảng 100 nến.
 - Đường ngang hiện ở mọi khung; đường xu hướng chỉ ở khung đã vẽ (bốn khung: 1 giờ, Ngày, Tuần, Tháng).
+
+## Nến 1 giờ từ VNDirect (chủ sở hữu chọn 29/12/2026, `feat/nen-1-gio-vndirect`)
+- Từ khi bỏ Vnstock, khung 1 giờ của cổ phiếu và chỉ số đứng ở bản lưu cũ (VN-Index: 31/10/2026). Nay đọc máy chủ biểu đồ công khai của VNDirect (`dchart-api.vndirect.com.vn`, không có robots.txt).
+- Nguồn giữ khoảng 6 tháng, cộng vài phiên lẻ cuối quý còn ở thang giá trước cổ tức: chỉ lấy đoạn liên tục mới nhất (đứt quãng quá 15 ngày thì cắt).
+- Từng phiên phải nằm trong nến ngày đã điều chỉnh (sai lệch tối đa 0,5%); phiên lệch hoặc không có nến ngày thì bỏ cả phiên và nêu ngày dưới biểu đồ. Phiên hôm nay chưa xét vì nến ngày chưa chốt. Đo 29/12/2026: từ 29/06/2026
+  không phiên nào của 100 mã VN100 bị lệch. Chỉ số không điều chỉnh cổ tức nên không xét (có vài phiên râu nến giờ dài hơn nến ngày 0,5% đến 1,1%, giá đóng cửa vẫn khớp).
+- Nến cuối ngày có khi thiếu lệnh khớp đóng cửa, nên giá đóng cửa có thể khác giá chính thức (189 trong 13.000 phiên lệch trên 1%, gồm cả các phiên lẻ cũ); dưới biểu đồ có nói.
+- Bảng Xu hướng (cột 1 giờ, 4 giờ của cổ phiếu) chưa dùng nguồn này: kho giờ cũ dừng ở 10/11/2026, thang giá có thể khác.

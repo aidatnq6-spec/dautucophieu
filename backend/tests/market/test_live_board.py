@@ -129,3 +129,33 @@ def test_candles_read_from_the_source_are_shown_even_when_saving_them_fails(tmp_
     monkeypatch.setattr(store, "save", cannot_save)
     out = chart(store, "FPT", "1D", fetch=lambda *a: _bars(5), now=NOW, index=False)
     assert out["reason"] is None and len(out["bars"]) == 5 and out["stale"] is False
+
+
+def test_hourly_sessions_that_do_not_lie_in_their_daily_candle_are_dropped_and_named(tmp_path):
+    def hours(day, price):
+        return [{"time": datetime(2026, 10, day, h), "open": price, "high": price + 1, "low": price - 1, "close": price, "volume": 5} for h in (9, 10)]
+
+    def fetch(symbol, interval, start, end, index):
+        if interval == "1D":  # adjusted since: 28/10 traded at 25; 27/10 has no daily candle; today's is not final
+            return [{"time": datetime(2026, 10, d), "open": 20, "high": 21, "low": 19, "close": 20, "volume": 9} for d in (28, 29, 30)]
+        return hours(27, 20) + hours(28, 25) + hours(29, 20) + hours(30, 23)
+    out = chart(ChartStore(tmp_path), "FPT", "1H", fetch=fetch, now=NOW, index=False)
+    assert [datetime.fromtimestamp(b["t"], UTC).day for b in out["bars"]] == [29, 29, 30, 30]
+    assert out["dropped"] == ["2026-10-27", "2026-10-28"] and out["stale"] is False
+    again = chart(ChartStore(tmp_path), "FPT", "1H", fetch=None, now=NOW, index=False)
+    assert again["dropped"] == out["dropped"]                        # kept with the saved candles
+
+
+def test_hourly_candles_that_cannot_be_checked_are_not_shown_as_new(tmp_path):
+    def fetch(symbol, interval, *rest):
+        if interval == "1D":
+            raise RuntimeError("down")
+        return _bars(2, datetime(2026, 10, 28, 9, tzinfo=VN))
+    out = chart(ChartStore(tmp_path), "FPT", "1H", fetch=fetch, now=NOW, index=False)
+    assert out["bars"] == [] and "nguồn lỗi" in out["reason"]
+
+
+def test_an_index_is_not_checked_as_no_dividend_changes_its_prices(tmp_path):
+    asked = []
+    out = chart(ChartStore(tmp_path), "VNINDEX", "1H", fetch=lambda s, interval, *rest: asked.append(interval) or _bars(2, datetime(2026, 10, 28, 9, tzinfo=VN)), now=NOW, index=True)
+    assert asked == ["1H"] and len(out["bars"]) == 2 and out["dropped"] == []

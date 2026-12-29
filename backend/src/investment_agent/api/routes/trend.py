@@ -112,7 +112,7 @@ def live_board(request: Request):
 
 @router.get("/trend/chart/{symbol}/{interval}")
 def live_chart(symbol: str, interval: str, request: Request):
-    """Daily (10 years), weekly or monthly (from the daily ones) or hourly (1 year) candles with MACD and RSI for an index or a watched ticker."""
+    """Daily (10 years), weekly or monthly (from the daily ones) or hourly (about 6 months) candles with MACD and RSI for an index or a watched ticker."""
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:

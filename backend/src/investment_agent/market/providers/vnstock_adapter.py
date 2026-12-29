@@ -181,7 +181,7 @@ class VnstockProvider:
         no-trade placeholder rows dropped."""
         market, _ = self._api()
         handle = market.index(symbol.upper()) if index else market.equity(symbol.upper())
-        frame = handle.ohlcv(start=start.isoformat(), end=end.isoformat(), interval=interval)
+        frame = handle.ohlcv(start=start.isoformat(), end=end.isoformat(), interval=interval, chart=True)
         out = []
         for row in frame.to_dict("records"):
             if not _traded(row):

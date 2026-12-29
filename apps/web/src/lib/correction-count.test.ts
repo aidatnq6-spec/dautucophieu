@@ -117,3 +117,45 @@ describe("which wave of Đếm sóng is being corrected (Bài 09)", () => {
     expect(correctionChecks(zigzag.bars, zigzag.picks, 2).checks.some((c) => c.id === "second")).toBe(false);
   });
 });
+
+describe("the lesson's three terms and the volume of each wave of a triangle (Bài 09)", () => {
+  /** The same turns with the wave before made 16 candles longer: 20 in all, against the 12 of three waves. */
+  const slow = (turns: number[]) => {
+    const { bars } = picked(turns), long = [bars[0], ...Array.from({ length: 16 }, () => bars[1]), ...bars.slice(1)].map((b, i) => ({ ...b, t: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10) }));
+    return { bars: long, picks: turns.map((_, k): Pick => ({ t: long[k === 0 ? 0 : k * 4 + 16].t, side: k % 2 ? "high" : "low" })) };
+  };
+  it("sets structure, depth and time side by side", () => {
+    expect(text([100, 200, 160, 180, 130], "terms")).toBe("Ba điều kiện của bài: kết cấu khớp zigzag; độ sâu 70% sóng trước, đủ 1/3; thời gian 12 phiên, không ngắn hơn sóng trước (4 phiên).");
+    expect(text([100, 200, 160, 180, 165], "terms")).toContain("kết cấu chưa khớp loại nào");
+    expect(text([100, 200, 160, 180, 95], "terms")).toBeUndefined();   // the whole wave before is given back
+    expect(text([100, 200, 160, 180], "terms")).toBeUndefined();
+  });
+  it("tells what was measured where the lesson expects more to come: shallow and shorter than the rise", () => {
+    const { bars, picks } = slow([100, 200, 185, 193, 175]), told = correctionChecks(bars, picks).checks.find((c) => c.id === "terms")!;
+    expect(told.state).toBe("info");
+    expect(told.text).toContain("chưa đủ 1/3; thời gian 12 phiên, ngắn hơn sóng trước (20 phiên)");
+    expect(told.text).toContain("Bài coi là chưa xong, còn mở rộng; số đo không thấy vậy");
+    expect(told.text).toContain("19%");
+    expect(text([100, 200, 185, 193, 175], "terms")).not.toContain("còn mở rộng");   // shallow, but long enough
+  });
+  it("does not lend the measured share to a fall, which was not measured", () => {
+    const { bars, picks } = slow([100, 200, 185, 193, 175]);
+    const fall = bars.map((b) => ({ ...b, h: String(400 - Number(b.l)), l: String(400 - Number(b.h)), c: String(400 - Number(b.c)) }));
+    const told = correctionChecks(fall, picks.map((p) => ({ ...p, side: p.side === "high" ? "low" as const : "high" as const }))).checks.find((c) => c.id === "terms")!;
+    expect(told.text).toContain("Bài coi là chưa xong, còn mở rộng; app chỉ đo sau sóng tăng");
+    expect(told.text).not.toContain("19%");
+  });
+  const legs = (volumes: (number | undefined)[], turns = [100, 200, 150, 190, 160, 180, 168]) => {
+    const { bars, picks } = picked(turns), filled = bars.map((b, i) => ({ ...b, v: i === 0 ? 1 : volumes[Math.floor((i - 1) / 4)] }));
+    return correctionChecks(filled, picks).checks.find((c) => c.id === "legs");
+  };
+  it("compares each wave's volume with wave A and says whether E is the lowest", () => {
+    expect(legs([500, 200, 180, 160, 120, 100])).toMatchObject({ kind: "volume", state: "ok", text: "Khối lượng trung bình một phiên so với sóng A: B 90%, C 80%, D 60%, E 50%; bài: thấp nhất ở sóng E." });
+    expect(legs([500, 200, 180, 100, 120, 110])).toMatchObject({ state: "off", text: expect.stringContaining("bài: thấp nhất ở sóng E, ở đây là sóng C") });
+    expect(legs([500, 200, 180, undefined, 120, 110])).toMatchObject({ state: "info", text: expect.stringContaining("không đủ khối lượng") });
+  });
+  it("needs a triangle with its E", () => {
+    expect(legs([500, 200, 180, 160, 120], [100, 200, 150, 190, 160, 180])).toBeUndefined();
+    expect(legs([500, 200, 180, 160, 120, 100], [100, 200, 150, 190, 160, 180, 155])).toBeUndefined();
+  });
+});

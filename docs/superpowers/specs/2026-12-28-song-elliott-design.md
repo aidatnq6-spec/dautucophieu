@@ -362,3 +362,27 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 - Đảo chiều 7%: `ell_base_lost` 143 lần −1,0 và −5,7 (rõ ở 60 phiên), nhưng từ 7/2021 là −4,3, không rõ; ở 5% và 12% không rõ. Ba quy tắc kia không rõ ở mức nào.
 - Mức 4% để đếm sóng của nhịp giảm do app chọn. Bài gọi 7, 11, 15 sóng là điều chỉnh, 5, 9, 13 là đẩy, mà zigzag 5-3-5 của chính bài có 13 sóng con.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+# Bài 12: MACD và Stochastic (chủ sở hữu chọn cả ba bước ngày 29/12/2026, theo thứ tự 1, 2, 3, mỗi bước một nhánh)
+Đã có từ trước: bốn trạng thái MACD, cắt lên lại ở vùng dương (`macd_ambush`), phân kỳ MACD, RSI kèm mốc Confirm. Không làm: vẽ Stochastic hay nhắc mua ở mức 20, cảnh báo slingshot, dùng slingshot để loại một cách đếm sóng, chấm góc phân kỳ (bài không cho số).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 28/12/2026)
+- "MACD tuần vừa cắt lên thì khung ngày bắt buộc phải chỉnh": sau 1.740 lần cắt lên, 43,6% lùi từ 3% trong 10 phiên; các tuần khác 44,3%. RSI ngày từ 70 ở 21% số lần đó (tuần khác 7,4%), và khi đã từ 70 thì lùi từ 3% cũng chỉ 42,7% (tuần khác 44,3%).
+- Slingshot giữa đáy 2 và 4 làm tiền đề cho phân kỳ đỉnh 3 và 5 (đảo chiều 5%, 319 lần đủ 5 sóng): có slingshot 64%, không có 46%; giá xáo trộn ngẫu nhiên 72% và 42%, nên là hệ quả của cách tính. Ở 10%: 58% và 69%, ngược bài.
+- Đã thử khoảng 45 biến thể, nên vài kết quả rõ có thể do may rủi.
+
+## Bước 1: bảy quy tắc "Elliott, Bài 12" trong Kiểm chứng (`feat/elliott-bai-12-kiem-chung`, `oscillator_moments` trong `domain/elliott_macd.py`)
+Đều là sự kiện, đỉnh, đáy và đi ngang theo mức đảo chiều 5%. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_macd_lost`: MACD cắt xuống Signal khi đang âm | kém | 1.998 | −0,9 (rõ) | −1,3 |
+| `ell_macd_tired`: đỉnh, đáy còn tăng mà MACD dưới Signal, đi xuống hai phiên liền | kém | 4.899 | −0,5 (rõ) | −1,2 (rõ) |
+| `ell_sling_up`: đáy cao hơn, Histogram sâu hơn | hơn | 924 | +0,7 | −0,1 |
+| `ell_sling_down`: đỉnh thấp hơn, Histogram cao hơn | kém | 756 | −0,4 | −0,9 |
+| `ell_hist_low`: đáy thấp hơn hoặc bằng, Histogram cạn hơn | hơn | 940 | −0,1 | +0,7 |
+| `ell_sto_low`: đi ngang, Stochastic xuống tới 20 | hơn | 2.171 | −0,5 | −1,2 (rõ, ngược bài) |
+| `ell_sto_high`: đi ngang, Stochastic lên tới 80 | kém | 2.236 | +0,2 | −0,2 |
+
+- Từ 7/2021: `ell_macd_lost` −0,6 và −0,4, không rõ; `ell_macd_tired` −0,8 và −2,2, đều rõ.
+- `ell_macd_tired` ở đảo chiều 7%: −0,6 và −1,0, đều rõ; ở 10%: −0,5 và −0,9, không rõ. Sau khi merge, tính lại `data/rule-checks.json`.

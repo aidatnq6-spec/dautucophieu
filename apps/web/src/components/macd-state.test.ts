@@ -5,7 +5,7 @@ import { type MacdState, MacdStateLine, caseText, spellText } from "./macd-state
 import { histAlpha } from "./trend-board";
 
 const now = { case: "neg_down" as const, since: "2026-12-08", bar: "2026-12-25", line: -1, signal: -0.5 };
-const view: MacdState = { symbol: "FPT", reason: null, day: now, week: now, month_rising: true, spell: { from: "2026-03-01", open: true, weeks: 2 }, record: null, tired: null };
+const view: MacdState = { symbol: "FPT", reason: null, day: now, week: now, month_rising: true, spell: { from: "2026-03-01", open: true, weeks: 2 }, record: null, tired: null, ambush: null };
 
 describe("MACD state", () => {
   it("counts weekly spells only inside a monthly one whose start is on file", () => {
@@ -25,6 +25,16 @@ describe("MACD state", () => {
     expect(seen).toContain("Xu hướng tăng đang suy yếu từ 22/12/2026: đỉnh, đáy giá còn tăng mà MACD ngày dưới Signal và đi xuống. Bài: rủi ro giảm mạnh. Đã đo: kém hơn thường sau 20 phiên, kém hơn thường sau 60 phiên. Lúc xem lại, không phải lệnh bán.");
     expect(text({ ...view, tired: { since: "2026-12-22", record: null } })).toContain("Bài: rủi ro giảm mạnh. Chưa có số đo cho mã này. Lúc xem lại");
     expect(text(view)).not.toContain("suy yếu");
+  });
+  it("sets what was measured beside the two pieces of advice of Bài 12, only where each applies", () => {
+    const h = { n: 2773, windows: 130, median: -0.01, usual: -0.0046, won: 0.45, usual_won: 0.47, gap: -0.004, verdict: "none" as const, rose: 0.5, usual_rose: 0.52 };
+    const ambush = { id: "macd_ambush", lesson: "Bài 04", scope: "stocks" as const, expect: "better" as const, text: "x", h: { "20": h, "60": h }, verdict: "none" as const };
+    const text = (d: MacdState) => renderToStaticMarkup(createElement(MacdStateLine, { macd: { data: d, failed: false } })).replace(/<[^>]+>/g, "");
+    const up = { ...now, case: "pos_up" as const };
+    expect(text({ ...view, day: up, ambush })).toContain("Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: không khác thường rõ sau 20 phiên, không khác thường rõ sau 60 phiên, nên riêng điểm cắt chưa phải lý do để mua.");
+    expect(text({ ...view, day: up, ambush: null })).not.toContain("điểm mua tốt nhất");
+    expect(text({ ...view, week: { ...now, case: "neg_up" } })).toContain("Bài nói MACD tuần vừa cắt lên thì khung ngày phải chỉnh; đã đo: 44% số lần lùi từ 3% trong 10 phiên, tuần bất kỳ cũng 44%, nên không cần chờ nhịp chỉnh đó.");
+    expect(text(view)).not.toMatch(/điểm mua tốt nhất|phải chỉnh/);
   });
   it("draws a MACD bar strong while it grows away from zero and pale while it shrinks", () => {
     expect([histAlpha(2, 1), histAlpha(1, 2), histAlpha(-2, -1), histAlpha(-1, -2), histAlpha(1, -3), histAlpha(1, undefined)]).toEqual([0.8, 0.3, 0.8, 0.3, 0.8, 0.8]);

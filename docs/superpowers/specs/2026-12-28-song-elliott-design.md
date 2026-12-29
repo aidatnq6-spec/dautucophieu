@@ -390,3 +390,7 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 ## Bước 2: xu hướng tăng suy yếu trong MACD theo bài (`feat/elliott-bai-12-suy-yeu`, `tired_since` trong `domain/elliott_macd.py`, `tired` của `GET /internal/trend/macd/{mã}`)
 - Dòng riêng dưới MACD theo bài, thấy ngay không cần mở, chỉ khi ở phiên đã xong gần nhất đỉnh, đáy còn tăng (đảo chiều 5%) mà MACD ngày dưới Signal và đi xuống hai phiên liền. Nêu ngày bắt đầu, bài nói gì, kết quả đo mới nhất của `ell_macd_tired` ở 20 và 60 phiên, và "lúc xem lại, không phải lệnh bán".
 - Chỉ số cũng có dòng này nhưng không có số đo, vì quy tắc chỉ đo trên cổ phiếu. Không nhắc Telegram.
+
+## Bước 3: số đo cạnh hai lời khuyên (`feat/elliott-bai-12-loi-khuyen`, trong phần mở ra của MACD theo bài)
+- Khung ngày đang "tăng rất mạnh": bài coi cắt lên ở vùng dương là điểm mua tốt nhất; kèm kết quả đo mới nhất của `macd_ambush` (`ambush` của route, chỉ cổ phiếu). Phần Số đo thêm mọi lần cắt lên trên đường 0: 3.068 lần, −0,2 và −0,7; trước 7/2021 +1,0 (rõ) và +0,4, từ đó −1,5 và −2,1 (rõ ở 60 phiên).
+- MACD tuần đang trên Signal: bài nói vừa cắt lên thì khung ngày phải chỉnh; số đo cố định ở mục Đã đo của Bài 12.

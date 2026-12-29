@@ -253,6 +253,7 @@ def macd_story(symbol: str, request: Request):
     rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
     return {"symbol": sym, "reason": candles["reason"], "day": day, "week": week, "month_rising": month_rising(rows, local),
             "spell": spells[-1] if spells and spells[-1]["open"] else None, "record": rules.get(f"macd_{day['case']}") if day and not index else None,
+            "ambush": rules.get("macd_ambush") if day and day["case"] == "pos_up" and not index else None,
             "tired": None if since is None else {"since": rows[since][0].isoformat(), "record": None if index else rules.get("ell_macd_tired")}}
 
 

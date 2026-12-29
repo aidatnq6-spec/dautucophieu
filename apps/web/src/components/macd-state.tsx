@@ -7,7 +7,7 @@ import { measured } from "./swing-marks";
 
 type Case = "pos_up" | "pos_down" | "neg_up" | "neg_down";
 type Now = { case: Case; since: string; bar: string; line: number; signal: number };
-export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null };
+export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null; ambush: Rule | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 /** The lesson's name for each case, with what the lines do. */
@@ -20,6 +20,10 @@ const CASE: Record<Case, { name: string; why: string; moment: string; tone: stri
 
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-trang-thai-macd-design.md); a fixed record, not worked out on the page.
 export const SPELL_RECORD = "Đã đo 294 nhịp tăng tháng đã xong của các mã VN100 từ 2016: 38% có không quá 1 nhịp tuần, 35% có 2 đến 3, 26% có từ 4 trở lên, nên đếm nhịp không cho biết khi nào hết.";
+
+// Measured 29/12/2026 on VN100 since 2016, 1.740 weekly crosses up (spec 2026-12-28-song-elliott-design.md, Bài 12).
+export const WEEK_CROSS = "Bài nói MACD tuần vừa cắt lên thì khung ngày phải chỉnh; đã đo: 44% số lần lùi từ 3% trong 10 phiên, tuần bất kỳ cũng 44%, nên không cần chờ nhịp chỉnh đó.";
+const both = (record: Rule | null) => (["20", "60"] as const).map((h) => shortRecord(record, h)).filter(Boolean).join(", ");
 
 export function spellText(d: MacdState): string {
   if (d.month_rising === null) return "Khung tháng: chưa đủ nến để tính.";
@@ -46,7 +50,7 @@ export function useMacdState(symbol: string, on: boolean) {
 
 /** Elliott, Bài 12: said beside the state while it lasts, so that a holder sees it without opening anything. */
 function Tired({ since, record }: NonNullable<MacdState["tired"]>) {
-  const told = (["20", "60"] as const).map((h) => shortRecord(record, h)).filter(Boolean).join(", ");
+  const told = both(record);
   return <p className="caption"><strong>Xu hướng tăng đang suy yếu</strong> từ {dmy(since)}: đỉnh, đáy giá còn tăng mà MACD ngày dưới Signal và đi xuống. Bài: rủi ro giảm mạnh. {told ? `Đã đo: ${told}.` : "Chưa có số đo cho mã này."} Lúc xem lại, không phải lệnh bán.</p>;
 }
 
@@ -64,7 +68,9 @@ export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> 
           {d.week ? <>Tuần: <strong className={CASE[d.week.case].tone}>{CASE[d.week.case].name}</strong></> : "Tuần: chưa đủ nến"}</summary>
         <ul>
           {d.day && <li>Khung ngày: {CASE[d.day.case].name}{caseText("Ngày", d.day)}</li>}
+          {both(d.ambush) && <li>Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: {both(d.ambush)}, nên riêng điểm cắt chưa phải lý do để mua.</li>}
           {d.week && <li>Khung tuần: {CASE[d.week.case].name}{caseText("Tuần", d.week)}</li>}
+          {d.week?.case.endsWith("_up") && <li>{WEEK_CROSS}</li>}
           <li>{spellText(d)}</li>
         </ul>
       </details>}
@@ -81,6 +87,8 @@ export function macdNotes(d: MacdState | null) {
     {d.spell && <p>{SPELL_RECORD}</p>}
     {d.tired && <p>Xu hướng tăng suy yếu (Elliott, Bài 12): đỉnh, đáy tính theo mức đảo chiều 5%, nhạy hơn mức 10% của dòng Đỉnh, đáy, nên hai dòng có thể khác nhau; MACD đi xuống ít nhất hai phiên liền.
       {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${(o.gap * 100).toFixed(1).replace(".", ",").replace("-", "−")} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
+    {d.ambush && <p>Mọi lần MACD ngày cắt lên Signal ở vùng dương (VN100, đo 29/12/2026): 3.068 lần từ 2016, kém ngày thường 0,2 điểm % sau 20 phiên và 0,7 sau 60 phiên, không rõ. Trước 7/2021 hơn 1,0 điểm % sau 20 phiên (rõ); từ đó đến nay kém 1,5 và 2,1 điểm %, rõ ở 60 phiên.</p>}
+    {d.week?.case.endsWith("_up") && <p>Sau 1.740 lần MACD tuần cắt lên (VN100 từ 2016), RSI ngày từ 70 chỉ 21% số lần (tuần khác 7%), và khi đã từ 70 thì giá lùi từ 3% trong 10 phiên cũng 43% số lần (tuần khác 44%).</p>}
     <p>Tên bốn trường hợp là cách gọi của bài, không phải dự báo. Chỉ tính phiên, tuần và tháng đã xong{d.day && `; đến phiên ${dmy(d.day.bar)}`}.</p>
   </> : null;
 }

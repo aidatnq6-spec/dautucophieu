@@ -283,7 +283,7 @@ test("the candles turn black and white, stay so after a reload, and turn back (D
 test("the lesson's MACD case is named by day and week beside what was measured (DHE Bài 04, 27/12/2026)", async ({ page }) => {
   const h = { n: 2364, windows: 129, median: -0.0056, usual: -0.0045, won: 0.44, usual_won: 0.46, gap: -0.005, verdict: "none", rose: 0.5034, usual_rose: 0.5199 };
   const now = { case: "neg_down", since: "2026-10-01", bar: "2026-10-23", line: -1, signal: -0.5 };
-  await page.route("**/api/internal/trend/macd/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), reason: null, day: now, week: { ...now, case: "pos_down" }, month_rising: true,
+  await page.route("**/api/internal/trend/macd/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), reason: null, day: now, week: { ...now, case: "pos_up" }, ambush: null, month_rising: true,
     spell: { from: "2026-03-01", open: true, weeks: 2 }, record: { id: "macd_neg_down", lesson: "Bài 04", scope: "stocks", expect: "worse", text: "x", h: { "20": h, "60": h }, verdict: "none" },
     tired: { since: "2026-10-20", record: { id: "ell_macd_tired", lesson: "Elliott, Bài 12", scope: "stocks", expect: "worse", text: "x", h: { "20": { ...h, verdict: "yes" }, "60": { ...h, gap: -0.012, verdict: "yes" } }, verdict: "yes" } } } }));
   await openTrend(page);
@@ -293,9 +293,10 @@ test("the lesson's MACD case is named by day and week beside what was measured (
   const state = box.getByRole("group", { name: "Trạng thái MACD" });
   await expect(state).toContainText("Xu hướng tăng đang suy yếu từ 20/10/2026");
   await expect(state).toContainText("Lúc xem lại, không phải lệnh bán");
-  await expect(state).toContainText("Ngày: giảm rất mạnh · Tuần: giảm điều chỉnh");
+  await expect(state).toContainText("Ngày: giảm rất mạnh · Tuần: tăng rất mạnh");
   await state.locator("summary").click();
   await expect(state).toContainText("đến nay đã có 2 nhịp tăng tuần");
+  await expect(state).toContainText("nên không cần chờ nhịp chỉnh đó");
   await expect(state).toContainText("Đã đo: không khác thường rõ sau 20 phiên");
   await expect(box.getByTestId("chart-notes")).toContainText("Giá cao hơn 50% số lần, bình thường 52%");
   await expect(box.getByTestId("chart-notes")).toContainText("Sau 60 phiên chênh −1,2 điểm % so với ngày thường (2.364 lần)");

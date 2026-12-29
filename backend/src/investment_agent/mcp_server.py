@@ -69,7 +69,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         với cuối năm trước; năm tổng tài sản lệch tổng nguồn vốn ghi số lệch. nguon_su_dung: tài sản tăng thêm trong năm được tài trợ bằng gì (vay,
         chiếm dụng nhà cung cấp và khách hàng, lợi nhuận giữ lại, góp vốn) và tiền đi đâu (vốn lưu động hay công suất). Không có cho bảo
         hiểm; ngân hàng có mẫu riêng (cho vay khách hàng, chứng khoán, tiền gửi khách hàng, vốn liên ngân hàng, giấy tờ có giá), công ty chứng
-        khoán cũng vậy (FVTPL, HTM, AFS, cho vay ký quỹ, vay ngắn hạn, LNST đã và chưa thực hiện)."""
+        khoán cũng vậy (FVTPL, HTM, AFS, cho vay ký quỹ, vay ngắn hạn, LNST đã và chưa thực hiện). cho_vay_thuyet_minh (công ty phi tài chính):
+        khoản công ty đem cho vay từ 2026, đọc từ thuyết minh BCTC từng kỳ, đầu năm và cuối kỳ, kèm trang; thiếu thì nói lý do."""
         return vn_times(data.can_doi_ke_toan(ma, so_nam))
 
     @tool

@@ -59,3 +59,19 @@ Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên
 - Bốn quy tắc kênh cần nến (giá cao, thấp, khối lượng); mã thiếu nến thì không nêu. Không đưa Stochastic.
 
 `domain/lesson_macd.py`.
+
+## Khung Ngày của kênh Donchian (chủ sở hữu chọn 29/12/2026, `feat/donchian-khung-ngay`)
+- Kênh 20 phiên đã xong, kể cả râu nến; độ rộng so với 250 phiên trước. Nút Kênh Donchian ở khung Ngày nhớ riêng và mặc định tắt vì biểu đồ Ngày đã nhiều đường. Khung Tháng, 1 giờ và nến bản lề khung Ngày: không làm.
+- Đã đo (VN100 từ 2016 đến 28/12/2026, lần đầu trong 20 phiên, điểm % so với ngày thường đã trừ VN-Index):
+
+| Sự kiện | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|
+| Đóng cửa trên cạnh trên | 2.536 | −0,4 | −0,5 |
+| như trên, kênh hẹp (thuộc 20% hẹp nhất) | 1.149 | −1,1 rõ | −2,7 rõ |
+| như trên, kênh rộng (từ 50%) | 650 | +0,6 | +2,2 |
+| như trên, khối lượng từ 1,5 lần | 1.905 | −0,2 | −0,7 |
+| Đóng cửa dưới cạnh dưới | 2.465 | −0,9 rõ | −0,9 |
+| Chạm đường giữa khi MA50 trên MA200 (cách nhau từ 5 phiên) | 8.043 | −0,2 | −0,4 |
+
+- Vượt kênh hẹp kém hơn thường, ngược với bài và với khung tuần: kênh 30 phiên cũng −1,1 và −2,7 (rõ), 10 phiên −0,5 và −1,5 (chỉ 60 phiên rõ), 55 phiên không rõ. Trước 7/2021 −1,4 và −3,4 (không rõ), từ đó −1,1 (không rõ) và −3,0 (rõ).
+- `GET /internal/trend/donchian/{mã}?frame=1D`. Chỉ số không có số đo.

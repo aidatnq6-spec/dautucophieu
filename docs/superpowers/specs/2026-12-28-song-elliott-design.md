@@ -348,3 +348,17 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 - Từ điểm 4, khi cách đếm còn hợp với sóng đẩy (không cho sóng chéo hay cách đếm phạm nguyên tắc): đường qua điểm 2 và 4, đường song song qua điểm 3, đường giữa, kẻ tới nến mới nhất. Kênh tạm của Bài 08 chỉ có khi điểm 3 là điểm cuối, nên hai kênh không hiện cùng lúc.
 - Nêu ngày đóng cửa đầu tiên dưới đường 2-4 kể từ điểm cuối đã chọn, kèm số đo: là lúc xem lại vị thế, không phải lý do để bán. Đường giữa và biên trên chỉ nêu giá, nói rõ không phải giá mục tiêu sóng 5.
 - Có nến vượt điểm 5 thì sóng 5 còn chạy: nhắc chọn lại điểm 5, không đọc phiên nào từ nến đó. Không có nút cảnh báo vì đường đổi theo từng phiên. Đếm sóng giảm ghi chưa đo.
+
+## Bước 3: bốn quy tắc "Elliott, Bài 11" trong Kiểm chứng (`feat/elliott-bai-11-kiem-chung`, `final_moments` trong `domain/elliott_channels.py`)
+Đều là sự kiện, chỉ cần giá đóng cửa, chờ tối đa 120 phiên từ điểm cuối. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 28/12/2026; không quy tắc nào rõ:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_base_lost`: sau 5 sóng tăng đúng ba nguyên tắc (đảo chiều 10%), đóng cửa dưới đường 2-4 trước khi có đỉnh mới | kém | 72 | −1,9 | −2,8 |
+| `ell_corr_mid`: nhịp chỉnh (5%) đủ A-B-C, đóng cửa trên đường giữa kênh trước khi thủng C; bỏ flat tiêu chuẩn | hơn | 1.438 | +0,2 | +0,6 |
+| `ell_corr_b`: như trên, đóng cửa trên đỉnh B; cả flat tiêu chuẩn | hơn | 1.519 | +0,2 | −0,2 |
+| `ell_fall_count`: vừa biết đáy một nhịp giảm 10% có 5, 9, 13… sóng đảo chiều 4% | kém | 437 | −0,4 | +0,9 |
+
+- Đảo chiều 7%: `ell_base_lost` 143 lần −1,0 và −5,7 (rõ ở 60 phiên), nhưng từ 7/2021 là −4,3, không rõ; ở 5% và 12% không rõ. Ba quy tắc kia không rõ ở mức nào.
+- Mức 4% để đếm sóng của nhịp giảm do app chọn. Bài gọi 7, 11, 15 sóng là điều chỉnh, 5, 9, 13 là đẩy, mà zigzag 5-3-5 của chính bài có 13 sóng con.
+- Sau khi merge, tính lại `data/rule-checks.json`.

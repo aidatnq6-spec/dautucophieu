@@ -17,6 +17,8 @@ Cũng từ 29/11/2026, thư mục giá `data\prices\<mã>\` (tên thư mục là
 
 Từ 29/12/2026, kho nến giờ (`data\hours\<mã>.json`) cũng được sao lưu, vì VNDirect chỉ giữ khoảng 6 tháng nên phần cũ hơn không tải lại được. Khi có khóa, kho được gói vào `data\hours.bundle.zip.enc`, không mang tên mã nào. Sau khi khôi phục, lượt `trend-run` kế tiếp nối phần mới và nhân lại thang giá nếu đã có cổ tức.
 
+Cũng từ 29/12/2026, các gói lưu trữ `data\archive\*.zip` (tên chỉ gồm chữ thường, số, gạch nối) được sao lưu: hiện có nến giờ cũ của Vnstock 2025–2026, ứng dụng không còn đọc và không nguồn nào tải lại được. Mục lục của tệp zip ghi tên mã, nên khi có khóa các gói được mã hóa trong `data\archive.bundle.zip.enc`. Khôi phục xong, mỗi gói trở về đúng `data\archive\`.
+
 Không bao giờ chép: `.env*`, log, khóa, tệp ngoài allowlist. Thiếu kết nối Firestore thì lệnh dừng (mã 2): chỉ sao chép cache cục bộ không được coi là sao lưu đầy đủ. Bản sao lưu chứa dữ liệu tài chính cá nhân: giữ trong `backups\` (Git bỏ qua), giới hạn quyền tài khoản Windows; ứng dụng không tự tải lên nơi khác.
 
 ## Mã hóa

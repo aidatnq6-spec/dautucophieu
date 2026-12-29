@@ -507,6 +507,7 @@ test("the daily chart marks the turns, says which close would change the trend, 
   await expect(marks.locator("summary")).toHaveText("Xu hướng giảm · trên 66,20 thì đổi · chờ vượt đỉnh sóng 1 ở 66,20");
   await marks.locator("summary").click();
   await expect(marks).toContainText("sóng 2 lùi lại 75%, về 54,00 (01/10/2026)");
+  await expect(marks).toContainText(/về 54,00 \(01\/10\/2026\), lùi 75% nhịp tăng trước \(sâu\)/);
   await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 66,20" }).click();
   await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 66,20");
   const alerts = box.getByRole("region", { name: "Cảnh báo giá" });

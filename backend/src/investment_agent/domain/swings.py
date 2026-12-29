@@ -61,3 +61,18 @@ def next_changes(closes: list[float], turn: float = TURN) -> dict:
                 out[side] = {"price": level, "state": state}
                 break
     return out
+
+
+def dip_now(closes: list[float]) -> dict | None:
+    """The last known low under a high that no close has passed since (Elliott, Bài 05). given: the part of the rise before the high it gave back;
+    gap_known, gap: the high against the close when the low became known, and now; sessions: since then. None when there is no such dip, while its low
+    is not known, or when the whole rise was given back. Say how deep; what came of it was measured on tickers only."""
+    pivots = swings(closes)["pivots"]
+    if len(pivots) < 3 or pivots[-1]["kind"] != "low":
+        return None
+    start, top, low = pivots[-3:]
+    known, high = low["known"], top["price"]
+    if low["price"] <= start["price"] or max(closes[known:]) > high:
+        return None
+    return {"start": start, "top": top, "low": low, "given": (high - low["price"]) / (high - start["price"]),
+            "gap_known": high / closes[known] - 1, "gap": high / closes[-1] - 1, "sessions": len(closes) - 1 - known}

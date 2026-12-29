@@ -149,7 +149,7 @@ def finished_closes(bars: list[dict], at) -> list[tuple[str, str]]:
 def turns(symbol: str, request: Request):
     """Đỉnh, đáy tự động: the highs and lows of an index's or a watched ticker's daily closes, the trend they make, the prices that would
     change it, and what the monthly check found after that trend (Kiểm chứng quy tắc kỹ thuật)."""
-    from investment_agent.domain.swings import TURN, next_changes, swings
+    from investment_agent.domain.swings import TURN, dip_now, next_changes, swings
     from investment_agent.market.rule_checks import read_rule_checks
     from investment_agent.market.wave_board import told_wave
     require_owner(request)
@@ -171,10 +171,14 @@ def turns(symbol: str, request: Request):
         since -= 1
     levels = {side: {**level, "price": f"{level['price']:.2f}"} if level else None for side, level in next_changes(closes).items()}
     rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    dip = None if index else dip_now(closes)
+    if dip:
+        dip |= {k: {"t": rows[dip[k]["at"]][0], "price": dip[k]["price"]} for k in ("start", "top", "low")}
     return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
             "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
             "record": rules.get(f"{'index_' if index else ''}dow_{state}"),
-            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes)}  # measured on tickers only
+            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes),  # this and the dip: measured on tickers only
+            "dip": dip}
 
 
 @router.get("/trend/averages/{symbol}/{interval}")

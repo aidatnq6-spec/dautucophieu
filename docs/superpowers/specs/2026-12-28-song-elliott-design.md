@@ -386,3 +386,7 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 
 - Từ 7/2021: `ell_macd_lost` −0,6 và −0,4, không rõ; `ell_macd_tired` −0,8 và −2,2, đều rõ.
 - `ell_macd_tired` ở đảo chiều 7%: −0,6 và −1,0, đều rõ; ở 10%: −0,5 và −0,9, không rõ. Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: xu hướng tăng suy yếu trong MACD theo bài (`feat/elliott-bai-12-suy-yeu`, `tired_since` trong `domain/elliott_macd.py`, `tired` của `GET /internal/trend/macd/{mã}`)
+- Dòng riêng dưới MACD theo bài, thấy ngay không cần mở, chỉ khi ở phiên đã xong gần nhất đỉnh, đáy còn tăng (đảo chiều 5%) mà MACD ngày dưới Signal và đi xuống hai phiên liền. Nêu ngày bắt đầu, bài nói gì, kết quả đo mới nhất của `ell_macd_tired` ở 20 và 60 phiên, và "lúc xem lại, không phải lệnh bán".
+- Chỉ số cũng có dòng này nhưng không có số đo, vì quy tắc chỉ đo trên cổ phiếu. Không nhắc Telegram.

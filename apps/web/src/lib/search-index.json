@@ -3347,7 +3347,7 @@
   "label": "Xu hướng",
   "tab": "#tra-ma",
   "tabLabel": "Tra một mã",
-  "text": "Đang tải biểu đồ… . Đã đo: sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ. Chỉ kiểm tra số học, không phải tín hiệu mua bán. Đã đo: . Chỉ kiểm tra số học, không phải tín hiệu mua bán. Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. . Các dòng trên để xem lại, không phải tín hiệu mua bán. Đang tải bảng giá… . Nến đang mở trên biểu đồ chạy theo giá này; MACD, RSI và nến mới cập nhật kh"
+  "text": "Đang tải biểu đồ… . Đã đo: sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ. Chỉ kiểm tra số học, không phải tín hiệu mua bán. Đã đo: . Chỉ kiểm tra số học, không phải tín hiệu mua bán. Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Xu hướng tăng đang suy yếu từ : đỉnh, đáy giá còn tăng mà MACD ngày dưới Signal và đi xuống. Bài: rủi ro giảm mạnh. Lúc xem lại, không phải lệnh bán. Phép tính ngược công thức RSI (14), không phải dự báo. Cột Ngày là giá đóng cửa của phiên kế tiếp ; cột Tuần và Tháng là giá đóng cửa của tuần, tháng chưa xong. Giá đổi sau mỗi kỳ và khi mã chia cổ tức, tách cổ phiếu. . Cá"
  },
  {
   "title": "Cảnh báo giá (Telegram)",

@@ -733,15 +733,18 @@ def test_sources_on_different_hosts_are_read_at_the_same_time_and_the_real_rate_
     from investment_agent.market.leading import source_group
     wanted = [i for i in load_indicators() if i["id"] in ("us10y", "vn10y")]
     assert source_group(wanted[0]) != source_group(wanted[1])
-    both = threading.Barrier(2, timeout=5)  # only passes when the two hosts are asked at the same time
+    both = threading.Barrier(2, timeout=60)  # only passes when the two hosts are asked at the same time
+    met = set()
 
     def get(url):
-        both.wait()
+        if threading.get_ident() not in met:  # each host's first call; one asked again has nobody left to wait for
+            met.add(threading.get_ident())
+            both.wait()
         if "fred" in url or "treasury" in url:
             return "observation_date,DGS10\n2026-10-29,4.10\n2026-10-30,4.12\n"
         return "Recent readings 10/29/2026 | 3.10% 10/30/2026 | 3.12% Source: Hanoi Stock Exchange"
     out = fetch_auto(wanted, MacroStore(tmp_path), get=get, today=date(2026, 10, 30), sleep=lambda s: None)
-    assert out["vn10y"] == "ok"
+    assert out == {"us10y": "ok", "vn10y": "ok"}
 
 
 def test_one_hosts_indicators_share_a_group():

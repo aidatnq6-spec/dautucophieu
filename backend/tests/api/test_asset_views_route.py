@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from investment_agent.market.series import SeriesStore
 
@@ -49,14 +49,15 @@ def test_the_month_bridge_adds_the_book_as_saved_by_the_end_of_the_month(tmp_pat
     store.upsert("VNINDEX-1d", [(datetime(2027, 1, d), "1700") for d in (4, 5, 14)])
     store.upsert("FPT-1d", [(datetime(2027, 1, d), "60") for d in (5, 14)])
     c, clock = client(tmp_path)
-    save_book(c, clock)  # stamped by the store's own clock, before the end of January 2027
+    c.app.state.personal_repository.clock = lambda: datetime(2027, 1, 14, 9, tzinfo=timezone.utc)  # not the machine's: from February 2027 the book would be too late
+    save_book(c, clock)
     book = call(c, clock, "GET", "/internal/month-bridge").json()["book"]
     assert book["status"] == "ok" and book["start"] == "0" and book["end"] == "315000000"  # deposits 300 tr + accounts 15 tr
     assert book["steps"] == [{"id": "book:entries", "amount": "315000000"}]
 
 
 def test_the_book_is_read_as_it_stood_at_a_moment(tmp_path):
-    from datetime import timedelta, timezone
+    from datetime import timedelta
 
     from investment_agent.api.auth import OwnerContext
     from investment_agent.services.deposit_book import book_at
@@ -69,7 +70,7 @@ def test_the_book_is_read_as_it_stood_at_a_moment(tmp_path):
 
 
 def test_the_book_at_a_moment_is_found_by_halving_not_by_reading_every_revision(tmp_path):
-    from datetime import timedelta, timezone
+    from datetime import timedelta
 
     from investment_agent.api.auth import OwnerContext
     from investment_agent.services.deposit_book import book_at

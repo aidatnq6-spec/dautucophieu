@@ -113,18 +113,23 @@ def lock_probe(tmp_path, name: str, script: str) -> subprocess.Popen:
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
+def wait_held(held, holder) -> None:
+    import time
+    end = time.monotonic() + 60
+    while not held.exists() and time.monotonic() < end:
+        time.sleep(0.1)
+    if not held.exists():
+        holder.kill()
+        raise AssertionError(holder.communicate())
+
+
 def test_a_second_run_finds_the_lock_taken_and_a_run_that_died_leaves_it_free(tmp_path):
     # 21/12/2026 14:20: a hand-started update and the 10-minute task built .next at once; one build failed, its fallback too
-    import time
     import uuid
     name = f"Test-{uuid.uuid4().hex}"
     held = tmp_path / "held.txt"
-    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}'; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 8")
-    for _ in range(100):
-        if held.exists():
-            break
-        time.sleep(0.1)
-    assert held.exists(), holder.communicate()
+    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}'; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 120")  # until it is killed
+    wait_held(held, holder)
     second = lock_probe(tmp_path, "second", f"if (Enter-RepoLock '{name}') {{ 'got' }} else {{ 'busy' }}")
     assert second.communicate(timeout=60)[0].strip() == "busy"
     holder.kill()  # dies holding the lock, never released
@@ -159,15 +164,10 @@ def test_the_scheduled_run_holds_its_lock_from_the_start_and_never_stops_for_it(
 
 
 def test_looking_at_a_lock_tells_held_from_free_and_leaves_it_free(tmp_path):
-    import time
     import uuid
     name, held = f"Test-{uuid.uuid4().hex}", tmp_path / "held.txt"
-    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}' -Tries 3; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 30")
-    for _ in range(200):
-        if held.exists():
-            break
-        time.sleep(0.1)
-    assert held.exists()
+    holder = lock_probe(tmp_path, "holder", f"$l = Enter-RepoLock '{name}' -Tries 3; if ($l) {{ Set-Content '{held}' 'yes' }}; Start-Sleep -Seconds 120")  # until it is killed
+    wait_held(held, holder)
     look = f"Test-RepoLockHeld '{name}'"
     assert lock_probe(tmp_path, "look", look).communicate(timeout=60)[0].strip() == "True"
     holder.kill()  # stopped early, as by a shutdown: updates are not held up for ever

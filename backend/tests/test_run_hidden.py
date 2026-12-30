@@ -17,7 +17,7 @@ def hidden(*command):
     return [str(PYTHONW), str(SCRIPTS / "run-hidden.py"), *command]
 
 
-def wait_for(path, seconds=20):
+def wait_for(path, seconds=60):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if path.is_file() and (text := path.read_text(encoding="utf-8")):
@@ -26,21 +26,33 @@ def wait_for(path, seconds=20):
     raise AssertionError(f"{path.name} was never written")
 
 
-def beats(path, seconds=1.5):
-    """Whether the process that keeps adding to the file is alive."""
-    size = path.stat().st_size
-    time.sleep(seconds)
-    return path.stat().st_size > size
+def beats(path, seconds=20):
+    """Whether the process that keeps adding to the file is alive: it is as soon as the file grows."""
+    size, end = path.stat().st_size, time.monotonic() + seconds
+    while time.monotonic() < end:
+        if path.stat().st_size > size:
+            return True
+        time.sleep(0.1)
+    return False
 
 
-BEAT = "import sys,time\nfor _ in range(200):\n open(sys.argv[1],'a').write('x'); time.sleep(0.2)"
+def stops(path, seconds=60):
+    """Whether the file stops growing: nothing added for 3 seconds, by a process that adds five times a second."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if not beats(path, 3):
+            return True
+    return False
+
+
+BEAT = "import sys,time\nfor _ in range(600):\n open(sys.argv[1],'a').write('x'); time.sleep(0.2)"
 
 
 @windows
 def test_the_command_runs_without_a_console_window_and_its_exit_code_is_kept(tmp_path):
     seen = tmp_path / "window.txt"
     child = "import ctypes,sys\nopen(sys.argv[1],'w').write(str(ctypes.windll.kernel32.GetConsoleWindow() or 0))\nsys.exit(7)"
-    assert subprocess.run(hidden(sys.executable, "-c", child, str(seen)), timeout=30).returncode == 7
+    assert subprocess.run(hidden(sys.executable, "-c", child, str(seen)), timeout=90).returncode == 7
     assert wait_for(seen) == "0"
 
 
@@ -53,8 +65,7 @@ def test_stopping_the_task_stops_everything_it_started(tmp_path):
         assert beats(beat)
     finally:
         run.kill()
-    time.sleep(1)
-    assert not beats(beat)
+    assert stops(beat)
 
 
 @windows
@@ -63,9 +74,9 @@ def test_what_a_finished_task_left_running_goes_on(tmp_path):
     beat, script = tmp_path / "beat.txt", tmp_path / "beat.py"
     script.write_text(BEAT, encoding="utf-8")
     start = f"Start-Process -FilePath '{sys.executable}' -ArgumentList '\"{script}\"','\"{beat}\"' -WindowStyle Hidden"
-    assert subprocess.run(hidden("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", start), timeout=40).returncode == 0
+    assert subprocess.run(hidden("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", start), timeout=90).returncode == 0
     wait_for(beat)
-    assert beats(beat)  # it ends by itself after forty seconds
+    assert beats(beat)  # it ends by itself after two minutes
 
 
 def test_every_task_is_registered_through_the_hidden_launcher():

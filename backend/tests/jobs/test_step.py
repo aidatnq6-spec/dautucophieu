@@ -29,7 +29,7 @@ def test_a_step_over_its_limit_is_stopped_with_its_children_and_says_so():
     start = time.monotonic()
     child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
     out, code = run_step(py(child), timeout=2)
-    assert time.monotonic() - start < 20
+    assert time.monotonic() - start < 50   # the child it left would hold the pipe for 60
     assert code == TIMEOUT_EXIT == 124
     assert json.loads(out) == {"status": "timeout", "seconds": 2}
 

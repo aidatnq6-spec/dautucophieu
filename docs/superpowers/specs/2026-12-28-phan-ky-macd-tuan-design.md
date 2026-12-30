@@ -75,3 +75,7 @@ Không làm: Stochastic; Williams %R (trùng thông tin với Stochastic, "trên
 
 - Vượt kênh hẹp kém hơn thường, ngược với bài và với khung tuần: kênh 30 phiên cũng −1,1 và −2,7 (rõ), 10 phiên −0,5 và −1,5 (chỉ 60 phiên rõ), 55 phiên không rõ. Trước 7/2021 −1,4 và −3,4 (không rõ), từ đó −1,1 (không rõ) và −3,0 (rõ).
 - `GET /internal/trend/donchian/{mã}?frame=1D`. Chỉ số không có số đo.
+
+## Vào sớm (Elliott, Bài 17, chủ sở hữu chọn cả ba bước ngày 30/12/2026, `feat/phan-ky-vao-som`)
+- Bài nói thấy phân kỳ phải chờ giá qua đỉnh (đáy) gần nhất rồi mới vào. Khi giá chưa qua Confirm, dòng Phân kỳ của biểu đồ và nhóm "Đang chờ Confirm" của Mã có phân kỳ nêu số lần có đáy (đỉnh) mới trước mốc đó; đã qua hoặc là chỉ số thì không.
+- Đã đo (VN100 từ 2016 đến 29/12/2026, từ ngày biết phân kỳ, giá đóng cửa nào tới trước trong 120 phiên, chỉ tính lần đã ngã ngũ), đỉnh / đáy: MACD tuần 45% (318) / 43% (297), MACD ngày 43% (375) / 45% (380), RSI tuần 43% (266) / 38% (143), RSI ngày 51% (368) / 43% (254). Trước và từ 7/2021 lệch nhau 0 đến 12 điểm %.

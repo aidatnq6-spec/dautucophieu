@@ -43,6 +43,17 @@ export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; 
     record: ["Đã đo 372 lần phân kỳ RSI ngày ở đỉnh và 203 lần ở đáy: giá sau 20 và 60 phiên không khác ngày thường rõ. Khi đã đóng cửa qua Confirm (181 lần ở đỉnh, 133 lần ở đáy) cũng không rõ. "
       + "Riêng từ giữa 2021, ở đáy hơn khoảng 3 điểm % sau 60 phiên; nhưng cả giai đoạn thì không rõ, và đó là 1 trong 24 phép so của giai đoạn này nên có thể do may rủi."] },
 ];
+// Measured 30/12/2026 the same way (first spec, "Vào sớm"): from the day the divergence is known, which close comes first, one past the later high or low or one past
+// Confirm; the share of the former among those settled within 120 sessions.
+const EARLY: Record<KindId, Record<Side, [string, number]>> = {
+  "macd-week": { high: ["45%", 318], low: ["43%", 297] }, "macd-day": { high: ["43%", 375], low: ["45%", 380] },
+  "rsi-week": { high: ["43%", 266], low: ["38%", 143] }, "rsi-day": { high: ["51%", 368], low: ["43%", 254] },
+};
+/** Why the lesson waits for Confirm (Elliott, Bài 17): how often a new high or low came before it. */
+export function earlyText(ids: KindId[], side: Side): string {
+  const of = ids.map((id) => `${EARLY[id][side][0]} trong ${EARLY[id][side][1]} lần phân kỳ ${KINDS.find((k) => k.id === id)!.name}`).join(", ");
+  return side === "low" ? `Vào sớm dễ bị quét lỗ: ${of} ở đáy có đáy mới trước khi đóng cửa trên Confirm.` : `Phân kỳ ở đỉnh chưa có nghĩa là đã hết tăng: ${of} ở đỉnh có đỉnh mới trước khi đóng cửa dưới Confirm.`;
+}
 const kindOf = (source: Source, interval: Pairs["interval"]) => KINDS.find((k) => k.id === `${source}-${interval === "1W" ? "week" : "day"}`)!;
 
 /** What was measured of one weekly MACD pair, in a few words. */
@@ -126,6 +137,7 @@ export function DivergenceLine({ pairs, interval, onAlert }: { pairs: ReturnType
         <p>{toldText(t, interval)}</p>
         <p>{confirmText(t.pair)}{" "}
           {!t.pair.passed && <AlertButton alert={alert} symbol={data!.symbol} side={t.side === "high" ? "below" : "above"} price={t.pair.confirm.price} />}</p>
+        {!t.pair.passed && !data!.index && <p>{earlyText(t.of.map(([s]) => kindOf(s, interval).id), t.side)}</p>}
       </div>)}
       <AlertNote alert={alert} />
     </ChartLine>

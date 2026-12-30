@@ -5,11 +5,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date
+from statistics import quantiles
+
+from investment_agent.market.indicators import rsi
 
 from .moving_averages import sma
 
 FAST, MIDDLE, BASE = 6, 10, 30
 SEEN = 20   # sessions a finished dip stays worth telling, the shorter horizon it was measured at
+TOLD, ENOUGH = 5, 8   # finished dips named with their RSI; finished dips needed before their usual range is told
 
 
 def ema(values: Sequence[float], n: int) -> list[float]:
@@ -60,6 +64,16 @@ def dips(opens: Sequence[float], high: Sequence[float], low: Sequence[float], cl
     return out
 
 
+def rsi_lows(found: Sequence[dict], strength: Sequence[float | None], days: Sequence[date]) -> dict:
+    """The lowest RSI of each dip (Elliott, Bài 22): of the running one so far, of the newest finished ones, and the range the middle half of all the
+    finished ones lies in, None while they are few. It tells how deep the ticker's own dips went, nothing of what follows."""
+    low = lambda d: min(strength[d["from"]:len(strength) if d["end"] is None else d["end"] + 1])  # noqa: E731
+    done, running = [d for d in found if d["end"] is not None], next((d for d in found if d["end"] is None), None)
+    parts = quantiles([low(d) for d in done], n=4, method="inclusive") if len(done) >= ENOUGH else None
+    return {"running": running and round(low(running), 1), "count": len(done), "usual": parts and [round(parts[0], 1), round(parts[2], 1)],
+            "past": [{"from": days[d["from"]].isoformat(), "end": days[d["end"]].isoformat(), "low": round(low(d), 1)} for d in done[:-TOLD - 1:-1]]}
+
+
 def bounces(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> list[dict]:
     """The dips of a fall, EMA6 under MA10 under MA30: the green candles after a red one, how high their wicks reached, and the first red one after. It is
     dips() of the prices turned over (Elliott, Bài 16)."""
@@ -82,7 +96,7 @@ def fall_now(fast: Sequence[float | None], middle: Sequence[float | None], base:
 def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
     """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip, bounce: the newest one, running
     or ended within SEEN sessions, a bounce only of the running fall; fall: its first day and its sessions so far, whole False when it may be older than
-    the rows. None with fewer than BASE sessions."""
+    the rows; lows: rsi_lows of the dips. None with fewer than BASE sessions."""
     if len(rows) < BASE:
         return None
     opens, high, low, close = ([r[k] for r in rows] for k in range(1, 5))
@@ -90,10 +104,11 @@ def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | No
     last, (f, m, b) = len(rows) - 1, (line[-1] for line in (fast, middle, base))
     day = lambda i: None if i is None else rows[i][0].isoformat()  # noqa: E731
 
-    def newest(found: list[dict]) -> dict | None:
-        d = next((d for d in found[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
+    def newest(told: list[dict]) -> dict | None:
+        d = next((d for d in told[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
         return d and {"from": day(d["from"]), "end": day(d["end"]), "depth": d["depth"], "base_at": day(d["base_at"]), "sessions": None if d["end"] is None else last - d["end"]}
+    found = dips(opens, high, low, close)
     fall, bounce = fall_now(fast, middle, base), newest(bounces(opens, high, low, close))
     return {"order": "up" if f > m > b else "down" if f < m < b else None, "green": ends[-1] > starts[-1], "close": close[-1], "fast": round(f, 2), "middle": round(m, 2), "base": round(b, 2),
-            "dip": newest(dips(opens, high, low, close)), "bounce": bounce if fall and bounce and bounce["from"] >= day(fall[0]) else None,
+            "dip": newest(found), "lows": rsi_lows(found, rsi(close), [r[0] for r in rows]), "bounce": bounce if fall and bounce and bounce["from"] >= day(fall[0]) else None,
             "fall": fall and {"from": day(fall[0]), "sessions": last - fall[0] + 1, "whole": fall[1]}}

@@ -833,3 +833,7 @@ Sáu quy tắc, theo máy của Kiểm chứng (tháng 12/2026):
 ## Bước 2: đường nền của RSI ở Xu hướng (`feat/elliott-bai-22-duong-nen-rsi`, `rsi_points`, `strength_now` của `domain/rsi_lines.py`)
 - Khung RSI của mọi biểu đồ có thêm MA9 (mảnh) và EMA45 (đậm) của chính RSI, theo cách tính của TradingView; EMA45 chỉ có từ nến thứ 59.
 - Dòng RSI theo bài thêm "Cường độ khung ngày" và "Cường độ khung tuần": ba con số, giá và RSI có cùng xếp lớp không; chỉ tính ngày, tuần đã xong. Khi đồng thuận thì kèm số đo của đúng khung và chiều; chỉ số thì không, vì chưa đo.
+
+## Bước 3: đáy RSI của các nhịp chỉnh trước (`feat/elliott-bai-22-day-rsi-nhip-chinh`, `rsi_lows` của `domain/pullback.py`)
+- Dòng Nhịp chỉnh thêm một câu: RSI ngày thấp nhất của nhịp đang chạy, khoảng nửa giữa (từ phần tư thứ nhất đến phần tư thứ ba) của mọi nhịp đã xong của chính mã trong kho giá biểu đồ, và năm nhịp gần nhất. Dưới 8 nhịp thì nói chưa đủ, không nêu khoảng.
+- Thay cho mốc 40 chung của bài. Chỉ để so nhịp này với các nhịp trước; không nhắc, không nói giá sẽ lên hay xuống.

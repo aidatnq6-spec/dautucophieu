@@ -77,3 +77,27 @@ def test_a_bounce_of_an_earlier_fall_is_not_told_again():
 def test_the_averages_need_their_sessions():
     fast, middle, base = averages([1.0] * 30)
     assert fast[16] is None and fast[17] == 1.0 and middle[8] is None and base[28] is None and base[29] == 1.0
+
+
+def test_the_rsi_lows_of_the_dips_before_stand_beside_the_running_one():
+    """Elliott, Bài 22: dips of one degree fall back to a like RSI."""
+    from investment_agent.market.indicators import rsi
+    days = [date(2024, 1, 1) + timedelta(days=i) for i in range(900)]
+    closes = list(RISE)
+    while len(closes) < 600:                                            # a rise with a dip of a changing depth every thirty sessions
+        top, cut = closes[-1], 0.03 + 0.01 * (len(closes) % 4)
+        closes += [top * (1 - cut * k / 4) for k in range(1, 5)] + [top * (1 - cut) + (top * 1.08 - top * (1 - cut)) * k / 26 for k in range(1, 27)]
+    of = lambda n: now_of(list(zip(days, *candles(closes[:n]))))  # noqa: E731
+    strength, found = rsi(closes), dips(*candles(closes))
+    done = [d for d in found if d["end"] is not None]
+    low = lambda d: round(min(strength[d["from"]:d["end"] + 1]), 1)  # noqa: E731
+    got = of(len(closes))["lows"]
+    assert len(done) >= 8 and got["count"] == len(done) and got["running"] is None
+    assert got["past"] == [{"from": days[d["from"]].isoformat(), "end": days[d["end"]].isoformat(), "low": low(d)} for d in done[:-6:-1]]
+    every = sorted(low(d) for d in done)
+    assert every[0] <= got["usual"][0] <= every[len(every) // 2] <= got["usual"][1] <= every[-1] and got["usual"][0] < got["usual"][1]
+    inside = done[-1]["from"] + 2
+    running = of(inside)["lows"]
+    assert running["running"] == round(min(strength[done[-1]["from"]:inside]), 1) and running["count"] == len(done) - 1
+    assert of(done[3]["end"] + 1)["lows"]["usual"] is None              # four dips are too few for a usual range
+    assert of(80)["lows"] == {"running": None, "past": [], "count": 0, "usual": None}

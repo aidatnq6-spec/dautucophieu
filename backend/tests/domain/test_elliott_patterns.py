@@ -1,0 +1,74 @@
+"""Sóng Elliott, Bài 18 (spec 2026-12-28-song-elliott-design.md): double fail swings, three highs or lows on one level, and the second entry at a neckline."""
+
+import random
+from datetime import date, timedelta
+
+from investment_agent.domain.elliott_patterns import again, fail_swings, pattern_rules, three_levels
+from investment_agent.domain.lesson_patterns import heads
+from investment_agent.domain.rule_checks import RULES, STATES, _moments
+from investment_agent.domain.swings import swings
+from investment_agent.market.clear_rules import BY_CANDLE
+
+FAILS = {"ell_fail_up": "better", "ell_fail_down": "worse", "ell_fail_week_up": "better", "ell_fail_week_down": "worse"}
+IDS = FAILS | {"ell_three_highs": "worse", "ell_three_lows": "better", "ell_neck_down": "worse", "ell_neck_up": "better"}
+
+
+def path(*points, step=2):
+    """Straight legs between the points, `step` sessions each."""
+    out = [float(points[0])]
+    for a, b in zip(points, points[1:]):
+        out += [a + (b - a) * k / step for k in range(1, step + 1)]
+    return out
+
+
+def test_the_rules_are_events_and_the_fail_swings_need_candles():
+    assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Bài 18"} == IDS
+    assert not set(IDS) & STATES and set(IDS) & BY_CANDLE == set(FAILS)
+
+
+def test_a_fail_swing_is_two_candles_one_way_then_a_close_past_the_second():
+    opens, high, low, close = [10, 11, 12.5], [11.2, 12.2, 12.8], [9.8, 10.8, 10.4], [11, 12, 10.7]
+    assert fail_swings(opens, high, low, close) == ([], [2])
+    assert fail_swings(opens, high, low, [11, 12, 10.8]) == ([], [])       # at the low, not under it
+    assert fail_swings(opens, [12.2, 12.2, 12.8], low, close) == ([], [])  # the highs do not rise
+    assert fail_swings([10, 12.1, 12.5], high, low, close) == ([], [])     # the second candle is red
+    turned = lambda v: [20 - x for x in v]  # noqa: E731
+    assert fail_swings(turned(opens), turned(low), turned(high), turned(close)) == ([2], [])
+
+
+def test_three_highs_on_one_level_turn_at_the_lower_of_the_two_lows_between():
+    c = path(80, 100, 88, 101, 86, 100, 80, 78)
+    at = next(i for i, v in enumerate(c) if i > 10 and v < 86)
+    assert three_levels(c, swings(c)["pivots"]) == {"high": [at], "low": []}
+    assert three_levels(path(80, 100, 88, 101, 86, 100, 88, 110), swings(path(80, 100, 88, 101, 86, 100, 88, 110))["pivots"])["high"] == []  # over them first
+    far = path(80, 100, 88, 105, 86, 100, 80, 78)
+    assert three_levels(far, swings(far)["pivots"])["high"] == []
+
+
+def test_the_second_entry_waits_for_the_neckline_to_be_tried_and_left_again():
+    base = [80, 100, 88, 115, 88, 101, 86]                # shoulder, head, shoulder over a flat neckline at 88
+    tried, away = path(*base, 88.5, 84), path(*base, 80, 70)
+    for c, found in ((tried, True), (away, False)):
+        x = [h for h in heads(c, swings(c)["pivots"]) if h["way"] == "down"]
+        assert len(x) == 1 and bool(again(c, x[0])) == found
+    k = again(tried, [h for h in heads(tried, swings(tried)["pivots"])][0])
+    assert tried[k] < 88 and tried[k] < tried[k - 1] and max(tried[k - 3:k]) >= 88 * 0.99
+
+
+def test_the_check_tells_them_on_real_days_and_leaves_candles_out_without_opens():
+    rng, c = random.Random(8), [100.0]
+    for _ in range(6000):
+        c.append(c[-1] * (1 + rng.gauss(0.0003, 0.018)))
+    opens = [c[0], *c[:-1]]
+    high, low = [max(a, b) * 1.004 for a, b in zip(opens, c)], [min(a, b) * 0.996 for a, b in zip(opens, c)]
+    days, d = [], date(2000, 1, 3)
+    while len(days) < len(c):
+        days += [d.isoformat()] if d.weekday() < 5 else []
+        d += timedelta(days=1)
+    b = {"days": days, "open": opens, "high": high, "low": low, "close": c, "volume": [1e6] * len(c), "value": [5e10] * len(c)}
+    got = _moments(b)
+    assert all(got[rule] for rule in IDS)
+    assert set(got["ell_fail_week_up"]) <= {i for i in range(len(days) - 1) if date.fromisoformat(days[i]).isocalendar()[1] != date.fromisoformat(days[i + 1]).isocalendar()[1]}
+    bare = _moments({k: v for k, v in b.items() if k != "open"})
+    assert not any(bare[rule] for rule in FAILS) and bare["ell_neck_down"] == got["ell_neck_down"]
+    assert pattern_rules(c, swings(c)["pivots"], {"open": None}, [], {"open": None})["ell_fail_up"] == []

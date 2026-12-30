@@ -37,8 +37,9 @@ export function hingeSummary({ hinge: h }: HingeView): string {
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-nen-ban-le-tuan-design.md); fixed records, not worked out on the page.
 const RECORD: Record<Hinge["state"], string> = {
   inside: "Đã đo 187 lần giá ở trong vùng này đến tuần thứ 5: sau 60 phiên kém ngày thường khoảng 3,7 điểm % so với VN-Index, rõ cả trước và sau giữa 2021.",
-  up: "Bài học coi vượt lên là điểm mua, số liệu lại ngược: sau 245 lần đóng cửa tuần vượt lên, 20 phiên sau kém ngày thường khoảng 1,8 điểm % so với VN-Index, rõ cả trước và sau giữa 2021. Sau 60 phiên kém khoảng 2,4 điểm % nhưng chỉ rõ ở 2 trong 5 cách đo.",
-  down: "Đã đo 212 lần đóng cửa tuần xuống dưới vùng này: không thấy khác ngày thường rõ ở 20 và 60 phiên.",
+  up: "Bài học coi vượt lên là điểm mua, số liệu lại ngược: sau 245 lần đóng cửa tuần vượt lên, 20 phiên sau kém ngày thường khoảng 1,8 điểm % so với VN-Index, rõ cả trước và sau giữa 2021. Sau 60 phiên kém khoảng 2,4 điểm % nhưng chỉ rõ ở 2 trong 5 cách đo. "
+    + "Bài Elliott 18 nói mốc bằng một lần biên độ nến bản lề có xác suất rất cao, nhưng chỉ 55% số lần tới mốc đó trước khi thủng đáy mấy tuần ngay trước lúc vượt; riêng theo khoảng cách đã là 54%.",
+  down: "Đã đo 212 lần đóng cửa tuần xuống dưới vùng này: không thấy khác ngày thường rõ ở 20 và 60 phiên. 48% số lần giá giảm thêm một lần biên độ nến bản lề trước khi vượt đỉnh mấy tuần ngay trước đó; theo khoảng cách là 53%.",
 };
 const SHORT: Record<Hinge["state"], string> = { inside: "còn trong vùng này đến tuần thứ 5 thì kém hơn thường sau 60 phiên", up: "vượt lên thì kém hơn thường sau 20 phiên, ngược với bài", down: "xuống dưới thì không khác thường rõ" };
 const hingeShort = (d: HingeView) => (!d.hinge ? null : d.index ? NOT_FOR_INDEX : SHORT[d.hinge.state]);

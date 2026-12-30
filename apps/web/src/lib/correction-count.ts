@@ -1,4 +1,4 @@
-import { type Check, type CountBar, type Pick, outdone, priceOf, share, times, waveVolumes } from "./wave-count";
+import { type Check, type CountBar, type Pick, outdone, priceOf, readPicks, share, times, waveVolumes } from "./wave-count";
 
 /** Đếm nhịp chỉnh (spec 2026-12-28-song-elliott-design.md, Bài 03): the owner picks where the wave before starts (0) and ends (1), then A, B, C and
  * perhaps D, E; this names the correction by its prices alone. The lesson's inner waves (3-3-5, 5-3-5) are not looked at. */
@@ -191,4 +191,41 @@ export function innerChecks(bars: CountBar[], picks: Pick[], { a, last }: Inner)
     else add("innerLast", a === 3 ? "ok" : "info", `Nhịp cuối có 3 sóng con: ${a === 3 ? "là" : "nếu sóng A cũng 3 sóng con thì là"} W-X-Y, các điểm A, B, C ở đây là cuối W, X, Y. Bài cấm W hoặc Y lại là một W-X-Y nhỏ hơn.`);
   } else if (end === 5) add("innerLast", a === null ? "info" : "ok", `Nhịp cuối có 5 sóng con: là nhịp chỉnh đơn A-B-C${a === 3 ? " kiểu flat (3-3-5)" : a === 5 ? " kiểu zigzag (5-3-5)" : ""}.`);
   return out;
+}
+
+export type Structure = "zigzag" | "flat" | "tam giác" | "W-X-Y";
+/** Bài 13: the pattern waves 2 and 4 are compared by; null when it has no name or its inner waves contradict its prices. */
+export function structureOf(bars: CountBar[], picks: Pick[], inner: Inner): Structure | null {
+  const { kind, checks } = correctionChecks(bars, picks);
+  if (kind === null || [...checks, ...innerChecks(bars, picks, inner)].some((c) => c.state === "bad" && c.id !== "second")) return null;
+  if (picks.length === 5 && inner.a === 3 && inner.last === 3) return "W-X-Y";
+  return kind === "zigzag" ? "zigzag" : FLATS.includes(kind) ? "flat" : isTriangle(kind) ? "tam giác" : null;
+}
+export type Structures = Record<Corrected, Structure | null>;
+/** The corrections of the other wave put aside, as kept on the browser: shape not trusted. */
+export type Aside = Partial<Record<Corrected, unknown>>;
+const asideOf = (bars: CountBar[], waves: Pick[], aside: Aside, wave: Corrected): Pick[] | null => {
+  const picks = readPicks(JSON.stringify(aside[wave] ?? []), bars, CORRECTION_LABELS);
+  return correctedWave(waves, picks) === wave ? picks : null;
+};
+export function structuresOf(bars: CountBar[], waves: Pick[], live: Pick[], aside: Aside, kept: KeptInner): Structures {
+  const now = correctedWave(waves, live);
+  const of = (wave: Corrected) => { const picks = now === wave ? live : asideOf(bars, waves, aside, wave); return picks && structureOf(bars, picks, readInner(kept, picks)); };
+  return { 2: of(2), 4: of(4) };
+}
+/** Takes up `wave`, which must be counted: the correction in hand is put aside under its own wave, the one put aside for `wave` comes back. */
+export function swapWave(bars: CountBar[], waves: Pick[], live: Pick[], aside: Aside, wave: Corrected): { picks: Pick[]; aside: Aside } {
+  const now = correctedWave(waves, live);
+  if (now === wave) return { picks: live, aside };
+  const next: Aside = { ...aside };
+  delete next[wave];
+  if (now) next[now] = live;
+  return { picks: asideOf(bars, waves, aside, wave) ?? waveBefore(waves, wave)!, aside: next };
+}
+export function structureCheck({ 2: two, 4: four }: Structures): Check | null {
+  if (!two && !four) return null;
+  const base = { id: "structure", kind: "back" as const }, head = "Hoán đổi về kết cấu";
+  if (!two || !four) return { ...base, state: "wait", text: `${head}: sóng ${two ? 2 : 4} là ${two ?? four}, chưa gọi được tên sóng ${two ? 4 : 2}; xét sóng đó trong Đếm nhịp chỉnh để so.` };
+  return two === four ? { ...base, state: "off", text: `${head}: sóng 2 và sóng 4 đều là ${two}; bài cấm, và coi hai nhịp cùng kiểu là không cùng cấp độ sóng.` }
+    : { ...base, state: "ok", text: `${head}: sóng 2 là ${two}, sóng 4 là ${four}; khác kiểu như bài đòi.` };
 }

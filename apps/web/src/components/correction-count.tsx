@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CORRECTION_LABELS, type Corrected, type Inner, type KeptInner, type Kind, KIND_NAME, type Legs, correctedWave, correctionChecks, correctionLevels, correctionLines, countInner, innerChecks, isTriangle, readInner, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
+import { CORRECTION_LABELS, type Corrected, type Inner, type KeptInner, type Kind, KIND_NAME, type Legs, correctedWave, correctionChecks, correctionLevels, correctionLines, type Aside, countInner, innerChecks, isTriangle, readInner, swapWave, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
 import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
@@ -69,6 +69,14 @@ export function useInnerCount(symbol: string) {
   return { kept, choose };
 }
 
+const ASIDE = "trend-correction-aside";
+/** The correction of wave 2 while wave 4 is looked at, and the other way round (Bài 13), kept on this browser. */
+export function useAside(symbol: string) {
+  const [edited, setEdited] = useState<Record<string, Aside>>({});
+  const put = (next: Aside) => { setEdited((old) => ({ ...old, [symbol]: next })); store(ASIDE, symbol, Object.keys(next).length > 0 ? next : null); };
+  return { aside: edited[symbol] ?? stored<Aside>(ASIDE)[symbol] ?? {}, put };
+}
+
 /** Bài 13: asks how many inner waves A and the last wave have; the app does not count them. A second press takes the answer back. */
 function InnerWaves({ picks, rising, inner, choose }: { picks: Pick[]; rising: boolean; inner: Inner; choose: (wave: keyof Inner, legs: Legs | null) => void }) {
   if (picks.length < 3) return null;
@@ -83,16 +91,18 @@ function InnerWaves({ picks, rising, inner, choose }: { picks: Pick[]; rising: b
   </>;
 }
 
-/** Bài 09: takes the wave before wave 2 or 4 of Đếm sóng to Đếm nhịp chỉnh, whose own points it replaces unless they are of that wave already. */
-export function CorrectWave({ waves, correction, onStart }: { waves: Pick[]; correction: ReturnType<typeof useWaveCount>; onStart: (done: boolean) => void }) {
+/** Bài 09: takes the wave before wave 2 or 4 of Đếm sóng to Đếm nhịp chỉnh, whose own points it replaces unless they are of that wave already. The correction of
+ * the other wave is put aside and comes back with its button (Bài 13). */
+export function CorrectWave({ bars, waves, correction, kept, onStart }: { bars: CountBar[]; waves: Pick[]; kept: ReturnType<typeof useAside>; correction: ReturnType<typeof useWaveCount>; onStart: (done: boolean) => void }) {
   const now = correctedWave(waves, correction.picks), offered = ([2, 4] as const).filter((wave) => waveBefore(waves, wave));
   if (offered.length === 0) return null;
   const go = (wave: Corrected, button: HTMLElement) => {
-    if (now !== wave) correction.set(waveBefore(waves, wave)!);
-    onStart(now === wave && correction.picks.length === CORRECTION_LABELS.length);
+    const next = swapWave(bars, waves, correction.picks, kept.aside, wave);
+    if (now !== wave) { correction.set(next.picks); kept.put(next.aside); }
+    onStart(next.picks.length === CORRECTION_LABELS.length);
     button.closest(".tb-chart")?.querySelector(".tb-canvas")?.scrollIntoView({ block: "center" });  // the next press is on the chart above
   };
-  return <p>{offered.map((wave) => <span key={wave}><button type="button" className="btn" onClick={(e) => go(wave, e.currentTarget)}>Xét sóng {wave} trong Đếm nhịp chỉnh{now !== wave && correction.picks.length > 0 && " (thay nhịp chỉnh đang đếm)"}</button>{" "}</span>)}</p>;
+  return <p>{offered.map((wave) => <span key={wave}><button type="button" className="btn" onClick={(e) => go(wave, e.currentTarget)}>Xét sóng {wave} trong Đếm nhịp chỉnh{now !== wave && correction.picks.length > 0 && (now ? ` (sóng ${now} được giữ lại)` : " (thay nhịp chỉnh đang đếm)")}</button>{" "}</span>)}</p>;
 }
 
 /** Đếm nhịp chỉnh (28/12/2026): names the correction the owner picked by its prices. Finds none by itself; gives no price target. */

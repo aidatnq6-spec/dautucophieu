@@ -21,7 +21,8 @@ import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
-import { CORRECTION, CorrectWave, CorrectionCount, correctionNotes, useInnerCount } from "./correction-count";
+import { structuresOf } from "../lib/correction-count";
+import { CORRECTION, CorrectWave, CorrectionCount, correctionNotes, useAside, useInnerCount } from "./correction-count";
 import { WaveCount, countNotes, useWaveCount } from "./wave-count";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 
@@ -445,7 +446,7 @@ export function TrendBoard() {
     return () => clearTimeout(timer);
   }, [behind, current]);  // each read that still lacks the new candle waits RELOAD_GAP before the next
   const countBars = hasSwings && current && !current.reason ? current.bars : null;
-  const count = useWaveCount(selected, countBars), correction = useWaveCount(selected, countBars, CORRECTION), inner = useInnerCount(selected);
+  const count = useWaveCount(selected, countBars), correction = useWaveCount(selected, countBars, CORRECTION), inner = useInnerCount(selected), aside = useAside(selected);
   const tool = isCount(tools.tool) && !hasSwings ? "pointer" : tools.tool;
   const shownOverlay = useMemo(() => mergeOverlays(drawn, mergeOverlays(count.overlay, correction.overlay)), [drawn, count.overlay, correction.overlay]);
   const grouped = interval === "1W" || interval === "1M";
@@ -504,8 +505,8 @@ export function TrendBoard() {
             </div>}
             <CandleChart data={current} liveT={liveT} livePrice={livePrice} drawings={tools.shown} tool={tool} onDrawn={tools.onDrawn}
               onPoint={(at) => { if ((tool === "correction" ? correction : count).add(at)) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
-            {hasSwings && <WaveCount count={count} bars={current.bars} rsi={current.rsi} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)}>
-              <CorrectWave waves={count.picks} correction={correction} onStart={(done) => tools.setTool(done ? "pointer" : "correction")} /></WaveCount>}
+            {hasSwings && <WaveCount count={count} bars={current.bars} rsi={current.rsi} structures={structuresOf(current.bars, count.picks, correction.picks, aside.aside, inner.kept)} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)}>
+              <CorrectWave bars={current.bars} waves={count.picks} correction={correction} kept={aside} onStart={(done) => tools.setTool(done ? "pointer" : "correction")} /></WaveCount>}
             {hasSwings && <CorrectionCount count={correction} inner={inner} waves={count.picks} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },

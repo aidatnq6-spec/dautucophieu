@@ -637,3 +637,41 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Nằm dưới dòng Nhịp hồi: bước 1, 2 hay 3, từ ngày nào, theo chiều tăng hay giảm; chưa đồng pha thì nói MACD và Stochastic dài đang ngược nhau thế nào. Cùng phép tính với `ell_buy_third`, `ell_sell_third` ở Bước 2, chỉ trên phiên đã xong.
 - Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói. Chưa đủ 34 phiên thì ghi rõ.
 - Bước 3 luôn kèm số đo và "không còn rõ từ 7/2021". Bước 2, và bước 1 chiều giảm, chưa đo riêng nên không có câu "Đã đo". Chỉ số không có số đo. Không vẽ gì, không có nút cảnh báo, không nhắc Telegram.
+
+# Bài 18: các bổ trợ kỹ thuật (chủ sở hữu chọn cả ba bước ngày 30/12/2026, mỗi bước một nhánh)
+
+## Mục đích
+- Bài gom các mẫu hình "bổ trợ": Double Fail Swing, nến bản lề, vai đầu vai, hai và ba đỉnh, đáy; và nguyên tắc không nới dừng lỗ. Phần lớn đã có ở các bài trước; chỉ đo và thêm phần mới.
+- Không làm: nhắc mua bán, Telegram, tính vào mức 5 quy tắc xấu riêng.
+
+## Các cách đã xét
+- **Đã chọn:** ba bước: số đo nới dừng lỗ ở nơi có kế hoạch, tám quy tắc ở Kiểm chứng, dòng Đường cổ trên biểu đồ ngày.
+- **Không chọn:** nhắc theo Double Fail Swing (số đo không thấy), vẽ mốc chốt lời theo biên độ H (mẫu ngược không hơn giá xáo trộn), đánh dấu ba đỉnh, ba đáy trên biểu đồ (quá hiếm).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026)
+- Nến bản lề tuần, tới mốc 1H trước khi qua đầu kia của ba tuần ngay trước: vượt lên 55% (231), theo khoảng cách 54%; xuống dưới 48% (202), theo khoảng cách 53%. Khung ngày cũng như vậy.
+- Vai đầu vai tới 1H trước vai phải, đảo chiều 5% / 7% / 10%: 44% / 43% / 43%, giá xáo trộn 32% / 29% / 26%. Mẫu ngược 54% / 54% / 56%, xáo trộn 48% / 51% / 54%.
+- Thử lại đường cổ: 31% đến 40% số mẫu không thử lại trong 20 phiên, và sau đó đi mạnh nhất (biết sau nên không dùng để vào lệnh). Giá vào lần 2 khác lần 1 ở mức giữa 0,2% đến 0,8%.
+- Khối lượng ở đầu và vai phải thấp hơn vai trái: vai đầu vai không giảm mạnh hơn.
+- Chưa đo: tỷ lệ 3 đến 4 tháng nắm giữ mỗi năm. Đã so vài chục cặp, nên vài kết quả rõ có thể do may rủi.
+
+## Bước 1: nới dừng lỗ (`feat/khong-noi-dung-lo`)
+- Cách đo và chỗ hiện ở spec 2026-12-27-diem-dung-lo-design.md, mục "Nới dừng lỗ".
+
+## Bước 2: tám quy tắc "Elliott, Bài 18" (`feat/elliott-bai-18-quy-tac`, `domain/elliott_patterns.py`)
+- Đều là sự kiện, đảo chiều 10%. Điểm % so với ngày thường, đã trừ VN-Index:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021 |
+|---|---|---|---|---|---|
+| `ell_fail_up` Double Fail Swing ngày, tăng | hơn | 4.445 | −0,3 rõ, ngược | −0,3 | −0,5 rõ, ngược / −1,0 |
+| `ell_fail_down` ngày, giảm | kém | 2.872 | −0,2 | −0,5 | −0,3 / −0,9 |
+| `ell_fail_week_up` tuần, tăng | hơn | 986 | +0,4 | +0,4 | +1,2 rõ / +0,8 |
+| `ell_fail_week_down` tuần, giảm | kém | 981 | −0,5 | −0,4 | −0,5 / −1,8 |
+| `ell_three_highs` ba đỉnh, thủng đáy giữa | kém | 16 | −2,4 | −2,5 | −3,0 rõ / −2,0 |
+| `ell_three_lows` ba đáy, vượt đỉnh giữa | hơn | 27 | +3,3 | +0,2 | +5,8 rõ / +5,7 |
+| `ell_neck_down` vai đầu vai, vào lần 2 | kém | 79 | −2,9 rõ | −5,4 rõ | −2,2 / −4,2 rõ |
+| `ell_neck_up` vai đầu vai ngược, vào lần 2 | hơn | 57 | +2,4 | +1,6 | +3,1 / +2,3 |
+
+- `ell_neck_down` ở đảo chiều 5% và 7% không rõ (−1,3 / −1,4 và −0,4 / +1,6), nên chưa vững.
+- Nến bản lề tuần có thêm câu về mốc 1H trong Số đo và cách tính.
+- Sau khi merge, tính lại `data/rule-checks.json`.

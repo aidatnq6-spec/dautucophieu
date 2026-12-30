@@ -40,18 +40,30 @@ RISEN, SMALL = 0.20, 0.05       # an early confirm is told after a rise this lar
 WAVE_TWO = (0.5, 0.618)         # the part of the first rise the second leg gives back
 
 
-def heads(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
-    """Head and shoulders at a top (kind "high") or upside down ("low"): the first close past the line through its two turns, or past the right shoulder.
-    left, head: the sessions of the left shoulder and of the head."""
+def formed(pivots: Sequence[dict]) -> list[dict]:
+    """Every shape of heads(), settled or not."""
     out = []
     for a, x, head, y, b in zip(pivots, pivots[1:], pivots[2:], pivots[3:], pivots[4:]):
         sign = 1 if a["kind"] == "high" else -1
-        if abs(b["price"] / a["price"] - 1) > SHOULDERS or any(sign * (head["price"] / s["price"] - 1) < HEAD for s in (a, b)):
-            continue
-        neck = lambda i: y["price"] + (y["price"] - x["price"]) / (y["at"] - x["at"]) * (i - y["at"])  # noqa: E731,B023
-        edge = lambda i: b["price"]  # noqa: E731,B023
-        if found := _first(closes, b, *((edge, neck) if sign > 0 else (neck, edge))):
-            out.append({"kind": a["kind"], "way": found[0], "on": found[1], "left": a["at"], "head": head["at"]})
+        if abs(b["price"] / a["price"] - 1) <= SHOULDERS and all(sign * (head["price"] / s["price"] - 1) >= HEAD for s in (a, b)):
+            out.append({"kind": a["kind"], "left": a["at"], "head": head["at"], "right": b, "x": x, "y": y})
+    return out
+
+
+def neck_at(p: dict, i: int) -> float:
+    """The line through the two turns, carried on to session i."""
+    x, y = p["x"], p["y"]
+    return y["price"] + (y["price"] - x["price"]) / (y["at"] - x["at"]) * (i - y["at"])
+
+
+def heads(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
+    """Head and shoulders at a top (kind "high") or upside down ("low"): the first close past the line through its two turns, or past the right shoulder.
+    left, head: the sessions of the left shoulder and of the head; right: the right shoulder; x, y: the two turns."""
+    out = []
+    for p in formed(pivots):
+        neck, edge = lambda i: neck_at(p, i), lambda i: p["right"]["price"]  # noqa: E731,B023
+        if found := _first(closes, p["right"], *((edge, neck) if p["kind"] == "high" else (neck, edge))):
+            out.append({**p, "way": found[0], "on": found[1]})
     return out
 
 

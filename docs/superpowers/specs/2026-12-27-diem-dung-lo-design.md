@@ -40,3 +40,16 @@ VN100 hiện nay, từ 2016, cứ 20 phiên lấy một phiên bất kỳ, giá 
 Bài nói đúng là đặt dưới đỉnh cũ dễ bị cắt oan; bài không nói mức lỗ mỗi lần cắt lớn hơn hẳn.
 
 Giới hạn: danh sách VN100 hiện nay nên bỏ sót mã đã rời rổ; chưa trừ phí; phép đo cho bán cả trong hai phiên đầu, thực tế T+2 chưa cho bán.
+
+## Nới dừng lỗ (Elliott, Bài 18, chủ sở hữu chọn 30/12/2026, `feat/khong-noi-dung-lo`)
+- Bài: không tự ý kéo xa hay hủy mức dừng lỗ. Số đo hiện ở phần mở ra của Điểm dừng lỗ, và ở Kế hoạch lúc mua trong Nhật ký khi giá đã đóng cửa dưới mức. Chỉ nêu số, không khuyên bán, không nhắc Telegram.
+- Cách đo: VN100 hiện nay từ 2016, cứ 20 phiên một lần mua, mức ở đáy cũ gần nhất đã biết (đảo chiều 10%, cách giá 3% đến 20%): 6.366 lần, 3.204 lần đóng cửa dưới mức trong 120 phiên.
+- Nới mức xa thêm một khoảng bằng mức chịu lỗ ban đầu: 38% về lại giá mua trước (3.091 lần chưa vượt luôn mức mới và đã ngã ngũ); giá xáo trộn theo khối 5 phiên 49%.
+
+| Từ giá mua | Xấu nhất 10% | 25% | Giữa | 75% |
+|---|---|---|---|---|
+| Bán ngay phiên thủng | −18,6% | −15,2% | −11,5% | −8,2% |
+| Giữ thêm 60 phiên | −29,3% | −19,3% | −9,4% | +0,7% |
+| Mức thấp nhất trong 60 phiên đó | −40,2% | −29,9% | −21,4% | −15,1% |
+
+- Sau phiên thủng, giá không kém ngày thường rõ (−0,9 và −0,3 điểm % sau 20 và 60 phiên, đã trừ VN-Index): lý do để không nới là rủi ro lỗ sâu, không phải mức lời trung bình. Chưa trừ phí.

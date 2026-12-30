@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { planFor, planStats, resultText, statText, type PlanPick, type PlanView } from "./trade-plan";
+import { HELD_RECORD } from "./stop-levels";
+import { PlanOfEntry, planFor, planStats, resultText, statText, type PlanPick, type PlanView } from "./trade-plan";
 
 const pick: PlanPick = { symbol: "FPT", stop: "85.50", stop_from: "old_low", targets: [{ name: "old_high", level: "111.00" }, { name: "wave", level: "129.00" }] };
 const targets: PlanView["targets"] = [{ name: "old_high", level: "111", gain: "0.11", ratio: "0.76" }];
@@ -24,6 +27,12 @@ describe("Kế hoạch lúc mua", () => {
     expect(statText(planStats(views)[0])).toBe("Đỉnh cũ: mới có 4 kế hoạch đã tới mốc lời hoặc mức dừng lỗ, cần ít nhất 5 để tính tỷ lệ. 1 kế hoạch chưa ngã ngũ.");
     expect(statText(planStats([...views, view("2027-01-05", null)])[0])).toBe("Đỉnh cũ: 3 trong 5 kế hoạch tới mốc lời trước mức dừng lỗ (60%); với các tỷ lệ lời/lỗ đã đặt, cần khoảng 25% để hòa vốn. 1 kế hoạch chưa ngã ngũ.");
     expect(planStats([{ loss: "0.05", targets: [], result: { status: "waiting", since: "2026-12-25" } }])).toEqual([]);
+  });
+  it("sets the record of holding on beside a stop that was passed, and only there", () => {
+    const shown = (stop_on: string | null) => renderToStaticMarkup(createElement(PlanOfEntry, { plan: { price: "100000", stop: "85.50", stop_from: "old_low", targets: [] } as never,
+      view: { loss: "0.145", targets: [], result: { status: "ok", since: "2026-12-25", to: "2027-01-06", stop_on, targets: {}, stop_now: null } } }));
+    expect(shown("2027-01-05")).toContain(HELD_RECORD);
+    expect(shown(null)).not.toContain(HELD_RECORD);
   });
   it("says why nothing can be followed", () => {
     expect(resultText({ status: "missing", reason: "no_price_then" }, targets)[0]).toContain("chưa có giá đã lưu");

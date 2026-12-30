@@ -67,6 +67,8 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await expect(stop).toContainText(/Đỉnh cũ 24\/11\/2026: 97,50, thấp hơn 2,5%, lỗ khoảng 1\.250\.000.*; đóng cửa vượt ngày 23\/12\/2026\./);
   await stop.getByText("Vừa vượt đỉnh: dừng lỗ dưới đỉnh cũ hay đáy cũ").click();
   await expect(stop).toContainText("Đã đo 972 lần mua đúng phiên đóng cửa vượt đỉnh cũ");
+  await stop.getByText("Giá đã thủng mức mà nới mức xa thêm thì sao").click();
+  await expect(stop).toContainText("38% số lần giá về lại giá mua trước khi chạm mức mới");
   if (process.env.SHOT_STOP) await stop.screenshot({ path: process.env.SHOT_STOP });
   const size = form.getByRole("group", { name: "Khối lượng theo mức chịu lỗ" });  // 500 shares at 100.000
   await expect(size).toContainText("mỗi cổ phiếu lỗ 14.500 đ, cả lệnh lỗ khoảng 7.250.000 đ");

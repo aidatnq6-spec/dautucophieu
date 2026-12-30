@@ -1,4 +1,5 @@
 import { formatDecimal, formatRatio } from "../lib/format";
+import { HELD_RECORD } from "./stop-levels";
 import { lossPerShare, neededWins } from "../lib/trade-risk";
 import { ratioText } from "./risk-size";
 
@@ -83,6 +84,7 @@ export function PlanOfEntry({ plan, view }: { plan: Plan; view: PlanView }) {
       {plan.targets.length > 0 ? <ul>{plan.targets.map((t) => <li key={t.name}>{ratioText(TARGET[t.name], t.level, Number(plan.price), plan.stop)}</li>)}</ul> : <p className="caption">Lúc đó không có mốc lời nào phía trên giá.</p>}
       <p><strong>Từ đó tới nay</strong></p>
       <ul>{resultText(r, view.targets).map((t) => <li key={t}>{t}</li>)}</ul>
+      {r.status === "ok" && r.stop_on && <p className="caption">{HELD_RECORD}</p>}
       {r.status === "ok" && <p className="caption">Theo giá đóng cửa từ sau {day(r.since)} đến {day(r.to)}.{r.stop_now && ` Giá đã điều chỉnh vì cổ tức hoặc phát hành, nên mức dừng lỗ nay tương ứng ${formatDecimal(r.stop_now, 2)}; các mốc lời đổi theo cùng tỷ lệ.`}</p>}
     </div>
   );

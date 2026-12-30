@@ -480,3 +480,18 @@ Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nh�
 - Một ghi chú cố định, gập lại trong Dấu hiệu đã đo của Kiểm tra trước khi mua, và nằm trong chú thích Kênh Donchian khung Ngày của cổ phiếu. Không chấm điểm, không chặn lệnh.
 - Tại 2.641 phiên vượt cạnh trên (định nghĩa ở Bước 1), so với ngày bất kỳ: %R(20) trên mức giữa 100% (ngày bất kỳ 53%), %R(5) 99,9% (51%), MACD trên Signal 97,8% (51%), Stochastic dài (13, 8) đi lên 94,3% (49%), cả bốn 92,2%. MACD trên 0: 74,4%.
 - Kết quả của đủ bốn bước lấy theo `ell_four_steps` ở Bước 3.
+
+## Bước 3: bốn quy tắc "Elliott, Bài 14" trong Kiểm chứng (`feat/elliott-bai-14-kiem-chung`, `break_moments` trong `domain/elliott_breaks.py`)
+Đều là sự kiện, cần giá cao, thấp (đủ bốn bước cần cả giá mở); thiếu nến thì không nêu. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 29/12/2026:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_four_steps`: thân lớn vượt cạnh trên nằm ngang, đủ Williams %R, MACD, Stochastic | hơn | 163 | −1,2 | −1,7 |
+| `ell_wr_middle`: Williams %R(20) lên trên 50 lần đầu trong 20 phiên | hơn | 1.432 | −0,6 | −1,6 (rõ, ngược bài) |
+| `ell_sto_phase`: Stochastic ngắn cắt lên, đồng pha với MACD và Stochastic dài | hơn | 5.119 | +0,2 | +0,2 |
+| `ell_flat_lost`: đóng cửa dưới cạnh dưới nằm ngang | kém | 363 | −1,0 | −1,3 |
+
+- Từ 7/2021: `ell_four_steps` −1,7 và −4,7 (104 lần, rõ ở 60 phiên, ngược bài); `ell_wr_middle` −0,2 và −0,1; `ell_sto_phase` −0,3 và −1,3; `ell_flat_lost` −1,5 và −2,4; ba quy tắc sau đều không rõ.
+- Bài viết Stochastic dài "8, 13", ngắn "3, 7, 5" mà không nói số nào là số phiên: app dùng dài 13 phiên làm mượt 8, ngắn 7 phiên làm mượt 3, đường tín hiệu 5. Dài 21 làm mượt 13 và ngắn 5 làm mượt 3, đường tín hiệu vẫn 5: +0,1 và 0,0, cũng không rõ.
+- Bản đề xuất ghi thủng cạnh dưới nằm ngang là rõ (530 lần): lúc đó lần vượt được đếm cách lần trước từ 20 phiên. Theo định nghĩa ở Bước 1, chỉ đếm khi 20 phiên trước chưa có phiên nào qua, thì không còn rõ.
+- Sau khi merge, tính lại `data/rule-checks.json`.

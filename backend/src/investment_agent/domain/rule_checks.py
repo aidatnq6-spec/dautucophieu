@@ -23,6 +23,7 @@ from .breakouts import first_breaks
 from .buy_check import BURST_BACK, BURST_BASE, BURST_MOST, BURST_RISE, BURST_VOLUME
 from .elliott import complex_moments, correction_moments, diagonal_moments, dip_moments, elliott_moments, extension_moments
 from .elliott_balance import balance_moments
+from .elliott_breaks import break_moments
 from .elliott_channels import final_moments
 from .elliott_macd import oscillator_moments
 from .elliott_marks import mark_moments
@@ -261,6 +262,10 @@ RULES = (
     {"id": "ell_cut5", "lesson": "Elliott, Bài 13", "scope": "stocks", "expect": "worse", "text": "Đủ 5 sóng tăng mà đỉnh sóng 5 không vượt đỉnh sóng 3 (sóng 5 cụt): đảo chiều giảm"},
     {"id": "ell_first_five", "lesson": "Elliott, Bài 13", "scope": "stocks", "expect": "worse", "text": "Nhịp giảm đầu từ đỉnh có 5 sóng con: mới là sóng A, còn giảm tiếp"},
     {"id": "ell_same_shape", "lesson": "Elliott, Bài 13", "scope": "stocks", "expect": "better", "text": "Hai nhịp chỉnh liền nhau cùng kiểu (zigzag hoặc flat): sắp vào sóng 3 của sóng 3"},
+    {"id": "ell_four_steps", "lesson": "Elliott, Bài 14", "scope": "stocks", "expect": "better", "text": "Nến thân lớn vượt cạnh trên nằm ngang của kênh 20 phiên, đủ Williams %R, MACD, Stochastic: mua"},
+    {"id": "ell_wr_middle", "lesson": "Elliott, Bài 14", "scope": "stocks", "expect": "better", "text": "Williams %R 20 phiên lên trên mức 50 lần đầu trong 20 phiên: vào xu hướng tăng"},
+    {"id": "ell_sto_phase", "lesson": "Elliott, Bài 14", "scope": "stocks", "expect": "better", "text": "Stochastic ngắn cắt lên, đồng pha với MACD và Stochastic dài: tăng tiếp"},
+    {"id": "ell_flat_lost", "lesson": "Elliott, Bài 14", "scope": "stocks", "expect": "worse", "text": "Đóng cửa dưới cạnh dưới nằm ngang của kênh 20 phiên: giảm tiếp"},
 )
 
 
@@ -398,7 +403,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
     candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
-    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid), extension_moments(c, vol, trend["pivots"], grid), mark_moments(c, low, trend["pivots"], ends, closes), balance_moments(c, vol), momentum_moments(c, strength, trend["pivots"]), final_moments(c, trend["pivots"]), oscillator_moments(c, high, low), shape_moments(c, trend["pivots"]),
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid), extension_moments(c, vol, trend["pivots"], grid), mark_moments(c, low, trend["pivots"], ends, closes), balance_moments(c, vol), momentum_moments(c, strength, trend["pivots"]), final_moments(c, trend["pivots"]), oscillator_moments(c, high, low), shape_moments(c, trend["pivots"]), break_moments(opens, high, low, c),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]

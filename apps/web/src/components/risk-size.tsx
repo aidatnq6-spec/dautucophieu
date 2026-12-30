@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { formatDecimal, formatVnd, parseMoneyInput } from "../lib/format";
-import { addRisk, LOT, lossPerShare, measuredReach, neededWins, rewardRisk, sharesWithin } from "../lib/trade-risk";
+import { addRisk, LOT, lossPerShare, measuredReach, neededWins, rewardRisk, sharesWithin, splitOrder } from "../lib/trade-risk";
 import { levelInput } from "./price-alerts";
 import type { Room } from "./price-room";
 import type { Stop } from "./stop-levels";
@@ -16,6 +16,21 @@ export function sizeText(quantity: number, perShare: number, limit: number): { t
   const most = lots > 0 ? `tối đa ${count(lots)} cổ phiếu (tròn lô ${LOT})` : shares > 0 ? `chưa đủ một lô ${LOT}, chỉ được ${count(shares)} cổ phiếu lẻ` : "không mua được cổ phiếu nào";
   return { over, text: `Chịu lỗ ${vnd(limit)} thì ${most}. Lệnh đang nhập ${count(quantity)} cổ phiếu ${over ? `vượt mức chịu lỗ ${vnd(quantity * perShare - limit)}` : "nằm trong mức này"}.` };
 }
+
+/** Chia lệnh hai phần (Elliott, Bài 20): the most shares of each part. next, level in nghìn đồng; share: % of the shares in the first part, as typed. */
+export function splitText(limit: number, price: number, next: string, level: string, share: string, quantity: number): { text: string; over: boolean } {
+  const part = Number(share), told = (v: number) => formatDecimal((v / 1000).toFixed(2), 2);
+  if (!(part >= 1 && part <= 99)) return { over: false, text: "Phần 1 phải từ 1% đến 99% số cổ phiếu." };
+  const s = splitOrder(limit, price, Number(next) * 1000, level, part / 100);
+  if (!s) return { over: false, text: `Giá phần 2 phải cao hơn mức dừng lỗ ${formatDecimal(level, 2)}.` };
+  if (!s.first || !s.second) return { over: false, text: `Mức chịu lỗ ${vnd(limit)} chưa đủ chia thành hai phần, mỗi phần ít nhất một lô ${LOT}.` };
+  const over = quantity > s.first;
+  return { over, text: `Phần 1 tối đa ${count(s.first)} cổ phiếu ở ${told(price)}, phần 2 tối đa ${count(s.second)} cổ phiếu ở ${told(Number(next) * 1000)} (tròn lô ${LOT}); giá vốn trung bình ${told(s.cost)}. `
+    + `Giá về ${formatDecimal(level, 2)}: mua đủ hai phần lỗ ${vnd(s.loss)}, chỉ mới mua phần 1 lỗ ${vnd(s.alone)}.${over ? ` Lệnh đang nhập ${count(quantity)} cổ phiếu nhiều hơn phần 1.` : ""}` };
+}
+// Measured 30/12/2026 (spec 2026-12-27-khoi-luong-chiu-lo-design.md); a fixed record, not worked out on the page.
+export const SPLIT_RECORD = "Đã đo 1.427 nhịp chỉnh trong nhịp tăng của các mã VN100 hiện nay từ 2016: nửa đầu mua khi giá vượt đường giữa kênh, nửa sau khi vượt đỉnh B, dừng ở đáy nhịp chỉnh, giữ tối đa 60 phiên. 72% số lần tới lượt mua nửa sau. "
+  + "So với VN-Index, chia đôi lời trung bình 3,0%, mua hết từ đầu 3,5%; 5% số lần xấu nhất kém từ 14,1% so với 15,3%. Chia lệnh làm nhẹ cả lời lẫn lỗ một chút, không làm lệnh tốt hơn. Phần tiền chưa mua tính là không lời không lỗ.";
 
 export type Held = { quantity: number; average_cost: string };
 const result = (v: number) => (Math.round(v) === 0 ? "hòa vốn" : `${v > 0 ? "lời" : "lỗ"} ${vnd(Math.abs(v))}`);
@@ -60,6 +75,27 @@ export const REACH_RECORD = "Đo trên 33.839 lần mua ở phiên bất kỳ c�
 const KEY = "buy-max-loss";
 const readLimit = () => { try { return window.localStorage.getItem(KEY) ?? ""; } catch { return ""; } };
 
+function SplitOrder({ limit, price, level, quantity }: { limit: number | null; price: number; level: string; quantity: number }) {
+  const [next, setNext] = useState("");
+  const [share, setShare] = useState("50");
+  const at = levelInput(next), told = limit !== null && at !== null ? splitText(limit, price, at, level, share, quantity) : null;
+  return (
+    <details><summary>Chia lệnh thành hai phần</summary>
+      <div role="group" aria-label="Chia lệnh hai phần">
+        <p className="caption">Phần 1 mua ở giá đang nhập, phần 2 mua ở giá bạn đặt; cả hai dùng chung mức dừng lỗ và số tiền chịu lỗ ở trên.</p>
+        <div className="formgrid">
+          <label className="field">Giá phần 2 (nghìn đồng)<input inputMode="decimal" value={next} onChange={(e) => setNext(e.target.value)} placeholder="vd 63,5" /></label>
+          <label className="field">Phần 1 chiếm (% số cổ phiếu)<input inputMode="numeric" value={share} onChange={(e) => setShare(e.target.value)} /></label>
+        </div>
+        {limit === null && <p>Nhập số tiền chấp nhận mất tối đa ở trên để tính.</p>}
+        {next.trim() !== "" && at === null && <p>Giá phần 2 phải là một số lớn hơn 0, tính bằng nghìn đồng.</p>}
+        {told && <p className={told.over ? "notice" : undefined}>{told.text}</p>}
+        <p className="caption">{SPLIT_RECORD}</p>
+      </div>
+    </details>
+  );
+}
+
 /** Khối lượng theo mức chịu lỗ (DHE Bài 06, 27/12/2026): the loss of this order at a stop level, and the size a loss limit allows. The limit stays in this browser. */
 export function RiskSize({ stop, quantity, price, held, room, onPlan }: { stop: Stop | undefined; quantity: number; price: number; held?: Held | null; room?: Room | null; onPlan?: (plan: Omit<PlanPick, "symbol">) => void }) {
   const levels = stop?.status === "ok" ? [["old", "Đáy cũ", stop.old_low?.level], ["candle", "Đáy nến", stop.candle?.level]].filter((x): x is [string, string, string] => !!x[2]) : [];
@@ -90,6 +126,7 @@ export function RiskSize({ stop, quantity, price, held, room, onPlan }: { stop: 
       {level !== null && perShare === null && <p>Giá nhập {vnd(price)} không cao hơn mức dừng lỗ {formatDecimal(level, 2)}, nên không tính được khối lượng.</p>}
       {perShare !== null && <p>Về mức {formatDecimal(level!, 2)}: mỗi cổ phiếu lỗ {vnd(perShare)}, cả lệnh lỗ khoảng {vnd(perShare * quantity)}.</p>}
       {size && <p className={size.over ? "notice" : undefined} role={size.over ? "alert" : undefined}>{size.text}</p>}
+      {level !== null && perShare !== null && <SplitOrder limit={limit} price={price} level={level} quantity={quantity} />}
       {level !== null && perShare !== null && <div role="group" aria-label="Tỷ lệ lời/lỗ"><p><strong>Tỷ lệ lời/lỗ của lệnh</strong></p>
         <label className="field">Mốc chốt lời của bạn (nghìn đồng)<input inputMode="decimal" value={aim} onChange={(e) => setAim(e.target.value)} placeholder="không bắt buộc, vd 72,5" /></label>
         {aim.trim() !== "" && aimed === null && <p>Mốc chốt lời phải là một số lớn hơn 0, tính bằng nghìn đồng.</p>}

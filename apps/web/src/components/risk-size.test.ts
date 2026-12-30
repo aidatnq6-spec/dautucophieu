@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addText, neededText, RATIO_RECORD, ratioText, sizeText } from "./risk-size";
+import { addText, neededText, RATIO_RECORD, ratioText, sizeText, splitText } from "./risk-size";
 
 describe("Khối lượng theo mức chịu lỗ", () => {
   it("tells whether adding turns a gain at the level into a loss", () => {
@@ -27,6 +27,14 @@ describe("Khối lượng theo mức chịu lỗ", () => {
     expect(neededText("Tự nhập", "115.00", 100_000, "93")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 32% số lần. "
       + "Đã đo ở khoảng cách gần nhất (lời 15%, lỗ 7%), mua ở phiên bất kỳ: 38% số lần tới mốc lời trước, 56% chạm dừng lỗ trước, còn lại chưa chạm mức nào sau 120 phiên.");
     expect(neededText("Tự nhập", "101.00", 100_000, "93")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 88% số lần. Chưa đo khoảng cách này: chỉ đo mốc lời từ 5% đến 50%, dừng lỗ từ 3% đến 20%.");
+  });
+  it("tells both parts of a split order, the loss of both and of the first alone", () => {
+    expect(splitText(5_000_000, 60_000, "63", "55", "50", 500)).toEqual({ over: true, text: "Phần 1 tối đa 300 cổ phiếu ở 60,00, phần 2 tối đa 300 cổ phiếu ở 63,00 (tròn lô 100); giá vốn trung bình 61,50. "
+      + "Giá về 55,00: mua đủ hai phần lỗ 3.900.000 đ, chỉ mới mua phần 1 lỗ 1.500.000 đ. Lệnh đang nhập 500 cổ phiếu nhiều hơn phần 1." });
+    expect(splitText(5_000_000, 60_000, "63", "55", "50", 300)).toMatchObject({ over: false, text: expect.not.stringContaining("Lệnh đang nhập") });
+    expect(splitText(1_000_000, 60_000, "63", "55", "50", 100).text).toBe("Mức chịu lỗ 1.000.000 đ chưa đủ chia thành hai phần, mỗi phần ít nhất một lô 100.");
+    expect(splitText(5_000_000, 60_000, "55", "55", "50", 100).text).toBe("Giá phần 2 phải cao hơn mức dừng lỗ 55,00.");
+    expect(splitText(5_000_000, 60_000, "63", "55", "100", 100).text).toBe("Phần 1 phải từ 1% đến 99% số cổ phiếu.");
   });
   it("does not round a small limit up to a lot", () => {
     expect(sizeText(100, 14_500, 1_000_000).text).toContain("chưa đủ một lô 100, chỉ được 68 cổ phiếu lẻ");

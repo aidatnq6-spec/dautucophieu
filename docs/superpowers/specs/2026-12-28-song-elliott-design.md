@@ -932,7 +932,7 @@ Không làm: mua lệnh 1 ở đường giữa, hai dải nấc thang trên khun
 - Kiểm tra trước khi mua và Sáu bước: quy tắc hiện trong nhóm quy tắc xấu riêng 20 phiên từ khi vượt, chỉ khi phép đo hằng tháng còn rõ, kèm chữ "khác với vượt đỉnh cũ lúc RSI từ 70". Không chặn.
 
 ## Bước 2: đường giữa và nến nhấn chìm (`feat/donchian-duong-giua`)
-- Dòng Kênh Donchian khung Ngày: `middle` (`middle_now`, `domain/donchian.py`) là lần đóng cửa qua đường giữa gần nhất trong 20 phiên, khi giá chưa chạm cạnh nào của kênh ngày đó. Nêu số đo thay cho 99% của bài, kèm số của nến xáo trộn. Chỉ số chỉ được nêu mức giá. Khung Tuần chưa đo nên không có.
+- Dòng Kênh Donchian khung Ngày: `middle` (`middle_now`, `domain/donchian.py`) là lần đóng cửa qua đường giữa gần nhất trong 20 phiên, khi giá chưa chạm cạnh nào của kênh ngày đó. Nêu số đo thay cho 99% của bài, kèm số của nến xáo trộn. Chỉ số chỉ được nêu mức giá. Khung Tuần xem Bước 3.
 - Hai quy tắc trong Kiểm chứng (`domain/donchian_candles.py`), chỉ khi MA50 trên MA200, thân đỏ ôm trọn thân xanh trước:
 
 | Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021, 20 phiên |
@@ -941,3 +941,16 @@ Không làm: mua lệnh 1 ở đường giữa, hai dải nấc thang trên khun
 | `ell_engulf_low`: gần đường giữa hoặc cạnh dưới (từ 60% kênh trở xuống) | hơn | 2.311 | −1,2 rõ | −1,1 | −1,2 rõ |
 
 - Quy tắc thứ hai rõ và ngược bài. Tên bài "Elliott, Donchian" nên không tính vào "5 quy tắc xấu riêng".
+
+## Bước 3: khung Tuần (`feat/donchian-khung-tuan`, chủ sở hữu chọn 30/12/2026)
+Đo như trên, nến tuần đã xong; cạnh ngang từ 4 tuần, thân từ 1,5 lần trung bình 20 tuần, RSI 14 tuần làm tròn, vượt lần đầu trong 20 tuần:
+
+| RSI tuần | Lần | 20 phiên | 60 phiên | Về dưới cạnh trong 10 tuần |
+|---|---|---|---|---|
+| dưới 70 | 147 | +1,3 | +5,9 | 58% |
+| từ 65 | 88 | +4,4 rõ | +9,1 rõ | 43% |
+| từ 70 | 25 | +11,6 rõ | +24,2 rõ | 32% |
+
+- Ngược khung Ngày và ngược bài. RSI từ 70 chỉ có 25 lần ở 23 mã; bỏ 3 lần cao nhất còn +6,2 (rõ ở 3 trong 5 điểm bắt đầu); nhóm đo là mã hiện còn trong VN100. Vì vậy trang chỉ nói không phải lý do để tránh, và cũng không phải lý do để mua; không thêm quy tắc vào Kiểm chứng.
+- Qua đường giữa, theo dõi 40 tuần, mỗi chiều tính một lần trong 4 tuần: xuống thì chạm cạnh dưới trước 52% trong 1.968 lần (xáo trộn 52%), lên thì chạm cạnh trên trước 66% trong 1.939 lần (xáo trộn 69%).
+- `break.rsi` và `middle` nay có ở cả hai khung.

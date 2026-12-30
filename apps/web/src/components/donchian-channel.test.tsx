@@ -118,7 +118,7 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     expect(overText({ ...trap, level: 9 })).toBe("RSI hôm đó là 74.");
     expect(overText({ ...trap, body: "small" })).toBe("RSI hôm đó là 74.");
     expect(overText({ ...trap, way: "down" })).toBe("RSI hôm đó là 74.");
-    expect([overText({ ...up, rsi: null }), overText(trap, "1W")]).toEqual([null, null]);
+    expect([overText({ ...up, rsi: null }), overText({ ...up, rsi: null }, "1W")]).toEqual([null, null]);
     expect(overText(trap)).toMatch(/^RSI hôm đó là 74\. .*đừng mua.*3,\d điểm %.*20 phiên.*Đừng nhầm với vượt đỉnh cũ/);
     expect(text({ ...day, break: { ...trap, hot: true } })).toContain("Đừng nhầm với vượt đỉnh cũ");
     expect(text({ ...day, break: { ...trap, hot: true } })).not.toContain("Đây không phải lý do để bỏ qua");
@@ -131,9 +131,21 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     const down: Middle = { way: "down", on: "2026-12-24", ago: 1, middle: 55, upper: 60, lower: 50 };
     expect(middleText(down)).toMatch(/^Phiên 24\/12\/2026 đóng cửa dưới đường giữa 55,00\. Bài nói 99%.*cạnh dưới 50,00.*56% trong 7\.317 lần.*59%/);
     expect(middleText({ ...down, way: "up" })).toMatch(/đóng cửa trên đường giữa 55,00\. .*cạnh trên 60,00.*65% trong 7\.433 lần.*65%/);
-    expect(middleText(down, true)).toBe("Phiên 24/12/2026 đóng cửa dưới đường giữa 55,00.");
+    expect(middleText(down, "1D", true)).toBe("Phiên 24/12/2026 đóng cửa dưới đường giữa 55,00.");
     expect(text({ ...day, middle: down })).toContain("56% trong 7.317 lần");
     expect(text(day)).not.toContain("99%");
+  });
+  it("says weekly overbought is no reason to stay out, unlike the daily one, on few cases (Chuyên đề Donchian)", () => {
+    const hot: Break = { ...week.break!, rsi: 72 };
+    expect(overText(hot, "1W")).toMatch(/^RSI tuần đó là 72\. .*không phải lý do để tránh.*25 lần.*không phải lý do để mua.*khung Ngày thì ngược lại/);
+    for (const other of [{ ...hot, rsi: 69 }, { ...hot, level: 3 }, { ...hot, body: "small" as const }, { ...hot, way: "down" as const }]) expect(overText(other, "1W")).toBe(`RSI tuần đó là ${other.rsi}.`);
+    expect(overText(hot, "1W", true)).toBe("RSI tuần đó là 72.");
+    expect(text({ ...week, break: hot })).not.toContain("đừng mua");
+    expect(text({ ...week, break: hot })).not.toContain("kém hơn thường");
+    const under: Middle = { way: "down", on: "2026-12-14", ago: 1, middle: 55, upper: 60, lower: 50 };
+    expect(middleText(under, "1W")).toMatch(/^Tuần bắt đầu 14\/12\/2026 đóng cửa dưới đường giữa 55,00\. Bài nói 99%.*cạnh dưới 50,00.*52% trong 1\.968 lần.*cũng cho 52%/);
+    expect(middleText({ ...under, way: "up" }, "1W")).toMatch(/cạnh trên 60,00.*66% trong 1\.939 lần.*cũng cho 69%/);
+    expect(text({ ...week, middle: under })).toContain("52% trong 1.968 lần");
   });
   it("uses the weekly record, never the daily one", () => {
     expect(breakRecord(week.break!, "1W")).toContain("57% trong 396 lần đóng cửa lại dưới mức cũ trong 10 tuần sau");

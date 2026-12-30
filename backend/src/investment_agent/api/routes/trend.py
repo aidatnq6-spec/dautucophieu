@@ -389,7 +389,7 @@ def daily_pullback(symbol: str, request: Request):
 def donchian_channel(symbol: str, request: Request, frame: str = "1W"):
     """Kênh Donchian of an index or a watched ticker: 20 finished weeks and how wide against its own two years, or (1D) 20 finished sessions against 250,
     with how many weeks or sessions each edge has not moved and the newest break; a week is named by its Monday. break.hot: the other frame's Stochastic
-    was overbought then (Elliott, Bài 16); break.rsi: the daily RSI of a daily break. middle: the newest daily close across the middle line."""
+    was overbought then (Elliott, Bài 16); break.rsi: the RSI of the same frame then. middle: the newest close across the middle line."""
     from investment_agent.domain.donchian import DAYS, PAST, break_now, channel_now, levels, middle_now
     from investment_agent.domain.elliott_strength import hot_at
     from investment_agent.domain.hinge import week_candles
@@ -417,10 +417,10 @@ def donchian_channel(symbol: str, request: Request, frame: str = "1W"):
     if newest:
         bars = lambda rows: {"high": [r[-3] for r in rows], "low": [r[-2] for r in rows], "close": [r[-1] for r in rows]}  # noqa: E731
         newest["hot"] = hot_at(bars(days), [w[0] for w in grouped], bars(grouped), len(done) - 1 - newest["ago"], weekly=not daily)
-        strength = rsi([c[4] for c in done])[len(done) - 1 - newest["ago"]] if daily else None
+        strength = rsi([c[4] for c in done])[len(done) - 1 - newest["ago"]]
         newest["rsi"] = None if strength is None else int(strength + 0.5)
     return {"symbol": sym, "index": index, "frame": frame, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "channel": channel_now(done, DAYS if daily else PAST),
-            "level": levels([c[1:] for c in done]), "break": newest, "middle": middle_now(rows) if daily else None}
+            "level": levels([c[1:] for c in done]), "break": newest, "middle": middle_now(rows)}
 
 
 @router.get("/trend/steps/{symbol}")

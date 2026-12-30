@@ -495,6 +495,13 @@
   "text": "Đang tải… Đang nắm theo sổ lệnh nhưng chưa có thẻ: + Mỗi mã một thẻ. Số ngày tính từ khi thẻ vào cột hiện tại. Phần mềm so thẻ với sổ lệnh và luận điểm để nhắc chỗ lệch, không tự chuyển thẻ và không đặt lệnh."
  },
  {
+  "title": "Cách xử lý khi sai",
+  "level": 2,
+  "page": "/journal",
+  "label": "Nhật ký",
+  "text": "Mỗi mã nên có sẵn ít nhất một cách trước khi giá đi ngược ý: mức dừng lỗ lưu cùng lệnh mua, điều kiện của Luận điểm đầu tư, hoặc cảnh báo giá phía dưới. Chỉ tính mức dừng lỗ lưu từ lần nắm hiện tại, luận điểm đang mở và cảnh báo chưa báo. Mức dừng lỗ tính bằng nghìn đồng, đã đổi theo cổ tức và phát hành. Phần mềm không đoán mức nào hợp với bạn, không gửi Telegram và không gửi danh sách này cho AI."
+ },
+ {
   "title": "Ghi lý do đang giữ",
   "level": 2,
   "page": "/journal",

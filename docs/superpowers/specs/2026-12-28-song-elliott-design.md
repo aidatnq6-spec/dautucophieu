@@ -790,3 +790,8 @@ Bước 2 (mã đang nắm chưa có cách xử lý khi sai) và bước 3 (mùa
 - Lấy lại = (đỉnh sóng 1 − đáy) ÷ (đỉnh trước nhịp giảm − đáy), theo giá đóng cửa; từ 100% là đã cân bằng. Phần trăm làm tròn xuống.
 - Hiện ở khối Chờ vượt đỉnh sóng 1 và dòng Đỉnh, đáy dưới biểu đồ Ngày, kèm số đo của đúng nhóm và câu nói hiệu hai nhóm chưa rõ. Không lọc bỏ mã nào.
 - Hai quy tắc `ell_even`, `ell_uneven` "Elliott, Bài 21" trong Kiểm chứng: sự kiện, không cần nến. Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: Cách xử lý khi sai, trong Nhật ký (`feat/elliott-bai-21-cach-xu-ly-khi-sai`, `domain/exit_plans.py`, `GET /internal/journal/exits`, `components/exit-plans.tsx`)
+- Ý chính của bài: mỗi lệnh phải có sẵn cách xử lý khi giá đi ngược ý. Khối liệt kê mọi mã đang nắm, mã chưa có cách nào đứng trước, kèm chỗ để đặt.
+- Có một trong ba là đủ: mức dừng lỗ lưu cùng lệnh mua (Kế hoạch lúc mua) từ lần nắm hiện tại, điều kiện của luận điểm đang mở, cảnh báo giá phía dưới chưa báo. Kế hoạch của lần nắm trước không tính. Nêu luôn khi giá đã đóng cửa dưới mức dừng lỗ.
+- Không thêm loại dữ liệu mới, không đề xuất mức, không nhắc Telegram, không gửi AI. Không nắm mã nào thì không hiện.

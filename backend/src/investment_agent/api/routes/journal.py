@@ -6,6 +6,8 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from investment_agent.domain.exit_plans import exit_rows
+from investment_agent.domain.holding_periods import holding_periods
 from investment_agent.domain.journal import JournalEntry
 from investment_agent.domain.journal_import import ImportFileError, parse_journal_file
 from investment_agent.domain.models import ContractModel
@@ -17,7 +19,9 @@ from investment_agent.market.series import SeriesStore
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.holdings_view import held_from_repo
 from investment_agent.services.journal import EntryNotFound, append_entry, append_note, capture_context, change, import_entries, read_journal
-from investment_agent.services.records import portfolio_settings
+from investment_agent.services.price_alerts import read_alerts
+from investment_agent.services.records import LedgerBook, portfolio_settings, read_version
+from investment_agent.services.theses import read_theses
 from investment_agent.services.weekly_brief import VN
 
 from ..auth import require_owner
@@ -114,6 +118,19 @@ def get_journal(request: Request):
                      "change": change(e.context.get("price"), current),
                      "plan_view": plan_view(e.plan, _closes(request, e.symbol)) if e.plan else None, "view_result": results.get(e.entry_id)})
     return {"views": by_strategy([(e.steps.strategy, results[e.entry_id]) for e in entries if e.steps]), "version": version, "threshold": str(settings.journal_review_threshold), "held": held, "entries": rows}
+
+
+@router.get("/journal/exits")
+def get_exits(request: Request):
+    """Cách xử lý khi sai: for each ticker held, the stop kept with its buy, its thesis' conditions and the alerts under the price."""
+    owner, repo = require_owner(request), request.app.state.personal_repository
+    if repo is None:
+        return unavailable()
+    try:
+        periods = holding_periods(LedgerBook(read_version(repo, owner, "ledger_events", "main", None)).effective().events)
+        return {"rows": exit_rows(periods, read_journal(repo, owner)[0], read_theses(repo, owner)[0], read_alerts(repo, owner)[0], lambda s: _closes(request, s))}
+    except RepositoryUnavailable:
+        return unavailable()
 
 
 @router.post("/journal")

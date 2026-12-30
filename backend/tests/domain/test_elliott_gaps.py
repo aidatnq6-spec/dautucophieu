@@ -3,7 +3,7 @@
 import random
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott_gaps import gap_rules, hard_gaps, islands, lost_gaps
+from investment_agent.domain.elliott_gaps import gap_now, gap_rules, hard_gaps, islands, lost_gaps
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.market.clear_rules import BY_CANDLE
 
@@ -78,3 +78,32 @@ def test_the_check_tells_them_on_real_days():
     got = _moments(b)
     assert all(got[k] for k in ("ell_island_top", "ell_island_low", "ell_gap_tired", "ell_gap_fall", "ell_gap_lost"))
     assert not _moments(b | {"open": None})["ell_gap_tired"]
+
+
+def rows(*spans):
+    """(low, high, close) a session."""
+    return [(date(2026, 1, 1) + timedelta(days=i), c, h, lo, c) for i, (lo, h, c) in enumerate(spans)]
+
+
+def test_the_newest_gap_no_close_went_through_is_told():
+    day = lambda i: (date(2026, 1, 1) + timedelta(days=i)).isoformat()  # noqa: E731
+    base = [(9, 10, 9.8), (11, 12, 11.5), (12.5, 13, 12.8)]
+    got = gap_now(rows(*base))
+    assert got == {"close": 12.8, "gap": {"way": "up", "on": day(2), "low": 12.0, "high": 12.5, "sessions": 0}, "island": None}
+    got = gap_now(rows(*base, (11.8, 12.9, 11.9)))["gap"]             # through the second gap, not the first
+    assert (got["on"], got["low"], got["high"], got["sessions"]) == (day(1), 10.0, 11.0, 2)
+    assert gap_now(rows(*base, (11.8, 12.9, 12.1)))["gap"]["on"] == day(2)  # only a wick
+    down = gap_now(rows((9, 10, 9.5), (7, 8, 7.5)))["gap"]
+    assert (down["way"], down["low"], down["high"]) == ("down", 8.0, 9.0)
+    assert gap_now(rows(*base[:2], *[(11, 12, 11.5)] * 59))["gap"]["sessions"] == 59 and gap_now(rows(*base[:2], *[(11, 12, 11.5)] * 60)) is None
+    assert gap_now(rows((9, 10, 9.8), (9, 10, 9.8))) is None and gap_now([]) is None
+
+
+def test_an_island_is_told_for_twenty_sessions_with_the_close_that_came_back():
+    day = lambda i: (date(2026, 1, 1) + timedelta(days=i)).isoformat()  # noqa: E731
+    top = [(9, 10, 9.8), (11, 12, 11.5), (11.2, 12.5, 12), (9.5, 10.5, 10)]
+    assert gap_now(rows(*top))["island"] == {"kind": "top", "from": day(1), "to": day(2), "on": day(3), "sessions": 0, "back": None}
+    assert gap_now(rows(*top, (10, 11.3, 11.1)))["island"]["back"] == day(4)
+    assert gap_now(rows(*top, *[(9.5, 10.5, 10)] * 19))["island"]["sessions"] == 19 and gap_now(rows(*top, *[(9.5, 10.5, 10)] * 20))["island"] is None
+    low = gap_now(rows(*[(20 - h, 20 - lo, 20 - c) for lo, h, c in top]))["island"]
+    assert (low["kind"], low["on"]) == ("low", day(3))

@@ -361,7 +361,9 @@ def weekly_hinge(symbol: str, request: Request):
 def daily_pullback(symbol: str, request: Request):
     """Nhịp chỉnh, Nhịp hồi: how deep the newest dip of a rise, or how high the newest bounce of a fall, of an index or a watched ticker went, to EMA6 or
     MA10 or to MA30, on finished sessions. phase: Ba đường đồng pha, the step of MACD and the two Stochastics (Elliott, Bài 17);
-    neck: Đường cổ, a head and shoulders waiting for its neckline or just settled (Bài 18)."""
+    neck: Đường cổ, a head and shoulders waiting for its neckline or just settled (Bài 18);
+    gaps: Khoảng trống giá, the newest gap no close has gone through and an island just left (Bài 19)."""
+    from investment_agent.domain.elliott_gaps import gap_now
     from investment_agent.domain.elliott_patterns import neck_now
     from investment_agent.domain.elliott_phase import phase_now
     from investment_agent.domain.pullback import now_of
@@ -376,7 +378,7 @@ def daily_pullback(symbol: str, request: Request):
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     closed = {d for d, _ in finished_closes(candles["bars"], at)}
     rows = [(date.fromisoformat(b["t"]), *(float(b[k]) for k in "ohlc")) for b in candles["bars"] if b["t"] in closed]
-    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "now": now_of(rows), "phase": phase_now(rows), "neck": neck_now(rows)}
+    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "now": now_of(rows), "phase": phase_now(rows), "neck": neck_now(rows), "gaps": gap_now(rows)}
 
 
 @router.get("/trend/donchian/{symbol}")

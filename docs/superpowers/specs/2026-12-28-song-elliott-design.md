@@ -729,3 +729,9 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 
 - `ell_gap_fall` không còn rõ khi so với phiên cùng xu hướng.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: dòng Khoảng trống giá trên biểu đồ ngày (`feat/elliott-bai-19-khoang-trong-gia`, `gap_now` trong `domain/elliott_gaps.py`, `gaps` của `GET /internal/trend/pullback/{mã}`, `components/gap-line.tsx`)
+- Chỉ hiện khi có gap cứng trong 60 phiên chưa bị đóng cửa xuyên, hoặc ốc đảo vừa rời trong 20 phiên. Nêu gap gần nhất: ngày, vùng, giá có đang nằm trong vùng không, nút đặt cảnh báo ở mép mà đóng cửa qua thì gap bị phá. Ở VN100 khoảng 60% số phiên có gap như vậy.
+- Có ốc đảo thì nêu trước, chữ đậm; giá đóng cửa trở lại vùng đảo thì ghi ngày. Ở VN100 ốc đảo đỉnh có ở 1,7% số phiên, đáy 2,6%.
+- Chỉ tính phiên đã xong. Không vẽ gì, không nhắc Telegram. Chỉ số có dòng này nhưng không có số đo.
+- Câu kết luận: vùng gap không đỡ hay cản giá hơn mức giá khác; ốc đảo đỉnh kém hơn thường sau 20 phiên nhưng không còn rõ từ 7/2021; ốc đảo đáy không khác thường rõ. Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.

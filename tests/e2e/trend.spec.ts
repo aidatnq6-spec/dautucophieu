@@ -579,6 +579,26 @@ test("the hourly chart tells the averages, the divergences and the three lines i
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("the daily chart tells an island first and the gap no close went through, with an alert at its edge (Elliott, Bài 19, 30/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
+    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null, neck: null,
+    gaps: symbol === "FPT" ? { close: 60, gap: { way: "up", on: "2026-09-16", low: 52.4, high: 53.1, sessions: 26 }, island: { kind: "top", from: "2026-10-14", to: "2026-10-16", on: "2026-10-19", sessions: 4, back: null } } : null } }); });
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), line = box.getByRole("group", { name: "Khoảng trống giá" });
+  await expect(box.getByRole("group", { name: "Nhịp chỉnh" })).toBeVisible();
+  await expect(line).toHaveCount(0);
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(line.locator("summary")).toHaveText("ốc đảo đỉnh, rời đảo ngày 19/10/2026");
+  await expect(line).toContainText("không còn rõ từ 7/2021");
+  await line.locator("summary").click();
+  await expect(line).toContainText("Gap lên ngày 16/09/2026, vùng 52,40 đến 53,10");
+  await expect(line.getByRole("button", { name: "Đặt cảnh báo FPT dưới 52,40" })).toBeVisible();
+  await box.getByTestId("chart-notes").locator("summary").click();
+  await expect(box.getByTestId("chart-notes")).toContainText("không phải hỗ trợ đặc biệt");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",

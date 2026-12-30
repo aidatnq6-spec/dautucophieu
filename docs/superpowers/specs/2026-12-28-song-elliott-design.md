@@ -795,3 +795,11 @@ Bước 2 (mã đang nắm chưa có cách xử lý khi sai) và bước 3 (mùa
 - Ý chính của bài: mỗi lệnh phải có sẵn cách xử lý khi giá đi ngược ý. Khối liệt kê mọi mã đang nắm, mã chưa có cách nào đứng trước, kèm chỗ để đặt.
 - Có một trong ba là đủ: mức dừng lỗ lưu cùng lệnh mua (Kế hoạch lúc mua) từ lần nắm hiện tại, điều kiện của luận điểm đang mở, cảnh báo giá phía dưới chưa báo. Kế hoạch của lần nắm trước không tính. Nêu luôn khi giá đã đóng cửa dưới mức dừng lỗ.
 - Không thêm loại dữ liệu mới, không đề xuất mức, không nhắc Telegram, không gửi AI. Không nắm mã nào thì không hiện.
+
+## Bước 3: Mùa vụ của một mã, ở Xu hướng, tab Tham khảo (`feat/elliott-bai-21-mua-vu`, `domain/seasons.py`, `GET /internal/trend/seasons/{mã}`, `components/seasons.tsx`)
+- Mục đích: kiểm tra lời khuyên theo mùa, không phải để chọn lúc mua. Câu "gần như chỉ là may rủi" đứng trước bảng.
+- Mỗi tháng: số năm tăng, số năm hơn VN-Index (cùng ngày đầu, cuối), mức giữa, và số năm tăng của ba tháng tính từ tháng đó. Từ giá đóng cửa cuối tháng trước; tháng thiếu giá cuối tháng trước và tháng đang chạy không tính.
+- Đã đo (87 mã VN100 hiện nay có từ 8 năm mỗi tháng, từ 2013): tháng tăng nhiều nhất của mã tăng 76% số năm, xáo trộn tháng trong từng năm 74%; so với VN-Index 73% và 71%. Tháng tệ nhất 27% và 28%.
+- Tháng hơn VN-Index nhiều nhất trước 2018, 2019, 2020, 2021, 2022 về sau hơn tháng thường 0,3 đến 1,1 điểm %, hơn VN-Index 51% đến 56% số năm; chưa kiểm định riêng.
+- DRC từ 2013: ba tháng từ tháng 3 tăng 5/14 năm, từ tháng 9 tăng 4/14 năm, ngược với bài.
+- Không nhắc, không xếp hạng mã theo tháng.

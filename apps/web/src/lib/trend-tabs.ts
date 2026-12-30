@@ -6,7 +6,7 @@ export const TREND_TABS = {
   blocks: {
     "da-do": ["rules", "breaks", "flat", "macd-pairs", "waves", "retests"],
     "tra-ma": ["board", "steps"],
-    "tham-khao": ["frames", "channels"],
+    "tham-khao": ["frames", "channels", "seasons"],
   },
   sections: { "bieu-do": "tra-ma" },
 } as const satisfies TabSet;

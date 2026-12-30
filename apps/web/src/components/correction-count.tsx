@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CORRECTION_LABELS, type Corrected, type Inner, type KeptInner, type Kind, KIND_NAME, type Legs, type MacdPoint, correctedWave, correctionChecks, correctionLevels, correctionLines, type Aside, countInner, degreeCheck, innerChecks, isTriangle, readInner, swapWave, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
 import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
+import { EntryRecord } from "./entry-record";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 import { CountFrame, type Counted, store, stored, type useWaveCount } from "./wave-count";
 
@@ -115,6 +116,7 @@ export function CorrectionCount({ count, inner, waves, bars, macd, picking, symb
       <InnerWaves picks={picks} rising={rising} inner={legs} choose={(wave, n) => inner.choose(picks, wave, n)} />
       <Entries bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
       <Levels bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
+      <EntryRecord kind={kind} rising={rising} />
     </CountFrame>
   );
 }

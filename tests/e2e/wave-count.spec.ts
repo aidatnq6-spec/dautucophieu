@@ -84,6 +84,7 @@ test("a count whose fourth wave enters the first is a diagonal when the waves sh
   await expect(count).toContainText("chỉ còn hợp lệ nếu là sóng chéo");
   await press(50, "top");
   await expect(count).toContainText("khớp sóng chéo thu hẹp");
+  await expect(count).toContainText("Công thức vào lệnh của Bài 20, đã đo");
   await expect.poll(drawn).toBe(before + 7);  // five waves and the lines 1-3 and 2-4
   if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-diagonal.png") });
 });
@@ -134,6 +135,7 @@ test("a zigzag tells the middle and the edge of its channel and the high B, with
     await expect(count.getByRole("status")).toContainText(`Bấm vào điểm ${["A", "B", "C", "D"][k]}`);
   }
   await expect(count).toContainText("khớp zigzag");
+  await expect(count).toContainText("tới mốc chốt lời trước 56% số lần");
   await expect.poll(drawn).toBe(before + 7);  // four waves and the three lines of the channel
   await expect(count).toContainText(/Đường giữa kênh \(bài: chỉ theo dõi\): đóng cửa trên đường này, đã có ngày [\d/]+\./);
   await expect(count).toContainText(/Biên trên kênh \(bài: lệnh nhỏ\): đóng cửa trên đường này, đã có ngày [\d/]+\./);
@@ -174,6 +176,7 @@ test("five waves that fit an impulse name the close that rules them out as a wav
   await expect(count.getByRole("button", { name: "Đặt cảnh báo FPT dưới 129,50" })).toBeVisible();
   await press(50, "top");
   await expect(count).toContainText("khớp sóng đẩy");
+  await expect(count).toContainText("phiên bất kỳ cùng xu hướng, cùng khoảng cách là 38% đến 58%");
   await expect(count).not.toContainText("(điểm 4)");
   await expect(count).toContainText("Không có sóng mở rộng: sóng dài nhất (sóng 3)");
   await expect(count).toContainText(/Hoán đổi: sóng 2 lùi 76% trong 10 phiên, sóng 4 lùi 46% trong 10 phiên; khác độ sâu, thời gian gần nhau/);

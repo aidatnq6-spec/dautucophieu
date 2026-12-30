@@ -6,6 +6,7 @@ import { type Structures, structureCheck } from "../lib/correction-count";
 import { formatDecimal } from "../lib/format";
 import type { At } from "./chart-drawings";
 import { OVERLAY } from "./channel-overlay";
+import { EntryRecord } from "./entry-record";
 import { AlertButton, AlertNote, type Overlay, useLevelAlert } from "./swing-marks";
 
 const dmy = (t: string) => t.split("-").reverse().join("/");
@@ -147,6 +148,7 @@ export function WaveCount({ count, bars, rsi, structures, picking, symbol, onAle
       <Fourth bars={bars} picks={picks} second={structures[2]} />
       <FinalChannel bars={bars} picks={picks} />
       <StartWatch bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
+      <EntryRecord kind={shape} rising={rising} />
       {children}
     </CountFrame>
   );

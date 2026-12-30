@@ -426,4 +426,19 @@ Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp đ�
 - Tên kết cấu của sóng 2 và 4 lấy từ Đếm nhịp chỉnh (hai điểm đầu trùng với Đếm sóng): zigzag, flat (gộp các kiểu flat), tam giác, hoặc W-X-Y khi chủ sở hữu chọn 3 sóng con cho cả sóng A và nhịp cuối. Số sóng con trái với tên theo giá thì không có tên.
 - Bấm sang sóng kia thì nhịp chỉnh đang đếm được giữ lại (`trend-correction-aside` trên trình duyệt) và hiện lại khi bấm nút của nó. Điểm của Đếm sóng đã dời thì bản giữ lại không dùng nữa.
 - Có điểm 4, còn có thể là sóng đẩy: trùng kiểu ghi "Khác bài" (không ghi "Phạm", như Bài 05), khác kiểu ghi "Đúng", mới biết một sóng thì ghi "Chờ". Khi mới có điểm 3, dòng Sóng 4 theo bài nêu các kiểu còn lại: sau zigzag là flat, tam giác, W-X-Y; sau flat là zigzag hoặc tam giác (ví dụ MBB).
-- Số đo: hai nhịp chỉnh liền nhau trong nhịp tăng, cùng kiểu, sau 20 và 60 phiên không khác ngày thường rõ ở 5% và 7%; đây là các nhịp liền nhau, không riêng gì sóng 2 và 4.
+- Số đo nêu trong chú thích lấy theo `ell_same_shape` ở Bước 4.
+
+## Bước 4: ba quy tắc "Elliott, Bài 13" trong Kiểm chứng (`feat/elliott-bai-13-kiem-chung`, `shape_moments` trong `domain/elliott_shapes.py`)
+Đều là sự kiện, chỉ cần giá đóng cửa. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index, giá đến 29/12/2026; không quy tắc nào rõ:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|---|
+| `ell_cut5`: đủ 5 sóng, đỉnh 5 không vượt đỉnh 3 (đảo chiều 5%) | kém | 109 | −0,5 | −2,5 |
+| `ell_first_five`: nhịp giảm đầu có 5 sóng con (10%, sóng con 4%) | kém | 148 | −0,5 | +0,9 |
+| `ell_same_shape`: hai nhịp chỉnh nối nhau cùng kiểu (5%) | hơn | 481 | −0,6 | −1,5 |
+
+- `ell_cut5` ở 7% −1,9 và −1,9, ở 10% +3,4 và +1,5 (36 lần), đều không rõ. `ell_first_five` ở năm cỡ sóng khác nhau đều không rõ.
+- `ell_same_shape` từ 7/2021: −1,5 và −4,7 (rõ ở 60 phiên, ngược bài); 7% −1,5 (rõ, ngược bài) và 0,0; 10% không rõ. Cả bước này đã thử 44 phép so, nên hai kết quả rõ có thể do may rủi.
+- Cặp nhịp chỉnh nối nhau cùng kiểu: 78% / 81% / 80% ở 5% / 7% / 10% (694, 434, 260 cặp), hầu hết là flat; hai zigzag liền nhau chỉ 15, 10 và 6 cặp.
+- `ell_first_five` gần trùng `ell_fall_count` của Bài 11; giữ riêng vì bài này nói về nhịp giảm đầu, đúng 5 sóng và chưa lùi hết nhịp tăng.
+- Sau khi merge, tính lại `data/rule-checks.json`.

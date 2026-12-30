@@ -908,3 +908,8 @@ Không làm: vẽ mốc Fibonacci theo giá hay thời gian, báo ngày đảo c
 | | từ 60 phiên | 206 | 1% (0 đến 2) | 16% (6 đến 28) | 10% |
 
 - Số đo đẹp hơn thực tế vì chỉ gồm mã hiện còn trong VN100. Các lần trước của chính mã đều đã về theo định nghĩa, nên câu trên trang nói rõ điều đó. Không báo ngày, không nhắc, không vào Telegram.
+
+## Bước 2: đọc biểu đồ cuối tuần (`feat/elliott-bai-24-doc-cuoi-tuan`, `domain/week_changes.py`, `market/week_board.py`, `GET /internal/trend/week`, `components/week-read.tsx`)
+- Ở Xu hướng, tab Tham khảo, đứng đầu. So tuần đã xong gần nhất với tuần trước, theo giá đóng cửa trong kho dài hạn; tuần đang chạy không tính. Chỉ liệt kê mã theo dõi có thay đổi; VN-Index luôn có một dòng.
+- Sáu loại thay đổi: xếp lớp tuần (giá, MA6, MA10), bốn trạng thái MACD tuần, đóng cửa vượt đỉnh cũ, đóng cửa dưới đáy cũ, lần đầu thấp hơn đỉnh cao nhất 10%, 20%, 30%, 40%, về lại đỉnh cao nhất sau khi đã giảm từ 10%.
+- Kèm kết luận của Kiểm chứng cho xếp lớp tuần và vượt đỉnh, thủng đáy; chuyển trạng thái MACD tuần thì nói chưa đo riêng. Không xếp hạng, không nhắc Telegram, không vào bản tin tuần.

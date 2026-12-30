@@ -31,6 +31,7 @@ export const WORDS: Record<string, string[]> = {
   "Cách xử lý khi sai": ["cắt lỗ", "dừng lỗ", "kịch bản xấu", "chưa có kế hoạch"],
   "Chờ vượt đỉnh sóng 1": ["cân bằng sóng", "sóng Elliott", "Elliott", "sóng 1", "sóng 2", "sóng 3", "đếm sóng"],
   "Mã có phân kỳ": ["phân kỳ MACD tuần", "phân kỳ MACD ngày", "phân kỳ RSI", "divergence", "Confirm", "phân kỳ dương", "phân kỳ âm", "phân kỳ đỉnh", "phân kỳ đáy"],
+  "Đọc biểu đồ cuối tuần": ["chart reading", "khung tuần", "weekly", "rà soát tuần", "thay đổi trong tuần", "MACD tuần"],
   "Mã đang đi ngang": ["sideway", "tích lũy", "tắc nghẽn", "nhiễu", "whipsaw", "MA10"],
   "Sáu bước trước khi mua": ["quy trình 6 bước", "VWA", "mua ngay", "chờ mua", "đứng ngoài", "chiến lược giao dịch", "dấu hiệu xấu", "nhận định"],
   "Thử lại đáy khối lượng thấp": ["Wyckoff", "tích lũy", "spring", "test đáy"],

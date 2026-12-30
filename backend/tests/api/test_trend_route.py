@@ -519,6 +519,28 @@ def test_the_newest_high_a_ticker_fell_from_is_read_from_the_long_store(tmp_path
     assert call(c, clock, "GET", "/internal/trend/top/A-B").status_code == 422
 
 
+def test_the_weekly_changes_are_read_for_the_watched_and_the_index(tmp_path):
+    """Đọc biểu đồ cuối tuần (Elliott, Bài 24)."""
+    from datetime import date, datetime, timedelta, timezone
+
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.market.series import SeriesStore
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).date()
+    monday = today - timedelta(days=today.weekday() + 14)                                               # two weeks long over
+    rows = [(monday + timedelta(days=i), v) for i, v in zip((0, 1, 2, 3, 4, 7, 8, 9, 10, 11), (100, 100, 100, 100, 100, 95, 92, 89, 88, 90))]
+    for symbol in ("FPT", "HPG"):
+        PriceHistoryStore(tmp_path).save(symbol, {"closes": [[d.isoformat(), str(v)] for d, v in rows]})
+    (tmp_path / "market-symbols.txt").write_text("FPT\nVCB\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/week").json()
+    assert (out["week"], out["index"], out["checked"], out["missing"], out["held"]) == ((monday + timedelta(days=7)).isoformat(), None, 1, ["VCB"], [])
+    assert [(r["symbol"], r["fell"]["floor"], r["change"]) for r in out["rows"]] == [("FPT", 0.1, -0.1)] and set(out["records"]) == {"week_up", "week_down", "high_closed", "low_closed"}
+    SeriesStore(tmp_path / "trend-sources").replace("VNINDEX-1d", [(datetime(d.year, d.month, d.day), "1500") for d, _ in rows])
+    index = call(c, clock, "GET", "/internal/trend/week").json()["index"]
+    assert (index["symbol"], index["changed"]) == ("VNINDEX", False)
+
+
 def test_the_flat_tickers_are_the_watched_ones(tmp_path):
     """Mã đang đi ngang (DHE Bài 09, 27/12/2026)."""
     from datetime import date, timedelta

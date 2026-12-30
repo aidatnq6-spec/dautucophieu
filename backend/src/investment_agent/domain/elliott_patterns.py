@@ -4,8 +4,10 @@ lows on one level, and the second entry, after the neckline has been tried again
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 
-from .lesson_patterns import SAME, WAIT, heads, neck_at
+from .lesson_patterns import SAME, WAIT, formed, heads, neck_at
+from .swings import swings
 
 NEAR = 0.01  # a close this near the neckline, or past it, has tried it again
 BACK = 20    # sessions it may take to try the line, and then to leave it
@@ -44,6 +46,24 @@ def again(closes: Sequence[float], p: dict) -> int | None:
     span = lambda i: range(i + 1, min(len(closes), i + 1 + BACK))  # noqa: E731
     tried = next((i for i in span(p["on"]) if past(i, NEAR) >= 0), None)
     return None if tried is None else next((i for i in span(tried) if side * (closes[i] - closes[i - 1]) < 0 and past(i) < 0), None)
+
+
+def neck_now(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
+    """rows: (day, open, high, low, close) of finished sessions, oldest first. The newest head and shoulders (kind "high") or its reverse ("low") whose right
+    shoulder is known: "waiting", with the neckline at the last session, or settled within BACK sessions, "passed" (the neckline) or "failed" (the right
+    shoulder), with the neckline that day. sessions: since the shoulder was known, or since it was settled. None when there is none."""
+    closes, last = [r[4] for r in rows], len(rows) - 1
+    pivots = swings(closes)["pivots"]
+    ended = {(p["left"], p["head"]): p for p in heads(closes, pivots)}
+    for p in reversed(formed(pivots)):
+        end = ended.get((p["left"], p["head"]))
+        since = end["on"] if end else p["right"]["known"]
+        if last - since >= (BACK if end else WAIT):
+            continue
+        state = "waiting" if end is None else "passed" if (end["way"] == "down") == (p["kind"] == "high") else "failed"
+        return {"kind": p["kind"], "state": state, "left": rows[p["left"]][0].isoformat(), "head": rows[p["head"]][0].isoformat(), "right": rows[p["right"]["at"]][0].isoformat(),
+                "neck": round(neck_at(p, since if end else last), 2), "edge": p["right"]["price"], "on": rows[since][0].isoformat() if end else None, "sessions": last - since}
+    return None
 
 
 def pattern_rules(closes: Sequence[float], pivots: Sequence[dict], day: dict, ends: Sequence[int], week: dict) -> dict[str, list[int]]:

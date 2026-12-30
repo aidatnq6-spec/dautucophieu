@@ -536,6 +536,25 @@ test("the daily chart tells the step of the three lines in phase, with what was 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("the daily chart tells a neckline that is waited for, with an alert at it, and nothing without a shape (Elliott, Bài 18, 30/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
+    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null,
+    neck: symbol === "FPT" ? { kind: "high", state: "waiting", left: "2026-07-01", head: "2026-08-05", right: "2026-09-16", neck: 52.4, edge: 60.1, on: null, sessions: 8 } : null } }); });
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), line = box.getByRole("group", { name: "Đường cổ" });
+  await expect(box.getByRole("group", { name: "Nhịp chỉnh" })).toBeVisible();
+  await expect(line).toHaveCount(0);
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(line.locator("summary")).toHaveText("vai đầu vai đang chờ, đường cổ 52,40");
+  await expect(line).toContainText("không còn rõ từ 7/2021");
+  await line.locator("summary").click();
+  await expect(line.getByRole("button", { name: "Đặt cảnh báo FPT dưới 52,40" })).toBeVisible();
+  await box.getByTestId("chart-notes").locator("summary").click();
+  await expect(box.getByTestId("chart-notes")).toContainText("49% về sau thủng đường cổ");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",

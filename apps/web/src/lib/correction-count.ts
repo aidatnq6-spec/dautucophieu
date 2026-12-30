@@ -156,3 +156,39 @@ export function triangleVolume(bars: CountBar[], picks: Pick[]): { ratio: number
   const mean = (part: number[]) => part.reduce((a, v) => a + v, 0) / part.length;
   return { ratio: volumes.length === USUAL ? mean(volumes.slice(-LATE)) / mean(volumes) : null, before };
 }
+
+export type Legs = 3 | 5;
+export type Inner = { a: Legs | null; last: Legs | null };
+export type KeptInner = Record<string, Legs>;
+const innerKey = (picks: Pick[], wave: keyof Inner) => (wave === "a" ? picks.slice(1, 3) : picks.slice(3, 5)).map((p) => p.t).join("/");
+const has = (picks: Pick[], wave: keyof Inner) => picks.length >= (wave === "a" ? 3 : 5);
+/** Bài 13: the owner's own count of the inner waves, kept by the two ends of the wave it was counted in, so a moved point forgets it. */
+export function countInner(kept: KeptInner, picks: Pick[], wave: keyof Inner, legs: Legs | null): KeptInner {
+  const key = innerKey(picks, wave), rest = Object.entries(kept).filter(([k]) => k !== key);
+  return Object.fromEntries(legs === null ? rest : [...rest, [key, legs]]);
+}
+export function readInner(kept: Record<string, unknown>, picks: Pick[]): Inner {
+  const of = (wave: keyof Inner): Legs | null => { const v = has(picks, wave) ? kept[innerKey(picks, wave)] : null; return v === 3 || v === 5 ? v : null; };
+  return { a: of("a"), last: of("last") };
+}
+
+const FLATS: Kind[] = ["regular", "running", "expanded", "elongated"];
+/** Bài 13: which kinds the counted inner waves leave: A of three waves is no zigzag, of five only a zigzag; a last wave of five ends an A-B-C, of three a W-X-Y. */
+export function innerChecks(bars: CountBar[], picks: Pick[], { a, last }: Inner): Check[] {
+  const { kind, checks } = correctionChecks(bars, picks), n = picks.length;
+  if (n < 3 || checks.some((c) => c.id === "depth" && c.state === "bad")) return [];
+  const out: Check[] = [], add = (id: string, state: Check["state"], text: string) => { out.push({ id, kind: "note", state, text }); };
+  const named = kind !== null && kind !== "none" ? kind : null, end = n === 5 ? last : null, double = a === 3 && end === 3;
+  if (a === 3) {
+    const wrong = named === "zigzag" && !double;
+    add("innerA", wrong ? "bad" : named || double ? "ok" : "info", `Sóng A có 3 sóng con: loại zigzag, chỉ còn flat (3-3-5), W-X-Y hoặc tam giác${wrong ? ", mà giá ở đây lại khớp zigzag; nhịp cuối cũng 3 sóng con thì là W-X-Y" : ""}.`);
+  } else if (a === 5) {
+    const wrong = named !== null && (FLATS.includes(named) || isTriangle(named));
+    add("innerA", wrong ? "bad" : named ? "ok" : "info", `Sóng A có 5 sóng con: chỉ còn zigzag (5-3-5)${wrong ? `, mà giá ở đây lại khớp ${KIND_NAME[named!]}` : ""}.`);
+  }
+  if (end === 3) {
+    if (a === 5) add("innerLast", "bad", "Nhịp cuối mới có 3 sóng con mà sóng A có 5: không khớp A-B-C (nhịp cuối phải 5 sóng), cũng không khớp W-X-Y (W phải là nhịp 3 sóng). Theo bài thì nhịp cuối có thể chưa xong.");
+    else add("innerLast", a === 3 ? "ok" : "info", `Nhịp cuối có 3 sóng con: ${a === 3 ? "là" : "nếu sóng A cũng 3 sóng con thì là"} W-X-Y, các điểm A, B, C ở đây là cuối W, X, Y. Bài cấm W hoặc Y lại là một W-X-Y nhỏ hơn.`);
+  } else if (end === 5) add("innerLast", a === null ? "info" : "ok", `Nhịp cuối có 5 sóng con: là nhịp chỉnh đơn A-B-C${a === 3 ? " kiểu flat (3-3-5)" : a === 5 ? " kiểu zigzag (5-3-5)" : ""}.`);
+  return out;
+}

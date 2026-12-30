@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
+import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, countInner, innerChecks, type Legs, readInner, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
 function picked(turns: number[], tail: number[] = []) {
@@ -192,5 +192,54 @@ describe("the three levels after a flat or a zigzag (Bài 11)", () => {
     expect(correctionLines(bars, picks)).toEqual([[{ t: picks[1].t, p: 200 }, { t: end, p: 165 }], [{ t: picks[2].t, p: 175 }, { t: end, p: 150 }], [{ t: picks[2].t, p: 160 }, { t: end, p: 135 }]]);
     const five = picked([100, 200, 150, 190, 160, 180], [178]);
     expect(correctionLines(five.bars, five.picks)).toEqual(triangleLines(five.bars, five.picks));
+  });
+});
+
+describe("the inner waves the owner counted (Bài 13)", () => {
+  const ZIGZAG = [100, 200, 160, 180, 130], FLAT = [100, 200, 160, 198, 158], TRIANGLE = [100, 200, 150, 190, 160, 180];
+  const judge = (turns: number[], a: Legs | null, last: Legs | null) => { const { bars, picks } = picked(turns); return innerChecks(bars, picks, { a, last }); };
+  const states = (turns: number[], a: Legs | null, last: Legs | null) => judge(turns, a, last).map((c) => `${c.id} ${c.state}`);
+  it("is silent until A is picked or nothing was counted", () => {
+    expect(judge([100, 200], 3, 3)).toEqual([]);
+    expect(judge(ZIGZAG, null, null)).toEqual([]);
+  });
+  it("rules kinds out by wave A alone: three waves are no zigzag, five are only a zigzag", () => {
+    expect(judge([100, 200, 160], 3, null)[0]).toMatchObject({ id: "innerA", state: "info" });
+    expect(judge([100, 200, 160], 3, null)[0].text).toContain("loại zigzag");
+    expect(judge([100, 200, 160], 5, null)[0].text).toContain("chỉ còn zigzag (5-3-5)");
+    expect(states(ZIGZAG, 3, null)).toEqual(["innerA bad"]);
+    expect(states(ZIGZAG, 5, null)).toEqual(["innerA ok"]);
+    expect(states(FLAT, 5, null)).toEqual(["innerA bad"]);
+    expect(states(FLAT, 3, null)).toEqual(["innerA ok"]);
+    expect(states(TRIANGLE, 5, null)).toEqual(["innerA bad"]);
+    expect(states(TRIANGLE, 3, null)).toEqual(["innerA ok"]);
+  });
+  it("names W-X-Y by three waves at the end, whatever the prices look like", () => {
+    expect(states(ZIGZAG, 3, 3)).toEqual(["innerA ok", "innerLast ok"]);
+    expect(judge(ZIGZAG, 3, 3)[1].text).toContain("W-X-Y");
+    expect(states(ZIGZAG, 5, 5)).toEqual(["innerA ok", "innerLast ok"]);
+    expect(states(FLAT, 3, 5)).toEqual(["innerA ok", "innerLast ok"]);
+    expect(judge(ZIGZAG, null, 3)[0]).toMatchObject({ id: "innerLast", state: "info" });
+    expect(judge(ZIGZAG, null, 5)[0]).toMatchObject({ id: "innerLast", state: "info" });
+  });
+  it("fits nothing with five waves first and three last: the last wave may not be over", () => {
+    expect(states(ZIGZAG, 5, 3)).toEqual(["innerA ok", "innerLast bad"]);
+    expect(judge(ZIGZAG, 5, 3)[1].text).toContain("có thể chưa xong");
+  });
+  it("asks for the last wave only at C, not once D makes it a triangle", () => {
+    expect(states([100, 200, 160, 180], 3, 3)).toEqual(["innerA info"]);
+    expect(states(TRIANGLE, 3, 3)).toEqual(["innerA ok"]);
+  });
+  it("tells nothing of a kind once the whole wave before is given back", () => {
+    expect(states([100, 200, 160, 180, 95], 3, 3)).toEqual([]);
+  });
+  it("keeps each answer with the wave it was given for", () => {
+    const { picks } = picked(ZIGZAG), kept = countInner(countInner({}, picks, "a", 3), picks, "last", 5);
+    expect(readInner(kept, picks)).toEqual({ a: 3, last: 5 });
+    expect(readInner(kept, picks.slice(0, 3))).toEqual({ a: 3, last: null });
+    const moved = [...picks.slice(0, 4), { ...picks[4], t: "2027-01-01" }];
+    expect(readInner(kept, moved)).toEqual({ a: 3, last: null });
+    expect(readInner(countInner(kept, picks, "a", null), picks)).toEqual({ a: null, last: 5 });
+    expect(readInner({ junk: 7 }, picks)).toEqual({ a: null, last: null });
   });
 });

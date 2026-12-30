@@ -122,7 +122,7 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
 });
 
 test("a zigzag tells the middle and the edge of its channel and the high B, with an alert at B (Bài 11)", async ({ page, context }) => {
-  const { box, press } = await start(page, context, [100, 150, 120, 140, 110, 136]);
+  const { open, box, press } = await start(page, context, [100, 150, 120, 140, 110, 136]);
   const count = box.getByRole("group", { name: "Nhịp chỉnh của bạn" }), drawn = async () => Number(await box.getByTestId("tb-canvas").getAttribute("data-overlay"));
   await box.getByRole("button", { name: "Đếm nhịp chỉnh" }).click();
   await press(0, "bottom");
@@ -138,6 +138,18 @@ test("a zigzag tells the middle and the edge of its channel and the high B, with
   await expect(count).toContainText(/Biên trên kênh \(bài: lệnh nhỏ\): đóng cửa trên đường này, đã có ngày [\d/]+\./);
   await expect(count).toContainText("Đỉnh B (bài: xác nhận): đóng cửa trên 140,50");
   await expect(count).toContainText("chờ xác nhận không phải lý do để mua tối đa");
+  const first = count.getByRole("group", { name: "Số sóng con của sóng A" }), last = count.getByRole("group", { name: "Số sóng con của nhịp cuối (B đến C)" });  // Bài 13
+  await first.getByRole("button", { name: "3 sóng con" }).click();
+  await expect(count).toContainText("Phạm: Sóng A có 3 sóng con: loại zigzag");
+  await last.getByRole("button", { name: "3 sóng con" }).click();
+  await expect(count).toContainText("Đúng: Nhịp cuối có 3 sóng con: là W-X-Y");
+  await first.getByRole("button", { name: "5 sóng con" }).click();
+  await expect(count).not.toContainText("sóng C không chắc sẽ đến");  // C is there already
+  await expect(count).toContainText("nhịp cuối có thể chưa xong");
+  await open();
+  await expect(first.getByRole("button", { name: "5 sóng con" })).toHaveAttribute("aria-pressed", "true");  // kept on this browser
+  await last.getByRole("button", { name: "3 sóng con" }).click();  // a second press takes it back
+  await expect(count).not.toContainText("Nhịp cuối");
   await count.getByRole("button", { name: "Đặt cảnh báo FPT trên 140,50" }).click();
   await expect(count).toContainText("Đã đặt cảnh báo FPT ≥ 140,50");
   if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-levels.png") });
@@ -240,6 +252,12 @@ test("wave 2 or 4 of a count is taken to Đếm nhịp chỉnh, which then knows
   for (const [k, i] of [20, 30, 40].entries()) {
     await press(i, k % 2 ? "top" : "bottom");
     await expect(correction.getByRole("status")).toContainText(`Bấm vào điểm ${["B", "C", "D"][k]}`);
+    if (k > 0) continue;
+    const five = correction.getByRole("group", { name: "Số sóng con của sóng A" }).getByRole("button", { name: "5 sóng con" });  // Bài 13
+    await five.click();
+    await expect(correction).toContainText("nên sóng C không chắc sẽ đến");
+    await five.click();
+    await box.getByRole("button", { name: "Đếm sóng" }).scrollIntoViewIfNeeded();  // the button under the chart scrolled it away
   }
   await press(50, "top");
   await expect(correction).toContainText("khớp tam giác thu hẹp");

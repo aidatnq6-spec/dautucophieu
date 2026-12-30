@@ -11,7 +11,11 @@ const dmy = (t: string) => t.split("-").reverse().join("/");
 /** What is counted: its points' names, where it is kept, and the dashed lines drawn beside the waves. */
 export type Counted = { key: string; labels: string[]; lines: (bars: CountBar[], picks: Pick[]) => { t: string; p: number }[][] };
 const WAVES: Counted = { key: "trend-wave-count", labels: WAVE_LABELS, lines: (bars, picks) => [...diagonalLines(bars, picks), ...channelLines(bars, picks)] };
-const stored = (key: string): Record<string, Pick[]> => { try { const kept = JSON.parse(window.localStorage.getItem(key) ?? "{}"); return kept && typeof kept === "object" ? kept : {}; } catch { return {}; } };
+/** What a count keeps on this browser, by ticker; whoever reads it checks its shape. */
+export const stored = <T,>(key: string): Record<string, T> => { try { const kept = JSON.parse(window.localStorage.getItem(key) ?? "{}"); return kept && typeof kept === "object" ? kept : {}; } catch { return {}; } };
+export function store<T>(key: string, symbol: string, value: T | null) {
+  try { const all = stored<T>(key); if (value === null) delete all[symbol]; else all[symbol] = value; window.localStorage.setItem(key, JSON.stringify(all)); } catch { /* not kept */ }
+}
 const SHAPE: Record<Shape, string> = { impulse: "khớp sóng đẩy", narrowing: "khớp sóng chéo thu hẹp", widening: "khớp sóng chéo mở rộng", none: "không khớp sóng đẩy, cũng không khớp sóng chéo" };
 const LOOK = { ok: ["positive", "Đúng"], bad: ["negative", "Phạm"], off: ["", "Khác bài"], wait: ["muted", "Chờ"], info: ["muted", ""] } as const;
 
@@ -20,11 +24,11 @@ export function useWaveCount(symbol: string, bars: CountBar[] | null, of: Counte
   const { key, labels, lines } = of;
   const [edited, setEdited] = useState<Record<string, Pick[]>>({});
   const [why, setWhy] = useState<{ symbol: string; text: string } | null>(null);
-  const picks = useMemo(() => (bars ? readPicks(JSON.stringify(edited[symbol] ?? stored(key)[symbol] ?? []), bars, labels) : []), [bars, edited, symbol, key, labels]);
+  const picks = useMemo(() => (bars ? readPicks(JSON.stringify(edited[symbol] ?? stored<Pick[]>(key)[symbol] ?? []), bars, labels) : []), [bars, edited, symbol, key, labels]);
   const keep = (next: Pick[]) => {
     setEdited((old) => ({ ...old, [symbol]: next }));
     setWhy(null);
-    try { const all = stored(key); if (next.length > 0) all[symbol] = next; else delete all[symbol]; window.localStorage.setItem(key, JSON.stringify(all)); } catch { /* not kept */ }
+    store(key, symbol, next.length > 0 ? next : null);
   };
   /** Whether the count now has all its points. */
   const add = (at: At): boolean => {

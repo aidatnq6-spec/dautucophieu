@@ -18,6 +18,6 @@ test("today stands beside the earlier deep falls and fits a phone", async ({ pag
   await expect(box.getByTestId("cm-lead")).toContainText("1 trong 1 lần ấy lợi nhuận 4 quý kế tiếp giảm");
   await expect(box.getByTestId("cm-exvin")).toContainText("8,54, thấp hơn cả 1 lần trước");
   await box.getByText("97/388 mã có giá thấp hơn mức thấp nhất năm 2022").click();
-  await expect(box.getByRole("row", { name: /FPT/ })).toContainText("+21,4%");
+  await expect(box.getByRole("row", { name: /FPT/ })).toContainText("+21,5%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

@@ -58,8 +58,8 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   const room = form.getByRole("group", { name: "Dư địa giá" });
   await expect(room).toBeHidden();
   await form.getByText(/^Xem thêm: dư địa giá/).click();
-  await expect(room).toContainText("Khoảng giữa hai mức: 13,2%");
-  await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,2%");
+  await expect(room).toContainText("Khoảng giữa hai mức: 13,3%");
+  await expect(form.getByRole("region", { name: "Kiểm tra trước khi mua" })).toContainText("FPT có dư địa hẹp: từ đáy cũ 98,00 đến đỉnh cũ 111,00 chỉ 13,3%");
   await expect(room.getByRole("group", { name: "Nguy cơ thủng đáy" })).toContainText("Đáy 60 phiên là 95,50 (20/11/2026), giá đang cao hơn 4,7%");
   await expect(form.getByRole("group", { name: "Nến bản lề tuần" })).toContainText("FPT đã 5 tuần nằm trong vùng 96,00 đến 106,00");
   const stop = form.getByRole("group", { name: "Điểm dừng lỗ" });

@@ -617,7 +617,7 @@ test("a ticker's daily chart says how deep falls from such a high went (DHE cao 
   await expect(box.getByRole("group", { name: "Đỉnh, đáy" })).toBeVisible();
   await expect(fall).toHaveCount(0);  // VN-Index: measured on tickers only
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
-  await expect(fall.locator("summary")).toHaveText("Đỉnh 80,00 · đã giảm thêm sâu nhất 16,0%");
+  await expect(fall.locator("summary")).toHaveText("Đỉnh 80,00 · đã giảm thêm sâu nhất 16,1%");
   await expect(fall).toContainText("Đỉnh gần nhất 80,00 (10/08/2026), RSI tháng quanh đỉnh 83");
   await expect(fall).toContainText("70% số đỉnh giảm thêm từ 20% trong 250 phiên");
   await box.getByTestId("chart-notes").locator("summary").first().click();

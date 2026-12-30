@@ -6,7 +6,7 @@ const row: Retest = { symbol: "FPT", state: "waiting", low: { price: 100, on: "2
 
 describe("the quiet retest", () => {
   it("says how far both levels are, or the day one was passed", () => {
-    expect(stateText(row)).toBe("Đang chờ: vượt đỉnh hồi cần tăng 11,1%, thủng đáy vừa thử nếu giảm quá 9,2%");
+    expect(stateText(row)).toBe("Đang chờ: vượt đỉnh hồi cần tăng 11,1%, thủng đáy vừa thử nếu giảm quá 9,3%");
     expect(stateText({ ...row, state: "passed", out: "2026-12-21" })).toBe("Đã đóng cửa vượt đỉnh hồi ngày 21/12/2026");
     expect(stateText({ ...row, state: "lost", out: "2026-12-21" })).toContain("dưới đáy vừa thử ngày 21/12/2026");
   });

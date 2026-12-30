@@ -7,7 +7,7 @@ describe("the 30-day pass-through line", () => {
   it("compares both moves over their dates", () => {
     expect(passThroughText({ ...empty, missing: null, since: "2026-12-14", ready_on: null, days: 32, from: "2026-12-14", to: "2027-01-15",
       sjc_change: "-0.0667", world_change: "-0.1000" }))
-      .toBe("Từ 14/12/2026 đến 15/01/2027 (32 ngày): vàng miếng SJC −6,6%, giá thế giới quy ra đồng −10,0%.");
+      .toBe("Từ 14/12/2026 đến 15/01/2027 (32 ngày): vàng miếng SJC −6,7%, giá thế giới quy ra đồng −10,0%.");
   });
   it("says when thirty days of both will be there", () => {
     expect(passThroughText({ ...empty, missing: "not_enough_history", since: "2026-11-16", ready_on: "2026-12-16" }))

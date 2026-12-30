@@ -7,7 +7,7 @@ const v = (over: Partial<BuyingWaysView>): BuyingWaysView => ({ years: 5, drop: 
 
 describe("Mua một lần, mua đều hay mua thêm khi giảm sâu", () => {
   it("names the best middle result and the mildest worst case apart", () => {
-    expect(leadText(v({}))).toBe("Mua một lần có mức lãi giữa cao nhất (+59,6% sau 5 năm), nhưng lần tệ nhất là −63,5%; mua đều có lần tệ nhất nhẹ nhất (−27,8%).");
+    expect(leadText(v({}))).toBe("Mua một lần có mức lãi giữa cao nhất (+59,7% sau 5 năm), nhưng lần tệ nhất là −63,5%; mua đều có lần tệ nhất nhẹ nhất (−27,8%).");
     expect(leadText(v({ ways: [way("lump", "0.1000", "-0.5000"), way("monthly", "0.2000", "-0.1000")] }))).toBe("Mua đều có mức lãi giữa cao nhất (+20,0% sau 5 năm) và lần tệ nhất cũng nhẹ nhất (−10,0%).");
   });
   it("says why there is nothing to show", () => {

@@ -11,7 +11,7 @@ describe("Độ rộng thị trường", () => {
     expect(breadthLead(view("weak_rise", 0.0431, 150, 240))).toBe("VN-Index +4,3% trong 20 phiên nhưng đa số mã giảm: 150 mã tăng, 240 mã giảm.");
   });
   it("only counts when there is no such rise", () => {
-    expect(breadthLead(view("no_rise", -0.0488, 111, 287))).toBe("VN-Index −4,8% trong 20 phiên; 111 mã tăng, 287 mã giảm.");
+    expect(breadthLead(view("no_rise", -0.0488, 111, 287))).toBe("VN-Index −4,9% trong 20 phiên; 111 mã tăng, 287 mã giảm.");
     expect(breadthLead(view("broad_rise", 0.05, 300, 90))).toBe("VN-Index +5,0% trong 20 phiên và đa số mã không giảm: 300 mã tăng, 90 mã giảm.");
   });
   it("names a session most tickers went one way", () => {

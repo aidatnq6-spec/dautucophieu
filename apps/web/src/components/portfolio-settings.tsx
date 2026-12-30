@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { ApiError, api, requestId } from "../lib/api";
-import { formatRatio, percentToRatio } from "../lib/format";
+import { percentToRatio, ratioToInput } from "../lib/format";
 import { percentInput } from "./giveback-view";
 
 type PortfolioSettings = { version: number; settings: { concentration_limit: string; journal_review_threshold: string; drawdown_threshold: string;
@@ -19,7 +19,7 @@ export function PortfolioSettingsSection() {
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
     let live = true;  // a cancelled load (React runs effects twice in development) never overwrites what is being typed
-    const percent = (r: string) => formatRatio(r, 1).replace("%", "").replace(/,0$/, "");
+    const percent = ratioToInput;
     api<PortfolioSettings>("settings/portfolio").then((d) => { if (!live) return; setData(d); setValue(percent(d.settings.concentration_limit));
       setReview(percent(d.settings.journal_review_threshold)); setDrawdown(percent(d.settings.drawdown_threshold));
       setMinGain(d.settings.giveback_min_gain ? percent(d.settings.giveback_min_gain) : ""); setShare(d.settings.giveback_share ? percent(d.settings.giveback_share) : ""); },

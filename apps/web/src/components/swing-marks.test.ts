@@ -20,7 +20,7 @@ describe("swing marks", () => {
   });
   it("says what a close past the level would do, and what the check found", () => {
     expect(levelText("above", view.above!)).toBe("Đóng cửa trên 120,00: chuyển sang lẫn lộn");
-    expect(recordText(view)).toBe("Đã đo: 60 phiên sau khi cổ phiếu có xu hướng giảm, mức đứng giữa so với VN-Index là −0,5%, bình thường −0,7%. Không thấy khác biệt rõ.");
+    expect(recordText(view)).toBe("Đã đo: 60 phiên sau khi cổ phiếu có xu hướng giảm, mức đứng giữa so với VN-Index là −0,5%, bình thường −0,8%. Không thấy khác biệt rõ.");
     expect(recordText({ ...view, record: null })).toBeNull();
   });
   it("names the closes that would change the trend in a few words", () => {

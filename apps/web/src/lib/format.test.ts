@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { formatDecimal, formatRatio, formatVnd, parseMoneyInput } from "./format";
+import { formatDecimal, formatRatio, formatVnd, parseMoneyInput, ratioToInput } from "./format";
 
 it.each([["500000000", "500.000.000 đ"], ["2500000.5", "2.500.001 đ"], ["-300000", "−300.000 đ"], ["0", "0 đ"], [null, "—"],
   ["123456789012345678901234", "123.456.789.012.345.678.901.234 đ"]])("formats %s", (v, out) => {
@@ -46,4 +46,15 @@ it("formatRatio with no decimals gives whole percents", () => {
   expect(formatRatio("0.05", 0)).toBe("5%");
   expect(formatRatio("0.9", 0)).toBe("90%");
   expect(formatRatio("-0.004", 0)).toBe("0%");
+});
+it("formatRatio rounds half up, it does not cut (30/12/2026)", () => {
+  expect([["0.4209", 1], ["0.0095", 1], ["-0.0167", 1], ["0.5349", 0], ["0.535", 0], ["0.12345", 2], ["0.9996", 1], ["-0.0004", 1], ["-0.0005", 1]].map(([v, d]) => formatRatio(v as string, d as number)))
+    .toEqual(["42,1%", "1,0%", "−1,7%", "53%", "54%", "12,35%", "100,0%", "0,0%", "−0,1%"]);
+});
+it("formatRatio reads a very small float and shows a dash for what is no number", () => {
+  expect([String(1e-7), String(-1e-7), String(1.5e-3), "NaN", "Infinity"].map((v) => formatRatio(v))).toEqual(["0,0%", "0,0%", "0,2%", "—", "—"]);
+});
+it("ratioToInput gives a kept ratio back whole, so that saving a form untouched changes nothing", () => {
+  expect(["0.25", "0.125", "0.1255", "0.05", "0.003", "1", "0", "0.10"].map(ratioToInput)).toEqual(["25", "12,5", "12,55", "5", "0,3", "100", "0", "10"]);
+  for (const v of ["0.25", "0.1255", "0.003", "1"]) expect(percentToRatio(ratioToInput(v))).toBe(v);
 });

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
-import { formatRatio, percentToRatio } from "../lib/format";
+import { formatRatio, percentToRatio, ratioToInput } from "../lib/format";
 import { AiStatusSection } from "./ai-status";
 import { SourceStatusSection } from "./source-status";
 import { CapmSettings } from "./capm";
@@ -28,7 +28,7 @@ export function SettingsView() {
   const load = useCallback(() => Promise.all([api<NotifyView>("notifications/settings"), api<Trading>("settings/trading"),
     api<Valuation>("settings/valuation")]).then(([n, t, v]) => {
     setNotify(n); setForm(n.settings); setTrading(t); setValuation(v);
-    setVForm(Object.fromEntries(VALUATION_FIELDS.map(([k]) => [k, formatRatio(v.settings[k], 1).replace("%", "")])));
+    setVForm(Object.fromEntries(VALUATION_FIELDS.map(([k]) => [k, ratioToInput(v.settings[k])])));
   }, (e) => { if (e instanceof ApiError) setFailure(e.failure); }), []);
   useEffect(() => { void load(); }, [load]);
 

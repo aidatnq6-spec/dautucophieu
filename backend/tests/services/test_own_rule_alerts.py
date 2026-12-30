@@ -100,3 +100,15 @@ def test_a_note_without_faded_rules_does_not_speak_of_them(tmp_path):
     evening(tmp_path, "2026-12-02", {"AAA": 5})
     run(tmp_path, sent)
     assert "không còn rõ" not in sent[0]
+
+
+def test_a_note_resting_on_one_clear_rule_or_none_says_so(tmp_path):
+    part = {h: {"verdict": "none"} for h in ("20", "60")}
+    checks = {"month": "2026-12", "split": "2021-07-01", "rules": [r | ({"periods": {"since": part}} if r["id"] in IDS[:4] else {}) for r in CHECKS["rules"]]}
+    sent = []
+    quiet_evenings(tmp_path, {"AAA": 1, "BBB": 1})
+    evening(tmp_path, "2026-12-02", {"AAA": 5, "BBB": 6})
+    assert check_own_rules(tmp_path, held={"AAA", "BBB"}, checks=checks, send=lambda text: sent.append(text) or True)["new"] == 2
+    lines = sent[0].split("\n")
+    assert "• AAA: 5 quy tắc, 4 không còn rõ từ 7/2021. Phần lớn dựa vào quy tắc đã yếu." in lines  # one still clear
+    assert "• BBB: 6 quy tắc, 4 không còn rõ từ 7/2021" in lines  # two still clear

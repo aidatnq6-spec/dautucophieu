@@ -14,6 +14,7 @@ from investment_agent.notifications.render import MAX_MESSAGE
 
 STATE = "own-rules.json"
 QUIET = 20
+FEW_CLEAR = 1  # a note with no more rules than this still clear in the later period says it rests on weakened ones (owner, 30/12/2026)
 
 
 def check_own_rules(data_dir: Path, *, held: set[str], checks: dict | None, send: Callable[[str], bool]) -> dict:
@@ -48,6 +49,13 @@ def _faded(rule: dict) -> str | None:
     return f"không còn rõ từ {int(day[5:7])}/{day[:4]}" if day else None
 
 
+def _weakened(ids: list[str], weak: dict[str, str]) -> str:
+    old = [i for i in ids if i in weak]
+    if not old:
+        return ""
+    return f", {len(old)} {weak[old[0]]}" + (". Phần lớn dựa vào quy tắc đã yếu." if len(ids) - len(old) <= FEW_CLEAR else "")
+
+
 def _text(day: str, new: dict[str, list[str]], rules: dict[str, dict]) -> str:
     head = f"📉 Mã đang nắm có từ {MANY_OWN} quy tắc xấu riêng (phiên {'/'.join(reversed(day.split('-')))})"
     foot = ["Đã đo: mã ở mức này sau 20 phiên kém các mã khác khoảng 1 điểm %, nhưng riêng lúc vừa chạm mức thì chưa thấy báo trước giá. Đây là lời nhắc xem lại, không phải lệnh bán.",
@@ -56,7 +64,7 @@ def _text(day: str, new: dict[str, list[str]], rules: dict[str, dict]) -> str:
     if weak:
         said = next(iter(weak.values()))
         foot.insert(1, f"“{said[0].upper()}{said[1:]}”: chỉ tính từ đó thì chưa thấy khác ngày thường rõ rệt; phần lớn vẫn cùng chiều nhưng nhẹ hơn.")
-    counts = [f"• {symbol}: {len(ids)} quy tắc" + (f", {len(old)} {weak[old[0]]}" if (old := [i for i in ids if i in weak]) else "") for symbol, ids in sorted(new.items())]
+    counts = [f"• {symbol}: {len(ids)} quy tắc" + _weakened(ids, weak) for symbol, ids in sorted(new.items())]
     named = [line for count, (_, ids) in zip(counts, sorted(new.items())) for line in (count, *(f"   – {rules[i]['text']}" + (f" ({weak[i]})" if i in weak else "") for i in ids))]
     whole = "\n".join([head, *named, *foot])
     return whole if len(whole.encode("utf-16-le")) // 2 <= MAX_MESSAGE else "\n".join([head, *counts, *foot])  # Telegram counts UTF-16 units

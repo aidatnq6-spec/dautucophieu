@@ -49,7 +49,12 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 ## Quy tắc không còn rõ từ 7/2021 (chủ sở hữu chọn 30/12/2026)
 - Quy tắc được ghi "không còn rõ từ 7/2021" khi, ở mọi mốc đang có kết quả rõ, phần từ 01/07/2021 của Kiểm chứng quy tắc kỹ thuật đo đủ lần mà không rõ (`faded_from` trong `clear_rules`). Chưa đủ lần thì không ghi.
 - Hiện cạnh quy tắc ở bảng, phần thay đổi, quy tắc chung, thẻ Sáu bước, Kiểm tra trước khi mua, và trong tin Telegram (từng quy tắc, và số quy tắc như vậy ở dòng của mã).
+- Tin Telegram về mã chỉ có 0 hoặc 1 quy tắc còn rõ ghi thêm "Phần lớn dựa vào quy tắc đã yếu." ở dòng của mã.
 - Chỉ là ghi chú: mức 5, thứ tự bảng và lúc nhắc không đổi.
+- Đã đo 30/12/2026 (98 mã VN100, dựng lại từng tối từ 2017, một năm gần nhất, số lần nhắc mỗi mã): hiện nay 18 quy tắc mức 5 là 2,38; chỉ đếm 6 quy tắc còn rõ thì mức 5 là 0,03, mức 4 là 0,30,
+  mức 3 là 1,63, mức 2 là 2,78. Trong 229 lượt nhắc hiện nay, 70 lượt chỉ có 0 hoặc 1 quy tắc còn rõ.
+- Không đổi cách đếm: từ 7/2021 mã vừa chạm mức 3 kém 1,0 điểm % sau 20 phiên (rõ; hiện nay 0,2, không rõ), nhưng 6 quy tắc được chọn trên chính giai đoạn đó và 36 trong 150 bộ 6 quy tắc ngẫu nhiên cho
+  kết quả bằng hoặc tốt hơn. Chọn quy tắc bằng dữ liệu trước 4/2024 rồi đo từ đó: mức 3 kém 0,3, hiện nay kém 0,5, đều không rõ (phần thử ngắn, chỉ bắt được khác biệt lớn).
 
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

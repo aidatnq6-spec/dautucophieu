@@ -582,3 +582,8 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 
 - Nhịp hồi ngắn so với nến đỏ bất kỳ khi đang xếp lớp giảm chỉ kém thêm 0,2 đến 0,7 sau 20 phiên, rõ ở 3/10 cách chia đợt: phần lớn là do xu hướng giảm sẵn có.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: dòng Nhịp hồi trên biểu đồ ngày (`feat/elliott-bai-16-nhip-hoi`, `bounce` của `GET /internal/trend/pullback/{mã}`, `components/bounce-line.tsx`)
+- Là Nhịp chỉnh lật ngược: từ nến Heiken Ashi xanh đầu tiên sau một nến đỏ có EMA6 < MA10 < MA30, hết ở nến đỏ kế tiếp; độ cao theo giá cao nhất trong nhịp, kể cả râu.
+- Nằm dưới dòng Nhịp chỉnh, chỉ hiện khi đang xếp lớp giảm, hoặc ba đường lẫn lộn mà nhịp hồi còn trong 20 phiên. Đã xếp lớp tăng thì ẩn. Chờ và lỗi do dòng Nhịp chỉnh nói, vì cùng một lần đọc.
+- Nêu số đo ở Bước 1 kèm "không còn rõ từ 7/2021" và phần do xu hướng giảm sẵn có. Chỉ số không có số đo. Không vẽ gì, không có nút cảnh báo, không nhắc Telegram.

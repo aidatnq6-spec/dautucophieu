@@ -44,6 +44,16 @@ def test_the_newest_session_says_whether_the_dip_still_runs_and_where_the_base_i
     assert (down["order"], down["dip"]) == ("down", None) and of(RISE[:29]) is None
 
 
+def test_a_fall_tells_its_bounce_as_a_rise_tells_its_dip():
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(100)]
+    turned = lambda closes: now_of(list(zip(days, *candles([200 - x for x in closes]))))  # noqa: E731
+    calm, running, ended = turned(RISE), turned(RISE + DEEP[:3]), turned(RISE + SHALLOW)
+    assert (calm["order"], calm["dip"], calm["bounce"]) == ("down", None, None)
+    assert running["bounce"]["depth"] == "base" and running["bounce"]["end"] is None and running["green"] and running["dip"] is None
+    assert ended["bounce"]["depth"] == "near" and ended["bounce"]["base_at"] is None and ended["bounce"]["sessions"] <= 4 and not ended["green"]
+    assert now_of(list(zip(days, *candles(RISE + DEEP))))["bounce"] is None
+
+
 def test_the_averages_need_their_sessions():
     fast, middle, base = averages([1.0] * 30)
     assert fast[16] is None and fast[17] == 1.0 and middle[8] is None and base[28] is None and base[29] == 1.0

@@ -61,14 +61,17 @@ def bounces(opens: Sequence[float], high: Sequence[float], low: Sequence[float],
 
 
 def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
-    """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip: the newest one, running or
-    ended within SEEN sessions. None with fewer than BASE sessions."""
+    """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip, bounce: the newest one, running
+    or ended within SEEN sessions. None with fewer than BASE sessions."""
     if len(rows) < BASE:
         return None
     opens, high, low, close = ([r[k] for r in rows] for k in range(1, 5))
     (starts, ends), (fast, middle, base) = heiken(opens, high, low, close), averages(close)
     last, (f, m, b) = len(rows) - 1, (line[-1] for line in (fast, middle, base))
     day = lambda i: None if i is None else rows[i][0].isoformat()  # noqa: E731
-    dip = next((d for d in dips(opens, high, low, close)[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
+
+    def newest(found: list[dict]) -> dict | None:
+        d = next((d for d in found[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
+        return d and {"from": day(d["from"]), "end": day(d["end"]), "depth": d["depth"], "base_at": day(d["base_at"]), "sessions": None if d["end"] is None else last - d["end"]}
     return {"order": "up" if f > m > b else "down" if f < m < b else None, "green": ends[-1] > starts[-1], "close": close[-1], "fast": round(f, 2), "middle": round(m, 2), "base": round(b, 2),
-            "dip": dip and {"from": day(dip["from"]), "end": day(dip["end"]), "depth": dip["depth"], "base_at": day(dip["base_at"]), "sessions": None if dip["end"] is None else last - dip["end"]}}
+            "dip": newest(dips(opens, high, low, close)), "bounce": newest(bounces(opens, high, low, close))}

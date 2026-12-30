@@ -500,6 +500,23 @@ test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE 
   await expect(dip).toHaveCount(0);  // the daily chart only
 });
 
+test("the daily chart tells the bounce of a fall under the dip, and not once the averages stack up (Elliott, Bài 16, 30/12/2026)", async ({ page }) => {
+  const bounce = { from: "2026-10-14", end: "2026-10-20", depth: "near", base_at: null, sessions: 3 };
+  await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: false, reason: null, bar: "2026-10-23",
+    now: { order: symbol === "FPT" ? "down" : "up", green: false, close: 52, fast: 53, middle: 53.6, base: 57.25, dip: null, bounce } } }); });
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), line = box.getByRole("group", { name: "Nhịp hồi" });
+  await expect(box.getByRole("group", { name: "Nhịp chỉnh" })).toBeVisible();
+  await expect(line).toHaveCount(0);
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(line.locator("summary")).toHaveText("đỏ lại ngày 20/10/2026, mới chạm EMA6, MA10");
+  await expect(line).toContainText("không còn rõ từ 7/2021");
+  await line.locator("summary").click();
+  await expect(line).toContainText("Nhịp hồi gần nhất từ ngày 14/10/2026, nến đỏ lại ngày 20/10/2026");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",

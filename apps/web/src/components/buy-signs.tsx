@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { OwnRules } from "./clear-rules";
 import { FLAT_RECORD, flatText } from "./flat-board";
 import { HINGE_RULE, hingeRecord, hingeText, type HingeView } from "./hinge-candle";
+import { OneEvidence } from "./one-evidence";
 import type { StepsRead } from "./six-steps";
 import { CAVEAT, SIGN, signsRecord, signsText, type Steps } from "./six-steps-text";
 
@@ -47,6 +48,7 @@ export function BuySigns({ symbol, steps, hinge, children }: { symbol: string; s
       {hinge?.error && <p className="caption">Nến bản lề tuần: {hinge.error}</p>}
       {hinge?.data?.reason && <p className="caption">Nến bản lề tuần: {hinge.data.reason}.</p>}
       <OwnRules symbol={symbol} above={toldRules(d, h !== null)} />
+      <OneEvidence />
     </div>
   );
 }

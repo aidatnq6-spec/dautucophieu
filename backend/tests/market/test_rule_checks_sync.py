@@ -29,6 +29,7 @@ def test_the_results_are_kept_and_the_candles_are_not(tmp_path):
     assert (kept["month"], kept["tickers"], kept["missing"], kept["group_as_of"]) == ("2026-12", 5, 0, "2026-08-03")
     assert (kept["from"], kept["to"], kept["index_from"]) == ("2022-01-03", DAYS[-1].isoformat(), "2022-01-03")
     assert kept["rules"][0]["id"] == "burst_chase" and [s["id"] for s in kept["strategies"]][:4] == ["hold", "not_down", "only_up", "ma20"]
+    assert kept["split"] == "2021-07-01" and kept["rules"][0]["periods"]["before"]["20"]["n"] == 0  # these candles start in 2022
     assert kept["recent_from"] == "2016-01-01" and [s["id"] for s in kept["recent"]] == [s["id"] for s in kept["strategies"]]
     assert [p.name for p in tmp_path.glob("*rule*")] == ["rule-checks.json"]
 

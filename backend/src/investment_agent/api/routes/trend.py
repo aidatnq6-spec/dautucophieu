@@ -325,7 +325,8 @@ def weekly_hinge(symbol: str, request: Request):
 
 @router.get("/trend/pullback/{symbol}")
 def daily_pullback(symbol: str, request: Request):
-    """Nhịp chỉnh: how deep the newest dip of an index or a watched ticker went, to EMA6 or MA10 or to MA30, on finished sessions."""
+    """Nhịp chỉnh, Nhịp hồi: how deep the newest dip of a rise, or how high the newest bounce of a fall, of an index or a watched ticker went, to EMA6 or
+    MA10 or to MA30, on finished sessions."""
     from investment_agent.domain.pullback import now_of
     require_owner(request)
     data_dir = request.app.state.data_dir

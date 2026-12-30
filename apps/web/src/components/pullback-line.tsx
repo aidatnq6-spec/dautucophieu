@@ -6,27 +6,29 @@ import { ChartLine } from "./chart-line";
 import { NOT_FOR_INDEX } from "./chart-notes";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 
-/** depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
-type Dip = { from: string; end: string | null; depth: "near" | "base" | null; base_at: string | null; sessions: number | null };
-export type PullbackNow = { order: "up" | "down" | null; green: boolean; close: number; fast: number; middle: number; base: number; dip: Dip | null };
+/** The dip of a rise, and turned over the bounce of a fall (bounce-line.tsx, its end a red candle). depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
+export type Dip = { from: string; end: string | null; depth: "near" | "base" | null; base_at: string | null; sessions: number | null };
+export type PullbackNow = { order: "up" | "down" | null; green: boolean; close: number; fast: number; middle: number; base: number; dip: Dip | null; bounce: Dip | null };
 export type PullbackView = { symbol: string; index: boolean; reason: string | null; bar: string | null; now: PullbackNow | null };
 
-const dmy = (iso: string) => iso.split("-").reverse().join("/");
+export const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(String(v), 2);
 
 export function orderText(n: PullbackNow): string {
   const lines = `EMA6 ${num(n.fast)}, MA10 ${num(n.middle)}, MA30 ${num(n.base)}`;
   return n.order === "up" ? `Đang xếp lớp tăng (EMA6 trên MA10, MA10 trên MA30): ${lines}.` : n.order === "down" ? `Đang xếp lớp giảm (EMA6 dưới MA10, MA10 dưới MA30): ${lines}.` : `Ba đường chưa xếp thành lớp tăng hay giảm: ${lines}.`;
 }
+export const depthText = (d: Dip) => (d.depth === "base" ? `đã chạm MA30 (lần đầu ngày ${dmy(d.base_at!)})` : d.depth === "near" ? "mới chạm EMA6, MA10, chưa chạm MA30" : "chưa chạm đường nào");
+export const depthShort = (d: Dip) => (d.depth === "base" ? "đã chạm MA30" : d.depth === "near" ? "mới chạm EMA6, MA10" : "chưa chạm đường nào");
 export function dipText(n: PullbackNow): string {
   const d = n.dip;
   if (!d) return n.order === "up" ? "Không có nhịp chỉnh nào trong 20 phiên qua." : "Không có nhịp chỉnh từ lớp tăng nào trong 20 phiên qua.";
-  const depth = d.depth === "base" ? `đã chạm MA30 (lần đầu ngày ${dmy(d.base_at!)})` : d.depth === "near" ? "mới chạm EMA6, MA10, chưa chạm MA30" : "chưa chạm đường nào";
+  const depth = depthText(d);
   return d.end === null ? `Đang có nhịp chỉnh từ ngày ${dmy(d.from)}: ${depth}.` : `Nhịp chỉnh gần nhất từ ngày ${dmy(d.from)}, nến xanh lại ngày ${dmy(d.end)}: ${depth}.`;
 }
 export function dipSummary({ dip: d }: PullbackNow): string {
   if (!d) return "không có trong 20 phiên qua";
-  const depth = d.depth === "base" ? "đã chạm MA30" : d.depth === "near" ? "mới chạm EMA6, MA10" : "chưa chạm đường nào";
+  const depth = depthShort(d);
   return `${d.end === null ? `đang chỉnh từ ${dmy(d.from)}` : `xong ngày ${dmy(d.end)}`}, ${depth}`;
 }
 /** MA30 is worth an alert while the dip, or the rise before one, has not reached it. */

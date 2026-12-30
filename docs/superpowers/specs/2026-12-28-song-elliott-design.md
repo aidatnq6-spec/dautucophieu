@@ -550,3 +550,35 @@ Không làm: vẽ kênh cơ bản, kênh nhân 1,5 đến 1,618, kênh lùi đ�
 - Cấp ngày mà nhịp đang là sóng 2 hoặc 4 trong Đếm sóng: nhắc rằng theo bài đây có thể là nhịp chỉnh con bên trong sóng đẩy. Không ghi "Phạm", không đổi nhãn hộ.
 - Đã đo (nhịp chỉnh trong nhịp tăng, MACD tính tới đáy C, đảo chiều 5% / 7% / 10%): từ 25 phiên có từ 2 lần cắt 49% / 56% / 66%; dưới 15 phiên 2%; hai dấu hiệu không cùng chiều 5% / 9% / 13%. Bản đề xuất ghi 94% và 41% vì đếm tới lúc đáy được xác nhận, muộn hơn điểm C.
 - Nhịp cấp tuần rồi tới nhịp nhỏ hơn (dưới 15 phiên, tối đa 2 lần cắt tới lúc xác nhận): 18 / 27 / 33 lần, −1,4 / −1,7 / −0,8 sau 20 phiên và −1,0 / −1,5 / −3,6 sau 60 phiên, không rõ.
+
+# Bài 16: Cường độ Xu hướng và Hỗ trợ Kháng cự Trung bình (chủ sở hữu chọn cả ba bước ngày 30/12/2026, mỗi bước một nhánh)
+Mục đích: biết lời khuyên nào của bài đứng được trên số đo, không nhầm nhịp hồi ngắn với đảo chiều, và không bỏ một lần vượt kênh chỉ vì RSI hay Stochastic cao. Không phải tín hiệu mua bán.
+Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm điểm cường độ ba khung; ghi xác suất 90%; Williams %R 20 cắt 50 (trùng đường giữa Donchian).
+
+## Các cách đã xét
+- **Đã chọn:** cả ba bước. Tôi khuyên bước 1 và 2; bước 3 có ích khi đang theo quy tắc "quá mua thì bỏ qua" của bài.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026, điểm % so với ngày thường, đã trừ VN-Index)
+- Mua đuổi 3.471 lần: 92% có EMA6, MA10 cùng lên trên MA30 trong 40 phiên; trong số đó 71% phải trả giá cao hơn, mức giữa cao hơn 1,6%. So thẳng với mua đuổi: +0,4 và −0,1, không rõ. Chờ thêm nhịp thử lại: −0,3 và −0,1, không rõ.
+- Đóng cửa lại dưới cạnh trong 10 phiên sau khi vượt cạnh trên: Stochastic tuần trên 80 là 53% (317), còn lại 63% (2.315); Stochastic ngày trên 80 là 62%, còn lại 61%; 10 phiên trước giằng co 64%, đi thẳng 60%.
+- Vượt kênh tuần rồi lùi từ 3% trong 10 phiên: RSI ngày từ 70 là 54% (352), dưới 70 là 61% (209); Stochastic ngày trên 80 là 57%, còn lại 56%; phiên bất kỳ 58%.
+- RSI trên 80 rồi sóng sau nhỏ hơn sóng trước: 85% đến 89%, nhưng so với sóng trước cùng cỡ thì sóng sau không nhỏ hơn, và vượt đỉnh cũ 62% đến 63%.
+- Nhịp chỉnh trong nhịp tăng rồi xếp đủ lớp: về đỉnh cũ trước khi thủng đáy 65% / 66% / 65% (đảo chiều 5% / 7% / 10%), theo khoảng cách đã được 62% đến 63%. Bài ghi 90%.
+- Nhịp hồi trong lớp giảm: 42% chạm MA30, 55% chỉ chạm EMA6, MA10, 3% chưa chạm đường nào.
+- Đã so hàng chục cặp, nên vài kết quả rõ có thể do may rủi.
+
+## Bước 1: bảy quy tắc "Elliott, Bài 16" (`feat/elliott-bai-16-quy-tac`, `domain/elliott_strength.py`, `bounces` trong `domain/pullback.py`)
+- Đều là sự kiện, không tính vào mức 5 quy tắc xấu riêng. Chỉ `ell_chase` không cần nến.
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021 |
+|---|---|---|---|---|---|
+| `ell_chase` mua đuổi | kém | 3.496 | 0,0 | +0,2 | −0,3 / −0,5 |
+| `ell_chase_cross` chờ cắt | hơn | 2.621 | +0,3 | −0,1 | +0,5 / +0,4 |
+| `ell_three_steps` đủ ba bước | hơn | 966 | −1,1 rõ, ngược | −1,8 rõ, ngược | −1,2 rõ, ngược / −2,1 |
+| `ell_hot_week` vượt kênh ngày, tuần quá mua | kém | 316 | +0,3 | +0,4 | −0,7 / −2,0 |
+| `ell_hot_day` vượt kênh tuần, ngày quá mua | kém | 270 | +1,1 | +3,2 rõ, ngược | +1,2 / +2,9 |
+| `ell_bounce_near` hồi chạm EMA6, MA10 rồi đỏ | kém | 4.721 | −1,1 rõ | −1,1 rõ | −0,6 / 0,0 |
+| `ell_bounce_base` hồi chạm MA30 rồi đỏ | kém | 3.672 | −0,4 rõ | −0,3 | −0,3 / −0,2 |
+
+- Nhịp hồi ngắn so với nến đỏ bất kỳ khi đang xếp lớp giảm chỉ kém thêm 0,2 đến 0,7 sau 20 phiên, rõ ở 3/10 cách chia đợt: phần lớn là do xu hướng giảm sẵn có.
+- Sau khi merge, tính lại `data/rule-checks.json`.

@@ -53,6 +53,13 @@ def dips(opens: Sequence[float], high: Sequence[float], low: Sequence[float], cl
     return out
 
 
+def bounces(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> list[dict]:
+    """The dips of a fall, EMA6 under MA10 under MA30: the green candles after a red one, how high their wicks reached, and the first red one after. It is
+    dips() of the prices turned over (Elliott, Bài 16)."""
+    turned = lambda line: [-v for v in line]  # noqa: E731
+    return dips(turned(opens), turned(low), turned(high), turned(close))
+
+
 def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
     """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip: the newest one, running or
     ended within SEEN sessions. None with fewer than BASE sessions."""

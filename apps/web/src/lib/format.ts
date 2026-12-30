@@ -79,3 +79,8 @@ export function groupDigitsInput(raw: string): string {
   const digits = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
+
+/** A session, "2026-12-25", or an hour of one, "2026-12-25T14:00:00", as the chart lines tell it: "25/12/2026", "14:00 25/12/2026". */
+export const shortWhen = (iso: string) => `${iso.length > 10 ? `${iso.slice(11, 16)} ` : ""}${iso.slice(0, 10).split("-").reverse().join("/")}`;
+/** The same in a sentence: "ngày 25/12/2026", "lúc 14:00 ngày 25/12/2026". */
+export const longWhen = (iso: string) => `${iso.length > 10 ? `lúc ${iso.slice(11, 16)} ` : ""}ngày ${shortWhen(iso.slice(0, 10))}`;

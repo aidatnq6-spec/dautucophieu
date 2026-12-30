@@ -1,7 +1,7 @@
 """Latest Xu hướng board (MACD/RSI by frame) built by the after-close schedule, and the price board and candles beside it."""
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Path as PathParam, Request
@@ -145,6 +145,18 @@ def finished_closes(bars: list[dict], at) -> list[tuple[str, str]]:
     return [(b["t"], b["c"]) for b in bars if b["t"] != open_day]
 
 
+def finished_hours(bars: list[dict], at) -> list[tuple[datetime, float, float, float, float]]:
+    """(its hour on Hà Nội's clock, open, high, low, close) of the hourly candles, without the one still trading."""
+    local = at.astimezone(VN).replace(tzinfo=None)
+    rows = [(datetime.fromtimestamp(b["t"], timezone.utc).replace(tzinfo=None), *(float(b[k]) for k in "ohlc")) for b in bars]
+    return [r for r in rows if r[0] + timedelta(hours=1) <= local]
+
+
+def chart_key(on: date) -> str | int:
+    """The time of a candle as chart() keys it: a day, or the seconds of an hour on Hà Nội's clock."""
+    return int(on.replace(tzinfo=timezone.utc).timestamp()) if isinstance(on, datetime) else on.isoformat()
+
+
 @router.get("/trend/swings/{symbol}")
 def turns(symbol: str, request: Request):
     """Đỉnh, đáy tự động: the highs and lows of an index's or a watched ticker's daily closes, the trend they make, the prices that would
@@ -191,32 +203,32 @@ def turns(symbol: str, request: Request):
 @router.get("/trend/averages/{symbol}/{interval}")
 def averages(symbol: str, interval: str, request: Request):
     """Đường trung bình of an index or a watched ticker, on finished closes: MA20, 50, 200 of the days with the last cross of MA50 and MA200, or
-    MA6 and MA10 of the weeks with the lesson's order and what the monthly check found after it."""
+    MA6 and MA10 of the weeks with the lesson's order and what the monthly check found after it; of the hours the same as of the days."""
     from investment_agent.domain.moving_averages import DAILY, WEEKLY, crosses, sma, week_states, weeks
     from investment_agent.market.rule_checks import read_rule_checks
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
-    if interval not in ("1D", "1W"):
-        return error(422, "invalid_interval", "Khung chỉ có 1D hoặc 1W.")
+    if interval not in ("1H", "1D", "1W"):
+        return error(422, "invalid_interval", "Khung chỉ có 1H, 1D hoặc 1W.")
     sym, at = symbol.upper(), now(request)
     index = sym in INDICES
     if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
-    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
-    rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
+    candles = chart(ChartStore(Path(data_dir)), sym, "1H" if interval == "1H" else "1D", fetch=_source().ohlcv, now=at, index=index)
+    rows = [(r[0], r[4]) for r in finished_hours(candles["bars"], at)] if interval == "1H" else [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
     if interval == "1W":
         rows = [(start, close) for _, start, close in weeks(rows, at.astimezone(VN))]
     closes = [c for _, c in rows]
     lines = []
     for n in WEEKLY if interval == "1W" else DAILY:
-        line = [(d.isoformat(), v) for (d, _), v in zip(rows, sma(closes, n)) if v is not None]
+        line = [(chart_key(d), v) for (d, _), v in zip(rows, sma(closes, n)) if v is not None]
         lines.append({"n": n, "points": [{"t": t, "p": round(v, 4)} for t, v in line], "now": round(line[-1][1], 4) if line else None,
                       "away": round(closes[-1] / line[-1][1] - 1, 4) if line else None})
     out = {"symbol": sym, "frame": interval, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "close": closes[-1] if rows else None,
            "lines": lines, "state": None, "since": None, "cross": None, "record": None}
-    if interval == "1D":
+    if interval != "1W":
         if turned := crosses(closes)[-1:]:
             out["cross"] = {"kind": turned[0][1], "on": rows[turned[0][0]][0].isoformat()}
         return out
@@ -284,25 +296,47 @@ def rsi_story(symbol: str, request: Request):
 @router.get("/trend/divergence/{symbol}/{interval}")
 def pairs_apart(symbol: str, interval: str, request: Request):
     """Phân kỳ MACD, RSI: the two newest highs and the two newest lows of an index or a watched ticker that its MACD, or its RSI, of finished days or
-    weeks does not follow, with the Confirm level between them. last: the time of the newest candle on that chart."""
-    from investment_agent.domain.macd_divergence import stories
+    weeks, or hours, does not follow, with the Confirm level between them. last: the time of the newest candle on that chart."""
+    from investment_agent.domain.macd_divergence import HOUR_TURN, stories
     from investment_agent.domain.moving_averages import monday
     require_owner(request)
     data_dir = request.app.state.data_dir
     if data_dir is None:
         return unavailable()
-    if interval not in ("1D", "1W"):
-        return error(422, "invalid_interval", "Khung chỉ có 1D hoặc 1W.")
+    if interval not in ("1H", "1D", "1W"):
+        return error(422, "invalid_interval", "Khung chỉ có 1H, 1D hoặc 1W.")
     sym, at = symbol.upper(), now(request)
     index = sym in INDICES
     if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
-    candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
+    candles = chart(ChartStore(Path(data_dir)), sym, "1H" if interval == "1H" else "1D", fetch=_source().ohlcv, now=at, index=index)
+    if interval == "1H":
+        hours = [(r[0], r[4]) for r in finished_hours(candles["bars"], at)]
+        found = stories(hours, at.astimezone(VN), ("macd-day", "rsi-day"), turn=HOUR_TURN, key=chart_key)  # each candle read as a day is
+        return {"symbol": sym, "interval": interval, "index": index, "reason": candles["reason"], "bar": hours[-1][0].isoformat() if hours else None,
+                "last": chart_key(hours[-1][0]) if hours else None, "macd": found["macd-day"], "rsi": found["rsi-day"]}
     rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
     frame, last = "week" if interval == "1W" else "day", rows[-1][0] if rows else None
     found = stories(rows, at.astimezone(VN), (f"macd-{frame}", f"rsi-{frame}"))
     return {"symbol": sym, "interval": interval, "index": index, "reason": candles["reason"], "bar": last and last.isoformat(),
             "last": last and (monday(last) if frame == "week" else last).isoformat(), "macd": found[f"macd-{frame}"], "rsi": found[f"rsi-{frame}"]}
+
+
+@router.get("/trend/hour-phase/{symbol}")
+def hourly_phase(symbol: str, request: Request):
+    """Ba đường đồng pha on the finished hourly candles of an index or a watched ticker; by day it comes with Nhịp chỉnh."""
+    from investment_agent.domain.elliott_phase import phase_now
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym, at = symbol.upper(), now(request)
+    index = sym in INDICES
+    if sym in MACRO_IDS or (not index and sym not in load_watchlist(Path(data_dir)).symbols):
+        return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
+    candles = chart(ChartStore(Path(data_dir)), sym, "1H", fetch=_source().ohlcv, now=at, index=index)
+    rows = finished_hours(candles["bars"], at)
+    return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "phase": phase_now(rows)}
 
 
 @router.get("/trend/hinge/{symbol}")

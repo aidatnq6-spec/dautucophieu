@@ -65,3 +65,11 @@ Chủ sở hữu thấy thao tác vẽ khó, muốn kéo để vẽ, và muốn 
   không phiên nào của 100 mã VN100 bị lệch. Chỉ số không điều chỉnh cổ tức nên không xét (có vài phiên râu nến giờ dài hơn nến ngày 0,5% đến 1,1%, giá đóng cửa vẫn khớp).
 - Nến cuối ngày có khi thiếu lệnh khớp đóng cửa, nên giá đóng cửa có thể khác giá chính thức (189 trong 13.000 phiên lệch trên 1%, gồm cả các phiên lẻ cũ); dưới biểu đồ có nói.
 - Bảng Xu hướng (cột 1 giờ, 4 giờ của cổ phiếu) dùng nguồn này từ 29/12/2026 qua kho riêng `data/hours/` (spec 2026-10-25-xu-huong-design.md, mục Kho nến giờ).
+
+## Ba dòng cho khung 1 giờ (chủ sở hữu chọn 30/12/2026, `feat/dong-khung-1-gio`)
+- Khung 1 giờ trước đây chỉ có giá, MACD, RSI, kênh và hình vẽ. Nay thêm Đường trung bình (MA20, 50, 200 nến giờ), Phân kỳ MACD, RSI kèm mốc Confirm, và Ba đường đồng pha. Cùng cách tính với khung Ngày, mỗi nến giờ thay cho một phiên; dùng chung các nút Vẽ trên biểu đồ.
+- Khung này **chưa có số đo**: VNDirect chỉ giữ khoảng 6 tháng nến giờ. Mọi dòng đều ghi "chưa đo cho khung 1 giờ", không dùng lại số đo của nến ngày, không có câu "vào sớm".
+- Đỉnh, đáy của Phân kỳ dùng mức đảo chiều 3,5% (`HOUR_TURN`): 10% của khung Ngày cho 3,0 điểm xoay trên 100 nến ở VN100, còn ở nến giờ chỉ 0,5; mức 3% cho 3,8 và 4% cho 2,3. Theo dõi trong 120 nến.
+- Chỉ tính nến đã xong đủ một giờ; đọc sau khi biểu đồ đã tải để dùng chung một lần đọc nguồn, và đọc lại khi có nến giờ mới.
+- `GET /internal/trend/averages/{mã}/1H`, `/divergence/{mã}/1H`, `/hour-phase/{mã}`.
+- Không làm ở khung này: Nhịp chỉnh, Nhịp hồi, Đường cổ, Đỉnh đáy, Kênh Donchian, đếm sóng, nhắc Telegram theo các dòng này.

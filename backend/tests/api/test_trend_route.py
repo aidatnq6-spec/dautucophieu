@@ -242,7 +242,7 @@ def test_the_averages_of_days_and_of_finished_weeks(tmp_path, monkeypatch):
     assert (week["state"], week["record"]["id"], [l["n"] for l in week["lines"]]) == ("up", "week_up", [6, 10])
     assert datetime.fromisoformat(week["bar"]).weekday() == 0 and week["since"] < week["bar"]
     assert call(c, clock, "GET", "/internal/trend/averages/VNINDEX/1W").json()["record"] is None
-    assert call(c, clock, "GET", "/internal/trend/averages/FPT/1H").status_code == 422
+    assert call(c, clock, "GET", "/internal/trend/averages/FPT/1M").status_code == 422
     assert call(c, clock, "GET", "/internal/trend/averages/DXY/1D").status_code == 404 and call(c, clock, "GET", "/internal/trend/averages/ZZZ/1D").status_code == 404
 
 
@@ -355,7 +355,7 @@ def test_the_macd_and_rsi_pairs_of_a_watched_ticker_by_week_and_day(tmp_path, mo
     daily = call(c, clock, "GET", "/internal/trend/divergence/FPT/1D").json()
     assert daily["last"] == daily["bar"] and daily["macd"]["low"]["points"][0]["t"] == daily["macd"]["low"]["points"][0]["on"]
     assert out["bar"] == days[-1].date().isoformat() and out["last"] == (days[-1] - timedelta(days=days[-1].weekday())).date().isoformat()
-    assert call(c, clock, "GET", "/internal/trend/divergence/DXY/1W").status_code == 404 and call(c, clock, "GET", "/internal/trend/divergence/FPT/1H").status_code == 422
+    assert call(c, clock, "GET", "/internal/trend/divergence/DXY/1W").status_code == 404 and call(c, clock, "GET", "/internal/trend/divergence/FPT/1M").status_code == 422
 
 
 def test_the_weekly_hinge_of_a_watched_ticker_is_read_on_finished_weeks(tmp_path, monkeypatch):
@@ -449,6 +449,41 @@ def test_the_dip_is_read_on_finished_sessions(tmp_path, monkeypatch):
     assert out["now"]["bounce"] is None
     assert (out["phase"]["side"], out["phase"]["macd"], out["phase"]["step"]) == ("down", "down", 1) and out["neck"] is None  # Ba đường đồng pha (Elliott, Bài 17)
     assert call(c, clock, "GET", "/internal/trend/pullback/ZZZ").status_code == 404
+
+
+def test_the_hourly_lines_leave_out_the_hour_still_trading_and_key_their_points_as_the_chart_does(tmp_path, monkeypatch):
+    """Khung 1 giờ (30/12/2026): Đường trung bình, Phân kỳ, Ba đường đồng pha."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    current = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(minute=0, second=0, microsecond=0)
+    legs = [100, 110, 104, 110.5, 106]                        # two highs 6% over the low between, the later one reached more slowly
+    closes = [90 + i / 10 for i in range(100)]
+    for (a, b), n in zip(zip(legs, legs[1:]), (6, 8, 30, 8)):
+        closes += [a + (b - a) * k / n for k in range(1, n + 1)]
+    closes.append(300.0)                                      # the hour still trading
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": current - timedelta(hours=len(closes) - 1 - k), "open": str(c), "high": str(c + 0.1), "low": str(c - 0.1), "close": str(c), "volume": 5} for k, c in enumerate(closes)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    c = client(tmp_path, clock)
+    bars = call(c, clock, "GET", "/internal/trend/chart/VNINDEX/1H").json()["bars"]
+    last, stamp = bars[-2]["t"], (current - timedelta(hours=1)).replace(tzinfo=None).isoformat()
+    lines = call(c, clock, "GET", "/internal/trend/averages/VNINDEX/1H").json()
+    assert (lines["frame"], lines["bar"], lines["close"], [x["n"] for x in lines["lines"]]) == ("1H", stamp, 106.0, [20, 50, 200])
+    assert lines["lines"][0]["points"][-1]["t"] == last and lines["lines"][2]["now"] is None and lines["state"] is None
+    pairs = call(c, clock, "GET", "/internal/trend/divergence/VNINDEX/1H").json()
+    high = pairs["macd"]["high"]
+    assert (pairs["interval"], pairs["bar"], pairs["last"]) == ("1H", stamp, last)
+    assert [p["price"] for p in high["points"]] == [110, 110.5] and high["confirm"]["price"] == "104.00"
+    assert all(p["t"] in {b["t"] for b in bars} and p["value_t"] in {b["t"] for b in bars} and "T" in p["on"] for p in high["points"])
+    phase = call(c, clock, "GET", "/internal/trend/hour-phase/VNINDEX").json()
+    assert (phase["index"], phase["bar"], phase["phase"]["macd"]) == (True, stamp, "down")
+    for path in ("averages/ZZZ/1H", "divergence/ZZZ/1H", "hour-phase/ZZZ"):
+        assert call(c, clock, "GET", f"/internal/trend/{path}").status_code == 404
 
 
 def test_the_steps_of_any_ticker_in_the_long_store(tmp_path):

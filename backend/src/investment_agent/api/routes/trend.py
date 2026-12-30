@@ -345,8 +345,10 @@ def daily_pullback(symbol: str, request: Request):
 @router.get("/trend/donchian/{symbol}")
 def donchian_channel(symbol: str, request: Request, frame: str = "1W"):
     """Kênh Donchian of an index or a watched ticker: 20 finished weeks and how wide against its own two years, or (1D) 20 finished sessions against 250,
-    with how many weeks or sessions each edge has not moved and the newest break; a week is named by its Monday."""
+    with how many weeks or sessions each edge has not moved and the newest break; a week is named by its Monday. break.hot: the other frame's Stochastic
+    was overbought then (Elliott, Bài 16)."""
     from investment_agent.domain.donchian import DAYS, PAST, break_now, channel_now, levels
+    from investment_agent.domain.elliott_strength import hot_at
     from investment_agent.domain.hinge import week_candles
     require_owner(request)
     data_dir = request.app.state.data_dir
@@ -363,10 +365,15 @@ def donchian_channel(symbol: str, request: Request, frame: str = "1W"):
     days = [(date.fromisoformat(b["t"]), float(b["h"]), float(b["l"]), float(b["c"])) for b in candles["bars"] if b["t"] in closed]
     opens = [float(b["o"]) for b in candles["bars"] if b["t"] in closed]
     daily = frame == "1D"
-    done = [(i, *day) for i, day in enumerate(days)] if daily else week_candles(days, at.astimezone(VN))
+    grouped = week_candles(days, at.astimezone(VN))
+    done = [(i, *day) for i, day in enumerate(days)] if daily else grouped
     starts = [k if daily else done[k - 1][0] + 1 if k else 0 for k in range(len(done))]  # a week opens at its first session's open
+    newest = break_now([(c[1], opens[a], *c[2:]) for c, a in zip(done, starts)])
+    if newest:
+        bars = lambda rows: {"high": [r[-3] for r in rows], "low": [r[-2] for r in rows], "close": [r[-1] for r in rows]}  # noqa: E731
+        newest["hot"] = hot_at(bars(days), [w[0] for w in grouped], bars(grouped), len(done) - 1 - newest["ago"], weekly=not daily)
     return {"symbol": sym, "index": index, "frame": frame, "reason": candles["reason"], "bar": done[-1][1].isoformat() if done else None, "close": done[-1][4] if done else None, "channel": channel_now(done, DAYS if daily else PAST),
-            "level": levels([c[1:] for c in done]), "break": break_now([(c[1], opens[a], *c[2:]) for c, a in zip(done, starts)])}
+            "level": levels([c[1:] for c in done]), "break": newest}
 
 
 @router.get("/trend/steps/{symbol}")

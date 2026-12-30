@@ -19,6 +19,13 @@ def _slow(bars: dict) -> list[float | None]:
     return smooth(place(bars["high"], bars["low"], bars["close"], LONG[0]), LONG[1])
 
 
+def hot_at(day: dict, ends: Sequence[int], week: dict, k: int, *, weekly: bool) -> bool | None:
+    """Whether the other frame's Stochastic was over HOT when bar k ended: for a session the newest finished week's, for a week (weekly) its last session's.
+    None when that frame has too few bars."""
+    v = _slow(day)[ends[k]] if weekly else known(_slow(week), ends, len(day["close"]))[k]
+    return None if v is None else v > HOT
+
+
 def chases(close: Sequence[float]) -> list[int]:
     """The first closes over MA30 while EMA6 and MA10 are not both over it."""
     fast, middle, base = averages(close)

@@ -599,3 +599,36 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Giảm từ đỉnh lúc báo: giữa 9,8%; thêm tới đáy: giữa 5,0%, từ 10% ở 32%, từ 20% ở 14% số đợt.
 - Lên lớp tăng trước đáy mới, thật / xáo trộn: vượt kênh 20 phiên 98 / 96, đóng trên MA30 82 / 80, RSI lên trên 50 75 / 73, MACD cắt lên 69 / 66, EMA6 cắt lên MA10 56 / 54, RSI phân kỳ rồi bật 3% 55 / 55, RSI ra khỏi 30 42 / 38. Sau 20 và 60 phiên không dấu hiệu nào hơn ngày thường rõ.
 - Không làm: nhắc "lớp giảm sắp hết", chấm điểm dấu hiệu đảo chiều.
+
+# Bài 17: MACD và Stochastic đồng pha, phân kỳ ba lần (chủ sở hữu chọn 30/12/2026)
+
+## Mục đích
+- Bài dạy vào lệnh khi MACD và Stochastic dài cùng chiều, Stochastic ngắn chỉnh ngược rồi quay lại; bỏ các phá vỡ và lệnh gia tăng khi Stochastic dài đã quá mua; chờ "tam đoạn" phân kỳ. Đo từng điều rồi mới ghi cạnh biểu đồ, để biết điều nào có số đỡ.
+- Không làm: nhắc mua bán, Telegram, nút cảnh báo, tính vào mức 5 quy tắc xấu riêng.
+
+## Các cách đã xét
+- **Đã chọn:** ba bước, mỗi bước một nhánh: rủi ro vào sớm ở Phân kỳ, bảy quy tắc ở Kiểm chứng, dòng "Ba đường đồng pha".
+- **Không chọn:** cảnh báo "bẫy vượt kênh" khi Stochastic trên 80 (số đo không thấy bẫy), đánh dấu phân kỳ ba lần trên biểu đồ (quá ít lần), khung 1 giờ và 4 giờ (chưa đủ giá để đo).
+
+## Bước 1: rủi ro vào sớm (`feat/phan-ky-vao-som`)
+- Số đo và cách hiện ở spec 2026-12-28-phan-ky-macd-tuan-design.md, mục "Vào sớm".
+
+## Bước 2: bảy quy tắc "Elliott, Bài 17" (`feat/elliott-bai-17-quy-tac`, `domain/elliott_phase.py`, `thirds` trong `domain/macd_divergence.py`)
+- Stochastic dài (13, 8) so với trung bình 3 phiên của nó (bài không cho số, phần mềm chọn 3); Stochastic ngắn (7, 3, 5); MACD so với Signal.
+- Bước 1 là MACD và Stochastic dài cùng chiều; bước 2 là Stochastic ngắn cắt ngược; bước 3 là nó cắt trở lại theo chiều. Sau bước 3, một lần cắt ngược nữa lại là bước 2. Hai đường hết cùng chiều thì không ở bước nào.
+- Đều là sự kiện. Đo trên VN100 hiện nay từ 2016 đến 29/12/2026, điểm % so với ngày thường, đã trừ VN-Index:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021 |
+|---|---|---|---|---|---|
+| `ell_buy_third` lúc mua | hơn | 2.477 | +0,6 | +0,8 rõ | +0,2 / −0,7 |
+| `ell_sell_third` lúc bán | kém | 2.512 | −0,7 rõ | −0,5 | −0,1 / 0,0 |
+| `ell_sto_against` ngắn cắt lên, MACD dốc xuống | kém | 3.205 | −0,6 | −0,3 | −1,2 rõ / −1,6 |
+| `ell_break_calm` vượt kênh, Stochastic dài 40 đến 60 | hơn | 632 | −0,6 | −0,9 | −0,7 / −0,3 |
+| `ell_add_hot` gia tăng khi Stochastic dài trên 80 | kém | 2.187 | +0,4 | +1,3 | +0,2 / +0,1 |
+| `ell_low_third` phân kỳ ba lần ở đáy | hơn | 29 | +4,4 | +17,5 | +1,6 / +1,4 |
+| `ell_high_third` phân kỳ ba lần ở đỉnh | kém | 20 | −3,5 | −5,6 rõ | −3,9 / −4,4 |
+
+- Đổi số của hai Stochastic sang ba bộ khác thì lúc mua phần lớn không còn rõ. Riêng bước 1 (chỉ mới đồng pha): 0,0 và +0,1.
+- Vượt kênh rồi đóng cửa lại dưới cạnh: 61% khi Stochastic dài 40 đến 60, 62% khi trên 80. Gia tăng ở 40 đến 60 kém gia tăng ở trên 80 (−0,7 và −1,8, rõ ở 60 phiên): ngược lời bài.
+- Phân kỳ ba lần chỉ 29 và 20 lần trong gần 11 năm ở cả VN100, nên một vài mã đủ làm đổi kết quả.
+- Sau khi merge, tính lại `data/rule-checks.json`.

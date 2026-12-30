@@ -17,7 +17,7 @@ test("three ways of buying VN-Index are compared and fit a phone", async ({ page
   });
   await box.getByRole("radio", { name: "3 năm" }).click();
   await box.getByRole("radio", { name: "Giảm 30%" }).click();
-  await expect(box.getByTestId("bw-lead")).toContainText("Mua một lần có mức lãi giữa cao nhất (+59,6% sau 3 năm)");
+  await expect(box.getByTestId("bw-lead")).toContainText("Mua một lần có mức lãi giữa cao nhất (+59,7% sau 3 năm)");
   await expect(box.getByRole("row", { name: /gấp đôi khi giảm 30%/ })).toContainText("3/246");
   await expect(box).toContainText("Nguồn chưa có đủ lãi cho 35 kỳ");
   await box.getByLabel("Lãi của tiền chưa mua (%/năm)").fill("9,5");

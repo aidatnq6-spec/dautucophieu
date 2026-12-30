@@ -6,7 +6,7 @@ const view = (all: string, without: string) => ({ all: g(all), without: g(withou
 
 describe("VN-Index without Vingroup", () => {
   it("says how far the four tickers moved the market", () => {
-    expect(withoutLead(view("-0.0578", "-0.1566"))).toBe("Cả sàn −5,7%; bỏ nhóm Vingroup thì −15,6%. Riêng 4 mã Vingroup kéo cả sàn lên 9,9 điểm %.");
+    expect(withoutLead(view("-0.0578", "-0.1566"))).toBe("Cả sàn −5,8%; bỏ nhóm Vingroup thì −15,7%. Riêng 4 mã Vingroup kéo cả sàn lên 9,9 điểm %.");
     expect(withoutLead(view("-0.10", "-0.05"))).toContain("kéo cả sàn xuống 5,0 điểm %");
     expect(withoutLead(view("0.10", "0.1001"))).toContain("gần như không làm thay đổi");
   });

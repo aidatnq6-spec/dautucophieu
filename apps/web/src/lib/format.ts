@@ -12,18 +12,29 @@ export function formatVnd(value: string | null | undefined, { unit = true }: { u
   return `${sign}${grouped}${unit ? " đ" : ""}`;
 }
 
+/** A ratio as a percentage, rounded half up on the string itself; a float so small that it is written with an exponent is read first. */
 export function formatRatio(value: string | null | undefined, digits = 1): string {
   if (value === null || value === undefined || value === "") return "—";
-  const negative = value.startsWith("-");
-  const [i, f = ""] = (negative ? value.slice(1) : value).split(".");
-  const scaled = (i + (f + "0000").slice(0, 2 + digits)).replace(/^0+(?=\d)/, "");
-  const whole = ((digits ? scaled.slice(0, -digits) : scaled) || "0").replace(/^0+(?=\d)/, "");
-  const frac = digits ? scaled.slice(-digits).padStart(digits, "0") : "";
-  const sign = negative && /[1-9]/.test(whole + frac) ? "−" : "";
-  return `${sign}${whole}${digits ? `,${frac}` : ""}%`;
+  const plain = /e/i.test(value) ? Number(value).toFixed(12) : value;
+  if (!/^-?\d+(\.\d*)?$/.test(plain)) return "—";
+  const negative = plain.startsWith("-");
+  const [i, f = ""] = (negative ? plain.slice(1) : plain).split(".");
+  const kept = 2 + digits;
+  let scaled = BigInt(i + f.padEnd(kept, "0").slice(0, kept));
+  if ((f[kept] ?? "0") >= "5") scaled += BigInt(1);
+  const text = scaled.toString().padStart(digits + 1, "0");
+  const sign = negative && scaled > BigInt(0) ? "−" : "";
+  return `${sign}${text.slice(0, text.length - digits)}${digits ? `,${text.slice(-digits)}` : ""}%`;
 }
 
-/** A ratio with at most four decimals as a percentage rounded half up; formatRatio cuts, which shows 0.4209 as 42,0%. */
+/** A kept ratio for an input that takes percents, nothing lost: "0.1255" → "12,55"; percentToRatio() gives it back. */
+export function ratioToInput(ratio: string): string {
+  const [i, f = ""] = ratio.split("."), d = f.padEnd(2, "0");
+  const frac = d.slice(2).replace(/0+$/, "");
+  return `${(i + d.slice(0, 2)).replace(/^0+(?=\d)/, "")}${frac ? `,${frac}` : ""}`;
+}
+
+/** A ratio with at most four decimals as a percentage with one, rounded half up; it also groups thousands. */
 export const percent = (v: string) => `${formatDecimal((Number(v) * 100).toFixed(2), 1)}%`;
 
 /** A non-money decimal string (e.g. index points) with Vietnamese grouping, rounded half up to `digits` places on the string. */

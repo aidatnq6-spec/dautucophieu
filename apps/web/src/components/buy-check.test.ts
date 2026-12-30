@@ -10,7 +10,7 @@ describe("Phiên bùng nổ trước khi mua", () => {
   });
   it("tells how far a week is above its ten-week average, and both sides of the record", () => {
     expect(farText("FPT", { on: "2026-12-25", close: "120.00", average: "102.00", away: "0.1765" }))
-      .toBe("FPT đang xa đường trung bình 10 tuần: giá đóng cửa tuần đến 25/12/2026 là 120,00, cao hơn 17,6% so với MA10 tuần 102,00 (nghìn đồng).");
+      .toBe("FPT đang xa đường trung bình 10 tuần: giá đóng cửa tuần đến 25/12/2026 là 120,00, cao hơn 17,7% so với MA10 tuần 102,00 (nghìn đồng).");
     expect(FAR_RECORD).toMatch(/738 lần.*190 lần/);
   });
   it("never tells the owner to buy or to wait", () => {

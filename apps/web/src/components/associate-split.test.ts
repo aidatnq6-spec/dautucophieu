@@ -12,7 +12,7 @@ describe("associate split", () => {
     expect(ty("-400000000", true)).toBe("0");
   });
   it("says what share of the rise the associates made, and names a trace as a trace", () => {
-    expect(splitReading(row({}))).toBe("Liên kết góp 53,7% mức tăng");
+    expect(splitReading(row({}))).toBe("Liên kết góp 53,8% mức tăng");
     expect(splitReading(row({ part_of_rise: "0.0038" }))).toContain("dưới 1%");
     expect(splitReading(row({ reading: "only_associates", part_of_rise: null }))).toContain("Chỉ tăng nhờ liên kết");
   });

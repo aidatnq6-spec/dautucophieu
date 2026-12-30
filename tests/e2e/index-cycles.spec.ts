@@ -14,6 +14,6 @@ test("the index's large rises and falls stand with their dates and today's place
   const box = page.getByRole("region", { name: "Chu kỳ VN-Index bằng ngày thật" });
   await expect(box.getByTestId("ic-now")).toContainText("đã được 49 tháng");
   await expect(box.getByTestId("ic-spread")).toContainText("Quá ít lần");
-  await expect(box.getByRole("table")).toContainText("+131%");
+  await expect(box.getByRole("table")).toContainText("+132%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

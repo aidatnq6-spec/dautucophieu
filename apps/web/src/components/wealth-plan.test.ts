@@ -10,8 +10,8 @@ describe("Kế hoạch và thực tế", () => {
     expect(readTerms({ monthly: "0", raise: "", rate: "120" })).toEqual({ error: "Lợi suất và mức tăng góp: nhập số từ 0 đến 100." });
   });
   it("speaks of the last closed month only", () => {
-    expect(planHeadline([row({}), row({ month: "2027-02", state: "running", gap: null })])).toBe("Cuối tháng 01/2027: cao hơn kế hoạch 10.000 đ (0,9%).");
-    expect(planHeadline([row({ gap: "-20000", ratio: "-0.0196" })])).toBe("Cuối tháng 01/2027: thấp hơn kế hoạch 20.000 đ (1,9%).");
+    expect(planHeadline([row({}), row({ month: "2027-02", state: "running", gap: null })])).toBe("Cuối tháng 01/2027: cao hơn kế hoạch 10.000 đ (1,0%).");
+    expect(planHeadline([row({ gap: "-20000", ratio: "-0.0196" })])).toBe("Cuối tháng 01/2027: thấp hơn kế hoạch 20.000 đ (2,0%).");
     expect(planHeadline([row({ gap: "0", ratio: "0.0000" })])).toBe("Cuối tháng 01/2027: đúng bằng kế hoạch.");
     expect(planHeadline([row({ state: "start", gap: null })])).toBe("Chưa có tháng nào đã xong sau ngày chốt để so.");
   });

@@ -16,8 +16,8 @@ describe("Xuất nhập khẩu theo tháng (Hải quan)", () => {
   });
   it("names the month and signs the three-month change", () => {
     expect(monthText("2026-11-30")).toBe("11/2026");
-    expect(readingText({ thay_doi: "-0.1058", tu: "2025-09-30", den: "2026-11-30" })).toBe("−10,5%");
-    expect(readingText({ thay_doi: "0.2179", tu: "2025-09-30", den: "2026-11-30" })).toBe("+21,7%");
+    expect(readingText({ thay_doi: "-0.1058", tu: "2025-09-30", den: "2026-11-30" })).toBe("−10,6%");
+    expect(readingText({ thay_doi: "0.2179", tu: "2025-09-30", den: "2026-11-30" })).toBe("+21,8%");
     expect(readingText({ thay_doi: "0", tu: "2025-09-30", den: "2026-11-30" })).toBe("0,0%");
   });
 });

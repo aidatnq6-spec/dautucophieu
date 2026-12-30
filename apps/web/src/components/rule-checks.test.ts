@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, faded, flips, hiddenText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, faded, flips, hiddenText, opposedText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -43,6 +43,14 @@ describe("rule checks", () => {
     const apart = halves("none", "yes", "none");
     apart.periods!.since["60"].verdict = "opposite";
     expect(flips(apart)).toBe(false);
+  });
+  it("says both periods of such a rule, at the horizons where they are opposite only", () => {
+    const r = halves("none", "yes", "opposite");
+    r.periods!.before["20"].gap = 0.0095; r.periods!.since["20"].gap = -0.0167;
+    expect(opposedText(r, "2021-07-01")).toBe("hai giai đoạn trái nhau: sau 20 phiên, trước 7/2021 hơn ngày thường 1,0 điểm %, từ đó kém 1,7");
+    r.periods!.before["60"] = { n: 1, windows: 20, gap: -0.02, verdict: "opposite" }; r.periods!.since["60"] = { n: 1, windows: 20, gap: 0.0301, verdict: "yes" };
+    expect(opposedText(r, "2021-07-01")).toContain("; sau 60 phiên, trước 7/2021 kém ngày thường 2,0 điểm %, từ đó hơn 3,0");
+    expect([opposedText(halves("yes", "yes", "none"), "2021-07-01"), opposedText(rule("none"), "2021-07-01"), opposedText(r, null), opposedText(null, "2021-07-01")]).toEqual([null, null, null, null]);
   });
   it("tells a clear result that is no longer clear in one of the periods", () => {
     expect([halves("yes", "yes", "none"), halves("yes", "none", "yes"), halves("none", "yes", "none"), rule("yes")].map((r) => [faded(r, "before"), faded(r, "since")])).toEqual([[false, true], [true, false], [false, false], [false, false]]);

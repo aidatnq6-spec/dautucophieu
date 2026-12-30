@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatVnd } from "../lib/format";
+import { formatRatio, formatVnd } from "../lib/format";
 
 export type HalfReviewOk = { status: "ok"; from: string; to: string; months: string[]; rate: string; rate_from: "goal" | "deposit_12m"; start: string; end: string; planned_end: string;
   gap: string; put_in: string; planned_put_in: string | null; parts: { market: string; own: string; contribution: string | null }; verdict: "on_track" | "goal" | "habits";
@@ -10,7 +10,7 @@ type Missing = { status: "missing"; reason: string; symbols?: string[] };
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const signed = (v: string) => `${Number(v) > 0 ? "+" : ""}${formatVnd(v)}`;
-const pct = (share: string) => `${(Number(share) * 100).toFixed(1).replace(".", ",")}%`;
+const pct = (share: string) => formatRatio(share);
 const vn = (v: string) => v.replace(".", ",");
 
 /** Why there is no review yet. */

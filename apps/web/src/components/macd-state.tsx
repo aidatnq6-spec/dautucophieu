@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { formatRatio } from "../lib/format";
 import { Short, shortRecord } from "./chart-notes";
-import type { Rule } from "./rule-checks";
+import { opposedText, type Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
 type Case = "pos_up" | "pos_down" | "neg_up" | "neg_down";
 type Now = { case: Case; since: string; bar: string; line: number; signal: number };
-export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null; ambush: Rule | null; gold: { on: string } | null; index: boolean };
+export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null; ambush: Rule | null; gold: { on: string } | null; index: boolean; split?: string | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 /** The lesson's name for each case, with what the lines do. */
@@ -59,7 +60,7 @@ function Tired({ since, record }: NonNullable<MacdState["tired"]>) {
 
 /** Elliott, Bài 15: in sight, since the lesson says to buy hard just where the newer figures are bad. */
 function Gold({ on, index }: { on: string; index: boolean }) {
-  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo từ 7/2021: kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4."} Không phải lý do để mua.</p>;
+  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo, hai giai đoạn trái nhau: từ 7/2021 kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4."} Không phải lý do để mua.</p>;
 }
 
 /** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */
@@ -76,7 +77,7 @@ export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> 
           {d.week ? <>Tuần: <strong className={CASE[d.week.case].tone}>{CASE[d.week.case].name}</strong></> : "Tuần: chưa đủ nến"}</summary>
         <ul>
           {d.day && <li>Khung ngày: {CASE[d.day.case].name}{caseText("Ngày", d.day)}</li>}
-          {both(d.ambush) && <li>Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: {both(d.ambush)}, nên riêng điểm cắt chưa phải lý do để mua.</li>}
+          {both(d.ambush) && <li>Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: {both(d.ambush)}{opposedText(d.ambush, d.split) ? `; ${opposedText(d.ambush, d.split)}. Riêng` : ", nên riêng"} điểm cắt chưa phải lý do để mua.</li>}
           {d.week && <li>Khung tuần: {CASE[d.week.case].name}{caseText("Tuần", d.week)}</li>}
           {d.week?.case.endsWith("_up") && <li>{WEEK_CROSS}</li>}
           <li>{spellText(d)}</li>
@@ -95,7 +96,7 @@ export function macdNotes(d: MacdState | null) {
     {record && <p>{record}{rose?.rose != null && rose.usual_rose != null && ` Giá cao hơn ${Math.round(rose.rose * 100)}% số lần, bình thường ${Math.round(rose.usual_rose * 100)}%.`}</p>}
     {d.spell && <p>{SPELL_RECORD}</p>}
     {d.tired && <p>Xu hướng tăng suy yếu (Elliott, Bài 12): đỉnh, đáy tính theo mức đảo chiều 5%, nhạy hơn mức 10% của dòng Đỉnh, đáy, nên hai dòng có thể khác nhau; MACD đi xuống ít nhất hai phiên liền.
-      {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${(o.gap * 100).toFixed(1).replace(".", ",").replace("-", "−")} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
+      {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${formatRatio(String(o.gap)).slice(0, -1)} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
     {d.ambush && <p>Mọi lần MACD ngày cắt lên Signal ở vùng dương (VN100, đo 29/12/2026): 3.068 lần từ 2016, kém ngày thường 0,2 điểm % sau 20 phiên và 0,7 sau 60 phiên, không rõ. Trước 7/2021 hơn 1,0 điểm % sau 20 phiên (rõ); từ đó đến nay kém 1,5 và 2,1 điểm %, rõ ở 60 phiên.</p>}
     {d.gold && !d.index && <p>{GOLD_RECORD}</p>}
     {d.week?.case.endsWith("_up") && <p>Sau 1.740 lần MACD tuần cắt lên (VN100 từ 2016), RSI ngày từ 70 chỉ 21% số lần (tuần khác 7%), và khi đã từ 70 thì giá lùi từ 3% trong 10 phiên cũng 43% số lần (tuần khác 44%).</p>}

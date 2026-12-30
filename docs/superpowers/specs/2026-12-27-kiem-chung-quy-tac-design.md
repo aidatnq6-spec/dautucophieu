@@ -123,5 +123,7 @@ Mặc định bảng chỉ hiện quy tắc có kết quả rõ ("Có", "Ngượ
 - Chọn 7/2021 vì các phép đo trước đã dùng mốc này; không dò mốc nào cho kết quả đẹp nhất.
 - Đã đo 30/12/2026 (204 quy tắc, 390 phép so đủ lần ở cả hai phần; riêng may rủi cho khoảng 0,5 lần trái nhau): ba quy tắc trái nhau, cả ba đang đọc là "Không thấy".
   Thập diện mai phục ngày (20 phiên: +0,95 rồi −1,67 điểm %), xác nhận sớm thủng đáy nhỏ (20 phiên: −2,03 rồi +2,85), điểm mua vàng (20 phiên: +2,47 rồi −1,96; 60 phiên: +2,46 rồi −2,24).
+- Nhãn "hai giai đoạn trái nhau" (chủ sở hữu chọn 30/12/2026) đi cùng quy tắc ở nơi nó được nêu: cột Kết luận của trang này cho mọi quy tắc như vậy, và Trạng thái MACD cho thập diện mai phục (số lấy từ
+  tệp kết quả, tháng nào hết trái nhau thì nhãn tự mất) và điểm mua vàng (số đo cố định ngày 30/12/2026). Xác nhận sớm chỉ được nêu ở trang này.
 - Trong 67 quy tắc rõ, 18 không còn rõ khi chỉ tính trước 7/2021 và 46 khi chỉ tính từ 7/2021, dù phần sau có nhiều đợt hơn. Phần sau vẫn cùng chiều với cả giai đoạn ở 87 trong 90 phép so, nhưng mức hơn kém
   đứng giữa chỉ bằng 0,7 lần cả giai đoạn (phần trước 1,4 lần). Sáu quy tắc rõ và cùng chiều ở cả hai phần.

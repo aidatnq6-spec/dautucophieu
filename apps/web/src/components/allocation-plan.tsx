@@ -64,7 +64,7 @@ export function tooHopeful(typed: Typed, past: Past | null): { id: Layer; typed:
 }
 
 function limitText(l: Limit): string {
-  return !l ? "" : l.over === null ? ` Trong mức ${comma(l.limit)}% bạn chịu được.` : ` Vượt mức ${comma(l.limit)}% bạn chịu được ${(Number(l.over) * 100).toFixed(1).replace(".", ",")} điểm.`;
+  return !l ? "" : l.over === null ? ` Trong mức ${comma(l.limit)}% bạn chịu được.` : ` Vượt mức ${comma(l.limit)}% bạn chịu được ${formatRatio(l.over).slice(0, -1)} điểm.`;
 }
 
 /** The deepest fall from a peak, for a year's closing figure hides it. */
@@ -82,8 +82,8 @@ function MixResult({ title, mix, typed }: { title: string; mix: MixView; typed: 
       <h3>{title}</h3>
       <p className="caption">{LAYERS.filter(([l]) => Number(mix.shares[l]) > 0).map(([l, name]) => `${name.toLowerCase()} ${formatRatio(mix.shares[l], 1)}`).join(", ")}</p>
       {assumed.gain !== null && assumed.loss !== null
-        ? <p><strong>Theo số bạn đặt: lời {pct(assumed.gain)} một năm, lỗ tối đa {(Number(assumed.loss) * 100).toFixed(1).replace(".", ",")}%.</strong>{limitText(mix.limit)}
-          {mix.limit?.over && most ? ` Phần lớn nhất là ${NAME[most.id].toLowerCase()} (${(Number(most.loss) * 100).toFixed(1).replace(".", ",")} điểm).` : ""}</p>
+        ? <p><strong>Theo số bạn đặt: lời {pct(assumed.gain)} một năm, lỗ tối đa {formatRatio(assumed.loss)}.</strong>{limitText(mix.limit)}
+          {mix.limit?.over && most ? ` Phần lớn nhất là ${NAME[most.id].toLowerCase()} (${formatRatio(most.loss).slice(0, -1)} điểm).` : ""}</p>
         : <p className="notice">Chưa tính được: chưa đặt lời, lỗ cho {assumed.missing.map((l) => NAME[l].toLowerCase()).join(", ")}.</p>}
       {past ? <>
         <p><strong>Đúng tỷ trọng này đã từng: năm tệ nhất {pct(past.worst.rate)} ({past.worst.year})</strong>, bình quân {pct(past.average)} một năm từ {past.from} đến {past.to}, {past.losing} năm lỗ.
@@ -224,7 +224,7 @@ function bondText(b: Bond): string {
 
 export function effectText(e: Effect): string {
   if (e.difference === null) return NO_EFFECT[e.reason ?? ""] ?? "Chưa so được.";
-  const d = Number(e.difference), size = `${Math.abs(d * 100).toFixed(1).replace(".", ",")} điểm`;
+  const d = Number(e.difference), size = `${formatRatio(String(Math.abs(d))).slice(0, -1)} điểm`;
   return `Từ ${dmy(e.on)} đến ${dmy(e.to!)}: ${Math.abs(d) < 0.0005 ? "ngang với giữ nguyên" : `${d > 0 ? "lời hơn" : "kém"} giữ nguyên ${size}`}${e.days! < 90 ? ", chưa đủ một quý nên chưa kết luận" : ""}.`;
 }
 

@@ -253,9 +253,10 @@ def macd_story(symbol: str, request: Request):
     day, week = case_now(rows), case_now([(start, close) for _, start, close in weeks(rows, local)])
     gold = gold_now([c for _, c in rows], [i for i, *_ in weeks(rows, local)], [i for i, *_ in months(rows, local)])
     spells, since = month_spells(rows, local), tired_since([c for _, c in rows])
-    rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    checks = read_rule_checks(Path(data_dir)) or {}
+    rules = {r["id"]: r for r in checks.get("rules", [])}
     return {"symbol": sym, "index": index, "gold": None if gold is None else {"on": rows[gold][0].isoformat()}, "reason": candles["reason"], "day": day, "week": week, "month_rising": month_rising(rows, local),
-            "spell": spells[-1] if spells and spells[-1]["open"] else None, "record": rules.get(f"macd_{day['case']}") if day and not index else None,
+            "spell": spells[-1] if spells and spells[-1]["open"] else None, "split": checks.get("split"), "record": rules.get(f"macd_{day['case']}") if day and not index else None,
             "ambush": rules.get("macd_ambush") if day and day["case"] == "pos_up" and not index else None,
             "tired": None if since is None else {"since": rows[since][0].isoformat(), "record": None if index else rules.get("ell_macd_tired")}}
 

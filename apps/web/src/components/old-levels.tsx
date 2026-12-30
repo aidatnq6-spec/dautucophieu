@@ -62,6 +62,10 @@ export const DOUBLE_RECORD = "Đáy đôi là hai đáy liền nhau lệch nhau 
 export const WAIT_RECORD = "Bán ngay hay chờ hồi: so bán ở giá đóng cửa phiên thủng với chờ giá hồi 5% rồi mới bán, sau 20 phiên không hồi đủ thì bán theo giá lúc đó. Thủng đáy cũ (1.490 lần): 64% hồi đủ, nhưng tính chung chờ kém bán ngay 0,7% "
   + "sau khi trừ VN-Index, không rõ, vì những lần không hồi đủ giá thấp hơn 7,2% (mức đứng giữa). Riêng đáy đôi (128 lần): 59% hồi đủ, chờ kém 2,1%, rõ, từ giữa 2021 vẫn rõ (2,5%); chờ hồi 7% kém 3,0%, rõ. "
   + "Ở một phiên bất kỳ, chờ như vậy gần như ngang bán ngay. Chưa trừ phí, thuế và coi như bán được đúng giá hồi.";
+// Measured 30/12/2026 the same way (spec 2026-12-28-song-elliott-design.md, Bài 23).
+export const BUY_WAIT_RECORD = "Mua ngay hay chờ lùi: so mua ở giá đóng cửa phiên vượt với chờ giá lùi 3% rồi mới mua, sau 20 phiên không lùi đủ thì mua theo giá lúc đó. Vượt đỉnh cũ (1.669 lần): 70% lùi đủ, nhưng tính chung chờ kém mua ngay 1,8%, rõ, "
+  + "sau khi trừ VN-Index; riêng từ giữa 2021 kém 1,6%, vẫn rõ. Những lần không lùi đủ, giá đã cao hơn 10,4% (mức đứng giữa). Chờ lùi 5% kém 2,3%, chờ về đúng đỉnh cũ kém 1,7%, đều rõ. Ở một phiên bất kỳ, chờ lùi 3% chỉ kém 0,4%. "
+  + "Bắt đầu chờ càng muộn thì càng ít khác: từ phiên thứ 5 sau khi vượt, riêng từ giữa 2021 không còn rõ. Chưa trừ phí và coi như mua được đúng giá lùi. Số này chỉ so hai cách mua cùng một mã, không nói mã nào nên mua.";
 export const COLD_RECORD = "Bài cao cấp 06 nói thủng lúc RSI đã quá bán là bẫy, giá dễ bật lên. Số đo không ủng hộ: RSI ngày từ 30 trở xuống lúc thủng đáy cũ (715 lần) thì 20 và 60 phiên sau không khác ngày thường rõ, "
   + "và ở mô hình vai đầu vai thì còn kém hơn thường.";
 
@@ -70,7 +74,8 @@ export function groupShort(id: (typeof GROUPS)[number][0], rule: Rule | null): s
   const own = shortRecord(rule, "20"), hot = id === "high_closed" ? "nhóm RSI từ 70 không kém hơn, nhưng từ giữa 2021 lợi thế của nhóm này không còn rõ" : null;
   const twice = id === "low_closed" ? "thủng đáy đôi thì kém hơn thường rõ sau 20 và 60 phiên, nhưng riêng từ giữa 2021 không còn rõ" : null;
   const wait = id === "low_closed" ? "chờ hồi rồi bán không hơn bán ngay, với đáy đôi thì kém hơn rõ" : null;
-  return [own, hot, twice, wait].filter(Boolean).join("; ") || null;
+  const dip = id === "high_closed" ? "chờ lùi rồi mới mua thì kém mua ngay, rõ" : null;
+  return [own, hot, twice, wait, dip].filter(Boolean).join("; ") || null;
 }
 
 const NEW = 5;  // sessions shown at first: chosen for length, not measured
@@ -131,7 +136,7 @@ export function OldLevels() {
             {id === "high_closed" && <p>{rows.filter(isHot).length} trong {rows.length} lần ở bảng có RSI từ 70. {RSI_RECORD}</p>}
             {id === "low_closed" && <p>{rows.filter((r) => r.double).length} trong {rows.length} lần ở bảng là đáy đôi. {DOUBLE_RECORD}</p>}
             {id === "low_closed" && <><p>{WAIT_RECORD}</p><p>{COLD_RECORD}</p></>}
-            {id === "high_closed" && <p>{MARKS_RECORD}</p>}
+            {id === "high_closed" && <><p>{BUY_WAIT_RECORD}</p><p>{MARKS_RECORD}</p></>}
           </div>; })}
           <p>Đỉnh, đáy là chỗ giá đóng cửa đảo chiều từ 10%, trong vòng 250 phiên.</p>
         </NotesButton>

@@ -8,6 +8,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from .bad_signs import signs
+from .breakouts import first_breaks
 from .macd_state import case_now
 from .models import ContractModel
 from .moving_averages import sma, week_states, weeks
@@ -28,6 +29,20 @@ class StepsChoice(StepsInput):
     unknown: int = 0
 
 
+FRESH = 3  # sessions after the break in which waiting for a dip was measured clearly worse (Elliott Bài 23, 30/12/2026)
+
+
+def _over(closes: list[tuple[str, float]], pivots: list[dict]) -> dict | None:
+    """The close over an old high of the last FRESH sessions that still holds: the newest one, and the farthest level it passed."""
+    level, none = [c for _, c in closes], [None] * len(closes)
+    found = [p for p in first_breaks(level, none, none, pivots) if p["kind"] == "high" and p["closed"] is not None
+             and p["closed"] >= len(level) - 1 - FRESH and level[-1] > p["price"]]
+    if not found:
+        return None
+    p = max(found, key=lambda p: (p["closed"], p["price"]))
+    return {"level": p["price"], "level_on": closes[p["at"]][0], "on": closes[p["closed"]][0], "ago": len(level) - 1 - p["closed"]}
+
+
 def six_steps(closes: list[tuple[str, float]], now: datetime) -> dict | None:
     """closes: (day, adjusted close, nghìn đồng), oldest first; weeks are finished ones at `now` (Vietnam's clock)."""
     if not closes:
@@ -43,4 +58,4 @@ def six_steps(closes: list[tuple[str, float]], now: datetime) -> dict | None:
     side = lambda p: {"level": p["price"], "on": closes[p["at"]][0], "away": round(p["price"] / last - 1, 4)} if p else None  # noqa: E731
     return {"on": on, "close": last, "above": side(above), "below": side(below), "room": round(above["price"] / below["price"] - 1, 4) if above and below else None,
             "week": week, "week_on": done[-1][1].isoformat() if done else None, "dow": dow["state"][-1], "macd_week": case["case"] if case else None,
-            "flat": flat_now(level, [c for *_, c in done]), "signs": found, "count": sum(v is True for v in found.values()), "unknown": sum(v is None for v in found.values())}
+            "over": _over(closes, dow["pivots"]), "flat": flat_now(level, [c for *_, c in done]), "signs": found, "count": sum(v is True for v in found.values()), "unknown": sum(v is None for v in found.values())}

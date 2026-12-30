@@ -837,3 +837,26 @@ Sáu quy tắc, theo máy của Kiểm chứng (tháng 12/2026):
 ## Bước 3: đáy RSI của các nhịp chỉnh trước (`feat/elliott-bai-22-day-rsi-nhip-chinh`, `rsi_lows` của `domain/pullback.py`)
 - Dòng Nhịp chỉnh thêm một câu: RSI ngày thấp nhất của nhịp đang chạy, khoảng nửa giữa (từ phần tư thứ nhất đến phần tư thứ ba) của mọi nhịp đã xong của chính mã trong kho giá biểu đồ, và năm nhịp gần nhất. Dưới 8 nhịp thì nói chưa đủ, không nêu khoảng.
 - Thay cho mốc 40 chung của bài. Chỉ để so nhịp này với các nhịp trước; không nhắc, không nói giá sẽ lên hay xuống.
+
+# Bài 23: vào lệnh ngay hay chờ hồi, và vai đầu vai
+
+Chủ sở hữu chọn hai bước ngày 30/12/2026. Không làm: nhắc chờ khi khung giờ quá mua hoặc quá bán, phân biệt sóng chéo ở sóng 5 với sóng C (quá ít lần để đo), vạch mốc chốt lời theo H.
+
+## Đã đo (VN100 hiện nay từ 2016)
+So mua ở giá đóng cửa với chờ giá chạm mức lùi trong 20 phiên, không lùi đủ thì mua ở giá đóng cửa phiên thứ 20; chênh lệch đã trừ VN-Index, khoảng 95% trong ngoặc, chưa trừ phí. Số âm là chờ kém hơn.
+
+| Lúc bắt đầu | Chờ | Lần | Lùi đủ | Chờ so với mua ngay | Từ 7/2021 |
+|---|---|---|---|---|---|
+| Phiên đóng cửa vượt đỉnh cũ | 3% | 1.669 | 70% | −1,8 (−2,4 đến −1,2) | −1,6 (−2,5 đến −0,9) |
+| Cùng phiên đó | 5% | 1.669 | 53% | −2,3 (−3,1 đến −1,5) | chưa tính theo cách này |
+| Cùng phiên đó | về đỉnh cũ | 1.669 | 78% | −1,7 (−2,2 đến −1,2) | −1,5 (−2,2 đến −0,9) |
+| 1 phiên sau, còn trên đỉnh cũ | 3% | 1.318 | 73% | −1,1 (−1,8 đến −0,5) | −1,0 (−1,7 đến −0,3) |
+| 3 phiên sau | 3% | 1.185 | 75% | −0,8 (−1,4 đến −0,3) | −0,8 (−1,5 đến −0,1) |
+| 5 phiên sau | 3% | 1.140 | 75% | −0,8 (−1,4 đến −0,1) | −0,5 (−1,5 đến +0,3) |
+| Phiên bất kỳ | 3% | 8.937 | 69% | −0,4 (−0,7 đến −0,1) | |
+
+- So thẳng phiên vượt đỉnh với phiên bất kỳ, chờ lùi 3%: −1,4 (−1,9 đến −0,8), rõ.
+
+## Bước 1: mua ngay hay chờ lùi (`feat/elliott-bai-23-mua-ngay-hay-cho`)
+- Phá đỉnh, thủng đáy: nhóm "Đóng cửa vượt đỉnh cũ" thêm một kết luận ngắn và số đo trong ghi chú.
+- Sáu bước trước khi mua: `over` của `six_steps` là lần đóng cửa vượt đỉnh cũ trong 3 phiên gần nhất (`FRESH`) mà giá đóng cửa mới nhất vẫn trên đỉnh đó. Chọn "Chờ mua" khi có `over` thì hiện một câu nêu số đo; không chặn lựa chọn, không khuyên mua. Quá 3 phiên thì im, vì số đo không còn rõ.

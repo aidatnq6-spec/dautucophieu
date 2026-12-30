@@ -4,7 +4,8 @@ import type { Flat } from "./flat-board";
 type Sign = "week_down" | "under_ma50" | "near_low" | "narrow";
 type Level = { level: number; on: string; away: number };
 export type Steps = { on: string; close: number; above: Level | null; below: Level | null; room: number | null; week: "up" | "down" | "open" | null; week_on: string | null;
-  dow: "up" | "down" | "mixed" | null; macd_week: "pos_up" | "pos_down" | "neg_up" | "neg_down" | null; signs: Record<Sign, boolean | null>; count: number; unknown: number; flat?: Flat | null };
+  dow: "up" | "down" | "mixed" | null; macd_week: "pos_up" | "pos_down" | "neg_up" | "neg_down" | null; signs: Record<Sign, boolean | null>; count: number; unknown: number; flat?: Flat | null;
+  over?: { level: number; level_on: string; on: string; ago: number } | null };
 export type StepsChoice = { frame: string; strategy: string; on: string | null; signs: Sign[]; unknown: number };
 
 export const FRAMES: [string, string][] = [["month", "Tháng (dài hạn)"], ["week", "Tuần (trung hạn)"], ["day", "Ngày (ngắn hạn)"]];
@@ -29,6 +30,12 @@ const PLACE = { pos_up: "MACD tuần dương, trên Signal: bài gọi là sóng
 export const placeText = (d: Steps): string => (d.macd_week ? `${PLACE[d.macd_week]}.` : "Chưa đủ tuần để tính MACD.");
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-sau-buoc-design.md); fixed records, not worked out on the page.
 export const DIP_RECORD = "Bài coi giá giảm khi MACD tuần còn dương là nhịp điều chỉnh để chờ mua. Số đo lại xấu: 918 lần, sau 60 phiên kém ngày thường khoảng 2,3 điểm % so với VN-Index.";
+// Measured 30/12/2026 on today's VN100 since 2016 (spec 2026-12-28-song-elliott-design.md, Bài 23); a fixed record, not worked out on the page.
+const WAIT_COST = "Đã đo 1.669 lần như vậy của các mã VN100 từ 2016: chờ giá lùi 3% trong 20 phiên thì 30% số lần không lùi đủ, và tính chung kém mua ngay 1,8%, rõ; bắt đầu chờ 1 phiên sau khi vượt thì kém 1,1%, 3 phiên sau thì kém 0,8%. "
+  + "Số này chỉ so hai cách mua cùng một mã. Không phải lý do để mua.";
+/** What waiting cost, once Chờ mua is chosen for a ticker that has just closed over an old high; null otherwise. */
+export const waitText = (d: Steps, strategy: string): string | null => (strategy === "wait_buy" && d.over
+  ? `Vừa đóng cửa vượt đỉnh cũ ${num(d.over.level)} (${dmy(d.over.on)}, ${d.over.ago ? `${d.over.ago} phiên trước` : "phiên gần nhất"}). ${WAIT_COST}` : null);
 export const isDip = (d: Steps) => d.week === "down" && (d.macd_week ?? "").startsWith("pos");
 
 export function signsText(d: Steps): string {

@@ -5,7 +5,7 @@ import { type DonchianView, donchianNotes } from "./donchian-channel";
 import { ONE_EVIDENCE, OneEvidence } from "./one-evidence";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
-const view: DonchianView = { symbol: "FPT", index: false, frame: "1D", reason: null, bar: "2026-12-21", close: 58, level: null, break: null,
+const view: DonchianView = { symbol: "FPT", index: false, frame: "1D", reason: null, bar: "2026-12-21", close: 58, level: null, break: null, middle: null,
   channel: { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } } };
 
 describe("Nhiều xác nhận, một bằng chứng (Elliott, Bài 14, 30/12/2026)", () => {

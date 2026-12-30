@@ -930,3 +930,14 @@ Không làm: mua lệnh 1 ở đường giữa, hai dải nấc thang trên khun
 - Quy tắc `ell_edge_hot` (`break_moments`, `domain/elliott_breaks.py`), lần đầu trong 20 phiên, cạnh từ 10 phiên, thân từ 1,5 lần, RSI làm tròn từ 70. Tên bài "Elliott, Donchian" nên không tính vào "5 quy tắc xấu riêng".
 - Dòng Kênh Donchian khung Ngày: `break.rsi` nêu RSI của phiên vượt; đủ ba điều kiện thì nêu số đo, và khi đó bỏ câu Stochastic tuần của Bài 16 (câu đó nói không phải lý do để bỏ qua). Chỉ số chỉ được nêu RSI.
 - Kiểm tra trước khi mua và Sáu bước: quy tắc hiện trong nhóm quy tắc xấu riêng 20 phiên từ khi vượt, chỉ khi phép đo hằng tháng còn rõ, kèm chữ "khác với vượt đỉnh cũ lúc RSI từ 70". Không chặn.
+
+## Bước 2: đường giữa và nến nhấn chìm (`feat/donchian-duong-giua`)
+- Dòng Kênh Donchian khung Ngày: `middle` (`middle_now`, `domain/donchian.py`) là lần đóng cửa qua đường giữa gần nhất trong 20 phiên, khi giá chưa chạm cạnh nào của kênh ngày đó. Nêu số đo thay cho 99% của bài, kèm số của nến xáo trộn. Chỉ số chỉ được nêu mức giá. Khung Tuần chưa đo nên không có.
+- Hai quy tắc trong Kiểm chứng (`domain/donchian_candles.py`), chỉ khi MA50 trên MA200, thân đỏ ôm trọn thân xanh trước:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021, 20 phiên |
+|---|---|---|---|---|---|
+| `ell_engulf_top`: ở cạnh trên nằm ngang từ 10 phiên | kém | 46 | +0,2 | −0,5 | −0,3 |
+| `ell_engulf_low`: gần đường giữa hoặc cạnh dưới (từ 60% kênh trở xuống) | hơn | 2.311 | −1,2 rõ | −1,1 | −1,2 rõ |
+
+- Quy tắc thứ hai rõ và ngược bài. Tên bài "Elliott, Donchian" nên không tính vào "5 quy tắc xấu riêng".

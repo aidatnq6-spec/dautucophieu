@@ -98,3 +98,18 @@ def break_now(days: Sequence[tuple[date, float, float, float, float]]) -> dict |
     big = big_body([d[1] for d in days], closes, k, way)
     return {"way": way, "on": days[k][0].isoformat(), "ago": last - k, "edge": round(edge, 4), "level": level_for(lines, k - 1, way), "body": None if big is None else "big" if big else "small",
             "back": days[k + 1 + lost.index(True)][0].isoformat() if True in lost else None, "inside": bool(lost and lost[-1])}
+
+
+def middle_now(days: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
+    """The newest close across the middle line of the SPAN sessions before it, within SPAN sessions and while neither edge of that day's channel has been
+    touched since (Chuyên đề Donchian). days: date, open, high, low, close."""
+    lines, last = edges([d[2] for d in days], [d[3] for d in days]), len(days) - 1
+    half = lambda e: (e[0] + e[1]) / 2  # noqa: E731
+    for k in range(last, max(SPAN, last - SPAN), -1):
+        (upper, lower), over = lines[k - 1], days[k][4] - half(lines[k - 1])
+        before = days[k - 1][4] - half(lines[k - 2])
+        if over < 0 <= before or over > 0 >= before:
+            if any(d[2] >= upper or d[3] <= lower for d in days[k + 1:]):
+                return None
+            return {"way": "up" if over > 0 else "down", "on": days[k][0].isoformat(), "ago": last - k, "middle": round(half(lines[k - 1]), 4), "upper": round(upper, 4), "lower": round(lower, 4)}
+    return None

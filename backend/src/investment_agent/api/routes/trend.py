@@ -495,6 +495,20 @@ def flat_tickers(request: Request):
     return {**flat_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)), "held": _held(request)}
 
 
+@router.get("/trend/week")
+def weekly_reading(request: Request):
+    """Đọc biểu đồ cuối tuần: what the newest finished week changed for VN-Index and the watched tickers, and what the monthly check found of such changes."""
+    from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.market.week_board import week_board
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
+    return {**week_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), now(request).astimezone(VN)),
+            "records": {k: rules.get(k) for k in ("week_up", "week_down", "high_closed", "low_closed")}, "held": _held(request)}
+
+
 @router.get("/trend/divergences")
 def divergences_board(request: Request):
     """Mã có phân kỳ: by weekly, daily and hourly MACD and RSI, the watched tickers waiting for their Confirm level, and the ones just past it."""

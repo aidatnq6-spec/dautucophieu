@@ -7,6 +7,7 @@ import { WaveBoard } from "../../../components/wave-board";
 import { ClearRules } from "../../../components/clear-rules";
 import { SixStepsSection } from "../../../components/six-steps";
 import { Retests } from "../../../components/retests";
+import { WeekRead } from "../../../components/week-read";
 import { Seasons } from "../../../components/seasons";
 import { BarChannels } from "../../../components/bar-channels";
 import { NotesButton, Short } from "../../../components/chart-notes";
@@ -16,7 +17,7 @@ import { TREND_TABS } from "../../../lib/trend-tabs";
 export default function TrendPage() {
   return (
     <>
-      <div className="pagehead"><h1>Xu hướng theo khung thời gian</h1><p className="muted">Mở đầu là các quy tắc đã đo thấy khác ngày thường; bảng giá và biểu đồ ở Tra một mã; MACD, RSI theo khung và kênh giá ở Tham khảo.</p></div>
+      <div className="pagehead"><h1>Xu hướng theo khung thời gian</h1><p className="muted">Mở đầu là các quy tắc đã đo thấy khác ngày thường; bảng giá và biểu đồ ở Tra một mã; thay đổi của tuần, MACD, RSI theo khung và kênh giá ở Tham khảo.</p></div>
       <PageTabs set={TREND_TABS} name="trend-tab" label="Các phần của Xu hướng" keep>
         <TabPart block="rules"><ClearRules /></TabPart>
         <TabPart block="breaks"><OldLevels /></TabPart>
@@ -26,6 +27,7 @@ export default function TrendPage() {
         <TabPart block="retests"><Retests /></TabPart>
         <TabPart block="board"><TrendBoard /></TabPart>
         <TabPart block="steps"><SixStepsSection /></TabPart>
+        <TabPart block="week"><WeekRead /></TabPart>
         <TabPart block="frames">
           <Short text="RSI ngày từ 70 không phải lý do để bán; RSI ngày hoặc tuần từ 30 trở xuống không báo giá bật lên rõ; MACD ngày âm thì kém hơn thường" />
           <TrendView />

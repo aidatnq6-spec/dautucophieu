@@ -48,6 +48,18 @@ def again(closes: Sequence[float], p: dict) -> int | None:
     return None if tried is None else next((i for i in span(tried) if side * (closes[i] - closes[i - 1]) < 0 and past(i) < 0), None)
 
 
+def beyond(closes: Sequence[float], p: dict) -> int | None:
+    """p: of heads(), its neckline passed at p["on"]. Bài 23's second entry: the first close, from that session on, past the turn beside the right shoulder;
+    None when a close goes back past the right shoulder first or it takes over WAIT sessions."""
+    side = 1 if p["kind"] == "high" else -1
+    for i in range(p["on"], min(len(closes), p["on"] + WAIT + 1)):
+        if side * (closes[i] - p["right"]["price"]) > 0:
+            return None
+        if side * (closes[i] - p["y"]["price"]) < 0:
+            return i
+    return None
+
+
 def neck_now(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
     """rows: (day, open, high, low, close) of finished sessions, oldest first. The newest head and shoulders (kind "high") or its reverse ("low") whose right
     shoulder is known: "waiting", with the neckline at the last session, or settled within BACK sessions, "passed" (the neckline) or "failed" (the right
@@ -70,6 +82,8 @@ def pattern_rules(closes: Sequence[float], pivots: Sequence[dict], day: dict, en
     """day, week: {"open", "high", "low", "close"}, "open" None when it is not kept, and then no candle is read; ends: the last session of each finished week."""
     parts = lambda b: fail_swings(b["open"], b["high"], b["low"], b["close"]) if b["open"] else ([], [])  # noqa: E731
     (up, down), (week_up, week_down), three = parts(day), parts(week), three_levels(closes, pivots)
-    lost = {kind: sorted({k for p in heads(closes, pivots) if p["kind"] == kind and p["way"] == way and (k := again(closes, p)) is not None}) for kind, way in (("high", "down"), ("low", "up"))}
+    passed = [p for p in heads(closes, pivots) if (p["kind"], p["way"]) in (("high", "down"), ("low", "up"))]
+    lost, second = ({kind: sorted({k for p in passed if p["kind"] == kind and (k := entry(closes, p)) is not None}) for kind in ("high", "low")} for entry in (again, beyond))
     return {"ell_fail_up": up, "ell_fail_down": down, "ell_fail_week_up": [ends[k] for k in week_up], "ell_fail_week_down": [ends[k] for k in week_down],
-            "ell_three_highs": three["high"], "ell_three_lows": three["low"], "ell_neck_down": lost["high"], "ell_neck_up": lost["low"]}
+            "ell_three_highs": three["high"], "ell_three_lows": three["low"], "ell_neck_down": lost["high"], "ell_neck_up": lost["low"],
+            "ell_shoulder_down": second["high"], "ell_shoulder_up": second["low"]}

@@ -3355,6 +3355,15 @@
   "text": "Đang tải kênh… Đã đo: mua khi còn trên hay sau khi thủng mức này đều không khác thường rõ. Chưa có kênh: . Chỉ là đường kẻ theo luật, không phải tín hiệu mua bán."
  },
  {
+  "title": "Mùa vụ của một mã",
+  "level": 2,
+  "page": "/trend",
+  "label": "Xu hướng",
+  "tab": "#tham-khao",
+  "tabLabel": "Tham khảo",
+  "text": "Để kiểm tra lời khuyên kiểu \"mã này hay tăng từ tháng 3\". Tra được mọi mã HOSE có trong kho giá dài hạn. Đã đo: . từ đến , giá đóng cửa đã điều chỉnh, tính từ cuối tháng trước đến cuối tháng này; tháng đang chạy chưa tính. Không phải tín hiệu mua bán."
+ },
+ {
   "title": "Bảng giá và biểu đồ",
   "level": 2,
   "page": "/trend",

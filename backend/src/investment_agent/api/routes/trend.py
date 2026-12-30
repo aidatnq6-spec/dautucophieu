@@ -427,6 +427,24 @@ def steps_before_buying(symbol: str, request: Request):
     return {"symbol": sym, "steps": six_steps([(d, float(c)) for d, c in kept if float(c) > 0], now(request).astimezone(VN))}
 
 
+@router.get("/trend/seasons/{symbol}")
+def seasons_of(symbol: str, request: Request):
+    """Mùa vụ của một mã: how any HOSE ticker of the long store went in each calendar month, beside VN-Index."""
+    from investment_agent.domain.seasons import seasons
+    from investment_agent.market.price_history import PriceHistoryStore
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    sym = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", sym):
+        return error(422, "invalid_symbol", "Mã không hợp lệ.")
+    kept = (PriceHistoryStore(Path(data_dir)).read(sym) or {}).get("closes") or []
+    index = {t.date().isoformat(): float(v) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")}
+    return {"symbol": sym, "seasons": seasons([(d, float(c)) for d, c in kept if float(c) > 0], index, now(request).astimezone(VN).date().isoformat()[:7])}
+
+
 @router.get("/trend/top/{symbol}")
 def fall_from_the_top(symbol: str, request: Request):
     """Nhịp giảm từ đỉnh: the newest high any ticker of the long store has come 10% down from, and the monthly RSI at it."""

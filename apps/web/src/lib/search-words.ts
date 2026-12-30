@@ -27,6 +27,7 @@ export const WORDS: Record<string, string[]> = {
   "Bảng giá và biểu đồ": ["đỉnh đáy", "nhịp lùi", "nhịp đang lùi", "kênh tạm", "xác nhận đáy", "lùi nông", "lùi sâu", "xu hướng Dow", "nến", "MA20", "MA50", "MA200", "đường trung bình", "MACD", "histogram", "nến bản lề", "inside bar", "RSI", "quá mua", "quá bán", "phân kỳ", "phân kỳ MACD", "giá Confirm", "Donchian", "kênh Donchian", "nhịp chỉnh", "nhịp hồi", "lớp giảm", "tuổi lớp giảm", "ba đường đồng pha", "khung 1 giờ", "nến giờ", "đồng pha", "đường cổ", "vai đầu vai", "khoảng trống giá", "gap", "ốc đảo", "Heiken Ashi", "EMA6", "MA30", "nhịp giảm từ đỉnh", "giảm sâu", "RSI tháng", "đếm sóng", "kiểm tra cách đếm", "đếm nhịp chỉnh", "zigzag", "flat", "tam giác", "sóng Elliott"],
   "Mã theo dõi theo các quy tắc có kết quả rõ": ["quy tắc", "tín hiệu", "kiểm chứng", "dấu hiệu", "MA20", "MA200", "MACD", "lọc mã"],
   "Các Nhận định và giá sau đó": ["nhận định", "đứng ngoài", "mua ngay", "kết quả", "đúng sai", "Sáu bước"],
+  "Mùa vụ của một mã": ["tính mùa vụ", "theo tháng", "hay tăng tháng nào", "chu kỳ theo quý"],
   "Cách xử lý khi sai": ["cắt lỗ", "dừng lỗ", "kịch bản xấu", "chưa có kế hoạch"],
   "Chờ vượt đỉnh sóng 1": ["cân bằng sóng", "sóng Elliott", "Elliott", "sóng 1", "sóng 2", "sóng 3", "đếm sóng"],
   "Mã có phân kỳ": ["phân kỳ MACD tuần", "phân kỳ MACD ngày", "phân kỳ RSI", "divergence", "Confirm", "phân kỳ dương", "phân kỳ âm", "phân kỳ đỉnh", "phân kỳ đáy"],

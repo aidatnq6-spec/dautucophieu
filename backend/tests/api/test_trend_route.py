@@ -643,3 +643,16 @@ def test_the_daily_donchian_channel_tells_the_break_and_its_way_back(tmp_path, m
     day = lambda n: (today - timedelta(days=n)).date().isoformat()  # noqa: E731
     assert out["break"] == {"way": "up", "on": day(2), "ago": 1, "edge": 105.0, "level": 21, "body": "big", "back": day(1), "inside": True, "hot": None}
     assert out["level"] == {"upper": 2, "lower": 23}
+
+
+def test_the_seasons_of_any_ticker_in_the_long_store(tmp_path):
+    """Mùa vụ của một mã (Elliott, Bài 21, 30/12/2026)."""
+    from investment_agent.market.price_history import PriceHistoryStore
+    PriceHistoryStore(tmp_path).save("HPG", {"closes": [["2026-09-30", "20"], ["2026-10-30", "22"]]})
+    clock = Clock()
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/seasons/hpg").json()
+    october = out["seasons"]["months"][9]
+    assert (out["symbol"], october["years"], october["up"], october["compared"]) == ("HPG", 1, 1, 0)
+    assert call(c, clock, "GET", "/internal/trend/seasons/ZZZ").json()["seasons"] is None
+    assert call(c, clock, "GET", "/internal/trend/seasons/A-B").status_code == 422

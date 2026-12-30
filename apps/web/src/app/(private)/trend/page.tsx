@@ -7,6 +7,7 @@ import { WaveBoard } from "../../../components/wave-board";
 import { ClearRules } from "../../../components/clear-rules";
 import { SixStepsSection } from "../../../components/six-steps";
 import { Retests } from "../../../components/retests";
+import { Seasons } from "../../../components/seasons";
 import { BarChannels } from "../../../components/bar-channels";
 import { NotesButton, Short } from "../../../components/chart-notes";
 import { PageTabs, TabPart } from "../../../components/page-tabs";
@@ -31,6 +32,7 @@ export default function TrendPage() {
           <NotesButton testId="frames-notes"><p>Phần để xem thêm. RSI ngày từ 70 không phải lý do để bán: đo 883 lần trên VN100 từ 2016, 20 phiên sau hơn ngày thường 1,9 điểm % so với VN-Index, rõ; tính riêng từ giữa 2021 thì cùng chiều nhưng không còn rõ. RSI ngày hoặc tuần từ 30 trở xuống không cho thấy giá bật lên rõ. RSI tháng hầu như không khác ngày thường sau 20 và 60 phiên, nhưng nhịp giảm từ một đỉnh có RSI tháng từ 80 thường sâu hơn (dòng Nhịp giảm từ đỉnh ở Tra một mã). Khung H4 và H1 chưa đo được: nguồn chỉ giữ khoảng sáu tháng nến giờ, app lưu thêm mỗi phiên từ 29/12/2026. Nến giờ cuối ngày có khi thiếu lệnh khớp đóng cửa, nên RSI H1, H4 có thể lệch nhẹ so với giá đóng cửa chính thức. MACD khung ngày: chỉ lúc MACD âm là đo thấy kém ngày thường. Kênh giá: các quy tắc đã đo hầu như không khác ngày thường rõ.</p></NotesButton>
         </TabPart>
         <TabPart block="channels"><BarChannels /></TabPart>
+        <TabPart block="seasons"><Seasons /></TabPart>
       </PageTabs>
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Break, COLD_RECORD, DOUBLE_RECORD, groupShort, isHot, lineText, isLoud, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD, WAIT_RECORD } from "./old-levels";
+import { type Break, COLD_RECORD, DOUBLE_RECORD, groupShort, isHot, lineText, isLoud, BUY_WAIT_RECORD, MARKS_RECORD, marksText, placeText, RSI_RECORD, VOLUME_RECORD, WAIT_RECORD } from "./old-levels";
 
 const row: Break = { symbol: "FPT", kind: "high", how: "close", on: "2026-12-18", ago: 5, level: 120, level_on: "2026-09-06", volume_ratio: 2.5, rsi: 72, close: 123, away: 0.025, holds: true };
 
@@ -24,12 +24,16 @@ describe("old levels", () => {
     const rule = { id: "low_closed", lesson: "Bài 04", scope: "stocks" as const, expect: "worse" as const, text: "x", h: { "20": h, "60": h }, verdict: "yes" as const };
     expect(groupShort("low_closed", rule)).toBe("kém hơn thường sau 20 phiên; thủng đáy đôi thì kém hơn thường rõ sau 20 và 60 phiên, nhưng riêng từ giữa 2021 không còn rõ; chờ hồi rồi bán không hơn bán ngay, với đáy đôi thì kém hơn rõ");
     expect(DOUBLE_RECORD).toMatch(/Tính riêng từ giữa 2021 .*không còn rõ/);
-    expect(groupShort("high_closed", null)).toMatch(/^nhóm RSI từ 70 không kém hơn.*không còn rõ$/);
+    expect(groupShort("high_closed", null)).toMatch(/^nhóm RSI từ 70 không kém hơn.*không còn rõ; chờ lùi rồi mới mua thì kém mua ngay, rõ$/);
     expect(groupShort("low_wick", null)).toBeNull();
   });
   it("sets waiting for a bounce beside selling at once, and beside an ordinary session", () => {
     expect(WAIT_RECORD).toMatch(/0,7% .*không rõ.*đáy đôi.*2,1%, rõ.*phiên bất kỳ.*Chưa trừ phí/);
     expect(COLD_RECORD).toContain("không ủng hộ");
+  });
+  it("sets waiting for a dip beside buying at the close over an old high, and beside an ordinary session", () => {
+    expect(BUY_WAIT_RECORD).toMatch(/1\.669 lần.*70%.*1,8%, rõ.*từ giữa 2021.*1,6%.*10,4%.*phiên bất kỳ.*0,4%.*Chưa trừ phí/);
+    expect(BUY_WAIT_RECORD).toContain("không nói mã nào nên mua");
   });
   it("says where the price is now, and when it has come back", () => {
     expect(placeText(row)).toBe("123,00, cao hơn mức cũ 2,5%");

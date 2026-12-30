@@ -5,16 +5,17 @@ import { formatDecimal } from "../lib/format";
 import { RulesOfTicker } from "./clear-rules";
 import { FLAT_RECORD, flatText } from "./flat-board";
 import { saveJournal } from "./journal-view";
-import { CAVEAT, DIP_RECORD, FRAMES, isDip, levelsText, NO_VERDICT, placeText, signsRecord, signsText, type Steps, STRATEGIES, wayText } from "./six-steps-text";
+import { CAVEAT, DIP_RECORD, FRAMES, isDip, levelsText, NO_VERDICT, placeText, signsRecord, signsText, type Steps, STRATEGIES, waitText, wayText } from "./six-steps-text";
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 
-function Choice({ symbol }: { symbol: string }) {
+function Choice({ symbol, steps }: { symbol: string; steps: Steps }) {
   const [frame, setFrame] = useState("");
   const [strategy, setStrategy] = useState("");
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const wait = waitText(steps, strategy);
   async function save() {
     if (!frame || !strategy) { setMessage("Chọn khung thời gian và chiến lược trước khi lưu."); return; }
     setBusy(true);
@@ -30,6 +31,7 @@ function Choice({ symbol }: { symbol: string }) {
         <label className="field">Chiến lược<select value={strategy} onChange={(e) => setStrategy(e.target.value)}><option value="">Chưa chọn</option>{STRATEGIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="field">Vì sao<input value={why} maxLength={4000} onChange={(e) => setWhy(e.target.value)} placeholder="Không bắt buộc" /></label>
       </div>
+      {wait && <p className="caption" role="status">{wait}</p>}
       <div className="actions"><button type="button" className="btn" disabled={busy} onClick={() => void save()}>Lưu nhận định vào Nhật ký</button></div>
       {message && <p className="caption" role="status">{message}</p>}
     </>
@@ -73,7 +75,7 @@ export function StepsCard({ symbol, now, brief = false }: { symbol: string; now:
         </>}
         <p><strong>4 và 5. Khung thời gian, chiến lược.</strong> Bạn chọn.</p>
         <p className="caption">{NO_VERDICT}</p>
-        <Choice key={symbol} symbol={symbol} />
+        <Choice key={symbol} symbol={symbol} steps={d} />
         <p><strong>6. Công thức giao dịch.</strong> {brief ? "Mức dừng lỗ, khối lượng và mốc lời nằm ở Lệnh này phía trên." : "Mức dừng lỗ, khối lượng và mốc lời nằm trong Kiểm tra trước khi mua ở form ghi lệnh mua."}</p>
         <p className="caption">Tính theo giá đóng cửa {dmy(d.on)} là {formatDecimal(String(d.close), 2)} (nghìn đồng, đã điều chỉnh), khung tuần chỉ tính tuần đã xong. Không phải khuyến nghị.</p>
       </>}

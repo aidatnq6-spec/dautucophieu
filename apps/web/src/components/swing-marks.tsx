@@ -9,12 +9,13 @@ import { shortRecord } from "./chart-notes";
 import type { Rule } from "./rule-checks";
 import { type Dip, DipNotes, dipMeasured, dipText } from "./dip-depth";
 import { type Falling, FallingNotes, confirmText, fallingFast, fallingMeasured, fallingSummary, fallingText } from "./falling-now";
+import { type WayBack, WayBackNotes, WayBackText, backSummary } from "./way-back";
 import { type Wave, WaveNotes, WaveText, waveShort, waveSummary } from "./first-wave";
 
 type State = "up" | "down" | "mixed";
 type Level = { price: string; state: State | null };
 export type Swings = { symbol: string; turn: number; reason: string | null; bar: string | null; state: State | null; since: string | null; below: Level | null; above: Level | null;
-  pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null; wave?: Wave | null; dip?: Dip | null; falling?: Falling | null };
+  pivots: { kind: "high" | "low"; t: string; price: string; known: string }[]; record: Rule | null; wave?: Wave | null; dip?: Dip | null; falling?: Falling | null; back?: WayBack | null };
 /** A shaded price range between two candles. */
 export type Band = { key: string; color: string; from: string; to: string; low: number; high: number };
 export type Overlay = { segments: Segment[]; markers: Marker[]; bands?: Band[] };
@@ -116,7 +117,7 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
   return (
     <ChartLine name="Đỉnh, đáy" label="Đỉnh, đáy" waiting={!data && !failed} testId="sw-state"
       trouble={failed ? "Chưa tính được đỉnh, đáy." : data && !state && (data.reason ? `${data.reason}.` : "Chưa đủ hai đỉnh và hai đáy để gọi tên xu hướng.")}
-      summary={data && state && <>Xu hướng <strong className={TONE[state]}>{WORD[state]}</strong> · {levelsSummary(data.above, data.below)}{data.falling && ` · ${fallingSummary(data.falling)}`}{data.wave && ` · ${waveSummary(data.wave)}`}</>}
+      summary={data && state && <>Xu hướng <strong className={TONE[state]}>{WORD[state]}</strong> · {levelsSummary(data.above, data.below)}{data.falling && ` · ${fallingSummary(data.falling)}`}{data.back && ` · ${backSummary(data.back)}`}{data.wave && ` · ${waveSummary(data.wave)}`}</>}
       short={data && ([shortRecord(data.record, "60"), data.wave && waveShort(data.wave)].filter(Boolean).join("; ") || null)}>
       {data && state && <>
         <p>Xu hướng {WORD[state]} từ {dmy(data.since!)}: {WHY[state]}.</p>
@@ -129,6 +130,7 @@ export function SwingMarks({ swings, onAlert }: { swings: ReturnType<typeof useS
           {fallingFast(data.falling) && <p>{fallingFast(data.falling)}</p>}
           <p>{confirmText(data.falling)}{Number(data.above?.price) !== Number(data.falling.confirm) && <>{" "}<AlertButton alert={alert} symbol={data.symbol} side="above" price={data.falling.confirm} /></>}</p></>}
         {data.dip && <p>{dipText(data.dip)} {dipMeasured(data.dip)}</p>}
+        {data.back && <WayBackText back={data.back} />}
         <AlertNote alert={alert} />
       </>}
     </ChartLine>
@@ -144,5 +146,6 @@ export function swingNotes(data: Swings | null) {
     {data.wave && <WaveNotes />}
     {data.dip && <DipNotes />}
     {data.falling && <FallingNotes />}
+    {data.back && <WayBackNotes />}
   </> : null;
 }

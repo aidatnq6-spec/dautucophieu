@@ -190,6 +190,11 @@ def test_the_turns_of_a_ticker_come_from_finished_daily_closes_with_the_levels_a
     assert call(c, clock, "GET", "/internal/trend/swings/FPT").json()["falling"]["record"]["id"] == "ell_dip_long"
     assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["falling"] is None  # measured on tickers only
     assert out["wave"] is None
+    since = (today - timedelta(days=7)).date().isoformat()                                              # Elliott, Bài 24
+    assert out["back"] == {"top": {"t": (today - timedelta(days=2)).date().isoformat(), "price": 140.0}, "off": 0.1286, "floor": 0.1, "sessions": 1, "from": since,
+                           "past": [{"top": (today - timedelta(days=6)).date().isoformat(), "back": (today - timedelta(days=4)).date().isoformat(), "sessions": 2},
+                                    {"top": (today - timedelta(days=4)).date().isoformat(), "back": (today - timedelta(days=2)).date().isoformat(), "sessions": 2}]}
+    assert call(c, clock, "GET", "/internal/trend/swings/VNINDEX").json()["back"] is None               # measured on tickers only
     down, day = out["falling"], lambda back: (today - timedelta(days=back)).date().isoformat()
     assert [down[k] for k in ("start", "top", "low")] == [{"t": day(3), "price": 115.0}, {"t": day(2), "price": 140.0}, {"t": day(1), "price": 122.0}]
     assert (round(down["given"], 2), down["sessions"], down["rose"], down["confirm"], down["gone"], down["below200"], down["record"]) == (0.72, 1, 1, "134.20", False, None, None)

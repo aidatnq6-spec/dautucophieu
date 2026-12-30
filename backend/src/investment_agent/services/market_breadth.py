@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from investment_agent.domain.market_breadth import market_breadth
+from investment_agent.domain.order_share import order_share
 from investment_agent.market.price_history import PriceHistoryStore, read_to
 from investment_agent.market.sector_closes import read_sectors
 from investment_agent.market.series import SeriesStore
@@ -35,11 +36,14 @@ def breadth_board(data_dir: Path, *, today: date) -> dict:
     vn30, vn30_as_of = load_groups(data_dir, "VN30")
     # no session before the first stored close can be counted
     floor = min(r["closes"][0][0] for r in fresh.values())
-    out = market_breadth([p for p in index if p[0] >= floor], {s: {d: float(c) for d, c in r["closes"]} for s, r in fresh.items()},
+    index, closes = [p for p in index if p[0] >= floor], {s: {d: float(c) for d, c in r["closes"]} for s, r in fresh.items()}
+    vn100, vn100_as_of = load_groups(data_dir, "VN100")
+    out = market_breadth(index, closes,
                          banks={s for s, name in read_sectors(data_dir).items() if name == BANKS}, vn30=vn30)
     if out is None:
         return {"reason": "no_index"}
-    out |= {"reason": None, "tickers": len(fresh), "not_read": len(read) - len(fresh), "vn30_as_of": vn30_as_of}
+    out |= {"reason": None, "tickers": len(fresh), "not_read": len(read) - len(fresh), "vn30_as_of": vn30_as_of, "vn100_as_of": vn100_as_of,
+            "orders": order_share(index, {s: closes[s] for s in vn100 if s in closes})}
     _CACHE.clear()
     _CACHE[key] = (time.monotonic(), out)
     return out

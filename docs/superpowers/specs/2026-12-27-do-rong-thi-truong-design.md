@@ -16,3 +16,11 @@ mã tăng, giảm của từng phiên (Bản tin) và của mã đang theo dõi.
 - Hạn chế: kho chỉ có mã còn niêm yết hôm nay; danh sách VN30 là danh sách hiện hành nên chỉ dùng cho số hiện tại.
 
 `domain/market_breadth.py`, `services/market_breadth.py`, `/internal/market/breadth`, `market-breadth.tsx`.
+
+## VN100 xếp lớp (chủ sở hữu chọn 30/12/2026, `feat/vn100-xep-lop`)
+- Mục đích: biết một mã yếu riêng hay yếu cùng thị trường. Đếm mã VN100 có EMA6 < MA10 < MA30 (lớp giảm) và ngược lại (lớp tăng), cùng cách tính với Nhịp chỉnh, Nhịp hồi; giá từ kho dài hạn.
+- Nêu tỷ lệ nay, mức giữa và phần số phiên có tỷ lệ cao hơn từ 2016, hình 250 phiên, và VN-Index 60 phiên sau khi tỷ lệ lên từ 75% (phiên đầu tiên sau hơn 20 phiên không có) cạnh mức bình thường. Phiên dưới 40 mã không tính; phiên mới nhất dưới 40 mã, hoặc chưa có danh sách VN100, thì ẩn khối.
+- Đến 29/12/2026: 76/100 mã, mức giữa 23%, 3% số phiên cao hơn. Sau khi lên từ 75%: tăng 8/12 lần, giữa +7,2%; bình thường 83/135, +2,8%. Ít lần nên không gọi là dấu hiệu, không nhắc Telegram.
+- Hạn chế: danh sách VN100 hôm nay dùng cho cả các năm trước.
+
+`domain/order_share.py`, `orders` của `/internal/market/breadth`.

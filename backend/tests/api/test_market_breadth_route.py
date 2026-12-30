@@ -24,6 +24,7 @@ def test_the_board_ends_where_every_fresh_ticker_has_been_read(tmp_path):
     assert (out["reason"], out["end"], out["not_read"]) == (None, "2027-01-13", 1)
     assert out["above_ma50"] == {"above": 2, "counted": 2}
     assert out["moves"][0]["groups"]["banks"]["tickers"] == 1
+    assert out["orders"] is None  # no VN100 list kept
     assert out["history"] is None  # far fewer than 150 tickers
 
 

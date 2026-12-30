@@ -30,3 +30,19 @@ Nguồn: bài "Lựa chọn cổ phiếu và cấu trúc danh mục". Chủ sở
 
 ## Không làm
 Bộ lọc 68 công ty của bài.
+
+## Số mã và rủi ro (30/12/2026, `feat/elliott-bai-15-so-ma`, chỉ web)
+Bước 2 của Elliott, Bài 15, chủ sở hữu chọn làm cả ba bước. Bài đó khuyên chỉ giao dịch 3 đến 5 mã, khác mức 5 đến 8 của buổi 4. Mức so và nhãn giữ nguyên; thêm bảng gập lại dưới dòng Số mã.
+
+Cách đo: VN100 hiện nay từ 2016, cứ 20 phiên một ngày mua, mỗi ngày 200 danh mục ngẫu nhiên cho mỗi cỡ, chia đều, giữ 250 phiên, chỉ mã có giá trị giao dịch bình quân 20 phiên từ 10 tỷ. Các kỳ chồng lên nhau, nên đây là bức tranh, không phải kiểm định.
+
+| Số mã | Kém bình quân các mã, 5% lần xấu nhất | Tỷ lệ lỗ |
+|---|---|---|
+| 1 | 63 điểm % | 41% |
+| 3 | 38 | 35% |
+| 5 | 29 | 33% |
+| 8 | 24 | 31% |
+| 10 | 21 | 30% |
+| 15 | 17 | 30% |
+| 20 | 14 | 29% |
+| 30 | 11 | 29% |

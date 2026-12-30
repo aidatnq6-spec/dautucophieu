@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Look, changeRows, pairText, riskText, sizeText } from "./portfolio-links";
+import { type Look, changeRows, pairText, riskText, SIZE_NOTE, SIZE_RECORD, sizeText } from "./portfolio-links";
 
 const LOOK: Look = { count: 6, size: "ok", effective: "5.8", short: [], pairs: [{ a: "HPG", b: "SSI", correlation: "0.63", twin: true, same_sector: false }, { a: "FPT", b: "REE", correlation: "0.21", twin: false, same_sector: false }],
   volatility: { portfolio: "0.2134", alone: "0.3163", sessions: 250, from: "2025-12-23", to: "2026-12-25" }, sectors: [{ name: "Thép", weight: "0.4000" }], market_volatility: "0.1910", kinds: {}, beta: { portfolio: "0.79", level: "defend", rows: [], missing: [] },
@@ -26,5 +26,17 @@ describe("cấu trúc danh mục", () => {
     expect(rows).toContainEqual(["Beta danh mục", "0,79", "thiếu beta ZZZ"]);
     expect(rows).toContainEqual(["Nhóm chu kỳ và ngân hàng", "50,0%", "60,0%"]);
     expect(rows.some(([k]) => k.includes("phòng thủ"))).toBe(false);
+  });
+});
+
+describe("how many tickers (Elliott, Bài 15, 30/12/2026)", () => {
+  it("sets the two lessons side by side with what more tickers took away", () => {
+    expect(SIZE_RECORD.map((r) => r.count)).toEqual([1, 3, 5, 8, 10, 15, 20, 30]);
+    const [behind, lost] = [SIZE_RECORD.map((r) => r.behind), SIZE_RECORD.map((r) => r.lost)];
+    expect(behind).toEqual([...behind].sort((a, b) => b - a));  // each step away from one ticker leaves less to luck
+    expect(lost).toEqual([...lost].sort((a, b) => b - a));
+    expect(SIZE_NOTE).toContain("5 đến 8 mã");
+    expect(SIZE_NOTE).toContain("3 đến 5 mã");
+    expect(SIZE_NOTE).toContain("ngẫu nhiên");
   });
 });

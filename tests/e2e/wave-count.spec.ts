@@ -190,6 +190,8 @@ test("the temporary channel is drawn from point 3, tells the closes under its tw
   await expect(count).toContainText(/Kênh tạm, đường giữa ở nến mới nhất là 165,00, .* Đã đóng cửa dưới đường này ngày [\d/]+: bài coi là báo sớm sóng 4/);
   await expect(count).toContainText(/Kênh tạm, biên dưới ở nến mới nhất là 149,50, .* Đã đóng cửa dưới đường này ngày [\d/]+: bài coi là chắc chắn sóng 3 đã xong/);
   await expect(count).toContainText("52% đến 54% số lần giá vẫn lập đỉnh mới");
+  await expect(count).toContainText("sóng 2 lùi 76%, sâu, nên sóng 4 phải nông: 0,236 đến 0,382 lần sóng 3, từ 139,64 xuống 132,93.");  // Bài 13
+  await expect(count).toContainText("Sóng 2 kéo dài 10 phiên, không ngắn hơn sóng 1 (10 phiên): bài cho sóng 4 nhanh hơn sóng 2.");
   if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-channel.png") });
   await page.setViewportSize({ width: 375, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

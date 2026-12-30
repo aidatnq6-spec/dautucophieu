@@ -394,3 +394,24 @@ Không làm: giá mục tiêu sóng 5, tự đếm số sóng để gọi tên x
 ## Bước 3: số đo cạnh hai lời khuyên (`feat/elliott-bai-12-loi-khuyen`, trong phần mở ra của MACD theo bài)
 - Khung ngày đang "tăng rất mạnh": bài coi cắt lên ở vùng dương là điểm mua tốt nhất; kèm kết quả đo mới nhất của `macd_ambush` (`ambush` của route, chỉ cổ phiếu). Phần Số đo thêm mọi lần cắt lên trên đường 0: 3.068 lần, −0,2 và −0,7; trước 7/2021 +1,0 (rõ) và +0,4, từ đó −1,5 và −2,1 (rõ ở 60 phiên).
 - MACD tuần đang trên Signal: bài nói vừa cắt lên thì khung ngày phải chỉnh; số đo cố định ở mục Đã đo của Bài 12.
+
+# Bài 13: nhịp chỉnh phức tạp và thước Fibonacci (chủ sở hữu chọn cả bốn bước ngày 30/12/2026, mỗi bước một nhánh)
+Mục đích: bắt sớm cách đếm sai và không chờ một mức giá hay một sóng C không chắc đến. Không phải tín hiệu mua bán.
+Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp độ sóng, tự đếm sóng con, nhắc mua ở "sóng 3 của sóng 3", ngoại lệ hoán đổi khi sóng 1 = 3 = 5 (43 lần sóng 2 và 4 gần nhau cả hai mặt, không lần nào có ba sóng dài gần bằng nhau).
+
+## Các cách đã xét
+- **Đã chọn (B):** cả bốn bước. A là bỏ bước 3, C là chỉ bước 1 và 2; hai cách đó gọn hơn, số đo cũng cho thấy bước 3 ít lợi ích, nhưng chủ sở hữu muốn đủ phần của bài.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026, đảo chiều 5% / 7% / 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Sóng 2 nông (tới 0,5) thì sóng 4 sâu (từ 0,618): 7% / 12% / 10% (234, 139, 63 lần), xáo trộn 8% / 11% / 8%. Sóng 2 sâu (từ 0,618) thì sóng 4 nông (tới 0,382): 43% / 46% / 46%; sau sóng 2 nông cũng 54% / 40% / 49%. Chỉ tính các lần sóng 4 không vào vùng giá sóng 1.
+- Sóng 2 nông: cả vùng 0,618 đến 0,786 của sóng 3 nằm trong vùng giá sóng 1 ở 62% / 61% / 68% số lần. Bài tự mâu thuẫn với nguyên tắc sóng 4.
+- Sóng 2 ngắn hơn sóng 1 thì sóng 4 lâu hơn sóng 2: 52% / 48% / 49% (xáo trộn 58% / 62% / 62%). Sóng 2 không ngắn hơn thì sóng 4 nhanh hơn: 59% / 55% / 46%.
+- Nhịp rơi đầu có 5 sóng con (7% và 10%, sóng con bằng 0,3; 0,4; 0,5 mức đó): 53% đến 68% có đỉnh mới mà không đóng cửa dưới đáy A, tính theo khoảng cách tới hai mức đã được 50% đến 61%, xáo trộn 57% đến 66%. Bài nói bắt buộc còn sóng B và C.
+- Nhịp cuối 3 hay 5 sóng con: tỷ lệ có đỉnh mới và giá sau đó không khác rõ. Đổi mức sóng con giữa ba mức trên thì 64% / 71% / 76% số nhãn 3 hoặc 5 bị đổi.
+- Đáy C cách vùng có từ hai loại thước trùng nhau tối đa 1%: 30% / 21% / 13%, dời mốc 30% đến 32% / 20% đến 23% / 13% đến 14%. Chạm vùng đó rồi bật lên trước: 54% / 57% / 58%, dời mốc 51% đến 55% / 56% đến 61% / 53% đến 58%.
+- Ví dụ của bài (giá đóng cửa): DXG từ 03/2020 khớp, sóng 2 lùi 79%, sóng 4 lùi 28%. VN-Index đếm từ đáy 02/2009: sóng 2 lùi 74%, không nông; từ đỉnh 04/2018 tới đáy 01/2019 lùi 38% sóng 3, tới 03/2020 là 63%.
+- Bài không khớp: 5.1 nói sóng A có 3 sóng con chỉ còn Flat hoặc W-X-Y, nhưng 2.3 cho cả tam giác; thước Reverse chỉ bật 1,272; 1,382; 2; 3 mà ví dụ DXG đọc mốc 2,618.
+
+## Bước 1: sóng 4 suy từ sóng 2 trong Đếm sóng (`feat/elliott-bai-13-song-4`, chỉ web, `fourthGuess`)
+- Khi điểm 3 là điểm cuối đã chọn, qua điểm 1, chưa có nến vượt điểm 3 và sóng 2 chưa qua điểm đầu (như Kênh tạm): nêu sóng 2 nông hay sâu, vùng giá sóng 4 theo bảng của bài, và nhanh hay lâu. Sóng 2 lùi giữa 0,5 và 0,618 thì nói không suy ra được.
+- Vùng đó nằm một phần hay cả trong vùng giá sóng 1 thì nói rõ là phạm nguyên tắc sóng 4. Luôn kèm số đo; sóng giảm ghi chưa đo. Không có nút cảnh báo ở vùng này vì số đo không ủng hộ.

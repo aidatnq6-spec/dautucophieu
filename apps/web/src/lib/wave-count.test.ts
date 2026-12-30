@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CountBar, type Pick, addPick, channelLines, countChecks, diagonalLines, finalChannel, readPicks, startWatch, temporaryChannel } from "./wave-count";
+import { type CountBar, type Pick, addPick, channelLines, countChecks, diagonalLines, finalChannel, fourthGuess, readPicks, startWatch, temporaryChannel } from "./wave-count";
 
 const bar = (i: number, h: number, l: number, v = 100): CountBar => ({ t: `2026-01-${String(i + 1).padStart(2, "0")}`, o: String(l), h: String(h), l: String(l), c: String(h), v });
 /** One candle every three sessions at the given price, quiet ones on the way: turns stay apart, so nothing near a press outdoes them. */
@@ -316,5 +316,48 @@ describe("RSI at the points of the count (Bài 10)", () => {
   it("turns the readings over for a fall and says that side is not measured", () => {
     const said = lines(read([200, 180, 195, 150, 170, 140], { 3: 28, 9: 57, 12: 19, 17: 61, 19: 33 }));
     expect(said).toEqual({ rsi: "RSI ngày thấp nhất trong sóng 1, 3, 5: 28,0; 19,0; 33,0. Cao nhất quanh điểm 2, 4: 57,0; 61,0. Bài chỉ nêu mức cho sóng tăng, sóng giảm chưa đo." });
+  });
+});
+
+describe("what the lesson reads of wave 4 in wave 2 (Bài 13)", () => {
+  const guess = (turns: number[], tail: number[] = []) => {
+    const { bars, picks } = picked(turns);
+    return fourthGuess([...bars, ...tail.map((p, i) => bar(bars.length + i, p, p))], picks);
+  };
+  it("expects a deep fourth after a shallow second, and says when that zone lies inside wave 1", () => {
+    // wave 2 gives back 40%, wave 3 runs 112 to 162: 61,8% and 78,6% of it are 131,1 and 122,7
+    const out = guess([100, 120, 112, 162])!;
+    expect(out).toMatchObject({ rising: true, back: 0.4, depth: "deep", clash: "none", limit: 120 });
+    expect(out.zone!.map((v) => Number(v.toFixed(1)))).toEqual([131.1, 122.7]);
+    expect(guess([100, 120, 112, 142])).toMatchObject({ clash: "part" });   // 123,5 to 118,4
+    expect(guess([100, 120, 112, 130])).toMatchObject({ clash: "all" });    // 118,9 to 115,9
+  });
+  it("expects a shallow fourth after a deep second, and names no zone in between", () => {
+    const deep = guess([100, 120, 105, 155])!;
+    expect(deep.depth).toBe("shallow");
+    expect(deep.zone!.map((v) => Number(v.toFixed(1)))).toEqual([143.2, 135.9]);
+    expect(guess([100, 120, 109, 155])).toMatchObject({ depth: null, zone: null, clash: "none" });
+  });
+  it("takes both of the lesson's edges as deep or shallow whatever the rounding of the prices", () => {
+    expect(guess([0.3, 0.5, 0.4, 0.9])).toMatchObject({ depth: "deep" });    // just 50% given back
+    expect(guess([100, 200, 138.2, 300])).toMatchObject({ depth: "shallow" });
+  });
+  it("sets the time of wave 2 against wave 1: shorter is quick", () => {
+    expect(guess([100, 120, 112, 162])).toMatchObject({ days: 4, before: 4, quick: false });
+    const { bars, picks } = picked([100, 120, 112, 162]);
+    const late = bars.slice(1), from = [{ ...picks[0], t: String(bars[1].t) }, ...picks.slice(1)];
+    expect(fourthGuess(late, from)).toMatchObject({ days: 4, before: 3, quick: false });
+    const held = [...bars.slice(0, 5), ...bars.slice(6)];
+    expect(fourthGuess(held, picks)).toMatchObject({ days: 3, before: 4, quick: true });
+  });
+  it("turns over for a fall", () => {
+    const fall = guess([200, 180, 188, 138])!;
+    expect(fall).toMatchObject({ rising: false, depth: "deep", clash: "none", limit: 180 });
+    expect(fall.zone!.map((v) => Number(v.toFixed(1)))).toEqual([168.9, 177.3]);
+  });
+  it("is there only while point 3 is the last, past point 1, not outdone since, and wave 2 kept its start", () => {
+    for (const turns of [[100, 120, 112], GOOD.slice(0, 5), [100, 120, 99, 150], [100, 120, 105, 118]]) expect(guess(turns)).toBeNull();
+    expect(guess([100, 120, 112, 162], [150])).not.toBeNull();
+    expect(guess([100, 120, 112, 162], [163])).toBeNull();
   });
 });

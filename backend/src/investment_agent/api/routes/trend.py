@@ -10,6 +10,7 @@ from pydantic import Field
 from investment_agent.domain.models import ContractModel
 
 from investment_agent.market.channels import channels
+from investment_agent.market.hour_store import chart_key
 from investment_agent.market.live_board import INDICES, ChartStore, build_board, chart, in_session, regroup
 from investment_agent.market.macro_board import IDS as MACRO_IDS
 from investment_agent.market.macro_board import macro_chart, macro_rows
@@ -150,11 +151,6 @@ def finished_hours(bars: list[dict], at) -> list[tuple[datetime, float, float, f
     local = at.astimezone(VN).replace(tzinfo=None)
     rows = [(datetime.fromtimestamp(b["t"], timezone.utc).replace(tzinfo=None), *(float(b[k]) for k in "ohlc")) for b in bars]
     return [r for r in rows if r[0] + timedelta(hours=1) <= local]
-
-
-def chart_key(on: date) -> str | int:
-    """The time of a candle as chart() keys it: a day, or the seconds of an hour on Hà Nội's clock."""
-    return int(on.replace(tzinfo=timezone.utc).timestamp()) if isinstance(on, datetime) else on.isoformat()
 
 
 @router.get("/trend/swings/{symbol}")
@@ -475,7 +471,7 @@ def flat_tickers(request: Request):
 
 @router.get("/trend/divergences")
 def divergences_board(request: Request):
-    """Mã có phân kỳ: by weekly and daily MACD and RSI, the watched tickers waiting for their Confirm level, and the ones that passed it within 20 sessions."""
+    """Mã có phân kỳ: by weekly, daily and hourly MACD and RSI, the watched tickers waiting for their Confirm level, and the ones just past it."""
     from investment_agent.market.divergence_board import divergence_board
     require_owner(request)
     data_dir = request.app.state.data_dir

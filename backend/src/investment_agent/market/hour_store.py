@@ -27,6 +27,11 @@ def _day(bar: dict) -> str:
     return datetime.fromtimestamp(bar["t"], timezone.utc).date().isoformat()  # a bar's t is Hà Nội's clock written as UTC
 
 
+def chart_key(on: date) -> str | int:
+    """The time of a candle as chart() keys it: a day, or the seconds of an hour on Hà Nội's clock."""
+    return int(on.replace(tzinfo=timezone.utc).timestamp()) if isinstance(on, datetime) else on.isoformat()
+
+
 def joined(old: list[dict], new: list[dict], dropped: Sequence[str]) -> list[dict]:
     """new, and before it the old candles the source no longer has, on its scale. dropped: the days of new that do not fit their daily candle, not to be
     taken from old either. Old candles with nothing in common with new are left: no RSI runs over a hole of months."""

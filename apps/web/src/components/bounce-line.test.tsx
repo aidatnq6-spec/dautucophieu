@@ -7,7 +7,7 @@ const bounce = { from: "2026-12-14", end: null, depth: "near" as const, base_at:
 const now: PullbackNow = { order: "down", green: true, close: 54, fast: 53, middle: 53.5, base: 57.25, dip: null, bounce, fall: { from: "2026-11-23", sessions: 25, whole: true } };
 const over = { ...now, bounce: { ...bounce, end: "2026-12-22", sessions: 3 } };
 const deep = { ...now, bounce: { ...over.bounce, depth: "base" as const, base_at: "2026-12-18" } };
-const view = (n: PullbackNow | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: n });
+const view = (n: PullbackNow | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: n, phase: null });
 const text = (d: PullbackView) => renderToStaticMarkup(<BounceLine pullback={{ data: d, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const noted = (d: PullbackView) => renderToStaticMarkup(<>{bounceNotes(d)}</>);
 

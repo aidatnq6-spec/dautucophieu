@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 import { ChartLine } from "./chart-line";
 import { NOT_FOR_INDEX } from "./chart-notes";
+import type { PhaseNow } from "./phase-line";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 
 /** The dip of a rise, and turned over the bounce of a fall (bounce-line.tsx, its end a red candle). depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
@@ -11,7 +12,7 @@ export type Dip = { from: string; end: string | null; depth: "near" | "base" | n
 export type PullbackNow = { order: "up" | "down" | null; green: boolean; close: number; fast: number; middle: number; base: number; dip: Dip | null; bounce: Dip | null; fall: Fall | null };
 /** The running fall: its first full order down since the averages last stacked up; whole false when it may be older than the prices read. */
 export type Fall = { from: string; sessions: number; whole: boolean };
-export type PullbackView = { symbol: string; index: boolean; reason: string | null; bar: string | null; now: PullbackNow | null };
+export type PullbackView = { symbol: string; index: boolean; reason: string | null; bar: string | null; now: PullbackNow | null; phase: PhaseNow | null };
 
 export const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(String(v), 2);

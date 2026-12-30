@@ -518,6 +518,24 @@ test("the daily chart tells the bounce of a fall under the dip, and not once the
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("the daily chart tells the step of the three lines in phase, with what was measured (Elliott, Bài 17, 30/12/2026)", async ({ page }) => {
+  await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
+    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null },
+    phase: symbol === "FPT" ? { side: "up", step: 3, since: "2026-10-12", at: "2026-10-21", macd: "up", long: "up" } : { side: null, step: null, since: null, at: null, macd: "up", long: "down" } } }); });
+  await openTrend(page);
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), line = box.getByRole("group", { name: "Ba đường đồng pha" });
+  await expect(line.locator("summary")).toHaveText("chưa đồng pha, MACD tăng, Stochastic dài giảm");
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await expect(line.locator("summary")).toHaveText("cùng tăng, bước 3 từ 21/10/2026");
+  await expect(line).toContainText("không còn rõ từ 7/2021");
+  await line.locator("summary").click();
+  await expect(line).toContainText("cắt lên lại ngày 21/10/2026");
+  await box.getByTestId("chart-notes").locator("summary").click();
+  await expect(box.getByTestId("chart-notes")).toContainText("2.477 lần");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",

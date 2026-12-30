@@ -447,6 +447,7 @@ def test_the_dip_is_read_on_finished_sessions(tmp_path, monkeypatch):
     out = call(c, clock, "GET", "/internal/trend/pullback/FPT").json()
     assert (out["bar"], out["index"], out["now"]["close"], out["now"]["dip"]["depth"], out["now"]["dip"]["end"]) == ((today - timedelta(days=1)).date().isoformat(), False, 79.0, "base", None)
     assert out["now"]["bounce"] is None
+    assert (out["phase"]["side"], out["phase"]["macd"], out["phase"]["step"]) == ("down", "down", 1)  # Ba đường đồng pha (Elliott, Bài 17)
     assert call(c, clock, "GET", "/internal/trend/pullback/ZZZ").status_code == 404
 
 

@@ -5,7 +5,7 @@ import random
 from datetime import date, timedelta
 
 from investment_agent.domain.donchian import edges, first_outs
-from investment_agent.domain.elliott_phase import lines_of, phase_moments, phases
+from investment_agent.domain.elliott_phase import lines_of, phase_moments, phase_now, phases
 from investment_agent.domain.macd_divergence import divergent, thirds
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
@@ -49,6 +49,26 @@ def test_the_steps_go_agree_then_the_short_one_turns_against_then_with_again():
         turned = sign * (short[i - 1] - quick[i - 1]), sign * (short[i] - quick[i])
         against, along = turned[0] >= 0 > turned[1], turned[0] <= 0 < turned[1]
         assert got[i][1] == (2 if against and before != 2 else 3 if along and before == 2 else before)
+
+
+def test_the_line_beside_the_chart_tells_the_step_of_the_last_session_and_when_it_began():
+    day, first = walk(), date(2016, 1, 4)
+    rows = [(first + timedelta(days=i), c, h, low, c) for i, (h, low, c) in enumerate(zip(day["high"], day["low"], day["close"]))]
+    steps, seen = phases(day["high"], day["low"], day["close"]), set()
+    assert phase_now(rows[:33]) is None
+    for n in range(300, 420):
+        got, now, since = phase_now(rows[:n]), steps[n - 1], n - 1
+        while now and steps[since - 1] and steps[since - 1][0] == now[0]:
+            since -= 1
+        at = n - 1
+        while now and steps[at - 1] == now:
+            at -= 1
+        assert (got["side"], got["step"]) == (now or (None, None))
+        assert (got["since"], got["at"]) == ((rows[since][0].isoformat(), rows[at][0].isoformat()) if now else (None, None))
+        assert not now or got["macd"] == got["long"] == now[0]
+        assert now or got["macd"] != got["long"]
+        seen.add(now)
+    assert {(side, step) for side in ("up", "down") for step in (1, 2, 3)} | {None} == seen
 
 
 def test_the_rules_are_the_days_the_third_step_begins_and_the_breaks_by_stochastic():

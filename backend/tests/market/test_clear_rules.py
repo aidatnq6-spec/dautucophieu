@@ -44,6 +44,19 @@ def test_a_rule_added_after_the_count_was_measured_is_told_but_not_counted():
     assert own_worse({"S": list(rules)}, rules) == {"S": ["week_down"]}
 
 
+def test_a_rule_no_longer_clear_in_the_later_period_says_so_and_still_counts():
+    def since(a, b):
+        return {"periods": {"since": {"20": {"verdict": a}, "60": {"verdict": b}}}}
+    rules = {"rules": [told("week_down", ("yes", "yes"), (-0.01, -0.02), **since("none", "none")), told("ma20_below", ("yes", "yes"), (-0.01, -0.02), **since("none", "yes")),
+                       told("death", ("yes", "none"), (-0.01, -0.02), **since("none", "yes")), told("low_near", ("yes", "none"), (-0.01, 0.0), **since("few", "none")),
+                       told("macd_neg_down", ("yes", "yes"), (-0.01, -0.02))]}
+    got = clear_rules({"split": "2021-07-01", **rules})
+    # only the horizons at which it is clear are asked; too few times is not "no longer clear"; a result kept before the split says nothing
+    assert {k: v["faded_from"] for k, v in got.items()} == {"week_down": "2021-07-01", "ma20_below": None, "death": "2021-07-01", "low_near": None, "macd_neg_down": None}
+    assert own_worse({"S": list(got)}, got) == {"S": list(got)}
+    assert {v["faded_from"] for v in clear_rules(rules).values()} == {None}
+
+
 def test_the_lists_name_real_rules():
     assert (STATES | COMPARED | BY_CANDLE) <= {r["id"] for r in RULES if r["scope"] == "stocks"}
 

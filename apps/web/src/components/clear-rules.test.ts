@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { againstWhat, type ClearRule, changeLines, gapText, ownCount, shortCount, split, whenText } from "./clear-rules";
+import { againstWhat, type ClearRule, changeLines, fadedText, gapText, ownCount, shortCount, split, whenText } from "./clear-rules";
 
 const rule = (id: string, over: Partial<ClearRule> = {}): ClearRule => ({ id, lesson: "Bài 03", text: id, way: "worse", as_told: true, state: true, gaps: { "20": -0.009, "60": -0.022 }, matched: 1, common: false, ...over });
 
@@ -11,6 +11,9 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
     expect(whenText(rule("a"), m)).toBe("đang có");
     expect(whenText(rule("a", { state: false }), m)).toBe("3 phiên trước (22/12/2026)");
     expect(whenText(rule("a", { state: false }), { ...m, ago: 0 })).toBe("phiên này");
+  });
+  it("says from when a rule is no longer clear, and nothing for the others", () => {
+    expect([fadedText(rule("a", { faded_from: "2021-07-01" })), fadedText(rule("a", { faded_from: null })), fadedText(rule("a"))]).toEqual(["không còn rõ từ 7/2021", null, null]);
   });
   it("names the lesson a result went against, or the common reading when the rule is from no lesson", () => {
     expect([againstWhat({ lesson: "Bài 01" }), againstWhat({ lesson: "Ngoài khóa" })]).toEqual(["bài", "cách hiểu thường gặp"]);

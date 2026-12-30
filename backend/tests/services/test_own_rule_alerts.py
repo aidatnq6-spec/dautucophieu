@@ -79,3 +79,24 @@ def test_a_note_too_long_for_telegram_names_the_tickers_and_leaves_the_rules_out
     evening(tmp_path, "2026-12-02", dict.fromkeys(many, 5) | {f"Z{i:02}": 0 for i in range(60)})
     assert run(tmp_path, sent, held=many)["sent"] is True
     assert len(sent[0]) <= 4096 and "T44: 5 quy tắc" in sent[0] and "low_near" not in sent[0]
+
+
+def test_the_note_marks_the_rules_no_longer_clear_and_counts_them_the_same(tmp_path):
+    part = {h: {"verdict": "none"} for h in ("20", "60")}
+    checks = {"month": "2026-12", "split": "2021-07-01", "rules": [r | ({"periods": {"since": part}} if r["id"] in IDS[:2] else {}) for r in CHECKS["rules"]]}
+    sent = []
+    quiet_evenings(tmp_path, {"AAA": 1, "BBB": 1})
+    evening(tmp_path, "2026-12-02", {"AAA": 5, "BBB": 1})
+    assert check_own_rules(tmp_path, held={"AAA"}, checks=checks, send=lambda text: sent.append(text) or True)["new"] == 1
+    lines = sent[0].split("\n")
+    assert "• AAA: 5 quy tắc, 2 không còn rõ từ 7/2021" in lines
+    assert "   – quy tắc ma20_below (không còn rõ từ 7/2021)" in lines and "   – quy tắc low_near" in lines
+    assert "phần lớn vẫn cùng chiều nhưng nhẹ hơn" in sent[0]
+
+
+def test_a_note_without_faded_rules_does_not_speak_of_them(tmp_path):
+    sent = []
+    quiet_evenings(tmp_path, {"AAA": 1})
+    evening(tmp_path, "2026-12-02", {"AAA": 5})
+    run(tmp_path, sent)
+    assert "không còn rõ" not in sent[0]

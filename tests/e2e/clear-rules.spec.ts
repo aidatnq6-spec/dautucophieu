@@ -6,7 +6,7 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   await signIn(context);
   await page.setViewportSize({ width: 1280, height: 900 });
   const rule = (id: string, text: string, over: object) => ({ id, text, lesson: "Bài 03", way: "worse", as_told: true, state: true, gaps: { "20": -0.009 }, matched: 2, common: false, ...over });
-  const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 } }),
+  const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 }, faded_from: "2021-07-01" }),
     chase: rule("chase", "Mua đuổi ngay phiên bùng nổ", { way: "better", as_told: false, state: false, gaps: { "20": 0.014 } }), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`w${n}`, rule(`w${n}`, `Quy tắc xấu số ${n}`, {})])) };
   const at = (id: string, ago = 0) => ({ id, ago, on: "2026-12-22" });
   await page.route("**/api/internal/trend/clear-rules", (route) => route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"], changes: { since: "2026-12-24", came: { hinge: ["FPT", "HPG"] }, gone: { ma: ["HPG"] } },
@@ -38,7 +38,9 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   await expect(text("VCB")).toBeVisible();
   await fpt.locator("summary").click();
   await expect(text("FPT")).toBeVisible();
-  await expect(fpt).toContainText("−3,3% sau 60 phiên; đang có");
+  await expect(fpt).toContainText("−3,3% sau 60 phiên; không còn rõ từ 7/2021; đang có");
+  await expect(fpt.getByText("không còn rõ từ 7/2021")).toHaveCount(1);
+  await expect(notes).toContainText("1 trong 8 quy tắc ghi “không còn rõ từ 7/2021”");
   await expect(fpt).toContainText("+1,4% sau 20 phiên; kết quả trái với bài; 3 phiên trước (22/12/2026)");
   await expect(fpt).not.toContainText("MA50");
   await expect(box.getByRole("row", { name: /HPG/ })).toContainText("giao dịch dưới 10 tỷ đồng một phiên");

@@ -7,7 +7,7 @@ import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short } from "./chart-notes";
 import { RowList } from "./row-list";
 
-export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean };
+export type ClearRule = { id: string; lesson: string; text: string; way: "better" | "worse"; as_told: boolean; state: boolean; gaps: Partial<Record<"20" | "60", number>>; matched: number; common: boolean; counted?: boolean; faded_from?: string | null };
 export type Match = { id: string; ago: number; on: string };
 type Row = { symbol: string; close: number; thin: boolean | null; matches: Match[] };
 export type Changes = { since: string; came: Record<string, string[]>; gone: Record<string, string[]> };
@@ -18,6 +18,9 @@ const signed = (v: number) => `${v > 0 ? "+" : ""}${percent(String(v))}`;
 
 export const gapText = (r: ClearRule) => (["20", "60"] as const).filter((h) => r.gaps[h] !== undefined).map((h) => `${signed(r.gaps[h]!)} sau ${h} phiên`).join(", ");
 export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.ago === 0 ? "phiên này" : `${m.ago} phiên trước (${dmy(m.on)})`);
+
+/** Clear over the whole period but not once only the later one is counted (30/12/2026); the count is not changed by it. */
+export const fadedText = (r: Pick<ClearRule, "faded_from">): string | null => (r.faded_from ? `không còn rõ từ ${Number(r.faded_from.slice(5, 7))}/${r.faded_from.slice(0, 4)}` : null);
 
 /** What a result went against: the course's lesson, or the common reading of a rule from no lesson. */
 export const againstWhat = (r: Pick<ClearRule, "lesson">) => (/\d/.test(r.lesson) ? "bài" : "cách hiểu thường gặp");
@@ -50,7 +53,7 @@ export const shortCount = (s: { worse: readonly unknown[]; better: readonly unkn
 
 /** Changes of one side by rule, only the tickers the filter keeps. */
 export function changeLines(side: Record<string, string[]>, rules: Record<string, ClearRule>, keep: (symbol: string) => boolean) {
-  return Object.values(rules).flatMap((r) => { const who = (side[r.id] ?? []).filter(keep); return who.length ? [{ id: r.id, text: r.text, way: r.way, who }] : []; });
+  return Object.values(rules).flatMap((r) => { const who = (side[r.id] ?? []).filter(keep); const old = fadedText(r); return who.length ? [{ id: r.id, text: old ? `${r.text} (${old})` : r.text, way: r.way, who }] : []; });
 }
 
 type Line = { id: string; text: string; way: string; who: string[] };
@@ -79,7 +82,7 @@ function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
   if (found.length === 0) return <span className="muted">không có</span>;
   return <>{found.map((m) => <div key={m.id}>{rules[m.id].text}
-    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
+    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}{fadedText(rules[m.id]) && `; ${fadedText(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
 }
 
 type Own = { s: ReturnType<typeof split>; rules: Record<string, ClearRule> };
@@ -105,7 +108,7 @@ export function ClearRules() {
     api<Board>("trend/clear-rules").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
     return () => { live = false; };
   }, []);
-  const rules = board?.rules ?? {}, all = Object.values(rules), common = all.filter((r) => r.common);
+  const rules = board?.rules ?? {}, all = Object.values(rules), common = all.filter((r) => r.common), faded = all.filter((r) => r.faded_from);
   const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];
   return (
     <section className="surface" aria-label="Mã theo dõi theo các quy tắc có kết quả rõ">
@@ -120,7 +123,7 @@ export function ClearRules() {
         {board.changes ? <ChangeList changes={board.changes} rules={rules} keep={(s) => inHeld(s, board.held, mode)} /> : <p className="caption">Chưa có bảng của phiên trước để so; bảng được lưu mỗi tối ở lượt 20:00.</p>}
         {common.length > 0 && <details data-testid="cr-common"><summary>{common.length} quy tắc đang khớp từ nửa số mã trở lên</summary>
           <p>Chúng nói về cả thị trường hơn là về từng mã, nên bảng dưới chỉ đếm:</p>
-          <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)})</span></li>)}</ul></details>}
+          <ul>{common.map((r) => <li key={r.id}>{r.text}: {r.matched} trong {board.rows.length} mã <span className="caption">({gapText(r)}{fadedText(r) && `; ${fadedText(r)}`})</span></li>)}</ul></details>}
         <Short text="phần lớn quy tắc chỉ chênh 1 đến 3 điểm % so với ngày thường; các quy tắc trùng nhau nhiều nên không cộng các con số lại" />
         {shown.length > 0 && <p><button type="button" className="btn" aria-pressed={whole} onClick={() => setWhole(!whole)}>{whole ? "Thu gọn" : "Mở tất cả"}</button></p>}
         {shown.length > 0 ? <RowList key={String(whole)} label="Quy tắc từng mã đang khớp" columns={[["Quy tắc riêng"], ["Quy tắc chung", true]]} rows={shown.map((r) => {
@@ -135,6 +138,8 @@ export function ClearRules() {
         <p>Con số là phần hơn kém trung bình so với ngày thường của các mã VN100 từ 2016, sau khi trừ VN-Index; phần lớn chỉ 1 đến 3 điểm %, và mỗi lần riêng lẻ lệch xa mức đó. Các quy tắc trùng nhau nhiều (giá dưới MA20 thường cũng là tuần giảm), nên không cộng các con số lại và khớp nhiều hơn không có nghĩa là chắc hơn.</p>
         <p>Dùng {all.length} quy tắc cổ phiếu có kết quả rõ, tính tháng {dmy(board.month)}. Trạng thái lấy ở phiên cuối; sự kiện tính trong số phiên mà kết quả còn rõ.{board.compared.length > 0 && ` Không xét được quy tắc phải so với cả nhóm VN100: ${board.compared.join("; ")}.`}
           {" "}Quy tắc đo trên VN100 và mã giao dịch từ 10 tỷ đồng một phiên; mã ngoài nhóm đó có thể khác.</p>
+        {faded.length > 0 && <p>{faded.length} trong {all.length} quy tắc ghi “{fadedText(faded[0])}”: tính cả giai đoạn thì rõ, nhưng chỉ tính từ đó thì chưa thấy khác ngày thường rõ rệt. Phần lớn vẫn cùng chiều nhưng nhẹ hơn.
+          Các quy tắc này vẫn được đếm như trước. Số của từng giai đoạn ở Kiểm chứng quy tắc kỹ thuật (trang Thống kê lịch sử).</p>}
         {common.length > 0 && <p>{SHARED_RECORD}</p>}
         </NotesButton>
       </>}

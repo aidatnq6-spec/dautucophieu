@@ -56,6 +56,17 @@ def moments(closes: Sequence[float], ends: Sequence[int], line: Sequence[float |
     return out
 
 
+def thirds(closes: Sequence[float], ends: Sequence[int], line: Sequence[float | None], pivots: Sequence[dict]) -> dict[str, list[int]]:
+    """The lesson's "tam đoạn" (Elliott, Bài 17): three highs, or three lows, each parting from the one before; told on the session its last Confirm
+    level is passed, or it is known when passed before that."""
+    out: dict[str, list[int]] = {}
+    for kind in ("high", "low"):
+        found = _pairs(closes, pivots, kind)
+        out[kind] = [at for (a, b, *_), (_, z, _, i) in zip(found, found[1:])
+                     if i is not None and divergent(a, b, ends, line, b["known"]) and divergent(b, z, ends, line, at := max(i, z["known"]))]
+    return out
+
+
 def reading(rows: Sequence[tuple[date, float]], done: Sequence[tuple[int, date, float]], kind: str) -> dict:
     """The line of one of KINDS: ends (the session each bar ends on), starts (its time on the chart), line, and what a divergence asks of it."""
     source, frame = KINDS[kind]

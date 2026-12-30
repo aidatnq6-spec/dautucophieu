@@ -23,6 +23,11 @@ describe("Khối lượng theo mức chịu lỗ", () => {
     expect(neededText("Biên độ sóng trước", "118.00", 100_000, "94")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 25% số lần.");
     expect(neededText("Đỉnh cũ", "99.00", 100_000, "94")).toBeNull();
   });
+  it("sets the nearest measured distances beside the owner's own target, or says there are none", () => {
+    expect(neededText("Tự nhập", "115.00", 100_000, "93")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 32% số lần. "
+      + "Đã đo ở khoảng cách gần nhất (lời 15%, lỗ 7%), mua ở phiên bất kỳ: 38% số lần tới mốc lời trước, 56% chạm dừng lỗ trước, còn lại chưa chạm mức nào sau 120 phiên.");
+    expect(neededText("Tự nhập", "101.00", 100_000, "93")).toBe("Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 88% số lần. Chưa đo khoảng cách này: chỉ đo mốc lời từ 5% đến 50%, dừng lỗ từ 3% đến 20%.");
+  });
   it("does not round a small limit up to a lot", () => {
     expect(sizeText(100, 14_500, 1_000_000).text).toContain("chưa đủ một lô 100, chỉ được 68 cổ phiếu lẻ");
     expect(sizeText(100, 14_500, 1_000).text).toContain("không mua được cổ phiếu nào");

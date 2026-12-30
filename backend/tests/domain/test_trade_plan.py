@@ -37,6 +37,12 @@ def test_the_first_close_under_the_stop_and_at_the_target_are_dated():
     assert quiet["stop_on"] is None and quiet["targets"] == {"old_high": None}
 
 
+def test_the_owners_own_target_is_kept_beside_the_two_the_app_finds():
+    p = anchored(plan(targets=[{"name": "old_high", "level": "120"}, {"name": "wave", "level": "130"}, {"name": "own", "level": "115"}]), CLOSES)
+    v = plan_view(p, [*CLOSES, ("2026-12-28", "116")])
+    assert v["targets"][2] == {"name": "own", "level": "115", "gain": "0.1500", "ratio": "1.50"} and v["result"]["targets"]["own"] == "2026-12-28"
+
+
 def test_a_later_dividend_moves_the_levels_with_the_prices():
     """The store rewrites every close to a new scale: 100 became 80, so 90 is now 72 and a close of 75 has not broken it."""
     p = anchored(plan(), CLOSES)

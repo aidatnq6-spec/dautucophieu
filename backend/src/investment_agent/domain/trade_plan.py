@@ -14,7 +14,7 @@ from .models import ContractModel
 
 
 class PlanTarget(ContractModel):
-    name: Literal["old_high", "wave"]
+    name: Literal["old_high", "wave", "own"]
     level: Decimal = Field(gt=0, max_digits=12)
 
 
@@ -22,7 +22,7 @@ class PlanInput(ContractModel):
     price: Decimal = Field(gt=0, max_digits=15)
     stop: Decimal = Field(gt=0, max_digits=12)
     stop_from: Literal["old_low", "candle", "own"]
-    targets: tuple[PlanTarget, ...] = Field(default=(), max_length=2)
+    targets: tuple[PlanTarget, ...] = Field(default=(), max_length=3)
 
     @model_validator(mode="after")
     def _sides(self):

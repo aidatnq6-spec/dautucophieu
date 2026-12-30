@@ -28,3 +28,23 @@ export function rewardRisk(price: number, target: string, level: string): { gain
   const loss = lossPerShare(price, level), gain = Number(target) * 1000 - price;
   return loss === null || !(gain > 0) ? null : { gain: gain / price, loss: loss / price, ratio: gain / loss };
 }
+
+// Which came first by closes within 120 sessions, a gain or a loss of a set size: today's VN100 since 2016, bought at any session (30/12/2026, spec
+// 2026-12-27-ty-le-loi-lo-design.md). Rows: LOSSES; columns: GAINS; [% the gain, % the loss].
+const LOSSES = [0.03, 0.05, 0.07, 0.1, 0.15, 0.2], GAINS = [0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
+const REACHED: [number, number][][] = [
+  [[45, 55], [39, 61], [33, 66], [27, 72], [22, 75], [16, 77], [12, 78], [8, 79]],
+  [[54, 46], [48, 52], [41, 57], [33, 63], [27, 67], [20, 69], [14, 71], [10, 71]],
+  [[61, 39], [54, 44], [47, 50], [38, 56], [32, 59], [22, 62], [16, 63], [12, 64]],
+  [[67, 32], [61, 37], [53, 42], [43, 48], [36, 51], [25, 53], [18, 54], [13, 55]],
+  [[73, 24], [67, 27], [59, 31], [48, 36], [40, 38], [28, 40], [20, 41], [14, 41]],
+  [[76, 17], [70, 20], [62, 23], [51, 26], [42, 27], [29, 29], [21, 29], [15, 30]],
+];
+const nearest = (values: number[], v: number) => (v < values[0] - 1e-9 || v > values[values.length - 1] + 1e-9 ? -1
+  : values.reduce((best, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(values[best] / v)) ? i : best), 0));
+
+/** What was measured at the distances nearest to these; null outside the measured ones. Never worked out between two. */
+export function measuredReach(gain: number, loss: number): { gain: number; loss: number; won: number; lost: number } | null {
+  const g = nearest(GAINS, gain), l = nearest(LOSSES, loss);
+  return g < 0 || l < 0 ? null : { gain: GAINS[g], loss: LOSSES[l], won: REACHED[l][g][0], lost: REACHED[l][g][1] };
+}

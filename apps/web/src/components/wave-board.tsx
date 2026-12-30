@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 import { NotesButton, Short } from "./chart-notes";
-import { WAVE_SHORT, type Wave, WaveNotes, givenText, waveState } from "./first-wave";
+import { WAVE_SHORT, balanceText, type Wave, WaveNotes, givenText, waveState } from "./first-wave";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { RowList } from "./row-list";
 
@@ -13,9 +13,9 @@ const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (v: number) => formatDecimal(String(v), 2);
 
 function Waves({ rows, label }: { rows: Row[]; label: string }) {
-  return <RowList label={label} interval="1D" columns={[["Đỉnh sóng 1", true], ["Sóng 2 lùi lại", true], ["Đáy sóng 2", true], ["Giá đóng cửa", true], ["Tình trạng"]]}
+  return <RowList label={label} interval="1D" columns={[["Đỉnh sóng 1", true], ["Lấy lại nhịp giảm trước"], ["Sóng 2 lùi lại", true], ["Đáy sóng 2", true], ["Giá đóng cửa", true], ["Tình trạng"]]}
     rows={rows.map((r) => ({ key: r.symbol, symbol: r.symbol, line: waveState(r),
-      cells: [<>{num(r.top.price)}<div className="caption">{dmy(r.top.t)}</div></>, givenText(r), <>{num(r.low.price)}<div className="caption">{dmy(r.low.t)}</div></>, num(r.close), waveState(r)] }))} />;
+      cells: [<>{num(r.top.price)}<div className="caption">{dmy(r.top.t)}</div></>, <>{balanceText(r)}<div className="caption">từ {num(r.before.price)}, {dmy(r.before.t)}</div></>, givenText(r), <>{num(r.low.price)}<div className="caption">{dmy(r.low.t)}</div></>, num(r.close), waveState(r)] }))} />;
 }
 
 /** Chờ vượt đỉnh sóng 1 (28/12/2026): the one wave sign of the Elliott course that measured apart from an ordinary day. A list with nobody in it is one line. */
@@ -34,7 +34,7 @@ export function WaveBoard() {
   return (
     <section className="surface" aria-label="Chờ vượt đỉnh sóng 1">
       <h2>Chờ vượt đỉnh sóng 1</h2>
-      <p className="caption">Sóng 1 là nhịp tăng từ 10% từ một đáy mới; sóng 2 là nhịp giảm sau đó mà không thủng đáy này. Bấm vào mã để mở biểu đồ của mã, tab Tra một mã.</p>
+      <p className="caption">Sóng 1 là nhịp tăng từ 10% từ một đáy mới; sóng 2 là nhịp giảm sau đó mà không thủng đáy này. Cân bằng là sóng 1 đã lấy lại hết nhịp giảm trước nó. Bấm vào mã để mở biểu đồ của mã, tab Tra một mã.</p>
       {message && <p className="errors" role="alert">{message}</p>}
       {!board && !message && <p className="muted fx-loading" role="status">Đang tính…</p>}
       {board && !board.date && <p className="notice">Kho giá dài hạn chưa có mã nào.</p>}

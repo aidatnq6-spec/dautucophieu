@@ -3327,7 +3327,7 @@
   "label": "Xu hướng",
   "tab": "#da-do",
   "tabLabel": "Đã đo được",
-  "text": "Sóng 1 là nhịp tăng từ 10% từ một đáy mới; sóng 2 là nhịp giảm sau đó mà không thủng đáy này. Bấm vào mã để mở biểu đồ của mã, tab Tra một mã. Đang tính… Đã đo: . Xét mã đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng). Không phải tín hiệu mua bán."
+  "text": "Sóng 1 là nhịp tăng từ 10% từ một đáy mới; sóng 2 là nhịp giảm sau đó mà không thủng đáy này. Cân bằng là sóng 1 đã lấy lại hết nhịp giảm trước nó. Bấm vào mã để mở biểu đồ của mã, tab Tra một mã. Đang tính… Đã đo: . Xét mã đến phiên , giá đóng cửa đã điều chỉnh (nghìn đồng). Không phải tín hiệu mua bán."
  },
  {
   "title": "Thử lại đáy khối lượng thấp",

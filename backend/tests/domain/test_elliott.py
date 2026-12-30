@@ -21,7 +21,9 @@ def told(closes, volume=None):
 
 def test_the_lessons_nine_rules_are_events_and_three_of_them_need_volume():
     ids = {r["id"] for r in RULES if r["lesson"] == "Elliott, Bài 01"}
-    assert len(ids) == 9 and ids == set(told([1.0, 1.0])) and not ids & STATES
+    even = {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Bài 21"}
+    assert even == {"ell_even": "better", "ell_uneven": "worse"}
+    assert len(ids) == 9 and ids | set(even) == set(told([1.0, 1.0])) and not (ids | set(even)) & STATES and not set(even) & BY_CANDLE
     assert ids & BY_CANDLE == {"ell_wave3_quiet", "ell_five_quiet", "ell_bounce_quiet"}
 
 
@@ -33,6 +35,14 @@ def test_the_third_wave_starts_at_the_first_close_over_the_first_waves_high():
     assert got["ell_wave3"] == got["ell_wave3_deep"] == [8] and got["ell_wave3_quiet"] == []
     quiet = [1.0, 1.0, 1.0, 1.0, 9.0, 2.0, 5.0, 5.0, 5.0, 5.0]
     assert told(closes, quiet)["ell_wave3_quiet"] == [8]
+
+
+def test_a_first_wave_is_balanced_once_it_took_back_the_whole_fall_before_it():
+    """Cân bằng sóng (Elliott, Bài 21): 135 to 100 is the fall."""
+    short, full, exact = [*WAVES, 126.0], [*FALL, 100.0, 140.0, 120.0, 133.0, 141.0], [*FALL, 100.0, 135.0, 115.0, 128.0, 136.0]
+    regained = [first_waves(c, pivots(c))[0] for c in (short, full, exact)]
+    assert [(w["before"]["price"], round(w["regained"], 2)) for w in regained] == [(135.0, 0.71), (135.0, 1.14), (135.0, 1.0)]
+    assert [(told(c)["ell_even"], told(c)["ell_uneven"]) for c in (short, full, exact)] == [([], [7]), ([7], []), ([7], [])]
 
 
 def test_a_shallow_second_wave_is_not_a_deep_one():

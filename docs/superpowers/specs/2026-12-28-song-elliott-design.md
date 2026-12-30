@@ -765,3 +765,28 @@ Mỗi lần so với tối đa 60 phiên bất kỳ của cùng mã, cùng xu h�
 ## Ghi số đo vào Đếm sóng và Đếm nhịp chỉnh (`components/entry-record.tsx`)
 - Khi các điểm đã chọn khớp một mẫu, một câu nêu công thức của bài cho đúng mẫu đó và số đo cạnh phiên bất kỳ. Mẫu hoặc chiều chưa đo thì nói chưa đo; chưa khớp mẫu nào thì không hiện.
 - Không làm: chấm điểm 55/35 (bài không cho bảng điểm), nhắc mua theo công thức, bộ lọc MACD và RSI khi vượt B.
+
+# Bài 21: quy trình phân tích và giao dịch (chủ sở hữu chọn cả ba bước 30/12/2026, mỗi bước một nhánh)
+Bước 2 (mã đang nắm chưa có cách xử lý khi sai) và bước 3 (mùa vụ của một mã): xem hai mục dưới. Không làm: nhắc thoát lệnh theo ba khung, giá mục tiêu theo biên độ của mã, gom chùm nến để đếm sóng.
+
+## Đã đo (VN100 hiện nay từ 2016, điểm % so với ngày thường, đã trừ VN-Index)
+- Cân bằng sóng, theo cách tính sóng 1 của Kiểm chứng, phiên có đủ thanh khoản và từ phiên 200:
+
+| Vượt đỉnh sóng 1 | Đảo chiều | Lần | 20 phiên | 60 phiên | Từ 7/2021 |
+|---|---|---|---|---|---|
+| đã cân bằng | 10% | 211 | +5,1 rõ | +7,3 rõ | +3,4 rõ 4/5; +3,9 |
+| chưa cân bằng | 10% | 156 | +1,3 | +2,0 | +0,7; −0,4 |
+| đã; chưa | 12% | 157; 115 | +4,6 rõ; +2,8 | +5,8 rõ 3/5; +3,8 | |
+| đã; chưa | 7% | 348; 357 | +2,1; −0,4 | +2,9; −1,3 | |
+| đã; chưa | 5% | 517; 596 | −0,4; −0,1 | −0,5; +0,4 | |
+
+- Hiệu hai nhóm (10%, so trong cùng xu hướng, lấy mẫu lại theo đợt): +2,2 (khoảng 95% −0,6 đến +5,4) sau 20 phiên, +3,5 (−0,8 đến +8,6) sau 60. Chưa phân biệt được.
+- Nhịp hồi chưa cân bằng thủng đáy trước khi vượt đỉnh hồi: 73% (874 lần), cùng khoảng cách ngày bất kỳ 67%; đảo chiều 7%: 66% và 65%.
+- Nhịp giảm 10% chỉ có một nhịp (đảo chiều 5%): 57% của 3.214, xáo trộn 57%. "Không bao giờ một nhịp" là sai.
+- Biên độ nhịp kế đoán bằng trung vị của chính mã, cùng vị thế (so với MA200): sai số 19,7 điểm %; gộp mọi vị thế 19,0; trung vị chung VN100 18,1 (nhịp tăng, đảo chiều 10%).
+- Phân kỳ âm ngày (MACD, RSI; 5%, 10%) khi RSI tuần từ 70: không phép so nào rõ. Chưa đo ở 4 giờ, 1 giờ.
+
+## Bước 1: cân bằng sóng (`feat/elliott-bai-21-can-bang-song`, `before`, `regained` của `first_waves`)
+- Lấy lại = (đỉnh sóng 1 − đáy) ÷ (đỉnh trước nhịp giảm − đáy), theo giá đóng cửa; từ 100% là đã cân bằng. Phần trăm làm tròn xuống.
+- Hiện ở khối Chờ vượt đỉnh sóng 1 và dòng Đỉnh, đáy dưới biểu đồ Ngày, kèm số đo của đúng nhóm và câu nói hiệu hai nhóm chưa rõ. Không lọc bỏ mã nào.
+- Hai quy tắc `ell_even`, `ell_uneven` "Elliott, Bài 21" trong Kiểm chứng: sự kiện, không cần nến. Sau khi merge, tính lại `data/rule-checks.json`.

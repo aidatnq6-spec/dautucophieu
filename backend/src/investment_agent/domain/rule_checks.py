@@ -303,6 +303,8 @@ RULES = (
     {"id": "ell_gap_tired", "lesson": "Elliott, Bài 19", "scope": "stocks", "expect": "worse", "text": "Gap mềm lên khi đã tăng từ 30% trong 60 phiên: gap cạn kiệt, sóng 5 sắp xong"},
     {"id": "ell_gap_fall", "lesson": "Elliott, Bài 19", "scope": "stocks", "expect": "worse", "text": "Gap cứng xuống: lực bán áp đảo, giảm tiếp"},
     {"id": "ell_gap_lost", "lesson": "Elliott, Bài 19", "scope": "stocks", "expect": "worse", "text": "Đóng cửa xuyên xuống dưới gap cứng lên trong 60 phiên: gap bị phá vỡ"},
+    {"id": "ell_even", "lesson": "Elliott, Bài 21", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh sóng 1 khi sóng 1 đã lấy lại hết nhịp giảm trước (cân bằng sóng): đảo chiều thật"},
+    {"id": "ell_uneven", "lesson": "Elliott, Bài 21", "scope": "stocks", "expect": "worse", "text": "Vượt đỉnh sóng 1 khi sóng 1 chưa lấy lại hết nhịp giảm trước: chỉ là nhịp hồi"},
 )
 
 

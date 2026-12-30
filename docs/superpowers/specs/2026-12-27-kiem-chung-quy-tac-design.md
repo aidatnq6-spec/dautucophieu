@@ -136,3 +136,17 @@ Mặc định bảng chỉ hiện quy tắc có kết quả rõ ("Có", "Ngượ
 - Lưu thêm `cuts`, `clear` ở cả giai đoạn; bảng ghi "rõ ở 14/20 cách chia". Tệp cũ chưa có vẫn đọc được.
 - Tác động đã đo 30/12/2026 (VN100 từ 2016): quy tắc cổ phiếu có kết quả rõ từ 75 còn 68. Quy tắc trái nhau ở hai giai đoạn từ ba còn một (thập diện mai phục ngày). Điểm mua vàng trước 7/2021 hơn 3,0 và 2,6 nhưng không rõ, từ đó kém 1,6 và 1,9, rõ: nhãn ở Trạng thái MACD đổi theo.
 - Các số đo cố định ở những dòng dưới biểu đồ vẫn theo cách chia cũ, trừ Khoảng trống giá và điểm mua vàng.
+
+## Quy tắc sát ngưỡng (chủ sở hữu chọn 30/12/2026, `feat/quy-tac-sat-nguong`)
+- Một quy tắc cổ phiếu là sát ngưỡng khi mốc rõ nhất của nó rõ ở 9 đến 12 trong 20 cách chia (cần từ 11). Mốc kia rõ từ 13 thì kết luận không treo vào ngưỡng nữa. Chưa đủ lần, quy tắc VN-Index và tệp cũ chưa có `clear` thì không xét. Tính ở giao diện (`isNear` trong `rule-checks.tsx`), tệp kết quả không đổi.
+- Hiện "sát ngưỡng, dễ đổi" dưới kết luận, một câu đếm và bộ lọc "Sát ngưỡng (n)", gồm cả quy tắc đang ghi là không thấy. Kết luận, bảng Quy tắc rõ, mức 5 và tin Telegram không đổi.
+- Đã đo: tính lại 226 quy tắc cổ phiếu ở sáu thời điểm (cuối tháng 7 đến 11 và 29/12/2026), so từng cặp liền nhau. 32 lần đổi giữa rõ và không rõ trong 1.130 lượt.
+
+| Khoảng xét | Quy tắc mỗi lần | Đổi ở lần sau | Bắt được |
+|---|---|---|---|
+| 10 đến 11 | 7 | 31% | 11/32 |
+| 9 đến 12 (đã chọn) | 16 | 22% | 18/32 |
+| 8 đến 13 | 20 | 22% | 22/32 |
+| 5 đến 16 | 36 | 15% | 28/32 |
+
+- Ngoài khoảng 9 đến 12 còn 14 lần đổi trong 1.050 lượt, khoảng 1%. Ngày 30/12/2026 có 17 quy tắc sát ngưỡng, 6 đang ghi là rõ.

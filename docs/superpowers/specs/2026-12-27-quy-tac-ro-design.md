@@ -63,3 +63,4 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Quy tắc xấu tính vào mức 5 từ 18 còn 15: bỏ thủng MA20 khi MACD dương, sát đáy cũ, hụt kênh giảm, MACD âm dưới Signal; thêm vượt cạnh trên kênh điều chỉnh khi MACD ngày còn âm (`break_line_neg`). Mức 5 và cách nhắc không đổi.
 - Dựng lại từng tối từ 2017: số lần chạm mức 5 sau 20 phiên yên từ 1.483 còn 1.351. Lúc vừa chạm, so với phiên dưới mức 5 cùng xu hướng và đà giá: −0,8 điểm % sau 20 phiên (rõ 4/5) và −1,3 sau 60 (rõ 5/5); danh sách cũ −0,2 và −0,7, không rõ. Quy tắc được chọn trên chính dữ liệu này nên có phần tự khen mình;
   chỉ tính trước 7/2021 thì −0,5 và −1,1, không rõ; từ 7/2021 −1,0 (rõ 5/5) và −1,4 (rõ 3/5).
+- Tin Telegram nêu số đo lúc vừa chạm mức ở trên, kèm hai giới hạn của nó (chủ sở hữu duyệt 30/12/2026); trước đó tin viết là chưa thấy báo trước giá.

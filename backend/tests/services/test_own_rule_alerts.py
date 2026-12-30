@@ -32,6 +32,7 @@ def test_the_first_evening_only_records_and_an_arrival_on_a_held_ticker_is_told_
     assert run(tmp_path, sent) == {"status": "ok", "new": 1, "sent": True}
     assert "AAA: 5 quy tắc" in sent[0] and "BBB" not in sent[0] and "CCC" not in sent[0] and "quy tắc low_near" in sent[0]
     assert "02/12/2026" in sent[0] and "không phải lệnh bán" in sent[0]
+    assert "vừa chạm mức này" in sent[0] and "0,8 điểm %" in sent[0] and "trước 7/2021 thì chưa rõ" in sent[0]
     assert run(tmp_path, sent)["status"] == "kept" and len(sent) == 1  # the same session again
     evening(tmp_path, "2026-12-03", {"AAA": 4, "BBB": 6, "CCC": 6})
     run(tmp_path, sent)

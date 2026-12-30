@@ -449,7 +449,8 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1W").then((r) => r.json())) as { bars: { t: string }[] };
   const line = (p: number) => bars.slice(-12, -1).map((b, i) => ({ t: b.t, p: p + (i > 5 ? 1 : 0) }));
   await page.route("**/api/internal/trend/donchian/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, frame: route.request().url().includes("frame=1D") ? "1D" : "1W", reason: null, bar: bars.at(-2)!.t, close: 58,
-    channel: { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } } } }));
+    channel: { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } },
+    level: { upper: 1, lower: 14 }, break: route.request().url().includes("frame=1D") ? { way: "up", on: "2026-10-20", ago: 5, edge: 57, level: 12, body: "big", back: "2026-10-22", inside: true } : null } }));
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), canvas = box.getByTestId("tb-canvas");
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
@@ -459,6 +460,10 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
   await expect(daily).toHaveCount(0);
   await chooser.click();
   await expect(daily).toContainText("vượt kênh hẹp ở khung ngày thì kém hơn thường");
+  await expect(daily.locator("summary")).toContainText("vượt cạnh trên 20/10, nay đã về dưới");  // Elliott, Bài 14
+  await daily.locator("summary").click();
+  await expect(daily).toContainText("57% trong 1.824 lần đóng cửa lại dưới mức cũ trong 10 phiên sau");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await expect(channel).toHaveCount(0);
   await box.getByRole("radio", { name: "Tuần" }).click();
   await expect(channel.locator("summary")).toHaveText("50,00 đến 60,00 · đang hẹp");

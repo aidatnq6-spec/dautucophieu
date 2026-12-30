@@ -550,5 +550,29 @@ def test_the_daily_donchian_channel_is_read_on_finished_sessions(tmp_path, monke
     k = 299 - (datetime(2026, 11, 1).date() - datetime.fromisoformat(last).date()).days
     assert (out["frame"], out["channel"]["upper"], out["channel"]["lower"]) == ("1D", 101 + k, 99 + k - 19)
     assert out["channel"]["size"] is not None                       # 250 sessions are enough
-    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["frame"] == "1W"
+    assert (out["level"], out["break"]) == ({"upper": 1, "lower": 1}, None)   # closes a point under the high never pass the edge
+    week = call(c, clock, "GET", "/internal/trend/donchian/FPT").json()
+    assert (week["frame"], week["level"], week["break"]) == ("1W", None, None)   # measured on sessions only
     assert call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1M").status_code == 422
+
+
+def test_the_daily_donchian_channel_tells_the_break_and_its_way_back(tmp_path, monkeypatch):
+    """Sóng Elliott, Bài 14 (30/12/2026)."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = [(100, 105, 95, 100.5)] * 40 + [(101, 107, 100, 106), (106, 107, 101, 104)]
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": today - timedelta(days=len(rows) - k), "open": str(o), "high": str(h), "low": str(lo), "close": str(c), "volume": 5} for k, (o, h, lo, c) in enumerate(rows)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path, clock)
+    out = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
+    day = lambda n: (today - timedelta(days=n)).date().isoformat()  # noqa: E731
+    assert out["break"] == {"way": "up", "on": day(2), "ago": 1, "edge": 105.0, "level": 21, "body": "big", "back": day(1), "inside": True}
+    assert out["level"] == {"upper": 2, "lower": 23}

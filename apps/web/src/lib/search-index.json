@@ -344,7 +344,7 @@
   "label": "Thống kê lịch sử",
   "tab": "#chu-ky",
   "tabLabel": "Chu kỳ VN-Index",
-  "text": "Các đợt VN-Index tăng hoặc giảm từ 25% trở lên kể từ năm 2009, tính theo giá đóng cửa. Đang tính… Đỉnh hoặc đáy chỉ biết được sau khi VN-Index đã đảo chiều 25%, nên bảng này không báo trước được gì. VN-Index chưa tính cổ tức. Tính đến phiên ."
+  "text": "Các đợt VN-Index tăng hoặc giảm từ 25% trở lên kể từ năm 2009, tính theo giá đóng cửa. Đang tính… Đã đo: Đỉnh hoặc đáy chỉ biết được sau khi VN-Index đã đảo chiều 25%, nên bảng này không báo trước được gì. VN-Index chưa tính cổ tức. Tính đến phiên ."
  },
  {
   "title": "Các lần MA50 cắt MA200 của VN-Index",

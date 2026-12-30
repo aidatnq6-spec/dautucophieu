@@ -735,3 +735,7 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Có ốc đảo thì nêu trước, chữ đậm; giá đóng cửa trở lại vùng đảo thì ghi ngày. Ở VN100 ốc đảo đỉnh có ở 1,7% số phiên, đáy 2,6%.
 - Chỉ tính phiên đã xong. Không vẽ gì, không nhắc Telegram. Chỉ số có dòng này nhưng không có số đo.
 - Câu kết luận: vùng gap không đỡ hay cản giá hơn mức giá khác; ốc đảo đỉnh kém hơn thường sau 20 phiên nhưng không còn rõ từ 7/2021; ốc đảo đáy không khác thường rõ. Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.
+
+## Bước 3: đoán đáy theo thời gian, ở Chu kỳ VN-Index bằng ngày thật (`feat/elliott-bai-19-chu-ky`, `TIMING_RECORD` trong `components/index-cycles.tsx`)
+- Một câu cố định dưới khoảng cách các đợt: đáy–đáy trước đoán đáy sau, lệch không quá 20%, đảo chiều 10%: VN100 17% trong 3.062 lần, VN-Index 17% trong 30 lần; giá xáo trộn 18% và 20%.
+- Đỉnh–đỉnh: VN100 17% trong 3.098 lần (xáo trộn 18%), VN-Index 23% trong 31 lần (xáo trộn 19%), số lần quá ít để khác nhau. Không có thước thời gian, không ngày dự kiến.

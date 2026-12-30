@@ -30,6 +30,10 @@ export function spreadText({ spread, low_gaps }: Cycles): string | null {
     + "Quá ít lần và quá chênh nhau để đoán thời điểm đỉnh hay đáy kế tiếp.";
 }
 
+// Measured 30/12/2026 on turns of 10% (spec 2026-12-28-song-elliott-design.md, Bài 19); a fixed record, not worked out on the page.
+export const TIMING_RECORD = "Lấy khoảng thời gian giữa hai đáy trước để đoán ngày có đáy kế tiếp thì không hơn đoán ngẫu nhiên. Với các nhịp đảo chiều từ 10%, đáy sau đến đúng hẹn (lệch không quá 20%) 17% trong 3.062 lần ở cổ phiếu VN100 từ 2016 "
+  + "và 17% trong 30 lần ở VN-Index từ 2009; trên giá xáo trộn ngẫu nhiên cũng được 18% và 20%. Khoảng giữa hai đỉnh cũng vậy.";
+
 /** Chu kỳ VN-Index bằng ngày thật (DHE Bài 02, 27/12/2026): the real dates of its large rises and falls, never a forecast. */
 export function IndexCycles() {
   const [view, setView] = useState<View | null>(null);
@@ -50,6 +54,7 @@ export function IndexCycles() {
       {v && <>
         <p data-testid="ic-now"><strong>{nowText(v)}</strong></p>
         {spread && <p data-testid="ic-spread">{spread}</p>}
+        <p className="caption" data-testid="ic-timing"><strong>Đã đo:</strong> {TIMING_RECORD}</p>
         {v.legs.length > 0 && <table className="fv-table" aria-label="Các đợt tăng giảm của VN-Index">
           <thead><tr><th>Đợt</th><th className="num">Từ</th><th className="num">Đến</th><th className="num">Số tháng</th><th className="num">Thay đổi</th></tr></thead>
           <tbody>{v.legs.map((r) => <tr key={r.from.date}><td data-label="Đợt">{r.kind === "rise" ? "Tăng" : "Giảm"}</td>

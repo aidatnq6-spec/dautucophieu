@@ -21,7 +21,7 @@ import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { BounceLine, bounceNotes } from "./bounce-line";
 import { NeckLine, neckNotes } from "./neck-line";
-import { PhaseLine, phaseNotes } from "./phase-line";
+import { HourPhaseLine, PhaseLine, hourPhaseNotes, phaseNotes, useHourPhase } from "./phase-line";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { structuresOf } from "../lib/correction-count";
@@ -424,7 +424,11 @@ export function TrendBoard() {
   const hasSwings = interval === "1D" && row !== undefined && row.kind !== "macro";
   const swings = useSwings(selected, hasSwings);
   const averageFrame = (interval === "1D" || interval === "1W") && row !== undefined && row.kind !== "macro" ? interval : null;
-  const averages = useAverages(selected, averageFrame);
+  const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
+  const hourly = interval === "1H" && row !== undefined && row.kind !== "macro" && current !== null && !current.reason;  // after the chart, whose read of the source they share
+  const lineFrame = averageFrame ?? (hourly ? "1H" : null), newest = hourly ? current.bars.at(-1)?.t : undefined;
+  const averages = useAverages(selected, lineFrame, newest);
+  const hourPhase = useHourPhase(selected, hourly, newest);
   const macd = useMacdState(selected, averageFrame !== null);
   const hinge = useHinge(selected, averageFrame === "1W");
   const pullback = usePullback(selected, hasSwings);
@@ -433,11 +437,10 @@ export function TrendBoard() {
   const hasRsi = interval !== "1H" && row !== undefined && row.kind !== "macro";
   const rsi = useRsi(selected, hasRsi);
   const rsiTrend = averageFrame ? rsi.data?.trend ?? null : null;  // the lesson's levels were measured by day and week only
-  const pairs = usePairs(selected, averageFrame), pair = useMemo(() => pairsOverlay(pairs.data, pairs.on), [pairs.data, pairs.on]);
+  const pairs = usePairs(selected, lineFrame, newest), pair = useMemo(() => pairsOverlay(pairs.data, pairs.on), [pairs.data, pairs.on]);
   const drawn = useMemo(() => mergeOverlays(pair, mergeOverlays(mergeOverlays(averages.data ? averageOverlay(averages.data) : null, mergeOverlays(donchian.data ? donchianOverlay(donchian.data) : null, hinge.data ? hingeOverlay(hinge.data) : null)),
     mergeOverlays(frame ? overlay : null, swings.data ? swingOverlay(swings.data) : null))), [pair, frame, overlay, swings.data, averages.data, hinge.data, donchian.data]);
   const [alertsRead, setAlertsRead] = useState(0);  // the alert list is read again after one is set from the chart
-  const current = chart && chart.symbol === selected && chart.interval === interval ? chart : null;
   const liveT = row && board ? liveKey(row, board, interval) : null;
   const livePrice = liveT !== null && row?.price ? Number(row.price) : null;
   const lastT = current?.bars.at(-1)?.t;
@@ -460,14 +463,14 @@ export function TrendBoard() {
       {keyMeasured(channelData!) && <p>{KEY_RECORD}</p>}</>],
     ["MACD theo bài", averageFrame && macdNotes(macd.data)],
     ["RSI theo bài", hasRsi && rsiNotes(rsi.data)],
-    ["Đường trung bình", averageFrame && averageNotes(averages.data)],
-    [`Phân kỳ MACD ${frameWord}`, averageFrame && pairNotes(pairs, "macd")],
-    [`Phân kỳ RSI ${frameWord}`, averageFrame && pairNotes(pairs, "rsi")],
+    ["Đường trung bình", lineFrame && averageNotes(averages.data)],
+    [`Phân kỳ MACD ${frameWord}`, lineFrame && pairNotes(pairs, "macd")],
+    [`Phân kỳ RSI ${frameWord}`, lineFrame && pairNotes(pairs, "rsi")],
     [`Kênh Donchian 20 ${averageFrame === "1D" ? "phiên" : "tuần"}`, averageFrame && donchianNotes(donchian.data)],
     ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp hồi", hasSwings && bounceNotes(pullback.data)],
-    ["Ba đường đồng pha", hasSwings && phaseNotes(pullback.data)],
+    ["Ba đường đồng pha", hasSwings ? phaseNotes(pullback.data) : hourly && hourPhaseNotes(hourPhase.data)],
     ["Đường cổ", hasSwings && neckNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
@@ -515,7 +518,7 @@ export function TrendBoard() {
               <CorrectWave bars={current.bars} waves={count.picks} correction={correction} kept={aside} onStart={(done) => tools.setTool(done ? "pointer" : "correction")} /></WaveCount>}
             {hasSwings && <CorrectionCount count={correction} inner={inner} waves={count.picks} bars={current.bars} macd={current.macd} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
-              ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
+              ...(lineFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),
               ...(averageFrame ? [{ label: "Kênh Donchian", on: donchian.on, choose: donchian.choose }] : []),
               ...(averageFrame === "1W" ? [{ label: "Nến bản lề", on: hinge.on, choose: hinge.choose }] : []),
@@ -523,13 +526,14 @@ export function TrendBoard() {
             {channelData && <KeyLevel data={channelData} />}
             {averageFrame && <MacdStateLine macd={macd} />}
             {hasRsi && <RsiZones rsi={rsi} />}
-            {averageFrame && <AverageLines averages={averages} />}
-            {averageFrame && <DivergenceLine pairs={pairs} interval={averageFrame} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {lineFrame && <AverageLines averages={averages} />}
+            {lineFrame && <DivergenceLine pairs={pairs} interval={lineFrame} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {averageFrame && <DonchianChannel donchian={donchian} />}
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <BounceLine pullback={pullback} />}
             {hasSwings && <PhaseLine pullback={pullback} />}
+            {hourly && <HourPhaseLine hours={hourPhase} />}
             {hasSwings && <NeckLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasTop && <TopDepth top={top} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}

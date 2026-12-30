@@ -555,6 +555,30 @@ test("the daily chart tells a neckline that is waited for, with an alert at it, 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("the hourly chart tells the averages, the divergences and the three lines in phase, and that nothing was measured there (30/12/2026)", async ({ page }) => {
+  await openTrend(page);
+  const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1H").then((r) => r.json())) as { bars: { t: number }[] };
+  const last = bars.at(-1)!.t, first = bars[0].t, on = "2026-10-23T14:00:00";
+  const pair = { kind: "low", known: on, passed: null, passed_t: null, confirm: { t: first, on: "2026-10-21T10:00:00", price: "48.20" }, points: [{ t: first, on: "2026-10-20T09:00:00", price: 45, value_t: first, value: -1.2 }, { t: last, on: "2026-10-22T13:00:00", price: 44, value_t: last, value: -0.8 }] };
+  await page.route("**/api/internal/trend/averages/*/1H", (route) => route.fulfill({ json: { symbol: "FPT", frame: "1H", reason: null, bar: on, close: 46, state: null, since: null, record: null, cross: { kind: "down", on: "2026-10-19T11:00:00" },
+    lines: [{ n: 20, points: [], now: 47, away: -0.02 }, { n: 50, points: [], now: 48, away: -0.04 }, { n: 200, points: [], now: null, away: null }] } }));
+  await page.route("**/api/internal/trend/divergence/*/1H", (route) => route.fulfill({ json: { symbol: "FPT", interval: "1H", index: false, reason: null, bar: on, last, macd: { high: null, low: pair }, rsi: { high: null, low: null } } }));
+  await page.route("**/api/internal/trend/hour-phase/*", (route) => route.fulfill({ json: { symbol: "FPT", index: false, reason: null, bar: on, phase: { side: "down", step: 2, since: "2026-10-22T10:00:00", at: "2026-10-23T13:00:00", macd: "down", long: "down" } } }));
+  await page.setViewportSize({ width: 375, height: 900 });
+  const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
+  await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
+  await box.getByRole("radio", { name: "1 giờ" }).click();
+  await expect(box.getByRole("group", { name: "Đường trung bình" }).locator("summary")).toContainText("giá dưới MA20, MA50");
+  const parted = box.getByRole("group", { name: "Phân kỳ 1 giờ" }), phase = box.getByRole("group", { name: "Ba đường đồng pha" });
+  await expect(parted).toContainText("Confirm 48,20, chưa qua");
+  await expect(parted).toContainText("chưa đo cho khung 1 giờ");
+  await expect(phase.locator("summary")).toHaveText("cùng giảm, bước 2 từ 13:00 23/10/2026");
+  await expect(box.getByRole("group", { name: "Nhịp chỉnh", exact: true })).toHaveCount(0);  // by day only
+  await box.getByTestId("chart-notes").locator("summary").click();
+  await expect(box.getByTestId("chart-notes")).toContainText("Khung 1 giờ chưa có số đo");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a fall under way tells its depth, its length and the close that would make its low known, with an alert there (Elliott, Bài 06)", async ({ page }) => {
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",

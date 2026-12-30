@@ -5,17 +5,18 @@ Confirm level. Prices are daily closes (domain/swings), a weekly line is of fini
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 
 from investment_agent.market.indicators import macd, rsi
 
 from .divergence import WEAKER
 from .moving_averages import monday, weeks
-from .swings import swings
+from .swings import TURN, swings
 
 BEFORE, AFTER = 3, 1   # weeks around a pivot's own week its peak of the line is looked for in
 REACH = 120            # sessions after the later pivot a pair is followed
+HOUR_TURN = 0.035      # a turn on hourly candles: as many of them in 100 candles as 10% gives by day (VN100, 30/12/2026)
 DAYS_AFTER = 3         # the same on a daily line, as the RSI divergence of the daily chart
 KINDS = {"macd-week": ("macd", "week"), "macd-day": ("macd", "day"), "rsi-week": ("rsi", "week"), "rsi-day": ("rsi", "day")}
 OTHER = {"high": "low", "low": "high"}
@@ -76,10 +77,12 @@ def reading(rows: Sequence[tuple[date, float]], done: Sequence[tuple[int, date, 
             "after": AFTER if frame == "week" else DAYS_AFTER, "least": 0 if source == "macd" else WEAKER}
 
 
-def stories(rows: Sequence[tuple[date, float]], now: datetime, kinds: Sequence[str] = tuple(KINDS)) -> dict[str, dict[str, dict | None]]:
+def stories(rows: Sequence[tuple[date, float]], now: datetime, kinds: Sequence[str] = tuple(KINDS), *, turn: float = TURN,
+            key: Callable[[date], str | int] = lambda d: d.isoformat()) -> dict[str, dict[str, dict | None]]:
     """For each kind the divergence of the two newest highs and of the two newest lows, None when there is none, when a close has gone past the later
-    one, or after REACH sessions. t, value_t: the times of the kind's own chart (Mondays on the weekly one); on, known, passed: sessions."""
-    closes, done, pivots = [c for _, c in rows], weeks(rows, now), swings([c for _, c in rows])["pivots"]
+    one, or after REACH sessions. t, value_t: the times of the kind's own chart (Mondays on the weekly one); on, known, passed: sessions. Hourly rows
+    are read as days are, with their own turn and key."""
+    closes, done, pivots = [c for _, c in rows], weeks(rows, now) if any(KINDS[k][1] == "week" for k in kinds) else [], swings([c for _, c in rows], turn)["pivots"]
     pairs = {}
     for side, sign in (("high", 1), ("low", -1)):
         newest = _pairs(closes, pivots, side)[-1:]
@@ -88,7 +91,7 @@ def stories(rows: Sequence[tuple[date, float]], now: datetime, kinds: Sequence[s
     for kind in kinds:
         got, weekly = reading(rows, done, kind), KINDS[kind][1] == "week"
         day = lambda i: rows[i][0].isoformat()  # noqa: E731
-        time = lambda i: (monday(rows[i][0]) if weekly else rows[i][0]).isoformat()  # noqa: E731,B023
+        time = lambda i: key(monday(rows[i][0]) if weekly else rows[i][0])  # noqa: E731,B023
         out[kind] = {"high": None, "low": None}
         for side, pair in pairs.items():
             bars = pair and divergent(pair[0], pair[1], got["ends"], got["line"], len(rows) - 1, after=got["after"], least=got["least"])
@@ -96,7 +99,7 @@ def stories(rows: Sequence[tuple[date, float]], now: datetime, kinds: Sequence[s
                 continue
             a, z, between, passed = pair
             out[kind][side] = {"kind": side, "known": day(z["known"]), "passed": None if passed is None else day(passed), "passed_t": None if passed is None else time(passed),
-                               "points": [{"t": time(p["at"]), "on": day(p["at"]), "price": p["price"], "value_t": got["starts"][k].isoformat(), "value": round(got["line"][k], 4)} for p, k in zip((a, z), bars)],
+                               "points": [{"t": time(p["at"]), "on": day(p["at"]), "price": p["price"], "value_t": key(got["starts"][k]), "value": round(got["line"][k], 4)} for p, k in zip((a, z), bars)],
                                "confirm": {"t": time(between["at"]), "on": day(between["at"]), "price": f"{between['price']:.2f}"}}
     return out
 

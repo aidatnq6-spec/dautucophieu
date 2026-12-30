@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, countInner, innerChecks, type Legs, type Inner, readInner, structureCheck, structureOf, structuresOf, swapWave, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
+import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, countInner, degreeCheck, innerChecks, type Legs, type Inner, readInner, structureCheck, structureOf, structuresOf, swapWave, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
 function picked(turns: number[], tail: number[] = [], labels = CORRECTION_LABELS) {
@@ -285,5 +285,38 @@ describe("waves 2 and 4 alternate in structure too (Bài 13)", () => {
     expect(swapWave(bars, waves, two, { 4: four }, 2)).toEqual({ picks: two, aside: { 4: four } });  // the same wave: nothing changes
     const moved = [waves[0], waves[1], { ...waves[2], t: picks[2].t }, waves[3]];
     expect(swapWave(bars, moved, [], { 4: four }, 4).picks).toEqual([moved[2], moved[3]]);  // wave 3 now starts elsewhere
+  });
+});
+
+describe("the degree of a correction by its time and the daily MACD (Bài 15)", () => {
+  /** A rise of 10 candles, then a correction of `days` in which MACD changes sides at each of `turns` (candles after point 1). */
+  const long = (days: number, turns: number[]) => {
+    const at = [0, 10, 10 + Math.floor(days / 3), 10 + Math.floor((2 * days) / 3), 10 + days], level = [100, 200, 160, 190, 150];
+    const bars: CountBar[] = Array.from({ length: 12 + days }, (_, i) => ({ t: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), c: "170" }));
+    at.forEach((i, k) => { bars[i] = { ...bars[i], h: String(level[k]), l: String(level[k]), c: String(level[k]) }; });
+    const picks: Pick[] = at.map((i, k) => ({ t: String(bars[i].t), side: k % 2 ? "high" : "low" }));
+    const macd = bars.map((b, i) => ({ t: b.t, macd: turns.filter((x) => i >= 10 + x).length % 2 ? -1 : 1, signal: 0 }));
+    return { bars, picks, macd };
+  };
+  const told = (days: number, turns: number[], wave: 2 | 4 | null = null) => { const { bars, picks, macd } = long(days, turns); return degreeCheck(bars, picks, wave, macd); };
+  it("is of the week from 25 sessions with two crossings, of the day under both", () => {
+    expect(told(25, [2, 12])).toMatchObject({ id: "degree", state: "info", text: expect.stringContaining("dài 25 phiên (khoảng 5 tuần), MACD ngày cắt Signal 2 lần: đủ cả hai điều kiện của bài cho cấp tuần") });
+    expect(told(12, [2])!.text).toContain("dài 12 phiên (khoảng 2,4 tuần), MACD ngày cắt Signal 1 lần: theo bài là cấp ngày");
+  });
+  it("has no degree when the two marks disagree", () => {
+    expect(told(24, [2, 12])!.text).toContain("hai dấu hiệu không cùng chiều, bài không nói xếp cấp nào");
+    expect(told(30, [2])!.text).toContain("hai dấu hiệu không cùng chiều");
+  });
+  it("says a small wave 2 or 4 may lie inside a larger wave, only when it is one", () => {
+    expect(told(12, [2], 2)!.text).toContain("Bạn đang gọi đây là sóng 2: nếu các sóng khác thuộc cấp tuần thì theo bài, đây có thể chỉ là nhịp chỉnh con bên trong sóng đẩy.");
+    expect(told(12, [2])!.text).not.toContain("Bạn đang gọi");
+    expect(told(25, [2, 12], 2)!.text).not.toContain("Bạn đang gọi");
+  });
+  it("counts crossings after point 1 up to the last point only", () => { expect(told(12, [0, 3, 13])!.text).toContain("cắt Signal 1 lần"); });
+  it("waits for point C, and says when MACD is missing", () => {
+    const { bars, picks, macd } = long(25, [2, 12]);
+    expect(degreeCheck(bars, picks.slice(0, 4), null, macd)).toBeNull();
+    expect(degreeCheck(bars, picks, null, macd.slice(14))!.text).toBe("Cấp độ (Bài 15): nhịp chỉnh dài 25 phiên (khoảng 5 tuần). Thiếu MACD ở một số nến của nhịp này nên chưa xếp cấp được.");
+    expect(degreeCheck(bars, picks, null, undefined)!.text).toContain("Thiếu MACD");
   });
 });

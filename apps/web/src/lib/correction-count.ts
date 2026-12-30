@@ -229,3 +229,18 @@ export function structureCheck({ 2: two, 4: four }: Structures): Check | null {
   return two === four ? { ...base, state: "off", text: `${head}: sóng 2 và sóng 4 đều là ${two}; bài cấm, và coi hai nhịp cùng kiểu là không cùng cấp độ sóng.` }
     : { ...base, state: "ok", text: `${head}: sóng 2 là ${two}, sóng 4 là ${four}; khác kiểu như bài đòi.` };
 }
+
+export type MacdPoint = { t: string | number; macd: number; signal: number };
+const WEEKLY = { sessions: 25, crossings: 2 };  // Bài 15: "tối thiểu 5 đến 8 tuần" and "ít nhất 2 nhịp"
+/** Bài 15, from point C: the lesson's degree of the correction, by its length and by how often the daily MACD changes sides between point 1 and the last point.
+ * It names what was counted; prices after either degree were not told apart. */
+export function degreeCheck(bars: CountBar[], picks: Pick[], wave: Corrected | null, macd: MacdPoint[] | undefined): Check | null {
+  if (picks.length < 5) return null;
+  const at = placed(bars, picks), from = at[1], to = at[at.length - 1], days = to - from, by = new Map((macd ?? []).map((m) => [m.t, m.macd > m.signal]));
+  const over = bars.slice(from, to + 1).map((b) => by.get(b.t)), weeks = Number((days / 5).toFixed(1)).toLocaleString("vi-VN");
+  const say = (text: string): Check => ({ id: "degree", kind: "note", state: "info", text: `Cấp độ (Bài 15): nhịp chỉnh dài ${days} phiên (khoảng ${weeks} tuần)${text}` });
+  if (over.some((v) => v === undefined)) return say(". Thiếu MACD ở một số nến của nhịp này nên chưa xếp cấp được.");
+  const crossings = over.filter((v, i) => i > 0 && v !== over[i - 1]).length, long = days >= WEEKLY.sessions, turned = crossings >= WEEKLY.crossings;
+  const inside = wave ? ` Bạn đang gọi đây là sóng ${wave}: nếu các sóng khác thuộc cấp tuần thì theo bài, đây có thể chỉ là nhịp chỉnh con bên trong sóng đẩy.` : "";
+  return say(`, MACD ngày cắt Signal ${crossings} lần: ${long && turned ? "đủ cả hai điều kiện của bài cho cấp tuần." : long || turned ? "hai dấu hiệu không cùng chiều, bài không nói xếp cấp nào." : `theo bài là cấp ngày.${inside}`}`);
+}

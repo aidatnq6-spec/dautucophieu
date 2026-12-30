@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CORRECTION_LABELS, type Corrected, type Inner, type KeptInner, type Kind, KIND_NAME, type Legs, correctedWave, correctionChecks, correctionLevels, correctionLines, type Aside, countInner, innerChecks, isTriangle, readInner, swapWave, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
+import { CORRECTION_LABELS, type Corrected, type Inner, type KeptInner, type Kind, KIND_NAME, type Legs, type MacdPoint, correctedWave, correctionChecks, correctionLevels, correctionLines, type Aside, countInner, degreeCheck, innerChecks, isTriangle, readInner, swapWave, triangleEntries, triangleVolume, waveBefore } from "../lib/correction-count";
 import { type CountBar, type Pick, share } from "../lib/wave-count";
 import { formatDecimal } from "../lib/format";
 import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
@@ -106,10 +106,10 @@ export function CorrectWave({ bars, waves, correction, kept, onStart }: { bars: 
 }
 
 /** Đếm nhịp chỉnh (28/12/2026): names the correction the owner picked by its prices. Finds none by itself; gives no price target. */
-export function CorrectionCount({ count, inner, waves, bars, picking, symbol, onAlert }: { count: ReturnType<typeof useWaveCount>; inner: ReturnType<typeof useInnerCount>; waves: Pick[]; bars: CountBar[]; picking: boolean; symbol: string; onAlert: () => void }) {
-  const { picks } = count, wave = correctedWave(waves, picks), { rising, kind, checks } = correctionChecks(bars, picks, wave), legs = readInner(inner.kept, picks);
+export function CorrectionCount({ count, inner, waves, bars, macd, picking, symbol, onAlert }: { count: ReturnType<typeof useWaveCount>; inner: ReturnType<typeof useInnerCount>; waves: Pick[]; bars: CountBar[]; macd?: MacdPoint[]; picking: boolean; symbol: string; onAlert: () => void }) {
+  const { picks } = count, wave = correctedWave(waves, picks), degree = degreeCheck(bars, picks, wave, macd), { rising, kind, checks } = correctionChecks(bars, picks, wave), legs = readInner(inner.kept, picks);
   return (
-    <CountFrame count={count} bars={bars} picking={picking} name="Nhịp chỉnh của bạn" tool="Đếm nhịp chỉnh" labels={CORRECTION_LABELS} ask={ASK} checks={[...checks, ...innerChecks(bars, picks, legs)]} measured={measuredOf(kind)}
+    <CountFrame count={count} bars={bars} picking={picking} name="Nhịp chỉnh của bạn" tool="Đếm nhịp chỉnh" labels={CORRECTION_LABELS} ask={ASK} checks={[...checks, ...(degree ? [degree] : []), ...innerChecks(bars, picks, legs)]} measured={measuredOf(kind)}
       head={<><strong>Nhịp chỉnh của bạn{picks.length > 1 && ` (${wave ? `sóng ${wave} trong Đếm sóng, ` : ""}sau sóng ${rising ? "tăng" : "giảm"})`}</strong>
         {picks.length > 0 && <>: {kind ? `${kind === "none" ? "" : "khớp "}${KIND_NAME[kind]}` : "chưa đủ điểm, cần tới điểm C"}</>}</>}>
       <InnerWaves picks={picks} rising={rising} inner={legs} choose={(wave, n) => inner.choose(picks, wave, n)} />
@@ -129,6 +129,8 @@ export function correctionNotes(picks: Pick[], bars: CountBar[]) {
       1.581 lần, flat mở rộng 290 lần, zigzag 299 lần: không khác ngày thường rõ. Sau zigzag, 46% về lại đỉnh cũ trước khi thủng đáy C, ngày bất kỳ với cùng khoảng cách là 45%.</p>
     {picks.length === 5 && kind !== null && kind !== "none" && !isTriangle(kind) && <p>Ba mốc của nhịp chỉnh (Bài 11): kênh kẻ qua điểm 1 và B, song song qua A, thẳng theo số nến tới nến mới nhất. Trên VN100 từ 2016 (nhịp chỉnh sau nhịp tăng, đảo chiều 5%), đóng cửa qua đường giữa 1.438 lần và qua đỉnh B 1.519 lần:
       sau 20 phiên đều hơn ngày thường 0,2 điểm %, sau 60 phiên +0,6 và −0,2, không khoảng nào rõ; ở mức đảo chiều 7% và 10% cũng vậy. Khi vượt đỉnh B giá đã cao hơn đáy C khoảng 11%. Bài còn nêu nhân đôi kênh khi sóng C kéo dài, nhưng không nói rõ khi nào dùng mức nào, nên app không vẽ.</p>}
+    <p>Cấp độ (Bài 15): bài nêu cấp tuần kéo dài ít nhất 5 đến 8 tuần và MACD ngày cắt Signal ít nhất 2 nhịp, cấp ngày thì ngắn hơn và cắt 1 nhịp. App lấy từ 25 phiên và từ 2 lần cắt, tính từ sau điểm 1 tới điểm cuối bạn chọn. Trên VN100 từ 2016 (nhịp chỉnh sau nhịp tăng, đảo chiều 10%), 66% số nhịp từ 25 phiên
+      có từ 2 lần cắt, nhịp dưới 15 phiên chỉ 2%; 13% số nhịp có hai dấu hiệu không cùng chiều. Hai dấu hiệu phần lớn cùng nói một điều là nhịp dài hay ngắn. Bài nói nhịp nhỏ sau nhịp lớn là lúc sóng 3 mở rộng; đã đo chỉ có 17 đến 33 lần, giá sau đó không khác ngày thường rõ, nên cấp độ chỉ để gán nhãn.</p>
     <p>Số sóng con (Bài 13): bạn tự đếm, app chỉ đối chiếu. Sóng A có 3 sóng con thì loại zigzag, 5 thì chỉ còn zigzag; nhịp cuối 5 sóng là A-B-C, 3 sóng là W-X-Y. App không đếm hộ vì trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%), đổi cỡ sóng con từ 0,3 lên 0,5 mức đảo chiều thì 64%, 71% và 76% số nhãn 3 hoặc 5
       bị đổi; nhịp cuối 3 hay 5 sóng con thì giá sau đó cũng không khác rõ. Vì vậy đây là cách loại một cách đếm sai, không phải tín hiệu. Câu trả lời được nhớ theo hai đầu của sóng, dời điểm thì phải chọn lại.</p>
     <p>App không nêu giá mục tiêu của tam giác: 44% số lần tới nơi, ngày bất kỳ 39% (45 lần), và ở mức đảo chiều 10% thì kém ngày bất kỳ. Các mốc 1,236 đến 1,382 của sóng B, 1; 1,618; 2,618 của sóng C không hơn mốc bất kỳ.</p>

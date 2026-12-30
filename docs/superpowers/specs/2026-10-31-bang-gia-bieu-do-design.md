@@ -68,8 +68,23 @@ Chủ sở hữu thấy thao tác vẽ khó, muốn kéo để vẽ, và muốn 
 
 ## Ba dòng cho khung 1 giờ (chủ sở hữu chọn 30/12/2026, `feat/dong-khung-1-gio`)
 - Khung 1 giờ trước đây chỉ có giá, MACD, RSI, kênh và hình vẽ. Nay thêm Đường trung bình (MA20, 50, 200 nến giờ), Phân kỳ MACD, RSI kèm mốc Confirm, và Ba đường đồng pha. Cùng cách tính với khung Ngày, mỗi nến giờ thay cho một phiên; dùng chung các nút Vẽ trên biểu đồ.
-- Khung này **chưa có số đo**: VNDirect chỉ giữ khoảng 6 tháng nến giờ. Mọi dòng đều ghi "chưa đo cho khung 1 giờ", không dùng lại số đo của nến ngày, không có câu "vào sớm".
+- Khung này **chưa có số đo** (trừ Phân kỳ, xem mục dưới): VNDirect chỉ giữ khoảng 6 tháng nến giờ. Mọi dòng đều ghi "chưa đo cho khung 1 giờ", không dùng lại số đo của nến ngày, không có câu "vào sớm".
 - Đỉnh, đáy của Phân kỳ dùng mức đảo chiều 3,5% (`HOUR_TURN`): 10% của khung Ngày cho 3,0 điểm xoay trên 100 nến ở VN100, còn ở nến giờ chỉ 0,5; mức 3% cho 3,8 và 4% cho 2,3. Theo dõi trong 120 nến.
 - Chỉ tính nến đã xong đủ một giờ; đọc sau khi biểu đồ đã tải để dùng chung một lần đọc nguồn, và đọc lại khi có nến giờ mới.
 - `GET /internal/trend/averages/{mã}/1H`, `/divergence/{mã}/1H`, `/hour-phase/{mã}`.
 - Không làm ở khung này: Nhịp chỉnh, Nhịp hồi, Đường cổ, Đỉnh đáy, Kênh Donchian, đếm sóng, nhắc Telegram theo các dòng này.
+
+## Số đo Phân kỳ MACD, RSI trên nến giờ (chủ sở hữu yêu cầu 30/12/2026, `feat/do-phan-ky-1-gio`)
+- Đo bằng đúng cách tính của dòng Phân kỳ (đảo chiều 3,5%, theo dõi 120 nến) trên nến giờ VNDirect của 100 mã VN100 từ 29/06 đến 30/12/2026. Phần hơn kém VN-Index sau 20 và 60 nến giờ, so với mọi lúc khác trong cùng đợt, chia đợt từ 20 điểm bắt đầu; bỏ 60 nến đầu.
+
+| Loại | Lần | 20 nến | 60 nến |
+|---|---|---|---|
+| MACD ở đỉnh; đã qua Confirm | 89; 71 | +0,4; +0,1 | +0,4; −0,1 |
+| MACD ở đáy; đã qua Confirm | 203; 110 | −0,6; +0,5 | +0,8; +3,9 |
+| RSI ở đỉnh; đã qua Confirm | 77; 57 | +0,2; +0,2 | +0,4; −0,8 |
+| RSI ở đáy; đã qua Confirm | 173; 97 | −0,4; +0,6 | +0,3; +1,5 |
+
+- Không phép so nào trong 16 là rõ (nhiều nhất 1 trong 20 cách chia); so riêng với lúc cùng trạng thái (trên hay dưới trung bình 50 nến, 20 nến qua tăng hay giảm) cũng vậy. Mức đảo chiều 3%, 4%, 5% cũng không.
+- MACD ở đáy đã qua Confirm hơn 3,9 điểm % sau 60 nến nhưng chỉ có khoảng 10 đợt tách nhau, nên chưa kết luận được; đáng đo lại khi có thêm dữ liệu.
+- Trước Confirm đã có đáy mới, đỉnh mới (trong các lần đã ngã ngũ): MACD ở đáy 51% của 187, ở đỉnh 33% của 86; RSI ở đáy 48% của 155, ở đỉnh 32% của 73. Câu "vào sớm" nay có ở khung này.
+- Số ghi cố định trong `price-divergence.tsx`. Đường trung bình và Ba đường đồng pha ở khung 1 giờ vẫn chưa đo. Chỉ số vẫn ghi chưa đo.

@@ -75,6 +75,10 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
   await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức chịu lỗ 2.250.000 đ");
   await expect(size.getByRole("group", { name: "Tỷ lệ lời/lỗ" })).toContainText("Biên độ sóng trước 129,00: lời 29,0%, lỗ 14,5%, tỷ lệ 2,0:1. Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 34% số lần.");
+  const own = size.getByRole("group", { name: "Tỷ lệ lời/lỗ" });
+  await own.getByLabel("Mốc chốt lời của bạn (nghìn đồng)").fill("130");
+  await expect(own).toContainText("Tự nhập 130,00: lời 30,0%, lỗ 14,5%, tỷ lệ 2,1:1.");
+  await expect(own).toContainText("Đã đo ở khoảng cách gần nhất (lời 30%, lỗ 15%), mua ở phiên bất kỳ: 28% số lần tới mốc lời trước");
   await size.getByLabel("Dừng lỗ ở").selectOption("candle");
   await expect(size).toContainText("tối đa 1.200 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu nằm trong mức này");
   await expect(size.getByRole("group", { name: "Rủi ro khi mua thêm" })).toContainText("đang nắm 1.000 cổ phiếu thì lời 16.000.000 đ so với giá vốn; sau khi mua thêm 500 thì lời 14.000.000 đ");
@@ -110,6 +114,7 @@ test("the stop and targets chosen are saved with the buy and followed in the jou
   await form.getByLabel("Mã cổ phiếu").fill("FPT");
   await form.getByLabel("Số lượng").fill("10");
   await form.getByLabel("Giá thực hiện (đ/cp)").fill("50000");
+  await form.getByLabel("Mốc chốt lời của bạn (nghìn đồng)").fill("55");
   await form.getByRole("button", { name: "Lưu mức này làm kế hoạch của lệnh" }).click();
   await form.getByLabel("Số lượng").fill("11");  // the check is made again; the plan stays
   const plan = form.getByRole("group", { name: "Kế hoạch lưu cùng lệnh" });
@@ -128,6 +133,7 @@ test("the stop and targets chosen are saved with the buy and followed in the jou
   const kept = page.getByRole("article").filter({ hasText: why }).getByRole("group", { name: "Kế hoạch lúc mua" });
   await expect(kept).toContainText("giá 50.000 đ, dừng lỗ 46,00 (đáy cũ), thấp hơn 8,0%");
   await expect(kept).toContainText("Đỉnh cũ 56,00: lời 12,0%, lỗ 8,0%, tỷ lệ 1,5:1");
+  await expect(kept).toContainText("Tự nhập 55,00: lời 10,0%, lỗ 8,0%, tỷ lệ 1,3:1");
   await expect(kept).toContainText("Từ đó tới nay");
   await expect(page.getByRole("region", { name: "Tỷ lệ thắng của các kế hoạch" })).toContainText(/Đỉnh cũ: mới có \d kế hoạch .* cần ít nhất 5 để tính tỷ lệ/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

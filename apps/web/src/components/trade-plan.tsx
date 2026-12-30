@@ -3,7 +3,7 @@ import { HELD_RECORD } from "./stop-levels";
 import { lossPerShare, neededWins } from "../lib/trade-risk";
 import { ratioText } from "./risk-size";
 
-export type PlanTarget = { name: "old_high" | "wave"; level: string };
+export type PlanTarget = { name: "old_high" | "wave" | "own"; level: string };
 /** The stop and the targets the owner chose for a buy still being typed; the price is the one in the form when it is saved. */
 export type PlanPick = { symbol: string; stop: string; stop_from: "old_low" | "candle" | "own"; targets: PlanTarget[] };
 export type Plan = Omit<PlanPick, "symbol"> & { price: string };
@@ -11,7 +11,7 @@ type Result = { status: "missing"; reason: "no_price_then" | "day_gone" } | { st
   | { status: "ok"; since: string; to: string; stop_on: string | null; targets: Record<string, string | null>; stop_now: string | null };
 export type PlanView = { loss: string; targets: { name: PlanTarget["name"]; level: string; gain: string; ratio: string }[]; result: Result };
 
-const TARGET: Record<PlanTarget["name"], string> = { old_high: "Đỉnh cũ", wave: "Biên độ sóng trước" };
+const TARGET: Record<PlanTarget["name"], string> = { old_high: "Đỉnh cũ", wave: "Biên độ sóng trước", own: "Tự nhập" };
 const FROM: Record<PlanPick["stop_from"], string> = { old_low: "đáy cũ", candle: "đáy nến", own: "mức tự nhập" };
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
@@ -43,7 +43,7 @@ const ENOUGH = 5;  // plans settled before a rate is told
 export type PlanStat = { name: PlanTarget["name"]; won: number; lost: number; open: number; needed: number | null };
 /** For each kind of target: the plans whose closes reached it first, those that closed under the stop first, and what their ratios asked for. */
 export function planStats(views: PlanView[]): PlanStat[] {
-  return (["old_high", "wave"] as const).map((name) => {
+  return (["old_high", "wave", "own"] as const).map((name) => {
     let won = 0, lost = 0, open = 0, need = 0;
     for (const { targets, result } of views) {
       const target = targets.find((t) => t.name === name);

@@ -13,6 +13,13 @@ describe("Kế hoạch lúc mua", () => {
     expect(planFor(pick, "111000")!.targets.map((t) => t.name)).toEqual(["wave"]);
     expect(planFor(pick, "85500")).toBeNull();
   });
+  it("keeps and follows the owner's own target like the other two", () => {
+    const own = { ...pick, targets: [...pick.targets, { name: "own" as const, level: "115" }] };
+    expect(planFor(own, "112000")!.targets.map((t) => t.name)).toEqual(["wave", "own"]);
+    const view: PlanView = { loss: "0.05", targets: [{ name: "own", level: "115", gain: "0.15", ratio: "3.00" }], result: { status: "ok", since: "2026-12-25", to: "2027-03-01", stop_on: null, targets: { own: "2027-01-06" }, stop_now: null } };
+    expect(resultText(view.result, view.targets)[1]).toBe("Tới mốc tự nhập lần đầu ngày 06/01/2027.");
+    expect(planStats([view])).toEqual([{ name: "own", won: 1, lost: 0, open: 0, needed: 0.25 }]);
+  });
   it("dates what was reached and says what was not", () => {
     expect(resultText({ status: "ok", since: "2026-12-25", to: "2027-01-06", stop_on: "2027-01-05", targets: { old_high: null }, stop_now: null }, targets))
       .toEqual(["Đóng cửa dưới mức dừng lỗ lần đầu ngày 05/01/2027.", "Chưa tới mốc đỉnh cũ."]);

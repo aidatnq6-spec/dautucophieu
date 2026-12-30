@@ -191,11 +191,11 @@ export function Pager({ page, pages, from, to, total, unit, label, onPage }: { p
 }
 
 function exportJournal(rows: Entry[]) {
-  const headers = [...IMPORT_HEADERS, "Cảm xúc", "Ghi chú cảm xúc", "Ghi chú thêm", "Giá lúc ghi", "Giá nay", "Thay đổi", "Dừng lỗ kế hoạch (nghìn đồng)", "Tỷ lệ lời/lỗ tới đỉnh cũ", "Tỷ lệ lời/lỗ theo biên độ sóng trước", "Kết luận Sáu bước"];
+  const headers = [...IMPORT_HEADERS, "Cảm xúc", "Ghi chú cảm xúc", "Ghi chú thêm", "Giá lúc ghi", "Giá nay", "Thay đổi", "Dừng lỗ kế hoạch (nghìn đồng)", "Tỷ lệ lời/lỗ tới đỉnh cũ", "Tỷ lệ lời/lỗ theo biên độ sóng trước", "Tỷ lệ lời/lỗ tới mốc tự nhập", "Kết luận Sáu bước"];
   const num = (v: string | null | undefined) => (v === null || v === undefined || v === "" ? null : Number(v));
   download(spreadsheet("NhatKy", headers, rows.map((e) => [e.created_on, KIND[e.kind] ?? e.kind, e.symbol, e.imported?.asset ?? "Cổ phiếu", num(e.imported?.qty), num(e.imported?.price), num(e.imported?.total),
     num(e.imported?.pnl), e.reason, e.emotion ? EMOTION[e.emotion] : "", e.emotion_note, e.notes.map((n) => `${n.on}: ${n.text}`).join(" | "), num(e.context.price), num(e.current_price), num(e.change),
-    num(e.plan?.stop), num(e.plan_view?.targets.find((t) => t.name === "old_high")?.ratio), num(e.plan_view?.targets.find((t) => t.name === "wave")?.ratio), e.steps ? choiceText(e.steps) : ""])),
+    num(e.plan?.stop), num(e.plan_view?.targets.find((t) => t.name === "old_high")?.ratio), num(e.plan_view?.targets.find((t) => t.name === "wave")?.ratio), num(e.plan_view?.targets.find((t) => t.name === "own")?.ratio), e.steps ? choiceText(e.steps) : ""])),
   "nhat-ky-dau-tu.xls");
 }
 

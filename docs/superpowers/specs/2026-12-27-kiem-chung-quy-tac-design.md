@@ -127,3 +127,12 @@ Mặc định bảng chỉ hiện quy tắc có kết quả rõ ("Có", "Ngượ
   tệp kết quả, tháng nào hết trái nhau thì nhãn tự mất) và điểm mua vàng (số đo cố định ngày 30/12/2026). Xác nhận sớm chỉ được nêu ở trang này.
 - Trong 67 quy tắc rõ, 18 không còn rõ khi chỉ tính trước 7/2021 và 46 khi chỉ tính từ 7/2021, dù phần sau có nhiều đợt hơn. Phần sau vẫn cùng chiều với cả giai đoạn ở 87 trong 90 phép so, nhưng mức hơn kém
   đứng giữa chỉ bằng 0,7 lần cả giai đoạn (phần trước 1,4 lần). Sáu quy tắc rõ và cùng chiều ở cả hai phần.
+
+## Nhiều điểm bắt đầu (chủ sở hữu yêu cầu 30/12/2026, `feat/nhieu-diem-bat-dau`)
+- Trước đây thời gian chỉ được chia thành đợt từ một điểm bắt đầu; dời điểm đó thì 102 trong 452 phép so đổi giữa rõ và không rõ. Nay mỗi quy tắc cổ phiếu, ở mỗi mốc và mỗi giai đoạn, được chia từ 20 điểm bắt đầu cách đều (`CUTS`): mỗi 1 phiên ở mốc 20, mỗi 3 phiên ở mốc 60.
+- "Rõ" khi hơn một nửa số cách chia (từ 11/20) cho khác biệt rõ ở mức 5% và cùng chiều với mức trung bình. Mức hơn kém là trung bình các cách chia; số đợt là của cách chia ở giữa. Hơn một nửa số cách chia có dưới 8 đợt thì "Chưa đủ lần".
+- Các cách đã xét: 5 điểm (36 phép so còn đổi khi dời gốc), 10 điểm (16), 20 điểm (6, đã chọn); đòi từ 14/20 thì ổn định hơn chút nhưng bỏ thêm các quy tắc rõ ở đa số cách chia.
+- Quy tắc VN-Index không đổi: phép đo đó đếm từng lần gặp tách nhau, không chia đợt. Ngày lấy mẫu của trạng thái kéo dài (mỗi 20 phiên) cũng chưa đổi.
+- Lưu thêm `cuts`, `clear` ở cả giai đoạn; bảng ghi "rõ ở 14/20 cách chia". Tệp cũ chưa có vẫn đọc được.
+- Tác động đã đo 30/12/2026 (VN100 từ 2016): quy tắc cổ phiếu có kết quả rõ từ 75 còn 68. Quy tắc trái nhau ở hai giai đoạn từ ba còn một (thập diện mai phục ngày). Điểm mua vàng trước 7/2021 hơn 3,0 và 2,6 nhưng không rõ, từ đó kém 1,6 và 1,9, rõ: nhãn ở Trạng thái MACD đổi theo.
+- Các số đo cố định ở những dòng dưới biểu đồ vẫn theo cách chia cũ, trừ Khoảng trống giá và điểm mua vàng.

@@ -24,9 +24,9 @@ export const SPELL_RECORD = "Đã đo 294 nhịp tăng tháng đã xong của c�
 
 // Measured 29/12/2026 on VN100 since 2016, 1.740 weekly crosses up (spec 2026-12-28-song-elliott-design.md, Bài 12).
 export const WEEK_CROSS = "Bài nói MACD tuần vừa cắt lên thì khung ngày phải chỉnh; đã đo: 44% số lần lùi từ 3% trong 10 phiên, tuần bất kỳ cũng 44%, nên không cần chờ nhịp chỉnh đó.";
-// Measured 30/12/2026 on VN100 since 2016 with golden() of domain/elliott_frames.py (same spec, Bài 15); the split is not in the monthly check.
-export const GOLD_RECORD = "Điểm mua vàng (Elliott, Bài 15): MACD tháng dương hoặc trên Signal, MACD tuần trên Signal, chỉ tính tháng và tuần đã xong; bài gọi là điểm mua an toàn nhất. Trên VN100 từ 2016, đã trừ VN-Index: 1.918 lần, kém ngày thường 0,5 điểm % sau 20 phiên và 0,4 sau 60 phiên, không rõ. "
-  + "Trước 7/2021 (540 lần) hơn 2,5 và 2,4, đều rõ; từ đó đến nay (1.378 lần) kém 2,0 và 2,2, đều rõ, và năm nào từ 2022 đến 2026 cũng kém sau 20 phiên. Năm cách hiểu khác về khung tháng, tuần tăng cũng cho kết quả âm từ 7/2021.";
+// Measured 30/12/2026 on VN100 since 2016 with golden() of domain/elliott_frames.py (same spec, Bài 15); the figures are of 20 starts of the windows, as the monthly check.
+export const GOLD_RECORD = "Điểm mua vàng (Elliott, Bài 15): MACD tháng dương hoặc trên Signal, MACD tuần trên Signal, chỉ tính tháng và tuần đã xong; bài gọi là điểm mua an toàn nhất. Trên VN100 từ 2016, đã trừ VN-Index: 1.918 lần, kém ngày thường 0,1 điểm % sau 20 phiên và 0,4 sau 60 phiên, không rõ. "
+  + "Trước 7/2021 (540 lần) hơn 3,0 và 2,6, đều không rõ; từ đó đến nay (1.378 lần) kém 1,6 và 1,9, đều rõ, và năm nào từ 2022 đến 2026 cũng kém sau 20 phiên. Năm cách hiểu khác về khung tháng, tuần tăng cũng cho kết quả âm từ 7/2021.";
 const both = (record: Rule | null) => (["20", "60"] as const).map((h) => shortRecord(record, h)).filter(Boolean).join(", ");
 
 export function spellText(d: MacdState): string {
@@ -60,7 +60,7 @@ function Tired({ since, record }: NonNullable<MacdState["tired"]>) {
 
 /** Elliott, Bài 15: in sight, since the lesson says to buy hard just where the newer figures are bad. */
 function Gold({ on, index }: { on: string; index: boolean }) {
-  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo, hai giai đoạn trái nhau: từ 7/2021 kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4."} Không phải lý do để mua.</p>;
+  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo: từ 7/2021 kém ngày thường 1,6 điểm % sau 20 phiên và 1,9 sau 60 phiên, rõ, ngược bài; trước đó hơn 3,0 và 2,6 nhưng không rõ."} Không phải lý do để mua.</p>;
 }
 
 /** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */

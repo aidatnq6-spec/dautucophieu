@@ -4,7 +4,7 @@ import { NeckLine, type Neck, neckNotes, neckShort, neckSummary, neckText } from
 import type { PullbackView } from "./pullback-line";
 
 const neck: Neck = { kind: "high", state: "waiting", left: "2026-09-01", head: "2026-10-05", right: "2026-11-16", neck: 52.4, edge: 60.1, on: null, sessions: 8 };
-const view = (n: Neck | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: null, phase: null, neck: n });
+const view = (n: Neck | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: null, phase: null, neck: n, gaps: null });
 const html = (d: PullbackView | null) => renderToStaticMarkup(<NeckLine pullback={{ data: d }} onAlert={() => undefined} />);
 const noted = (d: PullbackView) => renderToStaticMarkup(<>{neckNotes(d)}</>);
 

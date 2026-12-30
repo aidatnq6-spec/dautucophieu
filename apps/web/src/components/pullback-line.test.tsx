@@ -4,7 +4,7 @@ import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipShor
 
 const dip = { from: "2026-12-14", end: null, depth: "near" as const, base_at: null, sessions: null };
 const now: PullbackNow = { order: "up", green: false, close: 60, fast: 61, middle: 60.5, base: 57.25, dip, bounce: null, fall: null };
-const view = (over: Partial<PullbackView>): PullbackView => ({ symbol: "FPT", index: false, reason: null, bar: "2026-12-25", now, phase: null, neck: null, ...over });
+const view = (over: Partial<PullbackView>): PullbackView => ({ symbol: "FPT", index: false, reason: null, bar: "2026-12-25", now, phase: null, neck: null, gaps: null, ...over });
 const noted = (over: Partial<PullbackView>) => renderToStaticMarkup(<>{pullbackNotes(view(over))}</>);
 const text = (over: Partial<PullbackView>) => renderToStaticMarkup(<PullbackLine pullback={{ data: view(over), failed: false }} onAlert={() => {}} />)
   .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");

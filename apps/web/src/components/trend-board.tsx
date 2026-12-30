@@ -20,6 +20,7 @@ import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { BounceLine, bounceNotes } from "./bounce-line";
+import { GapLine, gapNotes } from "./gap-line";
 import { NeckLine, neckNotes } from "./neck-line";
 import { HourPhaseLine, PhaseLine, hourPhaseNotes, phaseNotes, useHourPhase } from "./phase-line";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
@@ -472,6 +473,7 @@ export function TrendBoard() {
     ["Nhịp hồi", hasSwings && bounceNotes(pullback.data)],
     ["Ba đường đồng pha", hasSwings ? phaseNotes(pullback.data) : hourly && hourPhaseNotes(hourPhase.data)],
     ["Đường cổ", hasSwings && neckNotes(pullback.data)],
+    ["Khoảng trống giá", hasSwings && gapNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
@@ -535,6 +537,7 @@ export function TrendBoard() {
             {hasSwings && <PhaseLine pullback={pullback} />}
             {hourly && <HourPhaseLine hours={hourPhase} />}
             {hasSwings && <NeckLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasSwings && <GapLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasTop && <TopDepth top={top} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartNotes notes={notes} />

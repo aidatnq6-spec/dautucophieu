@@ -12,6 +12,8 @@ const token = "integration-token-" + "a".repeat(32);
 const hmacSecret = "integration-hmac-" + "b".repeat(32);
 const root = fileURLToPath(new URL("../../../../../", import.meta.url));
 
+const READY = 45_000;  // verify.ps1 starts every part at once: 5 seconds were too few on 30/12/2026
+
 beforeAll(async () => {
   const port = await new Promise<number>((resolve, reject) => {
     const socket = createServer();
@@ -30,13 +32,14 @@ beforeAll(async () => {
   });
   let failure: Error | undefined;
   process.on("error", (error) => { failure = error; });
-  for (let i = 0; i < 100; i++) {
+  process.on("exit", (code) => { failure ??= new Error(`Python test server stopped with code ${code}`); });
+  for (const end = Date.now() + READY; Date.now() < end;) {
     if (failure) throw failure;
     try { if ((await fetch(origin + "/health")).ok) return; } catch { /* wait for local test server */ }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   throw new Error("Python test server did not become ready");
-}, 10000);
+}, READY + 10_000);
 afterAll(() => { process?.kill(); });
 
 it("accepts the TypeScript signature in Python, rejects replay and tampering over HTTP", async () => {

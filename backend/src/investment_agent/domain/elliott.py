@@ -26,16 +26,17 @@ def _starts(pivots: Sequence[dict]) -> Iterator[int]:
 
 def first_waves(closes: Sequence[float], pivots: Sequence[dict]) -> list[dict]:
     """A new low, a high and a higher low. passed: the first close over that high; lost: the first under the higher low; both None while neither
-    came. The wait ends when the next low is known. given: the part of the first wave the second gave back."""
+    came. The wait ends when the next low is known. given: the part of the first wave the second gave back; before: the high the fall to the start
+    came from; regained: the part of that fall the first wave took back, balanced from 1 (Bài 21)."""
     out = []
     for k in _starts(pivots):
         if k + 2 >= len(pivots) or pivots[k + 2]["price"] <= pivots[k]["price"]:
             continue
-        start, top, low = pivots[k:k + 3]
+        before, start, top, low = pivots[k - 1:k + 3]
         end = pivots[k + 4]["known"] if k + 4 < len(pivots) else len(closes)
         on = next((i for i in range(low["known"], end) if closes[i] > top["price"] or closes[i] < low["price"]), None)
         rose = on is not None and closes[on] > top["price"]
-        out.append({"start": start, "top": top, "low": low, "passed": on if rose else None, "lost": None if rose else on, "over": k + 4 < len(pivots) and on is None,
+        out.append({"before": before, "regained": (top["price"] - start["price"]) / (before["price"] - start["price"]), "start": start, "top": top, "low": low, "passed": on if rose else None, "lost": None if rose else on, "over": k + 4 < len(pivots) and on is None,
                     "given": (top["price"] - low["price"]) / (top["price"] - start["price"])})
     return out
 
@@ -106,6 +107,7 @@ def elliott_moments(closes: Sequence[float], volume: Sequence[float], pivots: Se
         "ell_wave3": [w["passed"] for w in passed],
         "ell_wave3_deep": [w["passed"] for w in passed if w["given"] >= DEEP],
         "ell_wave3_quiet": [w["passed"] for w in passed if quiet(w["start"], w["top"], w["top"], w["low"])],
+        "ell_even": [w["passed"] for w in passed if w["regained"] >= 1], "ell_uneven": [w["passed"] for w in passed if w["regained"] < 1],
         "ell_third_up": _thirds(pivots, 1), "ell_third_down": _thirds(pivots, -1),
         "ell_wave5": [on for _, on in _fifths(closes, pivots)],
         "ell_five": [q[5]["known"] for q in fives],

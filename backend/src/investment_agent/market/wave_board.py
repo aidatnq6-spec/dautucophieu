@@ -16,7 +16,7 @@ def told_wave(days: Sequence[str], closes: Sequence[float]) -> dict | None:
     if wave is None:
         return None
     turn = lambda p: {"t": days[p["at"]], "price": p["price"]}  # noqa: E731
-    return {"state": wave["state"], "start": turn(wave["start"]), "top": turn(wave["top"]), "low": turn(wave["low"]), "given": wave["given"],
+    return {"state": wave["state"], "before": turn(wave["before"]), "regained": wave["regained"], "start": turn(wave["start"]), "top": turn(wave["top"]), "low": turn(wave["low"]), "given": wave["given"],
             "gap": wave["top"]["price"] / closes[-1] - 1, "passed": None if wave["passed"] is None else days[wave["passed"]],
             "sessions": wave["sessions"], "fell": wave["fell"]}
 

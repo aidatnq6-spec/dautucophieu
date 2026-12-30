@@ -24,6 +24,7 @@ def test_the_waiting_come_nearest_first_and_the_passed_latest_first(tmp_path):
     assert [r["symbol"] for r in out["waiting"]] == ["BBB", "AAA"] and [(r["symbol"], r["sessions"]) for r in out["passed"]] == [("DDD", 0), ("CCC", 2)]
     first = out["waiting"][0]
     assert (first["close"], first["top"]["price"], round(first["gap"], 4), round(first["given"], 2)) == (124.0, 125.0, 0.0081, 0.8)
+    assert (first["before"]["price"], round(first["regained"], 2)) == (135.0, 0.71)
     assert first["top"]["t"] == "2026-12-22" and out["passed"][0]["passed"] == "2026-12-25"
     assert (out["date"], out["checked"], out["missing"]) == ("2026-12-25", 5, [])
 

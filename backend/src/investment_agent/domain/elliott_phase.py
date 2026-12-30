@@ -4,6 +4,7 @@ where the long one stands. Measured beside the chart; never a reminder to buy or
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 
 from investment_agent.market.indicators import macd
 
@@ -45,6 +46,20 @@ def phases(high: Sequence[float], low: Sequence[float], close: Sequence[float]) 
         against, along = (downs, ups) if side == "up" else (ups, downs)
         out.append((side, 2 if step != 2 and i in against else 3 if step == 2 and i in along else step))
     return out
+
+
+def phase_now(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
+    """rows: (day, open, high, low, close) of finished sessions, oldest first. The step of the last one: since, the first day the two agreed; at, the day the
+    step began; macd, long: which way each stands. None with too few sessions for a signal line."""
+    high, low, close = ([r[k] for r in rows] for k in (2, 3, 4))
+    line, signal, long_, slow, *_ = lines_of(high, low, close)
+    if not rows or signal[-1] is None or slow[-1] is None:
+        return None
+    steps, last = phases(high, low, close), len(rows) - 1
+    now, way = steps[last], lambda a, b: "up" if a > b else "down" if a < b else None
+    began = lambda same: rows[next((i + 1 for i in range(last, -1, -1) if not same(steps[i])), 0)][0].isoformat() if now else None  # noqa: E731
+    return {"side": now and now[0], "step": now and now[1], "since": began(lambda p: p and p[0] == now[0]), "at": began(lambda p: p == now),
+            "macd": way(line[-1], signal[-1]), "long": way(long_[-1], slow[-1])}
 
 
 def _begins(steps: Sequence[tuple[str, int] | None], side: str) -> list[int]:

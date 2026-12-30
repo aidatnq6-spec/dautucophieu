@@ -632,3 +632,8 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Vượt kênh rồi đóng cửa lại dưới cạnh: 61% khi Stochastic dài 40 đến 60, 62% khi trên 80. Gia tăng ở 40 đến 60 kém gia tăng ở trên 80 (−0,7 và −1,8, rõ ở 60 phiên): ngược lời bài.
 - Phân kỳ ba lần chỉ 29 và 20 lần trong gần 11 năm ở cả VN100, nên một vài mã đủ làm đổi kết quả.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 3: dòng Ba đường đồng pha trên biểu đồ ngày (`feat/elliott-bai-17-ba-duong`, `phase` của `GET /internal/trend/pullback/{mã}`, `components/phase-line.tsx`)
+- Nằm dưới dòng Nhịp hồi: bước 1, 2 hay 3, từ ngày nào, theo chiều tăng hay giảm; chưa đồng pha thì nói MACD và Stochastic dài đang ngược nhau thế nào. Cùng phép tính với `ell_buy_third`, `ell_sell_third` ở Bước 2, chỉ trên phiên đã xong.
+- Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói. Chưa đủ 34 phiên thì ghi rõ.
+- Bước 3 luôn kèm số đo và "không còn rõ từ 7/2021". Bước 2, và bước 1 chiều giảm, chưa đo riêng nên không có câu "Đã đo". Chỉ số không có số đo. Không vẽ gì, không có nút cảnh báo, không nhắc Telegram.

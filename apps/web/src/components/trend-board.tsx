@@ -20,6 +20,7 @@ import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { BounceLine, bounceNotes } from "./bounce-line";
+import { PhaseLine, phaseNotes } from "./phase-line";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
 import { structuresOf } from "../lib/correction-count";
@@ -465,6 +466,7 @@ export function TrendBoard() {
     ["Nến bản lề tuần", averageFrame === "1W" && hingeNotes(hinge.data)],
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp hồi", hasSwings && bounceNotes(pullback.data)],
+    ["Ba đường đồng pha", hasSwings && phaseNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
@@ -525,6 +527,7 @@ export function TrendBoard() {
             {averageFrame === "1W" && <HingeCandle hinge={hinge} />}
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <BounceLine pullback={pullback} />}
+            {hasSwings && <PhaseLine pullback={pullback} />}
             {hasTop && <TopDepth top={top} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartNotes notes={notes} />

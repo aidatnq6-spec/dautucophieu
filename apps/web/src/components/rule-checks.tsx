@@ -45,17 +45,26 @@ export function hiddenText(rules: Rule[], ofLesson: boolean): string | null {
 
 const HORIZONS = ["20", "60"] as const;
 const told = (v: Verdict) => v === "yes" || v === "opposite";
-/** Clear in both periods and the other way round, at the same horizon: the whole period can then read as "no difference" (30/12/2026). */
-export const flips = (r: Pick<Rule, "periods">) => HORIZONS.some((h) => {
+const opposite = (r: Pick<Rule, "periods">, h: "20" | "60") => {
   const before = r.periods?.before[h].verdict, since = r.periods?.since[h].verdict;
   return !!before && !!since && told(before) && told(since) && before !== since;
-});
+};
+/** Clear in both periods and the other way round, at the same horizon: the whole period can then read as "no difference" (30/12/2026). */
+export const flips = (r: Pick<Rule, "periods">) => HORIZONS.some((h) => opposite(r, h));
 /** Clear over the whole period, but at none of those horizons once only one of the two is counted. */
 export const faded = (r: Pick<Rule, "h" | "periods">, within: "before" | "since") => {
   const clear = HORIZONS.filter((h) => told(r.h[h].verdict));
   return !!r.periods && clear.length > 0 && clear.every((h) => r.periods![within][h].verdict === "none");
 };
 const monthOf = (iso: string) => `${Number(iso.slice(5, 7))}/${iso.slice(0, 4)}`;
+/** Beside a rule wherever it is named: what it did in each period, when the two are clear and opposite. */
+export function opposedText(r: Pick<Rule, "periods"> | null | undefined, split: string | null | undefined): string | null {
+  if (!r?.periods || !split) return null;
+  const { before, since } = r.periods, points = (v: number) => formatRatio(String(Math.abs(v))).slice(0, -1), way = (v: number) => (v > 0 ? "hơn" : "kém");
+  const said = HORIZONS.filter((h) => opposite(r, h)).map((h) => { const a = before[h].gap!, z = since[h].gap!;
+    return `sau ${h} phiên, trước ${monthOf(split)} ${way(a)} ngày thường ${points(a)} điểm %, từ đó ${way(z)} ${points(z)}`; });
+  return said.length ? `hai giai đoạn trái nhau: ${said.join("; ")}` : null;
+}
 export function periodLead(rules: Rule[], split: string | undefined): string | null {
   const parted = rules.filter((r) => r.periods);
   if (!split || parted.length === 0) return null;
@@ -136,7 +145,7 @@ export function RuleChecks() {
             <td data-label="Số lần" className="num">{formatDecimal(String(r.h["20"].n), 0)}<div className="caption">{r.h["20"].windows} đợt tách nhau</div></td>
             <td data-label="Sau 20 phiên" className="num"><After r={r} h="20" split={kept.split} /></td>
             <td data-label="Sau 60 phiên" className="num"><After r={r} h="60" split={kept.split} /></td>
-            <td data-label="Kết luận"><strong className={TONE[r.verdict]} style={{ whiteSpace: "nowrap" }}>{WORD[r.verdict]}</strong></td></tr>)}</tbody>
+            <td data-label="Kết luận"><strong className={TONE[r.verdict]} style={{ whiteSpace: "nowrap" }}>{WORD[r.verdict]}</strong>{flips(r) && <div className="caption">hai giai đoạn trái nhau</div>}</td></tr>)}</tbody>
         </table>}
         <h3>Vào ra theo VN-Index hay mua rồi giữ</h3>
         {lead && <p data-testid="rc-ways">{lead}</p>}

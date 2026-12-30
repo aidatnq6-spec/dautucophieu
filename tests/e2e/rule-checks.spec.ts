@@ -36,6 +36,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("trước 7/2021: +2,5%, rõ");
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("từ 7/2021: −2,0%, rõ");
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("từ 7/2021: chưa đủ lần");
+  await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("hai giai đoạn trái nhau");
   await box.getByRole("button", { name: "Có kết quả rõ (1)" }).click();
   await box.getByRole("button", { name: "Bài 02" }).click();
   await expect(box.getByTestId("rc-hidden")).toHaveText("Không quy tắc nào của bài này cho kết quả rõ; 1 quy tắc đang ẩn.");

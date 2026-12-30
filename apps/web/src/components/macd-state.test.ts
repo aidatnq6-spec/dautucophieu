@@ -32,6 +32,9 @@ describe("MACD state", () => {
     const text = (d: MacdState) => renderToStaticMarkup(createElement(MacdStateLine, { macd: { data: d, failed: false } })).replace(/<[^>]+>/g, "");
     const up = { ...now, case: "pos_up" as const };
     expect(text({ ...view, day: up, ambush })).toContain("Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: không khác thường rõ sau 20 phiên, không khác thường rõ sau 60 phiên, nên riêng điểm cắt chưa phải lý do để mua.");
+    const half = (gap: number, verdict: "yes" | "opposite") => ({ "20": { n: 9, windows: 60, gap, verdict }, "60": { n: 9, windows: 20, gap: 0, verdict: "none" as const } });
+    const turned = { ...ambush, periods: { before: half(0.0095, "yes"), since: half(-0.0167, "opposite") } };
+    expect(text({ ...view, day: up, ambush: turned, split: "2021-07-01" })).toContain("không khác thường rõ sau 60 phiên; hai giai đoạn trái nhau: sau 20 phiên, trước 7/2021 hơn ngày thường 1,0 điểm %, từ đó kém 1,7. Riêng điểm cắt chưa phải lý do để mua.");
     expect(text({ ...view, day: up, ambush: null })).not.toContain("điểm mua tốt nhất");
     expect(text({ ...view, week: { ...now, case: "neg_up" } })).toContain("Bài nói MACD tuần vừa cắt lên thì khung ngày phải chỉnh; đã đo: 44% số lần lùi từ 3% trong 10 phiên, tuần bất kỳ cũng 44%, nên không cần chờ nhịp chỉnh đó.");
     expect(text(view)).not.toMatch(/điểm mua tốt nhất|phải chỉnh/);
@@ -39,7 +42,7 @@ describe("MACD state", () => {
   it("says the lesson's golden buy with what followed it before and since 7/2021 (Elliott, Bài 15)", () => {
     const text = (d: MacdState) => renderToStaticMarkup(createElement(MacdStateLine, { macd: { data: d, failed: false } })).replace(/<[^>]+>/g, "");
     const gold = { ...view, gold: { on: "2026-12-22" } };
-    expect(text(gold)).toContain("Điểm mua vàng theo bài ngày 22/12/2026: khung tháng và tuần tăng, MACD ngày cắt lên Signal. Đã đo từ 7/2021: kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4. Không phải lý do để mua.");
+    expect(text(gold)).toContain("Điểm mua vàng theo bài ngày 22/12/2026: khung tháng và tuần tăng, MACD ngày cắt lên Signal. Đã đo, hai giai đoạn trái nhau: từ 7/2021 kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4. Không phải lý do để mua.");
     expect(text({ ...gold, index: true })).toContain("MACD ngày cắt lên Signal. Chưa đo cho chỉ số. Không phải lý do để mua.");
     expect(text(view)).not.toContain("mua vàng");
     const noted = (d: MacdState) => renderToStaticMarkup(macdNotes(d));

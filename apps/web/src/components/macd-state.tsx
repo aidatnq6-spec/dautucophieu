@@ -2,12 +2,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Short, shortRecord } from "./chart-notes";
-import type { Rule } from "./rule-checks";
+import { opposedText, type Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
 
 type Case = "pos_up" | "pos_down" | "neg_up" | "neg_down";
 type Now = { case: Case; since: string; bar: string; line: number; signal: number };
-export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null; ambush: Rule | null; gold: { on: string } | null; index: boolean };
+export type MacdState = { symbol: string; reason: string | null; day: Now | null; week: Now | null; month_rising: boolean | null; spell: { from: string; open: boolean; weeks: number } | null; record: Rule | null; tired: { since: string; record: Rule | null } | null; ambush: Rule | null; gold: { on: string } | null; index: boolean; split?: string | null };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 /** The lesson's name for each case, with what the lines do. */
@@ -59,7 +59,7 @@ function Tired({ since, record }: NonNullable<MacdState["tired"]>) {
 
 /** Elliott, Bài 15: in sight, since the lesson says to buy hard just where the newer figures are bad. */
 function Gold({ on, index }: { on: string; index: boolean }) {
-  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo từ 7/2021: kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4."} Không phải lý do để mua.</p>;
+  return <p className="caption"><strong>Điểm mua vàng theo bài</strong> ngày {dmy(on)}: khung tháng và tuần tăng, MACD ngày cắt lên Signal. {index ? "Chưa đo cho chỉ số." : "Đã đo, hai giai đoạn trái nhau: từ 7/2021 kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4."} Không phải lý do để mua.</p>;
 }
 
 /** Trạng thái MACD theo bài (DHE Bài 04, 27/12/2026): the lesson's case by day and week beside what was measured. Not a buy or sell signal. */
@@ -76,7 +76,7 @@ export function MacdStateLine({ macd }: { macd: ReturnType<typeof useMacdState> 
           {d.week ? <>Tuần: <strong className={CASE[d.week.case].tone}>{CASE[d.week.case].name}</strong></> : "Tuần: chưa đủ nến"}</summary>
         <ul>
           {d.day && <li>Khung ngày: {CASE[d.day.case].name}{caseText("Ngày", d.day)}</li>}
-          {both(d.ambush) && <li>Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: {both(d.ambush)}, nên riêng điểm cắt chưa phải lý do để mua.</li>}
+          {both(d.ambush) && <li>Bài coi MACD cắt lên Signal ở vùng dương là điểm mua tốt nhất; đã đo: {both(d.ambush)}{opposedText(d.ambush, d.split) ? `; ${opposedText(d.ambush, d.split)}. Riêng` : ", nên riêng"} điểm cắt chưa phải lý do để mua.</li>}
           {d.week && <li>Khung tuần: {CASE[d.week.case].name}{caseText("Tuần", d.week)}</li>}
           {d.week?.case.endsWith("_up") && <li>{WEEK_CROSS}</li>}
           <li>{spellText(d)}</li>

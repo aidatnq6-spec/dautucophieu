@@ -5,11 +5,14 @@ import { formatDecimal, formatRatio } from "../lib/format";
 
 type Verdict = "yes" | "opposite" | "none" | "few" | "mixed";
 type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict; rose?: number | null; usual_rose?: number | null };
-export type Rule = { id: string; lesson: string; scope: "stocks" | "index"; expect: "better" | "worse"; text: string; h: Record<"20" | "60", Outcome>; verdict: Verdict };
+type Part = Pick<Outcome, "n" | "windows" | "gap" | "verdict">;
+export type Rule = { id: string; lesson: string; scope: "stocks" | "index"; expect: "better" | "worse"; text: string; h: Record<"20" | "60", Outcome>; verdict: Verdict;
+  /** The same test before and from the split day; absent from a result kept before 30/12/2026. */
+  periods?: Record<"before" | "since", Record<"20" | "60", Part>> };
 type Way = "hold" | "not_down" | "only_up" | "ma20" | "ma50" | "ma200" | "ma50_200" | "week10" | "week_order" | "macd_up" | "macd_pos_up" | "macd_week_pos";
 export type Strategy = { id: Way; grew: number; worst: number; changes: number; inside: number };
 type View = { reason: "not_yet" } | { reason: null; month: string; tickers: number; missing: number; group_as_of: string | null; from: string; to: string; index_from: string; index_to: string;
-  rules: Rule[]; strategies: Strategy[]; recent_from?: string; recent?: Strategy[] };
+  split?: string; rules: Rule[]; strategies: Strategy[]; recent_from?: string; recent?: Strategy[] };
 
 const WORD: Record<Verdict, string> = { yes: "Có", opposite: "Ngược lại", none: "Không thấy", few: "Chưa đủ lần", mixed: "Lẫn lộn" };
 const TONE: Record<Verdict, string> = { yes: "positive", opposite: "negative", none: "", few: "muted", mixed: "" };
@@ -40,6 +43,27 @@ export function hiddenText(rules: Rule[], ofLesson: boolean): string | null {
   return clear === 0 ? `Không quy tắc nào${whose} cho kết quả rõ; ${hidden} quy tắc đang ẩn.` : `Đang ẩn ${hidden} trong ${rules.length} quy tắc${whose} vì không thấy khác biệt rõ hoặc chưa đủ lần gặp.`;
 }
 
+const HORIZONS = ["20", "60"] as const;
+const told = (v: Verdict) => v === "yes" || v === "opposite";
+/** Clear in both periods and the other way round, at the same horizon: the whole period can then read as "no difference" (30/12/2026). */
+export const flips = (r: Pick<Rule, "periods">) => HORIZONS.some((h) => {
+  const before = r.periods?.before[h].verdict, since = r.periods?.since[h].verdict;
+  return !!before && !!since && told(before) && told(since) && before !== since;
+});
+/** Clear over the whole period, but at none of those horizons once only one of the two is counted. */
+export const faded = (r: Pick<Rule, "h" | "periods">, within: "before" | "since") => {
+  const clear = HORIZONS.filter((h) => told(r.h[h].verdict));
+  return !!r.periods && clear.length > 0 && clear.every((h) => r.periods![within][h].verdict === "none");
+};
+const monthOf = (iso: string) => `${Number(iso.slice(5, 7))}/${iso.slice(0, 4)}`;
+export function periodLead(rules: Rule[], split: string | undefined): string | null {
+  const parted = rules.filter((r) => r.periods);
+  if (!split || parted.length === 0) return null;
+  const turned = parted.filter(flips), unseen = turned.filter((r) => r.verdict === "none").length, clear = parted.filter(isClear), lost = (k: "before" | "since") => clear.filter((r) => faded(r, k)).length, at = monthOf(split);
+  return `Tách ở ${at}: ${turned.length || "không"} quy tắc${turned.length ? "" : " nào"} cho hai kết quả rõ mà trái nhau${unseen ? `, trong đó ${unseen} đang đọc là không thấy khác biệt` : ""}.`
+    + (clear.length ? ` Trong ${clear.length} quy tắc có kết quả rõ, ${lost("before")} không còn rõ khi chỉ tính trước ${at} và ${lost("since")} không còn rõ khi chỉ tính từ ${at}.` : "");
+}
+
 /** Each comparison at the 5% level is "different" one time in twenty by luck alone. */
 export function byChance(rules: Rule[]): { tests: number; luck: string } {
   const tests = rules.flatMap((r) => Object.values(r.h)).filter((o) => o.verdict !== "few").length;
@@ -57,11 +81,14 @@ export function wayLead(all: Strategy[], recent: Strategy[]): string | null {
     : `Hơn mua rồi giữ ở cả hai giai đoạn: ${both.map((id) => WAY[id].toLowerCase().replace(/ma(\d+)/g, "MA$1").replace("dow", "Dow").replace("macd", "MACD").replace("signal", "Signal")).join("; ")}.`;
 }
 
-function After({ o }: { o: Outcome }) {
+const part = (p: Part) => (p.gap === null || p.verdict === "few" ? "chưa đủ lần" : `${signed(p.gap)}${told(p.verdict) ? ", rõ" : ""}`);
+function After({ r, h, split }: { r: Rule; h: "20" | "60"; split?: string }) {
+  const o = r.h[h];
   if (o.median === null || o.usual === null) return <span className="muted">chưa gặp</span>;
   return <>{signed(o.median)}<div className="caption">thường {signed(o.usual)}</div>
     {o.gap !== null && <div className="caption">trung bình hơn kém {signed(o.gap)}{o.verdict === "yes" || o.verdict === "opposite" ? ", rõ" : ""}</div>}
-    {o.rose != null && o.usual_rose != null && <div className="caption">giá cao hơn {formatRatio(String(o.rose), 0)} số lần, thường {formatRatio(String(o.usual_rose), 0)}</div>}</>;
+    {o.rose != null && o.usual_rose != null && <div className="caption">giá cao hơn {formatRatio(String(o.rose), 0)} số lần, thường {formatRatio(String(o.usual_rose), 0)}</div>}
+    {split && r.periods && <div className="caption">trước {monthOf(split)}: {part(r.periods.before[h])}<br />từ {monthOf(split)}: {part(r.periods.since[h])}</div>}</>;
 }
 
 /** Kiểm chứng quy tắc kỹ thuật (27/12/2026): what followed each rule of the course on HOSE prices, recomputed once a month. */
@@ -74,11 +101,12 @@ export function RuleChecks() {
     return () => { live = false; };
   }, []);
   const [lesson, setLesson] = useState<string | null>(null);
-  const [whole, setWhole] = useState(false);
+  const [list, setList] = useState<"clear" | "all" | "flips">("clear");
   const kept = view && view.reason === null ? view : null, luck = kept && byChance(kept.rules);
   const lessons = kept ? lessonsOf(kept.rules) : [];
-  const picked = kept?.rules.filter((r) => !lesson || inLesson(r, lesson)) ?? [], clear = picked.filter(isClear), shown = whole ? picked : clear;
-  const hidden = whole ? null : hiddenText(picked, lesson !== null);
+  const picked = kept?.rules.filter((r) => !lesson || inLesson(r, lesson)) ?? [], clear = picked.filter(isClear), turned = picked.filter(flips);
+  const shown = list === "all" ? picked : list === "flips" ? turned : clear, parts = kept && periodLead(kept.rules, kept.split);
+  const hidden = list !== "clear" ? null : hiddenText(picked, lesson !== null);
   const recent = kept?.recent ?? [], since = kept?.recent_from?.slice(0, 4), lead = kept && wayLead(kept.strategies, recent);
   return (
     <section className="surface" aria-label="Kiểm chứng quy tắc kỹ thuật">
@@ -90,21 +118,24 @@ export function RuleChecks() {
       {kept && luck && <>
         <p data-testid="rc-lead"><strong>{ruleLead(kept.rules)}</strong></p>
         <p>So {luck.tests} lần cùng lúc thì riêng may rủi cũng cho khoảng {luck.luck} lần khác biệt rõ, nên một kết luận đơn lẻ chưa phải bằng chứng chắc.</p>
+        {parts && <p data-testid="rc-periods">{parts}</p>}
         {lessons.length > 1 && <div className="tb-channels" role="group" aria-label="Lọc theo bài">
           {[null, ...lessons].map((n) => <button key={n ?? "all"} type="button" className={`btn ${lesson === n ? "primary" : ""}`} aria-pressed={lesson === n} onClick={() => setLesson(n)}>{n ? (/^\d/.test(n) ? `Bài ${n}` : n) : "Mọi bài"}</button>)}
         </div>}
         <div className="tb-channels" role="group" aria-label="Lọc theo kết quả">
-          {([[false, `Có kết quả rõ (${clear.length})`], [true, `Tất cả (${picked.length})`]] as const).map(([all, label]) => <button key={label} type="button" className={`btn ${whole === all ? "primary" : ""}`} aria-pressed={whole === all} onClick={() => setWhole(all)}>{label}</button>)}
+          {([["clear", `Có kết quả rõ (${clear.length})`], ...(parts ? [["flips", `Hai giai đoạn trái nhau (${turned.length})`] as const] : []), ["all", `Tất cả (${picked.length})`]] as const).map(([id, label]) =>
+            <button key={id} type="button" className={`btn ${list === id ? "primary" : ""}`} aria-pressed={list === id} onClick={() => setList(id)}>{label}</button>)}
         </div>
         {hidden && <p className="caption" data-testid="rc-hidden">{hidden}</p>}
+        {list === "flips" && turned.length === 0 && <p className="caption">Không quy tắc nào{lesson ? " của bài này" : ""} có hai giai đoạn đều rõ mà trái nhau.</p>}
         {shown.length > 0 && <table className="fv-table" aria-label="Kết quả từng quy tắc">
           <thead><tr><th>Quy tắc</th><th>Bài nói</th><th className="num">Số lần</th><th className="num">Sau 20 phiên</th><th className="num">Sau 60 phiên</th><th>Kết luận</th></tr></thead>
           <tbody>{shown.map((r) => <tr key={r.id}>
             <td data-label="Quy tắc">{r.text}<div className="caption">{r.lesson}, {r.scope === "stocks" ? "cổ phiếu, so với VN-Index" : "VN-Index"}</div></td>
             <td data-label="Bài nói">{r.expect === "better" ? "tốt hơn thường" : "kém hơn thường"}</td>
             <td data-label="Số lần" className="num">{formatDecimal(String(r.h["20"].n), 0)}<div className="caption">{r.h["20"].windows} đợt tách nhau</div></td>
-            <td data-label="Sau 20 phiên" className="num"><After o={r.h["20"]} /></td>
-            <td data-label="Sau 60 phiên" className="num"><After o={r.h["60"]} /></td>
+            <td data-label="Sau 20 phiên" className="num"><After r={r} h="20" split={kept.split} /></td>
+            <td data-label="Sau 60 phiên" className="num"><After r={r} h="60" split={kept.split} /></td>
             <td data-label="Kết luận"><strong className={TONE[r.verdict]} style={{ whiteSpace: "nowrap" }}>{WORD[r.verdict]}</strong></td></tr>)}</tbody>
         </table>}
         <h3>Vào ra theo VN-Index hay mua rồi giữ</h3>
@@ -127,6 +158,8 @@ export function RuleChecks() {
             <li>Số lớn là mức đứng giữa. &quot;Thường&quot; là mức đứng giữa của mọi mã, cứ 20 phiên lấy một lần; với VN-Index là các phiên không gặp quy tắc.</li>
             <li>Các mã tăng giảm cùng nhau, nên các lần gặp trong cùng một đợt 20 (hoặc 60) phiên chỉ tính là một lần khi kết luận. &quot;Rõ&quot; là khác biệt khó do may rủi (mức 5%).</li>
             <li>Kết luận là &quot;Có&quot; hoặc &quot;Ngược lại&quot; khi ít nhất một trong hai mốc khác biệt rõ.</li>
+            {kept.split && <li>&quot;Trước&quot; và &quot;từ {monthOf(kept.split)}&quot; là cùng phép đo trên hai phần của giai đoạn, xếp theo ngày gặp quy tắc; số là trung bình hơn kém. Mỗi phần có ít lần gặp hơn nên khó thấy rõ hơn cả giai đoạn.
+              Hai phần cùng rõ mà trái nhau hiếm khi do may rủi (khoảng 1 trong 800 phép so), nhưng nhiều quy tắc gần giống nhau nên có thể cùng đổi chiều. Kết luận và các bảng khác vẫn tính trên cả giai đoạn.</li>}
             <li>Đỉnh, đáy: giá đóng cửa đảo chiều từ 10%, chỉ dùng những gì đã biết vào ngày đó. Sát đỉnh, đáy cũ là trong 2%.</li>
             <li>MA là trung bình đơn giản của giá đóng cửa. MA theo tuần chỉ tính tuần đã xong. Giá vượt MA10 tuần và MA50 cắt MA200 chỉ tính lúc vừa xảy ra.</li>
             <li>&quot;Giá cao hơn&quot; là tỷ lệ số lần giá của chính mã cao hơn sau 20 hoặc 60 phiên, để so với tỷ lệ thắng bài nêu. MACD dùng bộ 12, 26, 9.</li>

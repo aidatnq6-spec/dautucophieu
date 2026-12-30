@@ -114,3 +114,14 @@ Mười hai quy tắc về đảo chiều (RSI lúc thủng, phân kỳ đi kèm
 ## Bảng rút gọn (chủ sở hữu yêu cầu 28/12/2026)
 Mặc định bảng chỉ hiện quy tắc có kết quả rõ ("Có", "Ngược lại", "Lẫn lộn"); nút "Tất cả" hiện đủ, dùng cùng bộ lọc theo bài. Khi đang ẩn thì ghi số quy tắc bị ẩn. Câu tổng kết và câu về may rủi phía trên vẫn tính trên mọi quy tắc,
 để phần còn lại không bị đọc như kết quả thường gặp.
+
+## Hai giai đoạn (chủ sở hữu yêu cầu 30/12/2026)
+- Mỗi quy tắc, ở mỗi mốc 20 và 60 phiên, đo thêm trên hai phần: trước 01/07/2021 và từ ngày đó (`SPLIT`), xếp theo ngày gặp quy tắc, cùng phép kiểm định và cùng mức tối thiểu 8 đợt. Lưu ở `periods.before`,
+  `periods.since` (số lần, số đợt, trung bình hơn kém, kết luận). Tệp cũ chưa có `periods` vẫn đọc được, trang ẩn phần này.
+- Kết luận chung, "Quy tắc rõ", nhắc Telegram và các khối khác không đổi: vẫn tính trên cả giai đoạn.
+- Trang: mỗi ô có "trước 7/2021" và "từ 7/2021"; một câu tổng kết; nút "Hai giai đoạn trái nhau" lọc quy tắc mà ở cùng một mốc cả hai phần đều rõ và trái nhau.
+- Chọn 7/2021 vì các phép đo trước đã dùng mốc này; không dò mốc nào cho kết quả đẹp nhất.
+- Đã đo 30/12/2026 (204 quy tắc, 390 phép so đủ lần ở cả hai phần; riêng may rủi cho khoảng 0,5 lần trái nhau): ba quy tắc trái nhau, cả ba đang đọc là "Không thấy".
+  Thập diện mai phục ngày (20 phiên: +0,95 rồi −1,67 điểm %), xác nhận sớm thủng đáy nhỏ (20 phiên: −2,03 rồi +2,85), điểm mua vàng (20 phiên: +2,47 rồi −1,96; 60 phiên: +2,46 rồi −2,24).
+- Trong 67 quy tắc rõ, 18 không còn rõ khi chỉ tính trước 7/2021 và 46 khi chỉ tính từ 7/2021, dù phần sau có nhiều đợt hơn. Phần sau vẫn cùng chiều với cả giai đoạn ở 87 trong 90 phép so, nhưng mức hơn kém
+  đứng giữa chỉ bằng 0,7 lần cả giai đoạn (phần trước 1,4 lần). Sáu quy tắc rõ và cùng chiều ở cả hai phần.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, hiddenText, inLesson, isClear, lessonsOf, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, faded, flips, hiddenText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -31,5 +31,26 @@ describe("rule checks", () => {
   it("says how many differences luck alone would give", () => {
     expect(byChance(Array.from({ length: 15 }, () => rule("none")))).toEqual({ tests: 30, luck: "1,5" });
     expect(byChance([rule("few", true)])).toEqual({ tests: 0, luck: "0,0" });
+  });
+  const halves = (verdict: Rule["verdict"], before: Rule["verdict"], since: Rule["verdict"]): Rule => {
+    const r = rule(verdict), part = (v: Rule["verdict"]) => ({ n: 100, windows: 20, gap: 0.01, verdict: v });
+    if (verdict === "yes" || verdict === "opposite") r.h["20"] = { ...r.h["20"], verdict };
+    return { ...r, periods: { before: { "20": part(before), "60": part("none") }, since: { "20": part(since), "60": part("none") } } };
+  };
+  it("finds the rules whose two periods are clear and opposite, at the same horizon", () => {
+    expect(flips(halves("none", "yes", "opposite"))).toBe(true);
+    expect([halves("yes", "yes", "yes"), halves("yes", "yes", "none"), rule("none")].map(flips)).toEqual([false, false, false]);
+    const apart = halves("none", "yes", "none");
+    apart.periods!.since["60"].verdict = "opposite";
+    expect(flips(apart)).toBe(false);
+  });
+  it("tells a clear result that is no longer clear in one of the periods", () => {
+    expect([halves("yes", "yes", "none"), halves("yes", "none", "yes"), halves("none", "yes", "none"), rule("yes")].map((r) => [faded(r, "before"), faded(r, "since")])).toEqual([[false, true], [true, false], [false, false], [false, false]]);
+  });
+  it("sums up the split in one line, and says nothing for a result kept before it existed", () => {
+    expect(periodLead([rule("yes")], "2021-07-01")).toBeNull();
+    expect(periodLead([halves("none", "yes", "opposite"), halves("yes", "yes", "none"), halves("yes", "none", "yes")], "2021-07-01"))
+      .toBe("Tách ở 7/2021: 1 quy tắc cho hai kết quả rõ mà trái nhau, trong đó 1 đang đọc là không thấy khác biệt. Trong 2 quy tắc có kết quả rõ, 1 không còn rõ khi chỉ tính trước 7/2021 và 1 không còn rõ khi chỉ tính từ 7/2021.");
+    expect(periodLead([halves("yes", "yes", "yes")], "2021-07-01")).toBe("Tách ở 7/2021: không quy tắc nào cho hai kết quả rõ mà trái nhau. Trong 1 quy tắc có kết quả rõ, 0 không còn rõ khi chỉ tính trước 7/2021 và 0 không còn rõ khi chỉ tính từ 7/2021.");
   });
 });

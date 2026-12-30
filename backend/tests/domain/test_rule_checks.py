@@ -141,3 +141,37 @@ def test_the_edges_of_rsi_are_those_of_the_board(monkeypatch, value, rule):
     monkeypatch.setattr("investment_agent.domain.rule_checks.rsi", lambda closes: [value] * len(closes))
     found = _moments(bars([100.0 + i % 2 for i in range(200)]))
     assert {k for k, sessions in found.items() if sessions and k.startswith("rsi")} == ({rule} if rule else set())
+
+
+def _bursts(close_after, starts):
+    """A ticker that jumps on heavy volume at each start and then follows close_after(start) for sixty sessions."""
+    close, volume = [100.0] * len(DAYS), [1000.0] * len(DAYS)
+    for s in starts:
+        volume[s] = 3000.0
+        for i in range(s, min(s + 90, len(DAYS))):
+            close[i] = 107.0 if i == s else 107.0 * (1 + close_after(s) * min(i - s, 60) / 60) if i - s < 89 else 100.0
+    return bars(close, volume)
+
+
+def test_each_rule_is_also_measured_before_and_from_the_split_day():
+    starts = list(range(150, 800, 100))
+    cut = DAYS[starts[3]]  # the day itself is in the later part
+    index = [(d, 1000.0) for d in DAYS]
+    stock = {"AAA": _bursts(lambda s: 0.1 if s < starts[3] else -0.1, starts)}
+    rule = {r["id"]: r for r in check_rules(stock, index, whole={}, banks=set(), split=cut)}["burst_chase"]
+    before, since = rule["periods"]["before"]["60"], rule["periods"]["since"]["60"]
+    assert (before["n"], since["n"]) == (3, 4) and before["n"] + since["n"] == rule["h"]["60"]["n"]
+    assert before["gap"] > 0 > since["gap"]
+    assert before["verdict"] == since["verdict"] == "few"  # fewer than eight separate stretches on either side
+    assert set(before) == {"n", "windows", "gap", "verdict"}
+
+
+def test_the_split_leaves_the_whole_period_as_it_was_and_covers_index_rules():
+    level = [1000.0 * (1.25 if (i // 30) % 2 else 1.0) + i * 0.05 for i in range(len(DAYS))]
+    index = list(zip(DAYS, level))
+    one, two = (check_rules({"AAA": bars([v / 10 for v in level])}, index, whole={}, banks=set(), split=DAYS[k]) for k in (300, 500))
+    assert [(r["id"], r["h"], r["verdict"]) for r in one] == [(r["id"], r["h"], r["verdict"]) for r in two]
+    for r in one:
+        for h in ("20", "60"):
+            assert r["periods"]["before"][h]["n"] + r["periods"]["since"][h]["n"] == r["h"][h]["n"], r["id"]
+    assert {r["id"]: r for r in one}["index_dow_up"]["periods"]["since"]["20"]["n"] > 0

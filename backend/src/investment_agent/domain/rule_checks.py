@@ -48,6 +48,8 @@ from .moving_averages import crosses, sma, week_states, weeks
 from .swings import swings
 
 HORIZONS = (20, 60)
+SPLIT = "2021-07-01"  # each rule is also measured before and from this day (owner, 30/12/2026)
+SLIM = ("n", "windows", "gap", "verdict")  # what is kept of a period
 GRID, WARM = 20, 120             # sessions between two samples of a lasting state; sessions a ticker needs before its first
 MIN_VALUE = 10e9                 # đồng a session on average over 20: smaller tickers' prices move on very few orders
 NEAR, SETTLED, REACH = 0.02, 5, 250   # within 2% of the last high or low, known for 5 sessions, at most 250 old
@@ -309,6 +311,12 @@ def block_test(events: list[tuple[int, float]], usual: list[tuple[int, float]], 
             "gap": _r(statistics.fmean(gaps)) if gaps else None, "verdict": _verdict(differs, statistics.fmean(gaps) if gaps else 0.0, expect)}
 
 
+def _halves(events: list[tuple[int, float]], usual: list[tuple[int, float]], cut: int, *, h: int, expect: str) -> dict[str, dict]:
+    """The same test on what came before VN-Index session `cut`, and on what came from it on; a moment belongs to the day it was met."""
+    side = {"before": lambda i: i < cut, "since": lambda i: i >= cut}
+    return {k: block_test([e for e in events if of(e[0])], [e for e in usual if of(e[0])], h=h, expect=expect) for k, of in side.items()}
+
+
 def macd_case(line: float | None, signal: float | None) -> str | None:
     """The lesson's four cases: the MACD line's side of zero, and whether it is over its signal."""
     return None if line is None or signal is None else f"{'pos' if line > 0 else 'neg'}_{'up' if line > signal else 'down'}"
@@ -526,9 +534,20 @@ def _listed(b: dict, index: list[tuple[str, float]]) -> dict:
     return {k: [v[i] for i in keep] for k, v in b.items()}
 
 
-def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whole: dict[str, dict[str, float]], banks: set[str]) -> list[dict]:
+def _index_test(days: list[date], rest: list[date], returns: dict, position: dict[date, int], *, h: int, expect: str) -> dict:
+    """What VN-Index did after `days`, beside the other days on which the rule could be told."""
+    g, u = group_summary(days, returns, position, h=h, rest=rest), group_summary(rest, returns, position, h=h)
+    gap = float(g["mean"]) - float(u["mean"]) if g["mean"] and u["mean"] else 0.0
+    few = g["n_independent"] < ENOUGH
+    num = lambda v: None if v is None else float(v)  # noqa: E731
+    return {"n": g["n"], "windows": g["n_independent"], "median": num(g["median"]), "usual": num(u["median"]), "won": num(g["win_rate"]), "usual_won": num(u["win_rate"]),
+            "rose": num(g["win_rate"]), "usual_rose": num(u["win_rate"]),
+            "gap": _r(gap) if g["mean"] else None, "verdict": _verdict(None if few else g["differs"], gap, expect)}
+
+
+def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whole: dict[str, dict[str, float]], banks: set[str], split: str = SPLIT) -> list[dict]:
     """stocks: ticker -> {"days", "close", "high", "low", "volume", "value"} and "open" when every session has one (adjusted prices); index: (day, close) of VN-Index; whole: every HOSE
-    ticker's closes by day."""
+    ticker's closes by day; split: the first day of the later of the two periods each rule is also measured in, beside the whole."""
     stocks = {s: _listed(b, index) for s, b in stocks.items()}
     number, level = {d: i for i, (d, _) in enumerate(index)}, dict(index)
     after: dict[int, dict[str, list]] = {h: defaultdict(list) for h in HORIZONS}
@@ -552,24 +571,24 @@ def check_rules(stocks: dict[str, dict], index: list[tuple[str, float]], *, whol
     position = {d: i for i, (d, _) in enumerate(closes)}
     moments, told = _index_moments(index, whole, banks)
     returns = {h: forward_returns(closes, h) for h in HORIZONS}
+    cut = next((i for i, (d, _) in enumerate(index) if d >= split), len(index))
     out = []
     for rule in RULES:
-        found = {}
+        found, periods = {}, {"before": {}, "since": {}}
         for h in HORIZONS:
             if rule["scope"] == "stocks":
                 rose = lambda k: _r(sum(v > 0 for v in own[h][k]) / len(own[h][k])) if own[h][k] else None  # noqa: E731,B023
                 found[str(h)] = block_test(after[h][rule["id"]], after[h]["usual"], h=h, expect=rule["expect"]) | {"rose": rose(rule["id"]), "usual_rose": rose("usual")}
+                for k, half in _halves(after[h][rule["id"]], after[h]["usual"], cut, h=h, expect=rule["expect"]).items():
+                    periods[k][str(h)] = {f: half[f] for f in SLIM}
                 continue
             mine = set(moments[rule["id"]])
             days, rest = [closes[i][0] for i in sorted(mine)], [d for d, _ in closes if position[d] in told[rule["id"]] and position[d] not in mine]
-            g, u = group_summary(days, returns[h], position, h=h, rest=rest), group_summary(rest, returns[h], position, h=h)
-            gap = float(g["mean"]) - float(u["mean"]) if g["mean"] and u["mean"] else 0.0
-            few = g["n_independent"] < ENOUGH
-            num = lambda v: None if v is None else float(v)  # noqa: E731
-            found[str(h)] = {"n": g["n"], "windows": g["n_independent"], "median": num(g["median"]), "usual": num(u["median"]), "won": num(g["win_rate"]), "usual_won": num(u["win_rate"]),
-                             "rose": num(g["win_rate"]), "usual_rose": num(u["win_rate"]),
-                             "gap": _r(gap) if g["mean"] else None, "verdict": _verdict(None if few else g["differs"], gap, rule["expect"])}
-        out.append({**rule, "h": found, "verdict": overall([f["verdict"] for f in found.values()])})
+            found[str(h)] = _index_test(days, rest, returns[h], position, h=h, expect=rule["expect"])
+            for k, of in (("before", lambda d: position[d] < cut), ("since", lambda d: position[d] >= cut)):
+                half = _index_test([d for d in days if of(d)], [d for d in rest if of(d)], returns[h], position, h=h, expect=rule["expect"])
+                periods[k][str(h)] = {f: half[f] for f in SLIM}
+        out.append({**rule, "h": found, "periods": periods, "verdict": overall([f["verdict"] for f in found.values()])})
     return out
 
 

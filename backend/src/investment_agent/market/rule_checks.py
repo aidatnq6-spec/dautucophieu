@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from investment_agent.domain.rule_checks import check_rules, strategies
+from investment_agent.domain.rule_checks import SPLIT, check_rules, strategies
 
 from .leading import error_name, with_retries
 from .sector_closes import read_sector_closes
@@ -75,7 +75,7 @@ def sync_rule_checks(data_dir: Path, *, get, now: datetime, sleep) -> dict:
                         banks={s for s, name in sectors.items() if name == BANKS})
     out = {"month": month, "computed_at": now.astimezone(timezone.utc).isoformat(), "tickers": len(stocks), "missing": len(symbols) - len(stocks), "group_as_of": as_of,
            "from": min(b["days"][0] for b in stocks.values()), "to": max(b["days"][-1] for b in stocks.values()),
-           "index_from": index[0][0].isoformat(), "index_to": index[-1][0].isoformat(), "rules": rules, "strategies": strategies(whole_index, INDEX_FROM),
+           "index_from": index[0][0].isoformat(), "index_to": index[-1][0].isoformat(), "split": SPLIT, "rules": rules, "strategies": strategies(whole_index, INDEX_FROM),
            "recent_from": RECENT.isoformat(), "recent": strategies(whole_index, RECENT)}
     path = data_dir / FILE
     tmp = path.with_suffix(".tmp")

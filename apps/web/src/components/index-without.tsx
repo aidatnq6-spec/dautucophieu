@@ -15,7 +15,7 @@ const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const signed = (v: string) => (Number(v) > 0 ? `+${formatRatio(v, 1)}` : formatRatio(v, 1));
 const tone = (v: string) => (Number(v) > 0 ? "positive" : Number(v) < 0 ? "negative" : "");
 /** A share of the whole market's move, in percentage points: "0.0679" → "+6,8". */
-export const points = (v: string) => { const n = (Number(v) * 100).toFixed(1); return `${Number(n) > 0 ? "+" : ""}${formatDecimal(n, 1)}`; };
+export const points = (v: string) => { const n = formatRatio(v).slice(0, -1); return `${/^[^−]*[1-9]/.test(n) ? "+" : ""}${n}`; };
 
 export function withoutLead(v: WithoutView): string {
   if (!v.without) return "Kho chưa có mã nào ngoài nhóm Vingroup để so.";

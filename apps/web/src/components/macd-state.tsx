@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { formatRatio } from "../lib/format";
 import { Short, shortRecord } from "./chart-notes";
 import { opposedText, type Rule } from "./rule-checks";
 import { measured } from "./swing-marks";
@@ -95,7 +96,7 @@ export function macdNotes(d: MacdState | null) {
     {record && <p>{record}{rose?.rose != null && rose.usual_rose != null && ` Giá cao hơn ${Math.round(rose.rose * 100)}% số lần, bình thường ${Math.round(rose.usual_rose * 100)}%.`}</p>}
     {d.spell && <p>{SPELL_RECORD}</p>}
     {d.tired && <p>Xu hướng tăng suy yếu (Elliott, Bài 12): đỉnh, đáy tính theo mức đảo chiều 5%, nhạy hơn mức 10% của dòng Đỉnh, đáy, nên hai dòng có thể khác nhau; MACD đi xuống ít nhất hai phiên liền.
-      {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${(o.gap * 100).toFixed(1).replace(".", ",").replace("-", "−")} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
+      {(["20", "60"] as const).map((h) => { const o = d.tired!.record?.h[h]; return o && o.gap !== null ? ` Sau ${h} phiên chênh ${formatRatio(String(o.gap)).slice(0, -1)} điểm % so với ngày thường (${o.n.toLocaleString("vi-VN")} lần).` : ""; })}</p>}
     {d.ambush && <p>Mọi lần MACD ngày cắt lên Signal ở vùng dương (VN100, đo 29/12/2026): 3.068 lần từ 2016, kém ngày thường 0,2 điểm % sau 20 phiên và 0,7 sau 60 phiên, không rõ. Trước 7/2021 hơn 1,0 điểm % sau 20 phiên (rõ); từ đó đến nay kém 1,5 và 2,1 điểm %, rõ ở 60 phiên.</p>}
     {d.gold && !d.index && <p>{GOLD_RECORD}</p>}
     {d.week?.case.endsWith("_up") && <p>Sau 1.740 lần MACD tuần cắt lên (VN100 từ 2016), RSI ngày từ 70 chỉ 21% số lần (tuần khác 7%), và khi đã từ 70 thì giá lùi từ 3% trong 10 phiên cũng 43% số lần (tuần khác 44%).</p>}

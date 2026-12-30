@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatVnd } from "../lib/format";
+import { formatRatio, formatVnd } from "../lib/format";
 
 export type InvestYear = { year: number; months: number; missing: string[]; income: string; put_in: string; accumulation: string; rate: string | null; change: string | null;
   met: boolean | null; running: boolean };
@@ -9,7 +9,7 @@ type View = { years: InvestYear[]; reason: string | null };
 
 const REASON: Record<string, string> = { no_cashflow: "chưa nhập Thu chi hằng tháng", no_ledger: "sổ giao dịch chưa có giao dịch nào",
   no_months: "chưa có tháng nào đã xong có Thu chi kể từ khi có sổ giao dịch" };
-const one = (v: string) => (Number(v) * 100).toFixed(1).replace(".", ",");
+const one = (v: string) => formatRatio(v).slice(0, -1);
 
 /** The change against the year before, in points, and whether it reaches the lesson's one point. */
 export function changeText(y: InvestYear): string {

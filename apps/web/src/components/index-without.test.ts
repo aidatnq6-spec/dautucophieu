@@ -14,5 +14,6 @@ describe("VN-Index without Vingroup", () => {
     expect(points("0.0679")).toBe("+6,8");
     expect(points("-0.0104")).toBe("−1,0");
     expect(points("0.0001")).toBe("0,0");
+    expect([points("0.0095"), points("-0.0095")]).toEqual(["+1,0", "−1,0"]);  // a float times 100 falls just under the half
   });
 });

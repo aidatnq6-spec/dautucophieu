@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { parseMoneyInput } from "../lib/format";
+import { formatRatio, parseMoneyInput } from "../lib/format";
 
 const LAYERS = [["deposit", "Tiền gửi"], ["bond", "Trái phiếu (quỹ)"], ["gold", "Vàng"], ["stocks", "Cổ phiếu"]] as const;
 type Layer = (typeof LAYERS)[number][0];
@@ -18,7 +18,7 @@ export const PROFILES: { name: string; mix: Weights; lesson: string }[] = [{ nam
   { name: "Cân bằng", mix: { deposit: 30, bond: 20, gold: 10, stocks: 40 }, lesson: "9,5%" }, { name: "Tăng trưởng mạnh", mix: { deposit: 25, bond: 10, gold: 5, stocks: 60 }, lesson: "9,57%" }];
 const NAME = Object.fromEntries(LAYERS) as Record<Layer, string>;
 const WINDOWS = [1, 3, 5];
-const pct = (v: number, signed = false) => { const t = (Math.abs(v) * 100).toFixed(1).replace(".", ","); return `${v < 0 && t !== "0,0" ? "−" : signed && v > 0 ? "+" : ""}${t}%`; };
+const pct = (v: number, signed = false) => { const t = formatRatio(String(Math.abs(v))).slice(0, -1); return `${v < 0 && t !== "0,0" ? "−" : signed && v > 0 ? "+" : ""}${t}%`; };
 const tone = (v: number) => (v < 0 ? "negative" : "");
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");

@@ -951,6 +951,11 @@ Không làm: mua lệnh 1 ở đường giữa, hai dải nấc thang trên khun
 | từ 65 | 88 | +4,4 rõ | +9,1 rõ | 43% |
 | từ 70 | 25 | +11,6 rõ | +24,2 rõ | 32% |
 
-- Ngược khung Ngày và ngược bài. RSI từ 70 chỉ có 25 lần ở 23 mã; bỏ 3 lần cao nhất còn +6,2 (rõ ở 3 trong 5 điểm bắt đầu); nhóm đo là mã hiện còn trong VN100. Vì vậy trang chỉ nói không phải lý do để tránh, và cũng không phải lý do để mua; không thêm quy tắc vào Kiểm chứng.
+- Ngược khung Ngày và ngược bài. RSI từ 70 chỉ có 25 lần ở 23 mã; bỏ 3 lần cao nhất còn +6,2 (rõ ở 3 trong 5 điểm bắt đầu); nhóm đo là mã hiện còn trong VN100. Vì vậy trang chỉ nói không phải lý do để tránh, và cũng không phải lý do để mua. Quy tắc trong Kiểm chứng: Bước 4.
 - Qua đường giữa, theo dõi 40 tuần, mỗi chiều tính một lần trong 4 tuần: xuống thì chạm cạnh dưới trước 52% trong 1.968 lần (xáo trộn 52%), lên thì chạm cạnh trên trước 66% trong 1.939 lần (xáo trộn 69%).
 - `break.rsi` và `middle` nay có ở cả hai khung.
+
+## Bước 4: quy tắc khung Tuần trong Kiểm chứng (`feat/donchian-tuan-kiem-chung`, chủ sở hữu chọn 30/12/2026)
+- `ell_week_edge` (`week_edge`, `domain/donchian_candles.py`): như bảng trên, RSI tuần làm tròn từ 65, vì mức 70 của bài mới có 25 lần. Tính ở phiên cuối của tuần đã xong; bài nói kém.
+- Engine đo 92 lần (bản đo tay 88 lần): 20 phiên +4,2 và 60 phiên +9,0, đều rõ, ngược bài; từ 7/2021 +5,2 và +7,3, đều rõ; trước đó +3,0 và +10,6, không rõ.
+- Khi còn rõ, quy tắc hiện ở nhóm tốt của bảng Quy tắc rõ và Kiểm tra trước khi mua, kèm chữ "mới có ít lần, không phải lý do để mua; khung Ngày thì ngược lại".

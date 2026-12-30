@@ -79,7 +79,7 @@ function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<
   );
 }
 
-const NOTES: Record<string, string> = { ell_edge_hot: "khác với vượt đỉnh cũ lúc RSI từ 70, vốn hơn thường" };
+const NOTES: Record<string, string> = { ell_edge_hot: "khác với vượt đỉnh cũ lúc RSI từ 70, vốn hơn thường", ell_week_edge: "mới có ít lần, không phải lý do để mua; khung Ngày thì ngược lại" };
 export const noteText = (id: string): string | null => NOTES[id] ?? null;
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
   if (found.length === 0) return <span className="muted">không có</span>;

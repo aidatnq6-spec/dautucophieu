@@ -28,8 +28,9 @@ export function islandText(i: Island): string {
 export const gapSummary = ({ gap, island }: Gaps) => (island ? `${name(island)}, rời đảo ngày ${dmy(island.on)}` : gap ? `gap ${gap.way === "up" ? "lên" : "xuống"} ${zone(gap)}` : "");
 
 // Measured 30/12/2026 on today's VN100 since 2016 (spec 2026-12-28-song-elliott-design.md, Bài 19); a fixed record, not worked out on the page.
-export const ISLAND_RECORD = "Đã đo từ phiên rời đảo, so với ngày thường, đã trừ VN-Index. Ốc đảo đỉnh, 149 lần: kém 3,4 điểm % sau 20 phiên (rõ, cả khi so với phiên cùng xu hướng) và 4,3 sau 60 phiên (không rõ); chỉ tính từ 7/2021 thì kém 2,4 và 2,2, đều không rõ. "
-  + "Ốc đảo đáy, 267 lần: kém 0,2 và 2,7 điểm %, đều không rõ, dù bài coi là dấu hiệu tăng giá.";
+export const ISLAND_RECORD = "Đã đo từ phiên rời đảo, so với ngày thường, đã trừ VN-Index; mỗi khoảng số là kết quả của 12 cách chia thời gian. Ốc đảo đỉnh, 149 lần: kém 3,4 đến 4,1 điểm % sau 20 phiên (rõ ở mọi cách chia, cả khi so với phiên cùng xu hướng); sau 60 phiên kém 3,6 đến 5,5, lúc rõ lúc không. "
+  + "Chỉ tính từ 7/2021 thì kém 2,4 đến 3,7 và 2,2 đến 5,1, phần lớn cách chia không rõ. "
+  + "Ốc đảo đáy, 267 lần: từ kém 0,2 đến hơn 0,7 điểm % sau 20 phiên, kém 0,4 đến 2,8 sau 60 phiên, không cách chia nào rõ, dù bài coi là dấu hiệu tăng giá.";
 export const GAP_RECORD = "Vùng gap lên không phải hỗ trợ đặc biệt: giá về chạm rồi tăng 5% trước khi đóng cửa xuyên qua 46% số lần; lấy cùng vùng đó dời lên hoặc xuống 2% thì được 50% và 36%. Gap xuống làm kháng cự: 36%, dời đi thì 28% và 42%. "
   + "59% số gap lên bị đóng cửa xuyên trong 20 phiên, và sau đó giá không kém hơn thường.";
 export function gapShort({ gaps, index }: PullbackView): string | null {

@@ -728,13 +728,14 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 | `ell_gap_lost` đóng cửa xuyên gap lên | kém | 3.835 | −0,1 | −0,5 | +0,1 / −0,8 |
 
 - `ell_gap_fall` không còn rõ khi so với phiên cùng xu hướng.
+- Bảng trên là một điểm bắt đầu chia khoảng; số ở Kiểm chứng có thể lệch vì chia từ điểm khác. Thử 12 điểm bắt đầu (cách nhau 5 phiên), sau 20 và 60 phiên: ốc đảo đỉnh −4,1 đến −3,4 (rõ 12/12) và −5,5 đến −3,6 (rõ 6/12); từ 7/2021 −3,7 đến −2,4 (rõ 3/12) và −5,1 đến −2,2 (0/12). Ốc đảo đáy −0,2 đến +0,7 và −2,8 đến −0,4, không lần nào rõ.
 - Sau khi merge, tính lại `data/rule-checks.json`.
 
 ## Bước 2: dòng Khoảng trống giá trên biểu đồ ngày (`feat/elliott-bai-19-khoang-trong-gia`, `gap_now` trong `domain/elliott_gaps.py`, `gaps` của `GET /internal/trend/pullback/{mã}`, `components/gap-line.tsx`)
 - Chỉ hiện khi có gap cứng trong 60 phiên chưa bị đóng cửa xuyên, hoặc ốc đảo vừa rời trong 20 phiên. Nêu gap gần nhất: ngày, vùng, giá có đang nằm trong vùng không, nút đặt cảnh báo ở mép mà đóng cửa qua thì gap bị phá. Ở VN100 khoảng 60% số phiên có gap như vậy.
 - Có ốc đảo thì nêu trước, chữ đậm; giá đóng cửa trở lại vùng đảo thì ghi ngày. Ở VN100 ốc đảo đỉnh có ở 1,7% số phiên, đáy 2,6%.
 - Chỉ tính phiên đã xong. Không vẽ gì, không nhắc Telegram. Chỉ số có dòng này nhưng không có số đo.
-- Câu kết luận: vùng gap không đỡ hay cản giá hơn mức giá khác; ốc đảo đỉnh kém hơn thường sau 20 phiên nhưng không còn rõ từ 7/2021; ốc đảo đáy không khác thường rõ. Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.
+- Câu kết luận: vùng gap không đỡ hay cản giá hơn mức giá khác; ốc đảo đỉnh kém hơn thường sau 20 phiên nhưng không còn rõ từ 7/2021; ốc đảo đáy không khác thường rõ. Số đo ốc đảo ghi thành khoảng của 12 điểm bắt đầu (chủ sở hữu chọn 30/12/2026). Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.
 
 ## Bước 3: đoán đáy theo thời gian, ở Chu kỳ VN-Index bằng ngày thật (`feat/elliott-bai-19-chu-ky`, `TIMING_RECORD` trong `components/index-cycles.tsx`)
 - Một câu cố định dưới khoảng cách các đợt: đáy–đáy trước đoán đáy sau, lệch không quá 20%, đảo chiều 10%: VN100 17% trong 3.062 lần, VN-Index 17% trong 30 lần; giá xáo trộn 18% và 20%.

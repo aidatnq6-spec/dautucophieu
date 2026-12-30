@@ -31,7 +31,8 @@ describe("Khoảng trống giá", () => {
     expect(gapShort(view({ close: 75, gap, island }))).toBe("sau ốc đảo đỉnh giá kém hơn thường sau 20 phiên, nhưng không còn rõ từ 7/2021");
     expect(gapShort(view({ close: 75, gap, island: { ...island, kind: "low" } }))).toBe("ốc đảo đáy không khác thường rõ");
     expect(gapShort(view({ close: 75, gap, island }, true))).toContain("chưa đo cho chỉ số");
-    expect(noted(view({ close: 75, gap, island }))).toContain("149 lần");
+    expect(noted(view({ close: 75, gap, island }))).toContain("149 lần: kém 3,4 đến 4,1 điểm % sau 20 phiên (rõ ở mọi cách chia");
+    expect(noted(view({ close: 75, gap, island }))).toContain("sau 60 phiên kém 3,6 đến 5,5, lúc rõ lúc không");
     expect(noted(view({ close: 75, gap, island }, true))).not.toContain("149 lần");
     expect(noted(view({ close: 75, gap, island }))).toContain("Không phải tín hiệu mua bán");
     for (const d of [null, view(null)]) expect(html(d)).toBe("");

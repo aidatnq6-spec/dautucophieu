@@ -803,3 +803,29 @@ Bước 2 (mã đang nắm chưa có cách xử lý khi sai) và bước 3 (mùa
 - Tháng hơn VN-Index nhiều nhất trước 2018, 2019, 2020, 2021, 2022 về sau hơn tháng thường 0,3 đến 1,1 điểm %, hơn VN-Index 51% đến 56% số năm; chưa kiểm định riêng.
 - DRC từ 2013: ba tháng từ tháng 3 tăng 5/14 năm, từ tháng 9 tăng 4/14 năm, ngược với bài.
 - Không nhắc, không xếp hạng mã theo tháng.
+
+# Bài 22: biểu đồ Cường độ Xu hướng với MA9, EMA45 của RSI (chủ sở hữu chọn cả ba bước 30/12/2026, mỗi bước một nhánh)
+Mới so với các bài trước: hai đường trung bình của chính RSI (14). Không làm: nhắc mua khi đồng thuận tăng, nhắc đứng ngoài khi đi ngang, cảnh báo "RSI giữ trên 40"; số đo không ủng hộ.
+
+## Đã đo (VN100 hiện nay từ 2016, điểm % so với ngày thường, đã trừ VN-Index)
+Sáu quy tắc, theo máy của Kiểm chứng (tháng 12/2026):
+
+| Quy tắc | Lần | 20 phiên | 60 phiên | Từ 7/2021, 20 phiên |
+|---|---|---|---|---|
+| Đồng thuận tăng, ngày | 3.903 | +0,3 | +0,3 | +0,1 |
+| Đồng thuận giảm, ngày | 3.344 | −0,8 rõ | −0,6 | −0,7 |
+| Đồng thuận tăng, tuần | 1.103 | +0,6 | +1,5 | +0,2 |
+| Đồng thuận giảm, tuần | 847 | −1,3 rõ | −0,7 | −0,5 |
+| RSI về EMA45 rồi cắt lên MA9 | 2.899 | +0,1 | −0,2 | −0,5 |
+| RSI vượt EMA45, giá dưới MA30, tuần giảm | 3.175 | −0,8 rõ | −0,4 | −0,3 |
+
+- Riêng xếp lớp giảm theo giá ở khung tuần (`ti_week_down`) đã −1,4 rõ: RSI không thêm gì. So với phiên cùng xu hướng thì đồng thuận giảm ngày và quy tắc cuối không còn kém rõ.
+- Đổi số của hai đường (7 và 34, 14 và 60) và bề rộng của lần lùi (3, 5, 8 điểm): không cách nào làm lần lùi về đường nền khác thường rõ.
+- RSI cắt qua lại EMA45 từ 4 lần trong 20 phiên: không khác thường. Biên độ 20 phiên sau, mức giữa: 11,3% so với 12,2% khi cắt không quá một lần.
+- RSI ngày giữ trên 40 suốt 60 phiên: −0,4 và −0,9, không rõ (35 và 45 cũng không theo ý bài).
+- RSI khi nến xanh lại sau nhịp chỉnh: 40 đến 60 thì −0,3 và −0,8 (rõ sau 60 phiên, không rõ khi so cùng đà giá); trên 70 thì +0,1 và +1,6, không rõ.
+- Đáy RSI của 12.680 nhịp chỉnh: mức giữa 54, một nửa từ 47 đến 60, 15% ở 35 đến 45. Hai nhịp liền nhau lệch không quá 5 điểm ở 37% số cặp, ghép ngẫu nhiên cùng mã 29%.
+
+## Bước 1: sáu quy tắc trong Kiểm chứng (`feat/elliott-bai-22-quy-tac-rsi`, `domain/rsi_lines.py`)
+- `ell_agree_up`, `ell_agree_down`, `ell_agree_week_up`, `ell_agree_week_down`, `ell_rsi_base`, `ell_rsi_under`, đều là sự kiện; chỉ `ell_rsi_base` không cần nến. Như mọi quy tắc "Elliott", không tính vào tin "5 quy tắc xấu riêng".
+- `layers` (`domain/pullback.py`) là một chỗ duy nhất cho thứ tự nến Heiken Ashi, EMA6, MA10, MA30. Sau khi merge, tính lại `data/rule-checks.json`.

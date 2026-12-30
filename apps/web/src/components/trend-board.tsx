@@ -20,6 +20,7 @@ import { KEY_RECORD, KeyLevel, keyMeasured } from "./key-level";
 import { PriceAlerts } from "./price-alerts";
 import { TopDepth, topNotes, useTop } from "./top-depth";
 import { BounceLine, bounceNotes } from "./bounce-line";
+import { NeckLine, neckNotes } from "./neck-line";
 import { PhaseLine, phaseNotes } from "./phase-line";
 import { PullbackLine, pullbackNotes, usePullback } from "./pullback-line";
 import { type Channels, type Frame, LOOKBACK, fmtT } from "./bar-channels";
@@ -467,6 +468,7 @@ export function TrendBoard() {
     ["Nhịp chỉnh", hasSwings && pullbackNotes(pullback.data)],
     ["Nhịp hồi", hasSwings && bounceNotes(pullback.data)],
     ["Ba đường đồng pha", hasSwings && phaseNotes(pullback.data)],
+    ["Đường cổ", hasSwings && neckNotes(pullback.data)],
     ["Nhịp giảm từ đỉnh", hasTop && topNotes(top.data)],
     ["Đỉnh, đáy", hasSwings && swingNotes(swings.data)],
     ["Cách đếm của bạn", hasSwings && countNotes(count.picks)],
@@ -528,6 +530,7 @@ export function TrendBoard() {
             {hasSwings && <PullbackLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasSwings && <BounceLine pullback={pullback} />}
             {hasSwings && <PhaseLine pullback={pullback} />}
+            {hasSwings && <NeckLine pullback={pullback} onAlert={() => setAlertsRead((n) => n + 1)} />}
             {hasTop && <TopDepth top={top} />}
             {hasSwings && <SwingMarks swings={swings} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartNotes notes={notes} />

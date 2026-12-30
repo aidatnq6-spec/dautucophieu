@@ -3,7 +3,7 @@
 import random
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott_patterns import again, fail_swings, pattern_rules, three_levels
+from investment_agent.domain.elliott_patterns import again, fail_swings, neck_now, pattern_rules, three_levels
 from investment_agent.domain.lesson_patterns import heads
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
@@ -53,6 +53,25 @@ def test_the_second_entry_waits_for_the_neckline_to_be_tried_and_left_again():
         assert len(x) == 1 and bool(again(c, x[0])) == found
     k = again(tried, [h for h in heads(tried, swings(tried)["pivots"])][0])
     assert tried[k] < 88 and tried[k] < tried[k - 1] and max(tried[k - 3:k]) >= 88 * 0.99
+
+
+def dated(closes):
+    return [(date(2026, 1, 1) + timedelta(days=i), c, c, c, c) for i, c in enumerate(closes)]
+
+
+def test_the_neckline_is_told_from_the_right_shoulder_until_a_close_settles_it():
+    c = path(80, 100, 88, 115, 87, 101, 90.5)             # the neckline falls from 88 to 87
+    n = len(c)
+    assert neck_now(dated(c[:n - 1])) is None              # the right shoulder is not known yet: under 10% off it
+    got = neck_now(dated(c))
+    day = lambda i: (date(2026, 1, 1) + timedelta(days=i)).isoformat()  # noqa: E731
+    assert (got["kind"], got["state"], got["left"], got["head"], got["right"], got["edge"], got["on"]) == ("high", "waiting", day(2), day(6), day(10), 101.0, None)
+    assert got["neck"] == round(87 - 1 / 4 * (n - 1 - 8), 2) and got["sessions"] == 0
+    lost, over = neck_now(dated([*c, 85])), neck_now(dated([*c, 95, 102]))
+    assert (lost["state"], lost["on"]) == ("passed", day(n)) and (over["state"], over["on"]) == ("failed", day(n + 1))
+    assert neck_now(dated([*c, 85, *[85] * 19]))["state"] == "passed" and neck_now(dated([*c, 85, *[85] * 20])) is None
+    turned = neck_now(dated([200 - v for v in c]))
+    assert turned is None or turned["kind"] == "low"
 
 
 def test_the_check_tells_them_on_real_days_and_leaves_candles_out_without_opens():

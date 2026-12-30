@@ -4,7 +4,7 @@ import { PhaseLine, type PhaseNow, phaseNotes, phaseShort, phaseText } from "./p
 import type { PullbackView } from "./pullback-line";
 
 const phase = (side: PhaseNow["side"], step: PhaseNow["step"]): PhaseNow => ({ side, step, since: side && "2026-12-14", at: side && "2026-12-22", macd: side ?? "up", long: side ?? "down" });
-const view = (p: PhaseNow | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: null, phase: p });
+const view = (p: PhaseNow | null, index = false): PullbackView => ({ symbol: "FPT", index, reason: null, bar: "2026-12-25", now: null, phase: p, neck: null });
 const text = (d: PullbackView | null) => renderToStaticMarkup(<PhaseLine pullback={{ data: d }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const noted = (d: PullbackView) => renderToStaticMarkup(<>{phaseNotes(d)}</>);
 

@@ -675,3 +675,9 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - `ell_neck_down` ở đảo chiều 5% và 7% không rõ (−1,3 / −1,4 và −0,4 / +1,6), nên chưa vững.
 - Nến bản lề tuần có thêm câu về mốc 1H trong Số đo và cách tính.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 3: dòng Đường cổ trên biểu đồ ngày (`feat/elliott-bai-18-duong-co`, `neck_now` trong `domain/elliott_patterns.py`, `neck` của `GET /internal/trend/pullback/{mã}`, `components/neck-line.tsx`)
+- Chỉ hiện khi có mẫu vai đầu vai, xuôi hoặc ngược, đã đủ vai phải và còn chờ (tối đa 120 phiên), hoặc vừa ngã ngũ trong 20 phiên. Cùng phép tính với `shoulders_lost`, `shoulders_passed`. Ở VN100 khoảng 9% số phiên có dòng này.
+- Nêu ngày hai vai và đầu, đường cổ ở phiên gần nhất, mức làm hỏng mẫu, nút đặt cảnh báo ở đường cổ khi còn chờ. Không vẽ gì, không mốc chốt lời, không nhắc Telegram.
+- Số đo cố định: thủng đường cổ 153 lần, −2,3 rõ và −3,5; từ 7/2021 −0,4 và −0,3, không rõ. Vượt đường cổ (mẫu ngược) 108 lần, +1,2 và +0,2, không rõ. Chỉ số không có số đo.
+- Mẫu còn chờ lúc vai phải hiện ra: xuôi 135 lần, 49% thủng đường cổ, 35% vượt vai phải, 16% hết 120 phiên; ngược 164 lần, 55% / 34% / 12%. Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.

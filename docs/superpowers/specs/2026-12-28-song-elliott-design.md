@@ -475,3 +475,8 @@ Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nh�
 
 - Từ 7/2021, thân lớn vượt cạnh trên nằm ngang: −2,1 và −3,6, đều rõ, ngược bài.
 - Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn: khi cùng cách cạnh dưới 1% thì hai nhóm gần bằng nhau (75% và 77%; 68% và 72%), từ 1,8% trở lên vẫn kém nhau 13 đến 14 điểm (48% và 61%; 38% và 52%).
+
+## Bước 2: "Nhiều xác nhận, một bằng chứng" (`feat/elliott-bai-14-mot-bang-chung`, chỉ web, `components/one-evidence.tsx`)
+- Một ghi chú cố định, gập lại trong Dấu hiệu đã đo của Kiểm tra trước khi mua, và nằm trong chú thích Kênh Donchian khung Ngày của cổ phiếu. Không chấm điểm, không chặn lệnh.
+- Tại 2.641 phiên vượt cạnh trên (định nghĩa ở Bước 1), so với ngày bất kỳ: %R(20) trên mức giữa 100% (ngày bất kỳ 53%), %R(5) 99,9% (51%), MACD trên Signal 97,8% (51%), Stochastic dài (13, 8) đi lên 94,3% (49%), cả bốn 92,2%. MACD trên 0: 74,4%.
+- Kết quả của đủ bốn bước lấy theo `ell_four_steps` ở Bước 3.

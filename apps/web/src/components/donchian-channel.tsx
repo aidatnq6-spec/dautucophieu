@@ -4,6 +4,7 @@ import { NOT_FOR_INDEX } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
+import { ONE_EVIDENCE } from "./one-evidence";
 import type { Segment } from "./channel-overlay";
 import type { Overlay } from "./swing-marks";
 
@@ -115,7 +116,7 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
 export function donchianNotes(data: DonchianView | null) {
   const day = data?.frame === "1D", unit = day ? "phiên" : "tuần";
   return data?.bar && data.channel ? <>
-    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day && <p>{LEVEL_RECORD}</p>}</>}
+    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day && <><p>{LEVEL_RECORD}</p><p>{ONE_EVIDENCE}</p></>}</>}
     <p>Cạnh trên và cạnh dưới là giá cao nhất và thấp nhất 20 {unit}, kể cả râu nến, đến {unit} đã xong gần nhất ({!day && "bắt đầu "}{dmy(data.bar)}); nét đứt là đường giữa.
       {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
   </> : null;

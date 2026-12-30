@@ -4,7 +4,9 @@ import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
 
 type Verdict = "yes" | "opposite" | "none" | "few" | "mixed";
-type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict; rose?: number | null; usual_rose?: number | null };
+type Outcome = { n: number; windows: number; median: number | null; usual: number | null; won: number | null; usual_won: number | null; gap: number | null; verdict: Verdict; rose?: number | null; usual_rose?: number | null;
+  /** Starts the time is cut from, and how many find the difference clear; stocks only, absent from a result kept before 30/12/2026. */
+  cuts?: number; clear?: number };
 type Part = Pick<Outcome, "n" | "windows" | "gap" | "verdict">;
 export type Rule = { id: string; lesson: string; scope: "stocks" | "index"; expect: "better" | "worse"; text: string; h: Record<"20" | "60", Outcome>; verdict: Verdict;
   /** The same test before and from the split day; absent from a result kept before 30/12/2026. */
@@ -91,11 +93,16 @@ export function wayLead(all: Strategy[], recent: Strategy[]): string | null {
 }
 
 const part = (p: Part) => (p.gap === null || p.verdict === "few" ? "chưa đủ lần" : `${signed(p.gap)}${told(p.verdict) ? ", rõ" : ""}`);
+/** What follows the average difference: how sure it is. */
+export function cutsText(o: Pick<Outcome, "verdict" | "cuts" | "clear">): string {
+  if (!o.cuts || o.clear === undefined) return told(o.verdict) ? ", rõ" : "";
+  return told(o.verdict) ? `, rõ ở ${o.clear}/${o.cuts} cách chia` : o.clear > 0 ? `, chỉ rõ ở ${o.clear}/${o.cuts} cách chia` : "";
+}
 function After({ r, h, split }: { r: Rule; h: "20" | "60"; split?: string }) {
   const o = r.h[h];
   if (o.median === null || o.usual === null) return <span className="muted">chưa gặp</span>;
   return <>{signed(o.median)}<div className="caption">thường {signed(o.usual)}</div>
-    {o.gap !== null && <div className="caption">trung bình hơn kém {signed(o.gap)}{o.verdict === "yes" || o.verdict === "opposite" ? ", rõ" : ""}</div>}
+    {o.gap !== null && <div className="caption">trung bình hơn kém {signed(o.gap)}{cutsText(o)}</div>}
     {o.rose != null && o.usual_rose != null && <div className="caption">giá cao hơn {formatRatio(String(o.rose), 0)} số lần, thường {formatRatio(String(o.usual_rose), 0)}</div>}
     {split && r.periods && <div className="caption">trước {monthOf(split)}: {part(r.periods.before[h])}<br />từ {monthOf(split)}: {part(r.periods.since[h])}</div>}</>;
 }
@@ -166,6 +173,8 @@ export function RuleChecks() {
               {kept.missing > 0 && ` ${kept.missing} mã không đọc được giá.`} Danh sách này gồm các mã còn trụ lại đến nay, nên quá khứ trông đẹp hơn thực tế.</li>
             <li>Số lớn là mức đứng giữa. &quot;Thường&quot; là mức đứng giữa của mọi mã, cứ 20 phiên lấy một lần; với VN-Index là các phiên không gặp quy tắc.</li>
             <li>Các mã tăng giảm cùng nhau, nên các lần gặp trong cùng một đợt 20 (hoặc 60) phiên chỉ tính là một lần khi kết luận. &quot;Rõ&quot; là khác biệt khó do may rủi (mức 5%).</li>
+            <li>Chia thời gian thành đợt bắt đầu từ phiên khác thì kết quả có thể khác, nên mỗi quy tắc cổ phiếu được chia từ 20 điểm bắt đầu cách đều nhau; chỉ ghi &quot;rõ&quot; khi hơn một nửa số cách chia cho khác biệt rõ và cùng chiều. Mức hơn kém là trung bình của 20 cách chia.
+              Quy tắc về VN-Index đếm từng lần gặp nên không chia như vậy.</li>
             <li>Kết luận là &quot;Có&quot; hoặc &quot;Ngược lại&quot; khi ít nhất một trong hai mốc khác biệt rõ.</li>
             {kept.split && <li>&quot;Trước&quot; và &quot;từ {monthOf(kept.split)}&quot; là cùng phép đo trên hai phần của giai đoạn, xếp theo ngày gặp quy tắc; số là trung bình hơn kém. Mỗi phần có ít lần gặp hơn nên khó thấy rõ hơn cả giai đoạn.
               Hai phần cùng rõ mà trái nhau hiếm khi do may rủi (khoảng 1 trong 800 phép so), nhưng nhiều quy tắc gần giống nhau nên có thể cùng đổi chiều. Kết luận và các bảng khác vẫn tính trên cả giai đoạn.</li>}

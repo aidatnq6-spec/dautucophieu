@@ -8,7 +8,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await page.goto("/history#kiem-chung");
   const box = page.getByRole("region", { name: "Kiểm chứng quy tắc kỹ thuật" });
   await expect(box).toContainText("Chưa tính lần nào");
-  const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict, rose: 0.53, usual_rose: 0.52 });
+  const o = (verdict: string, median: number, gap: number) => ({ n: 1224, windows: 128, median, usual: -0.0045, won: 0.52, usual_won: 0.47, gap, verdict, cuts: 20, clear: verdict === "none" ? 0 : 14, rose: 0.53, usual_rose: 0.52 });
   const half = (verdict: string, gap: number) => ({ n: 540, windows: 40, gap, verdict });
   await page.route("**/api/internal/history-stats/rules", (route) => route.fulfill({ json: { reason: null, month: "2026-12", tickers: 99, missing: 1, group_as_of: "2026-08-03",
     from: "2016-01-04", to: "2026-12-25", index_from: "2009-01-02", index_to: "2026-12-25", split: "2021-07-01", rules: [
@@ -27,6 +27,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   const table = box.getByRole("table", { name: "Kết quả từng quy tắc" });
   await expect(table.locator("tbody tr")).toHaveCount(1);  // the clear one: the rest is hidden at first (28/12/2026)
   await expect(box.getByTestId("rc-hidden")).toContainText("Đang ẩn 1 trong 2 quy tắc");
+  await expect(table).toContainText("rõ ở 14/20 cách chia");
   await box.getByRole("button", { name: "Tất cả (2)" }).click();
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("Không thấy");
   await expect(box.getByTestId("rc-hidden")).toHaveCount(0);

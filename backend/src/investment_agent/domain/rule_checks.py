@@ -66,6 +66,7 @@ FLAT, FLAT_NEAR = 0.03, 0.05     # VN-Index has moved this little in 20 sessions
 RSI_HIGH, RSI_LOW = 70, 30        # on the whole number the board of Xu hướng shows
 RSI_OVER, RSI_UNDER = 80, 20      # the advanced course's ends
 ENOUGH = 8                       # windows a test needs
+CUTS = 20                        # starts the time is cut into windows from; a difference is clear when over half of them find it (owner, 30/12/2026)
 COST = 0.002                     # of each change in or out, for following VN-Index's trend
 
 RULES = (
@@ -324,23 +325,51 @@ def overall(verdicts) -> str:
     return next((v for v in ("yes", "opposite", "none") if v in seen), "few")
 
 
+def _totals(pairs: list[tuple[int, float]]) -> dict[int, tuple[float, int]]:
+    out: dict[int, tuple[float, int]] = {}
+    for i, v in pairs:
+        total, n = out.get(i, (0.0, 0))
+        out[i] = total + v, n + 1
+    return out
+
+
+def _one_cut(mine: dict, theirs: dict, h: int, start: int) -> tuple[float | None, int, bool | None]:
+    """(average gap, windows, whether it is clear or None with too few): windows of h sessions, the first one ending `start` sessions early."""
+    sums = []
+    for side in (mine, theirs):
+        by = defaultdict(lambda: [0.0, 0])
+        for i, (total, n) in side.items():
+            w = by[(i + start) // h]
+            w[0] += total
+            w[1] += n
+        sums.append(by)
+    gaps = [total / n - sums[1][w][0] / sums[1][w][1] for w, (total, n) in sums[0].items() if w in sums[1]]
+    gap = statistics.fmean(gaps) if gaps else None
+    if len(gaps) < ENOUGH:
+        return gap, len(gaps), None
+    spread = statistics.stdev(gaps)
+    return gap, len(gaps), abs(gap) > 1e-12 and (spread < 1e-12 or abs(gap) / (spread / len(gaps) ** 0.5) >= float(t_needed(len(gaps) - 1)))
+
+
+def _most(cuts: list[tuple[float | None, int, bool | None]]) -> tuple[float | None, int, bool | None]:
+    """(average gap, starts that find it clear and on that side, whether they are over half; None when over half could not be judged)."""
+    gaps = [g for g, _, _ in cuts if g is not None]
+    gap = statistics.fmean(gaps) if gaps else None
+    clear = sum(bool(differs) and (g > 0) == (gap > 0) for g, _, differs in cuts)
+    judged = sum(differs is not None for _, _, differs in cuts)
+    return gap, clear, None if judged * 2 <= len(cuts) else clear * 2 > len(cuts)
+
+
 def block_test(events: list[tuple[int, float]], usual: list[tuple[int, float]], *, h: int, expect: str) -> dict:
-    """events, usual: (VN-Index session number, what followed)."""
-    mine, theirs = defaultdict(list), defaultdict(list)
-    for i, v in events:
-        mine[i // h].append(v)
-    for i, v in usual:
-        theirs[i // h].append(v)
-    gaps = [statistics.fmean(v) - statistics.fmean(theirs[b]) for b, v in mine.items() if b in theirs]
-    differs = None
-    if len(gaps) >= ENOUGH:
-        spread = statistics.stdev(gaps)
-        differs = spread < 1e-12 or abs(statistics.fmean(gaps)) / (spread / len(gaps) ** 0.5) >= float(t_needed(len(gaps) - 1))
-        differs = differs and statistics.fmean(gaps) != 0
+    """events, usual: (VN-Index session number, what followed). windows: at the start in the middle; gap: the average over the starts; clear: how many
+    of the `cuts` starts find it clear."""
+    mine, theirs = _totals(events), _totals(usual)
+    cuts = [_one_cut(mine, theirs, h, h * k // CUTS) for k in range(CUTS)]
+    gap, clear, differs = _most(cuts)
     values, base = [v for _, v in events], [v for _, v in usual]
-    return {"n": len(values), "windows": len(gaps), "median": _r(statistics.median(values)) if values else None, "usual": _r(statistics.median(base)) if base else None,
+    return {"n": len(values), "windows": statistics.median_low(w for _, w, _ in cuts), "cuts": CUTS, "clear": clear, "median": _r(statistics.median(values)) if values else None, "usual": _r(statistics.median(base)) if base else None,
             "won": _r(sum(v > 0 for v in values) / len(values)) if values else None, "usual_won": _r(sum(v > 0 for v in base) / len(base)) if base else None,
-            "gap": _r(statistics.fmean(gaps)) if gaps else None, "verdict": _verdict(differs, statistics.fmean(gaps) if gaps else 0.0, expect)}
+            "gap": _r(gap), "verdict": _verdict(differs, gap or 0.0, expect)}
 
 
 def _halves(events: list[tuple[int, float]], usual: list[tuple[int, float]], cut: int, *, h: int, expect: str) -> dict[str, dict]:

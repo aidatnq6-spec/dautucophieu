@@ -1,9 +1,10 @@
+import random
 from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 
-from investment_agent.domain.rule_checks import RULES, STATES, _moments, block_test, check_rules, overall, strategies
+from investment_agent.domain.rule_checks import CUTS, RULES, STATES, _moments, _most, block_test, check_rules, overall, strategies
 
 DAYS = [(date(2020, 1, 1) + timedelta(days=i)).isoformat() for i in range(900)]
 
@@ -30,6 +31,32 @@ def test_a_difference_that_comes_and_goes_is_none():
 def test_windows_without_the_usual_are_left_out():
     assert block_test([(0, 0.1), (500, 0.1)], [(0, 0.0)], h=20, expect="better")["windows"] == 1
     assert block_test([], [(0, 0.0)], h=20, expect="better")["n"] == 0
+
+
+def test_time_is_cut_from_many_starts_and_clear_takes_more_than_half_of_them():
+    rng = random.Random(3)
+    usual = [(i, 0.0) for i in range(0, 4000)]
+    events = [(i, 0.012 + rng.gauss(0, 0.05)) for i in range(0, 4000, 37)]
+    for h in (20, 60):
+        got = block_test(events, usual, h=h, expect="better")
+        assert got["cuts"] == CUTS == 20 and (got["verdict"] == "yes") == (got["clear"] * 2 > CUTS)
+    again = block_test([(i + 7, v) for i, v in events], [(i + 7, v) for i, v in usual], h=20, expect="better")
+    assert {k: again[k] for k in ("gap", "clear", "verdict", "windows")} == {k: v for k, v in block_test(events, usual, h=20, expect="better").items() if k in ("gap", "clear", "verdict", "windows")}
+
+
+def test_half_of_the_starts_is_not_enough_and_a_clear_one_must_point_the_same_way():
+    cut = lambda gap, differs, k: [(gap, 9, differs)] * k  # noqa: E731
+    assert _most(cut(0.02, True, 10) + cut(0.01, False, 10))[1:] == (10, False) and _most(cut(0.02, True, 11) + cut(0.01, False, 9))[1:] == (11, True)
+    assert _most(cut(0.02, True, 11) + cut(-0.03, True, 9))[1:] == (9, False)       # 9 the way of the average, 11 against it
+    assert _most(cut(0.02, None, 10) + cut(0.02, True, 10))[1:] == (10, None) and _most(cut(None, None, 20)) == (None, 0, None)
+
+
+def test_a_clear_rule_is_clear_at_every_start_and_few_windows_are_few_at_all():
+    events = [(b * 20 + 5, 0.05 + 0.001 * (b % 3)) for b in range(20)]
+    clear = block_test(events, [(i, 0.0) for i in range(420)], h=20, expect="better")
+    assert (clear["clear"], clear["verdict"]) == (20, "yes")
+    few = block_test(events[:7], [(i, 0.0) for i in range(420)], h=20, expect="better")
+    assert (few["clear"], few["verdict"], few["windows"]) == (0, "few", 7)
 
 
 @pytest.mark.parametrize("two, whole", [(("yes", "none"), "yes"), (("none", "none"), "none"), (("opposite", "none"), "opposite"), (("yes", "opposite"), "mixed"),

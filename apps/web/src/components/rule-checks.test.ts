@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, faded, flips, hiddenText, opposedText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, cutsText, faded, flips, hiddenText, opposedText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -21,6 +21,13 @@ describe("rule checks", () => {
     expect(lessonsOf([{ lesson: "Ngoài khóa" }, { lesson: "Bài 01, 02" }, { lesson: "Bài 01" }, { lesson: "Ngoài khóa" }])).toEqual(["01", "02", "Ngoài khóa"]);
     expect(lessonsOf([{ lesson: "Cao cấp, Bài 01" }, { lesson: "Bài 01" }])).toEqual(["01", "Cao cấp, Bài 01"]);
     expect(["Bài 01, 02", "Cao cấp, Bài 01"].map((l) => [inLesson({ lesson: l }, "01"), inLesson({ lesson: l }, "Cao cấp, Bài 01")])).toEqual([[true, false], [false, true]]);
+  });
+  it("says at how many starts a difference is clear, and nothing for a result kept before", () => {
+    const o = rule("none").h["20"];
+    expect(cutsText({ ...o, verdict: "yes", cuts: 20, clear: 14 })).toBe(", rõ ở 14/20 cách chia");
+    expect(cutsText({ ...o, cuts: 20, clear: 7 })).toBe(", chỉ rõ ở 7/20 cách chia");
+    expect(cutsText({ ...o, cuts: 20, clear: 0 })).toBe("");
+    expect([cutsText({ ...o, verdict: "opposite" }), cutsText(o)]).toEqual([", rõ", ""]);
   });
   it("keeps the clear results at first and says how many are left out", () => {
     expect((["yes", "opposite", "mixed", "none", "few"] as const).map((v) => isClear(rule(v)))).toEqual([true, true, true, false, false]);

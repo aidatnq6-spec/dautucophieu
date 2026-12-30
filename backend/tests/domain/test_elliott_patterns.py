@@ -3,7 +3,7 @@
 import random
 from datetime import date, timedelta
 
-from investment_agent.domain.elliott_patterns import again, fail_swings, neck_now, pattern_rules, three_levels
+from investment_agent.domain.elliott_patterns import again, beyond, fail_swings, neck_now, pattern_rules, three_levels
 from investment_agent.domain.lesson_patterns import heads
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.domain.swings import swings
@@ -11,6 +11,8 @@ from investment_agent.market.clear_rules import BY_CANDLE
 
 FAILS = {"ell_fail_up": "better", "ell_fail_down": "worse", "ell_fail_week_up": "better", "ell_fail_week_down": "worse"}
 IDS = FAILS | {"ell_three_highs": "worse", "ell_three_lows": "better", "ell_neck_down": "worse", "ell_neck_up": "better"}
+
+NEXT = {"ell_shoulder_down": "worse", "ell_shoulder_up": "better"}
 
 
 def path(*points, step=2):
@@ -53,6 +55,22 @@ def test_the_second_entry_waits_for_the_neckline_to_be_tried_and_left_again():
         assert len(x) == 1 and bool(again(c, x[0])) == found
     k = again(tried, [h for h in heads(tried, swings(tried)["pivots"])][0])
     assert tried[k] < 88 and tried[k] < tried[k - 1] and max(tried[k - 3:k]) >= 88 * 0.99
+
+
+def test_the_second_entry_of_the_shoulders_is_a_close_past_the_turn_beside_the_right_one():
+    """Elliott, Bài 23."""
+    assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Bài 23"} == NEXT
+    assert not set(NEXT) & (STATES | BY_CANDLE)
+    c = [*path(80, 100, 86, 115, 90, 101), 95, 90.5]      # the neckline rises from 86 to 90 and stands at 94 here
+    shape = lambda v: next(h for h in heads(v, swings(v)["pivots"]) if h["on"] == 12)  # noqa: E731
+    late, back, once = [*c, 90, 89.5, 85], [*c, 102, 89], [*c[:-1], 89]
+    assert beyond(late, shape(late)) == 14                 # at the turn is not past it
+    assert beyond(back, shape(back)) is None               # over the right shoulder first
+    assert beyond(once, shape(once)) == 12                 # both lines in one session
+    turned = [200 - v for v in late]
+    assert beyond(turned, shape(turned)) == 14 and shape(turned)["kind"] == "low"
+    rules = lambda v: pattern_rules(v, swings(v)["pivots"], {"open": None}, [], {"open": None})  # noqa: E731
+    assert (rules(late)["ell_shoulder_down"], rules(turned)["ell_shoulder_up"], rules(back)["ell_shoulder_down"]) == ([14], [14], [])
 
 
 def dated(closes):

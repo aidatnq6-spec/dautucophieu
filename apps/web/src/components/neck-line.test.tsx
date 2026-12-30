@@ -22,6 +22,13 @@ describe("Đường cổ", () => {
     expect(neckText({ ...lost, state: "failed" })).toContain("Đã đóng cửa trên vai phải ngày 22/12/2026, mẫu hỏng.");
     expect(html(view(lost))).not.toContain("Đặt cảnh báo");
   });
+  it("says how far the shape really went, beside any session, each kind with its own figures (Elliott, Bài 23)", () => {
+    const top = noted(view(neck)), low = noted(view({ ...neck, kind: "low" }));
+    expect(top).toMatch(/1H 35%, 2H 8%, 3H 1%, 4H 0%.*phiên bất kỳ.*25%, 5%, 0%, 0%.*không khác nhau rõ/);
+    expect(low).toMatch(/1H 43%, 2H 28%, 3H 20%, 4H 15%.*phiên bất kỳ.*40%, 25%, 18%, 13%.*không khác nhau rõ/);
+    expect(top).not.toContain("1H 43%");
+    expect(neckShort(view(neck))).not.toContain("H ");
+  });
   it("tells that the record has faded, none for an index, and nothing without a shape", () => {
     expect(neckShort(view(neck))).toBe("thủng đường cổ thì kém hơn thường sau 20 phiên, nhưng không còn rõ từ 7/2021");
     expect(neckShort(view({ ...neck, kind: "low" }))).toBe("vượt đường cổ thì không khác thường rõ");
@@ -29,6 +36,7 @@ describe("Đường cổ", () => {
     expect(neckShort(view(neck, true))).toContain("chưa đo cho chỉ số");
     expect(noted(view(neck))).toContain("153 lần");
     expect(noted(view(neck, true))).not.toContain("153 lần");
+    expect(noted(view(neck, true))).not.toContain("1H");
     expect(noted(view(neck))).toContain("Không phải tín hiệu mua bán");
     for (const d of [null, view(null)]) expect(html(d)).toBe("");
   });

@@ -558,6 +558,7 @@ test("the daily chart tells a neckline that is waited for, with an alert at it, 
   await expect(line.getByRole("button", { name: "Đặt cảnh báo FPT dưới 52,40" })).toBeVisible();
   await box.getByTestId("chart-notes").locator("summary").click();
   await expect(box.getByTestId("chart-notes")).toContainText("49% về sau thủng đường cổ");
+  await expect(box.getByTestId("chart-notes")).toContainText("1H 35%, 2H 8%, 3H 1%, 4H 0%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 

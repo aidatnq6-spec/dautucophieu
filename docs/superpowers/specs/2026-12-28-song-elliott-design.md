@@ -860,3 +860,23 @@ So mua ở giá đóng cửa với chờ giá chạm mức lùi trong 20 phiên,
 ## Bước 1: mua ngay hay chờ lùi (`feat/elliott-bai-23-mua-ngay-hay-cho`)
 - Phá đỉnh, thủng đáy: nhóm "Đóng cửa vượt đỉnh cũ" thêm một kết luận ngắn và số đo trong ghi chú.
 - Sáu bước trước khi mua: `over` của `six_steps` là lần đóng cửa vượt đỉnh cũ trong 3 phiên gần nhất (`FRESH`) mà giá đóng cửa mới nhất vẫn trên đỉnh đó. Chọn "Chờ mua" khi có `over` thì hiện một câu nêu số đo; không chặn lựa chọn, không khuyên mua. Quá 3 phiên thì im, vì số đo không còn rõ.
+
+## Bước 2: vai đầu vai (`feat/elliott-bai-23-vai-dau-vai`)
+Đi xa bao nhiêu lần H (đầu tới đường cổ), tính từ giá đóng cửa qua đường cổ, trong 250 phiên và trước khi đóng cửa ngược qua vai phải; bên cạnh là phiên bất kỳ của cùng mã, cùng xu hướng, cùng hai khoảng cách:
+
+| Mẫu | Lần | 1H | 2H | 3H | 4H |
+|---|---|---|---|---|---|
+| Vai đầu vai | 136 đến 145 | 35% (25%) | 8% (5%) | 1% (0%) | 0% (0%) |
+| Vai đầu vai ngược | 106 | 43% (40%) | 28% (25%) | 20% (18%) | 15% (13%) |
+
+- Không mức nào khác phiên bất kỳ rõ. Với vai đầu vai, 4H đứng giữa ở 116% giá, tức là không thể tới.
+- Ghi chú của dòng Đường cổ nêu đúng số của loại mẫu đang có; chỉ số thì không. Không vạch mốc nào lên biểu đồ.
+
+Hai quy tắc trong Kiểm chứng, `beyond` của `domain/elliott_patterns.py`: phiên đóng cửa đầu tiên qua điểm đảo chiều cạnh vai phải, trong 120 phiên từ khi qua đường cổ, bỏ khi đã đóng cửa ngược qua vai phải. Chỉ cần giá đóng cửa. Khác `ell_neck_down`, `ell_neck_up` của Bài 18 (thử lại đường cổ rồi quay đi).
+
+| Quy tắc | Lần | 20 phiên | 60 phiên | Từ 7/2021, 20 phiên |
+|---|---|---|---|---|
+| `ell_shoulder_down` | 144 | −2,7 rõ | −3,5 rõ | −0,9 |
+| `ell_shoulder_up` | 103 | +2,9 rõ | +4,5 | +1,6 |
+
+- 116 trong 170 mẫu xuôi và 77 trong 130 mẫu ngược có hai điểm vào cùng một phiên. Đổi mức đảo chiều sang 7% và 5% thì cùng chiều. Như mọi quy tắc "Elliott", không tính vào tin "5 quy tắc xấu riêng".

@@ -913,3 +913,6 @@ Không làm: vẽ mốc Fibonacci theo giá hay thời gian, báo ngày đảo c
 - Ở Xu hướng, tab Tham khảo, đứng đầu. So tuần đã xong gần nhất với tuần trước, theo giá đóng cửa trong kho dài hạn; tuần đang chạy không tính. Chỉ liệt kê mã theo dõi có thay đổi; VN-Index luôn có một dòng.
 - Sáu loại thay đổi: xếp lớp tuần (giá, MA6, MA10), bốn trạng thái MACD tuần, đóng cửa vượt đỉnh cũ, đóng cửa dưới đáy cũ, lần đầu thấp hơn đỉnh cao nhất 10%, 20%, 30%, 40%, về lại đỉnh cao nhất sau khi đã giảm từ 10%.
 - Kèm kết luận của Kiểm chứng cho xếp lớp tuần và vượt đỉnh, thủng đáy; chuyển trạng thái MACD tuần thì nói chưa đo riêng. Không xếp hạng, không nhắc Telegram, không vào bản tin tuần.
+
+## Bước 3: số Fibonacci và đỉnh VN-Index (`feat/elliott-bai-24-so-fibonacci`, chỉ web, `FIBONACCI_RECORD` trong `components/index-cycles.tsx`)
+- Một câu cố định ở Chu kỳ VN-Index bằng ngày thật, dưới câu đoán đáy theo thời gian: đỉnh VN-Index không rơi vào số Fibonacci nhiều hơn phiên bất kỳ, vượt một số không đi thẳng tới số kế tiếp. Không vẽ mốc nào.

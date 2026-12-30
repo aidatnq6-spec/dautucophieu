@@ -215,6 +215,20 @@ export function temporaryChannel(bars: CountBar[], picks: Pick[]): { rising: boo
   return { rising, middle: line(0.5), edge: line(0), newer: beyond < 0 ? null : String(bars[beyond].t) };
 }
 
+const SHALLOW = 0.5, DEEPER = 0.618, EVEN = 1e-9;  // Bài 13: its examples call 0,382 to 0,5 shallow, its table 0,618 to 0,786 deep; EVEN: rounding of the prices
+export const FOURTH = { deep: [0.618, 0.786], shallow: [0.236, 0.382] } as const;
+export type FourthGuess = { rising: boolean; back: number; depth: keyof typeof FOURTH | null; zone: [number, number] | null; limit: number; clash: "none" | "part" | "all"; days: number; before: number; quick: boolean };
+/** Bài 13, while point 3 is the last one picked: the depth the lesson reads for wave 4 in that of wave 2, turned over, with its two prices; none when wave 2 was
+ * neither. limit: point 1, which wave 4 may not reach; clash: how much of the zone lies past it. quick: wave 2 took fewer sessions than wave 1. */
+export function fourthGuess(bars: CountBar[], picks: Pick[]): FourthGuess | null {
+  const channel = temporaryChannel(bars, picks);
+  if (!channel || channel.newer) return null;
+  const at = picks.map((p) => bars.findIndex((b) => b.t === p.t)), [start, limit, low, top] = picks.map((p, i) => priceOf(bars[at[i]], p.side)), way = channel.rising ? 1 : -1;
+  const back = (limit - low) / (limit - start), depth = back <= SHALLOW + EVEN ? "deep" as const : back >= DEEPER - EVEN ? "shallow" as const : null;
+  const zone = depth && FOURTH[depth].map((part) => top - part * (top - low)) as [number, number], past = zone?.filter((p) => way * (p - limit) <= 0).length ?? 0;
+  return { rising: channel.rising, back, depth, zone, limit, clash: past === 0 ? "none" : past === 1 ? "part" : "all", days: at[2] - at[1], before: at[1] - at[0], quick: at[2] - at[1] < at[1] - at[0] };
+}
+
 /** Bài 11: the line 2-4 at candle i and `wide`, how far point 3 lies past it; only for a count that is, or while wave 5 runs still may be, an impulse. */
 function finalOf(bars: CountBar[], picks: Pick[]) {
   if (!startWatch(bars, picks)) return null;

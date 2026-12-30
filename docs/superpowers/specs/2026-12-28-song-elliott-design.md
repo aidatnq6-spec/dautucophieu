@@ -524,3 +524,6 @@ Không làm: vẽ kênh cơ bản, kênh nhân 1,5 đến 1,618, kênh lùi đ�
 - Sau 20 phiên theo năm: 2019 +1,5; 2020 +2,2; 2021 +1,0; 2022 −5,4; 2023 −2,0 (rõ); 2024 −0,7; 2025 −1,0; 2026 −1,6.
 - Năm cách hiểu khác (tháng phải dương, dương và trên Signal, cả ba khung dương, sau nhịp lùi từ 5%, lần đầu trong 20 phiên): từ 7/2021 đều âm và rõ ở ít nhất một mốc.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: số mã và rủi ro trong Cấu trúc danh mục (`feat/elliott-bai-15-so-ma`, chỉ web)
+- Xem [2026-12-26-cau-truc-danh-muc-design.md](2026-12-26-cau-truc-danh-muc-design.md).

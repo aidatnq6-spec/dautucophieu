@@ -32,6 +32,19 @@ export function sizeText(v: Look): string {
   return `${said}: ${mark}.${even}`;
 }
 
+// Measured 30/12/2026 (spec 2026-12-26-cau-truc-danh-muc-design.md): random equal-weight portfolios of today's VN100 since 2016, held 250 sessions. behind: points
+// under the mean of all tickers in the worst 5%; lost: % that lost money. Fixed records, not worked out on the page.
+export const SIZE_RECORD = [[1, 63, 41], [3, 38, 35], [5, 29, 33], [8, 24, 31], [10, 21, 30], [15, 17, 30], [20, 14, 29], [30, 11, 29]].map(([count, behind, lost]) => ({ count, behind, lost }));
+export const SIZE_NOTE = "Hai bài khuyên khác nhau: My Portfolio buổi 4 nêu 5 đến 8 mã, Elliott, Bài 15 nêu chỉ giao dịch 3 đến 5 mã; mức so ở trên vẫn theo 5 đến 8 mã. Bảng là danh mục chọn ngẫu nhiên trong VN100 từ 2016, chia đều, giữ 250 phiên: phần thua kém do may rủi giảm nhanh tới khoảng 8 mã, sau đó giảm chậm. "
+  + "Vì chọn ngẫu nhiên nên bảng không nói gì về khả năng chọn mã của bạn. VN100 là danh sách hôm nay nên bỏ sót mã đã rời rổ, số lỗ thật có thể cao hơn; chưa trừ phí, thuế.";
+
+function SizeRecord() {
+  return <details><summary>Số mã và rủi ro: đã đo</summary>
+    <table className="fv-table" aria-label="Số mã và rủi ro"><thead><tr><th className="num">Số mã</th><th className="num">5% lần xấu nhất: kém bình quân VN100 từ</th><th className="num">Tỷ lệ lỗ</th></tr></thead>
+      <tbody>{SIZE_RECORD.map((r) => <tr key={r.count}><td data-label="Số mã" className="num">{r.count}</td><td data-label="5% lần xấu nhất: kém bình quân VN100 từ" className="num">{r.behind} điểm %</td><td data-label="Tỷ lệ lỗ" className="num">{r.lost}%</td></tr>)}</tbody></table>
+    <p className="caption">{SIZE_NOTE}</p></details>;
+}
+
 export function pairText(v: Look): string | null {
   if (v.pairs.length === 0) return null;
   const twins = v.pairs.filter((p) => p.twin), apart = twins.filter((p) => p.same_sector === false).length;
@@ -120,6 +133,7 @@ export function PortfolioLinks() {
       {view && view.count === 0 && <p className="notice">Chưa có cổ phiếu nào có giá để tính.</p>}
       {view && view.count > 0 && <>
         <p data-testid="pl-size"><strong>{sizeText(view)}</strong></p>
+        <SizeRecord />
         {swing && <p data-testid="pl-swing">Danh mục dao động {percent(swing.portfolio)} một năm; nếu các mã luôn lên xuống cùng nhau thì là {percent(swing.alone)}. Chia ra nhiều mã đã bớt {percent(String(Number(swing.alone) - Number(swing.portfolio))).replace("%", " điểm phần trăm")}.</p>}
         {pairText(view) && <p data-testid="pl-pairs">{pairText(view)}</p>}
         {view.pairs.length > 0 && <details open={view.pairs.some((p) => p.twin)}><summary>Tương quan từng cặp</summary>

@@ -104,4 +104,41 @@ def test_the_board_lists_the_watched_waiting_for_confirm_then_the_ones_just_past
     assert (near["kind"], near["close"], near["confirm"]["price"], round(near["gap"], 4)) == ("low", 74.0, "75.00", round(75 / 74 - 1, 4))
     assert (past["passed"], past["sessions"]) == (later[25].isoformat(), 4)   # four sessions after the one that passed it
     assert (got["older"], board["missing"], board["checked"], board["date"]) == (["LONG"], ["LATE", "GONE"], 5, later[-1].isoformat())
-    assert divergence_board(tmp_path, [], now) == {"date": None, "checked": 0, "kinds": {k: {"waiting": [], "passed": [], "older": []} for k in KINDS}, "missing": []}
+    assert divergence_board(tmp_path, [], now) == {"date": None, "checked": 0, "missing": [],
+        "kinds": {k: {"waiting": [], "passed": [], "older": []} for k in [*KINDS, "macd-hour", "rsi-hour"]}, "hours": {"bar": None, "checked": 0, "missing": []}}
+
+
+def test_the_board_reads_the_stored_hourly_candles_apart_from_the_daily_closes(tmp_path):
+    """Phân kỳ 1 giờ in Mã có phân kỳ (30/12/2026): their own newest candle, their own missing tickers, and 20 candles rather than 20 sessions."""
+    from datetime import timezone
+
+    from investment_agent.market.divergence_board import divergence_board
+    from investment_agent.market.hour_store import HourStore
+    from investment_agent.market.price_history import PriceHistoryStore
+    prices = [c + 0.6 * (k % 2) for k, (_, c) in enumerate(path())]
+    days = [d for k in range(400) if (d := date(2026, 7, 1) + timedelta(days=k)).weekday() < 5]
+    hours = [datetime(d.year, d.month, d.day, h, tzinfo=timezone.utc) for d in days for h in (9, 10, 11, 13, 14)]
+    n = -(-(len(prices) + 30) // 5) * 5   # whole sessions, so the newest candle is one of 14:00
+    lead = [prices[0]] * (n - 30 - len(prices))
+
+    def save(symbol, tail, drop=0):
+        bars = [{"t": int(t.timestamp()), **{k: str(c) for k in "ohlc"}} for t, c in zip(hours, lead + prices + tail)]
+        HourStore(tmp_path).save(symbol, bars[:len(bars) - drop], datetime.now(timezone.utc))
+    save("WAIT", [70.0] * 30)
+    save("PAST", [70.0] * 25 + [76.5] * 5)
+    save("LONG", [70.0] * 5 + [76.5] * 25)
+    save("THIN", [70.0] * 30, drop=1)    # no trade in the last hour: still of the newest session
+    save("LATE", [70.0] * 30, drop=5)
+    PriceHistoryStore(tmp_path).save("WAIT", {"closes": [["2026-07-01", "70.0"]]})
+    newest = hours[n - 1].replace(tzinfo=None)
+    now = newest + timedelta(hours=6)
+    board = divergence_board(tmp_path, ["WAIT", "PAST", "LONG", "THIN", "LATE", "GONE"], now)
+    assert board["hours"] == {"bar": newest.isoformat(), "checked": 4, "missing": ["LATE", "GONE"]}
+    assert (board["date"], board["checked"]) == ("2026-07-01", 1)
+    got = board["kinds"]["macd-hour"]
+    assert [r["symbol"] for r in got["waiting"]] == ["THIN", "WAIT"] and got["older"] == ["LONG"]
+    assert [(r["symbol"], r["sessions"], r["passed"]) for r in got["passed"]] == [("PAST", 4, hours[n - 5].replace(tzinfo=None).isoformat())]
+    assert isinstance(got["waiting"][0]["confirm"]["t"], int)
+    # the candle still trading is left out
+    early = divergence_board(tmp_path, ["WAIT"], newest + timedelta(minutes=30))
+    assert early["hours"]["bar"] == hours[n - 2].replace(tzinfo=None).isoformat()

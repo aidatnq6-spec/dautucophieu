@@ -9,6 +9,7 @@ describe("the address of a ticker's chart", () => {
     expect([url.pathname, tabFromHash(TREND_TABS, url.hash)]).toEqual(["/trend", "tra-ma"]);
     expect(pickFrom(url.search)).toEqual({ symbol: "FPT", interval: "1W" });
     expect(pickFrom(new URL(chartHref("HPG"), "http://x").search)).toEqual({ symbol: "HPG", interval: "1D" });
+    expect(pickFrom(new URL(chartHref("HPG", "1H"), "http://x").search)).toEqual({ symbol: "HPG", interval: "1H" });
   });
   it("names no ticker for an address without a proper one, and the day for an unknown frame", () => {
     expect(["", "?ma=", "?ma=../x", "?ma=ABCDEFGHIJK"].map(pickFrom)).toEqual([null, null, null, null]);

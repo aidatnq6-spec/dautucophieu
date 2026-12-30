@@ -30,3 +30,9 @@ bị đọc nhầm là tín hiệu). Hai nhánh: bảng trước, hình vẽ tr�
 - Biểu đồ Ngày vẽ phân kỳ MACD ngày và RSI ngày, biểu đồ Tuần vẽ MACD tuần và RSI tuần, cả ở đỉnh lẫn đáy: nối hai giá đóng cửa, nối hai mức trên khung MACD hoặc RSI, đường đứt ở Confirm. MACD và RSI cùng cặp đỉnh, đáy thì đường giá và Confirm vẽ một lần.
 - Mỗi loại có nút Hiện, Ẩn (nhớ trên trình duyệt, chung cho hai khung), nút đặt cảnh báo giá ở Confirm khi chưa qua, và câu "Đã đo" của đúng loại đó.
 - Thay phần phân kỳ RSI ngày ở đỉnh (`2026-12-28-rsi-theo-bai-design.md`, bước 3) và MACD tuần (`2026-12-28-phan-ky-macd-tuan-design.md`, bước 1); cách tính giữ nguyên, riêng hai đỉnh bằng giá nay cũng tính cho RSI.
+
+## Thêm khung 1 giờ (chủ sở hữu chọn 30/12/2026, `feat/ma-co-phan-ky-1-gio`)
+- Thêm hai nút MACD 1 giờ, RSI 1 giờ. Cùng cách tính với dòng Phân kỳ của biểu đồ 1 giờ: đảo chiều 3,5%, theo dõi 120 nến, chỉ nến đã xong; "vừa qua Confirm" là trong 20 nến giờ. Số đo và giới hạn (mới 6 tháng, không phép so nào rõ) ở spec 2026-10-31-bang-gia-bieu-do-design.md.
+- Đọc kho nến giờ `data/hours/`, chỉ cập nhật sau khi hết phiên, nên khối ghi "đến nến …" riêng; trong phiên thì biểu đồ 1 giờ mới hơn bảng này.
+- Mã được xét khi có nến của phiên mới nhất trong kho, kể cả khi giờ cuối không khớp lệnh; mã không có thì nêu tên. Phần này tách với phần tuần, ngày: thiếu nến giờ không làm mất phần kia.
+- Bấm vào mã mở biểu đồ 1 giờ (`khung=1H`). Vẫn mở đầu bằng MACD tuần; không vào Quy tắc có kết quả rõ, không nhắc Telegram.

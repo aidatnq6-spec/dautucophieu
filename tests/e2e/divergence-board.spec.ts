@@ -7,9 +7,11 @@ test("the tickers waiting for Confirm and just past it are listed, and fit a pho
   await page.setViewportSize({ width: 1280, height: 900 });
   const point = { t: "2026-08-03", on: "2026-08-05", price: 21, value_t: "2026-08-10", value: -1.2 };
   const row = { symbol: "FPT", close: 74, gap: 0.0135, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [point, { ...point, on: "2026-10-07" }], confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" } };
-  await page.route("**/api/internal/trend/divergences", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 58, missing: ["TCX"], held: ["FPT"], kinds: {
+  await page.route("**/api/internal/trend/divergences", (route) => route.fulfill({ json: { hours: { bar: "2026-12-25T14:00:00", checked: 57, missing: ["TCX", "VPL"] }, date: "2026-12-25", checked: 58, missing: ["TCX"], held: ["FPT"], kinds: {
     "macd-week": { older: ["VCB"], waiting: [row], passed: [{ ...row, symbol: "HPG", kind: "high", passed: "2026-12-22", passed_t: "2026-12-21", sessions: 3 }] },
-    "macd-day": { older: [], waiting: [{ ...row, symbol: "MBB" }], passed: [] }, "rsi-week": { older: [], waiting: [], passed: [] }, "rsi-day": { older: [], waiting: [], passed: [] } } } }));
+    "macd-day": { older: [], waiting: [{ ...row, symbol: "MBB" }], passed: [] }, "rsi-week": { older: [], waiting: [], passed: [] }, "rsi-day": { older: [], waiting: [], passed: [] },
+    "macd-hour": { older: [], waiting: [], passed: [{ ...row, symbol: "SSI", passed: "2026-12-25T10:00:00", passed_t: 1, sessions: 3, points: [{ ...point, on: "2026-12-15T09:00:00" }, { ...point, on: "2026-12-23T14:00:00" }] }] },
+    "rsi-hour": { older: [], waiting: [], passed: [] } } } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Mã có phân kỳ" });
   await expect(box.getByRole("table", { name: "Đang chờ Confirm" })).toContainText("chờ đóng cửa trên mốc");
@@ -34,6 +36,14 @@ test("the tickers waiting for Confirm and just past it are listed, and fit a pho
   await box.getByRole("button", { name: "RSI tuần (0)" }).click();
   await expect(box).toContainText("Không có mã nào đang chờ.");
   await expect(notes).toContainText("RSI phải lệch hơn 2 điểm");
+  await box.getByRole("button", { name: "MACD 1 giờ (1)" }).click();
+  await expect(box.getByRole("table", { name: "Vừa qua Confirm trong 20 nến" })).toContainText("lúc 10:00 ngày 25/12/2026, 3 nến trước");
+  await expect(box).toContainText("09:00 15/12/2026 và 14:00 23/12/2026");
+  await expect(box).toContainText("Xét 57 mã đến nến 14:00 25/12/2026");
+  await expect(box).toContainText("Chưa có nến giờ phiên này: TCX, VPL");
+  await expect(notes).toContainText("đảo chiều 3,5%");
+  await expect(notes).not.toContainText("từ 2016");
+  await expect(box.getByRole("link", { name: "SSI" })).toHaveAttribute("href", /khung=1H/);
   await box.getByRole("button", { name: "MACD tuần (2)" }).click();
   await page.setViewportSize({ width: 375, height: 900 });
   const line = box.getByRole("list", { name: "Đang chờ Confirm" }).getByRole("listitem");

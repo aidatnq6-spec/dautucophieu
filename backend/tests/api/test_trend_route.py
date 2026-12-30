@@ -536,7 +536,8 @@ def test_the_divergences_are_read_for_the_watched_only(tmp_path):
     clock = Clock()
     out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/divergences").json()
     none = {"waiting": [], "passed": [], "older": []}
-    assert out == {"date": "2026-12-25", "checked": 1, "kinds": {k: none for k in ("macd-week", "macd-day", "rsi-week", "rsi-day")}, "missing": ["VCB"], "held": []}
+    assert out == {"date": "2026-12-25", "checked": 1, "missing": ["VCB"], "held": [], "hours": {"bar": None, "checked": 0, "missing": ["FPT", "VCB"]},
+                   "kinds": {k: none for k in ("macd-week", "macd-day", "rsi-week", "rsi-day", "macd-hour", "rsi-hour")}}
 
 
 def test_the_first_waves_are_read_for_the_watched_only(tmp_path):

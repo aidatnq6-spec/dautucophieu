@@ -15,7 +15,7 @@ export type KindId = "macd-week" | "macd-day" | "rsi-week" | "rsi-day";
 /** points: the two highs or lows (closes) with the bar and value of the line's peak beside each; confirm: the pivot between; passed: the first close
  * past it. t: the times of the kind's own chart, Mondays on the weekly one. */
 export type Pair = { kind: Side; known: string; passed: string | null; passed_t: T | null; points: { t: T; on: string; price: number; value_t: T; value: number }[]; confirm: { t: T; on: string; price: string } };
-export type Pairs = { symbol: string; interval: ChartPick["interval"] | "1H"; index: boolean; reason: string | null; bar: string | null; last: T | null } & Record<Source, Record<Side, Pair | null>>;
+export type Pairs = { symbol: string; interval: ChartPick["interval"]; index: boolean; reason: string | null; bar: string | null; last: T | null } & Record<Source, Record<Side, Pair | null>>;
 
 const STORED: Record<Source, string> = { macd: "trend-macd-divergence", rsi: "trend-rsi-divergence" };
 const SOURCES = ["macd", "rsi"] as const, NAME: Record<Source, string> = { macd: "MACD", rsi: "RSI" };
@@ -33,7 +33,8 @@ export const PAIR_LIMITS = "Đo trên các mã VN100 hiện nay từ 2016 nên c
 
 const SAME = "không khác ngày thường rõ, cả ở đỉnh lẫn đáy, chưa phải lý do để mua hay bán";
 // Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-ma-co-phan-ky-design.md); fixed records, not worked out on the page.
-export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; record: string[] }[] = [
+type Kind<Id> = { id: Id; name: string; weekly: boolean; short: string; record: string[] };
+export const KINDS: Kind<KindId>[] = [
   { id: "macd-week", name: "MACD tuần", weekly: true, short: "ở đỉnh thì kém hơn thường sau 60 phiên; ở đáy chỉ tốt hơn thường khi đã đóng cửa vượt Confirm", record: [PAIR_RECORD.high, PAIR_RECORD.low] },
   { id: "macd-day", name: "MACD ngày", weekly: false, short: `phân kỳ MACD ngày ${SAME}`,
     record: ["Đã đo 373 lần phân kỳ MACD ngày ở đỉnh và 317 lần ở đáy: giá sau 20 và 60 phiên không khác ngày thường rõ. Khi đã đóng cửa qua Confirm (209 lần ở đỉnh, 193 lần ở đáy) cũng không rõ."] },
@@ -45,7 +46,8 @@ export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; 
 ];
 // Measured 30/12/2026 the same way (first spec, "Vào sớm"): from the day the divergence is known, which close comes first, one past the later high or low or one past
 // Confirm; the share of the former among those settled within 120 sessions.
-type Measured = KindId | "macd-hour" | "rsi-hour";
+type HourId = `${Source}-hour`;
+export type Measured = KindId | HourId;
 const EARLY: Record<Measured, Record<Side, [string, number]>> = {
   "macd-week": { high: ["45%", 318], low: ["43%", 297] }, "macd-day": { high: ["43%", 375], low: ["45%", 380] },
   "rsi-week": { high: ["43%", 266], low: ["38%", 143] }, "rsi-day": { high: ["51%", 368], low: ["43%", 254] },
@@ -58,7 +60,11 @@ const HOUR_RECORD: Record<Source, string> = {
   macd: `Đã đo 89 lần phân kỳ MACD 1 giờ ở đỉnh và 203 lần ở đáy ${HOUR_SPAN} (71 lần ở đỉnh, 110 lần ở đáy) cũng không rõ. ${HOUR_LIMITS}`,
   rsi: `Đã đo 77 lần phân kỳ RSI 1 giờ ở đỉnh và 173 lần ở đáy ${HOUR_SPAN} (57 lần ở đỉnh, 97 lần ở đáy) cũng không rõ. ${HOUR_LIMITS}`,
 };
-const nameOf = (id: Measured) => (id === "macd-hour" ? "MACD 1 giờ" : id === "rsi-hour" ? "RSI 1 giờ" : KINDS.find((k) => k.id === id)!.name);
+const HOUR_SHORT = "1 giờ không khác lúc bình thường rõ, cả ở đỉnh lẫn đáy; mới đo được 6 tháng";
+export const HOUR_TURNS = "Đỉnh, đáy tính trên giá đóng cửa nến giờ và chỉ biết khi giá đã đảo chiều 3,5%, để số đỉnh, đáy trên mỗi 100 nến gần bằng khung Ngày";
+/** The two lines on hourly candles; apart from KINDS, whose records span years. */
+export const HOUR_KINDS: Kind<HourId>[] = SOURCES.map((s) => ({ id: `${s}-hour`, name: `${NAME[s]} 1 giờ`, weekly: false, short: `phân kỳ ${NAME[s]} ${HOUR_SHORT}`, record: [HOUR_RECORD[s]] }));
+const nameOf = (id: Measured) => [...KINDS, ...HOUR_KINDS].find((k) => k.id === id)!.name;
 /** Why the lesson waits for Confirm (Elliott, Bài 17): how often a new high or low came before it. */
 export function earlyText(ids: Measured[], side: Side): string {
   const of = ids.map((id) => `${EARLY[id][side][0]} trong ${EARLY[id][side][1]} lần phân kỳ ${nameOf(id)}`).join(", ");
@@ -110,7 +116,7 @@ const toldSummary = ({ side, pair, of }: Told) => `${of.map(([s]) => NAME[s]).jo
 
 /** Weekly MACD is the one kind measured apart from an ordinary day; the others are told together. */
 function toldShort(told: Told[], interval: Pairs["interval"]): string {
-  if (interval === "1H") return `phân kỳ ${SOURCES.filter((s) => told.some((t) => t.of.some(([o]) => o === s))).map((s) => NAME[s]).join(", ")} 1 giờ không khác lúc bình thường rõ, cả ở đỉnh lẫn đáy; mới đo được 6 tháng`;
+  if (interval === "1H") return `phân kỳ ${SOURCES.filter((s) => told.some((t) => t.of.some(([o]) => o === s))).map((s) => NAME[s]).join(", ")} ${HOUR_SHORT}`;
   const clear = interval === "1W" ? told.flatMap((t) => (t.of[0][0] === "macd" ? [`MACD tuần ở ${SIDE[t.side]}: ${pairShort(t.pair)}`] : [])) : [];
   const rest = SOURCES.filter((s) => !(s === "macd" && interval === "1W") && told.some((t) => t.of.some(([o]) => o === s)));
   return [...clear, ...(rest.length > 0 ? [`phân kỳ ${rest.map((s) => NAME[s]).join(", ")} ${interval === "1W" ? "tuần" : "ngày"} ${SAME}`] : [])].join("; ");
@@ -159,7 +165,7 @@ export function DivergenceLine({ pairs, interval, onAlert }: { pairs: ReturnType
 export function pairNotes({ data, on }: Pick<ReturnType<typeof usePairs>, "data" | "on">, source: Source) {
   const found = on[source] && data ? foundIn(data, source) : [];
   if (!data || found.length === 0) return null;
-  if (data.interval === "1H") return <p>{data.index ? "Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số." : HOUR_RECORD[source]} Đỉnh, đáy tính trên giá đóng cửa nến giờ và chỉ biết khi giá đã đảo chiều 3,5%, để số đỉnh, đáy trên mỗi 100 nến gần bằng khung Ngày; {source === "rsi" ? "RSI phải lệch hơn 2 điểm" : "MACD lệch bao nhiêu cũng tính"};
+  if (data.interval === "1H") return <p>{data.index ? "Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số." : HOUR_RECORD[source]} {HOUR_TURNS}; {source === "rsi" ? "RSI phải lệch hơn 2 điểm" : "MACD lệch bao nhiêu cũng tính"};
     theo dõi trong 120 nến, tính đến nến {shortWhen(data.bar!)}. Cảnh báo báo ngay khi giá chạm, còn Confirm tính theo giá đóng cửa. Không phải tín hiệu mua bán.</p>;
   const { id, record, weekly } = kindOf(source, data.interval), told = id === "macd-week" ? found.map((d) => PAIR_RECORD[d.kind]) : record;
   return <>

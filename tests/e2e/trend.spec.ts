@@ -685,8 +685,10 @@ test("a ticker in the measured tables opens its own chart, in the frame of its t
   const flat = { close: 100, flat: true, kept: 0.031, change: 0.012, low: 95, high: 108, sessions: 12, week_changes: 5 };
   await page.route("**/api/internal/trend/flat", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, short: [], missing: [], held: [], rows: [{ symbol: "FPT", ...flat }] } }));
   const none = { waiting: [], passed: [], older: [] }, point = { t: "2026-08-03", on: "2026-08-05", price: 21, value_t: "2026-08-10", value: -1.2 };
-  await page.route("**/api/internal/trend/divergences", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, missing: [], held: [], kinds: { "macd-day": none, "rsi-week": none, "rsi-day": none, "macd-week": { older: [], passed: [],
-    waiting: [{ symbol: "FPT", close: 74, gap: 0.01, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [point, point], confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" } }] } } } }));
+  const found = { older: [], passed: [],
+    waiting: [{ symbol: "FPT", close: 74, gap: 0.01, kind: "low", known: "2026-10-20", passed: null, passed_t: null, points: [point, point], confirm: { t: "2026-08-31", on: "2026-09-03", price: "75.00" } }] };
+  await page.route("**/api/internal/trend/divergences", (route) => route.fulfill({ json: { date: "2026-12-25", checked: 59, missing: [], held: [], hours: { bar: "2026-12-25T14:00:00", checked: 59, missing: [] },
+    kinds: { "macd-day": none, "rsi-week": none, "rsi-day": none, "rsi-hour": none, "macd-week": found, "macd-hour": found } } }));
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/trend");
   const board = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), chart = board.getByRole("group", { name: "Biểu đồ FPT" });
@@ -696,6 +698,11 @@ test("a ticker in the measured tables opens its own chart, in the frame of its t
   await expect(board.getByRole("radio", { name: "Tuần" })).toBeChecked();
   await page.goBack();
   await expect(pairs).toBeInViewport();
+  await expect(board).toBeHidden();
+  await page.getByRole("button", { name: "MACD 1 giờ (1)" }).click();
+  await pairs.click();
+  await expect(board.getByRole("radio", { name: "1 giờ" })).toBeChecked();
+  await page.goBack();
   await expect(board).toBeHidden();
   await page.getByRole("region", { name: "Mã đang đi ngang" }).getByRole("link", { name: "FPT" }).click();  // already drawn
   await expect(chart).toBeInViewport();

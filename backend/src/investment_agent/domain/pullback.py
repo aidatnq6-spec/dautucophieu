@@ -60,9 +60,22 @@ def bounces(opens: Sequence[float], high: Sequence[float], low: Sequence[float],
     return dips(turned(opens), turned(low), turned(high), turned(close))
 
 
+def fall_now(fast: Sequence[float | None], middle: Sequence[float | None], base: Sequence[float | None]) -> tuple[int, bool] | None:
+    """The bar the running fall began at, its first full order down since the averages last stood in the order of a rise, and whether that rise was read.
+    None once they stand in the order of a rise again, or with no full order down since."""
+    start = None
+    for k in range(len(base) - 1, BASE - 2, -1):
+        if fast[k] > middle[k] > base[k]:
+            return None if start is None else (start, True)
+        if fast[k] < middle[k] < base[k]:
+            start = k
+    return None if start is None else (start, False)
+
+
 def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
     """rows: (day, open, high, low, close) of finished sessions, oldest first. order: "up", "down" or None (mixed); dip, bounce: the newest one, running
-    or ended within SEEN sessions. None with fewer than BASE sessions."""
+    or ended within SEEN sessions, a bounce only of the running fall; fall: its first day and its sessions so far, whole False when it may be older than
+    the rows. None with fewer than BASE sessions."""
     if len(rows) < BASE:
         return None
     opens, high, low, close = ([r[k] for r in rows] for k in range(1, 5))
@@ -73,5 +86,7 @@ def now_of(rows: Sequence[tuple[date, float, float, float, float]]) -> dict | No
     def newest(found: list[dict]) -> dict | None:
         d = next((d for d in found[-1:] if d["end"] is None or last - d["end"] < SEEN), None)
         return d and {"from": day(d["from"]), "end": day(d["end"]), "depth": d["depth"], "base_at": day(d["base_at"]), "sessions": None if d["end"] is None else last - d["end"]}
+    fall, bounce = fall_now(fast, middle, base), newest(bounces(opens, high, low, close))
     return {"order": "up" if f > m > b else "down" if f < m < b else None, "green": ends[-1] > starts[-1], "close": close[-1], "fast": round(f, 2), "middle": round(m, 2), "base": round(b, 2),
-            "dip": newest(dips(opens, high, low, close)), "bounce": newest(bounces(opens, high, low, close))}
+            "dip": newest(dips(opens, high, low, close)), "bounce": bounce if fall and bounce and bounce["from"] >= day(fall[0]) else None,
+            "fall": fall and {"from": day(fall[0]), "sessions": last - fall[0] + 1, "whole": fall[1]}}

@@ -233,9 +233,11 @@ def averages(symbol: str, interval: str, request: Request):
 @router.get("/trend/macd/{symbol}")
 def macd_story(symbol: str, request: Request):
     """Trạng thái MACD theo bài: the lesson's case of an index or a watched ticker by day and by finished week, the rising weekly spells inside
-    the running monthly one, and what the monthly check found after the daily case. tired: since when a rise tires (Elliott, Bài 12), while it does."""
+    the running monthly one, and what the monthly check found after the daily case. tired: since when a rise tires (Elliott, Bài 12), while it does.
+    gold: the day MACD turned up while month and week rise (Elliott, Bài 15), while the day stays over its signal."""
+    from investment_agent.domain.elliott_frames import gold_now
     from investment_agent.domain.elliott_macd import tired_since
-    from investment_agent.domain.macd_state import case_now, month_rising, month_spells
+    from investment_agent.domain.macd_state import case_now, month_rising, month_spells, months
     from investment_agent.domain.moving_averages import weeks
     from investment_agent.market.rule_checks import read_rule_checks
     require_owner(request)
@@ -249,9 +251,10 @@ def macd_story(symbol: str, request: Request):
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     rows, local = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)], at.astimezone(VN)
     day, week = case_now(rows), case_now([(start, close) for _, start, close in weeks(rows, local)])
+    gold = gold_now([c for _, c in rows], [i for i, *_ in weeks(rows, local)], [i for i, *_ in months(rows, local)])
     spells, since = month_spells(rows, local), tired_since([c for _, c in rows])
     rules = {r["id"]: r for r in (read_rule_checks(Path(data_dir)) or {}).get("rules", [])}
-    return {"symbol": sym, "reason": candles["reason"], "day": day, "week": week, "month_rising": month_rising(rows, local),
+    return {"symbol": sym, "index": index, "gold": None if gold is None else {"on": rows[gold][0].isoformat()}, "reason": candles["reason"], "day": day, "week": week, "month_rising": month_rising(rows, local),
             "spell": spells[-1] if spells and spells[-1]["open"] else None, "record": rules.get(f"macd_{day['case']}") if day and not index else None,
             "ambush": rules.get("macd_ambush") if day and day["case"] == "pos_up" and not index else None,
             "tired": None if since is None else {"since": rows[since][0].isoformat(), "record": None if index else rules.get("ell_macd_tired")}}

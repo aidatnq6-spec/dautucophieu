@@ -284,12 +284,18 @@ def test_the_macd_case_of_a_ticker_by_day_and_week(tmp_path, monkeypatch):
     assert (out["day"]["case"], out["week"]["case"], out["record"]["id"], out["month_rising"], out["spell"]) == ("pos_up", "pos_up", "macd_pos_up", None, None)
     assert out["day"]["bar"] == days[-1].date().isoformat()
     assert out["ambush"]["id"] == "macd_ambush" and call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["ambush"] is None
+    assert out["gold"] is None                                           # too few months for a monthly signal line
     assert out["tired"] is None                                          # a rise that never dips is not a rise of highs and lows
     import investment_agent.domain.elliott_macd as lesson
     monkeypatch.setattr(lesson, "tired_since", lambda closes: len(closes) - 3)
     told = call(c, clock, "GET", "/internal/trend/macd/FPT").json()["tired"]
     assert told == {"since": days[-3].date().isoformat(), "record": {"id": "ell_macd_tired", "h": {}, "verdict": "yes"}}
     assert call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["tired"]["record"] is None      # measured on stocks alone
+    import investment_agent.domain.elliott_frames as frames
+    seen = []
+    monkeypatch.setattr(frames, "gold_now", lambda closes, weeks, months: seen.append((len(closes), weeks[-1] < len(closes), months[-1] < len(closes))) or len(closes) - 2)
+    assert call(c, clock, "GET", "/internal/trend/macd/FPT").json()["gold"] == {"on": days[-2].date().isoformat()}   # Elliott, Bài 15
+    assert seen == [(len(days), True, True)]
     assert call(c, clock, "GET", "/internal/trend/macd/VNINDEX").json()["record"] is None and call(c, clock, "GET", "/internal/trend/macd/DXY").status_code == 404
 
 

@@ -433,12 +433,12 @@ Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp đ�
 
 | Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên |
 |---|---|---|---|---|
-| `ell_cut5`: đủ 5 sóng, đỉnh 5 không vượt đỉnh 3 (đảo chiều 5%) | kém | 109 | −0,5 | −2,5 |
-| `ell_first_five`: nhịp giảm đầu có 5 sóng con (10%, sóng con 4%) | kém | 148 | −0,5 | +0,9 |
-| `ell_same_shape`: hai nhịp chỉnh nối nhau cùng kiểu (5%) | hơn | 481 | −0,6 | −1,5 |
+| `ell_cut5`: đủ 5 sóng, đỉnh 5 không vượt đỉnh 3 (đảo chiều 5%) | kém | 109 | −0,6 | −3,3 |
+| `ell_first_five`: nhịp giảm đầu có 5 sóng con (10%, sóng con 4%) | kém | 148 | −0,4 | +0,1 |
+| `ell_same_shape`: hai nhịp chỉnh nối nhau cùng kiểu (5%) | hơn | 481 | −0,6 | +0,1 |
 
-- `ell_cut5` ở 7% −1,9 và −1,9, ở 10% +3,4 và +1,5 (36 lần), đều không rõ. `ell_first_five` ở năm cỡ sóng khác nhau đều không rõ.
-- `ell_same_shape` từ 7/2021: −1,5 và −4,7 (rõ ở 60 phiên, ngược bài); 7% −1,5 (rõ, ngược bài) và 0,0; 10% không rõ. Cả bước này đã thử 44 phép so, nên hai kết quả rõ có thể do may rủi.
+- `ell_cut5` ở 7% −2,2 và −3,9, ở 10% +3,5 và +2,5 (36 lần), đều không rõ. `ell_first_five` ở năm cỡ sóng khác nhau đều không rõ.
+- `ell_same_shape` ở 7% −1,0 và −1,2; ở 10% −0,7 và −3,6 (rõ, ngược bài); từ 7/2021 rõ duy nhất là −1,7 sau 20 phiên ở 7%, cũng ngược bài. Chỗ rõ đổi khi dời mốc chia khoảng 60 phiên và cả bước này đã thử 44 phép so, nên chỉ kết luận là không thấy hơn ngày thường như bài nói.
 - Cặp nhịp chỉnh nối nhau cùng kiểu: 78% / 81% / 80% ở 5% / 7% / 10% (694, 434, 260 cặp), hầu hết là flat; hai zigzag liền nhau chỉ 15, 10 và 6 cặp.
 - `ell_first_five` gần trùng `ell_fall_count` của Bài 11; giữ riêng vì bài này nói về nhịp giảm đầu, đúng 5 sóng và chưa lùi hết nhịp tăng.
 - Sau khi merge, tính lại `data/rule-checks.json`.

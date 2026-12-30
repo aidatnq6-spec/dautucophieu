@@ -10,6 +10,8 @@ SPAN = 20                  # weeks
 DAYS = 250                 # as PAST for the daily channel of 20 sessions (29/12/2026): about a year
 PAST = 103                 # the widths a width is ranked against: with its own week, two years
 NARROW, WIDE = 0.20, 0.50  # share of those that were narrower
+LEVEL = 10                 # Elliott, Bài 14: sessions an edge has not moved to be the lesson's flat edge, which gives no number
+BIG = 1.5                  # as above for its strong candle: the body against the mean body of the SPAN sessions before
 
 
 def edges(high: Sequence[float], low: Sequence[float]) -> list[tuple[float, float] | None]:
@@ -44,3 +46,55 @@ def channel_now(candles: Sequence[tuple[int, date, float, float, float]], past: 
             "out": out, "out_size": size(narrower(lines, last - 1, past)) if out else None,
             "lines": {name: [{"t": t, "p": round(of(*e), 4)} for t, e in drawn] for name, of in
                       (("upper", lambda u, d: u), ("middle", lambda u, d: (u + d) / 2), ("lower", lambda u, d: d))}}
+
+
+def first_outs(lines: Sequence[tuple[float, float] | None], closes: Sequence[float]) -> list[tuple[int, str]]:
+    """The closes past the channel of the SPAN bars before them, when none went past it that way in the SPAN bars before."""
+    out, last = [], {"up": -SPAN - 1, "down": -SPAN - 1}
+    for k in range(1, len(closes)):
+        if lines[k - 1] is None:
+            continue
+        way = "up" if closes[k] > lines[k - 1][0] else "down" if closes[k] < lines[k - 1][1] else None
+        if way:
+            if k - last[way] > SPAN:
+                out.append((k, way))
+            last[way] = k
+    return out
+
+
+def level_for(lines: Sequence[tuple[float, float] | None], k: int, way: str) -> int:
+    """How many bars up to and with k the upper (up) or lower edge has been where it is at k."""
+    side, n = 0 if way == "up" else 1, 1
+    while k - n >= 0 and lines[k - n] is not None and lines[k - n][side] == lines[k][side]:
+        n += 1
+    return n
+
+
+def levels(days: Sequence[tuple[date, float, float, float]]) -> dict[str, int] | None:
+    """level_for() of both edges of the newest session. days: date, high, low, close."""
+    lines = edges([d[1] for d in days], [d[2] for d in days])
+    return {"upper": level_for(lines, len(lines) - 1, "up"), "lower": level_for(lines, len(lines) - 1, "down")} if lines and lines[-1] else None
+
+
+def big_body(opens: Sequence[float], closes: Sequence[float], k: int, way: str) -> bool | None:
+    """None without SPAN candles before it. A candle against the way is not a big one."""
+    if k < SPAN:
+        return None
+    body = lambda i: (closes[i] - opens[i]) / closes[i]  # noqa: E731
+    usual = sum(abs(body(i)) for i in range(k - SPAN, k)) / SPAN
+    return body(k) * (1 if way == "up" else -1) >= BIG * usual > 0
+
+
+def break_now(days: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
+    """The newest first close past the channel in the last SPAN finished sessions. days: date, open, high, low, close. edge: the one passed, level: how
+    long it had not moved; back: the first close on its other side since, inside: whether the last close is there too."""
+    lines, closes = edges([d[2] for d in days], [d[3] for d in days]), [d[4] for d in days]
+    last, found = len(days) - 1, first_outs(lines, closes)
+    if not found or last - found[-1][0] >= SPAN:
+        return None
+    k, way = found[-1]
+    edge = lines[k - 1][0 if way == "up" else 1]
+    lost = [closes[i] < edge if way == "up" else closes[i] > edge for i in range(k + 1, last + 1)]
+    big = big_body([d[1] for d in days], closes, k, way)
+    return {"way": way, "on": days[k][0].isoformat(), "ago": last - k, "edge": round(edge, 4), "level": level_for(lines, k - 1, way), "body": None if big is None else "big" if big else "small",
+            "back": days[k + 1 + lost.index(True)][0].isoformat() if True in lost else None, "inside": bool(lost and lost[-1])}

@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, outText, shownFrom, sizeText } from "./donchian-channel";
+import { type Break, breakRecord, breakText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
 const channel: Channel20 = { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } };
-const view: DonchianView = { symbol: "FPT", index: false, frame: "1W", reason: null, bar: "2026-12-21", close: 58, channel };
+const view: DonchianView = { symbol: "FPT", index: false, frame: "1W", reason: null, bar: "2026-12-21", close: 58, channel, level: null, break: null };
 const text = (data: DonchianView) => renderToStaticMarkup(<DonchianChannel donchian={{ frame: data.frame, on: true, choose: () => {}, data, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 const noted = (data: DonchianView) => renderToStaticMarkup(<>{donchianNotes(data)}</>);
@@ -60,5 +60,40 @@ describe("Kênh Donchian 20 phiên, the daily chart (29/12/2026)", () => {
   });
   it("starts hidden, while the weekly one starts shown", () => {
     expect([shownFrom(null, "1D"), shownFrom("1", "1D"), shownFrom(null, "1W"), shownFrom("0", "1W")]).toEqual([false, true, true, false]);
+  });
+});
+
+describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12/2026)", () => {
+  const up: Break = { way: "up", on: "2026-12-18", ago: 4, edge: 59, level: 12, body: "big", back: null, inside: false };
+  const day: DonchianView = { ...view, frame: "1D", level: { upper: 1, lower: 14 }, break: up };
+  it("tells the break, its candle, how long the edge had stood and where the price is now", () => {
+    expect(breakText(up)).toBe("Phiên 18/12/2026 đóng cửa trên cạnh trên 59,00, lần đầu trong 20 phiên, thân nến lớn; cạnh đó đã nằm ngang 12 phiên. Từ đó chưa phiên nào đóng cửa lại dưới mức này.");
+    expect(breakText({ ...up, ago: 0 })).toMatch(/12 phiên\. Đó là phiên gần nhất\.$/);
+    expect(breakText({ ...up, level: 3, body: "small", back: "2026-12-21", inside: true })).toBe("Phiên 18/12/2026 đóng cửa trên cạnh trên 59,00, lần đầu trong 20 phiên, thân nến không lớn. Ngày 21/12/2026 đã đóng cửa lại dưới mức này, nay vẫn ở dưới.");
+    expect(breakText({ ...up, body: null, back: "2026-12-21" })).toContain("lần đầu trong 20 phiên; cạnh đó đã nằm ngang 12 phiên. Ngày 21/12/2026 đã đóng cửa lại dưới mức này, nay lại ở trên.");
+    expect(breakText({ ...up, way: "down", back: "2026-12-21", inside: true })).toContain("đóng cửa dưới cạnh dưới 59,00");
+    expect(breakText({ ...up, way: "down", back: "2026-12-21", inside: true })).toContain("đóng cửa lại trên mức này, nay vẫn ở trên.");
+  });
+  it("tells how often a break like it came back, by its candle", () => {
+    expect(breakRecord(up)).toContain("57% trong 1.824 lần");
+    expect(breakRecord({ ...up, body: "small" })).toContain("71% trong 808 lần");
+    expect(breakRecord({ ...up, body: null })).toContain("61% trong 2.632 lần");
+    expect(breakRecord({ ...up, way: "down" })).toContain("61% trong 1.812 lần");
+  });
+  it("names an edge that has stood ten sessions, and no shorter one", () => {
+    expect(levelText({ upper: 1, lower: 14 })).toBe("Cạnh dưới đã nằm ngang 14 phiên.");
+    expect(levelText({ upper: 10, lower: 14 })).toBe("Cạnh trên đã nằm ngang 10 phiên, cạnh dưới 14 phiên.");
+    expect(levelText({ upper: 9, lower: 2 })).toBeNull();
+    expect(levelText(null)).toBeNull();
+  });
+  it("stands in the daily box and its summary, with no record for an index", () => {
+    expect(text(day)).toContain("Phiên 18/12/2026 đóng cửa trên cạnh trên");
+    expect(text(day)).toContain("57% trong 1.824 lần");
+    expect(text(day)).toContain("Cạnh dưới đã nằm ngang 14 phiên.");
+    expect(text({ ...day, break: { ...up, back: "2026-12-21", inside: true } })).toContain("vượt cạnh trên 18/12, nay đã về dưới");
+    expect(text({ ...day, index: true })).toContain("Phiên 18/12/2026");
+    expect(text({ ...day, index: true })).not.toContain("1.824");
+    expect(noted(day)).toContain("nến thân lớn vượt cạnh nằm ngang");
+    expect(noted(view)).not.toContain("nằm ngang");
   });
 });

@@ -442,3 +442,36 @@ Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp đ�
 - Cặp nhịp chỉnh nối nhau cùng kiểu: 78% / 81% / 80% ở 5% / 7% / 10% (694, 434, 260 cặp), hầu hết là flat; hai zigzag liền nhau chỉ 15, 10 và 6 cặp.
 - `ell_first_five` gần trùng `ell_fall_count` của Bài 11; giữ riêng vì bài này nói về nhịp giảm đầu, đúng 5 sóng và chưa lùi hết nhịp tăng.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+# Bài 14: kênh Donchian và Williams %R (chủ sở hữu chọn cả ba bước ngày 30/12/2026, mỗi bước một nhánh)
+Mục đích: biết một lần vượt cạnh kênh có đứng được không, và không mua mạnh tay hơn chỉ vì nhiều chỉ báo cùng thuận. Không phải tín hiệu mua bán.
+Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nhắc mua khi phá kênh hay khi đủ bốn bước, thêm phần dừng lỗ (Điểm dừng lỗ đã dùng đáy thật như bài dạy).
+
+## Các cách đã xét
+- **Đã chọn:** cả ba bước. Hai cách kia là chỉ bước 1 và 2 (phần nhìn thấy khi xem mã) hoặc chỉ bước 3 (phần đo).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026, đã trừ VN-Index, điểm % so với ngày thường)
+- Williams %R và Stochastic %K cùng số phiên, chưa làm mượt, chỉ lệch nhau đúng 100: "lấy đỉnh làm gốc" không cho tín hiệu khác. %R(20) trên −50 trùng với đóng cửa trên đường giữa Donchian 20 ở cả 231.278 phiên.
+- Vượt đường giữa: 66% chạm cạnh trên trước cạnh dưới (12.101 lần); nến xáo trộn theo khối 5 phiên cũng 66%.
+- Phân kỳ âm Stochastic (14, 3; đảo chiều 5%) đã đóng cửa dưới đáy giữa: 624 lần, 0,0 và +0,1; đóng cửa dưới đáy giữa mà không phân kỳ: −0,4 và −0,5; đều không rõ.
+- RSI tuần từ 70 khi vượt cạnh trên: 58% quay lại dưới cạnh cũ trong 10 phiên, còn lại 60%. Bài nói khung lớn quá mua thì dễ phá vỡ hỏng.
+- Đã so khoảng 100 phép, nên vài kết quả rõ có thể do may rủi.
+
+## Bước 1: sau khi vượt cạnh kênh, khung Ngày của Kênh Donchian (`feat/elliott-bai-14-vuot-canh`, `break_now`, `levels` trong `domain/donchian.py`, `break`, `level` của `GET /internal/trend/donchian/{mã}?frame=1D`)
+- Lần vượt là phiên đóng cửa qua cạnh của 20 phiên trước mà 20 phiên trước nó chưa có phiên nào qua cùng phía; chỉ nêu lần mới nhất trong 20 phiên gần nhất. Nêu ngày, mức, thân nến, cạnh đã nằm ngang bao lâu, ngày đầu tiên đóng cửa lại phía bên kia và nay ở phía nào.
+- Bài không cho số: "nằm ngang" là từ 10 phiên, "thân lớn" là từ 1,5 lần thân trung bình 20 phiên trước và cùng chiều vượt. Cạnh đang nằm ngang từ 10 phiên thì nêu riêng một câu.
+- Số đo chỉ cho cổ phiếu; khung Tuần chưa đo nên không có phần này. Đóng cửa trở lại phía bên kia mức cũ trong 10 phiên, và chênh lệch sau 20, 60 phiên:
+
+| Lần vượt | Quay lại | 20 phiên | 60 phiên |
+|---|---|---|---|
+| Cạnh trên, mọi lần | 61% (2.632) | −0,4 | −0,6 |
+| như trên, thân lớn | 57% (1.824) | −0,1 | −1,1 (rõ, ngược bài) |
+| như trên, thân không lớn | 71% (808) | −0,1 | +0,7 |
+| như trên, thân lớn và cạnh nằm ngang | 54% (318) | −1,3 | −1,8 |
+| Cạnh dưới, mọi lần | 63% (2.582) | −1,0 (rõ) | −0,7 |
+| như trên, thân lớn | 61% (1.812) | −0,6 | −0,1 |
+| như trên, thân không lớn | 69% (770) | −1,4 (rõ) | −1,6 (rõ) |
+| như trên, cạnh nằm ngang | 59% (364) | −1,0 | −1,3 |
+
+- Từ 7/2021, thân lớn vượt cạnh trên nằm ngang: −2,1 và −3,6, đều rõ, ngược bài.
+- Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn: khi cùng cách cạnh dưới 1% thì hai nhóm gần bằng nhau (75% và 77%; 68% và 72%), từ 1,8% trở lên vẫn kém nhau 13 đến 14 điểm (48% và 61%; 38% và 52%).

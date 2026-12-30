@@ -142,6 +142,7 @@ export function RuleChecks() {
               tính ở phiên đầu tiên đóng cửa qua một phía. Đáy nhỏ là chỗ giá đảo chiều từ 5%.</li>
             <li>&quot;Cao cấp, Bài 06&quot;: nến đảo chiều là thân nến ôm trọn thân nến trước, hoặc bóng dài từ 2 lần thân và 60% cây nến; ở đỉnh (đáy) là mức cao nhất (thấp nhất) của 12 tuần hoặc 60 phiên. Phân kỳ của mô hình cần cả RSI ngày và MACD ngày.
               Stochastic tuần (14, 3) và RSI tuần chỉ tính tuần đã xong. &quot;Bẫy&quot; ghi &quot;tốt hơn thường&quot; vì bài cho rằng giá sẽ bật lên.</li>
+            <li>&quot;Elliott, Bài 15&quot;: khung tháng tăng là MACD tháng dương hoặc trên Signal, khung tuần tăng là MACD tuần trên Signal, chỉ tính tháng và tuần đã xong. Đo 30/12/2026: trước 7/2021 hơn ngày thường rõ, từ đó đến nay kém rõ, nên cộng cả giai đoạn thì không rõ.</li>
             <li>&quot;Elliott, Bài 14&quot;: vượt hay thủng kênh Donchian là phiên đầu tiên trong 20 phiên đóng cửa qua cạnh của 20 phiên trước; nằm ngang là cạnh không đổi từ 10 phiên, thân lớn là từ 1,5 lần trung bình 20 phiên trước, app chọn vì bài không cho số. Đủ bốn bước cần thêm Williams %R 5 và 20 phiên
               trên mức 50 và đi lên, MACD dương hoặc trên Signal, Stochastic dài (13, 8) đi lên, Stochastic ngắn (7, 3, 5) cắt lên trong 5 phiên. Williams %R 20 phiên trên 50 chính là đóng cửa trên đường giữa kênh, nên đừng tính là hai bằng chứng. Đo 30/12/2026: không quy tắc nào khác ngày thường rõ theo hướng bài nói;
               Williams %R lên trên 50 còn kém hơn thường sau 60 phiên.</li>

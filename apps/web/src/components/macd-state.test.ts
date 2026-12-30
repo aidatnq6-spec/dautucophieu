@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type MacdState, MacdStateLine, caseText, spellText } from "./macd-state";
+import { GOLD_RECORD, type MacdState, MacdStateLine, macdNotes, caseText, spellText } from "./macd-state";
 import { histAlpha } from "./trend-board";
 
 const now = { case: "neg_down" as const, since: "2026-12-08", bar: "2026-12-25", line: -1, signal: -0.5 };
-const view: MacdState = { symbol: "FPT", reason: null, day: now, week: now, month_rising: true, spell: { from: "2026-03-01", open: true, weeks: 2 }, record: null, tired: null, ambush: null };
+const view: MacdState = { symbol: "FPT", reason: null, day: now, week: now, month_rising: true, spell: { from: "2026-03-01", open: true, weeks: 2 }, record: null, tired: null, ambush: null, gold: null, index: false };
 
 describe("MACD state", () => {
   it("counts weekly spells only inside a monthly one whose start is on file", () => {
@@ -35,6 +35,16 @@ describe("MACD state", () => {
     expect(text({ ...view, day: up, ambush: null })).not.toContain("điểm mua tốt nhất");
     expect(text({ ...view, week: { ...now, case: "neg_up" } })).toContain("Bài nói MACD tuần vừa cắt lên thì khung ngày phải chỉnh; đã đo: 44% số lần lùi từ 3% trong 10 phiên, tuần bất kỳ cũng 44%, nên không cần chờ nhịp chỉnh đó.");
     expect(text(view)).not.toMatch(/điểm mua tốt nhất|phải chỉnh/);
+  });
+  it("says the lesson's golden buy with what followed it before and since 7/2021 (Elliott, Bài 15)", () => {
+    const text = (d: MacdState) => renderToStaticMarkup(createElement(MacdStateLine, { macd: { data: d, failed: false } })).replace(/<[^>]+>/g, "");
+    const gold = { ...view, gold: { on: "2026-12-22" } };
+    expect(text(gold)).toContain("Điểm mua vàng theo bài ngày 22/12/2026: khung tháng và tuần tăng, MACD ngày cắt lên Signal. Đã đo từ 7/2021: kém ngày thường 2,0 điểm % sau 20 phiên và 2,2 sau 60 phiên, rõ, ngược bài; trước đó thì hơn 2,5 và 2,4. Không phải lý do để mua.");
+    expect(text({ ...gold, index: true })).toContain("MACD ngày cắt lên Signal. Chưa đo cho chỉ số. Không phải lý do để mua.");
+    expect(text(view)).not.toContain("mua vàng");
+    const noted = (d: MacdState) => renderToStaticMarkup(macdNotes(d));
+    expect(noted(gold)).toContain(GOLD_RECORD);
+    expect(noted({ ...gold, index: true }) + noted(view)).not.toContain(GOLD_RECORD);
   });
   it("draws a MACD bar strong while it grows away from zero and pale while it shrinks", () => {
     expect([histAlpha(2, 1), histAlpha(1, 2), histAlpha(-2, -1), histAlpha(-1, -2), histAlpha(1, -3), histAlpha(1, undefined)]).toEqual([0.8, 0.3, 0.8, 0.3, 0.8, 0.8]);

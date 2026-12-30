@@ -495,3 +495,32 @@ Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nh�
 - Bài viết Stochastic dài "8, 13", ngắn "3, 7, 5" mà không nói số nào là số phiên: app dùng dài 13 phiên làm mượt 8, ngắn 7 phiên làm mượt 3, đường tín hiệu 5. Dài 21 làm mượt 13 và ngắn 5 làm mượt 3, đường tín hiệu vẫn 5: +0,1 và 0,0, cũng không rõ.
 - Bản đề xuất ghi thủng cạnh dưới nằm ngang là rõ (530 lần): lúc đó lần vượt được đếm cách lần trước từ 20 phiên. Theo định nghĩa ở Bước 1, chỉ đếm khi 20 phiên trước chưa có phiên nào qua, thì không còn rõ.
 - Sau khi merge, tính lại `data/rule-checks.json`.
+
+# Bài 15: thực hành sóng mở rộng và kênh (chủ sở hữu chọn cả ba bước ngày 30/12/2026, mỗi bước một nhánh)
+Mục đích: không mua mạnh tay vì "điểm mua vàng" khi số đo gần đây xấu, biết số mã làm rủi ro đổi bao nhiêu, và gán đúng cấp độ cho nhịp chỉnh đang đếm. Không phải tín hiệu mua bán.
+Không làm: vẽ kênh cơ bản, kênh nhân 1,5 đến 1,618, kênh lùi đỉnh để đoán đáy; 1,618 làm giá mục tiêu; nhắc mua khi có điểm mua vàng.
+
+## Các cách đã xét
+- **Đã chọn:** cả ba bước. Tôi khuyên chỉ bước 1 và 2, vì bước 3 không dự báo được giá; chủ sở hữu muốn đủ phần của bài.
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026, đảo chiều 5% / 7% / 10%; so với giá đó xáo trộn theo khối 5 phiên)
+- Đóng cửa vượt kênh cơ bản (đáy 0, đáy 2, song song qua đỉnh 1) rồi sóng 3 từ 1,618 lần sóng 1: 48% / 45% / 50% (742, 491, 266 lần), xáo trộn 44% / 44% / 45%. Bài ghi 100%.
+- Đáy sóng 4 ở đường giữa kênh cơ bản (±0,15): 12% / 12% / 10%, mốc dời 0,25: 14% / 11% / 12% và 9% / 13% / 7%.
+- Sóng C qua biên kênh hiệu chỉnh (từ 1,15; 174, 101, 61 lần) dừng ở 1,5 (±0,1): 24% / 25% / 26%, xáo trộn 18% / 18% / 22%; ở 1,618: 14% / 18% / 18%, xáo trộn 17% / 14% / 19%.
+- Kênh lùi đỉnh: 43, 25, 13 lần, đáy C ở biên 28% / 36% / 15%, xáo trộn 24% / 35% / 34%.
+- Sóng 5 qua 1,272 lần quãng 0 đến 3 rồi tới 1,618 trước khi thủng đỉnh 3: 84% / 82% / 87%; theo khoảng cách đã được 81% / 79% / 78%, xáo trộn 83% / 84% / 81%.
+
+## Bước 1: điểm mua vàng (`feat/elliott-bai-15-diem-mua-vang`, `golden`, `gold_now` trong `domain/elliott_frames.py`, `gold` của `GET /internal/trend/macd/{mã}`)
+- Khung tháng tăng: MACD của tháng đã xong dương hoặc trên Signal; khung tuần tăng: MACD của tuần đã xong trên Signal; ngày: phiên MACD cắt lên Signal.
+- Dòng riêng dưới MACD theo bài, thấy ngay không cần mở, từ phiên cắt lên tới khi MACD ngày hết ở trên Signal. Kèm số đo hai giai đoạn và "Không phải lý do để mua". Chỉ số không có số đo. Không nhắc Telegram.
+- Quy tắc `ell_gold` trong Kiểm chứng, là sự kiện, chỉ cần giá đóng cửa. Không tính vào mức 5 quy tắc xấu riêng. Điểm % so với ngày thường, đã trừ VN-Index:
+
+| Giai đoạn | Lần | 20 phiên | 60 phiên |
+|---|---|---|---|
+| Từ 2016 | 1.918 | −0,5 | −0,4 |
+| Trước 7/2021 | 540 | +2,5 (rõ) | +2,4 (rõ) |
+| Từ 7/2021 | 1.378 | −2,0 (rõ, ngược bài) | −2,2 (rõ, ngược bài) |
+
+- Sau 20 phiên theo năm: 2019 +1,5; 2020 +2,2; 2021 +1,0; 2022 −5,4; 2023 −2,0 (rõ); 2024 −0,7; 2025 −1,0; 2026 −1,6.
+- Năm cách hiểu khác (tháng phải dương, dương và trên Signal, cả ba khung dương, sau nhịp lùi từ 5%, lần đầu trong 20 phiên): từ 7/2021 đều âm và rõ ở ít nhất một mốc.
+- Sau khi merge, tính lại `data/rule-checks.json`.

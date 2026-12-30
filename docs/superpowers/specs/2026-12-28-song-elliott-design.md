@@ -740,3 +740,28 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 ## Bước 3: đoán đáy theo thời gian, ở Chu kỳ VN-Index bằng ngày thật (`feat/elliott-bai-19-chu-ky`, `TIMING_RECORD` trong `components/index-cycles.tsx`)
 - Một câu cố định dưới khoảng cách các đợt: đáy–đáy trước đoán đáy sau, lệch không quá 20%, đảo chiều 10%: VN100 17% trong 3.062 lần, VN-Index 17% trong 30 lần; giá xáo trộn 18% và 20%.
 - Đỉnh–đỉnh: VN100 17% trong 3.098 lần (xáo trộn 18%), VN-Index 23% trong 31 lần (xáo trộn 19%), số lần quá ít để khác nhau. Không có thước thời gian, không ngày dự kiến.
+
+# Bài 20: công thức vào lệnh, dừng lỗ, chốt lời (chủ sở hữu chọn 30/12/2026)
+Mốc chốt lời tự nhập và chia lệnh hai phần: spec 2026-12-27-ty-le-loi-lo-design.md và 2026-12-27-khoi-luong-chiu-lo-design.md.
+
+## Đã đo (VN100 hiện nay từ 2016, giá đóng cửa, tối đa 120 phiên)
+Mỗi lần so với tối đa 60 phiên bất kỳ của cùng mã, cùng xu hướng (giá so với MA50, MA50 so với MA200, dấu của MACD), cùng khoảng cách tới hai mốc.
+
+| Công thức | Đảo chiều | Lần | Tới chốt lời trước | Phiên bất kỳ |
+|---|---|---|---|---|
+| Hết 5 sóng, xác nhận yếu (đáy cuối trong sóng 5) | 5%; 10% | 63; 28 | 56%; 57% | 55%; 58% |
+| Hết 5 sóng, thủng đường 2-4 | 5%; 10% | 229; 70 | 42%; 47% | 39%; 38% |
+| Hết 5 sóng, xác nhận mạnh (điểm 4) | 5%; 10% | 122; 31 | 47%; 61% | 51%; 51% |
+| Sóng chéo giảm, qua đường 2-4, chốt ở gốc | 5%; 10% | 102; 48 | 29%; 40% | 35%; 26% |
+| Sóng chéo khởi đầu, mua khi vượt điểm 5 | 5%; 10% | 110; 39 | 27%; 18% | 33%; 18% |
+| Flat, trên B | 5% | 916 | 59% | 61% |
+| Zigzag, trên B | 5% | 180 | 56% | 53% |
+| Tam giác thu hẹp, trên đường B-D | 5% | 30 | 33% | 29% |
+
+- Mốc chốt lời của ba điểm sau 5 sóng là 38,2%, 50% và 61,8% cả nhịp tăng. Giá 20 và 60 phiên sau không công thức nào khác ngày thường rõ. Chênh lệch tỷ lệ ở bảng chưa kiểm định riêng.
+- Sóng chéo tăng về gốc trong 120 phiên: 36% (239 lần), nhịp tăng cùng độ cao không phải sóng chéo 33%; đảo chiều 10% là 13% và 14%.
+- Vượt B mà MACD không trên Signal và RSI không trên 60: chỉ 28 lần, kém 4 điểm % sau 20 phiên, nhưng so với phiên cùng đà giá thì chỉ rõ ở 2/5 cách chia; không dùng.
+
+## Ghi số đo vào Đếm sóng và Đếm nhịp chỉnh (`components/entry-record.tsx`)
+- Khi các điểm đã chọn khớp một mẫu, một câu nêu công thức của bài cho đúng mẫu đó và số đo cạnh phiên bất kỳ. Mẫu hoặc chiều chưa đo thì nói chưa đo; chưa khớp mẫu nào thì không hiện.
+- Không làm: chấm điểm 55/35 (bài không cho bảng điểm), nhắc mua theo công thức, bộ lọc MACD và RSI khi vượt B.

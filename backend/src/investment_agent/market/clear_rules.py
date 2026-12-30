@@ -28,7 +28,8 @@ BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wi
                        "ell_tri_least", "ell_four_steps", "ell_wr_middle", "ell_sto_phase", "ell_flat_lost",
                        "ell_chase_cross", "ell_three_steps", "ell_hot_week", "ell_hot_day", "ell_bounce_near", "ell_bounce_base",
                        "ell_buy_third", "ell_sell_third", "ell_sto_against", "ell_break_calm", "ell_add_hot",
-                       "ell_fail_up", "ell_fail_down", "ell_fail_week_up", "ell_fail_week_down"})
+                       "ell_fail_up", "ell_fail_down", "ell_fail_week_up", "ell_fail_week_down",
+                       "ell_island_top", "ell_island_low", "ell_gap_out", "ell_gap_tired", "ell_gap_fall", "ell_gap_lost"})
 
 
 def clear_rules(checks: dict | None) -> dict[str, dict]:

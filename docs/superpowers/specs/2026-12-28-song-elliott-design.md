@@ -695,3 +695,37 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Nêu ngày hai vai và đầu, đường cổ ở phiên gần nhất, mức làm hỏng mẫu, nút đặt cảnh báo ở đường cổ khi còn chờ. Không vẽ gì, không mốc chốt lời, không nhắc Telegram.
 - Số đo cố định: thủng đường cổ 153 lần, −2,3 rõ và −3,5; từ 7/2021 −0,4 và −0,3, không rõ. Vượt đường cổ (mẫu ngược) 108 lần, +1,2 và +0,2, không rõ. Chỉ số không có số đo.
 - Mẫu còn chờ lúc vai phải hiện ra: xuôi 135 lần, 49% thủng đường cổ, 35% vượt vai phải, 16% hết 120 phiên; ngược 164 lần, 55% / 34% / 12%. Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói.
+
+# Bài 19: khoảng trống giá và chu kỳ thời gian (chủ sở hữu chọn cả ba bước ngày 30/12/2026, mỗi bước một nhánh)
+
+## Mục đích
+- Bài coi gap là mốc đếm sóng, là hỗ trợ, kháng cự và dấu hiệu đảo chiều (ốc đảo), rồi dùng khoảng đáy–đáy, đỉnh–đỉnh để đoán ngày đảo chiều. Phần mềm chưa có gap; chu kỳ mới có khối Chu kỳ VN-Index.
+- Không làm: gán nhãn sóng theo gap, vẽ ngày dự kiến tạo đỉnh hoặc đáy, nhắc mua khi có gap, tìm gap ở khung 2 giờ, Telegram, tính vào mức 5 quy tắc xấu riêng.
+
+## Các cách đã xét
+- **Đã chọn:** ba bước: sáu quy tắc ở Kiểm chứng, dòng Khoảng trống giá dưới biểu đồ ngày, câu về đoán đáy theo thời gian ở Chu kỳ VN-Index.
+- **Không chọn:** chỉ làm quy tắc (người dùng không thấy gap ở mã đang xem); vẽ mọi vùng gap lên biểu đồ (vùng gap đỡ giá không hơn mức bất kỳ).
+
+## Đã đo (VN100 hiện nay từ 2016 đến 29/12/2026)
+- So với ngày thường, phiên cùng xu hướng (giá so MA50, MA50 so MA200, dấu MACD), cùng đà giá (20 và 60 phiên so VN-Index) và cùng mức tăng giảm trong ngày; đã trừ VN-Index, dời khoảng 5 lần.
+- Ốc đảo đỉnh kém 3,5 đến 3,7 điểm % sau 20 phiên ở cả bốn phép so, rõ cả 5 lần dời; đổi cỡ gap 0,05% đến 0,3% và độ dài đảo 10 đến 40 phiên vẫn vậy. Từ 7/2021 kém 2 đến 3, không rõ. Cùng chiều khung tuần (MA30 tuần, 64 lần) kém 2,1, không rõ.
+- Gap cứng lên từ 1% hơn 1,8 sau 20 phiên, nhưng từ 1,5% và 2% thì không rõ: không dùng.
+- Vùng gap lên làm hỗ trợ: chạm rồi đi 5% trước khi bị đóng cửa xuyên 46%; cùng vùng dời lên, xuống 2% là 50% và 36%. Gap xuống làm kháng cự 36%; dời 28% và 42%. 59% số gap lên bị đóng cửa xuyên trong 20 phiên.
+- Gap lớn nhất nằm ở sóng 3 trong 37% đến 53% số bộ 5 sóng (đảo chiều 5%, 7%, 10%); sóng 3 chiếm 42% đến 45% số phiên. 9% đến 59% số bộ có hơn 5 gap.
+- Khoảng đáy–đáy lần sau lệch lần trước không quá 20% (đảo chiều 10%): 17%, ghép ngẫu nhiên 15%, giá xáo trộn 18%. Đỉnh–đỉnh 17%, 14%, 18%. Tỷ lệ 1/2, 2/3, 3/4 không hơn giá xáo trộn.
+- Đã so vài chục cặp, nên vài kết quả rõ có thể do may rủi.
+
+## Bước 1: sáu quy tắc "Elliott, Bài 19" (`feat/elliott-bai-19-kiem-chung`, `domain/elliott_gaps.py`)
+- Đều là sự kiện và cần nến. App chọn: gap từ 0,1%, đảo tối đa 20 phiên, vùng hẹp dưới 10% trong 20 phiên, đợt tăng từ 30% trong 60 phiên, theo gap tối đa 60 phiên. Điểm % so với ngày thường, đã trừ VN-Index:
+
+| Quy tắc | Bài nói | Lần | 20 phiên | 60 phiên | Từ 7/2021 |
+|---|---|---|---|---|---|
+| `ell_island_top` ốc đảo đỉnh | kém | 149 | −3,4 rõ | −4,3 | −2,4 / −2,2 |
+| `ell_island_low` ốc đảo đáy | hơn | 267 | −0,2 | −2,7 | +0,4 / −3,7 |
+| `ell_gap_out` gap bứt phá | hơn | 375 | −0,1 | −0,3 | +0,2 / +1,2 |
+| `ell_gap_tired` gap cạn kiệt | kém | 14.550 | +0,5 | −0,5 | −0,5 / −1,4 |
+| `ell_gap_fall` gap cứng xuống | kém | 3.684 | −0,7 | −1,8 rõ | −0,4 / −1,7 |
+| `ell_gap_lost` đóng cửa xuyên gap lên | kém | 3.835 | −0,1 | −0,5 | +0,1 / −0,8 |
+
+- `ell_gap_fall` không còn rõ khi so với phiên cùng xu hướng.
+- Sau khi merge, tính lại `data/rule-checks.json`.

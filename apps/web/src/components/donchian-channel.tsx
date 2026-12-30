@@ -14,8 +14,8 @@ type Name = "upper" | "middle" | "lower";
 /** narrower: the share of the two years (daily: 250 sessions) before with a narrower channel; out: the newest week closed past the channel before it, of size out_size. */
 export type Channel20 = { upper: number; middle: number; lower: number; width: number; narrower: number | null; size: Size | null; out: "up" | "down" | null; out_size: Size | null;
   lines: Record<Name, { t: string; p: number }[]> };
-/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too. */
-export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean };
+/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too; hot: the other frame's Stochastic was over 80 then, null when it has too few bars. */
+export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean; hot: boolean | null };
 type Level = { upper: number; lower: number };
 export type DonchianView = { symbol: string; index: boolean; frame: Frame; reason: string | null; bar: string | null; close: number | null; channel: Channel20 | null; level: Level | null; break: Break | null };
 
@@ -81,6 +81,12 @@ export function breakRecord(b: Break, frame: Frame = "1D"): string {
   const [share, n] = CAME_BACK[frame][b.way][b.body ?? "all"], candle = b.body ? ` với thân nến ${b.body === "big" ? "lớn" : "không lớn"}` : "";
   return `Đã đo trên VN100 từ 2016: vượt cạnh ${b.way === "up" ? "trên" : "dưới"}${candle} thì ${share} trong ${n} lần đóng cửa lại ${b.way === "up" ? "dưới" : "trên"} mức cũ trong 10 ${WORD[frame].unit} sau.`;
 }
+// Measured 30/12/2026 the same way (same spec, "Bài 16"): the lesson calls such a break a fifth wave, or one to wait on. A break down is not measured.
+export function hotText(b: Break, frame: Frame = "1D"): string | null {
+  if (!b.hot || b.way !== "up") return null;
+  return frame === "1W" ? "Cuối tuần đó Stochastic ngày trên 80 (quá mua). Bài 16 nói giá sẽ lùi trước nên chờ, nhưng đo không thấy vậy: lùi từ 3% trong 10 phiên sau có ở 57% trong 270 lần, còn khi không quá mua là 56% trong 291 lần. Đây không phải lý do để chờ, cũng không phải lý do để mua."
+    : "Lúc đó Stochastic tuần trên 80 (quá mua). Bài 16 nói đây dễ là phá vỡ giả, nhưng đo không thấy vậy: đóng cửa lại dưới mức cũ trong 10 phiên ở 53% trong 317 lần, còn khi không quá mua là 63% trong 2.315 lần. Đây không phải lý do để bỏ qua, cũng không phải lý do để mua: sau 20 và 60 phiên không khác ngày thường rõ.";
+}
 export const LEVEL_RECORD = "Theo Elliott, Bài 14, nên chờ nến thân lớn vượt cạnh nằm ngang. App tính nằm ngang là từ 10 phiên, thân lớn là từ 1,5 lần trung bình 20 phiên trước và cùng chiều vượt, vì bài không cho số. Vượt cạnh trên như vậy: 318 lần, kém ngày thường 1,3 điểm % sau 20 phiên và 1,8 sau 60 phiên, "
   + "không rõ; từ 7/2021 kém 2,1 và 3,6, đều rõ, ngược bài. Đóng cửa dưới cạnh dưới nằm ngang (363 lần): kém 1,0 và 1,3, không rõ. Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn.";
 
@@ -118,7 +124,7 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
       trouble={failed ? "Chưa tính được kênh." : data?.reason ? `${data.reason}.` : data && !c && `Chưa đủ 20 ${unit} đã xong.`}
       summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break, frame)].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
       {c && <><p>{edgesText(c)} {sizeText(c, frame)}</p>{levelText(data.level, frame) && <p>{levelText(data.level, frame)}</p>}{outText(c, frame) && <p>{outText(c, frame)}</p>}
-        {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}</>}
+        {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}{data.break && !data.index && hotText(data.break, frame) && <p>{hotText(data.break, frame)}</p>}</>}
     </ChartLine>
   );
 }

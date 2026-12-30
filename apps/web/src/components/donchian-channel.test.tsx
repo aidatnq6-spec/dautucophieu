@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Break, breakRecord, breakText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
+import { type Break, breakRecord, breakText, hotText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
 const channel: Channel20 = { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } };
@@ -64,7 +64,7 @@ describe("Kênh Donchian 20 phiên, the daily chart (29/12/2026)", () => {
 });
 
 describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12/2026)", () => {
-  const up: Break = { way: "up", on: "2026-12-18", ago: 4, edge: 59, level: 12, body: "big", back: null, inside: false };
+  const up: Break = { way: "up", on: "2026-12-18", ago: 4, edge: 59, level: 12, body: "big", back: null, inside: false, hot: false };
   const day: DonchianView = { ...view, frame: "1D", level: { upper: 1, lower: 14 }, break: up };
   it("tells the break, its candle, how long the edge had stood and where the price is now", () => {
     expect(breakText(up)).toBe("Phiên 18/12/2026 đóng cửa trên cạnh trên 59,00, lần đầu trong 20 phiên, thân nến lớn; cạnh đó đã nằm ngang 12 phiên. Từ đó chưa phiên nào đóng cửa lại dưới mức này.");
@@ -102,6 +102,15 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     expect(breakText({ ...week.break!, ago: 0, level: 3 }, "1W")).toMatch(/thân nến lớn\. Đó là tuần gần nhất\.$/);
     expect(breakText({ ...week.break!, back: "2026-12-14", inside: true }, "1W")).toContain("Tuần bắt đầu 14/12/2026 đã đóng cửa lại dưới mức này, nay vẫn ở dưới.");
     expect(levelText(week.level, "1W")).toBe("Cạnh trên đã nằm ngang 4 tuần.");
+  });
+  it("says an overbought other frame is no reason to doubt the break, only while it was so (Elliott, Bài 16)", () => {
+    expect([hotText(up), hotText({ ...up, hot: null }), hotText({ ...up, way: "down", hot: true })]).toEqual([null, null, null]);
+    expect(hotText({ ...up, hot: true })).toContain("53% trong 317 lần, còn khi không quá mua là 63% trong 2.315 lần");
+    expect(hotText({ ...up, hot: true }, "1W")).toContain("57% trong 270 lần, còn khi không quá mua là 56% trong 291 lần");
+    expect(text({ ...day, break: { ...up, hot: true } })).toContain("Stochastic tuần");
+    expect(text({ ...week, break: { ...week.break!, hot: true } })).toContain("Stochastic ngày");
+    expect(text(day)).not.toContain("quá mua");
+    expect(text({ ...day, index: true, break: { ...up, hot: true } })).not.toContain("quá mua");
   });
   it("uses the weekly record, never the daily one", () => {
     expect(breakRecord(week.break!, "1W")).toContain("57% trong 396 lần đóng cửa lại dưới mức cũ trong 10 tuần sau");

@@ -587,3 +587,7 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Là Nhịp chỉnh lật ngược: từ nến Heiken Ashi xanh đầu tiên sau một nến đỏ có EMA6 < MA10 < MA30, hết ở nến đỏ kế tiếp; độ cao theo giá cao nhất trong nhịp, kể cả râu.
 - Nằm dưới dòng Nhịp chỉnh, chỉ hiện khi đang xếp lớp giảm, hoặc ba đường lẫn lộn mà nhịp hồi còn trong 20 phiên. Đã xếp lớp tăng thì ẩn. Chờ và lỗi do dòng Nhịp chỉnh nói, vì cùng một lần đọc.
 - Nêu số đo ở Bước 1 kèm "không còn rõ từ 7/2021" và phần do xu hướng giảm sẵn có. Chỉ số không có số đo. Không vẽ gì, không có nút cảnh báo, không nhắc Telegram.
+
+## Bước 3: khung kia đang quá mua lúc vượt kênh (`feat/elliott-bai-16-qua-mua`, `hot_at` trong `domain/elliott_strength.py`, `break.hot` của `GET /internal/trend/donchian/{mã}`)
+- Khung Ngày xem Stochastic (13, 8) của tuần đã xong gần nhất lúc vượt; khung Tuần xem Stochastic ngày ở phiên cuối của tuần vượt. Trên 80 là quá mua, cùng phép tính với `ell_hot_week` và `ell_hot_day`.
+- Chỉ khi vượt cạnh trên và lúc đó quá mua: thêm một câu nêu lời bài, tỷ lệ đo được ở hai trường hợp, và "không phải lý do để mua". Không quá mua, thiếu số, vượt cạnh dưới hoặc là chỉ số thì không nói gì.

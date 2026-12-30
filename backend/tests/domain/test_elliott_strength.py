@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from investment_agent.domain.donchian import big_body, edges, first_outs
 from investment_agent.domain.elliott_breaks import place, smooth
-from investment_agent.domain.elliott_strength import strength_moments
+from investment_agent.domain.elliott_strength import hot_at, strength_moments
 from investment_agent.domain.pullback import averages, bounces, dips, heiken
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.market.clear_rules import BY_CANDLE
@@ -76,6 +76,15 @@ def test_the_breaks_read_the_other_frame_only_when_finished():
     (fast, middle, base), (a, z), strong = averages(c), heiken(day["open"], h, low, c), rsi(c)
     assert got["ell_three_steps"] and got["ell_three_steps"] == [
         k for k in outs if k >= 30 and big_body(day["open"], c, k, "up") and z[k] > a[k] and z[k] > max(fast[k], middle[k]) and min(fast[k], middle[k]) > base[k] and strong[k] < 80 and daily[k] < 80]
+
+
+def test_the_chart_reads_the_other_frame_as_the_rules_do():
+    day = walk()
+    got, (ends, week) = told(day), weeks_of(day)
+    outs = {way_of: [k for k, way in first_outs(edges(b["high"], b["low"]), b["close"]) if way == "up"] for way_of, b in (("day", day), ("week", week))}
+    assert [k for k in outs["day"] if hot_at(day, ends, week, k, weekly=False)] == got["ell_hot_week"]
+    assert [ends[k] for k in outs["week"] if hot_at(day, ends, week, k, weekly=True)] == got["ell_hot_day"]
+    assert hot_at(day, ends, week, 60, weekly=False) is None and hot_at(day, ends, week, 2, weekly=True) is None   # too few bars to say
 
 
 def test_without_opens_only_what_needs_no_candle_body_is_told():

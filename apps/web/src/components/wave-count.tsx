@@ -2,6 +2,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { Undo2, X } from "lucide-react";
 import { type Check, type CountBar, type Pick, type Reading, type Shape, WAVE_LABELS, addPick, channelLines, countChecks, diagonalLines, finalChannel, FOURTH, fourthGuess, num, priceOf, readPicks, share, startWatch, temporaryChannel } from "../lib/wave-count";
+import { type Structures, structureCheck } from "../lib/correction-count";
 import { formatDecimal } from "../lib/format";
 import type { At } from "./chart-drawings";
 import { OVERLAY } from "./channel-overlay";
@@ -100,8 +101,10 @@ function TemporaryChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) 
   </>;
 }
 
+// Bài 13: its table sends a simple second wave to a complex fourth; its MBB example leaves a flat second wave these two. Wave 2 may not be a triangle.
+const OTHER = { zigzag: "là flat, tam giác hoặc W-X-Y", flat: "là zigzag hoặc tam giác", "W-X-Y": "không được là W-X-Y nữa" };
 /** Sóng 4 theo bài (Bài 13): what the lesson reads in wave 2, where that breaks its own rule for wave 4, and how often it was so on VN100. */
-function Fourth({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) {
+function Fourth({ bars, picks, second }: { bars: CountBar[]; picks: Pick[]; second: Structures[2] }) {
   const guess = fourthGuess(bars, picks);
   if (!guess) return null;
   const { rising, back, depth, zone, limit, clash, days, before, quick } = guess;
@@ -110,6 +113,7 @@ function Fourth({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) {
       : `${depth === "deep" ? "nông, nên sóng 4 phải sâu" : "sâu, nên sóng 4 phải nông"}: ${FOURTH[depth].map((v, i) => (i ? "đến " : "") + formatDecimal(String(v), 3)).join(" ")} lần sóng 3, từ ${num(zone![0])} ${rising ? "xuống" : "lên"} ${num(zone![1])}.`}
       {clash !== "none" && ` ${clash === "all" ? "Cả vùng" : "Một phần vùng"} này nằm trong vùng giá sóng 1 (từ ${num(limit)} trở ${rising ? "xuống" : "lên"}): sóng 4 tới đó thì phạm nguyên tắc của chính bài, trừ sóng chéo.`}</p>
     <p>Sóng 2 kéo dài {days} phiên, {quick ? "" : "không "}ngắn hơn sóng 1 ({before} phiên): bài cho sóng 4 {quick ? "lâu" : "nhanh"} hơn sóng 2.</p>
+    {second && second !== "tam giác" && <p>Kết cấu: sóng 2 là {second}, nên theo bài sóng 4 {OTHER[second]}.</p>}
     <p className="caption">{rising ? `Đã đo: ${depth === "deep" ? "sau sóng 2 nông, chỉ 7% đến 12% số sóng 4 lùi từ 0,618 trở lên, nên đừng chờ mua ở vùng này; " : depth === "shallow" ? "sau sóng 2 sâu, 43% đến 46% số sóng 4 lùi tối đa 0,382, sau sóng 2 nông cũng 40% đến 54%; " : ""}${quick
       ? "sóng 2 ngắn hơn sóng 1 thì sóng 4 lâu hơn sóng 2 48% đến 52% số lần" : "sóng 2 không ngắn hơn sóng 1 thì sóng 4 nhanh hơn sóng 2 46% đến 59% số lần"}.` : "Cách suy này ở sóng giảm chưa đo."}</p>
   </>;
@@ -129,17 +133,18 @@ function FinalChannel({ bars, picks }: { bars: CountBar[]; picks: Pick[] }) {
 }
 
 /** Kiểm tra cách đếm của bạn (28/12/2026): what the picked points break or keep. Checks arithmetic only; says nothing of the next wave. */
-export function WaveCount({ count, bars, rsi, picking, symbol, onAlert, children }: CountProps & { rsi: Reading[]; symbol: string; onAlert: () => void; children?: ReactNode }) {
+export function WaveCount({ count, bars, rsi, structures, picking, symbol, onAlert, children }: CountProps & { rsi: Reading[]; structures: Structures; symbol: string; onAlert: () => void; children?: ReactNode }) {
   const { picks } = count;
   const n = picks.length, { rising, broken, shape, checks } = countChecks(bars, picks, rsi);
+  const alike = checks.some((c) => c.id === "alternate") ? structureCheck(structures) : null;
   const judged = checks.filter((c) => c.kind === "rule" && c.state !== "wait").length;
   return (
-    <CountFrame count={count} bars={bars} picking={picking} name="Cách đếm của bạn" tool="Đếm sóng" labels={WAVE_LABELS} ask={["nơi sóng 1 bắt đầu"]} checks={checks}
+    <CountFrame count={count} bars={bars} picking={picking} name="Cách đếm của bạn" tool="Đếm sóng" labels={WAVE_LABELS} ask={["nơi sóng 1 bắt đầu"]} checks={alike ? [...checks, alike] : checks}
       head={<><strong>Cách đếm của bạn{n > 1 && (rising ? " (sóng tăng)" : " (sóng giảm)")}</strong>
         {n > 0 && <>: {shape ? <span className={shape === "none" ? "negative" : undefined}>{SHAPE[shape]}{broken > 0 && `, phạm ${broken} nguyên tắc`}</span> : broken > 0 ? <span className="negative">phạm {broken} nguyên tắc</span> : judged === 0 ? "chưa đủ điểm để xét nguyên tắc nào" : judged < 3 ? `chưa phạm nguyên tắc nào, còn ${3 - judged} nguyên tắc chờ thêm điểm` : "chưa phạm nguyên tắc nào"}</>}</>}
       measured="sau khi đủ 5 sóng, sóng đẩy hay sóng chéo, giá không khác ngày thường rõ; các tỷ lệ của bài không hơn tỷ lệ bất kỳ">
       <TemporaryChannel bars={bars} picks={picks} />
-      <Fourth bars={bars} picks={picks} />
+      <Fourth bars={bars} picks={picks} second={structures[2]} />
       <FinalChannel bars={bars} picks={picks} />
       <StartWatch bars={bars} picks={picks} symbol={symbol} onAlert={onAlert} />
       {children}
@@ -166,10 +171,12 @@ export function countNotes(picks: Pick[]) {
     <p>Kênh cuối (Bài 11): từ điểm 4, nếu cách đếm còn hợp với sóng đẩy, nét đứt là đường qua điểm 2 và 4, đường song song qua điểm 3 và đường giữa. Bài nói sóng 2 nông, sóng 4 sâu thì sóng 5 dừng ở đường giữa, ngược lại thì tới biên. Trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%), sóng 5
       dừng quanh đường giữa 12% đến 24% số lần (giá xáo trộn ngẫu nhiên 20% đến 23%), quanh biên 14% đến 22% (xáo trộn 13% đến 18%). Đóng cửa dưới đường 2-4 sau điểm 5: 236, 142 và 72 lần, 39%, 42% và 43% vẫn lập đỉnh mới trước khi thủng điểm 4; tính riêng theo khoảng cách tới hai mức
       đã được 36% đến 39%.</p>
-    <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số, và không xét được kết cấu (đơn giản hay phức tạp). Đây không phải lý do để bỏ một cách đếm: trên
+    <p>Hoán đổi giữa sóng 2 và sóng 4 (Bài 05): coi là gần nhau khi độ sâu lệch dưới 10 điểm % và thời gian chưa gấp 1,5 lần; app chọn mức này vì bài không cho số. Đây không phải lý do để bỏ một cách đếm: trên
       VN100 từ 2016, 4% đến 8% số lần đủ 5 sóng giống nhau cả hai mặt, giá xáo trộn ngẫu nhiên cũng 5% đến 6%, và giá sau đó không khác rõ.</p>
     <p>Sóng 4 suy từ sóng 2 (Bài 13): khi điểm 3 là điểm cuối bạn chọn. Nông là sóng 2 lùi tối đa 0,5, sâu là từ 0,618, theo ví dụ và bảng của bài; nhanh là ngắn hơn sóng 1, app chọn vì bài không cho số. Trên VN100 từ 2016 (đảo chiều 5%, 7%, 10%), sau sóng 2 nông có 234, 139 và 63 sóng 4
       đúng nguyên tắc, 7%, 12% và 10% lùi từ 0,618 trở lên; giá xáo trộn ngẫu nhiên 8% đến 11%. Khi sóng 2 nông, cả vùng 0,618 đến 0,786 đã nằm trong vùng giá sóng 1 ở 61% đến 68% số lần. Sóng 2 ngắn hơn sóng 1 thì sóng 4 lâu hơn sóng 2 52%, 48% và 49%, giá xáo trộn 58% đến 62%.</p>
+    <p>Hoán đổi về kết cấu (Bài 13): so tên của sóng 2 và sóng 4 bạn đã xét trong Đếm nhịp chỉnh; các kiểu flat tính là một, W-X-Y cần bạn chọn 3 sóng con cho cả sóng A và nhịp cuối. Trùng kiểu thì bài nói đang ở &quot;sóng 3 của sóng 3&quot;. Trên VN100 từ 2016 (đảo chiều 5% và 7%), sau hai
+      nhịp chỉnh liền nhau trong nhịp tăng, cùng kiểu hay khác kiểu, giá 20 và 60 phiên sau đều không khác ngày thường rõ, nên trùng kiểu không phải lý do để mua.</p>
     <p>RSI ở các điểm (Bài 10): sóng 1, 3, 5 lấy RSI ngày cao nhất trong sóng, điểm 2, 4 lấy RSI thấp nhất trong 3 phiên quanh điểm. Bài đòi sóng 3 có RSI cao nhất và tới 80, đáy sóng 2 và 4 xấp xỉ nhau. App chỉ nêu số, không tính là phạm nguyên tắc: trên VN100 từ 2016 (đảo
       chiều 7% và 10%, 168 và 89 lần đủ 5 sóng), giá xáo trộn ngẫu nhiên cũng đạt các mức đó gần như vậy. Đáy sóng 2 và 4 thường lệch nhau 10,4 và 7,8 điểm, trên giá xáo trộn chỉ 7,5 và 6,4.</p>
     <p>Đóng cửa qua điểm 0 (Bài 04): trong 670 lần đủ 5 sóng tăng đúng ba nguyên tắc (VN100 từ 2016, đảo chiều 5%), 100 lần (15%) đóng cửa dưới điểm 0 trước khi có đỉnh mới. Đây là cách loại một cách đếm sai, không phải mức cắt lỗ.</p>

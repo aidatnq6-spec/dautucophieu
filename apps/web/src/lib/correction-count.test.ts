@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type CountBar, type Pick, addPick } from "./wave-count";
-import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, countInner, innerChecks, type Legs, readInner, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
+import { CORRECTION_LABELS, correctedWave, correctionLevels, correctionLines, correctionChecks, countInner, innerChecks, type Legs, type Inner, readInner, structureCheck, structureOf, structuresOf, swapWave, waveBefore, triangleEntries, triangleLines, triangleVolume } from "./correction-count";
 
 /** A candle at each turn and three on the way, so that nothing beside a press outdoes a turn. */
-function picked(turns: number[], tail: number[] = []) {
+function picked(turns: number[], tail: number[] = [], labels = CORRECTION_LABELS) {
   const levels = turns.flatMap((p, k) => (k === 0 ? [p] : [1, 2, 3, 4].map((i) => turns[k - 1] + ((p - turns[k - 1]) * i) / 4)));
   const bars: CountBar[] = [...levels, ...tail].map((p, i) => ({ t: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), o: String(p), h: String(p), l: String(p), c: String(p), v: 100 }));
   let picks: Pick[] = [];
-  turns.forEach((p, k) => { const got = addPick(bars, picks, { t: bars[k * 4].t, p }, turns[1] > turns[0], CORRECTION_LABELS); if ("why" in got) throw new Error(got.why); picks = got.picks; });
+  turns.forEach((p, k) => { const got = addPick(bars, picks, { t: bars[k * 4].t, p }, turns[1] > turns[0], labels); if ("why" in got) throw new Error(got.why); picks = got.picks; });
   return { bars, picks };
 }
 const kind = (turns: number[]) => { const { bars, picks } = picked(turns); return correctionChecks(bars, picks).kind; };
@@ -241,5 +241,49 @@ describe("the inner waves the owner counted (Bài 13)", () => {
     expect(readInner(kept, moved)).toEqual({ a: 3, last: null });
     expect(readInner(countInner(kept, picks, "a", null), picks)).toEqual({ a: null, last: 5 });
     expect(readInner({ junk: 7 }, picks)).toEqual({ a: null, last: null });
+  });
+});
+
+describe("waves 2 and 4 alternate in structure too (Bài 13)", () => {
+  const NONE = { a: null, last: null }, NINE = [..."012345678"];
+  const named = (turns: number[], inner: Inner = NONE) => { const { bars, picks } = picked(turns); return structureOf(bars, picks, inner); };
+  it("names the structure by price, and W-X-Y by the inner waves", () => {
+    expect(named([100, 200, 160, 180, 130])).toBe("zigzag");
+    expect(named([100, 200, 160, 210, 165])).toBe("flat");
+    expect(named([100, 200, 150, 190, 160, 180])).toBe("tam giác");
+    expect(named([100, 200, 160, 180, 130], { a: 3, last: 3 })).toBe("W-X-Y");
+    expect(named([100, 200, 160, 180, 165], { a: 3, last: 3 })).toBe("W-X-Y");  // none by its prices
+  });
+  it("names none before C, of no kind, or when the inner waves contradict the prices", () => {
+    for (const turns of [[100, 200, 160, 180], [100, 200, 160, 180, 165], [100, 200, 160, 180, 95]]) expect(named(turns)).toBeNull();
+    expect(named([100, 200, 160, 180, 130], { a: 3, last: null })).toBeNull();
+    expect(named([100, 200, 160, 180, 130], { a: 5, last: 3 })).toBeNull();
+  });
+  it("differs from the lesson when both are alike, and asks for the one missing", () => {
+    expect(structureCheck({ 2: "zigzag", 4: "zigzag" })).toMatchObject({ id: "structure", kind: "back", state: "off" });
+    expect(structureCheck({ 2: "zigzag", 4: "flat" })).toMatchObject({ state: "ok", text: "Hoán đổi về kết cấu: sóng 2 là zigzag, sóng 4 là flat; khác kiểu như bài đòi." });
+    expect(structureCheck({ 2: null, 4: "flat" })).toMatchObject({ state: "wait" });
+    expect(structureCheck({ 2: null, 4: "flat" })!.text).toContain("chưa gọi được tên sóng 2");
+    expect(structureCheck({ 2: null, 4: null })).toBeNull();
+  });
+  it("reads the wave now in Đếm nhịp chỉnh from there and the other from what was put aside", () => {
+    // wave 2 is a zigzag from 200 to 130, wave 4 a flat from 400 to 338
+    const { bars, picks } = picked([100, 200, 160, 180, 130, 400, 340, 398, 338], [], NINE);
+    const waves = [picks[0], picks[1], picks[4], picks[5], picks[8]];
+    const two = picks.slice(0, 5), four = picks.slice(4, 9);
+    expect(structuresOf(bars, waves, four, { 2: two }, {})).toEqual({ 2: "zigzag", 4: "flat" });
+    expect(structuresOf(bars, waves, two, {}, {})).toEqual({ 2: "zigzag", 4: null });
+    expect(structuresOf(bars, waves, [], { 2: four }, {})).toEqual({ 2: null, 4: null });  // put aside for other points
+    expect(structuresOf(bars, waves, four, { 2: "junk" }, {})).toEqual({ 2: null, 4: "flat" });
+  });
+  it("puts the correction in hand aside when the other wave is taken up, and brings the other one back", () => {
+    const { bars, picks } = picked([100, 200, 160, 180, 130, 400, 340, 398, 338], [], NINE);
+    const waves = [picks[0], picks[1], picks[4], picks[5], picks[8]], two = picks.slice(0, 5), four = picks.slice(4, 9);
+    const first = swapWave(bars, waves, two, {}, 4);
+    expect(first).toEqual({ picks: picks.slice(4, 6), aside: { 2: two } });
+    expect(swapWave(bars, waves, four, first.aside, 2)).toEqual({ picks: two, aside: { 4: four } });
+    expect(swapWave(bars, waves, two, { 4: four }, 2)).toEqual({ picks: two, aside: { 4: four } });  // the same wave: nothing changes
+    const moved = [waves[0], waves[1], { ...waves[2], t: picks[2].t }, waves[3]];
+    expect(swapWave(bars, moved, [], { 4: four }, 4).picks).toEqual([moved[2], moved[3]]);  // wave 3 now starts elsewhere
   });
 });

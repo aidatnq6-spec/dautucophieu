@@ -421,3 +421,9 @@ Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp đ�
 - A có 3 sóng con: loại zigzag, còn flat, W-X-Y hoặc tam giác. A có 5: chỉ còn zigzag. Nhịp cuối 5: A-B-C; 3 cùng với A 3: W-X-Y. A 5 mà nhịp cuối 3: không khớp loại nào, có thể nhịp cuối chưa xong. Trái với tên theo giá thì ghi "Phạm".
 - A có 5 sóng con và chưa có điểm C thì nêu câu "bắt buộc còn sóng B và C" của bài kèm số đo; sau sóng giảm ghi chưa đo.
 - Nhớ trên trình duyệt (`trend-correction-inner`) theo ngày hai đầu của sóng, nên dời điểm thì phải chọn lại.
+
+## Bước 3: hoán đổi về kết cấu trong Đếm sóng (`feat/elliott-bai-13-ket-cau`, chỉ web, `structuresOf`, `swapWave`, `structureCheck`)
+- Tên kết cấu của sóng 2 và 4 lấy từ Đếm nhịp chỉnh (hai điểm đầu trùng với Đếm sóng): zigzag, flat (gộp các kiểu flat), tam giác, hoặc W-X-Y khi chủ sở hữu chọn 3 sóng con cho cả sóng A và nhịp cuối. Số sóng con trái với tên theo giá thì không có tên.
+- Bấm sang sóng kia thì nhịp chỉnh đang đếm được giữ lại (`trend-correction-aside` trên trình duyệt) và hiện lại khi bấm nút của nó. Điểm của Đếm sóng đã dời thì bản giữ lại không dùng nữa.
+- Có điểm 4, còn có thể là sóng đẩy: trùng kiểu ghi "Khác bài" (không ghi "Phạm", như Bài 05), khác kiểu ghi "Đúng", mới biết một sóng thì ghi "Chờ". Khi mới có điểm 3, dòng Sóng 4 theo bài nêu các kiểu còn lại: sau zigzag là flat, tam giác, W-X-Y; sau flat là zigzag hoặc tam giác (ví dụ MBB).
+- Số đo: hai nhịp chỉnh liền nhau trong nhịp tăng, cùng kiểu, sau 20 và 60 phiên không khác ngày thường rõ ở 5% và 7%; đây là các nhịp liền nhau, không riêng gì sóng 2 và 4.

@@ -5,10 +5,10 @@ import { signIn } from "./helpers";
 const LEAD = 9;
 const TURNS = [100, 120, 105, 150, 118, 160];  // the fourth wave falls into the first, the lengths neither shrink nor grow
 
-async function start(page: Page, context: BrowserContext, turns: number[]) {
+async function start(page: Page, context: BrowserContext, turns: number[], step = 10) {
   await signIn(context);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const levels = turns.flatMap((p, k) => (k === 0 ? [p] : Array.from({ length: 10 }, (_, i) => turns[k - 1] + ((p - turns[k - 1]) * (i + 1)) / 10)));
+  const levels = turns.flatMap((p, k) => (k === 0 ? [p] : Array.from({ length: step }, (_, i) => turns[k - 1] + ((p - turns[k - 1]) * (i + 1)) / step)));
   await page.route("**/api/internal/trend/chart/FPT/1D", async (route) => {
     const real = await (await route.fetch()).json();
     // the real days, which the other lines of the chart share; the nine before the count stay level
@@ -266,5 +266,47 @@ test("wave 2 or 4 of a count is taken to Đếm nhịp chỉnh, which then knows
   await expect(correction).toContainText("khớp tam giác thu hẹp");  // the same wave: nothing is started again
   await waves.getByRole("button", { name: "Xóa cách đếm" }).click();
   await expect(correction).toContainText("nếu sóng trước là sóng 1 thì cách đếm này sai");
+  await correction.getByRole("button", { name: "Xóa cách đếm" }).click();
+});
+
+test("waves 2 and 4 are compared by the pattern each was given in Đếm nhịp chỉnh, and each comes back with its button (Bài 13)", async ({ page, context }) => {
+  // wave 2 from 10 to 25 is a zigzag in three legs of five candles, wave 4 from 30 to 45 another
+  const at = [0, 10, 15, 20, 25, 30, 35, 40, 45, 50], turns = [100, 140, 125, 132, 115, 200, 180, 190, 165, 195];
+  const levels = Array.from({ length: 51 }, (_, i) => { const k = Math.max(1, at.findIndex((v) => v >= i)); return turns[k - 1] + ((turns[k] - turns[k - 1]) * (i - at[k - 1])) / (at[k] - at[k - 1]); });
+  const { open, box, count: waves, press } = await start(page, context, levels, 1);
+  const correction = box.getByRole("group", { name: "Nhịp chỉnh của bạn" }), show = () => box.getByRole("button", { name: "Đếm sóng" }).scrollIntoViewIfNeeded();
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  for (const [k, i] of [0, 10, 25, 30].entries()) {
+    await press(i, k % 2 ? "top" : "bottom");
+    await expect(waves.getByRole("status")).toContainText(`Bấm vào điểm ${k + 1}`);
+  }
+  const correct = async (wave: number, points: number[]) => {
+    await waves.getByRole("button", { name: `Xét sóng ${wave} trong Đếm nhịp chỉnh` }).click();
+    await expect(correction.getByRole("status")).toContainText("Bấm vào điểm A");
+    await show();
+    for (const [k, i] of points.entries()) {
+      await press(i, k % 2 ? "top" : "bottom");
+      await expect(correction.getByRole("status")).toContainText(`Bấm vào điểm ${["B", "C", "D"][k]}`);
+    }
+    await expect(correction).toContainText("khớp zigzag");
+  };
+  await correct(2, [15, 20, 25]);
+  await expect(waves).toContainText("Kết cấu: sóng 2 là zigzag, nên theo bài sóng 4 là flat, tam giác hoặc W-X-Y.");
+  await box.getByRole("button", { name: "Đếm sóng" }).click();
+  await show();
+  await press(45, "bottom");
+  await expect(waves).toContainText("Hoán đổi về kết cấu: sóng 2 là zigzag, chưa gọi được tên sóng 4");
+  await expect(waves.getByRole("button", { name: "Xét sóng 4 trong Đếm nhịp chỉnh (sóng 2 được giữ lại)" })).toBeVisible();
+  await correct(4, [35, 40, 45]);
+  await expect(waves).toContainText("Khác bài: Hoán đổi về kết cấu: sóng 2 và sóng 4 đều là zigzag");
+  await open();
+  await expect(waves).toContainText("sóng 2 và sóng 4 đều là zigzag");  // both kept on this browser
+  await waves.getByRole("button", { name: /^Xét sóng 2/ }).click();
+  await expect(correction).toContainText("sóng 2 trong Đếm sóng");
+  await expect(correction).toContainText("khớp zigzag");  // its points came back
+  if (process.env.SHOT_COUNT) await box.screenshot({ path: process.env.SHOT_COUNT.replace(".png", "-structure.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await waves.getByRole("button", { name: "Xóa cách đếm" }).click();
   await correction.getByRole("button", { name: "Xóa cách đếm" }).click();
 });

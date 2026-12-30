@@ -20,6 +20,7 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
   });
   it("keeps the overbought break of a flat edge apart from a close over an old high (Chuyên đề Donchian)", () => {
     expect(noteText("ell_edge_hot")).toContain("khác với vượt đỉnh cũ lúc RSI từ 70");
+    expect(noteText("ell_week_edge")).toContain("khung Ngày thì ngược lại");
     expect(noteText("a")).toBeNull();
   });
   it("lists the changes by rule for the tickers kept by the filter", () => {

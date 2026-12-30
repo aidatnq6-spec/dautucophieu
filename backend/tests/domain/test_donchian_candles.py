@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from investment_agent.domain.donchian import middle_now
-from investment_agent.domain.donchian_candles import engulf_moments
+from investment_agent.domain.donchian_candles import engulf_moments, week_edge
 from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.market.clear_rules import BY_CANDLE
 
@@ -67,3 +67,22 @@ def test_the_two_rules_are_events_that_need_the_candles():
     n = len(closes)
     b = {"days": [(DAY + timedelta(days=k)).isoformat() for k in range(n)], "open": opens, "high": high, "low": low, "close": closes, "volume": [1.0] * n, "value": [1e12] * n}
     assert _moments(b)["ell_engulf_top"] == [n - 1]
+
+
+def test_a_big_weekly_candle_over_a_flat_edge_is_told_at_its_week_end_when_the_weekly_rsi_is_from_65():
+    # 26 weeks between 119.4 and 120.6, then one closes over the edge; each week ends five sessions after the last
+    closes = [120.0 + (0.6 if k % 2 else -0.6) for k in range(26)] + [126.0]
+    week = {"open": [closes[0], *closes[:-1]], "high": [c + 1 for c in closes], "low": [c - 1 for c in closes], "close": closes}
+    ends, hot = [5 * k + 4 for k in range(27)], [50.0] * 26 + [64.5]
+    assert week_edge(week, ends, hot) == {"ell_week_edge": [ends[-1]]}          # 64.5 is shown as 65
+    assert week_edge(week, ends, [*hot[:-1], 64.4])["ell_week_edge"] == []
+    assert week_edge({**week, "open": [*week["open"][:-1], 125.5]}, ends, hot)["ell_week_edge"] == []      # a small body
+    assert week_edge({**week, "open": None}, ends, hot)["ell_week_edge"] == []
+    moved = {**week, "high": [*week["high"][:23], 122.5, *week["high"][24:]]}
+    assert week_edge(moved, ends, hot)["ell_week_edge"] == []                   # the edge has stood three weeks
+
+
+def test_the_weekly_rule_goes_with_the_lesson_and_needs_the_candles():
+    rule, = (r for r in RULES if r["id"] == "ell_week_edge")
+    assert (rule["lesson"], rule["expect"], rule["scope"]) == ("Elliott, Donchian", "worse", "stocks")
+    assert "ell_week_edge" in BY_CANDLE and "ell_week_edge" not in STATES

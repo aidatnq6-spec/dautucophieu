@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .donchian import LEVEL, edges, level_for
+from .donchian import LEVEL, big_body, edges, first_outs, level_for
 from .moving_averages import sma
 
 AT_TOP, LOW = 0.97, 0.6   # the higher top of the two candles, 0 at the lower edge and 1 at the upper; up to LOW is near the middle line or under it
+WEEKS, HOT = 4, 65        # weeks an edge has not moved to be flat, as on the page; the weekly RSI with enough cases to measure (the lesson's 70 had 25)
 
 
 def engulf_moments(opens: Sequence[float] | None, high: Sequence[float], low: Sequence[float], closes: Sequence[float]) -> dict[str, list[int]]:
@@ -30,3 +31,14 @@ def engulf_moments(opens: Sequence[float] | None, high: Sequence[float], low: Se
         elif place is not None and place <= LOW:
             out["ell_engulf_low"].append(i)
     return out
+
+
+def week_edge(week: dict, ends: Sequence[int], strength: Sequence[float | None]) -> dict[str, list[int]]:
+    """The last session of each week whose big candle is the first close in SPAN weeks over a flat upper edge, with the weekly RSI from HOT on the whole
+    number shown. week: {"open", "high", "low", "close"} of the finished weeks; without opens nothing is told."""
+    opens, close = week["open"], week["close"]
+    if not opens:
+        return {"ell_week_edge": []}
+    lines = edges(week["high"], week["low"])
+    return {"ell_week_edge": [ends[k] for k, way in first_outs(lines, close) if way == "up" and level_for(lines, k - 1, "up") >= WEEKS
+                              and strength[k] is not None and int(strength[k] + 0.5) >= HOT and big_body(opens, close, k, "up")]}

@@ -1,7 +1,7 @@
 "use client";
 import { ChartLine } from "./chart-line";
 import type { T } from "./bar-channels";
-import { HOURS_LIMIT, NOT_FOR_HOURS, NOT_FOR_INDEX } from "./chart-notes";
+import { NOT_FOR_INDEX } from "./chart-notes";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { ChartPick } from "../lib/chart-pick";
@@ -45,13 +45,23 @@ export const KINDS: { id: KindId; name: string; weekly: boolean; short: string; 
 ];
 // Measured 30/12/2026 the same way (first spec, "Vào sớm"): from the day the divergence is known, which close comes first, one past the later high or low or one past
 // Confirm; the share of the former among those settled within 120 sessions.
-const EARLY: Record<KindId, Record<Side, [string, number]>> = {
+type Measured = KindId | "macd-hour" | "rsi-hour";
+const EARLY: Record<Measured, Record<Side, [string, number]>> = {
   "macd-week": { high: ["45%", 318], low: ["43%", 297] }, "macd-day": { high: ["43%", 375], low: ["45%", 380] },
   "rsi-week": { high: ["43%", 266], low: ["38%", 143] }, "rsi-day": { high: ["51%", 368], low: ["43%", 254] },
+  "macd-hour": { high: ["33%", 86], low: ["51%", 187] }, "rsi-hour": { high: ["32%", 73], low: ["48%", 155] },  // within 120 hourly candles, see HOUR_RECORD
 };
+// Measured 30/12/2026 on the hourly candles of today's VN100, 29/06 to 30/12/2026 (spec 2026-10-31-bang-gia-bieu-do-design.md); fixed records.
+const HOUR_SPAN = "trên nến giờ của 100 mã VN100 từ 29/06/2026 đến 30/12/2026: giá sau 20 và 60 nến giờ, so với VN-Index, không khác lúc bình thường rõ. Khi đã đóng cửa qua Confirm";
+const HOUR_LIMITS = "Mới có 6 tháng, chỉ khoảng 10 đợt 60 nến giờ tách nhau, nên chỉ thấy được khác biệt lớn; chưa thấy không có nghĩa là không có.";
+const HOUR_RECORD: Record<Source, string> = {
+  macd: `Đã đo 89 lần phân kỳ MACD 1 giờ ở đỉnh và 203 lần ở đáy ${HOUR_SPAN} (71 lần ở đỉnh, 110 lần ở đáy) cũng không rõ. ${HOUR_LIMITS}`,
+  rsi: `Đã đo 77 lần phân kỳ RSI 1 giờ ở đỉnh và 173 lần ở đáy ${HOUR_SPAN} (57 lần ở đỉnh, 97 lần ở đáy) cũng không rõ. ${HOUR_LIMITS}`,
+};
+const nameOf = (id: Measured) => (id === "macd-hour" ? "MACD 1 giờ" : id === "rsi-hour" ? "RSI 1 giờ" : KINDS.find((k) => k.id === id)!.name);
 /** Why the lesson waits for Confirm (Elliott, Bài 17): how often a new high or low came before it. */
-export function earlyText(ids: KindId[], side: Side): string {
-  const of = ids.map((id) => `${EARLY[id][side][0]} trong ${EARLY[id][side][1]} lần phân kỳ ${KINDS.find((k) => k.id === id)!.name}`).join(", ");
+export function earlyText(ids: Measured[], side: Side): string {
+  const of = ids.map((id) => `${EARLY[id][side][0]} trong ${EARLY[id][side][1]} lần phân kỳ ${nameOf(id)}`).join(", ");
   return side === "low" ? `Vào sớm dễ bị quét lỗ: ${of} ở đáy có đáy mới trước khi đóng cửa trên Confirm.` : `Phân kỳ ở đỉnh chưa có nghĩa là đã hết tăng: ${of} ở đỉnh có đỉnh mới trước khi đóng cửa dưới Confirm.`;
 }
 const kindOf = (source: Source, interval: ChartPick["interval"]) => KINDS.find((k) => k.id === `${source}-${interval === "1W" ? "week" : "day"}`)!;
@@ -100,7 +110,7 @@ const toldSummary = ({ side, pair, of }: Told) => `${of.map(([s]) => NAME[s]).jo
 
 /** Weekly MACD is the one kind measured apart from an ordinary day; the others are told together. */
 function toldShort(told: Told[], interval: Pairs["interval"]): string {
-  if (interval === "1H") return NOT_FOR_HOURS;
+  if (interval === "1H") return `phân kỳ ${SOURCES.filter((s) => told.some((t) => t.of.some(([o]) => o === s))).map((s) => NAME[s]).join(", ")} 1 giờ không khác lúc bình thường rõ, cả ở đỉnh lẫn đáy; mới đo được 6 tháng`;
   const clear = interval === "1W" ? told.flatMap((t) => (t.of[0][0] === "macd" ? [`MACD tuần ở ${SIDE[t.side]}: ${pairShort(t.pair)}`] : [])) : [];
   const rest = SOURCES.filter((s) => !(s === "macd" && interval === "1W") && told.some((t) => t.of.some(([o]) => o === s)));
   return [...clear, ...(rest.length > 0 ? [`phân kỳ ${rest.map((s) => NAME[s]).join(", ")} ${interval === "1W" ? "tuần" : "ngày"} ${SAME}`] : [])].join("; ");
@@ -133,13 +143,13 @@ export function DivergenceLine({ pairs, interval, onAlert }: { pairs: ReturnType
   if (shown.length === 0) return null;
   return (
     <ChartLine name={`Phân kỳ ${interval === "1W" ? "tuần" : interval === "1H" ? "1 giờ" : "ngày"}`} label="Phân kỳ" waiting={!data && !failed} trouble={failed ? "Chưa tính được phân kỳ." : data?.reason && `${data.reason}.`}
-      summary={told.length > 0 ? told.map(toldSummary).join("; ") : `không có ở ${shown.map((s) => NAME[s]).join(" và ")}`} short={told.length === 0 ? null : data!.index && interval !== "1H" ? NOT_FOR_INDEX : toldShort(told, interval)}>
+      summary={told.length > 0 ? told.map(toldSummary).join("; ") : `không có ở ${shown.map((s) => NAME[s]).join(" và ")}`} short={told.length === 0 ? null : data!.index ? NOT_FOR_INDEX : toldShort(told, interval)}>
       {told.length === 0 && <p>Hai đỉnh và hai đáy gần nhất không có phân kỳ, hoặc giá đã đi qua đỉnh, đáy sau.</p>}
       {told.map((t) => <div key={t.side}>
         <p>{toldText(t, interval)}</p>
         <p>{confirmText(t.pair)}{" "}
           {!t.pair.passed && <AlertButton alert={alert} symbol={data!.symbol} side={t.side === "high" ? "below" : "above"} price={t.pair.confirm.price} />}</p>
-        {!t.pair.passed && !data!.index && interval !== "1H" && <p>{earlyText(t.of.map(([s]) => kindOf(s, interval).id), t.side)}</p>}
+        {!t.pair.passed && !data!.index && <p>{earlyText(t.of.map(([s]) => (interval === "1H" ? `${s}-hour` as const : kindOf(s, interval).id)), t.side)}</p>}
       </div>)}
       <AlertNote alert={alert} />
     </ChartLine>
@@ -149,7 +159,7 @@ export function DivergenceLine({ pairs, interval, onAlert }: { pairs: ReturnType
 export function pairNotes({ data, on }: Pick<ReturnType<typeof usePairs>, "data" | "on">, source: Source) {
   const found = on[source] && data ? foundIn(data, source) : [];
   if (!data || found.length === 0) return null;
-  if (data.interval === "1H") return <p>{HOURS_LIMIT} Đỉnh, đáy tính trên giá đóng cửa nến giờ và chỉ biết khi giá đã đảo chiều 3,5%, để số đỉnh, đáy trên mỗi 100 nến gần bằng khung Ngày; {source === "rsi" ? "RSI phải lệch hơn 2 điểm" : "MACD lệch bao nhiêu cũng tính"};
+  if (data.interval === "1H") return <p>{data.index ? "Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số." : HOUR_RECORD[source]} Đỉnh, đáy tính trên giá đóng cửa nến giờ và chỉ biết khi giá đã đảo chiều 3,5%, để số đỉnh, đáy trên mỗi 100 nến gần bằng khung Ngày; {source === "rsi" ? "RSI phải lệch hơn 2 điểm" : "MACD lệch bao nhiêu cũng tính"};
     theo dõi trong 120 nến, tính đến nến {shortWhen(data.bar!)}. Cảnh báo báo ngay khi giá chạm, còn Confirm tính theo giá đóng cửa. Không phải tín hiệu mua bán.</p>;
   const { id, record, weekly } = kindOf(source, data.interval), told = id === "macd-week" ? found.map((d) => PAIR_RECORD[d.kind]) : record;
   return <>

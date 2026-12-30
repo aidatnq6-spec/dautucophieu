@@ -25,16 +25,21 @@ describe("Phân kỳ MACD, RSI", () => {
     expect(pairsOverlay(data, { macd: false, rsi: true })!.segments).toHaveLength(3);
     expect([pairsOverlay(data, { macd: false, rsi: false }), pairsOverlay(view({}), both), pairsOverlay(null, both)]).toEqual([null, null, null]);
   });
-  it("tells hours on hourly candles, and that nothing was measured there", () => {
+  it("tells hours on hourly candles, and what six months of them showed", () => {
     const hour: Pair = { kind: "low", known: "2026-12-29T10:00:00", passed: null, passed_t: null, confirm: { t: 1798200000, on: "2026-12-25T14:00:00", price: "25.40" },
       points: [{ t: 1798100000, on: "2026-12-24T09:00:00", price: 21, value_t: 1798100000, value: -1.2 }, { t: 1798500000, on: "2026-12-28T13:00:00", price: 20.5, value_t: 1798500000, value: -0.7 }] };
     const data = view({ interval: "1H", bar: "2026-12-29T14:00:00", last: 1798600000, macd: { high: null, low: hour } }), told = text(data);
     expect(told).toContain("đáy giá lúc 13:00 ngày 28/12/2026 (20,50) thấp hơn đáy lúc 09:00 ngày 24/12/2026 (21,00) mà MACD 1 giờ lại cao hơn");
     expect(told).toContain("chưa có nến nào đóng cửa trên mốc này");
-    expect(told).toContain("chưa đo cho khung 1 giờ");
-    expect(told).not.toContain("Vào sớm");
+    expect(told).toContain("Đã đo: phân kỳ MACD 1 giờ không khác lúc bình thường rõ, cả ở đỉnh lẫn đáy; mới đo được 6 tháng");
+    expect(told).toContain("Vào sớm dễ bị quét lỗ: 51% trong 187 lần phân kỳ MACD 1 giờ ở đáy có đáy mới trước khi đóng cửa trên Confirm.");
     expect(noted(data)).toContain("đảo chiều 3,5%");
-    expect(noted(data)).not.toMatch(/Đã đo|VN100/);
+    expect(noted(data)).toMatch(/89 lần phân kỳ MACD 1 giờ ở đỉnh và 203 lần ở đáy.*29\/06\/2026.*chỉ thấy được khác biệt lớn/);
+    expect(noted(data)).not.toMatch(/từ 2016|chưa có số đo/);
+    expect(noted(view({ ...data, macd: none, rsi: { high: null, low: hour } }), "rsi")).toContain("77 lần phân kỳ RSI 1 giờ ở đỉnh và 173 lần ở đáy");
+    const index = { ...data, index: true };
+    expect(text(index)).toContain("chưa đo cho chỉ số");
+    expect(text(index) + noted(index)).not.toMatch(/Vào sớm|203 lần/);
     expect(pairsOverlay(data, both)!.segments.find((s) => s.key === "div-low-confirm")!.points[1].t).toBe(1798600000);
   });
   it("says how often a new low or high came before Confirm, until it is passed (Elliott, Bài 17)", () => {

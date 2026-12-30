@@ -10,7 +10,7 @@ export function shortRecord(rule: Rule | null | undefined, h: "20" | "60"): stri
   return `${o.gap > 0 ? "tốt hơn" : "kém hơn"} thường sau ${h} phiên${o.verdict === "opposite" ? ", ngược với bài" : ""}`;
 }
 export const NOT_FOR_HOURS = "chỉ đo ở nến ngày và nến tuần, chưa đo cho khung 1 giờ";
-export const HOURS_LIMIT = "Khung 1 giờ chưa có số đo: nguồn chỉ giữ khoảng 6 tháng nến giờ, chưa đủ để biết dòng này đúng được bao nhiêu.";
+export const HOURS_LIMIT = "Dòng này chưa có số đo ở khung 1 giờ: nguồn chỉ giữ khoảng 6 tháng nến giờ, chưa đủ để biết dòng này đúng được bao nhiêu.";
 export const NOT_FOR_INDEX = "chỉ đo trên cổ phiếu, chưa đo cho chỉ số";
 
 /** The one conclusion that stays beside a state, so that a state is not read as advice. */

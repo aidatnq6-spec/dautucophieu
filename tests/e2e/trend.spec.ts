@@ -555,7 +555,7 @@ test("the daily chart tells a neckline that is waited for, with an alert at it, 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("the hourly chart tells the averages, the divergences and the three lines in phase, and that nothing was measured there (30/12/2026)", async ({ page }) => {
+test("the hourly chart tells the averages, the divergences and the three lines in phase, and what was measured of them (30/12/2026)", async ({ page }) => {
   await openTrend(page);
   const { bars } = await page.evaluate(() => fetch("/api/internal/trend/chart/FPT/1H").then((r) => r.json())) as { bars: { t: number }[] };
   const last = bars.at(-1)!.t, first = bars[0].t, on = "2026-10-23T14:00:00";
@@ -571,11 +571,12 @@ test("the hourly chart tells the averages, the divergences and the three lines i
   await expect(box.getByRole("group", { name: "Đường trung bình" }).locator("summary")).toContainText("giá dưới MA20, MA50");
   const parted = box.getByRole("group", { name: "Phân kỳ 1 giờ" }), phase = box.getByRole("group", { name: "Ba đường đồng pha" });
   await expect(parted).toContainText("Confirm 48,20, chưa qua");
-  await expect(parted).toContainText("chưa đo cho khung 1 giờ");
+  await expect(parted).toContainText("phân kỳ MACD 1 giờ không khác lúc bình thường rõ");
   await expect(phase.locator("summary")).toHaveText("cùng giảm, bước 2 từ 13:00 23/10/2026");
   await expect(box.getByRole("group", { name: "Nhịp chỉnh", exact: true })).toHaveCount(0);  // by day only
   await box.getByTestId("chart-notes").locator("summary").click();
-  await expect(box.getByTestId("chart-notes")).toContainText("Khung 1 giờ chưa có số đo");
+  await expect(box.getByTestId("chart-notes")).toContainText("Dòng này chưa có số đo ở khung 1 giờ");
+  await expect(box.getByTestId("chart-notes")).toContainText("203 lần ở đáy trên nến giờ");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 

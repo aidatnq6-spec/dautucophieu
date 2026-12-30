@@ -415,3 +415,9 @@ Không làm: vùng chồng Fibonacci làm giá mục tiêu, tự hạ cấp đ�
 ## Bước 1: sóng 4 suy từ sóng 2 trong Đếm sóng (`feat/elliott-bai-13-song-4`, chỉ web, `fourthGuess`)
 - Khi điểm 3 là điểm cuối đã chọn, qua điểm 1, chưa có nến vượt điểm 3 và sóng 2 chưa qua điểm đầu (như Kênh tạm): nêu sóng 2 nông hay sâu, vùng giá sóng 4 theo bảng của bài, và nhanh hay lâu. Sóng 2 lùi giữa 0,5 và 0,618 thì nói không suy ra được.
 - Vùng đó nằm một phần hay cả trong vùng giá sóng 1 thì nói rõ là phạm nguyên tắc sóng 4. Luôn kèm số đo; sóng giảm ghi chưa đo. Không có nút cảnh báo ở vùng này vì số đo không ủng hộ.
+
+## Bước 2: số sóng con trong Đếm nhịp chỉnh (`feat/elliott-bai-13-song-con`, chỉ web, `innerChecks`, `useInnerCount`)
+- Có điểm A thì hỏi sóng A có 3 hay 5 sóng con; có đúng tới điểm C thì hỏi thêm nhịp cuối. Chủ sở hữu tự đếm và bấm, bấm lần nữa là bỏ. App không đếm hộ, vì nhãn đổi theo cỡ sóng con.
+- A có 3 sóng con: loại zigzag, còn flat, W-X-Y hoặc tam giác. A có 5: chỉ còn zigzag. Nhịp cuối 5: A-B-C; 3 cùng với A 3: W-X-Y. A 5 mà nhịp cuối 3: không khớp loại nào, có thể nhịp cuối chưa xong. Trái với tên theo giá thì ghi "Phạm".
+- A có 5 sóng con và chưa có điểm C thì nêu câu "bắt buộc còn sóng B và C" của bài kèm số đo; sau sóng giảm ghi chưa đo.
+- Nhớ trên trình duyệt (`trend-correction-inner`) theo ngày hai đầu của sóng, nên dời điểm thì phải chọn lại.

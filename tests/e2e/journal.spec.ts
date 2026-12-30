@@ -32,6 +32,21 @@ test("a buy recorded with a reason and an emotion appears in the journal with it
   await expect(page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Nhật ký" })).toBeVisible();
 });
 
+test("the tickers held without a way out are listed first, each with where to set one, and fit a phone (Elliott, Bài 21)", async ({ page }) => {
+  const row = { symbol: "FPT", since: "2026-12-01", plan: null, conditions: 0, alerts: [], ready: false };
+  await page.route("**/api/internal/journal/exits", (route) => route.fulfill({ json: { rows: [row, { ...row, symbol: "HPG", ready: true, conditions: 2, alerts: ["21.5"],
+    plan: { on: "2026-12-02", stop: "22.4", stop_on: "2026-12-10", followed: true } }] } }));
+  await page.goto("/journal");
+  const box = page.getByRole("region", { name: "Cách xử lý khi sai" });
+  await expect(box).toContainText("1 trong 2 mã đang nắm chưa có cách nào.");
+  await expect(box.getByRole("row", { name: /FPT/ }).getByRole("link", { name: "đặt điều kiện" })).toHaveAttribute("href", "/portfolio#ke-hoach");
+  await expect(box.getByRole("row", { name: /FPT/ }).getByRole("link", { name: "đặt cảnh báo giá" })).toHaveAttribute("href", /ma=FPT/);
+  await expect(box.getByRole("row", { name: /HPG/ })).toContainText("22,40, lưu ngày 02/12/2026; đã đóng cửa dưới mức này ngày 10/12/2026");
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect(box.getByText("Chưa lưu")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a reason for still holding can be written, then notes appended, never edited", async ({ page }) => {
   await seedOwner(page);
   const why = `Giữ vì cổ tức đều ${Date.now()}`;

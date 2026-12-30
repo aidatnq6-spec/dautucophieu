@@ -155,3 +155,16 @@ def test_an_entry_without_a_plan_has_none_and_a_wrong_plan_is_refused(tmp_path):
     assert e["plan"] is None and e["plan_view"] is None
     assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "sell", "plan": PLAN, "request_id": "j-p3"}).status_code == 422
     assert call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "plan": {**PLAN, "stop": "61"}, "request_id": "j-p4"}).status_code == 422
+
+
+def test_each_ticker_held_is_listed_with_what_is_in_place_for_a_wrong_call(tmp_path):
+    """Cách xử lý khi sai (Elliott, Bài 21, 30/12/2026)."""
+    c, clock = client(tmp_path)
+    ask = lambda: call(c, clock, "GET", "/internal/journal/exits").json()["rows"]  # noqa: E731
+    assert ask() == [{"symbol": "FPT", "since": "2027-01-05", "plan": None, "conditions": 0, "alerts": [], "ready": False}]
+    PriceHistoryStore(tmp_path).save("FPT", {"closes": [["2027-01-14", "60"]]})
+    made = call(c, clock, "POST", "/internal/journal", {"symbol": "FPT", "kind": "buy", "reason": "x", "request_id": "x-1", "ledger_event_id": "b1",
+                                                         "plan": {"price": "60000", "stop": "54", "stop_from": "own", "targets": []}})
+    assert made.status_code == 200
+    (row,) = ask()
+    assert row["ready"] and (row["plan"]["stop"], row["plan"]["stop_on"], row["plan"]["followed"]) == ("54", None, True)

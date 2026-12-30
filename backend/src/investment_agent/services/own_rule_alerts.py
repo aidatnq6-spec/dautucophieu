@@ -42,11 +42,21 @@ def check_own_rules(data_dir: Path, *, held: set[str], checks: dict | None, send
     return {"status": "ok" if enough else "baseline", "new": len(new), "sent": sent}
 
 
+def _faded(rule: dict) -> str | None:
+    """"không còn rõ từ 7/2021", for a rule that is no longer clear in the later period of Kiểm chứng quy tắc kỹ thuật."""
+    day = rule["faded_from"]
+    return f"không còn rõ từ {int(day[5:7])}/{day[:4]}" if day else None
+
+
 def _text(day: str, new: dict[str, list[str]], rules: dict[str, dict]) -> str:
     head = f"📉 Mã đang nắm có từ {MANY_OWN} quy tắc xấu riêng (phiên {'/'.join(reversed(day.split('-')))})"
     foot = ["Đã đo: mã ở mức này sau 20 phiên kém các mã khác khoảng 1 điểm %, nhưng riêng lúc vừa chạm mức thì chưa thấy báo trước giá. Đây là lời nhắc xem lại, không phải lệnh bán.",
             "Xem Xu hướng → Mã theo dõi theo các quy tắc có kết quả rõ."]
-    counts = [f"• {symbol}: {len(ids)} quy tắc" for symbol, ids in sorted(new.items())]
-    named = [line for count, (_, ids) in zip(counts, sorted(new.items())) for line in (count, *(f"   – {rules[i]['text']}" for i in ids))]
+    weak = {i: said for ids in new.values() for i in ids if (said := _faded(rules[i]))}
+    if weak:
+        said = next(iter(weak.values()))
+        foot.insert(1, f"“{said[0].upper()}{said[1:]}”: chỉ tính từ đó thì chưa thấy khác ngày thường rõ rệt; phần lớn vẫn cùng chiều nhưng nhẹ hơn.")
+    counts = [f"• {symbol}: {len(ids)} quy tắc" + (f", {len(old)} {weak[old[0]]}" if (old := [i for i in ids if i in weak]) else "") for symbol, ids in sorted(new.items())]
+    named = [line for count, (_, ids) in zip(counts, sorted(new.items())) for line in (count, *(f"   – {rules[i]['text']}" + (f" ({weak[i]})" if i in weak else "") for i in ids))]
     whole = "\n".join([head, *named, *foot])
     return whole if len(whole.encode("utf-16-le")) // 2 <= MAX_MESSAGE else "\n".join([head, *counts, *foot])  # Telegram counts UTF-16 units

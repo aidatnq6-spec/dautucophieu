@@ -46,5 +46,10 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Phần thay đổi hiện sẵn quy tắc riêng; quy tắc chung thu vào một dòng bấm có số đếm.
 - Cách tính, thứ tự mã, tin Telegram, thẻ Sáu bước và Kiểm tra trước khi mua giữ nguyên.
 
+## Quy tắc không còn rõ từ 7/2021 (chủ sở hữu chọn 30/12/2026)
+- Quy tắc được ghi "không còn rõ từ 7/2021" khi, ở mọi mốc đang có kết quả rõ, phần từ 01/07/2021 của Kiểm chứng quy tắc kỹ thuật đo đủ lần mà không rõ (`faded_from` trong `clear_rules`). Chưa đủ lần thì không ghi.
+- Hiện cạnh quy tắc ở bảng, phần thay đổi, quy tắc chung, thẻ Sáu bước, Kiểm tra trước khi mua, và trong tin Telegram (từng quy tắc, và số quy tắc như vậy ở dòng của mã).
+- Chỉ là ghi chú: mức 5, thứ tự bảng và lúc nhắc không đổi.
+
 ## Không làm
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.

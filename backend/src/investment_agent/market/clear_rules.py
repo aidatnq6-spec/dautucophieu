@@ -29,14 +29,17 @@ BY_CANDLE = frozenset({"burst_chase", "burst_half", "burst_half_quiet", "high_wi
 
 
 def clear_rules(checks: dict | None) -> dict[str, dict]:
-    """Rule id -> its text, the horizons with a clear result and their gaps. A rule clear one way at 20 and the other at 60 sessions is left out."""
+    """Rule id -> its text, the horizons with a clear result and their gaps. A rule clear one way at 20 and the other at 60 sessions is left out.
+    faded_from: the split day when, counted from it only, none of those horizons is clear any more; told beside the rule, it changes no count (owner, 30/12/2026)."""
     out = {}
     for r in (checks or {}).get("rules", []):
         clear = {int(h): o["gap"] for h, o in r["h"].items() if r["scope"] == "stocks" and o["verdict"] in ("yes", "opposite")}
         if clear and len({g > 0 for g in clear.values()}) == 1:
+            since = (r.get("periods") or {}).get("since") or {}
+            faded = all((since.get(str(h)) or {}).get("verdict") == "none" for h in clear)
             out[r["id"]] = {"id": r["id"], "lesson": r["lesson"], "text": r["text"], "way": "better" if min(clear.values()) > 0 else "worse", "as_told": r["verdict"] == "yes",
                             "state": r["id"] in STATES,
-                            "counted": r["lesson"].startswith("Bài "), "gaps": {str(h): clear[h] for h in HORIZONS if h in clear}}
+                            "counted": r["lesson"].startswith("Bài "), "faded_from": checks.get("split") if faded else None, "gaps": {str(h): clear[h] for h in HORIZONS if h in clear}}
     return out
 
 

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Pair, type Pairs, DivergenceLine, type Source, pairNotes, pairOverlay, pairShort, pairsOverlay } from "./price-divergence";
+import { earlyText, type Pair, type Pairs, DivergenceLine, type Source, pairNotes, pairOverlay, pairShort, pairsOverlay } from "./price-divergence";
 
 const low: Pair = { kind: "low", known: "2026-10-20", passed: null, passed_t: null, confirm: { t: "2026-08-31", on: "2026-09-03", price: "25.40" },
   points: [{ t: "2026-08-03", on: "2026-08-05", price: 21, value_t: "2026-08-10", value: -1.2 }, { t: "2026-10-05", on: "2026-10-07", price: 20.5, value_t: "2026-10-05", value: -0.7 }] };
@@ -24,6 +24,13 @@ describe("Phân kỳ MACD, RSI", () => {
     expect(pairsOverlay(data, both)!.segments.map((s) => s.key).sort()).toEqual(["div-low-confirm", "div-low-macd", "div-low-price", "div-low-rsi"]);
     expect(pairsOverlay(data, { macd: false, rsi: true })!.segments).toHaveLength(3);
     expect([pairsOverlay(data, { macd: false, rsi: false }), pairsOverlay(view({}), both), pairsOverlay(null, both)]).toEqual([null, null, null]);
+  });
+  it("says how often a new low or high came before Confirm, until it is passed (Elliott, Bài 17)", () => {
+    expect(earlyText(["macd-week"], "low")).toBe("Vào sớm dễ bị quét lỗ: 43% trong 297 lần phân kỳ MACD tuần ở đáy có đáy mới trước khi đóng cửa trên Confirm.");
+    expect(earlyText(["macd-day", "rsi-day"], "high")).toContain("43% trong 375 lần phân kỳ MACD ngày, 51% trong 368 lần phân kỳ RSI ngày ở đỉnh có đỉnh mới trước khi đóng cửa dưới Confirm");
+    expect(text(view({ macd: { high: null, low }, rsi: { high: null, low } }))).toContain("43% trong 297 lần phân kỳ MACD tuần, 38% trong 143 lần phân kỳ RSI tuần");
+    expect(text(view({ macd: { high: null, low: { ...low, passed: "2026-10-22", passed_t: "2026-10-19" } } }))).not.toContain("Vào sớm");
+    expect(text(view({ index: true, macd: { high: null, low } }))).not.toContain("Vào sớm");
   });
   it("asks for the close above the high between two lows, beside what was measured, and offers no alert once passed", () => {
     const data = view({ macd: { high: null, low } });

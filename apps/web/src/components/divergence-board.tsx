@@ -5,7 +5,7 @@ import { formatDecimal, percent } from "../lib/format";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short } from "./chart-notes";
 import { RowList } from "./row-list";
-import { type KindId, KINDS, PAIR_LIMITS, type Pair } from "./price-divergence";
+import { earlyText, type KindId, KINDS, PAIR_LIMITS, type Pair } from "./price-divergence";
 
 /** gap: the Confirm level against the last close; sessions: since the close that passed it. */
 export type PairRow = Pair & { symbol: string; close: number; gap: number; sessions?: number };
@@ -57,6 +57,7 @@ export function DivergenceBoard() {
         <Short text={kind.short} />
         {parts.map(([title, rows, none]) => <div key={title}>
           <h3>{title}</h3>
+          {rows === found?.waiting && (["low", "high"] as const).filter((s) => shown(rows).some((r) => r.kind === s)).map((s) => <p key={s}>{earlyText([id], s)}</p>)}
           {shown(rows).length > 0 ? <PairTable rows={shown(rows)} label={title} weekly={kind.weekly} /> : <p>{rows.length > 0 ? "Không có mã nào khớp bộ lọc." : none}</p>}
         </div>)}
         <p className="caption">Xét {board.checked} mã đến phiên {dmy(board.date)}, giá đóng cửa đã điều chỉnh (nghìn đồng){kind.weekly && `, ${kind.name.split(" ")[0]} chỉ tính tuần đã xong`}.

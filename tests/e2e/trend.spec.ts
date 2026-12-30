@@ -487,7 +487,8 @@ test("the weekly chart draws the 20-week Donchian channel and says how wide it i
 
 test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE cao cấp, Bài 03, 28/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/pullback/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), index: false, reason: null, bar: "2026-10-23",
-    now: { order: "up", green: false, close: 58, fast: 59.1, middle: 58.6, base: 55.45, dip: { from: "2026-10-20", end: null, depth: "near", base_at: null, sessions: null } } } }));
+    now: { order: "up", green: false, close: 58, fast: 59.1, middle: 58.6, base: 55.45, dip: { from: "2026-10-20", end: null, depth: "near", base_at: null, sessions: null },
+      lows: { running: 49.3, past: [{ from: "2026-09-20", end: "2026-09-25", low: 52.1 }], count: 41, usual: [47.2, 58.9] } } } }));
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
@@ -496,6 +497,7 @@ test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE 
   await expect(dip).toContainText("Đang có nhịp chỉnh từ ngày 20/10/2026: mới chạm EMA6, MA10");
   await expect(dip.locator("summary")).toHaveText("đang chỉnh từ 20/10/2026, mới chạm EMA6, MA10");
   await dip.locator("summary").click();
+  await expect(dip).toContainText("Nửa giữa của 41 nhịp chỉnh đã xong của mã này xuống tới RSI 47,2 đến 58,9");  // Elliott, Bài 22
   await dip.getByRole("button", { name: "Đặt cảnh báo FPT dưới 55,45" }).click();
   await expect(dip).toContainText("Đã đặt cảnh báo FPT ≤ 55,45");
   await box.getByRole("region", { name: "Cảnh báo giá" }).getByRole("button", { name: "Xóa cảnh báo FPT ≤ 55.45" }).click();
@@ -507,7 +509,7 @@ test("the daily chart says how deep the dip went and sets an alert at MA30 (DHE 
 test("the daily chart tells the bounce of a fall under the dip, and not once the averages stack up (Elliott, Bài 16, 30/12/2026)", async ({ page }) => {
   const bounce = { from: "2026-10-14", end: "2026-10-20", depth: "near", base_at: null, sessions: 3 };
   await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: false, reason: null, bar: "2026-10-23",
-    now: { order: symbol === "FPT" ? "down" : "up", green: false, close: 52, fast: 53, middle: 53.6, base: 57.25, dip: null, bounce, fall: symbol === "FPT" ? { from: "2026-09-18", sessions: 25, whole: true } : null } } }); });
+    now: { lows: { running: null, past: [], count: 0, usual: null }, order: symbol === "FPT" ? "down" : "up", green: false, close: 52, fast: 53, middle: 53.6, base: 57.25, dip: null, bounce, fall: symbol === "FPT" ? { from: "2026-09-18", sessions: 25, whole: true } : null } } }); });
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" }), line = box.getByRole("group", { name: "Nhịp hồi" });
@@ -524,7 +526,7 @@ test("the daily chart tells the bounce of a fall under the dip, and not once the
 
 test("the daily chart tells the step of the three lines in phase, with what was measured (Elliott, Bài 17, 30/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
-    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null },
+    now: { lows: { running: null, past: [], count: 0, usual: null }, order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null },
     phase: symbol === "FPT" ? { side: "up", step: 3, since: "2026-10-12", at: "2026-10-21", macd: "up", long: "up" } : { side: null, step: null, since: null, at: null, macd: "up", long: "down" } } }); });
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });
@@ -542,7 +544,7 @@ test("the daily chart tells the step of the three lines in phase, with what was 
 
 test("the daily chart tells a neckline that is waited for, with an alert at it, and nothing without a shape (Elliott, Bài 18, 30/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
-    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null,
+    now: { lows: { running: null, past: [], count: 0, usual: null }, order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null,
     neck: symbol === "FPT" ? { kind: "high", state: "waiting", left: "2026-07-01", head: "2026-08-05", right: "2026-09-16", neck: 52.4, edge: 60.1, on: null, sessions: 8 } : null } }); });
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });
@@ -586,7 +588,7 @@ test("the hourly chart tells the averages, the divergences and the three lines i
 
 test("the daily chart tells an island first and the gap no close went through, with an alert at its edge (Elliott, Bài 19, 30/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/pullback/*", (route) => { const symbol = route.request().url().split("/").at(-1); return route.fulfill({ json: { symbol, index: symbol !== "FPT", reason: null, bar: "2026-10-23",
-    now: { order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null, neck: null,
+    now: { lows: { running: null, past: [], count: 0, usual: null }, order: "up", green: true, close: 60, fast: 59, middle: 58, base: 55, dip: null, bounce: null, fall: null }, phase: null, neck: null,
     gaps: symbol === "FPT" ? { close: 60, gap: { way: "up", on: "2026-09-16", low: 52.4, high: 53.1, sessions: 26 }, island: { kind: "top", from: "2026-10-14", to: "2026-10-16", on: "2026-10-19", sessions: 4, back: null } } : null } }); });
   await openTrend(page);
   await page.setViewportSize({ width: 375, height: 900 });

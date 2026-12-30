@@ -11,7 +11,9 @@ import { AlertButton, AlertNote, useLevelAlert } from "./swing-marks";
 
 /** The dip of a rise, and turned over the bounce of a fall (bounce-line.tsx, its end a red candle). depth: how far the wicks of the dip reached, "near" EMA6 or MA10, "base" MA30, null neither; end: the first green candle after it. */
 export type Dip = { from: string; end: string | null; depth: "near" | "base" | null; base_at: string | null; sessions: number | null };
-export type PullbackNow = { order: "up" | "down" | null; green: boolean; close: number; fast: number; middle: number; base: number; dip: Dip | null; bounce: Dip | null; fall: Fall | null };
+export type PullbackNow = { order: "up" | "down" | null; green: boolean; close: number; fast: number; middle: number; base: number; dip: Dip | null; bounce: Dip | null; fall: Fall | null; lows: Lows };
+/** The lowest RSI of each dip: the running one so far, the newest finished ones, and where the middle half of all finished ones lies (null while under 8). */
+export type Lows = { running: number | null; past: { from: string; end: string; low: number }[]; count: number; usual: [number, number] | null };
 /** The running fall: its first full order down since the averages last stacked up; whole false when it may be older than the prices read. */
 export type Fall = { from: string; sessions: number; whole: boolean };
 export type PullbackView = { symbol: string; index: boolean; reason: string | null; bar: string | null; now: PullbackNow | null; phase: PhaseNow | null; neck: Neck | null; gaps: Gaps | null };
@@ -36,12 +38,24 @@ export function dipSummary({ dip: d }: PullbackNow): string {
   const depth = depthShort(d);
   return `${d.end === null ? `đang chỉnh từ ${dmy(d.from)}` : `xong ngày ${dmy(d.end)}`}, ${depth}`;
 }
+/** How deep the ticker's own dips took its RSI, in place of the lesson's one level of 40 (Elliott, Bài 22). Null with no dip to tell of. */
+export function lowsText({ running, past, count, usual }: Lows): string | null {
+  if (running === null && count === 0) return null;
+  const v = (x: number) => formatDecimal(String(x), 1);
+  const place = usual && running !== null ? (running < usual[0] ? ", thấp hơn khoảng thường gặp" : running > usual[1] ? ", chưa xuống tới khoảng thường gặp" : ", trong khoảng thường gặp") : "";
+  const now = running === null ? "" : `RSI (14) thấp nhất của nhịp đang chạy đến nay là ${v(running)}${place}. `;
+  const before = usual ? `Nửa giữa của ${count} nhịp chỉnh đã xong của mã này xuống tới RSI ${v(usual[0])} đến ${v(usual[1])}` : `Mới có ${count} nhịp chỉnh đã xong, chưa đủ 8 để nêu khoảng thường gặp`;
+  return `${now}${before}${past.length ? `; gần đây nhất: ${past.map((p) => `${v(p.low)} (từ ${dmy(p.from)})`).join(", ")}` : ""}.`;
+}
 /** MA30 is worth an alert while the dip, or the rise before one, has not reached it. */
 export const baseToWatch = (n: PullbackNow) => n.order === "up" && n.close > n.base && !(n.dip?.end === null && n.dip.depth === "base");
 
 // Measured 28/12/2026 on today's VN100 since 2016 (spec 2026-12-28-nhip-chinh-design.md); a fixed record, not worked out on the page.
 export const DIP_RECORD = "Đã đo từ lúc nến xanh lại, so với VN-Index: 4.276 nhịp chạm MA30 kém ngày thường khoảng 0,6 điểm % sau 20 phiên và 0,9 điểm % sau 60 phiên, đều rõ; 6.250 nhịp chỉ chạm EMA6, MA10 không khác ngày thường. "
   + "So thẳng hai loại, nhịp chạm MA30 kém hơn 0,9 điểm % sau 20 phiên. Chênh lệch nhỏ: 46% số nhịp chạm MA30 vẫn hơn VN-Index, loại kia 48%.";
+// Measured 30/12/2026 on 12.680 dips of today's VN100 since 2016 (spec 2026-12-28-song-elliott-design.md, Bài 22).
+export const LOWS_RECORD = "Đáy RSI của các nhịp chỉnh: hai nhịp liền nhau lệch không quá 5 điểm ở 37% số cặp, ghép ngẫu nhiên hai nhịp cùng mã là 29%, nên có giống nhau hơn đôi chút. Mốc 40 của bài không phải mức thường gặp: mức giữa là 54, chỉ 15% số nhịp ở 35 đến 45. "
+  + "Đây là để so nhịp này với các nhịp trước, không nói gì về giá sau đó.";
 
 /** null when nothing measured speaks of the ticker now: neither a dip nor a rise. */
 export function dipShort(d: PullbackView): string | null {
@@ -73,6 +87,7 @@ export function PullbackLine({ pullback, onAlert }: { pullback: ReturnType<typeo
       summary={n && dipSummary(n)} short={data && dipShort(data)} testId="pullback">
       {data && n && <>
         <p>{dipText(n)} {orderText(n)}</p>
+        {(n.dip || n.order === "up") && lowsText(n.lows) && <p>{lowsText(n.lows)}</p>}
         {baseToWatch(n) && <p>MA30 phiên này ở {num(n.base)}, đổi sau mỗi phiên.{" "}<AlertButton alert={alert} symbol={data.symbol} side="below" price={n.base.toFixed(2)} /></p>}
         <AlertNote alert={alert} />
       </>}
@@ -84,6 +99,7 @@ export function pullbackNotes(data: PullbackView | null) {
   const n = data?.now;
   return data?.bar && n ? <>
     {!data.index && (n.dip || n.order === "up") && <p>{DIP_RECORD}</p>}
+    {!data.index && (n.dip || n.order === "up") && <p>{LOWS_RECORD}</p>}
     <p>Tính đến phiên {dmy(data.bar)}. Nhịp chỉnh là chuỗi nến Heiken Ashi đỏ khi ba đường đang xếp lớp tăng, chạm tính cả râu nến; nến này chỉ dùng để gọi màu, giá nêu ra đều là giá thật.
       {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
   </> : null;

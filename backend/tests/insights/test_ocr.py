@@ -204,7 +204,7 @@ def test_every_page_drawn_is_closed_on_the_drawing_thread(monkeypatch):
 
 
 def test_the_pages_time_ran_out_on_are_told_apart_from_the_blank_ones_owner_27_12_2026(monkeypatch):
-    import time
+    from threading import Event
 
     import investment_agent.insights.ocr as ocr
 
@@ -215,18 +215,26 @@ def test_the_pages_time_ran_out_on_are_told_apart_from_the_blank_ones_owner_27_1
     monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"text", b"blank", b"slow", b"text"]))
     monkeypatch.setattr(ocr, "_pgm", lambda page: page)
     monkeypatch.setattr(ocr.os, "cpu_count", lambda: 1)  # one page at a time
+    started, dropped = Event(), Event()
+
+    def time_runs_out(running, timeout):  # while the slow page is under way, which lasts until the page after it is dropped
+        next(f for f, i in running.items() if i == 3).add_done_callback(lambda f: dropped.set())
+        assert started.wait(30)
+    monkeypatch.setattr(ocr, "wait", time_runs_out)
 
     def read(image):
         if image == b"slow":
-            time.sleep(0.6)
+            started.set()
+            assert dropped.wait(30)
         return "" if image == b"blank" else "chữ"
     late = set()
-    _, done, notes = ocr.with_ocr(b"x", ["", "", "", ""], read=read, max_seconds=0.3, late=late)
+    _, done, notes = ocr.with_ocr(b"x", ["", "", "", ""], read=read, late=late)
     assert done == {0, 2} and late == {3} and notes  # the page under way when time ran out is waited for anyway, so it is kept
 
 
 def test_pages_read_while_the_drawing_used_up_the_time_are_kept_owner_27_12_2026(monkeypatch):
-    import time
+    from threading import Event
+    from types import SimpleNamespace
 
     import pypdfium2
 
@@ -235,13 +243,22 @@ def test_pages_read_while_the_drawing_used_up_the_time_are_kept_owner_27_12_2026
     class Document(list):
         def close(self):
             pass
+    clock, first = [0.0], Event()   # the clock moves by drawing alone, so a busy machine changes nothing
 
     def draw(page):
-        time.sleep(0.2)
+        if page == b"b":
+            assert first.wait(30)   # page 0 is under way before the time runs out
+        clock[0] += 0.2
         return page
+
+    def read(image):
+        if image == b"a":
+            first.set()
+        return "chữ"
+    monkeypatch.setattr(ocr, "time", SimpleNamespace(monotonic=lambda: clock[0]))
     monkeypatch.setattr(pypdfium2, "PdfDocument", lambda data: Document([b"a", b"b", b"c", b"d"]))
     monkeypatch.setattr(ocr, "_pgm", draw)
     late = set()
-    texts, done, _ = ocr.with_ocr(b"x", ["", "", "", ""], read=lambda image: "chữ", max_seconds=0.3, late=late)
+    texts, done, _ = ocr.with_ocr(b"x", ["", "", "", ""], read=read, max_seconds=0.3, late=late)
     assert 0 in done and {2, 3} <= late and done | late == {0, 1, 2, 3} and not done & late  # page 1 may be stopped before it starts
     assert [i for i, t in enumerate(texts) if t] == sorted(done)

@@ -4,11 +4,12 @@ EMA45 beside a Heiken Ashi candle over EMA6 > MA10 > MA30 is its strong rise, th
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date, datetime
 
-from investment_agent.market.indicators import ema
+from investment_agent.market.indicators import ema, rsi
 
 from .elliott_frames import known
-from .moving_averages import sma
+from .moving_averages import sma, weeks
 from .pullback import BASE, layers
 
 SHORT, LONG = 9, 45
@@ -67,3 +68,26 @@ def agreement_moments(day: dict, ends: Sequence[int], week: dict, strength: Sequ
                   "ell_agree_week_up": [ends[k] for k in _first(whole, "up", WEEKS)], "ell_agree_week_down": [ends[k] for k in _first(whole, "down", WEEKS)],
                   "ell_rsi_under": [k for k in range(1, len(strength)) if base[k - 1] is not None and strength[k - 1] <= base[k - 1] and strength[k] > base[k]
                                     and day["close"][k] < under[k] and falling[k]]}
+
+
+def strength_now(rows: Sequence[tuple[date, float, float, float, float]], now: datetime) -> dict[str, dict | None]:
+    """rows: (day, open, high, low, close) of finished sessions, oldest first. The last finished day and week: RSI, its MA9 (fast) and EMA45 (base), the side
+    they stand in and the side the price's averages do; None for a frame with too few bars for EMA45."""
+    done, start = [], 0
+    for end, monday, close in weeks([(r[0], r[4]) for r in rows], now):
+        part, start = rows[start:end + 1], end + 1
+        done.append((monday, part[0][1], max(r[2] for r in part), min(r[3] for r in part), close))
+    out: dict[str, dict | None] = {}
+    for name, bars in (("day", list(rows)), ("week", done)):
+        strength = rsi([b[4] for b in bars])
+        last = [line[-1] if line else None for line in (strength, *lines(strength))]
+        out[name] = None if last[2] is None else {**dict(zip(("rsi", "fast", "base"), (round(v, 1) for v in last))), "side": side(*last),
+                                                 "layers": layers(*([b[k] for b in bars] for k in range(1, 5)))[-1], "bar": bars[-1][0].isoformat()}
+    return out
+
+
+def rsi_points(times: Sequence, closes: Sequence[float]) -> list[dict]:
+    """The chart's RSI pane: v, and ma (MA9) and base (EMA45) once each has its bars."""
+    strength = rsi(list(closes))
+    return [{"t": t, "v": round(v, 2)} | {k: round(x, 2) for k, x in (("ma", m), ("base", b)) if x is not None}
+            for t, v, m, b in zip(times, strength, *lines(strength)) if v is not None]

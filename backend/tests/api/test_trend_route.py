@@ -320,6 +320,7 @@ def test_the_rsi_of_a_watched_ticker_by_day_week_and_month(tmp_path, monkeypatch
     out = call(c, clock, "GET", "/internal/trend/rsi/FPT").json()
     assert (out["trend"], out["index"], out["bar"], out["close"]) == ("up", False, days[-1].date().isoformat(), 100 + (len(days) - 1) / 10 + (len(days) - 1) % 2)
     assert out["frames"]["day"]["zone"] == "both" and [x["level"] for x in out["frames"]["day"]["levels"]] == [20, 40, 60, 80]
+    assert out["strength"].keys() == {"day", "week"} and out["strength"]["day"].keys() == {"rsi", "fast", "base", "side", "layers", "bar"}  # Elliott, Bài 22
     assert out["frames"]["month"]["rsi"] > 60 and out["hours"] is None  # no hourly candles stored yet
     bars = [{"t": 1_790_000_000 + 86400 * d + 3600 * h, "o": "50", "h": "50", "l": "50", "c": str(50 - d - h / 4), "v": 1} for d in range(20) for h in range(3)]
     (tmp_path / "hours").mkdir()

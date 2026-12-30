@@ -10,7 +10,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
-from investment_agent.market.indicators import macd, rsi
+from investment_agent.domain.rsi_lines import rsi_points
+from investment_agent.market.indicators import macd
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
 
@@ -89,6 +90,6 @@ def macro_chart(data_dir: Path, symbol: str, interval: str) -> dict:
     line, signal = macd(closes)
     m = [{"t": b["t"], "macd": round(a, 4), "signal": round(s, 4), "hist": round(a - s, 4)} for b, a, s in zip(bars, line, signal)
          if a is not None and s is not None]
-    r = [{"t": b["t"], "v": round(v, 2)} for b, v in zip(bars, rsi(closes)) if v is not None]
+    r = rsi_points([b["t"] for b in bars], closes)
     as_of = bars[-1]["t"] if isinstance(bars[-1]["t"], str) else datetime.fromtimestamp(bars[-1]["t"], timezone.utc).strftime("%Y-%m-%d %H:%M")
     return {**base, "bars": bars, "macd": m, "rsi": r, "as_of": as_of, "reason": None, "label": label}

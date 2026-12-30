@@ -273,6 +273,7 @@ def macd_story(symbol: str, request: Request):
 def rsi_story(symbol: str, request: Request):
     """RSI theo bài: RSI(14) of an index or a watched ticker by finished day, week and month, the lesson's zone it is in, and the next close that
     would bring it to 20, 40, 60 or 80. hours: RSI of the four-hour bars stored after the last close."""
+    from investment_agent.domain.rsi_lines import strength_now
     from investment_agent.domain.rsi_zones import four_hours, frames, trend_of
     from investment_agent.market.hour_store import HourStore
     require_owner(request)
@@ -285,8 +286,10 @@ def rsi_story(symbol: str, request: Request):
         return error(404, "symbol_not_watched", "Mã này không có trong danh sách theo dõi.")
     candles = chart(ChartStore(Path(data_dir)), sym, "1D", fetch=_source().ohlcv, now=at, index=index)
     rows = [(date.fromisoformat(d), float(c)) for d, c in finished_closes(candles["bars"], at)]
+    closed = {d.isoformat() for d, _ in rows}
+    whole = [(date.fromisoformat(b["t"]), *(float(b[k]) for k in "ohlc")) for b in candles["bars"] if b["t"] in closed]
     return {"symbol": sym, "index": index, "reason": candles["reason"], "bar": rows[-1][0].isoformat() if rows else None, "close": rows[-1][1] if rows else None,
-            "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN)), "hours": four_hours(HourStore(Path(data_dir)).closes(sym))}
+            "strength": strength_now(whole, at.astimezone(VN)), "trend": trend_of([c for _, c in rows]), "frames": frames(rows, at.astimezone(VN)), "hours": four_hours(HourStore(Path(data_dir)).closes(sym))}
 
 
 @router.get("/trend/divergence/{symbol}/{interval}")

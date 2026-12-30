@@ -36,7 +36,7 @@ type Row = { symbol: string; kind: "index" | "macro" | "stock"; price: string | 
 type Board = { as_of: string; stocks_as_of?: string; session_open: boolean; rows: Row[]; missing: string[]; errors: string[]; held?: string[] | null };
 type Bar = { t: string | number; o?: string; h?: string; l?: string; c: string; v?: number };
 type Chart = { symbol: string; interval: Interval; bars: Bar[]; macd: { t: string | number; macd: number; signal: number; hist: number }[];
-  rsi: { t: string | number; v: number }[]; fetched_at: string | null; stale: boolean; reason: string | null; unit?: string; dropped?: string[];
+  rsi: { t: string | number; v: number; ma?: number; base?: number }[]; fetched_at: string | null; stale: boolean; reason: string | null; unit?: string; dropped?: string[];
   style?: "line"; as_of?: string | null };
 const GROUPS: [Row["kind"], string][] = [["index", "Chỉ số"], ["macro", "Vĩ mô"], ["stock", "Cổ phiếu"]];
 const day = (iso: string) => iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
@@ -216,6 +216,11 @@ function CandleChart({ data, liveT, livePrice, drawings, tool, onDrawn, onPoint,
       rsi.priceScale().applyOptions({ scaleMargins: { top: 0.02, bottom: 0.02 } });
       rsi.setData(data.rsi.map((r) => ({ time: t(r.t), value: r.v })));
       rsiRef.current = rsi;
+      // RSI's own MA9 and, bold, its EMA45, the lesson's base line (Elliott, Bài 22)
+      const averages = ([["ma", C.signal, 1], ["base", C.ink, 2]] as const).filter(([k]) => data.rsi.some((r) => r[k] !== undefined));
+      for (const [k, color, lineWidth] of averages) chart.addSeries(LineSeries, { color, lineWidth, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: rsiScale }, 2)
+        .setData(data.rsi.flatMap((r) => (r[k] === undefined ? [] : [{ time: t(r.t), value: r[k] }])));
+      box.current.dataset.rsiAverages = String(averages.length);
       // Shares, not pixels: the chart is still unsized here (autoSize), so pixel heights came out as a sliver for MACD.
       // 320/110/90 of the 520 px box, kept in proportion on the 420 px phone layout.
       chart.panes().forEach((pane, i) => pane.setStretchFactor([320, 110, 90][i] ?? 1));
@@ -480,7 +485,7 @@ export function TrendBoard() {
     ["Nhịp chỉnh của bạn", hasSwings && correctionNotes(correction.picks, countBars ?? [])],
     ["Biểu đồ", <p key="chart">{grouped && `Nến ${frameWord} gộp từ nến ngày (mở đầu kỳ, cao nhất, thấp nhất, đóng cuối kỳ), ${frameWord} cuối đang chạy. `}
       Dưới biểu đồ là MACD (12, 26, 9), cột đậm khi đang mạnh lên, nhạt khi yếu dần, và RSI (14) trên thang 0 đến 100, {rsiTrend === null ? "đường 70/30"
-        : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}.
+        : `mốc ${rsiTrend === "up" ? "80 và 40 của bài vì MA50 trên" : "60 và 20 của bài vì MA50 dưới"} MA200, chấm mờ là 70/30`}, kèm hai đường trung bình của chính RSI: MA9 (mảnh) và EMA45 (đậm, đường nền).
       {" "}Biểu đồ dùng thư viện mã nguồn mở Lightweight Charts của TradingView.
       Hình vẽ (màu cam) là ghi chú của bạn: đường ngang hiện ở mọi khung, đường xu hướng chỉ ở khung đã vẽ.</p>],
   ];

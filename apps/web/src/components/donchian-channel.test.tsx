@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Break, breakRecord, breakText, hotText, overText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
+import { type Break, breakRecord, breakText, hotText, middleText, overText, type Channel20, DonchianChannel, type DonchianView, type Middle, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
 const channel: Channel20 = { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } };
-const view: DonchianView = { symbol: "FPT", index: false, frame: "1W", reason: null, bar: "2026-12-21", close: 58, channel, level: null, break: null };
+const view: DonchianView = { symbol: "FPT", index: false, frame: "1W", reason: null, bar: "2026-12-21", close: 58, channel, level: null, break: null, middle: null };
 const text = (data: DonchianView) => renderToStaticMarkup(<DonchianChannel donchian={{ frame: data.frame, on: true, choose: () => {}, data, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 const noted = (data: DonchianView) => renderToStaticMarkup(<>{donchianNotes(data)}</>);
@@ -126,6 +126,14 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     expect(text({ ...day, index: true, break: trap })).not.toContain("đừng mua");
     expect(text({ ...day, break: trap })).toContain("RSI 74 lúc vượt cạnh ngang: kém hơn thường");
     expect(noted(day)).toContain("44% trong 80 lần");
+  });
+  it("tells a close across the middle line with the share measured, not the lesson's 99% (Chuyên đề Donchian)", () => {
+    const down: Middle = { way: "down", on: "2026-12-24", ago: 1, middle: 55, upper: 60, lower: 50 };
+    expect(middleText(down)).toMatch(/^Phiên 24\/12\/2026 đóng cửa dưới đường giữa 55,00\. Bài nói 99%.*cạnh dưới 50,00.*56% trong 7\.317 lần.*59%/);
+    expect(middleText({ ...down, way: "up" })).toMatch(/đóng cửa trên đường giữa 55,00\. .*cạnh trên 60,00.*65% trong 7\.433 lần.*65%/);
+    expect(middleText(down, true)).toBe("Phiên 24/12/2026 đóng cửa dưới đường giữa 55,00.");
+    expect(text({ ...day, middle: down })).toContain("56% trong 7.317 lần");
+    expect(text(day)).not.toContain("99%");
   });
   it("uses the weekly record, never the daily one", () => {
     expect(breakRecord(week.break!, "1W")).toContain("57% trong 396 lần đóng cửa lại dưới mức cũ trong 10 tuần sau");

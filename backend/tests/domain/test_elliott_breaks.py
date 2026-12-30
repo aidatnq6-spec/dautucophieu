@@ -20,7 +20,7 @@ def candles(closes, wick=0.5):
 
 def test_the_fourteenth_lessons_four_rules_are_events_that_need_the_candles():
     assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Bài 14"} == IDS
-    assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Donchian"} == TOPIC and set(TOPIC) <= BY_CANDLE and not set(TOPIC) & STATES
+    assert {r["id"]: r["expect"] for r in RULES if r["id"] in TOPIC} == TOPIC and set(TOPIC) <= BY_CANDLE and not set(TOPIC) & STATES
     assert set(IDS | TOPIC) == set(break_moments([1.0], [1.0], [1.0], [1.0])) and not set(IDS) & STATES and set(IDS) <= BY_CANDLE
 
 

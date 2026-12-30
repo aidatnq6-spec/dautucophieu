@@ -670,7 +670,15 @@ def test_the_daily_donchian_channel_tells_the_break_and_its_way_back(tmp_path, m
     out = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
     day = lambda n: (today - timedelta(days=n)).date().isoformat()  # noqa: E731
     assert out["break"] == {"way": "up", "on": day(2), "ago": 1, "edge": 105.0, "level": 21, "body": "big", "back": day(1), "inside": True, "hot": None, "rsi": 100}   # it never fell before
-    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["break"] is None
+    week = call(c, clock, "GET", "/internal/trend/donchian/FPT").json()
+    assert (out["middle"], week["break"], week["middle"]) == (None, None, None)     # the close was over the middle line all along
+    rows[-2:] = [(100, 101, 99, 99.5), (99, 100, 98, 99)]
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    c = client(tmp_path / "other", clock)
+    under = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
+    assert under["middle"] == {"way": "down", "on": day(2), "ago": 1, "middle": 100.0, "upper": 105.0, "lower": 95.0}
+    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["middle"] is None    # measured by sessions only
     assert out["level"] == {"upper": 2, "lower": 23}
 
 

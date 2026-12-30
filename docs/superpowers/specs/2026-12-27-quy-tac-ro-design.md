@@ -60,7 +60,10 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Không có điểm tổng, không xếp hạng mua bán: các quy tắc trùng nhau nhiều, chênh lệch nhỏ, và so nhiều quy tắc cùng lúc thì vài kết quả rõ là do may rủi.
 
 ## Danh sách sau khi chia thời gian từ 20 điểm bắt đầu (30/12/2026)
-- Quy tắc xấu tính vào mức 5 từ 18 còn 15: bỏ thủng MA20 khi MACD dương, sát đáy cũ, hụt kênh giảm, MACD âm dưới Signal; thêm vượt cạnh trên kênh điều chỉnh khi MACD ngày còn âm (`break_line_neg`). Mức 5 và cách nhắc không đổi.
+- Quy tắc xấu tính vào mức 5 từ 18 còn 16 (thử trên giá cũ hơn một phiên là 15: thủng MA20 khi MACD dương nằm sát ngưỡng, rõ ở 11 trong 20 cách chia sau 60 phiên): bỏ sát đáy cũ, hụt kênh giảm, MACD âm dưới Signal; thêm vượt cạnh trên kênh điều chỉnh khi MACD ngày còn âm (`break_line_neg`). Mức 5 và cách nhắc không đổi.
 - Dựng lại từng tối từ 2017: số lần chạm mức 5 sau 20 phiên yên từ 1.483 còn 1.351. Lúc vừa chạm, so với phiên dưới mức 5 cùng xu hướng và đà giá: −0,8 điểm % sau 20 phiên (rõ 4/5) và −1,3 sau 60 (rõ 5/5); danh sách cũ −0,2 và −0,7, không rõ. Quy tắc được chọn trên chính dữ liệu này nên có phần tự khen mình;
   chỉ tính trước 7/2021 thì −0,5 và −1,1, không rõ; từ 7/2021 −1,0 (rõ 5/5) và −1,4 (rõ 3/5).
 - Tin Telegram nêu số đo lúc vừa chạm mức ở trên, kèm hai giới hạn của nó (chủ sở hữu duyệt 30/12/2026); trước đó tin viết là chưa thấy báo trước giá.
+- Đo lại với đúng 16 quy tắc đang chạy (98 mã, giá đến 29/12/2026): lúc vừa chạm mức 5, so với phiên dưới mức 5 cùng xu hướng và đà giá: −0,7 điểm % sau 20 phiên (rõ 4/5) và −1,3 sau 60 (rõ 5/5); trước 7/2021 −0,5 và −1,1, không rõ. Tin Telegram dùng hai số này.
+- Đang ở mức 5, câu số đo của bảng (44.140 lượt, mỗi mã cách 4 phiên, chia thời gian từ 20 điểm bắt đầu): kém mã dưới mức 5 là 1,3 điểm % sau 20 phiên và 2,6 sau 60, kém mã cùng xu hướng 1,0 và 1,5, đều rõ 20/20.
+  Chọn quy tắc chỉ bằng phần trước 7/2021 (18 quy tắc) rồi thử từ đó: −0,9 (rõ 20/20) và −1,1 (rõ 0/20); ở giai đoạn thử, 1 đến 4 quy tắc so với 0 là 0,0 và +0,6, 3 đến 4 so với dưới 3 là −0,1 và +0,3, không rõ.

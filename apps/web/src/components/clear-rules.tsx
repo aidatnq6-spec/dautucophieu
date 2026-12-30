@@ -30,7 +30,7 @@ export const SHARED_RECORD = "Đo lại trên VN100 từ 2016, so mã đang kh�
   + "Khi cả thị trường cùng xấu, các quy tắc chung vì vậy hầu như chưa giúp chọn mã nào tốt hơn mã nào. Những lúc đó cũng ít hơn nên phép đo yếu hơn: đây là chưa thấy khác, không phải chắc chắn không khác.";
 
 export const MANY_OWN = 5;
-export const COUNT_RECORD = "Đã đo 9.249 lần trên VN100 từ 2016: mã có từ 5 quy tắc xấu riêng thì sau 20 phiên kém các mã còn lại khoảng 1,3 điểm %, sau 60 phiên khoảng 3 điểm %. Các quy tắc lại được chọn trên chính dữ liệu đó, nên số thật yếu hơn: "
+export const COUNT_RECORD = "Đã đo trên các mã VN100 hiện nay từ 2017: mã đang có từ 5 quy tắc xấu riêng thì sau 20 phiên kém các mã còn lại khoảng 1,3 điểm %, sau 60 phiên khoảng 2,6 điểm %; so riêng với mã cùng xu hướng thì kém khoảng 1 và 1,5 điểm %. Các quy tắc lại được chọn trên chính dữ liệu đó, nên số thật yếu hơn: "
   + "chọn bằng dữ liệu trước tháng 7/2021 rồi thử trên giai đoạn sau thì còn khoảng 0,9 điểm % sau 20 phiên, sau 60 phiên không còn rõ. Từ 0 đến 4 quy tắc thì ở giai đoạn thử chưa thấy nhiều hơn là kém hơn.";
 
 /** One ticker's matches: its own by side, how many of the bad ones count towards MANY_OWN (those of the course it was measured with), and how many it shares with half of the list. */

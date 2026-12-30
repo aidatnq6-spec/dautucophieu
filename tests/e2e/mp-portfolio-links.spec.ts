@@ -24,6 +24,8 @@ test("the portfolio's twins, beta and a tried change show and fit a phone", asyn
   await expect(box.getByTestId("pl-pairs")).toContainText("1/1 cặp đi sát nhau");
   await expect(box.getByTestId("pl-risk")).toContainText("mới có 40 phiên");
   await expect(box.getByRole("table", { name: "Vai trò của mã đã chạm định giá" })).toContainText("BBB (0,82)");
+  await box.getByText("Số mã và rủi ro: đã đo").click();  // Elliott, Bài 15
+  await expect(box.getByRole("table", { name: "Số mã và rủi ro" })).toContainText("24 điểm %");
   await box.getByLabel("Mua mã").fill("ccc");
   await box.getByLabel("Số tiền thử").fill("100000000");
   await box.getByRole("button", { name: "Thử", exact: true }).click();

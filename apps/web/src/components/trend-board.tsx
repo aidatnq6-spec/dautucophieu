@@ -507,7 +507,7 @@ export function TrendBoard() {
               onPoint={(at) => { if ((tool === "correction" ? correction : count).add(at)) tools.setTool("pointer"); }} overlay={shownOverlay} mono={mono && current.style !== "line"} trend={rsiTrend} />
             {hasSwings && <WaveCount count={count} bars={current.bars} rsi={current.rsi} structures={structuresOf(current.bars, count.picks, correction.picks, aside.aside, inner.kept)} picking={tool === "waves"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)}>
               <CorrectWave bars={current.bars} waves={count.picks} correction={correction} kept={aside} onStart={(done) => tools.setTool(done ? "pointer" : "correction")} /></WaveCount>}
-            {hasSwings && <CorrectionCount count={correction} inner={inner} waves={count.picks} bars={current.bars} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
+            {hasSwings && <CorrectionCount count={correction} inner={inner} waves={count.picks} bars={current.bars} macd={current.macd} picking={tool === "correction"} symbol={selected} onAlert={() => setAlertsRead((n) => n + 1)} />}
             <ChartSwitches switches={[
               ...(averageFrame ? [{ label: "Đường trung bình", on: averages.on, choose: averages.choose }, { label: "Phân kỳ MACD", on: pairs.on.macd, choose: (v: boolean) => pairs.choose("macd", v) },
                 { label: "Phân kỳ RSI", on: pairs.on.rsi, choose: (v: boolean) => pairs.choose("rsi", v) }] : []),

@@ -99,6 +99,7 @@ test("the owner picks a correction, sees it named, the edges of its triangle and
   }
   await expect(count).toContainText("không khớp loại nào của bài");
   await expect(count).toContainText("nếu còn sóng D, E thì bấm thêm");
+  await expect(count).toContainText("Cấp độ (Bài 15): nhịp chỉnh dài 30 phiên (khoảng 6 tuần)");
   await press(50, "top");
   await expect(count).toContainText("khớp tam giác thu hẹp");
   await expect(count).toContainText("Bài cấm tam giác ở sóng 2");

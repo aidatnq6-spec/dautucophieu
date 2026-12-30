@@ -527,3 +527,9 @@ Không làm: vẽ kênh cơ bản, kênh nhân 1,5 đến 1,618, kênh lùi đ�
 
 ## Bước 2: số mã và rủi ro trong Cấu trúc danh mục (`feat/elliott-bai-15-so-ma`, chỉ web)
 - Xem [2026-12-26-cau-truc-danh-muc-design.md](2026-12-26-cau-truc-danh-muc-design.md).
+
+## Bước 3: cấp độ của nhịp chỉnh trong Đếm nhịp chỉnh (`feat/elliott-bai-15-cap-do`, chỉ web, `degreeCheck`)
+- Từ điểm C: số phiên, số tuần (chia 5) từ điểm 1 tới điểm cuối và số lần MACD ngày cắt Signal trong đó. Từ 25 phiên và từ 2 lần cắt là cấp tuần; dưới cả hai là cấp ngày; còn lại nói hai dấu hiệu không cùng chiều. Thiếu MACD thì nói thiếu.
+- Cấp ngày mà nhịp đang là sóng 2 hoặc 4 trong Đếm sóng: nhắc rằng theo bài đây có thể là nhịp chỉnh con bên trong sóng đẩy. Không ghi "Phạm", không đổi nhãn hộ.
+- Đã đo (nhịp chỉnh trong nhịp tăng, MACD tính tới đáy C, đảo chiều 5% / 7% / 10%): từ 25 phiên có từ 2 lần cắt 49% / 56% / 66%; dưới 15 phiên 2%; hai dấu hiệu không cùng chiều 5% / 9% / 13%. Bản đề xuất ghi 94% và 41% vì đếm tới lúc đáy được xác nhận, muộn hơn điểm C.
+- Nhịp cấp tuần rồi tới nhịp nhỏ hơn (dưới 15 phiên, tối đa 2 lần cắt tới lúc xác nhận): 18 / 27 / 33 lần, −1,4 / −1,7 / −0,8 sau 20 phiên và −1,0 / −1,5 / −3,6 sau 60 phiên, không rõ.

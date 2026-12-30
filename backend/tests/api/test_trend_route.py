@@ -429,7 +429,7 @@ def test_the_weekly_donchian_channel_tells_the_break_by_finished_weeks(tmp_path,
     (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
     out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/donchian/FPT").json()
     week = lambda k: (monday + timedelta(days=7 * k)).date().isoformat()  # noqa: E731
-    assert out["break"] == {"way": "up", "on": week(25), "ago": 1, "edge": 105.0, "level": 6, "body": "big", "back": week(26), "inside": True, "hot": False}
+    assert out["break"] == {"way": "up", "on": week(25), "ago": 1, "edge": 105.0, "level": 6, "body": "big", "back": week(26), "inside": True, "hot": False, "rsi": None}
     assert out["level"] == {"upper": 2, "lower": 8}
 
 
@@ -669,7 +669,8 @@ def test_the_daily_donchian_channel_tells_the_break_and_its_way_back(tmp_path, m
     c = client(tmp_path, clock)
     out = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
     day = lambda n: (today - timedelta(days=n)).date().isoformat()  # noqa: E731
-    assert out["break"] == {"way": "up", "on": day(2), "ago": 1, "edge": 105.0, "level": 21, "body": "big", "back": day(1), "inside": True, "hot": None}
+    assert out["break"] == {"way": "up", "on": day(2), "ago": 1, "edge": 105.0, "level": 21, "body": "big", "back": day(1), "inside": True, "hot": None, "rsi": 100}   # it never fell before
+    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["break"] is None
     assert out["level"] == {"upper": 2, "lower": 23}
 
 

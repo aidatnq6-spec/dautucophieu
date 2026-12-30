@@ -314,6 +314,7 @@ RULES = (
     {"id": "ell_rsi_under", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "worse", "text": "RSI ngày vượt EMA45 khi giá còn dưới MA30 và khung tuần đang giảm: chỉ là nhịp hồi"},
     {"id": "ell_shoulder_down", "lesson": "Elliott, Bài 23", "scope": "stocks", "expect": "worse", "text": "Vai đầu vai, sau khi thủng đường cổ đóng cửa dưới cả đáy cạnh vai phải: điểm vào thứ hai, giảm tiếp"},
     {"id": "ell_shoulder_up", "lesson": "Elliott, Bài 23", "scope": "stocks", "expect": "better", "text": "Vai đầu vai ngược, sau khi vượt đường cổ đóng cửa trên cả đỉnh cạnh vai phải: điểm vào thứ hai, tăng tiếp"},
+    {"id": "ell_edge_hot", "lesson": "Elliott, Donchian", "scope": "stocks", "expect": "worse", "text": "Nến thân lớn vượt cạnh trên nằm ngang của kênh 20 phiên lúc RSI từ 70 (quá mua): bẫy, không mua"},
 )
 
 

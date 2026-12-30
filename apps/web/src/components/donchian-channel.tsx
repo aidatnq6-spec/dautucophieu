@@ -14,8 +14,8 @@ type Name = "upper" | "middle" | "lower";
 /** narrower: the share of the two years (daily: 250 sessions) before with a narrower channel; out: the newest week closed past the channel before it, of size out_size. */
 export type Channel20 = { upper: number; middle: number; lower: number; width: number; narrower: number | null; size: Size | null; out: "up" | "down" | null; out_size: Size | null;
   lines: Record<Name, { t: string; p: number }[]> };
-/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too; hot: the other frame's Stochastic was over 80 then, null when it has too few bars. */
-export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean; hot: boolean | null };
+/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too; hot: the other frame's Stochastic was over 80 then, null when it has too few bars; rsi: the daily RSI of that session, null for a week. */
+export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean; hot: boolean | null; rsi: number | null };
 type Level = { upper: number; lower: number };
 export type DonchianView = { symbol: string; index: boolean; frame: Frame; reason: string | null; bar: string | null; close: number | null; channel: Channel20 | null; level: Level | null; break: Break | null };
 
@@ -57,6 +57,8 @@ export function breakText(b: Break, frame: Frame = "1D"): string {
   const since = b.ago === 0 ? `Đó là ${unit} gần nhất.` : b.back ? `${week ? "Tuần bắt đầu" : "Ngày"} ${dmy(b.back)} đã đóng cửa lại ${other} mức này, nay ${b.inside ? `vẫn ở ${other}` : `lại ở ${side}`}.` : `Từ đó chưa ${unit} nào đóng cửa lại ${other} mức này.`;
   return `${week ? "Tuần bắt đầu" : "Phiên"} ${dmy(b.on)} đóng cửa ${side} cạnh ${side} ${num(b.edge)}, lần đầu trong 20 ${unit}${candle}${b.level >= FLAT[frame] ? `; cạnh đó đã nằm ngang ${b.level} ${unit}` : ""}. ${since}`;
 }
+/** The lesson's trap (Chuyên đề Donchian): a big candle over a flat upper edge while RSI is overbought, as rule ell_edge_hot of domain/elliott_breaks.py. */
+export const isTrap = (b: Break, frame: Frame = "1D") => frame === "1D" && b.way === "up" && b.body === "big" && b.level >= FLAT["1D"] && b.rsi !== null && b.rsi >= 70;
 const breakSummary = (b: Break, frame: Frame) => `vượt cạnh ${b.way === "up" ? "trên" : "dưới"} ${frame === "1W" ? "tuần " : ""}${dmy(b.on).slice(0, 5)}${b.inside ? `, nay đã về ${b.way === "up" ? "dưới" : "trên"}` : ""}`;
 
 export const donchianSummary = (c: Channel20, frame: Frame): string => [`${num(c.lower)} đến ${num(c.upper)}`, c.size && { narrow: "đang hẹp", usual: "rộng vừa phải", wide: "đang rộng" }[c.size],
@@ -87,6 +89,14 @@ export function hotText(b: Break, frame: Frame = "1D"): string | null {
   return frame === "1W" ? "Cuối tuần đó Stochastic ngày trên 80 (quá mua). Bài 16 nói giá sẽ lùi trước nên chờ, nhưng đo không thấy vậy: lùi từ 3% trong 10 phiên sau có ở 57% trong 270 lần, còn khi không quá mua là 56% trong 291 lần. Đây không phải lý do để chờ, cũng không phải lý do để mua."
     : "Lúc đó Stochastic tuần trên 80 (quá mua). Bài 16 nói đây dễ là phá vỡ giả, nhưng đo không thấy vậy: đóng cửa lại dưới mức cũ trong 10 phiên ở 53% trong 317 lần, còn khi không quá mua là 63% trong 2.315 lần. Đây không phải lý do để bỏ qua, cũng không phải lý do để mua: sau 20 và 60 phiên không khác ngày thường rõ.";
 }
+// Measured 30/12/2026 the same way (same spec, "Chuyên đề Donchian"); an index is told its RSI only.
+export function overText(b: Break, frame: Frame = "1D", index = false): string | null {
+  if (b.rsi === null || frame !== "1D") return null;
+  return `RSI hôm đó là ${b.rsi}.${isTrap(b, frame) && !index ? " Nến thân lớn vượt cạnh nằm ngang lúc RSI từ 70: bài nói đây là bẫy, đừng mua, và số đo cùng chiều: 81 lần, kém ngày thường 3,3 điểm % sau 20 phiên so với VN-Index, rõ; sau 60 phiên không rõ. Khi RSI dưới 70 thì không kém. "
+    + "Đừng nhầm với vượt đỉnh cũ lúc RSI từ 70, vốn hơn ngày thường; khi hai chuyện xảy ra cùng phiên (21 lần) thì không khác ngày thường rõ." : ""}`;
+}
+export const TRAP_RECORD = "Vượt cạnh ngang bằng nến thân lớn lúc RSI từ 70 (bài gọi là bẫy cạn quán tính): RSI càng cao thì kém càng nhiều, từ 7/2021 kém 3,7 điểm % sau 20 phiên, trước đó chưa rõ. Kết quả này là một trong nhiều cách đã thử và chỉ có 81 lần; bỏ điều kiện thân nến lớn thì đổi RSI nửa điểm là hết rõ. "
+  + "Giá không quay xuống dưới cạnh ngay như bài nói: có ở 44% trong 80 lần trong 10 phiên sau, còn khi RSI dưới 70 là 58% trong 230 lần.";
 export const LEVEL_RECORD = "Theo Elliott, Bài 14, nên chờ nến thân lớn vượt cạnh nằm ngang. App tính nằm ngang là từ 10 phiên, thân lớn là từ 1,5 lần trung bình 20 phiên trước và cùng chiều vượt, vì bài không cho số. Vượt cạnh trên như vậy: 318 lần, kém ngày thường 1,3 điểm % sau 20 phiên và 1,8 sau 60 phiên, "
   + "không rõ; từ 7/2021 kém 2,1 và 3,6, đều rõ, ngược bài. Đóng cửa dưới cạnh dưới nằm ngang (363 lần): kém 1,0 và 1,3, không rõ. Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn.";
 
@@ -122,9 +132,9 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
   return (
     <ChartLine name={`Kênh Donchian 20 ${unit}`} label="Kênh Donchian" waiting={!data && !failed} testId="donchian"
       trouble={failed ? "Chưa tính được kênh." : data?.reason ? `${data.reason}.` : data && !c && `Chưa đủ 20 ${unit} đã xong.`}
-      summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break, frame)].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
+      summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break, frame), data.break && !data.index && isTrap(data.break, frame) && `RSI ${data.break.rsi} lúc vượt cạnh ngang: kém hơn thường`].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
       {c && <><p>{edgesText(c)} {sizeText(c, frame)}</p>{levelText(data.level, frame) && <p>{levelText(data.level, frame)}</p>}{outText(c, frame) && <p>{outText(c, frame)}</p>}
-        {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}{data.break && !data.index && hotText(data.break, frame) && <p>{hotText(data.break, frame)}</p>}</>}
+        {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}{data.break && overText(data.break, frame, data.index) && <p>{overText(data.break, frame, data.index)}</p>}{data.break && !data.index && !isTrap(data.break, frame) && hotText(data.break, frame) && <p>{hotText(data.break, frame)}</p>}</>}
     </ChartLine>
   );
 }
@@ -132,7 +142,7 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
 export function donchianNotes(data: DonchianView | null) {
   const day = data?.frame === "1D", unit = day ? "phiên" : "tuần";
   return data?.bar && data.channel ? <>
-    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day ? <><p>{LEVEL_RECORD}</p><p>{ONE_EVIDENCE}</p></> : <><p>{WEEK_LEVEL}</p><p>{WEEK_LOST}</p></>}</>}
+    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day ? <><p>{LEVEL_RECORD}</p><p>{TRAP_RECORD}</p><p>{ONE_EVIDENCE}</p></> : <><p>{WEEK_LEVEL}</p><p>{WEEK_LOST}</p></>}</>}
     <p>Cạnh trên và cạnh dưới là giá cao nhất và thấp nhất 20 {unit}, kể cả râu nến, đến {unit} đã xong gần nhất ({!day && "bắt đầu "}{dmy(data.bar)}); nét đứt là đường giữa.
       {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
   </> : null;

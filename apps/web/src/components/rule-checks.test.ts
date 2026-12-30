@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byChance, cutsText, faded, flips, hiddenText, opposedText, inLesson, isClear, lessonsOf, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
+import { byChance, cutsText, faded, flips, hiddenText, opposedText, inLesson, isClear, isNear, lessonsOf, nearText, periodLead, ruleLead, type Rule, type Strategy, wayLead } from "./rule-checks";
 
 const rule = (verdict: Rule["verdict"], few = false): Rule => {
   const h = { n: 10, windows: 9, median: 0.01, usual: 0, won: 0.5, usual_won: 0.5, gap: 0.01, verdict: few ? "few" as const : "none" as const };
@@ -28,6 +28,15 @@ describe("rule checks", () => {
     expect(cutsText({ ...o, cuts: 20, clear: 7 })).toBe(", chỉ rõ ở 7/20 cách chia");
     expect(cutsText({ ...o, cuts: 20, clear: 0 })).toBe("");
     expect([cutsText({ ...o, verdict: "opposite" }), cutsText(o)]).toEqual([", rõ", ""]);
+  });
+  it("marks a conclusion that hangs on a horizon near half of the starts", () => {
+    const at = (verdict: Rule["verdict"], a: number, b: number, cuts = 20): Rule => { const r = rule(verdict), one = (clear: number) => ({ ...r.h["20"], cuts, clear, verdict: clear * 2 > cuts ? "yes" as const : "none" as const });
+      return { ...r, h: { "20": one(a), "60": one(b) } }; };
+    expect([at("yes", 11, 0), at("yes", 12, 10), at("none", 9, 2), at("none", 0, 10)].map(isNear)).toEqual([true, true, true, true]);
+    expect([at("yes", 13, 0), at("yes", 11, 20), at("none", 8, 3), at("few", 10, 10)].map(isNear)).toEqual([false, false, false, false]);  // 11 and 20: the other horizon carries it
+    expect([rule("yes"), at("yes", 11, 0, 5)].map(isNear)).toEqual([false, false]);  // kept before 30/12/2026, or cut otherwise than measured
+    expect(nearText([at("yes", 11, 0), at("none", 9, 2), at("none", 0, 10), at("yes", 20, 0)])).toBe("3 quy tắc sát ngưỡng: 1 đang ghi là rõ, 2 đang ghi là không thấy. Lần tính sau có thể đổi kết luận dù giá hầu như không đổi.");
+    expect(nearText([at("yes", 20, 0)])).toBeNull();
   });
   it("keeps the clear results at first and says how many are left out", () => {
     expect((["yes", "opposite", "mixed", "none", "few"] as const).map((v) => isClear(rule(v)))).toEqual([true, true, true, false, false]);

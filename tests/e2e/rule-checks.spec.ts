@@ -13,7 +13,7 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await page.route("**/api/internal/history-stats/rules", (route) => route.fulfill({ json: { reason: null, month: "2026-12", tickers: 99, missing: 1, group_as_of: "2026-08-03",
     from: "2016-01-04", to: "2026-12-25", index_from: "2009-01-02", index_to: "2026-12-25", split: "2021-07-01", rules: [
       { id: "burst_chase", lesson: "Bài 01", scope: "stocks", expect: "worse", text: "Mua đuổi ngay phiên bùng nổ", h: { "20": o("opposite", 0.0047, 0.0141), "60": o("none", -0.0015, 0.0211) }, verdict: "opposite" },
-      { id: "dow_up", lesson: "Bài 02", scope: "stocks", expect: "better", text: "Đỉnh và đáy cao dần thì tăng tiếp", h: { "20": o("none", -0.004, 0), "60": o("none", -0.005, -0.0046) }, verdict: "none",
+      { id: "dow_up", lesson: "Bài 02", scope: "stocks", expect: "better", text: "Đỉnh và đáy cao dần thì tăng tiếp", h: { "20": o("none", -0.004, 0), "60": { ...o("none", -0.005, -0.0046), clear: 10 } }, verdict: "none",
         periods: { before: { "20": half("yes", 0.0251), "60": half("none", 0.004) }, since: { "20": half("opposite", -0.0204), "60": half("few", 0.01) } } }],
     strategies: [{ id: "hold", grew: 5.02, worst: -0.4605, changes: 0, inside: 1 }, { id: "ma20", grew: 7.59, worst: -0.3027, changes: 405, inside: 0.5862 }],
     recent_from: "2016-01-01", recent: [{ id: "hold", grew: 2.72, worst: -0.4526, changes: 0, inside: 1 }, { id: "ma20", grew: 2.29, worst: -0.1821, changes: 249, inside: 0.6147 }] } }));
@@ -38,6 +38,11 @@ test("each rule stands beside what usually happens, and fits a phone", async ({ 
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("từ 7/2021: −2,0%, rõ");
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("từ 7/2021: chưa đủ lần");
   await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("hai giai đoạn trái nhau");
+  await expect(box.getByTestId("rc-near")).toContainText("1 quy tắc sát ngưỡng: 1 đang ghi là không thấy.");
+  await box.getByRole("button", { name: "Sát ngưỡng (1)" }).click();
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+  await expect(table.getByRole("row", { name: /cao dần/ })).toContainText("sát ngưỡng, dễ đổi");
+  if (process.env.SHOT_NEAR) await box.screenshot({ path: process.env.SHOT_NEAR });
   await box.getByRole("button", { name: "Có kết quả rõ (1)" }).click();
   await box.getByRole("button", { name: "Bài 02" }).click();
   await expect(box.getByTestId("rc-hidden")).toHaveText("Không quy tắc nào của bài này cho kết quả rõ; 1 quy tắc đang ẩn.");

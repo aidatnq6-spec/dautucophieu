@@ -75,10 +75,17 @@ test("a stop level is told with the money lost there, and the one kept becomes a
   await size.getByLabel("Chấp nhận mất tối đa cho một lệnh (đ)").fill("5.000.000");
   await expect(size.getByRole("alert")).toContainText("tối đa 300 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu vượt mức chịu lỗ 2.250.000 đ");
   await expect(size.getByRole("group", { name: "Tỷ lệ lời/lỗ" })).toContainText("Biên độ sóng trước 129,00: lời 29,0%, lỗ 14,5%, tỷ lệ 2,0:1. Muốn hòa vốn (chưa tính phí, thuế) cần thắng ít nhất 34% số lần.");
+  await size.getByText("Chia lệnh thành hai phần").click();
+  const split = size.getByRole("group", { name: "Chia lệnh hai phần" });
+  await split.getByLabel("Giá phần 2 (nghìn đồng)").fill("105");
+  await expect(split).toContainText("Phần 1 tối đa 100 cổ phiếu ở 100,00, phần 2 tối đa 100 cổ phiếu ở 105,00 (tròn lô 100); giá vốn trung bình 102,50.");
+  await expect(split).toContainText("Lệnh đang nhập 500 cổ phiếu nhiều hơn phần 1.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   const own = size.getByRole("group", { name: "Tỷ lệ lời/lỗ" });
   await own.getByLabel("Mốc chốt lời của bạn (nghìn đồng)").fill("130");
   await expect(own).toContainText("Tự nhập 130,00: lời 30,0%, lỗ 14,5%, tỷ lệ 2,1:1.");
   await expect(own).toContainText("Đã đo ở khoảng cách gần nhất (lời 30%, lỗ 15%), mua ở phiên bất kỳ: 28% số lần tới mốc lời trước");
+  if (process.env.SHOT_SIZE) await size.screenshot({ path: process.env.SHOT_SIZE });
   await size.getByLabel("Dừng lỗ ở").selectOption("candle");
   await expect(size).toContainText("tối đa 1.200 cổ phiếu (tròn lô 100). Lệnh đang nhập 500 cổ phiếu nằm trong mức này");
   await expect(size.getByRole("group", { name: "Rủi ro khi mua thêm" })).toContainText("đang nắm 1.000 cổ phiếu thì lời 16.000.000 đ so với giá vốn; sau khi mua thêm 500 thì lời 14.000.000 đ");

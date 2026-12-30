@@ -14,6 +14,17 @@ export function sharesWithin(limit: number, perShare: number): { shares: number;
   return { shares, lots: Math.floor(shares / LOT) * LOT };
 }
 
+/** An order bought in two parts with one stop: whole lots of each, near `share` of the shares in the first, whose loss at the level stays within the limit
+ * once both are bought. cost: the average price of the two; alone: the loss with the first part only. null when a price is not over the level or the share is
+ * not between 0 and 1. */
+export function splitOrder(limit: number, price: number, next: number, level: string, share: number): { first: number; second: number; cost: number; loss: number; alone: number } | null {
+  const one = lossPerShare(price, level), two = lossPerShare(next, level);
+  if (one === null || two === null || !(share > 0 && share < 1)) return null;
+  const all = limit / (share * one + (1 - share) * two), lots = (n: number) => Math.floor(n / LOT + 1e-9) * LOT;
+  const first = lots(all * share), second = lots(all * (1 - share)), sum = first + second;
+  return { first, second, cost: sum ? (first * price + second * next) / sum : 0, loss: first * one + second * two, alone: first * one };
+}
+
 /** The whole holding against its cost at the level, before and after the buy; room: the most shares that can be added with no loss there. */
 export function addRisk(held: { quantity: number; average_cost: string }, order: { quantity: number; price: number }, level: string) {
   const at = Number(level) * 1000, before = held.quantity * (at - Number(held.average_cost)), per = order.price - at;

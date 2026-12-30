@@ -429,8 +429,13 @@ def test_the_weekly_donchian_channel_tells_the_break_by_finished_weeks(tmp_path,
     (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
     out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/donchian/FPT").json()
     week = lambda k: (monday + timedelta(days=7 * k)).date().isoformat()  # noqa: E731
-    assert out["break"] == {"way": "up", "on": week(25), "ago": 1, "edge": 105.0, "level": 6, "body": "big", "back": week(26), "inside": True, "hot": False, "rsi": None}
-    assert out["level"] == {"upper": 2, "lower": 8}
+    assert out["break"] == {"way": "up", "on": week(25), "ago": 1, "edge": 105.0, "level": 6, "body": "big", "back": week(26), "inside": True, "hot": False, "rsi": 100}
+    assert (out["level"], out["middle"]) == ({"upper": 2, "lower": 8}, None)
+    rows[-2:] = [[(100, 101, 99, 100), (100, 100, 98, 99.5)], [(99.5, 100, 98, 99)]]
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    under = call(client(tmp_path / "other", clock), clock, "GET", "/internal/trend/donchian/FPT").json()
+    assert under["middle"] == {"way": "down", "on": week(25), "ago": 1, "middle": 100.0, "upper": 105.0, "lower": 95.0}
 
 
 def test_the_dip_is_read_on_finished_sessions(tmp_path, monkeypatch):
@@ -678,7 +683,7 @@ def test_the_daily_donchian_channel_tells_the_break_and_its_way_back(tmp_path, m
     c = client(tmp_path / "other", clock)
     under = call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1D").json()
     assert under["middle"] == {"way": "down", "on": day(2), "ago": 1, "middle": 100.0, "upper": 105.0, "lower": 95.0}
-    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["middle"] is None    # measured by sessions only
+    assert call(c, clock, "GET", "/internal/trend/donchian/FPT").json()["middle"] is None    # six weeks are too few
     assert out["level"] == {"upper": 2, "lower": 23}
 
 

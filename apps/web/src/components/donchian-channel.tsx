@@ -14,9 +14,9 @@ type Name = "upper" | "middle" | "lower";
 /** narrower: the share of the two years (daily: 250 sessions) before with a narrower channel; out: the newest week closed past the channel before it, of size out_size. */
 export type Channel20 = { upper: number; middle: number; lower: number; width: number; narrower: number | null; size: Size | null; out: "up" | "down" | null; out_size: Size | null;
   lines: Record<Name, { t: string; p: number }[]> };
-/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too; hot: the other frame's Stochastic was over 80 then, null when it has too few bars; rsi: the daily RSI of that session, null for a week. */
+/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too; hot: the other frame's Stochastic was over 80 then, null when it has too few bars; rsi: the RSI of its own frame then. */
 export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean; hot: boolean | null; rsi: number | null };
-/** The newest close across the middle line, with that day's edges, neither touched since; sessions only. */
+/** The newest close across the middle line, with that day's edges, neither touched since. */
 export type Middle = { way: "up" | "down"; on: string; ago: number; middle: number; upper: number; lower: number };
 type Level = { upper: number; lower: number };
 export type DonchianView = { symbol: string; index: boolean; frame: Frame; reason: string | null; bar: string | null; close: number | null; channel: Channel20 | null; level: Level | null; break: Break | null; middle: Middle | null };
@@ -60,7 +60,8 @@ export function breakText(b: Break, frame: Frame = "1D"): string {
   return `${week ? "Tuần bắt đầu" : "Phiên"} ${dmy(b.on)} đóng cửa ${side} cạnh ${side} ${num(b.edge)}, lần đầu trong 20 ${unit}${candle}${b.level >= FLAT[frame] ? `; cạnh đó đã nằm ngang ${b.level} ${unit}` : ""}. ${since}`;
 }
 /** The lesson's trap (Chuyên đề Donchian): a big candle over a flat upper edge while RSI is overbought, as rule ell_edge_hot of domain/elliott_breaks.py. */
-export const isTrap = (b: Break, frame: Frame = "1D") => frame === "1D" && b.way === "up" && b.body === "big" && b.level >= FLAT["1D"] && b.rsi !== null && b.rsi >= 70;
+const isHotEdge = (b: Break, frame: Frame) => b.way === "up" && b.body === "big" && b.level >= FLAT[frame] && b.rsi !== null && b.rsi >= 70;
+export const isTrap = (b: Break, frame: Frame = "1D") => frame === "1D" && isHotEdge(b, frame);  // the weekly one did no worse
 const breakSummary = (b: Break, frame: Frame) => `vượt cạnh ${b.way === "up" ? "trên" : "dưới"} ${frame === "1W" ? "tuần " : ""}${dmy(b.on).slice(0, 5)}${b.inside ? `, nay đã về ${b.way === "up" ? "dưới" : "trên"}` : ""}`;
 
 export const donchianSummary = (c: Channel20, frame: Frame): string => [`${num(c.lower)} đến ${num(c.upper)}`, c.size && { narrow: "đang hẹp", usual: "rộng vừa phải", wide: "đang rộng" }[c.size],
@@ -92,15 +93,23 @@ export function hotText(b: Break, frame: Frame = "1D"): string | null {
     : "Lúc đó Stochastic tuần trên 80 (quá mua). Bài 16 nói đây dễ là phá vỡ giả, nhưng đo không thấy vậy: đóng cửa lại dưới mức cũ trong 10 phiên ở 53% trong 317 lần, còn khi không quá mua là 63% trong 2.315 lần. Đây không phải lý do để bỏ qua, cũng không phải lý do để mua: sau 20 và 60 phiên không khác ngày thường rõ.";
 }
 // Measured 30/12/2026 the same way (same spec, "Chuyên đề Donchian"); an index is told its RSI only.
+const TRAP = " Nến thân lớn vượt cạnh nằm ngang lúc RSI từ 70: bài nói đây là bẫy, đừng mua, và số đo cùng chiều: 81 lần, kém ngày thường 3,3 điểm % sau 20 phiên so với VN-Index, rõ; sau 60 phiên không rõ. Khi RSI dưới 70 thì không kém. "
+  + "Đừng nhầm với vượt đỉnh cũ lúc RSI từ 70, vốn hơn ngày thường; khi hai chuyện xảy ra cùng phiên (21 lần) thì không khác ngày thường rõ.";
+const WEEK_HOT = " Nến thân lớn vượt cạnh nằm ngang lúc RSI tuần từ 70: bài nói đây là bẫy, nhưng đo ở khung Tuần không thấy vậy, nên đây không phải lý do để tránh. Các lần đó còn hơn ngày thường, nhưng mới có 25 lần và bỏ 3 lần tăng mạnh nhất thì sau 20 phiên phần hơn chỉ còn khoảng một nửa, nên cũng không phải lý do để mua. "
+  + "Ở khung Ngày thì ngược lại: RSI ngày từ 70 lúc vượt cạnh ngang là dấu hiệu xấu.";
 export function overText(b: Break, frame: Frame = "1D", index = false): string | null {
-  if (b.rsi === null || frame !== "1D") return null;
-  return `RSI hôm đó là ${b.rsi}.${isTrap(b, frame) && !index ? " Nến thân lớn vượt cạnh nằm ngang lúc RSI từ 70: bài nói đây là bẫy, đừng mua, và số đo cùng chiều: 81 lần, kém ngày thường 3,3 điểm % sau 20 phiên so với VN-Index, rõ; sau 60 phiên không rõ. Khi RSI dưới 70 thì không kém. "
-    + "Đừng nhầm với vượt đỉnh cũ lúc RSI từ 70, vốn hơn ngày thường; khi hai chuyện xảy ra cùng phiên (21 lần) thì không khác ngày thường rõ." : ""}`;
+  if (b.rsi === null) return null;
+  return `RSI ${frame === "1W" ? "tuần đó" : "hôm đó"} là ${b.rsi}.${isHotEdge(b, frame) && !index ? (frame === "1W" ? WEEK_HOT : TRAP) : ""}`;
 }
-export function middleText(m: Middle, index = false): string {
-  const down = m.way === "down";
-  return `Phiên ${dmy(m.on)} đóng cửa ${down ? "dưới" : "trên"} đường giữa ${num(m.middle)}.${index ? "" : ` Bài nói 99% giá sẽ đi tiếp tới ${down ? `cạnh dưới ${num(m.lower)}` : `cạnh trên ${num(m.upper)}`}; đo trên VN100 từ 2016 thì giá chạm cạnh đó trước cạnh kia ở ${down ? "56% trong 7.317 lần, có 49% trong 20 phiên" : "65% trong 7.433 lần, có 57% trong 20 phiên"}. `
-    + `Nến xáo trộn thứ tự cũng cho ${down ? "59%" : "65%"}, nên qua đường giữa không báo thêm được gì.`}`;
+// Weekly: measured 30/12/2026 over the 40 weeks after, a cross counted once in 4 weeks.
+const WENT_ON = {
+  "1D": { down: ["56% trong 7.317 lần, có 49% trong 20 phiên", "59%"], up: ["65% trong 7.433 lần, có 57% trong 20 phiên", "65%"] },
+  "1W": { down: ["52% trong 1.968 lần, có 36% trong 10 tuần", "52%"], up: ["66% trong 1.939 lần, có 46% trong 10 tuần", "69%"] },
+} as const;
+export function middleText(m: Middle, frame: Frame = "1D", index = false): string {
+  const down = m.way === "down", [share, chance] = WENT_ON[frame][m.way];
+  return `${frame === "1W" ? "Tuần bắt đầu" : "Phiên"} ${dmy(m.on)} đóng cửa ${down ? "dưới" : "trên"} đường giữa ${num(m.middle)}.${index ? "" : ` Bài nói 99% giá sẽ đi tiếp tới ${down ? `cạnh dưới ${num(m.lower)}` : `cạnh trên ${num(m.upper)}`}; đo trên VN100 từ 2016 thì giá chạm cạnh đó trước cạnh kia ở ${share}. `
+    + `Nến xáo trộn thứ tự cũng cho ${chance}, nên qua đường giữa không báo thêm được gì.`}`;
 }
 export const TRAP_RECORD = "Vượt cạnh ngang bằng nến thân lớn lúc RSI từ 70 (bài gọi là bẫy cạn quán tính): RSI càng cao thì kém càng nhiều, từ 7/2021 kém 3,7 điểm % sau 20 phiên, trước đó chưa rõ. Kết quả này là một trong nhiều cách đã thử và chỉ có 81 lần; bỏ điều kiện thân nến lớn thì đổi RSI nửa điểm là hết rõ. "
   + "Giá không quay xuống dưới cạnh ngay như bài nói: có ở 44% trong 80 lần trong 10 phiên sau, còn khi RSI dưới 70 là 58% trong 230 lần.";
@@ -142,7 +151,7 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
       summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break, frame), data.break && !data.index && isTrap(data.break, frame) && `RSI ${data.break.rsi} lúc vượt cạnh ngang: kém hơn thường`].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
       {c && <><p>{edgesText(c)} {sizeText(c, frame)}</p>{levelText(data.level, frame) && <p>{levelText(data.level, frame)}</p>}{outText(c, frame) && <p>{outText(c, frame)}</p>}
         {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}{data.break && overText(data.break, frame, data.index) && <p>{overText(data.break, frame, data.index)}</p>}{data.break && !data.index && !isTrap(data.break, frame) && hotText(data.break, frame) && <p>{hotText(data.break, frame)}</p>}
-        {data.middle && <p>{middleText(data.middle, data.index)}</p>}</>}
+        {data.middle && <p>{middleText(data.middle, frame, data.index)}</p>}</>}
     </ChartLine>
   );
 }

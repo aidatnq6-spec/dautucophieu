@@ -633,6 +633,20 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 - Phân kỳ ba lần chỉ 29 và 20 lần trong gần 11 năm ở cả VN100, nên một vài mã đủ làm đổi kết quả.
 - Sau khi merge, tính lại `data/rule-checks.json`.
 
+### Đo riêng `ell_sto_against` (chủ sở hữu chọn 30/12/2026, `docs/ghi-chu-bai-17`)
+- Câu hỏi: lần cắt lên kém thật, hay mọi phiên MACD dương, dưới Signal và đang đi xuống đều kém như vậy. Trạng thái đó có 34.380 phiên, trong đó 3.205 lần Stochastic ngắn cắt lên, 3.193 lần cắt xuống. Điểm %, đã trừ VN-Index, 20 / 60 phiên:
+
+| | Từ 2016 | Từ 7/2021 |
+|---|---|---|
+| Mọi phiên cùng trạng thái, so ngày thường | −0,3 / −0,5 | −0,6 / −1,5 |
+| Cắt lên, so ngày thường | −0,6 / −0,3 | −1,2 rõ / −1,6 |
+| Cắt xuống, so ngày thường | −0,3 / −1,0 rõ | −0,8 / −1,8 rõ |
+| Cắt lên so thẳng cùng trạng thái | −0,4 rõ / +0,3 | −0,7 rõ / −0,1 |
+| Cắt lên so thẳng cắt xuống | 0,0 / +0,8 rõ | −0,1 / +0,2 |
+
+- Stochastic (5,3,3), (8,3,3), (14,3,3): kém cùng trạng thái 0,2 đến 0,3 sau 20 phiên, không rõ. Mức giữa từng năm: kém ở 6 năm, hơn ở 5 năm.
+- Kết luận: chiều cắt không mang thông tin; quy tắc không dùng riêng. Giữ quy tắc trong bảng, thêm ghi chú. `ell_macd_tired` (Bài 12) nói gần cùng điều đó và có số đo rõ hơn.
+
 ## Bước 3: dòng Ba đường đồng pha trên biểu đồ ngày (`feat/elliott-bai-17-ba-duong`, `phase` của `GET /internal/trend/pullback/{mã}`, `components/phase-line.tsx`)
 - Nằm dưới dòng Nhịp hồi: bước 1, 2 hay 3, từ ngày nào, theo chiều tăng hay giảm; chưa đồng pha thì nói MACD và Stochastic dài đang ngược nhau thế nào. Cùng phép tính với `ell_buy_third`, `ell_sell_third` ở Bước 2, chỉ trên phiên đã xong.
 - Đi cùng một lần đọc với Nhịp chỉnh nên chờ và lỗi do dòng đó nói. Chưa đủ 34 phiên thì ghi rõ.

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PullbackLine, type PullbackNow, type PullbackView, baseToWatch, dipShort, dipSummary, dipText, orderText, pullbackNotes } from "./pullback-line";
 
 const dip = { from: "2026-12-14", end: null, depth: "near" as const, base_at: null, sessions: null };
-const now: PullbackNow = { order: "up", green: false, close: 60, fast: 61, middle: 60.5, base: 57.25, dip, bounce: null };
+const now: PullbackNow = { order: "up", green: false, close: 60, fast: 61, middle: 60.5, base: 57.25, dip, bounce: null, fall: null };
 const view = (over: Partial<PullbackView>): PullbackView => ({ symbol: "FPT", index: false, reason: null, bar: "2026-12-25", now, ...over });
 const noted = (over: Partial<PullbackView>) => renderToStaticMarkup(<>{pullbackNotes(view(over))}</>);
 const text = (over: Partial<PullbackView>) => renderToStaticMarkup(<PullbackLine pullback={{ data: view(over), failed: false }} onAlert={() => {}} />)

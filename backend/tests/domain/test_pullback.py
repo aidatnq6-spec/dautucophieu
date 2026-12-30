@@ -54,6 +54,26 @@ def test_a_fall_tells_its_bounce_as_a_rise_tells_its_dip():
     assert now_of(list(zip(days, *candles(RISE + DEEP))))["bounce"] is None
 
 
+def test_a_fall_is_as_old_as_its_first_full_order_since_the_last_rise():
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(300)]
+    of = lambda closes: now_of(list(zip(days, *candles(closes))))  # noqa: E731
+    top, down = RISE[-1], [RISE[-1] - 0.7 * i for i in range(1, 41)]
+    first = next(k for k in range(1, 41) if of(RISE + down[:k])["order"] == "down")
+    now = of(RISE + down)
+    assert now["fall"] == {"from": days[80 + first - 1].isoformat(), "sessions": 40 - first + 1, "whole": True}
+    mixed = of(RISE + down + [down[-1] + 1.5 * i for i in range(1, 6)])
+    assert mixed["order"] is None and mixed["fall"]["from"] == now["fall"]["from"] and mixed["fall"]["sessions"] == now["fall"]["sessions"] + 5   # a bounce does not end it
+    assert of(RISE)["fall"] is None and of(RISE + down + [top + i for i in range(40)])["fall"] is None
+    assert of([200 - x for x in RISE])["fall"]["whole"] is False   # no rise read before it: at least this old
+
+
+def test_a_bounce_of_an_earlier_fall_is_not_told_again():
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(400)]
+    closes = [100 - 0.5 * i for i in range(60)] + [70 + 2.0 * i for i in range(1, 13)]
+    now = now_of(list(zip(days, *candles(closes))))
+    assert now["order"] == "up" and (now["fall"], now["bounce"]) == (None, None)
+
+
 def test_the_averages_need_their_sessions():
     fast, middle, base = averages([1.0] * 30)
     assert fast[16] is None and fast[17] == 1.0 and middle[8] is None and base[28] is None and base[29] == 1.0

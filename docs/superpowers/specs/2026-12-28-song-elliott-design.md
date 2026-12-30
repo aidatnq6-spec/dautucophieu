@@ -591,3 +591,11 @@ Không làm: nhắc mua khi "phá vỡ hoàn hảo" (số đo ngược); chấm 
 ## Bước 3: khung kia đang quá mua lúc vượt kênh (`feat/elliott-bai-16-qua-mua`, `hot_at` trong `domain/elliott_strength.py`, `break.hot` của `GET /internal/trend/donchian/{mã}`)
 - Khung Ngày xem Stochastic (13, 8) của tuần đã xong gần nhất lúc vượt; khung Tuần xem Stochastic ngày ở phiên cuối của tuần vượt. Trên 80 là quá mua, cùng phép tính với `ell_hot_week` và `ell_hot_day`.
 - Chỉ khi vượt cạnh trên và lúc đó quá mua: thêm một câu nêu lời bài, tỷ lệ đo được ở hai trường hợp, và "không phải lý do để mua". Không quá mua, thiếu số, vượt cạnh dưới hoặc là chỉ số thì không nói gì.
+
+## Tuổi của lớp giảm (chủ sở hữu chọn 30/12/2026, `feat/tuoi-lop-giam`, `fall` của `GET /internal/trend/pullback/{mã}`)
+- Mục đích: không mua chỉ vì "giảm lâu rồi". Đợt giảm tính từ phiên đầu EMA6 < MA10 < MA30 kể từ lớp tăng gần nhất, hết ở phiên đầu xếp đủ lớp tăng; một nhịp hồi không làm hết đợt. Chưa thấy lớp tăng nào trước đó trong giá đọc được thì ghi "ít nhất".
+- Dòng Nhịp hồi nay hiện suốt đợt giảm, kể cả khi ba đường lẫn lộn; nhịp hồi của đợt trước không được nhắc lại. Chỉ số có tuổi, không có số đo.
+- Đã đo (VN100, 3.654 đợt đã xong, 84 đợt đang chạy được tính là chưa xong): dài 13 / 23 / 38 / 59 phiên ở mức 25% / 50% / 75% / 90%; xáo trộn 13 / 22 / 37 / 55; trước và từ 7/2021 như nhau. Còn lại giữa khi đã 10, 20, 30, 40 phiên: 17, 16, 16, 17.
+- Giảm từ đỉnh lúc báo: giữa 9,8%; thêm tới đáy: giữa 5,0%, từ 10% ở 32%, từ 20% ở 14% số đợt.
+- Lên lớp tăng trước đáy mới, thật / xáo trộn: vượt kênh 20 phiên 98 / 96, đóng trên MA30 82 / 80, RSI lên trên 50 75 / 73, MACD cắt lên 69 / 66, EMA6 cắt lên MA10 56 / 54, RSI phân kỳ rồi bật 3% 55 / 55, RSI ra khỏi 30 42 / 38. Sau 20 và 60 phiên không dấu hiệu nào hơn ngày thường rõ.
+- Không làm: nhắc "lớp giảm sắp hết", chấm điểm dấu hiệu đảo chiều.

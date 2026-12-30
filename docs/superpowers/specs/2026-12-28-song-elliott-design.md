@@ -460,7 +460,7 @@ Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nh�
 ## Bước 1: sau khi vượt cạnh kênh, khung Ngày của Kênh Donchian (`feat/elliott-bai-14-vuot-canh`, `break_now`, `levels` trong `domain/donchian.py`, `break`, `level` của `GET /internal/trend/donchian/{mã}?frame=1D`)
 - Lần vượt là phiên đóng cửa qua cạnh của 20 phiên trước mà 20 phiên trước nó chưa có phiên nào qua cùng phía; chỉ nêu lần mới nhất trong 20 phiên gần nhất. Nêu ngày, mức, thân nến, cạnh đã nằm ngang bao lâu, ngày đầu tiên đóng cửa lại phía bên kia và nay ở phía nào.
 - Bài không cho số: "nằm ngang" là từ 10 phiên, "thân lớn" là từ 1,5 lần thân trung bình 20 phiên trước và cùng chiều vượt. Cạnh đang nằm ngang từ 10 phiên thì nêu riêng một câu.
-- Số đo chỉ cho cổ phiếu; khung Tuần chưa đo nên không có phần này. Đóng cửa trở lại phía bên kia mức cũ trong 10 phiên, và chênh lệch sau 20, 60 phiên:
+- Số đo chỉ cho cổ phiếu; khung Tuần có số đo riêng ở mục dưới. Đóng cửa trở lại phía bên kia mức cũ trong 10 phiên, và chênh lệch sau 20, 60 phiên:
 
 | Lần vượt | Quay lại | 20 phiên | 60 phiên |
 |---|---|---|---|
@@ -475,6 +475,23 @@ Không làm: vẽ Williams %R hay Stochastic (trùng với kênh đang có), nh�
 
 - Từ 7/2021, thân lớn vượt cạnh trên nằm ngang: −2,1 và −3,6, đều rõ, ngược bài.
 - Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn: khi cùng cách cạnh dưới 1% thì hai nhóm gần bằng nhau (75% và 77%; 68% và 72%), từ 1,8% trở lên vẫn kém nhau 13 đến 14 điểm (48% và 61%; 38% và 52%).
+
+### Khung Tuần (chủ sở hữu chọn 30/12/2026, `feat/donchian-tuan-vuot-canh`)
+- Như khung Ngày nhưng tính bằng tuần đã xong: lần đầu trong 20 tuần, giá mở của tuần là giá mở phiên đầu tuần, tuần gọi theo thứ Hai. "Nằm ngang" là từ 4 tuần (`FLAT` trên web), thân lớn vẫn từ 1,5 lần. Không thêm quy tắc, không nhắc.
+- Quay lại trong 10 tuần; điểm % so với ngày thường, đã trừ VN-Index, VN100 từ 2016 đến 29/12/2026:
+
+| Lần vượt | Quay lại | 20 phiên | 60 phiên |
+|---|---|---|---|
+| Cạnh trên, mọi lần (560) | 62% | +0,6 | +1,8 |
+| như trên, thân lớn (398) | 57% | +1,0 | +3,3 |
+| như trên, thân không lớn (162) | 72% | −1,2 | −0,7 |
+| như trên, thân lớn và nằm ngang từ 4 tuần (177) | 55% | +2,5 (rõ) | +6,1 (rõ) |
+| như trên, thân lớn và nằm ngang từ 10 tuần (59) | 47% | +2,8 | +5,8 |
+| Cạnh dưới, mọi lần (484) | 70% | +0,7 | −1,3 |
+
+- Dòng rõ không chắc: mức 4 tuần là một trong 12 mức đã thử; dời mốc chia đợt 10 cách thì rõ ở 4 cách (20 phiên) và 6 cách (60 phiên); từ 7/2021 hơn 3,2 và 3,6, không rõ; khi kênh không hẹp thì không rõ;
+  so với cạnh đang dịch, cùng thân lớn, hơn 3,5 và 6,6, không rõ. Vì vậy không thành quy tắc.
+- Cạnh dưới từ 7/2021: +2,3 sau 20 phiên, rõ, ngược bài. Nến tuần xáo trộn theo khối 5 tuần quay lại 60% ở cạnh trên, 69% ở cạnh dưới.
 
 ## Bước 2: "Nhiều xác nhận, một bằng chứng" (`feat/elliott-bai-14-mot-bang-chung`, chỉ web, `components/one-evidence.tsx`)
 - Một ghi chú cố định, gập lại trong Dấu hiệu đã đo của Kiểm tra trước khi mua, và nằm trong chú thích Kênh Donchian khung Ngày của cổ phiếu. Không chấm điểm, không chặn lệnh.

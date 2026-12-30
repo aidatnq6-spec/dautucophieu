@@ -94,6 +94,24 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     expect(text({ ...day, index: true })).toContain("Phiên 18/12/2026");
     expect(text({ ...day, index: true })).not.toContain("1.824");
     expect(noted(day)).toContain("nến thân lớn vượt cạnh nằm ngang");
-    expect(noted(view)).not.toContain("nằm ngang");
+    expect(noted(view)).not.toContain("318 lần");
+  });
+  const week: DonchianView = { ...view, level: { upper: 4, lower: 3 }, break: { ...up, on: "2026-12-07", ago: 2, level: 5 } };
+  it("tells the weekly break by weeks, named by their Monday", () => {
+    expect(breakText(week.break!, "1W")).toBe("Tuần bắt đầu 07/12/2026 đóng cửa trên cạnh trên 59,00, lần đầu trong 20 tuần, thân nến lớn; cạnh đó đã nằm ngang 5 tuần. Từ đó chưa tuần nào đóng cửa lại dưới mức này.");
+    expect(breakText({ ...week.break!, ago: 0, level: 3 }, "1W")).toMatch(/thân nến lớn\. Đó là tuần gần nhất\.$/);
+    expect(breakText({ ...week.break!, back: "2026-12-14", inside: true }, "1W")).toContain("Tuần bắt đầu 14/12/2026 đã đóng cửa lại dưới mức này, nay vẫn ở dưới.");
+    expect(levelText(week.level, "1W")).toBe("Cạnh trên đã nằm ngang 4 tuần.");
+  });
+  it("uses the weekly record, never the daily one", () => {
+    expect(breakRecord(week.break!, "1W")).toContain("57% trong 396 lần đóng cửa lại dưới mức cũ trong 10 tuần sau");
+    expect(breakRecord({ ...week.break!, way: "down", body: "small" }, "1W")).toContain("79% trong 126 lần");
+    expect(text(week)).toContain("57% trong 396 lần");
+    expect(text(week)).toContain("vượt cạnh trên tuần 07/12");
+    expect(text({ ...week, index: true })).not.toContain("396");
+    const notes = renderToStaticMarkup(<>{donchianNotes(week)}</>);
+    expect(notes).toContain("177 lần");
+    expect(notes).toContain("không còn rõ");
+    expect(notes).not.toContain("318 lần");
   });
 });

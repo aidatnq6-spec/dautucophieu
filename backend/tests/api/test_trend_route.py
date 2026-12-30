@@ -404,6 +404,28 @@ def test_the_weekly_donchian_channel_is_read_on_finished_weeks(tmp_path, monkeyp
     assert call(c, clock, "GET", "/internal/trend/donchian/ZZZ").status_code == 404
 
 
+def test_the_weekly_donchian_channel_tells_the_break_by_finished_weeks(tmp_path, monkeypatch):
+    """Khung Tuần của phần sau khi vượt cạnh (30/12/2026): the week's own open is its first session's, and its day is its Monday."""
+    from datetime import datetime, timedelta, timezone
+
+    from investment_agent.api.routes import trend
+    from investment_agent.market.live_board import VN
+    clock = Clock()
+    today = datetime.fromtimestamp(clock(), timezone.utc).astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = [[(100, 105, 95, 100), (100, 104, 96, 100.5)]] * 25 + [[(101, 104, 100, 103.5), (103.6, 107, 103, 106)], [(106, 107, 103, 105.5), (105.5, 106, 101, 104)]]
+    monday = today - timedelta(days=today.weekday() + 7 * len(rows))
+
+    class Source(FakeSource):
+        def ohlcv(self, symbol, interval, start, end, index):
+            return [{"time": monday + timedelta(days=7 * k + j), "open": str(o), "high": str(h), "low": str(lo), "close": str(c), "volume": 5} for k, week in enumerate(rows) for j, (o, h, lo, c) in enumerate(week)]
+    monkeypatch.setattr(trend, "_source", lambda: Source())
+    (tmp_path / "market-symbols.txt").write_text("FPT\n", encoding="utf-8")
+    out = call(client(tmp_path, clock), clock, "GET", "/internal/trend/donchian/FPT").json()
+    week = lambda k: (monday + timedelta(days=7 * k)).date().isoformat()  # noqa: E731
+    assert out["break"] == {"way": "up", "on": week(25), "ago": 1, "edge": 105.0, "level": 6, "body": "big", "back": week(26), "inside": True}
+    assert out["level"] == {"upper": 2, "lower": 8}
+
+
 def test_the_dip_is_read_on_finished_sessions(tmp_path, monkeypatch):
     """Nhịp chỉnh (DHE cao cấp, Bài 03, 28/12/2026)."""
     from datetime import datetime, timedelta, timezone
@@ -558,7 +580,7 @@ def test_the_daily_donchian_channel_is_read_on_finished_sessions(tmp_path, monke
     assert out["channel"]["size"] is not None                       # 250 sessions are enough
     assert (out["level"], out["break"]) == ({"upper": 1, "lower": 1}, None)   # closes a point under the high never pass the edge
     week = call(c, clock, "GET", "/internal/trend/donchian/FPT").json()
-    assert (week["frame"], week["level"], week["break"]) == ("1W", None, None)   # measured on sessions only
+    assert (week["frame"], week["level"]) == ("1W", {"upper": 1, "lower": 1})   # in weeks
     assert call(c, clock, "GET", "/internal/trend/donchian/FPT?frame=1M").status_code == 422
 
 

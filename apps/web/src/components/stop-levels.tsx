@@ -24,6 +24,10 @@ export const PASSED_RECORD = "Đã đo 972 lần mua đúng phiên đóng cửa 
   + "Không cắt: lời trung bình 6,4%, lần xấu nhất lỗ từ 27,8%. "
   + "Bài Elliott 07 đặt dừng lỗ dưới đáy cũ, vì đỉnh vừa vượt hay bị thử lại; đổi lại, mỗi lần cắt lỗ nặng hơn. Khối lượng bùng nổ lúc vượt không làm kết quả khác nhiều.";
 
+// Measured 30/12/2026 (same spec, Nới dừng lỗ): 6,366 buys, the 3,204 whose close went under the old low within 120 sessions.
+export const HELD_RECORD = "Đã đo 3.204 lần giá đóng cửa dưới đáy cũ sau khi mua (các mã VN100 từ 2016, mua ở phiên bất kỳ). Nới mức xa thêm một khoảng bằng mức chịu lỗ ban đầu: 38% số lần giá về lại giá mua trước khi chạm mức mới; giá xáo trộn thứ tự là 49%. "
+  + "Bán ngay phiên đó: mức giữa lỗ 11,5%, cứ 10 lần thì lần xấu nhất lỗ từ 18,6%. Giữ thêm 60 phiên: mức giữa lỗ 9,4%, nhưng lần xấu nhất lỗ từ 29,3%.";
+
 const KEY = "thesis-stop-";
 /** The level the owner picked before the buy, kept in this browser until the thesis of that ticker takes it. */
 export const readStop = (symbol: string): string | null => { try { const v = window.localStorage.getItem(KEY + symbol); return v && /^\d+(\.\d+)?$/.test(v) ? v : null; } catch { return null; } };
@@ -52,6 +56,7 @@ export function StopLevels({ symbol, stop }: { symbol: string; stop: Stop }) {
       <p className="caption">Tính nếu mua quanh giá đóng cửa {day(stop.on)} là {formatDecimal(stop.close, 2)} (nghìn đồng), chưa gồm phí và thuế. Cổ phiếu mua về sau T+2, nên hai phiên đầu chưa bán được dù giá đã xuống dưới mức.</p>
       <details><summary>Cắt lỗ trước đây được gì, mất gì</summary><p className="caption">{STOP_RECORD}</p></details>
       {stop.passed && <details><summary>Vừa vượt đỉnh: dừng lỗ dưới đỉnh cũ hay đáy cũ</summary><p className="caption">{PASSED_RECORD}</p></details>}
+      <details><summary>Giá đã thủng mức mà nới mức xa thêm thì sao</summary><p className="caption">{HELD_RECORD}</p></details>
     </div>
   );
 }

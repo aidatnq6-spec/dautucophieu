@@ -23,7 +23,7 @@ export const whenText = (r: ClearRule, m: Match) => (r.state ? "đang có" : m.a
 export const fadedText = (r: Pick<ClearRule, "faded_from">): string | null => (r.faded_from ? `không còn rõ từ ${Number(r.faded_from.slice(5, 7))}/${r.faded_from.slice(0, 4)}` : null);
 
 /** What a result went against: the course's lesson, or the common reading of a rule from no lesson. */
-export const againstWhat = (r: Pick<ClearRule, "lesson">) => (/\d/.test(r.lesson) ? "bài" : "cách hiểu thường gặp");
+export const againstWhat = (r: Pick<ClearRule, "lesson">) => (r.lesson !== "Ngoài khóa" ? "bài" : "cách hiểu thường gặp");
 
 // Measured 27/12/2026 on today's VN100 since 2016 (spec 2026-12-27-quy-tac-ro-design.md); a fixed record, not worked out on the page.
 export const SHARED_RECORD = "Đo lại trên VN100 từ 2016, so mã đang khớp với mã không khớp trong cùng thời gian: lúc quy tắc là riêng của một số mã thì 12 trong 21 phép so còn khác rõ, lúc từ nửa số mã cùng khớp thì chỉ còn 3 trong 21. "
@@ -79,10 +79,12 @@ function ChangeList({ changes, rules, keep }: { changes: Changes; rules: Record<
   );
 }
 
+const NOTES: Record<string, string> = { ell_edge_hot: "khác với vượt đỉnh cũ lúc RSI từ 70, vốn hơn thường" };
+export const noteText = (id: string): string | null => NOTES[id] ?? null;
 function List({ found, rules }: { found: Match[]; rules: Record<string, ClearRule> }) {
   if (found.length === 0) return <span className="muted">không có</span>;
   return <>{found.map((m) => <div key={m.id}>{rules[m.id].text}
-    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}{fadedText(rules[m.id]) && `; ${fadedText(rules[m.id])}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
+    <div className="caption">{gapText(rules[m.id])}{!rules[m.id].as_told && `; kết quả trái với ${againstWhat(rules[m.id])}`}{fadedText(rules[m.id]) && `; ${fadedText(rules[m.id])}`}{noteText(m.id) && `; ${noteText(m.id)}`}; {whenText(rules[m.id], m)}{rules[m.id].way === "worse" && rules[m.id].counted === false && `; không tính vào mức ${MANY_OWN} quy tắc`}</div></div>)}</>;
 }
 
 type Own = { s: ReturnType<typeof split>; rules: Record<string, ClearRule> };

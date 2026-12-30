@@ -10,6 +10,7 @@ from investment_agent.domain.rule_checks import RULES, STATES, _moments
 from investment_agent.market.clear_rules import BY_CANDLE
 
 IDS = {"ell_four_steps": "better", "ell_wr_middle": "better", "ell_sto_phase": "better", "ell_flat_lost": "worse"}
+TOPIC = {"ell_edge_hot": "worse"}   # the Donchian lesson
 
 
 def candles(closes, wick=0.5):
@@ -19,7 +20,8 @@ def candles(closes, wick=0.5):
 
 def test_the_fourteenth_lessons_four_rules_are_events_that_need_the_candles():
     assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Bài 14"} == IDS
-    assert set(IDS) == set(break_moments([1.0], [1.0], [1.0], [1.0])) and not set(IDS) & STATES and set(IDS) <= BY_CANDLE
+    assert {r["id"]: r["expect"] for r in RULES if r["lesson"] == "Elliott, Donchian"} == TOPIC and set(TOPIC) <= BY_CANDLE and not set(TOPIC) & STATES
+    assert set(IDS | TOPIC) == set(break_moments([1.0], [1.0], [1.0], [1.0])) and not set(IDS) & STATES and set(IDS) <= BY_CANDLE
 
 
 def test_the_place_in_the_range_is_percent_r_and_over_the_middle_line_of_the_channel():
@@ -52,6 +54,19 @@ def test_the_four_steps_are_told_on_the_day_a_big_candle_passes_a_flat_edge():
     assert break_moments([*opens[:day], 123.7, 124.0], high, low, closes)["ell_four_steps"] == []       # a small body
     assert break_moments(None, high, low, closes)["ell_four_steps"] == []                               # no body to read
     assert break_moments(*candles([*RISE, *REST[:4], 124.0]))["ell_four_steps"] == []                   # the edge has not stood ten sessions
+
+
+def test_a_big_candle_over_a_flat_edge_is_the_trap_only_while_rsi_is_overbought():
+    """Chuyên đề Donchian: the very break of the four steps, with RSI from 70 on the whole number shown."""
+    from investment_agent.market.indicators import rsi
+    hot, cool = [*RISE, *REST, 129.0, 130.0], [*RISE, *REST, 124.0]
+    day = len(RISE) + len(REST)
+    assert rsi(hot)[day] >= 70 > rsi(cool)[day] + 0.5
+    assert break_moments(*candles(hot))["ell_edge_hot"] == [day] and break_moments(*candles(cool))["ell_edge_hot"] == []
+    opens, high, low, _ = candles(hot)
+    assert break_moments([*opens[:day], 128.7, 129.0], high, low, hot)["ell_edge_hot"] == []            # a small body
+    assert break_moments(None, high, low, hot)["ell_edge_hot"] == []
+    assert break_moments(*candles([*RISE, *REST[:4], 129.0]))["ell_edge_hot"] == []                     # the edge has not stood ten sessions
 
 
 def test_a_flat_lower_edge_lost_and_a_moving_one():

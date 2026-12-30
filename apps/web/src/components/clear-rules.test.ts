@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { againstWhat, type ClearRule, changeLines, fadedText, gapText, ownCount, shortCount, split, whenText } from "./clear-rules";
+import { againstWhat, type ClearRule, changeLines, fadedText, gapText, noteText, ownCount, shortCount, split, whenText } from "./clear-rules";
 
 const rule = (id: string, over: Partial<ClearRule> = {}): ClearRule => ({ id, lesson: "Bài 03", text: id, way: "worse", as_told: true, state: true, gaps: { "20": -0.009, "60": -0.022 }, matched: 1, common: false, ...over });
 
@@ -16,7 +16,11 @@ describe("Mã theo dõi theo các quy tắc có kết quả rõ", () => {
     expect([fadedText(rule("a", { faded_from: "2021-07-01" })), fadedText(rule("a", { faded_from: null })), fadedText(rule("a"))]).toEqual(["không còn rõ từ 7/2021", null, null]);
   });
   it("names the lesson a result went against, or the common reading when the rule is from no lesson", () => {
-    expect([againstWhat({ lesson: "Bài 01" }), againstWhat({ lesson: "Ngoài khóa" })]).toEqual(["bài", "cách hiểu thường gặp"]);
+    expect([againstWhat({ lesson: "Bài 01" }), againstWhat({ lesson: "Elliott, Donchian" }), againstWhat({ lesson: "Ngoài khóa" })]).toEqual(["bài", "bài", "cách hiểu thường gặp"]);
+  });
+  it("keeps the overbought break of a flat edge apart from a close over an old high (Chuyên đề Donchian)", () => {
+    expect(noteText("ell_edge_hot")).toContain("khác với vượt đỉnh cũ lúc RSI từ 70");
+    expect(noteText("a")).toBeNull();
   });
   it("lists the changes by rule for the tickers kept by the filter", () => {
     expect(changeLines({ b: ["HPG"], a: ["FPT", "HPG"] }, { a: rule("a"), b: rule("b") }, (s) => s === "FPT")).toEqual([{ id: "a", text: "a", way: "worse", who: ["FPT"] }]);

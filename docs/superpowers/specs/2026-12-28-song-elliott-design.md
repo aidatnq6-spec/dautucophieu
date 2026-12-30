@@ -916,3 +916,17 @@ Không làm: vẽ mốc Fibonacci theo giá hay thời gian, báo ngày đảo c
 
 ## Bước 3: số Fibonacci và đỉnh VN-Index (`feat/elliott-bai-24-so-fibonacci`, chỉ web, `FIBONACCI_RECORD` trong `components/index-cycles.tsx`)
 - Một câu cố định ở Chu kỳ VN-Index bằng ngày thật, dưới câu đoán đáy theo thời gian: đỉnh VN-Index không rơi vào số Fibonacci nhiều hơn phiên bất kỳ, vượt một số không đi thẳng tới số kế tiếp. Không vẽ mốc nào.
+
+# Chuyên đề Donchian (chủ sở hữu chọn cả hai bước 30/12/2026, mỗi bước một nhánh)
+Không làm: mua lệnh 1 ở đường giữa, hai dải nấc thang trên khung tuần (đo không khác ngày thường), kênh 13 và 26 cho Bitcoin và vàng.
+
+## Đã đo (VN100 từ 2016, so với ngày thường, đã trừ VN-Index)
+- Vượt cạnh trên nằm ngang bằng nến thân lớn: RSI từ 70, 81 lần, 20 phiên −3,3 rõ, 60 phiên không rõ; RSI dưới 70, 231 lần, −0,3 không rõ. Ngưỡng RSI 69 đến 73: −2,8 đến −6,1, càng cao càng kém, đều rõ; 66 đến 67: −1,3 không rõ. Bỏ điều kiện thân lớn thì RSI từ 69,5 là −1,6 không rõ, từ 70 là −3,7 rõ, nên giữ điều kiện đó.
+- Đóng cửa lại dưới cạnh trong 10 phiên: 44% trong 80 lần khi RSI từ 70, 58% trong 230 lần khi dưới 70, ngược lời giải thích "bẫy" của bài.
+- Trùng với vượt đỉnh cũ (đảo chiều 10%) cùng phiên: 21 trong 80 lần, −1,8 không rõ; 59 lần còn lại −3,8 rõ. Vượt đỉnh cũ lúc RSI từ 70 nói chung: 812 lần, +2,4 rõ.
+- Qua đường giữa: đóng cửa xuống dưới thì chạm cạnh dưới trước 56% trong 7.317 lần (nến xáo trộn 59%); lên trên thì chạm cạnh trên trước 65% trong 7.433 lần (xáo trộn 65%). Bài nói 99%.
+
+## Bước 1: vượt cạnh ngang lúc RSI quá mua (`feat/donchian-canh-ngang-qua-mua`)
+- Quy tắc `ell_edge_hot` (`break_moments`, `domain/elliott_breaks.py`), lần đầu trong 20 phiên, cạnh từ 10 phiên, thân từ 1,5 lần, RSI làm tròn từ 70. Tên bài "Elliott, Donchian" nên không tính vào "5 quy tắc xấu riêng".
+- Dòng Kênh Donchian khung Ngày: `break.rsi` nêu RSI của phiên vượt; đủ ba điều kiện thì nêu số đo, và khi đó bỏ câu Stochastic tuần của Bài 16 (câu đó nói không phải lý do để bỏ qua). Chỉ số chỉ được nêu RSI.
+- Kiểm tra trước khi mua và Sáu bước: quy tắc hiện trong nhóm quy tắc xấu riêng 20 phiên từ khi vượt, chỉ khi phép đo hằng tháng còn rõ, kèm chữ "khác với vượt đỉnh cũ lúc RSI từ 70". Không chặn.

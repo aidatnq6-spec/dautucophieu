@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Break, breakRecord, breakText, hotText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
+import { type Break, breakRecord, breakText, hotText, overText, type Channel20, DonchianChannel, type DonchianView, donchianNotes, donchianOverlay, donchianSummary, levelText, outText, shownFrom, sizeText } from "./donchian-channel";
 
 const line = (p: number) => [{ t: "2026-12-14", p }, { t: "2026-12-21", p }];
 const channel: Channel20 = { upper: 60, middle: 55, lower: 50, width: 0.2, narrower: 0.12, size: "narrow", out: null, out_size: null, lines: { upper: line(60), middle: line(55), lower: line(50) } };
@@ -64,7 +64,7 @@ describe("Kênh Donchian 20 phiên, the daily chart (29/12/2026)", () => {
 });
 
 describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12/2026)", () => {
-  const up: Break = { way: "up", on: "2026-12-18", ago: 4, edge: 59, level: 12, body: "big", back: null, inside: false, hot: false };
+  const up: Break = { way: "up", on: "2026-12-18", ago: 4, edge: 59, level: 12, body: "big", back: null, inside: false, hot: false, rsi: 62 };
   const day: DonchianView = { ...view, frame: "1D", level: { upper: 1, lower: 14 }, break: up };
   it("tells the break, its candle, how long the edge had stood and where the price is now", () => {
     expect(breakText(up)).toBe("Phiên 18/12/2026 đóng cửa trên cạnh trên 59,00, lần đầu trong 20 phiên, thân nến lớn; cạnh đó đã nằm ngang 12 phiên. Từ đó chưa phiên nào đóng cửa lại dưới mức này.");
@@ -111,6 +111,21 @@ describe("Sau khi vượt cạnh kênh, the daily chart (Elliott, Bài 14, 30/12
     expect(text({ ...week, break: { ...week.break!, hot: true } })).toContain("Stochastic ngày");
     expect(text(day)).not.toContain("quá mua");
     expect(text({ ...day, index: true, break: { ...up, hot: true } })).not.toContain("quá mua");
+  });
+  it("tells a big candle over a flat edge while RSI is overbought, and not to mix it with an old high (Chuyên đề Donchian)", () => {
+    const trap = { ...up, rsi: 74 };
+    expect(overText(up)).toBe("RSI hôm đó là 62.");
+    expect(overText({ ...trap, level: 9 })).toBe("RSI hôm đó là 74.");
+    expect(overText({ ...trap, body: "small" })).toBe("RSI hôm đó là 74.");
+    expect(overText({ ...trap, way: "down" })).toBe("RSI hôm đó là 74.");
+    expect([overText({ ...up, rsi: null }), overText(trap, "1W")]).toEqual([null, null]);
+    expect(overText(trap)).toMatch(/^RSI hôm đó là 74\. .*đừng mua.*3,\d điểm %.*20 phiên.*Đừng nhầm với vượt đỉnh cũ/);
+    expect(text({ ...day, break: { ...trap, hot: true } })).toContain("Đừng nhầm với vượt đỉnh cũ");
+    expect(text({ ...day, break: { ...trap, hot: true } })).not.toContain("Đây không phải lý do để bỏ qua");
+    expect(text({ ...day, index: true, break: trap })).toContain("RSI hôm đó là 74.");
+    expect(text({ ...day, index: true, break: trap })).not.toContain("đừng mua");
+    expect(text({ ...day, break: trap })).toContain("RSI 74 lúc vượt cạnh ngang: kém hơn thường");
+    expect(noted(day)).toContain("44% trong 80 lần");
   });
   it("uses the weekly record, never the daily one", () => {
     expect(breakRecord(week.break!, "1W")).toContain("57% trong 396 lần đóng cửa lại dưới mức cũ trong 10 tuần sau");

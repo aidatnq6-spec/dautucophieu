@@ -14,7 +14,7 @@ type Name = "upper" | "middle" | "lower";
 /** narrower: the share of the two years (daily: 250 sessions) before with a narrower channel; out: the newest week closed past the channel before it, of size out_size. */
 export type Channel20 = { upper: number; middle: number; lower: number; width: number; narrower: number | null; size: Size | null; out: "up" | "down" | null; out_size: Size | null;
   lines: Record<Name, { t: string; p: number }[]> };
-/** The newest first close past the daily channel; edge: the one passed, level: how many sessions it had not moved; back: the first close on its other side since; inside: the last one is there too. */
+/** The newest first close past the channel, in sessions or in weeks named by their Monday; edge: the one passed, level: how many of them it had not moved; back: the first close on its other side since; inside: the last one is there too. */
 export type Break = { way: "up" | "down"; on: string; ago: number; edge: number; level: number; body: "big" | "small" | null; back: string | null; inside: boolean };
 type Level = { upper: number; lower: number };
 export type DonchianView = { symbol: string; index: boolean; frame: Frame; reason: string | null; bar: string | null; close: number | null; channel: Channel20 | null; level: Level | null; break: Break | null };
@@ -45,18 +45,19 @@ export function outText(c: Channel20, frame: Frame): string | null {
   return `${WORD[frame].newest} đóng cửa ${c.out === "up" ? "trên cạnh trên" : "dưới cạnh dưới"} của 20 ${WORD[frame].unit} trước đó${c.out_size === "narrow" ? ", lúc ấy kênh hẹp" : ""}.`;
 }
 
-const FLAT = 10;  // sessions; the lesson's flat edge has no number (LEVEL of domain/donchian.py)
-export function levelText(l: Level | null): string | null {
-  const flat = l ? ([["trên", l.upper], ["dưới", l.lower]] as const).filter(([, n]) => n >= FLAT) : [];
-  return flat.length ? `Cạnh ${flat.map(([side, n], i) => `${side}${i ? "" : " đã nằm ngang"} ${n} phiên`).join(", cạnh ")}.` : null;
+const FLAT = { "1D": 10, "1W": 4 } as const;  // the lesson's flat edge has no number: sessions as LEVEL of domain/donchian.py, weeks as in WEEK_LEVEL below
+export function levelText(l: Level | null, frame: Frame = "1D"): string | null {
+  const unit = WORD[frame].unit, flat = l ? ([["trên", l.upper], ["dưới", l.lower]] as const).filter(([, n]) => n >= FLAT[frame]) : [];
+  return flat.length ? `Cạnh ${flat.map(([side, n], i) => `${side}${i ? "" : " đã nằm ngang"} ${n} ${unit}`).join(", cạnh ")}.` : null;
 }
-export function breakText(b: Break): string {
+export function breakText(b: Break, frame: Frame = "1D"): string {
+  const unit = WORD[frame].unit, week = frame === "1W";
   const [side, other] = b.way === "up" ? ["trên", "dưới"] : ["dưới", "trên"];
   const candle = b.body ? `, thân nến ${b.body === "big" ? "lớn" : "không lớn"}` : "";
-  const since = b.ago === 0 ? "Đó là phiên gần nhất." : b.back ? `Ngày ${dmy(b.back)} đã đóng cửa lại ${other} mức này, nay ${b.inside ? `vẫn ở ${other}` : `lại ở ${side}`}.` : `Từ đó chưa phiên nào đóng cửa lại ${other} mức này.`;
-  return `Phiên ${dmy(b.on)} đóng cửa ${side} cạnh ${side} ${num(b.edge)}, lần đầu trong 20 phiên${candle}${b.level >= FLAT ? `; cạnh đó đã nằm ngang ${b.level} phiên` : ""}. ${since}`;
+  const since = b.ago === 0 ? `Đó là ${unit} gần nhất.` : b.back ? `${week ? "Tuần bắt đầu" : "Ngày"} ${dmy(b.back)} đã đóng cửa lại ${other} mức này, nay ${b.inside ? `vẫn ở ${other}` : `lại ở ${side}`}.` : `Từ đó chưa ${unit} nào đóng cửa lại ${other} mức này.`;
+  return `${week ? "Tuần bắt đầu" : "Phiên"} ${dmy(b.on)} đóng cửa ${side} cạnh ${side} ${num(b.edge)}, lần đầu trong 20 ${unit}${candle}${b.level >= FLAT[frame] ? `; cạnh đó đã nằm ngang ${b.level} ${unit}` : ""}. ${since}`;
 }
-const breakSummary = (b: Break) => `vượt cạnh ${b.way === "up" ? "trên" : "dưới"} ${dmy(b.on).slice(0, 5)}${b.inside ? `, nay đã về ${b.way === "up" ? "dưới" : "trên"}` : ""}`;
+const breakSummary = (b: Break, frame: Frame) => `vượt cạnh ${b.way === "up" ? "trên" : "dưới"} ${frame === "1W" ? "tuần " : ""}${dmy(b.on).slice(0, 5)}${b.inside ? `, nay đã về ${b.way === "up" ? "dưới" : "trên"}` : ""}`;
 
 export const donchianSummary = (c: Channel20, frame: Frame): string => [`${num(c.lower)} đến ${num(c.upper)}`, c.size && { narrow: "đang hẹp", usual: "rộng vừa phải", wide: "đang rộng" }[c.size],
   c.out && `${WORD[frame].newest.toLowerCase()} ${c.out === "up" ? "trên cạnh trên" : "dưới cạnh dưới"}`].filter(Boolean).join(" · ");
@@ -72,13 +73,22 @@ export const DAY_RECORD = "Kênh hẹp là hẹp hơn ít nhất 80% số phiên
 export const DAY_LOST = "Đóng cửa dưới cạnh dưới lần đầu trong 20 phiên: 2.465 lần, kém 0,9 điểm % sau 20 phiên (rõ), sau 60 phiên không rõ. Chạm đường giữa khi MA50 trên MA200 (8.043 lần): không khác rõ, nên đường giữa không phải chỗ đỡ.";
 
 // Measured 30/12/2026 with first_outs() and big_body() of domain/donchian.py (spec 2026-12-28-song-elliott-design.md, Bài 14).
-const CAME_BACK = { up: { big: ["57%", "1.824"], small: ["71%", "808"], all: ["61%", "2.632"] }, down: { big: ["61%", "1.812"], small: ["69%", "770"], all: ["63%", "2.582"] } } as const;
-export function breakRecord(b: Break): string {
-  const [share, n] = CAME_BACK[b.way][b.body ?? "all"], candle = b.body ? ` với thân nến ${b.body === "big" ? "lớn" : "không lớn"}` : "";
-  return `Đã đo trên VN100 từ 2016: vượt cạnh ${b.way === "up" ? "trên" : "dưới"}${candle} thì ${share} trong ${n} lần đóng cửa lại ${b.way === "up" ? "dưới" : "trên"} mức cũ trong 10 phiên sau.`;
+const CAME_BACK = {
+  "1D": { up: { big: ["57%", "1.824"], small: ["71%", "808"], all: ["61%", "2.632"] }, down: { big: ["61%", "1.812"], small: ["69%", "770"], all: ["63%", "2.582"] } },
+  "1W": { up: { big: ["57%", "396"], small: ["72%", "160"], all: ["62%", "556"] }, down: { big: ["67%", "351"], small: ["79%", "126"], all: ["70%", "477"] } },
+} as const;
+export function breakRecord(b: Break, frame: Frame = "1D"): string {
+  const [share, n] = CAME_BACK[frame][b.way][b.body ?? "all"], candle = b.body ? ` với thân nến ${b.body === "big" ? "lớn" : "không lớn"}` : "";
+  return `Đã đo trên VN100 từ 2016: vượt cạnh ${b.way === "up" ? "trên" : "dưới"}${candle} thì ${share} trong ${n} lần đóng cửa lại ${b.way === "up" ? "dưới" : "trên"} mức cũ trong 10 ${WORD[frame].unit} sau.`;
 }
 export const LEVEL_RECORD = "Theo Elliott, Bài 14, nên chờ nến thân lớn vượt cạnh nằm ngang. App tính nằm ngang là từ 10 phiên, thân lớn là từ 1,5 lần trung bình 20 phiên trước và cùng chiều vượt, vì bài không cho số. Vượt cạnh trên như vậy: 318 lần, kém ngày thường 1,3 điểm % sau 20 phiên và 1,8 sau 60 phiên, "
   + "không rõ; từ 7/2021 kém 2,1 và 3,6, đều rõ, ngược bài. Đóng cửa dưới cạnh dưới nằm ngang (363 lần): kém 1,0 và 1,3, không rõ. Thân lớn ít quay lại hơn một phần vì đóng cửa xa cạnh hơn.";
+
+// Measured 30/12/2026 the same way on the weekly candles (same spec, "Khung Tuần").
+export const WEEK_LEVEL = "Vượt cạnh trên lần đầu trong 20 tuần: 560 lần, không khác ngày thường rõ. Theo Elliott, Bài 14, nên chờ nến thân lớn vượt cạnh nằm ngang; bài không cho số nên app tính nằm ngang là từ 4 tuần, thân lớn là từ 1,5 lần trung bình 20 tuần trước và cùng chiều vượt. "
+  + "Vượt như vậy: 177 lần, hơn ngày thường 2,5 điểm % sau 20 phiên và 6,1 sau 60 phiên. Kết quả này không chắc: dời mốc chia đợt thì chỉ khoảng một nửa số cách thấy rõ, phần hơn chủ yếu ở lúc kênh hẹp, và chỉ tính từ 7/2021 thì không còn rõ (hơn 3,2 và 3,6). "
+  + "Khung ngày thì ngược lại, vượt kiểu này kém ngày thường.";
+export const WEEK_LOST = "Đóng cửa dưới cạnh dưới lần đầu trong 20 tuần: 484 lần, không khác ngày thường rõ, nên chưa thấy là báo giảm tiếp; từ 7/2021 còn hơn ngày thường 2,3 điểm % sau 20 phiên, rõ. Tỷ lệ đóng cửa lại phía bên kia mức cũ gần như do cách vẽ kênh: nến tuần xáo trộn thứ tự cũng cho 60% ở cạnh trên và 69% ở cạnh dưới, giá thật là 62% và 70%.";
 
 const DONCHIAN_SHORT = { "1W": "vượt kênh hẹp thì tốt hơn thường sau 20 phiên nhưng không chắc; đường giữa không phải chỗ đỡ", "1D": "vượt kênh hẹp ở khung ngày thì kém hơn thường, ngược với bài; đường giữa không phải chỗ đỡ" };
 
@@ -106,9 +116,9 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
   return (
     <ChartLine name={`Kênh Donchian 20 ${unit}`} label="Kênh Donchian" waiting={!data && !failed} testId="donchian"
       trouble={failed ? "Chưa tính được kênh." : data?.reason ? `${data.reason}.` : data && !c && `Chưa đủ 20 ${unit} đã xong.`}
-      summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break)].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
-      {c && <><p>{edgesText(c)} {sizeText(c, frame)}</p>{levelText(data.level) && <p>{levelText(data.level)}</p>}{outText(c, frame) && <p>{outText(c, frame)}</p>}
-        {data.break && <p>{breakText(data.break)}{!data.index && ` ${breakRecord(data.break)}`}</p>}</>}
+      summary={c && [donchianSummary(c, frame), data.break && (data.break.ago > 0 || !c.out) && breakSummary(data.break, frame)].filter(Boolean).join(" · ")} short={data?.index ? NOT_FOR_INDEX : DONCHIAN_SHORT[frame]}>
+      {c && <><p>{edgesText(c)} {sizeText(c, frame)}</p>{levelText(data.level, frame) && <p>{levelText(data.level, frame)}</p>}{outText(c, frame) && <p>{outText(c, frame)}</p>}
+        {data.break && <p>{breakText(data.break, frame)}{!data.index && ` ${breakRecord(data.break, frame)}`}</p>}</>}
     </ChartLine>
   );
 }
@@ -116,7 +126,7 @@ export function DonchianChannel({ donchian }: { donchian: ReturnType<typeof useD
 export function donchianNotes(data: DonchianView | null) {
   const day = data?.frame === "1D", unit = day ? "phiên" : "tuần";
   return data?.bar && data.channel ? <>
-    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day && <><p>{LEVEL_RECORD}</p><p>{ONE_EVIDENCE}</p></>}</>}
+    {!data.index && <><p>{day ? DAY_RECORD : NARROW_RECORD}</p><p>{day ? DAY_LOST : MIDDLE_RECORD}</p>{day ? <><p>{LEVEL_RECORD}</p><p>{ONE_EVIDENCE}</p></> : <><p>{WEEK_LEVEL}</p><p>{WEEK_LOST}</p></>}</>}
     <p>Cạnh trên và cạnh dưới là giá cao nhất và thấp nhất 20 {unit}, kể cả râu nến, đến {unit} đã xong gần nhất ({!day && "bắt đầu "}{dmy(data.bar)}); nét đứt là đường giữa.
       {data.index && " Số đo chỉ có cho cổ phiếu, chưa đo cho chỉ số."} Không phải tín hiệu mua bán.</p>
   </> : null;

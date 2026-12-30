@@ -70,9 +70,9 @@ def level_for(lines: Sequence[tuple[float, float] | None], k: int, way: str) -> 
     return n
 
 
-def levels(days: Sequence[tuple[date, float, float, float]]) -> dict[str, int] | None:
-    """level_for() of both edges of the newest session. days: date, high, low, close."""
-    lines = edges([d[1] for d in days], [d[2] for d in days])
+def levels(bars: Sequence[tuple[date, float, float, float]]) -> dict[str, int] | None:
+    """level_for() of both edges of the newest session or week. bars: date, high, low, close."""
+    lines = edges([d[1] for d in bars], [d[2] for d in bars])
     return {"upper": level_for(lines, len(lines) - 1, "up"), "lower": level_for(lines, len(lines) - 1, "down")} if lines and lines[-1] else None
 
 
@@ -86,7 +86,7 @@ def big_body(opens: Sequence[float], closes: Sequence[float], k: int, way: str) 
 
 
 def break_now(days: Sequence[tuple[date, float, float, float, float]]) -> dict | None:
-    """The newest first close past the channel in the last SPAN finished sessions. days: date, open, high, low, close. edge: the one passed, level: how
+    """The newest first close past the channel in the last SPAN finished sessions, or weeks. days: date, open, high, low, close. edge: the one passed, level: how
     long it had not moved; back: the first close on its other side since, inside: whether the last close is there too."""
     lines, closes = edges([d[2] for d in days], [d[3] for d in days]), [d[4] for d in days]
     last, found = len(days) - 1, first_outs(lines, closes)

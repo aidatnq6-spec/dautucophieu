@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Cycles, TIMING_RECORD, nowText, spreadText } from "./index-cycles";
+import { type Cycles, FIBONACCI_RECORD, TIMING_RECORD, nowText, spreadText } from "./index-cycles";
 
 const now: Cycles["now"] = { kind: "rise", from: { date: "2022-11-15", close: 911.9 }, extreme: { date: "2026-05-18", close: 1927.94 }, date: "2026-12-25", close: 1573.14, months: 49, change: 0.7251, off: -0.184, ends_at: 1445.96 };
 const v = { turn: 0.25, legs: [], spread: { rise: { count: 4, shortest: 5, longest: 75 }, fall: { count: 4, shortest: 2, longest: 23 } }, low_gaps: [10, 25, 99, 32], now };
@@ -14,6 +14,8 @@ describe("index cycles", () => {
     expect(spreadText(v)).toBe("4 đợt tăng dài từ 5 đến 75 tháng, 4 đợt giảm dài từ 2 đến 23 tháng, khoảng cách giữa hai đáy từ 10 đến 99 tháng. Quá ít lần và quá chênh nhau để đoán thời điểm đỉnh hay đáy kế tiếp.");
     expect(TIMING_RECORD).toContain("17% trong 3.062 lần");
     expect(TIMING_RECORD).toContain("không hơn đoán ngẫu nhiên");
+    expect(FIBONACCI_RECORD).toMatch(/20% trong 15 đỉnh.*phiên bất kỳ là 23%.*110 điểm.*27%.*28%.*987.*236.*2022/);
+    expect(FIBONACCI_RECORD).toContain("Đừng lấy số Fibonacci làm đích của VN-Index");
     expect(spreadText({ ...v, spread: { rise: null, fall: null }, low_gaps: [] })).toBeNull();
   });
 });

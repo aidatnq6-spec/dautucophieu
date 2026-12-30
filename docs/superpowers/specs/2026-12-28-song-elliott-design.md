@@ -829,3 +829,7 @@ Sáu quy tắc, theo máy của Kiểm chứng (tháng 12/2026):
 ## Bước 1: sáu quy tắc trong Kiểm chứng (`feat/elliott-bai-22-quy-tac-rsi`, `domain/rsi_lines.py`)
 - `ell_agree_up`, `ell_agree_down`, `ell_agree_week_up`, `ell_agree_week_down`, `ell_rsi_base`, `ell_rsi_under`, đều là sự kiện; chỉ `ell_rsi_base` không cần nến. Như mọi quy tắc "Elliott", không tính vào tin "5 quy tắc xấu riêng".
 - `layers` (`domain/pullback.py`) là một chỗ duy nhất cho thứ tự nến Heiken Ashi, EMA6, MA10, MA30. Sau khi merge, tính lại `data/rule-checks.json`.
+
+## Bước 2: đường nền của RSI ở Xu hướng (`feat/elliott-bai-22-duong-nen-rsi`, `rsi_points`, `strength_now` của `domain/rsi_lines.py`)
+- Khung RSI của mọi biểu đồ có thêm MA9 (mảnh) và EMA45 (đậm) của chính RSI, theo cách tính của TradingView; EMA45 chỉ có từ nến thứ 59.
+- Dòng RSI theo bài thêm "Cường độ khung ngày" và "Cường độ khung tuần": ba con số, giá và RSI có cùng xếp lớp không; chỉ tính ngày, tuần đã xong. Khi đồng thuận thì kèm số đo của đúng khung và chiều; chỉ số thì không, vì chưa đo.

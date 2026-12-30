@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { rsiLevels, rsiScale } from "./trend-board";
-import { type RsiStory, RsiZones, awayText, outOfBand, rsiNotes } from "./rsi-zones";
+import { type RsiStory, RsiZones, type Strength, agreeRecord, awayText, outOfBand, rsiNotes, strengthText } from "./rsi-zones";
 
 const frame = { rsi: 38.2, zone: "down" as const, bar: "2026-12-25", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 51.3, away: 0.012 }, { level: 60, price: 58.1, away: 0.1461 }, { level: 80, price: 70, away: 0.3807 }] };
-const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", hours: { rsi: 38.2, bar: "2026-12-25", sessions: 125, since: "2026-06-29" }, frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null } };
+const story: RsiStory = { symbol: "FPT", index: false, reason: null, bar: "2026-12-25", close: 50.7, trend: "down", strength: { day: { rsi: 38.2, fast: 41.5, base: 48.3, side: "down", layers: "down", bar: "2026-12-25" }, week: null }, hours: { rsi: 38.2, bar: "2026-12-25", sessions: 125, since: "2026-06-29" }, frames: { day: frame, week: { ...frame, rsi: 47, zone: "both" }, month: null } };
 const text = (d: RsiStory) => renderToStaticMarkup(<RsiZones rsi={{ data: d, failed: false }} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("RSI theo bài", () => {
@@ -38,6 +38,19 @@ describe("RSI theo bài", () => {
   it("keeps the RSI pane at 0 to 100, so every level is in sight whatever the data shown", () => {
     const { minValue, maxValue } = rsiScale().priceRange;
     expect([minValue, maxValue]).toEqual([0, 100]);
+  });
+  it("says whether RSI over its own MA9 and EMA45 and the averages of the price agree (Elliott, Bài 22)", () => {
+    const s = (side: Strength["side"], layers: Strength["layers"]) => strengthText({ rsi: 62, fast: 58.4, base: 54, side, layers, bar: "2026-12-25" }).split("; ")[1];
+    expect(strengthText({ rsi: 62, fast: 58.4, base: 54, side: "up", layers: "up", bar: "2026-12-25" })).toBe("RSI 62,0, MA9 58,4, EMA45 54,0; đồng thuận tăng");
+    expect([s("down", "down"), s("up", null), s(null, "down"), s("up", "down"), s(null, null)])
+      .toEqual(["đồng thuận giảm", "RSI xếp lớp tăng, giá chưa xếp lớp", "giá xếp lớp giảm, RSI chưa xếp lớp", "RSI xếp lớp tăng, giá xếp lớp giảm: ngược chiều", "giá và RSI đều chưa xếp lớp"]);
+  });
+  it("puts the measured record beside an agreement, never for an index", () => {
+    expect(text(story)).toContain("Cường độ khung ngày: RSI 38,2, MA9 41,5, EMA45 48,3; đồng thuận giảm. Đã đo: kém thường 0,8 điểm %");
+    expect(text(story)).toContain("Cường độ khung tuần: chưa đủ nến cho EMA45 của RSI.");
+    expect(text({ ...story, index: true })).not.toContain("Đã đo: kém thường");
+    expect(agreeRecord("week", "up")).toContain("không hơn thường rõ");
+    expect(renderToStaticMarkup(<>{rsiNotes(story)}</>)).toContain("RSI trên MA9, MA9 trên EMA45");
   });
   it("greys only a ticker's daily closes past the 7% band", () => {
     expect([outOfBand("day", false, 0.071), outOfBand("day", false, -0.07), outOfBand("week", false, 0.2), outOfBand("day", true, 0.2)]).toEqual([true, false, false, false]);

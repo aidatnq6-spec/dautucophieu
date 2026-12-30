@@ -59,6 +59,7 @@ def test_chart_bars_come_with_macd_and_rsi_and_are_cached_by_interval(tmp_path):
     assert out["bars"][0] == {"t": "2026-01-01", "o": "10", "h": "20", "l": "9", "c": "10", "v": 100}
     assert out["macd"][-1]["t"] == "2026-02-09" and set(out["macd"][-1]) == {"t", "macd", "signal", "hist"} and len(out["macd"]) == 40 - 33
     assert out["rsi"][0]["t"] == "2026-01-15" and 0 <= out["rsi"][0]["v"] <= 100
+    assert "ma" not in out["rsi"][0] and {"t", "v", "ma"} <= set(out["rsi"][-1])  # MA9 of the RSI (Elliott, Bài 22)
     chart(store, "FPT", "1D", fetch=fetch, now=NOW + timedelta(minutes=5), index=False)
     assert calls == [("FPT", "1D", False)]
     hourly = chart(store, "FPT", "1H", fetch=lambda *a: _bars(3, datetime(2026, 10, 30, 9, tzinfo=VN)), now=NOW, index=False)

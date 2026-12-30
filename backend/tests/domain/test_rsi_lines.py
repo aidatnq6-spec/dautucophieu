@@ -104,3 +104,26 @@ def test_the_rules_reach_the_checks():
     days = [d.isoformat() for i in range(3600) if (d := date(2015, 1, 5) + timedelta(days=i)).weekday() < 5][:2500]
     out = _moments(day | {"days": days, "volume": [1e6] * 2500, "value": [5e10] * 2500})
     assert out["ell_agree_up"] == [i for i in told(day)["ell_agree_up"] if i >= 120] and out["ell_agree_week_down"]
+
+
+def test_now_reads_the_last_finished_day_and_week_and_waits_for_the_long_average():
+    from datetime import date, datetime, timedelta
+
+    from investment_agent.domain.rsi_lines import strength_now
+    day = walk(700)
+    days = [d for i in range(1100) if (d := date(2024, 1, 1) + timedelta(days=i)).weekday() < 5][:700]
+    rows = list(zip(days, *day.values()))
+    wednesday = next(i for i in range(690, 700) if days[i].weekday() == 2)
+    rows, at = rows[:wednesday + 1], datetime.combine(days[wednesday], datetime.min.time()).replace(hour=16)
+    out = strength_now(rows, at)
+    closes = [r[4] for r in rows]
+    fast, base = lines(rsi(closes))
+    assert (out["day"]["rsi"], out["day"]["fast"], out["day"]["base"]) == tuple(round(v[-1], 1) for v in (rsi(closes), fast, base))
+    assert out["day"]["side"] == sides(rsi(closes), fast, base)[-1] and out["day"]["layers"] == layers(*([r[k] for r in rows] for k in range(1, 5)))[-1]
+    ends, week = weeks_of(day)                      # the walk starts on a Monday, so each five sessions are a week
+    done = [k for k, e in enumerate(ends) if e < wednesday - 2]
+    weekly = rsi([week["close"][k] for k in done])
+    assert out["week"]["rsi"] == round(weekly[-1], 1) and out["week"]["bar"] == days[ends[done[-1]] - 4].isoformat()
+    assert out["week"]["layers"] == layers(*(v[:len(done)] for v in week.values()))[-1]
+    assert strength_now(rows[:58], at)["day"] is None and strength_now(rows[:59], at)["day"] is not None and strength_now(rows[:200], at)["week"] is None
+    assert strength_now([], at) == {"day": None, "week": None}

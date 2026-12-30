@@ -11,7 +11,9 @@ type Frame = { rsi: number; zone: Zone; bar: string; levels: Level[] };
 type FrameName = "day" | "week" | "month";
 /** RSI of the four-hour bars stored after each close: how many sessions there are, and from which day. */
 export type FourHours = { rsi: number; bar: string; sessions: number; since: string };
-export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null>; hours: FourHours | null };
+/** RSI beside its own MA9 (fast) and EMA45 (base), and the side the price's averages stand in with the Heiken Ashi candle (Elliott, Bài 22); null: not all in order. */
+export type Strength = { rsi: number; fast: number; base: number; side: "up" | "down" | null; layers: "up" | "down" | null; bar: string };
+export type RsiStory = { symbol: string; index: boolean; reason: string | null; bar: string | null; close: number | null; trend: "up" | "down" | null; frames: Record<FrameName, Frame | null>; hours: FourHours | null; strength: Record<"day" | "week", Strength | null> };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const FRAMES: [FrameName, string][] = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]];
@@ -24,6 +26,8 @@ export const RSI_RECORD = [
   "Mốc 40 không đặc biệt. Trong xu hướng tăng, RSI tuần giảm chạm 45, 40 và 35 rồi quay lên 5 điểm trước khi giảm thêm 5 điểm ở 41%, 50% và 57% số lần: càng thấp càng dễ quay lên, không có bậc riêng ở 40.",
   "RSI tuần về 37–43 rồi quay lên trong xu hướng tăng (261 lần): sau 20 và 60 phiên không khác bình thường rõ. Rơi xuống dưới 37 rồi mới quay lên (73 lần): sau 20 phiên kém bình thường khoảng 3,6 điểm %.",
   "RSI ngày từ 80 trở lên (171 lần): không thấy kém đi. Từ 20 trở xuống chỉ có 46 lần, chưa kết luận được.",
+  "Đồng thuận của Elliott, Bài 22 là nến Heiken Ashi, EMA6, MA10, MA30 xếp lớp và RSI trên MA9, MA9 trên EMA45 (giảm thì ngược lại). Đồng thuận tăng không hơn thường rõ ở khung ngày (3.903 lần) và khung tuần (1.103 lần). "
+    + "RSI lùi về EMA45 rồi cắt lên lại MA9 (2.899 lần) cũng không khác thường.",
 ];
 
 const RSI_SHORT = "mốc 40 và mức từ 80 không khác thường rõ";
@@ -42,6 +46,17 @@ function smaller({ frames, hours: h }: RsiStory): string | null {
   if (!h) return `${head}chưa có đủ nến giờ của mã này để tính RSI 4 giờ.`;
   return `${head}RSI 4 giờ ${formatDecimal(String(h.rsi), 1)} (phiên ${dmy(h.bar)}), ${h.rsi < 40 ? "dưới 40, bài coi là RSI ngày sắp rời vùng giữa để đi xuống" : "chưa dưới 40, bài coi là vẫn trong vùng giữa"}. Chưa đo: kho nến giờ mới có ${h.sessions} phiên, từ ${dmy(h.since)}.`;
 }
+
+const WAY = { up: "tăng", down: "giảm" };
+export function strengthText({ rsi, fast, base, side, layers }: Strength): string {
+  const [v, m, e] = [rsi, fast, base].map((x) => formatDecimal(String(x), 1));
+  const said = side && side === layers ? `đồng thuận ${WAY[side]}` : side && layers ? `RSI xếp lớp ${WAY[side]}, giá xếp lớp ${WAY[layers]}: ngược chiều`
+    : side ? `RSI xếp lớp ${WAY[side]}, giá chưa xếp lớp` : layers ? `giá xếp lớp ${WAY[layers]}, RSI chưa xếp lớp` : "giá và RSI đều chưa xếp lớp";
+  return `RSI ${v}, MA9 ${m}, EMA45 ${e}; ${said}`;
+}
+// Measured 30/12/2026 by the rules of Elliott, Bài 22 in Kiểm chứng, from the first bar an agreement holds.
+export const agreeRecord = (frame: "day" | "week", way: "up" | "down") => (way === "up" ? "Đã đo: không hơn thường rõ sau 20 và 60 phiên."
+  : `Đã đo: kém thường ${frame === "day" ? "0,8" : "1,3"} điểm % sau 20 phiên, phần lớn vì xu hướng giảm có sẵn; từ 7/2021 không còn rõ.`);
 
 /** RSI of the ticker by finished day, week and month; read only on the charts that show it. */
 export function useRsi(symbol: string, on: boolean) {
@@ -75,6 +90,8 @@ export function RsiZones({ rsi }: { rsi: ReturnType<typeof useRsi> }) {
         <summary>{FRAMES.map(([k, label], i) => <span key={k}>{i > 0 && " · "}{label}: <strong>{d.frames[k] ? formatDecimal(String(d.frames[k]!.rsi), 1) : "chưa đủ nến"}</strong></span>)}</summary>
         <ul>
           {FRAMES.map(([k, label]) => { const f = d.frames[k]; return f && <li key={k}>Khung {label.toLowerCase()}: {zoneText(f)} ({LESSON[f.zone]}).</li>; })}
+          {FRAMES.map(([k, label]) => { if (k === "month") return null; const s = d.strength[k];
+            return <li key={`s-${k}`}>Cường độ khung {label.toLowerCase()}: {s ? <>{strengthText(s)}.{!d.index && s.side && s.side === s.layers && ` ${agreeRecord(k, s.side)}`}</> : "chưa đủ nến cho EMA45 của RSI."}</li>; })}
           {smaller(d) && <li>{smaller(d)}</li>}
           <li>{d.trend === null ? "Chưa đủ 200 phiên để so MA50 với MA200." : `MA50 đang ${d.trend === "up" ? "trên" : "dưới"} MA200, tức xu hướng ${d.trend === "up" ? "tăng" : "giảm"} theo cách dùng để đo các số ở nút Số đo và cách tính.`}</li>
         </ul>

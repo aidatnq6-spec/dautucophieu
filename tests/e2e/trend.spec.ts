@@ -308,7 +308,8 @@ test("the lesson's MACD case is named by day and week beside what was measured (
 });
 
 const rsiFrame = { rsi: 38.2, zone: "down", bar: "2026-10-23", levels: [{ level: 20, price: null, away: null }, { level: 40, price: 53.6, away: 0.0094 }, { level: 60, price: 61.2, away: 0.1525 }, { level: 80, price: 74, away: 0.3936 }] };
-const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", hours: null, frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
+const strength = { day: { rsi: 38.2, fast: 41.5, base: 48.3, side: "down", layers: "down", bar: "2026-10-23" }, week: { rsi: 47, fast: 45.1, base: 51.2, side: null, layers: "down", bar: "2026-10-12" } };
+const rsiStory = { index: false, reason: null, bar: "2026-10-23", close: 53.1, trend: "down", hours: null, strength, frames: { day: rsiFrame, week: { ...rsiFrame, rsi: 47, zone: "both" }, month: null } };
 
 test("the chart tells the lesson's RSI zone by frame and the closes that bring RSI to its levels (DHE cao cấp, Bài 01, 28/12/2026)", async ({ page }) => {
   await page.route("**/api/internal/trend/rsi/*", (route) => route.fulfill({ json: { ...rsiStory, symbol: route.request().url().split("/").at(-1) } }));
@@ -323,6 +324,9 @@ test("the chart tells the lesson's RSI zone by frame and the closes that bring R
   await card.locator("summary").click();
   await expect(card.getByRole("table", { name: "Giá đóng cửa đưa RSI về từng mốc" }).getByRole("row", { name: /^40/ })).toContainText("53,60");
   await expect(box.getByTestId("chart-notes")).toContainText("Mốc 40 không đặc biệt");
+  await expect(card).toContainText("Cường độ khung ngày: RSI 38,2, MA9 41,5, EMA45 48,3; đồng thuận giảm");  // Elliott, Bài 22
+  await expect(card).toContainText("Cường độ khung tuần: RSI 47,0, MA9 45,1, EMA45 51,2; giá xếp lớp giảm, RSI chưa xếp lớp");
+  await expect(box.getByTestId("tb-canvas")).toHaveAttribute("data-rsi-averages", "2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await box.getByRole("radio", { name: "Tháng" }).click();
   await expect(card).toBeVisible();

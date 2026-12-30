@@ -15,7 +15,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
-from investment_agent.market.indicators import macd, rsi
+from investment_agent.domain.rsi_lines import rsi_points
+from investment_agent.market.indicators import macd
 
 VN = timezone(timedelta(hours=7))
 INDICES = ("VNINDEX", "VN30")
@@ -167,11 +168,9 @@ def hour_bars(fetch: Callable, symbol: str, start: date, today: date, index: boo
 def _indicators(bars: list[dict]) -> tuple[list[dict], list[dict]]:
     closes = [float(b["c"]) for b in bars]
     line, signal = macd(closes)
-    strength = rsi(closes)
     m = [{"t": b["t"], "macd": round(a, 4), "signal": round(s, 4), "hist": round(a - s, 4)}
          for b, a, s in zip(bars, line, signal) if a is not None and s is not None]
-    r = [{"t": b["t"], "v": round(v, 2)} for b, v in zip(bars, strength) if v is not None]
-    return m, r
+    return m, rsi_points([b["t"] for b in bars], closes)
 
 
 def _period(day: str, interval: str) -> str:

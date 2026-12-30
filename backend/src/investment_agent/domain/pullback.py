@@ -33,6 +33,13 @@ def averages(close: Sequence[float]) -> tuple[list[float | None], list[float | N
     return [v if i >= 3 * FAST - 1 else None for i, v in enumerate(ema(close, FAST))], sma(close, MIDDLE), sma(close, BASE)
 
 
+def layers(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> list[str | None]:
+    """"up" where a green candle stands wholly over EMA6 > MA10 > MA30, "down" where a red one stands wholly under them the other way."""
+    (starts, ends), (fast, middle, base) = heiken(opens, high, low, close), averages(close)
+    return [None if b is None else "up" if z > a and min(a, z) > f > m > b else "down" if z < a and max(a, z) < f < m < b else None
+            for a, z, f, m, b in zip(starts, ends, fast, middle, base)]
+
+
 def dips(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> list[dict]:
     """Each dip: from (its first red candle, right after a green one with the averages in the order of a rise), end (the first green one after,
     None while red), depth ("base": a low at or under MA30; "near": at or under EMA6 or MA10; None: neither), base_at (its first touch of MA30)."""

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from investment_agent.market.indicators import rsi
 
-from .pullback import BASE, averages, dips, heiken
+from .pullback import BASE, averages, dips, heiken, layers
 from .moving_averages import sma
 
 APART = 4               # weeks without the order before it is told again
@@ -27,11 +27,9 @@ def stochastic(high: Sequence[float], low: Sequence[float], close: Sequence[floa
 
 def stacks(opens: Sequence[float], high: Sequence[float], low: Sequence[float], close: Sequence[float]) -> tuple[list[int], list[int]]:
     """The bars at which the whole order first holds, up and down: a green candle over EMA6 > MA10 > MA30, or a red one under them the other way."""
-    (starts, ends), (fast, middle, base) = heiken(opens, high, low, close), averages(close)
-    up = [b is not None and z > a and min(a, z) > f > m > b for a, z, f, m, b in zip(starts, ends, fast, middle, base)]
-    down = [b is not None and z < a and max(a, z) < f < m < b for a, z, f, m, b in zip(starts, ends, fast, middle, base)]
-    first = lambda held: [k for k in range(BASE, len(held)) if held[k] and not any(held[k - APART:k])]  # noqa: E731
-    return first(up), first(down)
+    held = layers(opens, high, low, close)
+    first = lambda way: [k for k in range(BASE, len(held)) if held[k] == way and way not in held[k - APART:k]]  # noqa: E731
+    return first("up"), first("down")
 
 
 def first_crosses(close: Sequence[float]) -> list[int]:

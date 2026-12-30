@@ -49,6 +49,7 @@ from .lesson_rsi import rsi_moments
 from .lesson_rsi_filter import filter_moments
 from .market_breadth import DEEP, LOPSIDED, YEAR
 from .moving_averages import crosses, sma, week_states, weeks
+from .rsi_lines import agreement_moments
 from .swings import swings
 
 HORIZONS = (20, 60)
@@ -305,6 +306,12 @@ RULES = (
     {"id": "ell_gap_lost", "lesson": "Elliott, Bài 19", "scope": "stocks", "expect": "worse", "text": "Đóng cửa xuyên xuống dưới gap cứng lên trong 60 phiên: gap bị phá vỡ"},
     {"id": "ell_even", "lesson": "Elliott, Bài 21", "scope": "stocks", "expect": "better", "text": "Vượt đỉnh sóng 1 khi sóng 1 đã lấy lại hết nhịp giảm trước (cân bằng sóng): đảo chiều thật"},
     {"id": "ell_uneven", "lesson": "Elliott, Bài 21", "scope": "stocks", "expect": "worse", "text": "Vượt đỉnh sóng 1 khi sóng 1 chưa lấy lại hết nhịp giảm trước: chỉ là nhịp hồi"},
+    {"id": "ell_agree_up", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "better", "text": "Nến Heiken Ashi, EMA6, MA10, MA30 xếp lớp tăng và RSI > MA9 > EMA45, khung ngày: tăng mạnh"},
+    {"id": "ell_agree_down", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "worse", "text": "Nến Heiken Ashi, EMA6, MA10, MA30 xếp lớp giảm và RSI < MA9 < EMA45, khung ngày: giảm mạnh"},
+    {"id": "ell_agree_week_up", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "better", "text": "Nến Heiken Ashi, EMA6, MA10, MA30 xếp lớp tăng và RSI > MA9 > EMA45, khung tuần: tăng mạnh"},
+    {"id": "ell_agree_week_down", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "worse", "text": "Nến Heiken Ashi, EMA6, MA10, MA30 xếp lớp giảm và RSI < MA9 < EMA45, khung tuần: giảm mạnh"},
+    {"id": "ell_rsi_base", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "better", "text": "RSI ngày lùi về đường nền EMA45 rồi cắt lên lại MA9: điểm gia tăng an toàn"},
+    {"id": "ell_rsi_under", "lesson": "Elliott, Bài 22", "scope": "stocks", "expect": "worse", "text": "RSI ngày vượt EMA45 khi giá còn dưới MA30 và khung tuần đang giảm: chỉ là nhịp hồi"},
 )
 
 
@@ -476,7 +483,7 @@ def _moments(b: dict, at: int | None = None) -> dict[str, list[int]]:
         return {"open": opens and [opens[p.start] for p in parts], "high": [max(high[p]) for p in parts], "low": [min(low[p]) for p in parts], "close": [c[i] for i in last]}
     weekly = rsi(closes)
     candles, week = {"open": opens, "high": high, "low": low, "close": c}, bars(ends)
-    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid), extension_moments(c, vol, trend["pivots"], grid), mark_moments(c, low, trend["pivots"], ends, closes), balance_moments(c, vol), momentum_moments(c, strength, trend["pivots"]), final_moments(c, trend["pivots"]), oscillator_moments(c, high, low), shape_moments(c, trend["pivots"]), break_moments(opens, high, low, c), {"ell_gold": golden(c, ends, months)}, strength_moments(candles, ends, week, strength), phase_moments(candles, ends, week, trend["pivots"]), pattern_rules(c, trend["pivots"], candles, ends, week), gap_rules(opens, high, low, c),
+    for group in (reversal_moments(candles, trend["pivots"], strength, found["low_closed"], ends, week, weekly, grid), pattern_moments(c, trend["pivots"], strength), filter_moments(strength, ends, closes, weekly, passed, way, grid), intensity_moments(candles, ends, week, months, bars(months)), rsi_moments(c, strength, ends, weekly, trend["pivots"], way), macd_moments(c, ends, closes, trend["pivots"]), elliott_moments(c, vol, trend["pivots"]), diagonal_moments(c, trend["pivots"]), correction_moments(c), complex_moments(c, vol), dip_moments(c, trend["pivots"], grid), extension_moments(c, vol, trend["pivots"], grid), mark_moments(c, low, trend["pivots"], ends, closes), balance_moments(c, vol), momentum_moments(c, strength, trend["pivots"]), final_moments(c, trend["pivots"]), oscillator_moments(c, high, low), shape_moments(c, trend["pivots"]), break_moments(opens, high, low, c), {"ell_gold": golden(c, ends, months)}, strength_moments(candles, ends, week, strength), phase_moments(candles, ends, week, trend["pivots"]), pattern_rules(c, trend["pivots"], candles, ends, week), gap_rules(opens, high, low, c), agreement_moments(candles, ends, week, strength, weekly),
                   donchian_moments(ends, [max(high[w]) for w in spans], [min(low[w]) for w in spans], closes, [sum(vol[w]) for w in spans], strength, way)):
         for rule, sessions in group.items():
             out[rule] += [i for i in sessions if i >= WARM and traded(i)]

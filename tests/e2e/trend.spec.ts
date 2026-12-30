@@ -611,6 +611,7 @@ test("a fall under way tells its depth, its length and the close that would make
   const h = { n: 645, windows: 43, median: -0.051, usual: -0.021, won: 0.36, usual_won: 0.44, gap: -0.027, verdict: "opposite" };
   await page.route("**/api/internal/trend/swings/*", (route) => route.fulfill({ json: { symbol: route.request().url().split("/").at(-1), turn: 0.1, reason: null, bar: "2026-10-23", state: "mixed",
     since: "2026-09-01", below: null, above: { price: "70.00", state: "up" }, pivots: [], record: null, wave: null, dip: null,
+    back: { top: { t: "2026-06-15", price: 80 }, off: 0.234, floor: 0.2, sessions: 92, from: "2016-10-24", past: [{ top: "2022-01-06", back: "2023-08-01", sessions: 390 }] },
     falling: { start: { t: "2026-09-01", price: 50 }, top: { t: "2026-09-15", price: 70 }, low: { t: "2026-10-12", price: 58 }, given: 0.6, sessions: 28, rose: 10, confirm: "63.80", gone: false, below200: true,
       record: { id: "ell_dip_long", lesson: "Elliott, Bài 06", scope: "stocks", expect: "better", text: "x", h: { "20": h, "60": h }, verdict: "opposite" } } } }));
   await openTrend(page);
@@ -618,11 +619,13 @@ test("a fall under way tells its depth, its length and the close that would make
   const box = page.getByRole("region", { name: "Bảng giá và biểu đồ" });
   await box.getByRole("table", { name: "Bảng giá" }).getByRole("row", { name: /FPT/ }).click();
   const marks = box.getByRole("group", { name: "Đỉnh, đáy" });
-  await expect(marks.locator("summary")).toHaveText("Xu hướng lẫn lộn · trên 70,00 thì đổi · đang lùi 60% nhịp tăng trước");
+  await expect(marks.locator("summary")).toHaveText("Xu hướng lẫn lộn · trên 70,00 thì đổi · đang lùi 60% nhịp tăng trước · thấp hơn đỉnh cao nhất 23%");
   await marks.locator("summary").click();
   await expect(marks).toContainText("đã lùi 60% nhịp tăng trước (sâu), kéo dài 28 phiên so với 10 phiên tăng.");
   await expect(marks).toContainText("Khác biệt rõ nhưng ngược với bài. Giá đang dưới MA200");
   await expect(marks).toContainText("Nhịp tăng trước nhanh, trung bình 4,0% một phiên.");  // Bài 08
+  await expect(marks).toContainText("Đang thấp hơn 23,4% so với đỉnh cao nhất 80,00 (15/06/2026");  // Bài 24
+  await expect(marks).toContainText("đã từ 60 phiên (330 lần): 10% về lại đỉnh trong 60 phiên tiếp theo, 35% trong 250 phiên");
   if (process.env.SHOT_FALL) await marks.screenshot({ path: process.env.SHOT_FALL });
   await marks.getByRole("button", { name: "Đặt cảnh báo FPT trên 63,80" }).click();
   await expect(marks).toContainText("Đã đặt cảnh báo FPT ≥ 63,80");

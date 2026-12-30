@@ -880,3 +880,31 @@ Hai quy tắc trong Kiểm chứng, `beyond` của `domain/elliott_patterns.py`:
 | `ell_shoulder_up` | 103 | +2,9 rõ | +4,5 | +1,6 |
 
 - 116 trong 170 mẫu xuôi và 77 trong 130 mẫu ngược có hai điểm vào cùng một phiên. Đổi mức đảo chiều sang 7% và 5% thì cùng chiều. Như mọi quy tắc "Elliott", không tính vào tin "5 quy tắc xấu riêng".
+
+# Bài 24: ma trận Fibonacci và thời gian (chủ sở hữu chọn cả ba bước 30/12/2026, mỗi bước một nhánh)
+Không làm: vẽ mốc Fibonacci theo giá hay thời gian, báo ngày đảo chiều, bảng quy chiếu cộng 110 điểm, đường 45° (góc đổi theo cỡ biểu đồ).
+
+## Đã đo
+- Đỉnh VN-Index từ 2000 trong ±5% quanh một số Fibonacci: đảo chiều 20% là 20% của 15 đỉnh, 10% là 23% của 53; phiên bất kỳ 23%. Cộng 110 điểm: 27% và 21%; phiên bất kỳ 28%.
+- Vượt 987 ngày 19/01/2007, chỉ số xuống 236 rồi tới 04/01/2022 mới gần 1.597 (95%). Vượt 1.597 ngày 12/08/2025, chưa tới 2.584.
+- Đáy nhịp lùi của VN100 rơi vào giao điểm giá 0,382; 0,618 (±0,05) và thời gian 0,618; 0,786 (±0,1): 4,7%, 4,1%, 4,5% ở đảo chiều 5%, 7%, 10%; giá xáo trộn 5,2%, 4,9%, 5,1%.
+- Giá đang ở giao điểm đó, 760 lần: 20 phiên −0,4, 60 phiên −1,9 điểm % (rõ ở 3 trong 5 điểm bắt đầu).
+- Sóng 3 ngắn hơn 0,618 chu kỳ 1: sóng 4 dài từ 1,272 chu kỳ trở lên 3% đến 4%, mức giữa 0,20 đến 0,24. Sóng 3 từ 1,618 trở lên: sóng 4 ở 2,618 đến 3,0 (±0,1) 2% đến 3%, xáo trộn 2% đến 3%.
+- Bảng Dow Jones của bài tự lệch: 11.769 cách 10.946 là 7,5%, không phải 3% đến 5%.
+
+## Bước 1: bao lâu về lại đỉnh cũ (`feat/elliott-bai-24-ve-lai-dinh`, `domain/way_back.py`, trường `back` của `GET /internal/trend/swings/{mã}`, `components/way-back.tsx`)
+- Trong dòng Đỉnh, đáy dưới biểu đồ Ngày, chỉ cổ phiếu, khi giá đóng cửa thấp hơn giá đóng cửa cao nhất đọc được từ 10%. Nêu mức giảm, số phiên đã qua, số đo của đúng mức giảm và thời gian đó, các lần giảm sâu bằng của chính mã.
+- Mỗi đợt giảm vào một ô (mức giảm, thời gian) tính một lần, từ phiên đầu tiên vào ô; đợt chưa về vẫn tính theo Kaplan–Meier. Khoảng 95% lấy mẫu lại theo khối 60 phiên:
+
+| Thấp hơn đỉnh | Từ đỉnh | Lần | Về trong 60 phiên | Về trong 250 phiên | 250 phiên, từ 7/2021 |
+|---|---|---|---|---|---|
+| 10% đến 20% | dưới 60 phiên | 871 | 48% (41 đến 55) | 70% (62 đến 77) | 64% |
+| | từ 60 phiên | 433 | 28% (20 đến 36) | 58% (50 đến 67) | 50% |
+| 20% đến 30% | dưới 60 phiên | 339 | 22% (13 đến 32) | 43% (32 đến 58) | 39% |
+| | từ 60 phiên | 330 | 10% (7 đến 16) | 35% (26 đến 46) | 23% |
+| 30% đến 40% | dưới 60 phiên | 130 | 8% (4 đến 16) | 20% (14 đến 36) | 14% |
+| | từ 60 phiên | 261 | 2% (1 đến 4) | 22% (13 đến 37) | 15% |
+| từ 40% | dưới 60 phiên | 42 | 5% (0 đến 14) | 12% (5 đến 25) | 8% |
+| | từ 60 phiên | 206 | 1% (0 đến 2) | 16% (6 đến 28) | 10% |
+
+- Số đo đẹp hơn thực tế vì chỉ gồm mã hiện còn trong VN100. Các lần trước của chính mã đều đã về theo định nghĩa, nên câu trên trang nói rõ điều đó. Không báo ngày, không nhắc, không vào Telegram.

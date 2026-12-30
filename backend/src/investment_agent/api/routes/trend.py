@@ -159,6 +159,7 @@ def turns(symbol: str, request: Request):
     change it, and what the monthly check found after that trend (Kiểm chứng quy tắc kỹ thuật)."""
     from investment_agent.domain.moving_averages import sma
     from investment_agent.domain.swings import TURN, dip_now, falling, next_changes, swings
+    from investment_agent.domain.way_back import way_back
     from investment_agent.market.rule_checks import read_rule_checks
     from investment_agent.market.wave_board import told_wave
     require_owner(request)
@@ -189,11 +190,15 @@ def turns(symbol: str, request: Request):
         down |= {k: {"t": rows[down[k]["at"]][0], "price": down[k]["price"]} for k in ("start", "top")} | {
             "low": {"t": rows[down["low"]][0], "price": closes[down["low"]]}, "confirm": f"{down['confirm']:.2f}",
             "below200": None if average is None else closes[-1] < average, "record": rules.get("ell_dip_long")}
+    back = None if index else way_back(closes)
+    if back:
+        back |= {"top": {"t": rows[back["top"]][0], "price": closes[back["top"]]}, "off": round(back["off"], 4), "from": rows[0][0],
+                 "past": [{"top": rows[p["top"]][0], "back": rows[p["back"]][0], "sessions": p["back"] - p["top"]} for p in back["past"]]}
     return {**head, "state": state, "since": rows[since][0] if state else None, **levels,
             "pivots": [{"kind": p["kind"], "t": rows[p["at"]][0], "price": rows[p["at"]][1], "known": rows[p["known"]][0]} for p in found["pivots"]],
             "record": rules.get(f"{'index_' if index else ''}dow_{state}"),
-            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes),  # this and the two dips: measured on tickers only
-            "dip": dip, "falling": down}
+            "wave": None if index or not rows else told_wave([d for d, _ in rows], closes),  # this, the two dips and the way back: measured on tickers only
+            "dip": dip, "falling": down, "back": back}
 
 
 @router.get("/trend/averages/{symbol}/{interval}")

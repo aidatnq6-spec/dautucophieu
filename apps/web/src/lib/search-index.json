@@ -1374,10 +1374,17 @@
   "level": 2,
   "page": "/market",
   "label": "Thị trường trong phiên",
-  "text": "Cả sàn có đi cùng VN-Index không, hay chỉ vài mã lớn kéo chỉ số. Đang tính… Tính từ , các lần trong một nhóm cách nhau ít nhất 20 phiên. Bài học coi phiên tăng áp đảo ở vùng đáy là báo hiệu tăng mạnh, phiên giảm áp đảo ở vùng đỉnh là báo hiệu sụt. Khi làm đã thử 9 cách đặt ngưỡng ở hai mốc: chiều tăng chỉ 1 trong 18 phép so thấy khác biệt rõ, nên mới là gợi ý; chiều giảm không thấy đúng. Dấu hiệu yếu: ít lần, kết quả rất khác nhau và đổi theo ngưỡng chọn. Tính từ , các lần cách nhau ít nhất 20 phiên; “bình thường” là mốc cứ 20 phiên một lần. Kho chưa đủ 150 mã có giá 50 phiên nên chưa so được với quá khứ. Giá đã điều chỉnh của mã đang niêm yết trên HOSE, thiếu các mã đã hủy niêm yết. Một mã "
+  "text": "Cả sàn có đi cùng VN-Index không, hay chỉ vài mã lớn kéo chỉ số. Đang tính… Tính từ , các lần trong một nhóm cách nhau ít nhất 20 phiên. Bài học coi phiên tăng áp đảo ở vùng đáy là báo hiệu tăng mạnh, phiên giảm áp đảo ở vùng đỉnh là báo hiệu sụt. Khi làm đã thử 9 cách đặt ngưỡng ở hai mốc: chiều tăng chỉ 1 trong 18 phép so thấy khác biệt rõ, nên mới là gợi ý; chiều giảm không thấy đúng. Khi phần lớn mã cùng xếp lớp giảm, một mã đang giảm chủ yếu là giảm cùng thị trường; khi tỷ lệ thấp, mã đó đang yếu riêng. Mỗi lần là phiên đầu tiên từ sau hơn 20 phiên không có. Ít lần nên chưa kết luận được là sắp hồi hay còn giảm. Xếp lớp giảm là EMA6 dưới MA10 dưới MA30, xếp lớp tăng thì ngược lại, còn l"
  },
  {
   "title": "Phiên một chiều",
+  "level": 3,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": ""
+ },
+ {
+  "title": "VN100 xếp lớp",
   "level": 3,
   "page": "/market",
   "label": "Thị trường trong phiên",

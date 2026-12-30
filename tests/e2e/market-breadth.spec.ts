@@ -16,6 +16,8 @@ test("a rise most tickers do not share is said, with its past record, and fits a
     lopsided: { last: { date: "2026-12-25", up: 60, down: 300, way: "down", low: false, index: -0.021 }, recent: [{ date: "2026-12-25", up: 60, down: 300, way: "down", low: false, index: -0.021 }], since: "2014-01-06",
       groups: { up_low: { counted: 20, up: 17, median: 0.095, median_worst: -0.021 }, low: { counted: 29, up: 18, median: 0.033, median_worst: -0.05 }, up: { counted: 52, up: 36, median: 0.039, median_worst: -0.03 },
         down: { counted: 64, up: 44, median: 0.042, median_worst: -0.03 }, usual: { counted: 160, up: 100, median: 0.027, median_worst: -0.04 } } },
+    vn100_as_of: "2026-11-16", orders: { down: 76, up: 5, counted: 100, share: 0.76, since: "2016-01-04", median: 0.23, higher: 0.03, high: 0.75, marks: ["2026-07-21", "2026-12-24"],
+      past: { counted: 11, up: 7, median: 0.064, median_worst: -0.05 }, usual: { counted: 130, up: 85, median: 0.028, median_worst: -0.04 }, line: [{ date: "2026-12-24", share: 0.75 }, { date: "2026-12-25", share: 0.76 }] },
     history: { from: "2013-03-19", episodes: [{ date: "2026-09-04", rise: 0.0427, up: 190, down: 205, after: -0.1082, worst: -0.1206 }, { date: "2026-12-25", rise: 0.0427, up: 150, down: 240, after: null, worst: null }],
       weak: { counted: 20, up: 9, median: -0.019, median_worst: -0.0494 }, usual: { counted: 169, up: 108, median: 0.0286, median_worst: -0.0391 } } } }));
   await page.reload();
@@ -25,6 +27,12 @@ test("a rise most tickers do not share is said, with its past record, and fits a
   await expect(oneWay).toContainText("60 mã tăng, 300 mã giảm, số mã giảm gấp 5,0 lần");
   await oneWay.getByText("60 phiên sau những phiên như vậy").click();
   await expect(oneWay).toContainText("tăng 17/20 lần");
+  const orders = box.getByRole("group", { name: "VN100 xếp lớp" });
+  await expect(orders).toContainText("76/100 mã VN100 đang xếp lớp giảm, 5 mã xếp lớp tăng");
+  await expect(orders.getByRole("img", { name: /Tỷ lệ mã xếp lớp giảm/ })).toBeVisible();
+  await orders.getByText("Những lần tỷ lệ lên từ 75%").click();
+  await expect(orders).toContainText("tăng 7/11 lần");
+  await expect(orders).toContainText("24/12/2026, 21/07/2026");
   await box.getByText("Những lần VN-Index tăng từ 3%").click();
   await expect(box).toContainText("tăng 9/20 lần");
   await expect(box.getByRole("table", { name: "Các lần tăng mà đa số mã giảm" })).toContainText("−10,8%");

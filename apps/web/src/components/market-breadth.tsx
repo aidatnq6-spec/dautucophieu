@@ -10,9 +10,12 @@ type Episode = { date: string; rise: number; up: number; down: number; after: nu
 type Record60 = { counted: number; up: number; median: number | null; median_worst: number | null };
 export type Breadth = { reason: null; end: string; tickers: number; not_read: number; vn30_as_of: string | null; above_ma50: { above: number; counted: number }; moves: Move[];
   line: { date: string; index: number; ad: number }[]; state: "weak_rise" | "broad_rise" | "no_rise" | null;
-  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null; lopsided?: Lopsided };
+  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null; lopsided?: Lopsided; orders?: Orders | null; vn100_as_of?: string | null };
 type Session = { date: string; up: number; down: number; way: "up" | "down" | null; low: boolean; index: number };
 export type Lopsided = { last: Session; recent: Session[]; since: string | null; groups: Record<"up_low" | "low" | "up" | "down" | "usual", Record60> };
+/** VN100's tickers with EMA6, MA10, MA30 in the order of a fall or of a rise; higher: the share of sessions with more of them falling than now. */
+export type Orders = { down: number; up: number; counted: number; share: number; since: string; median: number; higher: number; high: number; marks: string[]; past: Record60; usual: Record60;
+  line: { date: string; share: number }[] };
 type Missing = { reason: "no_prices" | "no_index" };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
@@ -65,6 +68,31 @@ function OneWay({ d }: { d: Lopsided }) {
   );
 }
 
+const whole = (v: number) => formatRatio(String(v), 0);
+export function orderText(o: Orders): string {
+  const side = whole(o.share) === whole(o.median) ? "bằng" : o.share > o.median ? "cao hơn" : "thấp hơn";
+  return `${o.down}/${o.counted} mã VN100 đang xếp lớp giảm, ${o.up} mã xếp lớp tăng. Tỷ lệ ${whole(o.share)} ${side} mức giữa ${whole(o.median)} của các phiên từ ${dmy(o.since)}; ${whole(o.higher)} số phiên có tỷ lệ cao hơn.`;
+}
+export const orderPast = (o: Orders) => `60 phiên sau khi tỷ lệ lên từ ${whole(o.high)}, VN-Index ${recordText(o.past)}. Bình thường: ${recordText(o.usual)}.`;
+
+/** VN100 xếp lớp (30/12/2026): whether a weak ticker is weak alone or with the market. */
+function OrderShare({ o, asOf }: { o: Orders; asOf?: string | null }) {
+  return (
+    <div role="group" aria-label="VN100 xếp lớp">
+      <h3>VN100 xếp lớp</h3>
+      <p>{orderText(o)}</p>
+      <Line title={`Tỷ lệ mã xếp lớp giảm, ${o.line.length} phiên (%)`} values={o.line.map((p) => p.share * 100)} digits={0} />
+      <p className="caption">Khi phần lớn mã cùng xếp lớp giảm, một mã đang giảm chủ yếu là giảm cùng thị trường; khi tỷ lệ thấp, mã đó đang yếu riêng.</p>
+      <details><summary>Những lần tỷ lệ lên từ {whole(o.high)}</summary>
+        <p>{orderPast(o)}</p>
+        {o.marks.length > 0 && <p>Các phiên đầu: {[...o.marks].reverse().map(dmy).join(", ")}.</p>}
+        <p className="caption">Mỗi lần là phiên đầu tiên từ {whole(o.high)} sau hơn 20 phiên không có. Ít lần nên chưa kết luận được là sắp hồi hay còn giảm. Xếp lớp giảm là EMA6 dưới MA10 dưới MA30, xếp lớp tăng thì ngược lại, còn lại là lẫn lộn.
+          Danh sách VN100 {asOf ? `ngày ${dmy(asOf)}` : "đang lưu"} được dùng cho cả các năm trước, nên thiếu những mã đã rời nhóm.</p>
+      </details>
+    </div>
+  );
+}
+
 const W = 600, H = 90;
 function Line({ title, values, digits }: { title: string; values: number[]; digits: number }) {
   const lo = Math.min(...values), hi = Math.max(...values), text = (v: number) => formatDecimal(v.toFixed(digits), digits);
@@ -98,6 +126,7 @@ export function MarketBreadth() {
         <Line title={`VN-Index, ${b.line.length} phiên`} values={b.line.map((p) => p.index)} digits={0} />
         <Line title="Đường tăng trừ giảm (A–D), cộng dồn số mã" values={b.line.map((p) => p.ad)} digits={0} />
         {b.lopsided && <OneWay d={b.lopsided} />}
+        {b.orders && <OrderShare o={b.orders} asOf={b.vn100_as_of} />}
         <table className="fv-table" aria-label="Mức tăng theo nhóm">
           <thead><tr><th>Mã đứng giữa của nhóm</th>{b.moves.map((m) => <th key={m.sessions} className="num">{m.sessions} phiên</th>)}</tr></thead>
           <tbody>

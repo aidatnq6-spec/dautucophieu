@@ -58,7 +58,8 @@ def _weakened(ids: list[str], weak: dict[str, str]) -> str:
 
 def _text(day: str, new: dict[str, list[str]], rules: dict[str, dict]) -> str:
     head = f"📉 Mã đang nắm có từ {MANY_OWN} quy tắc xấu riêng (phiên {'/'.join(reversed(day.split('-')))})"
-    foot = ["Đã đo: mã ở mức này sau 20 phiên kém các mã khác khoảng 1 điểm %, nhưng riêng lúc vừa chạm mức thì chưa thấy báo trước giá. Đây là lời nhắc xem lại, không phải lệnh bán.",
+    foot = ["Đã đo: mã vừa chạm mức này kém các mã cùng xu hướng, cùng đà giá khoảng 0,8 điểm % sau 20 phiên, 1,3 điểm % sau 60 phiên; chỉ tính trước 7/2021 thì chưa rõ. "
+            "Quy tắc được chọn trên chính dữ liệu đó nên thực tế có thể nhẹ hơn. Đây là lời nhắc xem lại, không phải lệnh bán.",
             "Xem Xu hướng → Mã theo dõi theo các quy tắc có kết quả rõ."]
     weak = {i: said for ids in new.values() for i in ids if (said := _faded(rules[i]))}
     if weak:

@@ -537,7 +537,7 @@ def waves_board(request: Request):
 
 @router.get("/trend/clear-rules")
 def clear_rule_board(request: Request):
-    """Mã theo dõi theo các quy tắc có kết quả rõ. Some seconds of work, so the answer is kept for ten minutes."""
+    """Mã theo dõi theo các quy tắc có kết quả rõ. The rules each ticker matches are kept until its prices change (clear_rules._matches)."""
     from investment_agent.market.clear_rules import board_before, board_changes
     require_owner(request)
     if request.app.state.data_dir is None:
@@ -567,12 +567,8 @@ def _rules_board(request: Request) -> dict:
     from investment_agent.market.rule_checks import read_rule_checks
     from investment_agent.services.flow_board import stored_bars
     data_dir = request.app.state.data_dir
-    at, symbols, checks = now(request).astimezone(VN), list(load_watchlist(Path(data_dir)).symbols), read_rule_checks(Path(data_dir))
-    key = (tuple(symbols), (checks or {}).get("month"), int(at.timestamp() // 600))
-    kept = getattr(request.app.state, "clear_rules", None)
-    if kept is None or kept[0] != key:
-        kept = request.app.state.clear_rules = (key, rules_board(Path(data_dir), symbols, stored_bars(Path(data_dir), opens=True), checks, at))
-    return kept[1]
+    return rules_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), stored_bars(Path(data_dir), getattr(request.app.state.market, "store", None), opens=True),
+                       read_rule_checks(Path(data_dir)), now(request).astimezone(VN))
 
 
 @router.get("/trend/retests")

@@ -1,6 +1,6 @@
 """Warm-up after a restart: the first page view used to pay for opening the Firestore connection and reading the market files. Once the
 app answers, it opens its main pages itself with signed loopback requests (responses are discarded and stay on this machine), and every
-20 minutes it reads one small record so the connection and its token stay open. Never raises: a failure only means a slower first view."""
+20 minutes it reads one small record so the connection and its token stay open, and works the slow board out again if prices changed. Never raises: a failure only means a slower first view."""
 
 import hashlib
 import hmac
@@ -14,11 +14,14 @@ from .auth import InternalAuthSettings, OwnerContext
 BASE = "http://127.0.0.1:8000"
 # The main pages' calls: each is answered once so the app learns which records it reads (one batch next time) and the price files
 # it parses are kept in memory before the owner's first view.
+# Over ten seconds of work when the prices are new, and the web gives up after fifteen (31/12/2026).
+BOARD_PATHS = ("/internal/trend/clear-rules",)
 WARM_PATHS = ("/internal/glance", "/internal/overview", "/internal/equity-budget", "/internal/earnings", "/internal/passive-income",
               "/internal/contributions", "/internal/deposit-book", "/internal/theses", "/internal/performance", "/internal/month-bridge",
               "/internal/asset-map", "/internal/performance-daily", "/internal/held-charts", "/internal/watchlist", "/internal/watchlist/quadrant",
               "/internal/funds", "/internal/fairvalue", "/internal/concentration", "/internal/wealth-check",
-              "/internal/monthly-check")  # after fairvalue, whose board it reads
+              "/internal/monthly-check",  # after fairvalue, whose board it reads
+              *BOARD_PATHS)  # last: the others are quick
 KEEP_ALIVE_SECONDS = 20 * 60
 STARTUP_WAIT_SECONDS = 60
 
@@ -31,10 +34,10 @@ def signed_headers(settings: InternalAuthSettings, method: str, target: str, *, 
             "x-request-signature": hmac.new(settings.hmac_secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()}
 
 
-def warm_once(settings: InternalAuthSettings, *, get, clock=time.time, base: str = BASE) -> int:
-    """Open each main page once; the number that answered 200."""
+def warm_once(settings: InternalAuthSettings, *, get, clock=time.time, base: str = BASE, paths: tuple[str, ...] = WARM_PATHS) -> int:
+    """Open each page once; the number that answered 200."""
     ok = 0
-    for path in WARM_PATHS:
+    for path in paths:
         try:
             response = get(base + path, headers=signed_headers(settings, "GET", path, now=clock()))
             ok += response.status_code == 200
@@ -54,6 +57,11 @@ def keep_alive(repo, owner_uid: str) -> bool:
         return False
 
 
+def refresh(settings: InternalAuthSettings, repo, *, get, base: str = BASE) -> None:
+    keep_alive(repo, settings.owner_uid)
+    warm_once(settings, get=get, base=base, paths=BOARD_PATHS)
+
+
 def start(settings: InternalAuthSettings, repo, *, base: str = BASE) -> threading.Thread:
     """A daemon thread: wait for the app to answer, warm the pages, then keep the connection open."""
     import httpx
@@ -68,9 +76,9 @@ def start(settings: InternalAuthSettings, repo, *, base: str = BASE) -> threadin
                     pass
                 time.sleep(1)
             warm_once(settings, get=client.get, base=base)
-        while True:
-            time.sleep(KEEP_ALIVE_SECONDS)
-            keep_alive(repo, settings.owner_uid)
+            while True:
+                time.sleep(KEEP_ALIVE_SECONDS)
+                refresh(settings, repo, get=client.get, base=base)
     thread = threading.Thread(target=run, name="warmup", daemon=True)
     thread.start()
     return thread

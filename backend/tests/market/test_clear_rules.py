@@ -174,3 +174,55 @@ def test_only_five_worse_rules_of_its_own_put_a_ticker_first(tmp_path, monkeypat
     checks = {"month": "2026-12", "rules": [told(r, ("yes", "yes"), (-0.01, -0.02)) for r in six]}
     out = rules_board(tmp_path, ["AAA", "BBB", "CCC", "DDD"], lambda s: [], checks, datetime(2026, 12, 27, 9, tzinfo=timezone(timedelta(hours=7))))
     assert [r["symbol"] for r in out["rows"]] == ["DDD", "CCC", "AAA", "BBB"]
+
+
+def stored(tmp_path, symbols):
+    close = [100 + i * 0.03 + 14 * math.sin(i / 17) for i in range(300)]
+    for k, s in enumerate(symbols):
+        PriceHistoryStore(tmp_path).save(s, {"closes": [[d, str(round(c + k, 2))] for d, c in zip(weekdays(300), close)]})
+
+
+def test_a_tickers_rules_are_worked_out_again_only_when_its_prices_change(tmp_path, monkeypatch):
+    """The whole list takes over ten seconds, close to where the web gives up (owner, 31/12/2026)."""
+    from investment_agent.market import clear_rules as module
+    ran = []
+    monkeypatch.setattr(module, "matches_now", lambda b, *, week_over: ran.append((b["close"][0], week_over)) or matches_now(b, week_over=week_over))
+    module.forget_matches()
+    stored(tmp_path, ["AAA", "BBB"])
+    checks = {"month": "2026-12", "rules": [told("ma20_below", ("yes", "yes"), (-0.01, -0.02)), told("ma20_above", ("yes", "yes"), (0.01, 0.02))]}
+    friday = datetime(2026, 12, 25, 9, tzinfo=timezone(timedelta(hours=7)))
+
+    def board(now=friday):
+        return rules_board(tmp_path, ["AAA", "BBB"], lambda s: [], checks, now)
+    first = board()
+    assert len(ran) == 2 and board() == first and len(ran) == 2
+    record = PriceHistoryStore(tmp_path).read("AAA")
+    record["closes"][-1][1] = "200"
+    PriceHistoryStore(tmp_path).save("AAA", record)
+    changed = board()
+    assert len(ran) == 3 and changed["rows"][0]["close"] == 200 and changed["rows"][1] == first["rows"][1]
+    board(friday + timedelta(hours=8))  # the week is over from 15:00 on Friday
+    assert [w for _, w in ran[3:]] == [True, True]
+    changed["rows"][0]["matches"].clear()
+    assert board(friday + timedelta(hours=8))["rows"][0]["matches"]
+
+
+def test_two_readers_at_once_work_the_rules_out_once(tmp_path, monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from investment_agent.market import clear_rules as module
+    ran = []
+
+    def slow(b, *, week_over):
+        ran.append(1)
+        time.sleep(0.05)
+        return {"ma20_below": 0}
+    monkeypatch.setattr(module, "matches_now", slow)
+    module.forget_matches()
+    stored(tmp_path, ["AAA", "BBB", "CCC"])
+    checks = {"month": "2026-12", "rules": [told("ma20_below", ("yes", "yes"), (-0.01, -0.02))]}
+    with ThreadPoolExecutor(3) as pool:
+        boards = list(pool.map(lambda _: rules_board(tmp_path, ["AAA", "BBB", "CCC"], lambda s: [], checks, datetime(2026, 12, 25, 9, tzinfo=timezone.utc)), range(3)))
+    module.forget_matches()
+    assert len(ran) == 3 and boards[0] == boards[1] == boards[2]

@@ -2,7 +2,7 @@
 once it is up, and keeps the connection open with one small read every 20 minutes."""
 
 from investment_agent.api.auth import InternalAuthSettings, OwnerContext
-from investment_agent.api.warmup import WARM_PATHS, keep_alive, warm_once
+from investment_agent.api.warmup import BOARD_PATHS, WARM_PATHS, keep_alive, refresh, warm_once
 from investment_agent.repositories.personal import MemoryDocumentStore, PersonalRepository
 
 from signed_client import NOW, SECRET, TOKEN
@@ -38,3 +38,15 @@ def test_keep_alive_reads_one_small_record_and_never_raises():
     assert keep_alive(repo, "owner-1") is False
     assert keep_alive(None, "owner-1") is False
     assert isinstance(OwnerContext("owner-1", "owner", "warmup"), OwnerContext)
+
+
+def test_the_slow_board_is_worked_out_after_a_start_and_again_every_twenty_minutes():
+    """So the figures of the 20:00 run are ready before the page is opened the next morning (owner, 31/12/2026)."""
+    assert BOARD_PATHS == ("/internal/trend/clear-rules",) and WARM_PATHS[-1] == BOARD_PATHS[0]
+    calls = []
+
+    def get(url, headers):
+        calls.append(url)
+        raise OSError("busy")
+    refresh(SETTINGS, None, get=get)
+    assert [u.removeprefix("http://127.0.0.1:8000") for u in calls] == list(BOARD_PATHS)

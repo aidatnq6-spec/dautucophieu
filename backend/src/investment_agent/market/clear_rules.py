@@ -4,8 +4,11 @@ the price store, the high and low as a share of that day's close, so an old scal
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import threading
+from array import array
 from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import date, datetime, time, timedelta
@@ -74,6 +77,29 @@ def own_worse(matched: dict[str, list[str]], rules: dict[str, dict]) -> dict[str
     return {s: [i for i in ids if i in rules and rules[i]["way"] == "worse" and rules[i]["counted"] and not shared(count[i], len(matched))] for s, ids in matched.items()}
 
 
+_MATCHED: dict[str, tuple[tuple, dict[str, int]]] = {}  # ticker -> (what its rules were worked out from, the rules it matches)
+_MATCHING = threading.Lock()
+
+
+def forget_matches() -> None:
+    with _MATCHING:
+        _MATCHED.clear()
+
+
+def _matches(symbol: str, series: dict, *, week_over: bool) -> dict[str, int]:
+    """matches_now, kept until the ticker's own prices or the week's end change what it reads: nearly all of a board's time (13,5 of 14 seconds for
+    59 tickers, 31/12/2026). One at a time, so a second reader finds what the first worked out instead of slowing it down."""
+    digest = hashlib.sha256()
+    for name in sorted(series):
+        digest.update(name.encode() + ("\n".join(series[name]).encode() if name == "days" else array("d", series[name]).tobytes()))
+    key = (week_over, digest.digest())
+    with _MATCHING:
+        kept = _MATCHED.get(symbol)
+        if kept is None or kept[0] != key:
+            kept = _MATCHED[symbol] = (key, matches_now(series, week_over=week_over))
+        return dict(kept[1])
+
+
 def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list], checks: dict | None, now: datetime) -> dict:
     """bars(symbol) -> (day, high, low, close, volume) of the price store. rows: the clear rules each ticker matches, a lasting state at the last
     session, an event within the longest horizon it is clear at. now: Vietnam's clock."""
@@ -93,7 +119,7 @@ def rules_board(data_dir: Path, symbols: list[str], bars: Callable[[str], list],
             continue
         if not whole:
             no_candles.append(symbol)
-        found = [{"id": rule, "ago": ago, "on": series["days"][-1 - ago]} for rule, ago in matches_now(series, week_over=week_over).items()
+        found = [{"id": rule, "ago": ago, "on": series["days"][-1 - ago]} for rule, ago in _matches(symbol, series, week_over=week_over).items()
                  if rule in rules and (whole or rule not in BY_CANDLE) and (rules[rule]["state"] or ago < max(int(h) for h in rules[rule]["gaps"]))]
         value = sum(c * 1000 * v for c, v in zip(series["close"][-20:], series["volume"][-20:])) / 20 if whole else None
         rows.append({"symbol": symbol, "close": closes[-1][1], "thin": None if value is None else value < MIN_VALUE, "matches": sorted(found, key=lambda m: list(rules).index(m["id"]))})

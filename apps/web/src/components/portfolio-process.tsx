@@ -164,6 +164,9 @@ function DebtForm({ y, save }: { y: Year; save: Save }) {
   );
 }
 
+/** Green for a gain, red for a loss (owner, 31/12/2026). */
+export const gainTone = (v: string) => (Number(v) > 0 ? "positive" : Number(v) < 0 ? "negative" : "");
+
 function Sources({ years, save }: { years: View["years"]; save: Save }) {
   return (
     <section className="surface" aria-label="Lợi nhuận của bạn đến từ đâu">
@@ -175,7 +178,7 @@ function Sources({ years, save }: { years: View["years"]; save: Save }) {
         <p data-testid={`ps-source-${y.year}`}>{sourceText(y)}</p>
         <table className="fv-table" aria-label={`Số của năm ${y.year}`}>
           <thead><tr><th className="num">Lãi{y.net !== y.gain ? " sau lãi vay" : ""}</th><th className="num">Mua</th><th className="num">Bán</th><th className="num">Danh mục bình quân</th><th className="num">Vốn tự có</th></tr></thead>
-          <tbody><tr><td data-label={y.net !== y.gain ? "Lãi sau lãi vay" : "Lãi"} className="num">{formatVnd(y.net)}</td><td data-label="Mua" className="num">{formatVnd(y.bought)}</td><td data-label="Bán" className="num">{formatVnd(y.sold)}</td>
+          <tbody><tr><td data-label={y.net !== y.gain ? "Lãi sau lãi vay" : "Lãi"} className={`num ${gainTone(y.net)}`}>{formatVnd(y.net)}</td><td data-label="Mua" className="num">{formatVnd(y.bought)}</td><td data-label="Bán" className="num">{formatVnd(y.sold)}</td>
             <td data-label="Danh mục bình quân" className="num">{formatVnd(y.average)}</td><td data-label="Vốn tự có" className="num">{y.own ? formatVnd(y.own) : "chưa tính được"}</td></tr></tbody>
         </table>
         <DebtForm key={JSON.stringify(y.debt)} y={y} save={save} />

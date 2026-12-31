@@ -94,7 +94,7 @@ def _year(deals: list[dict], now: datetime) -> dict:
     since = (now.date() - timedelta(days=365)).isoformat()
     tally = {"since": since, "bought": 0, "buy_reports": 0, "sold": 0, "sell_reports": 0, "esop": 0, "esop_reports": 0, "rights": 0, "rights_reports": 0,
              "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 0}
-    seen = set()
+    seen: dict[tuple, list] = {}  # what each counted report says was held before
     for d in deals:
         if d["date"] < since or (d["kind"] or "").startswith("Đăng kí"):
             continue
@@ -106,10 +106,13 @@ def _year(deals: list[dict], now: datetime) -> dict:
             continue
         # One trade in a major shareholder's own report and in its group's report (owner, 26/11/2026): same day, kind and shares count once
         key = (d["date"], d["kind"], d["shares"])
-        if key in seen:
+        # ESOP and a shareholder's rights are each person's own: a different holding before means another person (owner, 31/12/2026)
+        before, counted = (d.get("tu_van_ban") or {}).get("truoc"), seen.setdefault(key, [])
+        another = d["kind"] in ("ESOP", RIGHTS) and before is not None and None not in counted and before not in counted
+        if counted and not another:
             tally["merged_reports"] += 1
             continue
-        seen.add(key)
+        counted.append(before)
         if d["kind"] == "Mua":
             tally["bought"] += d["shares"]
             tally["buy_reports"] += 1

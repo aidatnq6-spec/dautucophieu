@@ -65,10 +65,13 @@ function TowerPart({ t }: { t: Tower }) {
   );
 }
 
+/** The year shown first: through January the year just over, as Việc cuối năm still lists its tasks and the new year has next to nothing (owner, 31/12/2026). */
+export const openingYear = (today: string) => Number(today.slice(0, 4)) - (today.slice(5, 7) === "01" ? 1 : 0);
+
 /** Tổng kết năm: every figure from a part the app already has, for one year; what is missing is named. */
 export function YearReview() {
   const thisYear = Number(hanoiDate().slice(0, 4));
-  const [year, setYear] = useState(thisYear);
+  const [year, setYear] = useState(() => openingYear(hanoiDate()));
   const [data, setData] = useState<Review | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {

@@ -344,6 +344,19 @@ def test_an_insider_notice_without_volume_points_to_its_document(data):
     assert "không có chiều mua bán và số lượng" in data.giao_dich_noi_bo("BBB")["luu_y"]
 
 
+def test_report_quality_sees_an_insiders_sale_read_from_its_document(tmp_path):  # Bán ra quanh đợt ESOP (owner, 31/12/2026)
+    write(tmp_path / "fundamentals" / "CCC.json", {"symbol": "CCC", "annual": {}, "fetched_at": "t"})
+    write(tmp_path / "industries.json", {"as_of": "x", "source": "t", "level": 2, "sectors": {"CCC": "Bất động sản"}})
+    write(tmp_path / "insider" / "CCC.json", {"symbol": "CCC", "fetched_at": "2026-12-01T00:00:00+00:00", "deals": [
+        {"date": "2025-10-01", "kind": None, "shares": None, "title": "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Nguyễn Văn A", "url": None,
+         "doc_url": "https://www.hsx.vn/vi/tin-tuc/x/7"},
+        {"date": "2024-01-05", "kind": None, "shares": None, "title": "Tin", "url": None}]})
+    write(tmp_path / "insider-docs" / "7.json", {"news_id": "7", "reader": 9, "result": {"kind": "Bán", "shares": 500, "before": 900, "after": 400, "files": 1, "rong": False}})
+    write(tmp_path / "esop-news" / "CCC.json", {"tin": [{"id": "1", "ngay": "2025-08-15", "tieu_de": "Báo cáo kết quả", "kind": "ket_qua"}]})
+    sign = next(s for s in PublicData(tmp_path).chat_luong_bao_cao("CCC")["dau_hieu"] if s["id"] == "esop_rebalance")
+    assert sign["flag"] is True and "01/10/2025 Nguyễn Văn A bán 500 cổ phiếu" in sign["detail"]
+
+
 def test_stored_notices_of_rights_sold_reach_every_tool_as_rights(data):  # chat_luong_bao_cao reads the file itself (31/12/2026)
     write(data.root / "insider" / "BBB.json", {"symbol": "BBB", "fetched_at": "t", "deals": [
         {"date": "2026-10-14", "kind": "Bán", "shares": 9, "title": "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A"}]})

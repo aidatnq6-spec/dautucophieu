@@ -124,7 +124,7 @@ def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], tod
                             esop=(books := _esop_books(repo, owner, symbols)),  # Sổ ESOP nhập tay (13/12/2026)
                             esop_hints=_esop_hints(data_dir, symbols, books),  # gợi ý đợt ESOP từ tin công bố (13/12/2026)
                             people={t: PeopleStore(data_dir).read(t) for t in symbols},  # cổ đông lớn đã lưu: cô đặc sở hữu (15/12/2026)
-                            insider={t: InsiderStore(data_dir).read(t) for t in symbols},  # tin giao dịch nội bộ đã lưu: bán quanh đợt ESOP (15/12/2026)
+                            insider={t: InsiderStore(data_dir).filled(t) for t in symbols},  # tin giao dịch nội bộ, cả số từ văn bản HOSE: bán quanh đợt ESOP (15, 31/12/2026)
                             esop_news={t: (stored_esop_news(data_dir, t) or {}).get("tin") or [] for t in symbols},
                             leadership={t: stored_personnel_news(data_dir, t) for t in symbols},  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
                             revisions={t: read_revisions(data_dir, t) for t in symbols},  # Số đã công bố bị sửa (21/12/2026)

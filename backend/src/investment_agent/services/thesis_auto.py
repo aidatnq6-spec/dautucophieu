@@ -210,11 +210,10 @@ def facts(data_dir: Path, symbol: str, quarters: dict, years: dict, *, pe: list[
     else:
         g["monitoring"].append("Chưa có chỉ báo theo dõi có số (thêm bộ chỉ báo gợi ý)")
     from investment_agent.market.insider_deals import InsiderStore, _year
-    from investment_agent.market.insider_docs import DocStore, fill_from_docs
     from datetime import datetime, time, timezone
-    insider = InsiderStore(Path(data_dir)).read(symbol)
+    insider = InsiderStore(Path(data_dir)).filled(symbol)
     if insider and insider.get("deals") is not None:
-        y = _year(fill_from_docs(insider["deals"], DocStore(Path(data_dir))), datetime.combine(today, time(12), timezone.utc))
+        y = _year(insider["deals"], datetime.combine(today, time(12), timezone.utc))
         lacking = f"; {y['without_volume']} báo cáo không ghi loại hoặc khối lượng" if y["without_volume"] else ""
         if y["buy_reports"] or y["sell_reports"]:
             n = lambda v: f"{v:,}".replace(",", ".")  # noqa: E731 - thousands with dots, the sentence's commas kept

@@ -23,6 +23,7 @@ from investment_agent.market.segments import segment_view
 from investment_agent.market.statements import UNSPLIT, UNSPLIT_SINCE, as_read
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
+from investment_agent.market.insider_deals import InsiderStore
 from investment_agent.market.insider_docs import DocStore, fill_from_docs, own_kind
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
@@ -846,7 +847,7 @@ class PublicData:
                            audit=stored_audit_view(self.root, symbol),  # Ý kiến kiểm toán (13/12/2026)
                            quarters=self._json("statements", f"{symbol}.json"),  # Doanh thu dồn vào quý 4, Quý 4 cứu cả năm
                            people=self._json("company", f"{symbol}.json"),  # cổ đông lớn công bố (VNDirect): cô đặc sở hữu (15/12/2026)
-                           insider=self._json("insider", f"{symbol}.json"),  # tin HOSE: bán quanh đợt ESOP (15/12/2026)
+                           insider=InsiderStore(self.root).filled(symbol),  # tin HOSE, cả số từ văn bản: bán quanh đợt ESOP (15/12/2026)
                            esop_news=(self._json("esop-news", f"{symbol}.json") or {}).get("tin") or [],
                            leadership=self._json("personnel-news", f"{symbol}.json"),  # đổi Chủ tịch, TGĐ: báo công, tắm lớn (15/12/2026)
                            revisions=read_revisions(self.root, symbol),  # Số đã công bố bị sửa (21/12/2026)

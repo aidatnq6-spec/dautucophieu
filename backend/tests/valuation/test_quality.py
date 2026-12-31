@@ -1746,6 +1746,17 @@ def test_insiders_selling_around_an_esop_issue_owner_15_12_2026():
     assert STEP_OF["esop_rebalance"] == 1
 
 
+def test_esop_rebalance_says_when_a_report_in_the_window_gives_no_kind():  # owner, 31/12/2026
+    own = "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ "
+    deals = insider(("2025-08-01", None, None, own + "Lê D"), ("2025-08-02", None, None, own + "Lê E"), ("2025-12-20", None, None, own + "Lê G"),
+                    ("2025-08-01", None, None, "Báo cáo của tổ chức có liên quan đến người nội bộ B"), ("2025-08-04", None, None, "Thông báo giao dịch của người nội bộ H"),
+                    ("2024-01-05", None, None, "Tin"))
+    deals["deals"][1]["khong_giao_dich"] = True  # registered, nothing traded: known
+    sign = q4("esop_rebalance", insider=deals, esop_news=ESOP_RESULT)
+    assert sign["flag"] is False
+    assert "không có tin người nội bộ bán trong 3 tháng trước, sau (1 báo cáo của người nội bộ không ghi loại hoặc khối lượng)" in sign["detail"]
+
+
 def test_esop_rebalance_quiet_from_the_book_and_unread_without_notices():
     book = [{"year": "2025", "date": "2025-03-01", "shares": "1000", "price": "10000", "market_price": None, "market_source": None, "source": "BCTC"}]
     calm = q4("esop_rebalance", insider=insider(("2025-08-01", "Bán", 5, "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ Lê D"),

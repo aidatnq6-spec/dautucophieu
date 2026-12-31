@@ -104,6 +104,29 @@ def test_insider_and_valuation_facts_read_as_sentences(tmp_path):
 
 
 
+def test_the_insider_fact_reads_the_hose_documents_as_the_ticker_page_does(tmp_path):  # owner, 31/12/2026
+    from datetime import date as d
+
+    from investment_agent.market.insider_deals import InsiderStore
+    from investment_agent.market.insider_docs import DocStore
+    from investment_agent.services import thesis_auto
+    (tmp_path / "industries.json").write_text('{"as_of": "x", "source": "t", "level": 2, "sectors": {}}', encoding="utf-8")
+
+    def fact(*deals):
+        InsiderStore(tmp_path).save("PHP", {"symbol": "PHP", "fetched_at": "2026-11-14T00:00:00+00:00", "deals": [
+            {"date": "2026-10-01", "kind": kind, "shares": shares, "source": None, "title": title, "url": None,
+             "doc_url": f"https://www.hsx.vn/vi/tin-tuc/x/{nid}"} for kind, shares, title, nid in deals]})
+        f, _ = thesis_auto.facts(tmp_path, "PHP", {}, {}, pe=[], pb=[], plans={}, lights={"good": 0, "watch": 0, "bad": 0, "none": 0}, today=d(2026, 11, 14))
+        return f["monitoring"][0]
+    DocStore(tmp_path).save("1", {"news_id": "1", "reader": 9, "result": {"kind": "Bán", "shares": 400000, "before": 900000, "after": 500000, "files": 1, "rong": False}})
+    read, lacking = (None, None, "Báo cáo A", 1), (None, None, "Báo cáo B", 2)
+    rights = ("Bán", 93000, "Báo cáo kết quả giao dịch quyền mua cổ phiếu", 3)
+    assert fact(read) == "Nội bộ 12 tháng: mua 0 CP (0 báo cáo), bán 400.000 CP (1 báo cáo)."
+    assert fact(read, lacking) == "Nội bộ 12 tháng: mua 0 CP (0 báo cáo), bán 400.000 CP (1 báo cáo); 1 báo cáo không ghi loại hoặc khối lượng."
+    assert fact(lacking) == "Nội bộ 12 tháng: không có báo cáo mua, bán cổ phiếu nào đủ số; 1 báo cáo không ghi loại hoặc khối lượng."
+    assert fact(rights) == fact() == "Nội bộ 12 tháng: không có giao dịch mua, bán cổ phiếu đã hoàn tất."
+
+
 def test_an_event_line_is_tidied_for_the_page():
     from investment_agent.services.thesis_auto import _tidy
     assert _tidy("Niêm yết bổ sung - Số lượng 10,864,000 CP · GDKHQ chưa có ngày") == "Niêm yết bổ sung - Số lượng 10.864.000 CP"

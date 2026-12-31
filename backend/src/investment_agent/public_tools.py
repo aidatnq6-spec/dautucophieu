@@ -23,7 +23,7 @@ from investment_agent.market.segments import segment_view
 from investment_agent.market.statements import UNSPLIT, UNSPLIT_SINCE, as_read
 from investment_agent.market.price_history import read_index_sessions
 from investment_agent.market.company_notes import NOTE_GROUPS, NOTE_LABELS
-from investment_agent.market.insider_docs import DocStore, fill_from_docs
+from investment_agent.market.insider_docs import DocStore, fill_from_docs, own_kind
 from investment_agent.market.prices import PriceStore
 from investment_agent.market.valuation_history import own_history
 from investment_agent.market.sector_compare import bcg_cash, compare_sector, sector_trend
@@ -161,6 +161,8 @@ class PublicData:
     def _json(self, *parts: str):
         path = self.root.joinpath(*parts)
         record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        if parts[0] == "insider" and record:  # as InsiderStore.read: rights sold are not shares sold (31/12/2026)
+            return {**record, "deals": [own_kind(d) for d in record.get("deals") or []]}
         if parts[0] == "statements":  # Thông tư 99 (29/12/2026): as StatementStore.read and FundamentalsStore.read
             return as_read(record, self.root, parts[-1].removesuffix(".json"))
         return with_goodwill(record, self.root, parts[-1].removesuffix(".json"), {"annual": "years"}) if parts[0] == "fundamentals" else record

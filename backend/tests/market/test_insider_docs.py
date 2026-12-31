@@ -703,6 +703,8 @@ def test_nothing_traded_said_in_words_needs_the_same_holding_before_and_after():
 def test_a_zero_with_a_holding_that_changed_is_not_nothing_traded():
     assert parse_report(insider(traded="0", after="20.623.635"), "Báo cáo kết quả") == NOTHING_TRADED
     assert parse_report(insider(traded="0"), "Báo cáo kết quả") == {"reason": "cộng trừ không khớp"}
+    # a stock dividend came in meanwhile: the 0 stands when the kind line says it too ("Không thực hiện")
+    assert parse_report(insider(traded="0", kind="Không thực hiện\n"), "Báo cáo kết quả") == NOTHING_TRADED
 
 
 def test_a_traded_line_ocr_misspelt_still_gives_its_zero():

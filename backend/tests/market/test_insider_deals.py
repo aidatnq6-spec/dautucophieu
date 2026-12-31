@@ -93,3 +93,23 @@ def test_one_trade_in_two_reports_counts_once_in_the_twelve_months_owner_26_11_2
     year = insider_deals(store, "KDH", get=None, now=NOW)["year"]
     assert (year["bought"], year["buy_reports"], year["merged_reports"]) == (12500200, 3, 1)
     assert len(insider_deals(store, "KDH", get=None, now=NOW)["deals"]) == 4  # the table still lists every report
+
+
+def test_two_people_buying_the_same_number_of_esop_shares_on_one_day_count_twice():
+    """Told apart by what each held before (owner, 31/12/2026); a purchase or sale still counts once, as a shareholder's and its group's reports do."""
+    from datetime import datetime, timezone
+
+    from investment_agent.market.insider_deals import _year
+
+    def deal(kind, before):
+        return {"date": "2026-05-07", "kind": kind, "shares": 15000, "title": "Báo cáo", "tu_van_ban": {"truoc": before}}
+
+    def year(*deals):
+        return _year(list(deals), datetime(2026, 12, 31, tzinfo=timezone.utc))
+    for kind, total, reports in (("ESOP", "esop", "esop_reports"), ("Thực hiện quyền mua", "rights", "rights_reports")):
+        got = year(deal(kind, 275584), deal(kind, 0), deal(kind, 275584))
+        assert (got[total], got[reports], got["merged_reports"]) == (30000, 2, 1)
+        unknown = year(deal(kind, 275584), deal(kind, None))  # not known to be two people: once, as before
+        assert (unknown[total], unknown["merged_reports"]) == (15000, 1)
+    sold = year(deal("Bán", 275584), deal("Bán", 900000))
+    assert (sold["sold"], sold["merged_reports"]) == (15000, 1)

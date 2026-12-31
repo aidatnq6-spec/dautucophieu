@@ -78,6 +78,8 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Báo cáo ESOP ghi số cổ phiếu "dự kiến nắm giữ" sau khi mua. Số đó chỉ dùng để thử phép cộng (chắc rằng chữ số đọc đúng), không coi là số nắm giữ: `sau` để trống,
   `du_kien: true`, `sau_du_kien` giữ số dự kiến. Khi văn bản nói số dự kiến "bao gồm" các lần mua khác thì phải cộng đủ mọi lần được nêu mới nhận.
 - Loại mới "Thực hiện quyền mua" đếm riêng trong tổng 12 tháng (`rights`, `rights_reports`), không cộng vào mua, như ESOP; cảnh báo Telegram và điều kiện luận điểm không đổi.
+- Quy tắc tính một lần (cùng ngày, cùng loại, cùng số) không áp dụng cho hai tin ESOP hay Thực hiện quyền mua có số nắm giữ trước khác nhau: đó là hai người (SHB
+  07/05/2026, mỗi người 15.000). Không biết số trước thì vẫn tính một lần; mua, bán giữ như cũ.
 - Tin có "quyền mua cổ phiếu" ngay trong tiêu đề (6 tin MBB) vẫn không được đọc như trước.
 
 ## Đăng ký nhưng không giao dịch (chủ sở hữu duyệt 31/12/2026)

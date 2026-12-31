@@ -210,15 +210,18 @@ def facts(data_dir: Path, symbol: str, quarters: dict, years: dict, *, pe: list[
     else:
         g["monitoring"].append("Chưa có chỉ báo theo dõi có số (thêm bộ chỉ báo gợi ý)")
     from investment_agent.market.insider_deals import InsiderStore, _year
+    from investment_agent.market.insider_docs import DocStore, fill_from_docs
     from datetime import datetime, time, timezone
     insider = InsiderStore(Path(data_dir)).read(symbol)
     if insider and insider.get("deals") is not None:
-        y = _year(insider["deals"], datetime.combine(today, time(12), timezone.utc))
+        y = _year(fill_from_docs(insider["deals"], DocStore(Path(data_dir))), datetime.combine(today, time(12), timezone.utc))
+        lacking = f"; {y['without_volume']} báo cáo không ghi loại hoặc khối lượng" if y["without_volume"] else ""
         if y["buy_reports"] or y["sell_reports"]:
             n = lambda v: f"{v:,}".replace(",", ".")  # noqa: E731 - thousands with dots, the sentence's commas kept
-            f["monitoring"].append(f"Nội bộ 12 tháng: mua {n(y['bought'])} CP ({y['buy_reports']} báo cáo), bán {n(y['sold'])} CP ({y['sell_reports']} báo cáo).")
+            f["monitoring"].append(f"Nội bộ 12 tháng: mua {n(y['bought'])} CP ({y['buy_reports']} báo cáo), bán {n(y['sold'])} CP ({y['sell_reports']} báo cáo){lacking}.")
         else:
-            f["monitoring"].append("Nội bộ 12 tháng: không có giao dịch đã hoàn tất.")
+            f["monitoring"].append("Nội bộ 12 tháng: không có " + (f"báo cáo mua, bán cổ phiếu nào đủ số{lacking}." if lacking
+                                                                                else "giao dịch mua, bán cổ phiếu đã hoàn tất."))
     else:
         g["monitoring"].append("Chưa đọc giao dịch nội bộ (phần Giao dịch nội bộ trên trang mã sẽ đọc)")
     # 6 · timing: the trend board

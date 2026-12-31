@@ -344,6 +344,13 @@ def test_an_insider_notice_without_volume_points_to_its_document(data):
     assert "không có chiều mua bán và số lượng" in data.giao_dich_noi_bo("BBB")["luu_y"]
 
 
+def test_stored_notices_of_rights_sold_reach_every_tool_as_rights(data):  # chat_luong_bao_cao reads the file itself (31/12/2026)
+    write(data.root / "insider" / "BBB.json", {"symbol": "BBB", "fetched_at": "t", "deals": [
+        {"date": "2026-10-14", "kind": "Bán", "shares": 9, "title": "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A"}]})
+    assert [d["kind"] for d in data._json("insider", "BBB.json")["deals"]] == ["Bán quyền mua"]
+    assert data._json("insider", "ZZZ.json") is None
+
+
 def test_an_insider_notice_read_from_its_hose_document_carries_the_figures(data):
     write(data.root / "insider" / "BBB.json", {"symbol": "BBB", "fetched_at": "t", "source": "vndirect:finfo", "deals": [
         {"date": "2026-11-11", "kind": None, "shares": None, "source": "HOSE", "title": "Báo cáo kết quả ESOP", "url": None,

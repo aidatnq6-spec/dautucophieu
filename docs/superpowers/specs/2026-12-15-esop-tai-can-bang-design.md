@@ -25,3 +25,5 @@ dịch nội bộ: 3 bật, 13 tắt, 1 chưa đánh giá được (chỉ với 
 - Đợt không có tin bán mà trong khung còn báo cáo của chính người nội bộ không ghi loại thì nêu số báo cáo đó, để "không có tin bán" không bị hiểu là chắc chắn.
 - Đối chiếu 59 mã ngày 31/12/2026 (chỉ với tin báo cáo kết quả, không có Sổ ESOP): KDH chuyển từ tắt sang bật (Huỳnh Chí Tâm bán 60.000 cổ phiếu, tin 05/09/2025; đợt ESOP
   30/07/2025); PNJ, DGW, HCM vẫn bật và nêu thêm tin đã bán xong. Bản nháp luận điểm ("Nội bộ 12 tháng") dùng cùng số.
+- Sửa lỗi 31/12/2026: tiêu đề viết "của Người nội bộ" (chữ hoa) cũng là tin của chính người nội bộ, trước đây bị sót; "liên quan của người nội bộ" vẫn không tính. 59 mã: không mã nào đổi
+  nhãn, KDH, FPT, MWG, TCB, HCM, VSC nêu thêm tin bán.

@@ -344,7 +344,7 @@ def test_readings_fill_only_what_vndirect_lacks_and_esop_is_tallied_apart(tmp_pa
     view = insider_deals(store, "KDH", get=None, now=NOW)
     assert view["year"] == {"since": "2025-11-26", "bought": 7, "buy_reports": 1, "sold": 3000, "sell_reports": 1,
                             "esop": 650000, "esop_reports": 1, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
-                            "without_volume": 2}
+                            "untraded_reports": 0, "without_volume": 2}
     assert json.loads((tmp_path / "insider" / "KDH.json").read_text(encoding="utf-8"))["deals"] == deals  # stored as VNDirect gave it
 
 
@@ -727,3 +727,23 @@ def test_one_person_who_traded_nothing_does_not_hide_what_the_others_did():
     assert nobody["result"] is None and nobody["reason"] == "không giao dịch cổ phiếu nào" and nobody["untraded"] == 2
     unread = notice({"a%20sign.pdf": none, "b%20sign.pdf": insider(before="không rõ")})
     assert unread["result"] is None and unread["reason"].endswith("thiếu số trước, đã giao dịch hoặc sau") and unread["untraded"] == 1
+
+
+def test_a_registration_that_ended_in_no_trade_is_told_apart_from_a_missing_volume(tmp_path):  # owner, 31/12/2026
+    docs = DocStore(tmp_path)
+    for nid, reader, reason in (("1", 7, "không giao dịch cổ phiếu nào"), ("2", 6, "a.pdf: không giao dịch cổ phiếu nào"),
+                                ("3", 7, "a.pdf: cộng trừ không khớp"), ("4", 7, "không giao dịch cổ phiếu nào")):
+        docs.save(nid, {"news_id": nid, "result": None, "reason": reason, "reader": reader, "read_at": "r"})
+
+    def deal(nid, kind=None):
+        return {"date": "2026-11-20", "kind": kind, "shares": None, "source": "HOSE", "title": "Báo cáo kết quả", "url": None,
+                "doc_url": f"https://www.hsx.vn/vi/tin-tuc/x/{nid}"}
+    deals = [deal("1"), deal("2"), deal("3"), deal("4", kind="Mua")]
+    out = fill_from_docs(deals, docs)
+    assert out[0] == {**deals[0], "khong_giao_dich": True}
+    # an older reader said so from the first file alone; VNDirect stating a kind contradicts the document: both stay missing
+    assert out[1:] == deals[1:]
+    store = InsiderStore(tmp_path)
+    store.save("AAA", {"symbol": "AAA", "fetched_at": NOW.isoformat(), "deals": deals, "source": "vndirect:finfo"})
+    year = insider_deals(store, "AAA", get=None, now=NOW)["year"]
+    assert (year["untraded_reports"], year["without_volume"], year["bought"], year["sold"]) == (1, 3, 0, 0)

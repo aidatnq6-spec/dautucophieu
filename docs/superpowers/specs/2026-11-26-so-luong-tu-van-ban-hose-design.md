@@ -70,3 +70,11 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Mọi tin bị loại, kể cả tin "không giao dịch cổ phiếu nào", được đọc lại một lần; tin bộ đọc 5 trở lên đã nhận giữ nguyên.
 - Chưa làm: mẫu thực hiện quyền mua và ESOP (5 tin), bảng nhiều người hoặc nhóm quỹ (10 tin). Vẫn loại: người giao dịch để trống số của mình (4 tin, dù tổng có người liên
   quan khớp), chỉ ghi tỷ lệ, số lệch vì cổ tức, OCR sai chữ số (17 tin).
+
+## Đăng ký nhưng không giao dịch (chủ sở hữu duyệt 31/12/2026)
+
+- Báo cáo mà VNDirect không ghi loại lẫn số, còn văn bản (bộ đọc 7 trở lên) ghi không giao dịch cổ phiếu nào, có `khong_giao_dich: true`; `kind` và `shares` vẫn trống.
+  Kết quả của bộ đọc cũ chưa được dùng vì chỉ xét tệp đầu tiên của tin và có khi nhặt một số 0 lạc do OCR (đối chiếu 283 tin ngày 31/12/2026: 3 tin sai, trong đó
+  tin SBT 05/05/2026 thật ra bán 28.127.158 cổ phiếu; 242 tin đã nhận đều ra đúng như cũ); tin đó hiện đúng sau khi được đọc lại. VNDirect có ghi loại thì để nguyên như thiếu số.
+- Trang mã ghi loại "Đăng ký, không giao dịch". Tổng 12 tháng đếm ở `untraded_reports`, không còn nằm trong `without_volume`.
+- `giao_dich_noi_bo` trả `khong_giao_dich` kèm `van_ban`, không có `thieu_so_luong`. Cảnh báo Telegram và điều kiện luận điểm không đổi.

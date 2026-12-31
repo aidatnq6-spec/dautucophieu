@@ -5,8 +5,8 @@ import { formatVnd } from "../lib/format";
 
 type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null; tach?: boolean };
 type Deal = { date: string; kind: string | null; shares: number | null; source: string | null; title: string; url: string | null;
-  doc_url?: string | null; tu_van_ban?: FromDoc };
-type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number;
+  doc_url?: string | null; tu_van_ban?: FromDoc; khong_giao_dich?: boolean };
+type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number; untraded_reports?: number;
   without_volume: number };
 type View = { symbol: string; deals: Deal[]; year: Year | null; fetched_at: string | null; stale: boolean; reason: string | null };
 
@@ -15,6 +15,9 @@ const shares = (q: number) => formatVnd(String(q), { unit: false });
 const KIND: Record<string, [string, string]> = { "Mua": ["Mua", "good"], "Bán": ["Bán", "bad"], "Đăng kí mua": ["Đăng ký mua", ""],
   "Đăng kí bán": ["Đăng ký bán", ""], "ESOP": ["ESOP", ""], "Cho tặng": ["Cho tặng", ""], "Nhận tặng": ["Nhận tặng", ""],
   "Chuyển nhượng": ["Chuyển nhượng", ""], "Nhận chuyển nhượng": ["Nhận chuyển nhượng", ""] };
+/** The kind's word and tone; a notice whose document says nothing was traded is not a missing kind. */
+export const kindWord = (d: Pick<Deal, "kind" | "khong_giao_dich">): [string, string] =>
+  d.khong_giao_dich ? ["Đăng ký, không giao dịch", ""] : d.kind ? KIND[d.kind] ?? [d.kind, ""] : ["—", ""];
 const FIRST = 15;
 export const fromDocTitle = (f: FromDoc) => [
   "Đọc từ văn bản HOSE" + (f.so_tep > 1 ? ` (${f.so_tep} tệp, cộng lại)` : ""),
@@ -47,11 +50,12 @@ export function InsiderDeals({ symbol }: { symbol: string }) {
           {(y.gift_reports ?? 0) > 0 && <>; {y.gift_reports} báo cáo cho tặng giữa các cá nhân (không tính vào mua bán)</>}
           {(y.transfer_reports ?? 0) > 0 && <>; {y.transfer_reports} báo cáo chuyển nhượng thỏa thuận qua VSDC (không tính vào mua bán)</>}
           {(y.merged_reports ?? 0) > 0 && <>; {y.merged_reports} báo cáo trùng giao dịch đã có (cùng ngày, cùng loại, cùng số) chỉ tính một lần</>}
+          {(y.untraded_reports ?? 0) > 0 && <>; {y.untraded_reports} báo cáo đăng ký nhưng không giao dịch cổ phiếu nào (theo văn bản HOSE)</>}
           {y.without_volume > 0 && <>; {y.without_volume} báo cáo kết quả không ghi loại hoặc khối lượng, xem thông báo gốc</>}.</p>}
         <table className="fv-table" aria-label={`Giao dịch nội bộ ${symbol}`}>
           <thead><tr><th>Ngày</th><th>Loại</th><th className="num">Khối lượng</th><th>Thông báo</th></tr></thead>
           <tbody>{shown.map((d, i) => {
-            const [word, tone] = d.kind ? KIND[d.kind] ?? [d.kind, ""] : ["—", ""];
+            const [word, tone] = kindWord(d);
             return <tr key={`${d.date}-${i}`}><td data-label="Ngày">{day(d.date)}</td>
               <td data-label="Loại">{tone ? <span className={`pill ${tone}`}>{word}</span> : word}</td>
               <td data-label="Khối lượng" className="num">{d.shares === null ? "—" : shares(d.shares)}

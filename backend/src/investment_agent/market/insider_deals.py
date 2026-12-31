@@ -92,10 +92,13 @@ def _year(deals: list[dict], now: datetime) -> dict:
     people, negotiated transfers and results without kind or volume counted apart."""
     since = (now.date() - timedelta(days=365)).isoformat()
     tally = {"since": since, "bought": 0, "buy_reports": 0, "sold": 0, "sell_reports": 0, "esop": 0, "esop_reports": 0,
-             "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "without_volume": 0}
+             "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 0}
     seen = set()
     for d in deals:
         if d["date"] < since or (d["kind"] or "").startswith("Đăng kí"):
+            continue
+        if d.get("khong_giao_dich"):  # registered, nothing traded: not a missing volume (owner, 31/12/2026)
+            tally["untraded_reports"] += 1
             continue
         if d["kind"] is None or d["shares"] is None:
             tally["without_volume"] += 1

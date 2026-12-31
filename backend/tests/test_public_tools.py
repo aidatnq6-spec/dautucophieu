@@ -357,6 +357,17 @@ def test_an_insider_notice_read_from_its_hose_document_carries_the_figures(data)
     assert "tu_van_ban" in out["luu_y"] and "ESOP" in out["luu_y"]
 
 
+def test_an_insider_notice_whose_document_says_nothing_was_traded_is_not_missing_a_volume(data):
+    write(data.root / "insider" / "BBB.json", {"symbol": "BBB", "fetched_at": "t", "source": "vndirect:finfo", "deals": [
+        {"date": "2026-11-11", "kind": None, "shares": None, "source": "HOSE", "title": "Báo cáo kết quả", "url": None,
+         "doc_url": "https://www.hsx.vn/vi/tin-tuc/x/78"}]})
+    write(data.root / "insider-docs" / "78.json", {"news_id": "78", "read_at": "r", "reason": "không giao dịch cổ phiếu nào", "result": None, "reader": 7})
+    out = data.giao_dich_noi_bo("BBB")
+    deal = out["deals"][0]
+    assert deal["khong_giao_dich"] is True and "thieu_so_luong" not in deal and deal["van_ban"] == "https://www.hsx.vn/vi/tin-tuc/x/78"
+    assert "khong_giao_dich" in out["luu_y"]
+
+
 def test_an_eps_that_moved_far_more_than_profit_is_flagged_above_three_times(data):
     write(data.root / "fundamentals" / "EEE.json", {"symbol": "EEE", "years": {
         "2022": {"npat": "1100", "eps": "1440"}, "2023": {"npat": "715", "eps": "840"}, "2024": {"npat": "810", "eps": "80"},

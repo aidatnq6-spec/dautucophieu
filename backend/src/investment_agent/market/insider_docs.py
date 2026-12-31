@@ -320,9 +320,20 @@ def _filled(d: dict, part: dict, rec: dict, **more) -> dict:
                            "doc_luc": rec.get("read_at"), **more}}
 
 
+UNTRADED_FROM = 7  # older readers said "nothing traded" of a whole notice from its first file alone
+
+
+def _untraded(d: dict, rec: dict | None) -> bool:
+    """Registered, and the document says nothing was traded (owner, 31/12/2026): told apart from a missing volume. A kind stated by
+    VNDirect contradicts it, so that line stays as it is."""
+    return bool(rec) and d.get("kind") is None and d.get("shares") is None and rec.get("reader", 1) >= UNTRADED_FROM \
+        and not rec.get("result") and rec.get("reason") == NOTHING
+
+
 def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
     """Deals with what VNDirect lacks filled in from accepted readings; VNDirect's own kind and volume are never replaced. A notice
-    of several kinds becomes one line per kind, unless VNDirect states a kind of its own: that one stays without a volume."""
+    of several kinds becomes one line per kind, unless VNDirect states a kind of its own: that one stays without a volume. A notice whose
+    document says nothing was traded gets khong_giao_dich, its kind and volume still None."""
     out = []
     for d in deals:
         nid = news_id(d.get("doc_url")) if _lacking(d) else None
@@ -335,6 +346,8 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
         # VNDirect's kind, when it has one, must point the same way as the document's (ESOP is a purchase)
         if result and (kind is None or (kind == "Mua") == (result["kind"] in ("Mua", "ESOP"))):
             d = _filled(d, result, rec)
+        elif _untraded(d, rec):
+            d = {**d, "khong_giao_dich": True}
         out.append(d)
     return out
 

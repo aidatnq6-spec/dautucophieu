@@ -897,12 +897,15 @@ class PublicData:
             return missing
         deals = []
         for d in fill_from_docs(record.get("deals") or [], DocStore(self.root)):
-            if d.get("kind") is None or d.get("shares") is None:
+            if d.get("khong_giao_dich"):
+                d = {**d, "van_ban": d.get("doc_url") or d.get("url")}
+            elif d.get("kind") is None or d.get("shares") is None:
                 d = {**d, "thieu_so_luong": True, "van_ban": d.get("doc_url") or d.get("url")}
             deals.append(d)
         return {**record, "deals": deals,
                 "luu_y": "Báo cáo có thieu_so_luong: nguồn VNDirect không có chiều mua bán và số lượng; số lượng nằm trong văn bản công bố ở van_ban. "
-                         "Không suy ra chiều hay số lượng từ tiêu đề. Báo cáo có tu_van_ban: loại và số lượng đọc từ văn bản HOSE đính kèm (nhận dạng "
+                         "Không suy ra chiều hay số lượng từ tiêu đề. Báo cáo có khong_giao_dich: văn bản HOSE ghi người đăng ký không giao dịch "
+                         "cổ phiếu nào, nên không phải thiếu số. Báo cáo có tu_van_ban: loại và số lượng đọc từ văn bản HOSE đính kèm (nhận dạng "
                          "chữ trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; rong=true là số ròng của cả nhóm cổ đông lớn; "
                          "tach=true là một báo cáo có nhiều loại giao dịch, tách mỗi loại một dòng (cùng ngày, cùng tiêu đề); "
                          "loại ESOP là cổ phiếu mua trực tiếp từ công ty, Cho tặng và Nhận tặng là chuyển cổ phiếu giữa các cá nhân, "

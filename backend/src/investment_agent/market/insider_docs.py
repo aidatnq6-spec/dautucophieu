@@ -26,9 +26,10 @@ PAUSE = 1.0
 # 4: "g1u", gifts stated as "tặng", the traded line without "đã", total rows without separators; 26/11/2026; 5: a holding under a
 # thousand shares, a 0 inside a misread word, "đã bán/Number", "Số lượng cổ phiếu/ Number of shares traded", OCR noise at a label's
 # line end, "gu" for "giu", shares put into another company as capital, the kind after a label broken across lines; 21/12/2026; 6: a second way
-# through the English half of the form and split counts, only where the first way took nothing, so what reader 5 settled stands;
-# 28/12/2026). A failed fetch keeps the older reading.
-READER = 6
+# through the English half of the form and split counts, only where the first way took nothing, so what reader 5 took stands;
+# 28/12/2026; 7: a kind broken across lines, more broken labels, nothing traded said in words, a person who traded nothing beside others
+# who did; every refusal is read again once, what reader 5 took stands; owner, 31/12/2026). A failed fetch keeps the older reading.
+READER = 7
 _NEWS = re.compile(r"^https://(?:www\.)?hsx\.vn/.+/(\d{1,12})$")
 _ID = re.compile(r"^\d{1,12}$")
 # A share count as printed in Vietnamese ("20.623.635"), with commas as some reports print it ("564,696"), a bare 0, or under a
@@ -37,7 +38,7 @@ _ID = re.compile(r"^\d{1,12}$")
 _COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
                     r"(?![\d.,]*\d)(?!\s*%)")
 # Where an item ends: the next line opening with an item number ("6.", "| 7.") or a bullet ("- ").
-_ITEM_END = re.compile(r"\n[|\s]*(?:\d{1,2}(?:\.\s|\s)|-\s)")  # "21.273.635" opening a line is a figure, not item 21
+_ITEM_END = re.compile(r"\n[|\s]*(?:[1-9]\d?(?:\.\s|\s)|-\s)")  # "21.273.635" opening a line is a figure, not item 21; no item 0
 # Labels may break across lines (the long form, Phụ lục XV) and OCR may misread "hien" ("bien") or "giu" ("g1u"); "... thuc hien
 # chung quyen" (covered warrants) is another item. OCR may leave a few marks of the margin at a line's end ("thuc hien ic(").
 # Shares put into another company as capital: "... sau khi thuc hien chuyen quyen so huu".
@@ -51,8 +52,15 @@ _TRADED_INSIDER = re.compile(r"so\s+luong\s+co\s+phie+u(?:(?:/chung\s+chi\s+quy/
 _TRADED_GROUP = re.compile(r"so luong co phieu da mua/ban")
 # an organisation's report: "Số lượng cổ phiếu đã Mua: 141.000", "... đã bán/Number of shares traded"; "đã mua/bán" is a group's
 _TRADED_STATED = re.compile(r"so luong co phieu da (mua|ban)\b(?!/(?:mua|ban)\b)")
-_KIND = re.compile(r"loai giao dich da thuc hien[^:]{0,300}?:\s*\W*(nhan chuyen quyen so huu|chuyen quyen so huu|nhan chuyen nhuong|"
-                   r"chuyen nhuong|mua|ban|duoc cho|duoc tang|cho|tang)\b")
+_KIND = re.compile(r"loai giao dich d[ao] thuc hien[^:]{0,300}?:\s*\W*(nhan\s+chuyen\s+quyen\s+so\s+huu|chuyen\s+quyen\s+so\s+huu|"
+                   r"nhan\s+chuyen\s+nhuong|chuyen\s+nhuong|mua|ban|duoc cho|duoc tang|cho|tang)\b")
+
+
+def _stated_kind(plain: str) -> str | None:
+    """The kind the report states as done; OCR may break it across lines ("nhan chuyen / nhuong")."""
+    return re.sub(r"\s+", " ", m.group(1)) if (m := _KIND.search(plain)) else None
+
+
 _ESOP_METHOD = "mua truc tiep tu to chuc phat hanh"
 _GIFT_METHOD = re.compile(r"phuong thuc giao dich[^\n]*cho/tang")  # "... do cho/tặng", "... do được cho/tặng"
 # What the stated kind means: (holding goes up, kind when it is not a trade on the exchange): a gift, or a transfer agreed between
@@ -68,14 +76,17 @@ MIXED = "các tệp khác loại"  # why a notice of several kinds was refused u
 # The second way (owner, 28/12/2026), over the plain text. Most forms are bilingual and print each figure twice: the English half of a
 # label is often whole where OCR broke the Vietnamese one, and the other way round ("afier the iransaction", "ircinsaclion").
 _BEFORE_EN = re.compile(r"\bbe\S{2,5}\s+the\s+(?:\W{1,4}\s+)?[it1]\w+")
-_BEFORE_CUT = re.compile(r"nam\s+g\w{0,3}\s+truoc\s+khi\s+t\w+\s+\w+\s+giao\b")  # "... thuc hien giao: 8.244.495", the label cut short
-_AFTER_CUT = re.compile(r"nam\s+g\w{0,3}\s+sau\s+khi\s+t\w+\s+\w+\s+giao\b")
+_BEFORE_CUT = re.compile(r"(?:nam\s+g\w{0,3}|\bco\s+phie+u)\s+truoc\s+khi\s+t\w+\s+\w+\s+giao\b")  # "... thuc hien giao: 8.244.495", the label cut short
+_AFTER_CUT = re.compile(r"(?:nam\s+g\w{0,3}|\bco\s+phie+u\s+giu)\s+sau\s+khi\s+t\w+\s+\w+\s+giao\w?\b")
 _AFTER_EN = re.compile(r"\ba\w{2,4}r\s+(?:the\s+)?\w{0,2}ransac\w+")
 _TRADED_EN = re.compile(r"\b(?:shares|certif\w+|warran\w+)\s+(?:being\s+)?[it1]?raded\b")
-_TRADED_LONG = re.compile(r"so\s*luong\s+co\s+phie+u[^:\d]{0,80}?\bda\s+(?:giao\s+dich|mua|ban)\b")
+_TRADED_LONG = re.compile(r"\bs\w{1,2}\s*luong\.?\s+co\s+phie+u[^:\d]{0,80}?\bd[ao]\s+(?:gia\w\s+dic\S?|mua\b|ban\b)")
 _WITH_RELATED = re.compile(r"lien\s+quan|executor|af\S{0,3}liat|related\s+person")
 _KIND_EN = re.compile(r"\bexecut\w*[^:]{0,300}:[^\n]{0,40}?\b(purchase|buy|sell|mua|ban)\b|/swap\w*\W{1,6}(mua|ban)\b")
-_KIND_ASKED = re.compile(r"loai\s+giao\s+d\w+\s+da\b|\bexecut\w*\s*[(:]")
+_KIND_ASKED = re.compile(r"loai\s+giao\s+d\w+\s+d[ao]\b|\bexecu\w*\s*[(:.]")
+_KIND_RECEIVED = re.compile(r"\bexecu\w*\s*[:.][^\n]{0,40}/\s*to\s+be\s+transferred\b")  # a text layer with no Vietnamese letters left
+# "Loại giao dịch đã thực hiện: Không", "... executed. Không phát sinh": nothing traded, said in words, the count left blank
+_NONE_SAID = re.compile(r"(?:\bd[ao]\s+(?:giao\s+dich|thuc\s+hien)|\btraded|\bexecu\w*)\b[^:]{0,300}?[:.]\s*khong(?:\s+(?:co|phat\s+sinh|giao\s+dich|thuc\s+hien))?\s*(?:[.\n]|$)")
 _FROM_ISSUER_EN = re.compile(r"direct\w*\s+(?:purchase\s+)?from\s+the\s+issu")
 # A count OCR split ("327 708", "301 .216") or whose last 1 it read as a bracket ("906.57]")
 _SPLIT_COUNT = re.compile(r"(?<![\w.,])\d{1,3}(?:(?: ?[.,] ?| )\d{3})*(?: ?[.,] ?| )(?:\d{3}|\d\d[\]|])(?![\d\w]|[.,]\d)(?! *%)")
@@ -148,15 +159,19 @@ def _second_way(plain: str, title: str, first: str) -> dict:
     traded = _counts(plain, (_TRADED_INSIDER, _TRADED_STATED, _TRADED_GROUP, _TRADED_LONG, _TRADED_EN))
     sets = [(b, t, a) for b in before for t in traded for a in after if t and abs(a - b) == t]
     if not sets:
-        if traded == {0} and before:
+        same = bool(before & after)
+        said = not traded - {0} and _NONE_SAID.search(plain)
+        if (traded == {0} and before and (same or not after or said)) or (same and said):
             return {"reason": NOTHING}
         return {"reason": MISMATCH if before and after and traded else first}
     if len(sets) > 1:
         return {"reason": "nhiều bộ số cùng khớp"}
     held, shares, left = sets[0]
     up, rong = left > held, False
-    if stated := _KIND.search(plain):
-        rises, special = _STATED[stated.group(1)]
+    if stated := _stated_kind(plain):
+        rises, special = _STATED[stated]
+    elif _KIND_RECEIVED.search(plain):
+        rises, special = _STATED["nhan chuyen nhuong"]
     elif stated := _KIND_EN.search(plain):
         rises, special = (stated.group(1) or stated.group(2)) not in ("sell", "ban"), None
     elif _KIND_ASKED.search(plain):
@@ -192,8 +207,7 @@ def _first_way(plain: str, title: str) -> dict:
         if abs(after - before) != traded:
             return {"reason": MISMATCH}
         return {"kind": "Mua" if after > before else "Bán", "shares": traded, "before": before, "after": after, "rong": True}
-    stated = _KIND.search(plain)
-    stated = stated.group(1) if stated else None
+    stated = _stated_kind(plain)
     traded, label = _count(plain, _TRADED_INSIDER)
     group = False
     if traded is None:
@@ -204,7 +218,8 @@ def _first_way(plain: str, title: str) -> dict:
         group = traded is not None
     if before is None or after is None or traded is None:
         return {"reason": MISSING}
-    if traded == 0:
+    # a 0 beside a holding that changed says nothing for sure (owner, 31/12/2026), unless the kind line says it too: a stock dividend came in
+    if traded == 0 and (after == before or _NONE_SAID.search(plain)):
         return {"reason": NOTHING}
     if abs(after - before) != traded:
         return {"reason": MISMATCH}
@@ -239,9 +254,12 @@ def _summed(readings: list[dict]) -> dict:
 
 def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_bytes: Callable[[str], bytes],
                 pdf_text: Callable[[bytes], list[str]], sleep: Callable[[float], None], now: datetime) -> dict:
-    """One notice's reading; a failing call raises, so nothing is stored and the notice is tried again on the next run."""
+    """One notice's reading; a failing call raises, so nothing is stored and the notice is tried again on the next run. untraded: how
+    many of its files (one per person) say nothing was traded; the notice as a whole says so only when every file does."""
+    untraded = 0
+
     def done(result=None, reason=None):
-        return {"news_id": nid, "title": title, "read_at": now.isoformat(), "result": result, "reason": reason, "reader": READER}
+        return {"news_id": nid, "title": title, "read_at": now.isoformat(), "result": result, "reason": reason, "untraded": untraded, "reader": READER}
     files = [f for f in (get_json(MEDIA.format(id=nid)).get("data") or {}).get("list") or []
              if str(f.get("fileType") or "").lower() == ".pdf" and str(f.get("filePath") or "").startswith("~/")]
     if not files:
@@ -259,9 +277,14 @@ def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_by
         if not text.strip():
             return done(reason=f"{name}: không đọc được chữ")
         got = parse_report(text, title)
+        if got.get("reason") == NOTHING:
+            untraded += 1
+            continue
         if "reason" in got:
             return done(reason=f"{name}: {got['reason']}")
         readings.append(got)
+    if not readings:
+        return done(reason=NOTHING)
     parts = [_summed([r for r in readings if r["kind"] == kind]) for kind in dict.fromkeys(r["kind"] for r in readings)]
     return done(parts[0] if len(parts) == 1 else {"parts": parts})  # buyers and sellers in one notice (owner, 28/12/2026)
 
@@ -326,8 +349,7 @@ def _reportable(title: str) -> bool:
 def _due(rec: dict | None) -> bool:
     if rec is None or rec.get("reader", 1) < 5 or rec.get("reason") == MIXED:
         return True
-    settled = rec.get("result") or (rec.get("reason") or "").endswith(NOTHING)  # reader 6 changes only what reader 5 did not take
-    return rec["reader"] < READER and not settled
+    return rec["reader"] < READER and not rec.get("result")  # readers 6 and 7 change only what reader 5 did not take
 
 
 def sync_insider_docs(data_dir: Path, symbols: list[str], *, read: Callable[..., dict], limit: int = LIMIT) -> dict:

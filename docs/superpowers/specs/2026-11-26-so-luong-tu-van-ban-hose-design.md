@@ -56,3 +56,17 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
   Telegram và điều kiện luận điểm tính từng dòng như một báo cáo.
 - Mọi tệp vẫn phải tự khớp số; một tệp không nhận được thì cả tin vẫn thiếu. VNDirect đã ghi loại thì giữ nguyên dòng của VNDirect, không tách.
 - Lưu ở `result.parts` của `data/insider-docs/<mã tin>.json`; `tu_van_ban` của dòng tách có `tach`. Tin từng bị loại vì "các tệp khác loại" được đọc lại một lần.
+
+## Bộ đọc 7 (chủ sở hữu duyệt 31/12/2026)
+
+- Rà 62 tin bộ đọc 6 trở về trước không lấy được số: 2 tin không có tệp, 11 tin bộ đọc 6 tự nhận được khi đọc lại, 49 tin còn lỗi. Bộ đọc 7 xử lý 13 tin: 10 tin có đủ
+  ba số cộng khớp nhưng nhãn viết khác mẫu hoặc OCR sai ("cổ phiếu giữ sau khi", "giaon-dịch", "đo giao dịch"), 3 tin không giao dịch.
+- Loại giao dịch bị ngắt dòng ("Nhận chuyển / nhượng") vẫn được đọc, không còn bị lấy theo chiều thành "Mua". Văn bản mất hết chữ tiếng Việt thì đọc loại ở nửa tiếng Anh
+  ("to be transferred"); có hỏi loại mà không đọc được thì vẫn loại.
+- "Không giao dịch cổ phiếu nào" chỉ ghi khi số trước bằng số sau (hoặc không đọc được số sau mà số đã giao dịch là 0), kể cả khi văn bản ghi bằng chữ ("Không", "Không phát
+  sinh"). Số 0 mà số trước khác số sau thì là "cộng trừ không khớp", trừ khi dòng loại cũng ghi "Không thực hiện" (số nắm giữ tăng vì cổ tức bằng cổ phiếu).
+- Tin nhiều tệp: tệp của người không giao dịch được bỏ qua, đếm ở `untraded`; số của những người còn lại vẫn được nhận. Cả tin chỉ ghi "không giao dịch cổ phiếu nào" khi mọi
+  tệp đều vậy (trước đây chỉ cần tệp đầu tiên).
+- Mọi tin bị loại, kể cả tin "không giao dịch cổ phiếu nào", được đọc lại một lần; tin bộ đọc 5 trở lên đã nhận giữ nguyên.
+- Chưa làm: mẫu thực hiện quyền mua và ESOP (5 tin), bảng nhiều người hoặc nhóm quỹ (10 tin). Vẫn loại: người giao dịch để trống số của mình (4 tin, dù tổng có người liên
+  quan khớp), chỉ ghi tỷ lệ, số lệch vì cổ tức, OCR sai chữ số (17 tin).

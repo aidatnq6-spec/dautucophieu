@@ -64,7 +64,7 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Loại giao dịch bị ngắt dòng ("Nhận chuyển / nhượng") vẫn được đọc, không còn bị lấy theo chiều thành "Mua". Văn bản mất hết chữ tiếng Việt thì đọc loại ở nửa tiếng Anh
   ("to be transferred"); có hỏi loại mà không đọc được thì vẫn loại.
 - "Không giao dịch cổ phiếu nào" chỉ ghi khi số trước bằng số sau (hoặc không đọc được số sau mà số đã giao dịch là 0), kể cả khi văn bản ghi bằng chữ ("Không", "Không phát
-  sinh"). Số 0 mà số trước khác số sau thì là "cộng trừ không khớp".
+  sinh"). Số 0 mà số trước khác số sau thì là "cộng trừ không khớp", trừ khi dòng loại cũng ghi "Không thực hiện" (số nắm giữ tăng vì cổ tức bằng cổ phiếu).
 - Tin nhiều tệp: tệp của người không giao dịch được bỏ qua, đếm ở `untraded`; số của những người còn lại vẫn được nhận. Cả tin chỉ ghi "không giao dịch cổ phiếu nào" khi mọi
   tệp đều vậy (trước đây chỉ cần tệp đầu tiên).
 - Mọi tin bị loại, kể cả tin "không giao dịch cổ phiếu nào", được đọc lại một lần; tin bộ đọc 5 trở lên đã nhận giữ nguyên.

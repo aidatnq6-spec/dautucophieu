@@ -86,7 +86,7 @@ _KIND_EN = re.compile(r"\bexecut\w*[^:]{0,300}:[^\n]{0,40}?\b(purchase|buy|sell|
 _KIND_ASKED = re.compile(r"loai\s+giao\s+d\w+\s+d[ao]\b|\bexecu\w*\s*[(:.]")
 _KIND_RECEIVED = re.compile(r"\bexecu\w*\s*[:.][^\n]{0,40}/\s*to\s+be\s+transferred\b")  # a text layer with no Vietnamese letters left
 # "Loại giao dịch đã thực hiện: Không", "... executed. Không phát sinh": nothing traded, said in words, the count left blank
-_NONE_SAID = re.compile(r"(?:\bd[ao]\s+(?:giao\s+dich|thuc\s+hien)|\btraded|\bexecu\w*)\b[^:]{0,300}?[:.]\s*khong(?:\s+(?:co|phat\s+sinh|giao\s+dich))?\s*(?:[.\n]|$)")
+_NONE_SAID = re.compile(r"(?:\bd[ao]\s+(?:giao\s+dich|thuc\s+hien)|\btraded|\bexecu\w*)\b[^:]{0,300}?[:.]\s*khong(?:\s+(?:co|phat\s+sinh|giao\s+dich|thuc\s+hien))?\s*(?:[.\n]|$)")
 _FROM_ISSUER_EN = re.compile(r"direct\w*\s+(?:purchase\s+)?from\s+the\s+issu")
 # A count OCR split ("327 708", "301 .216") or whose last 1 it read as a bracket ("906.57]")
 _SPLIT_COUNT = re.compile(r"(?<![\w.,])\d{1,3}(?:(?: ?[.,] ?| )\d{3})*(?: ?[.,] ?| )(?:\d{3}|\d\d[\]|])(?![\d\w]|[.,]\d)(?! *%)")
@@ -160,7 +160,8 @@ def _second_way(plain: str, title: str, first: str) -> dict:
     sets = [(b, t, a) for b in before for t in traded for a in after if t and abs(a - b) == t]
     if not sets:
         same = bool(before & after)
-        if (traded == {0} and before and (same or not after)) or (same and not traded - {0} and _NONE_SAID.search(plain)):
+        said = not traded - {0} and _NONE_SAID.search(plain)
+        if (traded == {0} and before and (same or not after or said)) or (same and said):
             return {"reason": NOTHING}
         return {"reason": MISMATCH if before and after and traded else first}
     if len(sets) > 1:
@@ -217,10 +218,11 @@ def _first_way(plain: str, title: str) -> dict:
         group = traded is not None
     if before is None or after is None or traded is None:
         return {"reason": MISSING}
-    if abs(after - before) != traded:  # a 0 beside a holding that changed says nothing for sure (owner, 31/12/2026)
-        return {"reason": MISMATCH}
-    if traded == 0:
+    # a 0 beside a holding that changed says nothing for sure (owner, 31/12/2026), unless the kind line says it too: a stock dividend came in
+    if traded == 0 and (after == before or _NONE_SAID.search(plain)):
         return {"reason": NOTHING}
+    if abs(after - before) != traded:
+        return {"reason": MISMATCH}
     if stated and (after > before) != _STATED[stated][0]:
         return {"reason": "chiều không khớp"}
     kind = "Mua" if after > before else "Bán"  # the stated kind when there is one; the figures when its line is unreadable

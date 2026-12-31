@@ -7,6 +7,7 @@ stated on the page, not research cut-offs. Banks, securities firms and insurers 
 """
 
 import math
+import re
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -2337,7 +2338,7 @@ def _leadership_sign(news: dict, quarters: dict) -> dict:
 # side of an ESOP issue; issues looked at over the three years before the notices were read
 ESOP_WINDOW, ESOP_YEARS = timedelta(days=90), 3
 SELLS = {"Bán": "bán", "Đăng kí bán": "đăng kí bán"}
-INSIDER_OWN = "của người nội bộ "
+INSIDER_OWN = re.compile(r"(?<!liên quan )của người nội bộ\s+", re.I)  # "Người nội bộ" too; "liên quan của Người nội bộ" is a related person
 
 
 def _esop_days(book: list[dict], news: list[dict]) -> dict[date, str]:
@@ -2380,17 +2381,17 @@ def _esop_rebalance_sign(insider: dict, book: list[dict], news: list[dict]) -> d
             parts.append(f"{head}: chưa lưu tin giao dịch nội bộ đủ xa để xem")
             continue
         read += 1
-        sells = sorted((x for x in deals if x.get("kind") in SELLS and INSIDER_OWN in x.get("title", "")
+        sells = sorted((x for x in deals if x.get("kind") in SELLS and INSIDER_OWN.search(x.get("title", ""))
                         and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW), key=lambda x: x["date"])
         if not sells:
             unread = sum(1 for x in deals if x.get("kind") is None and not x.get("khong_giao_dich") and x.get("title", "").startswith("Báo cáo")
-                         and INSIDER_OWN in x["title"] and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW)
+                         and INSIDER_OWN.search(x["title"]) and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW)
             parts.append(f"{head}: không có tin người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau"
                          + (f" ({unread} báo cáo của người nội bộ không ghi loại hoặc khối lượng)" if unread else ""))
             continue
         hit = True
         parts.append(f"{head}: người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau: " + "; ".join(
-            f"{_dmy(x['date'])} {x['title'].split(INSIDER_OWN, 1)[1].strip()} {SELLS[x['kind']]}"
+            f"{_dmy(x['date'])} {INSIDER_OWN.split(x['title'])[-1].strip()} {SELLS[x['kind']]}"
             + (f" {_shares_vn(x['shares'])} cổ phiếu" if x.get("shares") else "") for x in sells))
     flag = True if hit else (False if read else None)
     return {"id": id_, "label": label, "flag": flag, "rule": rule, "detail": "; ".join(parts) + f". {kept}"}

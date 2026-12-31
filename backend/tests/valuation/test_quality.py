@@ -1746,6 +1746,18 @@ def test_insiders_selling_around_an_esop_issue_owner_15_12_2026():
     assert STEP_OF["esop_rebalance"] == 1
 
 
+def test_esop_rebalance_reads_an_insiders_title_however_it_is_capitalised():  # owner's rule: every notice of the insider's own (31/12/2026)
+    head = "Báo cáo kết quả giao dịch cổ phiếu của "
+    deals = insider(("2025-08-01", "Bán", 700, head + "Người nội bộ Lê D"), ("2025-08-02", "Bán", 5, head + "người có liên quan của Người nội bộ B"),
+                    ("2025-08-03", "Bán", 6, head + "người có liên quan của người nội bộ C"), ("2025-08-04", "Bán", 7, head + "tổ chức có liên quan đến Người nội bộ E"),
+                    ("2025-08-05", None, None, head + "Người nội bộ G"), ("2024-01-05", None, None, "Tin"))
+    sign = q4("esop_rebalance", insider=deals, esop_news=ESOP_RESULT)
+    assert sign["flag"] is True and "trước, sau: 01/08/2025 Lê D bán 700 cổ phiếu. Tin" in sign["detail"]
+    related = {**deals, "deals": deals["deals"][1:]}
+    quiet = q4("esop_rebalance", insider=related, esop_news=ESOP_RESULT)
+    assert quiet["flag"] is False and "(1 báo cáo của người nội bộ không ghi" in quiet["detail"]
+
+
 def test_esop_rebalance_says_when_a_report_in_the_window_gives_no_kind():  # owner, 31/12/2026
     own = "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ "
     deals = insider(("2025-08-01", None, None, own + "Lê D"), ("2025-08-02", None, None, own + "Lê E"), ("2025-12-20", None, None, own + "Lê G"),

@@ -1,6 +1,6 @@
 """Warm-up after a restart: the first page view used to pay for opening the Firestore connection and reading the market files. Once the
 app answers, it opens its main pages itself with signed loopback requests (responses are discarded and stay on this machine), and every
-20 minutes it reads one small record so the connection and its token stay open, and works the slow board out again if prices changed. Never raises: a failure only means a slower first view."""
+20 minutes it reads one small record so the connection and its token stay open, and works the slow board out again if prices changed; the evening run's new board makes it do so at once. Never raises: a failure only means a slower first view."""
 
 import hashlib
 import hmac
@@ -8,6 +8,7 @@ import secrets
 import threading
 import time
 import uuid
+from pathlib import Path
 
 from .auth import InternalAuthSettings, OwnerContext
 
@@ -23,6 +24,7 @@ WARM_PATHS = ("/internal/glance", "/internal/overview", "/internal/equity-budget
               "/internal/monthly-check",  # after fairvalue, whose board it reads
               *BOARD_PATHS)  # last: the others are quick
 KEEP_ALIVE_SECONDS = 20 * 60
+LOOK_SECONDS = 15
 STARTUP_WAIT_SECONDS = 60
 
 
@@ -62,7 +64,23 @@ def refresh(settings: InternalAuthSettings, repo, *, get, base: str = BASE) -> N
     warm_once(settings, get=get, base=base, paths=BOARD_PATHS)
 
 
-def start(settings: InternalAuthSettings, repo, *, base: str = BASE) -> threading.Thread:
+def wait_for_board(data_dir: Path | None, *, sleep=time.sleep) -> None:
+    """Until clear-rules-save has written a board (its folder changes, right after the new prices of the 20:00 run), at most KEEP_ALIVE_SECONDS."""
+    from investment_agent.market.clear_rules import FOLDER
+
+    def seen():
+        try:
+            return None if data_dir is None else (Path(data_dir) / FOLDER).stat().st_mtime_ns
+        except OSError:
+            return None
+    before = seen()
+    for _ in range(KEEP_ALIVE_SECONDS // LOOK_SECONDS):
+        sleep(LOOK_SECONDS)
+        if seen() != before:
+            return
+
+
+def start(settings: InternalAuthSettings, repo, *, data_dir: Path | None = None, base: str = BASE) -> threading.Thread:
     """A daemon thread: wait for the app to answer, warm the pages, then keep the connection open."""
     import httpx
 
@@ -77,7 +95,7 @@ def start(settings: InternalAuthSettings, repo, *, base: str = BASE) -> threadin
                 time.sleep(1)
             warm_once(settings, get=client.get, base=base)
             while True:
-                time.sleep(KEEP_ALIVE_SECONDS)
+                wait_for_board(data_dir)
                 refresh(settings, repo, get=client.get, base=base)
     thread = threading.Thread(target=run, name="warmup", daemon=True)
     thread.start()

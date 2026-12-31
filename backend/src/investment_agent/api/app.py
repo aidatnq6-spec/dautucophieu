@@ -320,7 +320,7 @@ if __name__ == "__main__":
     try:  # open the main pages once the app is up, and keep the Firestore connection open (best effort)
         from .auth import InternalAuthSettings
         from .warmup import start as start_warmup
-        start_warmup(InternalAuthSettings.from_env(), repository)
+        start_warmup(InternalAuthSettings.from_env(), repository, data_dir=data_dir)
     except ValueError:
         pass  # internal secrets missing: the routes refuse every request anyway
     uvicorn.run(create_app(personal_repository=repository, market=market, jobs=JobStore(data_dir / "jobs.sqlite"), outbox=deliveries,

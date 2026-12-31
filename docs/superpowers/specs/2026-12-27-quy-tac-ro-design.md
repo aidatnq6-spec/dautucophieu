@@ -9,7 +9,7 @@ Chủ sở hữu chọn ngày 27/12/2026: một bảng cho biết mỗi mã theo
 - Nhóm quy tắc phải so với cả nhóm VN100 (`COMPARED`) không xét được cho từng mã; bảng nêu tên chúng.
 - Giá đóng cửa từ kho dài hạn; cao, thấp, khối lượng từ nến ngày của biểu đồ, phiên mới từ kho giá, quy theo tỷ lệ với giá đóng cửa cùng ngày. Thiếu nến trong 300 phiên gần nhất thì chỉ xét quy tắc theo giá đóng cửa và nêu tên mã.
 - Quy tắc mà từ nửa số mã trở lên cùng khớp (khi có từ 10 mã) là quy tắc chung: liệt kê một lần ở đầu, trong bảng chỉ đếm.
-- Lần tính đầu của cả danh sách mất hơn 10 giây, sát mức 15 giây mà web ngắt. Vì vậy kết quả của từng mã được giữ trong bộ nhớ đến khi giá của mã đó hoặc việc tuần đã xong thay đổi (trước 31/12/2026: giữ 10 phút); hai lượt gọi cùng lúc chỉ tính một lần. Ứng dụng tự tính sẵn sau khi khởi động và kiểm lại mỗi 20 phút, nên số của lượt 20:00 có sẵn trước khi mở trang (chủ sở hữu duyệt 31/12/2026).
+- Lần tính đầu của cả danh sách mất hơn 10 giây, sát mức 15 giây mà web ngắt. Vì vậy kết quả của từng mã được giữ trong bộ nhớ đến khi giá của mã đó hoặc việc tuần đã xong thay đổi (trước 31/12/2026: giữ 10 phút); hai lượt gọi cùng lúc chỉ tính một lần. Ứng dụng tự tính sẵn sau khi khởi động, ngay khi lượt 20:00 lưu bảng mới (nhìn thư mục `data/clear-rules/` mỗi 15 giây) và mỗi 20 phút. Trang gặp lúc bảng đang được tính thì tự hỏi lại, tối đa ba lần, rồi mới báo lỗi; khối Phá đỉnh, thủng đáy cũng vậy (chủ sở hữu duyệt 31/12/2026).
 
 ## Thay đổi so với phiên trước (chủ sở hữu chọn ngày 27/12/2026)
 - Lượt 20:00, sau kho giá dài hạn (`clear-rules-save`), lưu quy tắc từng mã theo dõi đang khớp vào `data/clear-rules/<phiên>.json`, giữ 250 phiên; nhật ký chỉ ghi số đếm.

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { patient } from "../lib/patient";
 import { formatDecimal, formatRatio } from "../lib/format";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
 import { NotesButton, Short, shortRecord } from "./chart-notes";
@@ -100,7 +101,7 @@ export function OldLevels() {
   const [mode, setMode] = useState<HeldMode>("all");
   useEffect(() => {
     let live = true;
-    api<Board>("trend/breaks").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    patient(() => api<Board>("trend/breaks"), () => live).then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
     return () => { live = false; };
   }, []);
   const shown = board?.rows.filter((r) => inHeld(r.symbol, board.held, mode)) ?? [];

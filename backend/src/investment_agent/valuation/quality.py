@@ -2383,7 +2383,10 @@ def _esop_rebalance_sign(insider: dict, book: list[dict], news: list[dict]) -> d
         sells = sorted((x for x in deals if x.get("kind") in SELLS and INSIDER_OWN in x.get("title", "")
                         and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW), key=lambda x: x["date"])
         if not sells:
-            parts.append(f"{head}: không có tin người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau")
+            unread = sum(1 for x in deals if x.get("kind") is None and not x.get("khong_giao_dich") and x.get("title", "").startswith("Báo cáo")
+                         and INSIDER_OWN in x["title"] and abs(date.fromisoformat(x["date"]) - d) <= ESOP_WINDOW)
+            parts.append(f"{head}: không có tin người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau"
+                         + (f" ({unread} báo cáo của người nội bộ không ghi loại hoặc khối lượng)" if unread else ""))
             continue
         hit = True
         parts.append(f"{head}: người nội bộ bán trong {ESOP_WINDOW.days // 30} tháng trước, sau: " + "; ".join(

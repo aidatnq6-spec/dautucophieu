@@ -1008,6 +1008,16 @@ def test_vndirects_purchase_under_a_rights_title_is_counted_apart_from_purchases
     assert (filled["kind"], filled["shares"]) == ("ESOP", 5)
 
 
+def test_stored_notices_can_be_read_with_the_documents_figures(tmp_path):  # the ESOP sign, the thesis draft (owner, 31/12/2026)
+    store = InsiderStore(tmp_path)
+    assert store.filled("AAA") is None
+    store.save("AAA", {"symbol": "AAA", "fetched_at": "t", "deals": [{"date": "2026-11-02", "kind": None, "shares": None, "title": "Báo cáo", "url": None, "doc_url": DOC.format(7)}]})
+    DocStore(tmp_path).save("7", {"news_id": "7", "reader": READER, "result": {"kind": "Bán", "shares": 5, "before": 9, "after": 4, "files": 1, "rong": False}})
+    got = store.filled("AAA")
+    assert got["fetched_at"] == "t" and (got["deals"][0]["kind"], got["deals"][0]["shares"]) == ("Bán", 5)
+    assert store.read("AAA")["deals"][0]["kind"] is None
+
+
 def test_a_document_on_rights_sold_never_fills_a_sale_of_shares(tmp_path):
     docs = DocStore(tmp_path)
     docs.save("7", {"news_id": "7", "reader": READER, "result": {"kind": "Bán quyền mua", "shares": 5, "before": 9, "after": 9, "files": 1, "rong": False}})

@@ -41,6 +41,11 @@ class InsiderStore:
         record = json.loads(path.read_text(encoding="utf-8"))
         return {**record, "deals": [own_kind(d) for d in record.get("deals") or []]}
 
+    def filled(self, symbol: str) -> dict | None:
+        """The stored notices with what the HOSE documents give where VNDirect lacks it, as the ticker page shows them."""
+        record = self.read(symbol)
+        return {**record, "deals": fill_from_docs(record["deals"], DocStore(self.root.parent))} if record else None
+
     def save(self, symbol: str, record: dict) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         path = self._path(symbol)

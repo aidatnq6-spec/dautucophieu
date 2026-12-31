@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedOwner, signIn } from "./helpers";
 
 // Synthetic fixture data only: US 10-year yield 4.91 → 4.96 (automatic); every manual indicator starts empty.
+const nextYear = new Date().getFullYear() + 1;  // the fixture's Fed projections are for this year and the next
 test.describe.configure({ mode: "serial" });
 test.beforeEach(async ({ context }) => signIn(context));
 
@@ -214,9 +215,9 @@ test.describe("read on one opening of the page", () => {
     const spread = page.getByRole("region", { name: "Chênh lệch lãi suất VND–USD" });
     await expect(spread.getByTestId("spread-latest")).toContainText("−0,30 điểm %");
     await expect(spread).toContainText("Chênh lệch đang âm");
-    const term = spread.getByTestId("term-spread");  // 5,6% − 4,125% (4,00–4,25%), and 5,6% − 4,6% for 2027
+    const term = spread.getByTestId("term-spread");  // 5,6% − 4,125% (4,00–4,25%), and 5,6% − 4,6% for next year
     await expect(term).toContainText("+1,48 điểm %");
-    await expect(term.getByRole("listitem").filter({ hasText: "cuối 2027" })).toContainText("+1,00 điểm %");
+    await expect(term.getByRole("listitem").filter({ hasText: `cuối ${nextYear}` })).toContainText("+1,00 điểm %");
     const swap = page.getByRole("region", { name: "Chi phí hoán đổi ngoại tệ" });
     await expect(swap.getByLabel("Lãi suất USD")).toHaveValue("3,9");
     await swap.getByLabel("Tỷ giá giao ngay").fill("24.399");
@@ -232,7 +233,7 @@ test.describe("read on one opening of the page", () => {
     await expect(fx.getByTestId("fx-central")).toContainText("25.000 đ/USD");
     await expect(fx).toContainText("sàn 23.750 – trần 26.250");
     await expect(fx).toContainText("Tỷ giá Vietcombank chỉ còn cách trần 0,19%");
-    await expect(fx).toContainText("Chưa có tỷ giá trung tâm đầu năm");
+    await expect(fx).toContainText(new Date().getMonth() === 0 ? /Chưa có tỷ giá trung tâm đầu năm|Từ đầu năm: 0%/ : "Chưa có tỷ giá trung tâm đầu năm");  // the fixture's only rate is today's, early January's own first
     const omo = page.getByRole("region", { name: "Thanh khoản hệ thống" });
     await expect(omo.getByTestId("omo-latest")).toContainText("bơm 1.500 tỷ đ");
     await expect(omo.getByRole("table", { name: "Kết quả thị trường mở phiên mới nhất" }).getByRole("row")).toHaveCount(2);  // the empty 91-day row is left out
@@ -271,8 +272,8 @@ test.describe("read on one opening of the page", () => {
     await expect(box.getByTestId("fed-now")).toContainText("10/12/2026");
     const table = box.getByRole("table", { name: "Dự báo của FOMC theo năm" });
     await expect(table).toContainText("Kỳ dự báo 09/12/2026, so với kỳ 16/09/2026");
-    const y2027 = table.getByRole("row", { name: /^2027/ });
-    for (const text of ["4,6%", "4,1%", "2 lần tăng 0,25", "2,5%"]) await expect(y2027).toContainText(text);
+    const next = table.getByRole("row", { name: new RegExp(`^${nextYear}`) });
+    for (const text of ["4,6%", "4,1%", "2 lần tăng 0,25", "2,5%"]) await expect(next).toContainText(text);
     await expect(table.getByRole("row", { name: /Dài hạn/ })).toContainText("3,4%");
   });
 

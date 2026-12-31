@@ -270,14 +270,14 @@ if __name__ == "__main__":
     MacroStore(data).upsert("sofr", [(date.today() - timedelta(days=2), "3.9")], entry="auto")
     # Kỳ hạn 12 tháng so với lộ trình Fed; the same 5,6% performance.spec enters, so either order shows it as the latest rate.
     MacroStore(data).upsert("deposit_12m", [(date.today() - timedelta(days=1), "5.6")], entry="auto")
-    # Lộ trình Fed dự kiến: two synthetic rounds of projections, the later one a step higher for 2027.
+    # Lộ trình Fed dự kiến: two synthetic rounds of projections, the later one a step higher for next year.
     fed_year = lambda y, m: {"year": y, "median": m, "low": "3.6", "high": "4.9", "gdp": "2.5", "pce": "2.4", "core_pce": "2.7",  # noqa: E731
                              "unemployment": "4.2"}
     with open(os.path.join(data, "macro", "fed-path.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_on": "2026-12-11", "source": "https://fred.stlouisfed.org/release/tables?rid=326", "told": "2026-12-09",
                    "target": {"date": "2026-12-10", "lower": "4.00", "upper": "4.25"},
-                   "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.1")]},
-                                   {"date": "2026-12-09", "longer_run": "3.4", "years": [fed_year(2026, "4.1"), fed_year(2027, "4.6")]}]}, f)
+                   "projections": [{"date": "2026-09-16", "longer_run": "3.2", "years": [fed_year(date.today().year, "4.1"), fed_year(date.today().year + 1, "4.1")]},
+                                   {"date": "2026-12-09", "longer_run": "3.4", "years": [fed_year(date.today().year, "4.1"), fed_year(date.today().year + 1, "4.6")]}]}, f)
     # Tăng trưởng GDP Việt Nam: synthetic yearly figures, 2025 third since 1996.
     with open(os.path.join(data, "macro", "vn-gdp.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_on": "2026-12-11", "lastupdated": "2026-11-11", "errors": [], "source": "https://data.worldbank.org/",

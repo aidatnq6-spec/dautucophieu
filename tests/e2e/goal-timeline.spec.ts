@@ -10,7 +10,8 @@ test("two big goals are set on one line, and the second is short because of the 
   const box = page.getByRole("region", { name: "Trục thời gian các mục tiêu lớn" });
   await box.getByLabel("Tiền dư mỗi tháng (đ)").fill("10000000");
   const year = new Date().getFullYear() + 2;
-  const goals: [string, string, string][] = [["Sinh con", `${year}-06-15`, "150000000"], ["Mua nhà", `${year}-12-15`, "200000000"]];
+  // 24 (December) to 35 (January) months of 10 triệu: 220 triệu is within reach alone, never together with the first 150
+  const goals: [string, string, string][] = [["Sinh con", `${year}-06-15`, "150000000"], ["Mua nhà", `${year}-12-15`, "220000000"]];
   while (await box.getByRole("button", { name: /^Bỏ / }).count()) await box.getByRole("button", { name: /^Bỏ / }).first().click();  // a retry finds the saved plan
   for (const [i, [name, due, amount]] of goals.entries()) {
     await box.getByRole("button", { name: "Thêm mục tiêu lớn" }).click();

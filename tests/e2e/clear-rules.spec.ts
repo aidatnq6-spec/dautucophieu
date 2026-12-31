@@ -9,7 +9,8 @@ test("each ticker shows its own clear rules, the shared ones only counted, and f
   const rules = { ma: rule("ma", "Giá dưới MA50 thì giảm tiếp", { common: true }), hinge: rule("hinge", "Còn trong nến bản lề tuần", { gaps: { "60": -0.033 }, faded_from: "2021-07-01" }),
     chase: rule("chase", "Mua đuổi ngay phiên bùng nổ", { way: "better", as_told: false, state: false, gaps: { "20": 0.014 } }), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`w${n}`, rule(`w${n}`, `Quy tắc xấu số ${n}`, {})])) };
   const at = (id: string, ago = 0) => ({ id, ago, on: "2026-12-22" });
-  await page.route("**/api/internal/trend/clear-rules", (route) => route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"], changes: { since: "2026-12-24", came: { hinge: ["FPT", "HPG"] }, gone: { ma: ["HPG"] } },
+  let asked = 0;  // the first time the board is still being worked out and the proxy gives up: the page asks again by itself (31/12/2026)
+  await page.route("**/api/internal/trend/clear-rules", (route) => asked++ === 0 ? route.fulfill({ status: 502, json: { code: "bridge_unavailable", message: "Dịch vụ nội bộ chưa sẵn sàng." } }) : route.fulfill({ json: { date: "2026-12-25", month: "2026-12", rules, compared: ["Nhóm giao dịch vừa vượt đỉnh"], short: [], no_candles: ["TCX"], missing: [], held: ["FPT"], changes: { since: "2026-12-24", came: { hinge: ["FPT", "HPG"] }, gone: { ma: ["HPG"] } },
     rows: [{ symbol: "VCB", close: 60, thin: false, matches: [1, 2, 3, 4, 5].map((n) => at(`w${n}`)) }, { symbol: "FPT", close: 100, thin: false, matches: [at("ma"), at("hinge"), at("chase", 3)] }, { symbol: "HPG", close: 20, thin: true, matches: [at("ma")] }] } }));
   await page.goto("/trend");
   const box = page.getByRole("region", { name: "Mã theo dõi theo các quy tắc có kết quả rõ" });

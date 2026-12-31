@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { patient } from "../lib/patient";
 import { percent } from "../lib/format";
 import { ChartLink } from "./chart-link";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
@@ -107,7 +108,7 @@ export function ClearRules() {
   const [whole, setWhole] = useState(false);
   useEffect(() => {
     let live = true;
-    api<Board>("trend/clear-rules").then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
+    patient(() => api<Board>("trend/clear-rules"), () => live).then((v) => { if (live) setBoard(v); }, (e) => { if (live) setMessage(e instanceof ApiError ? e.failure.message : "Lỗi tải."); });
     return () => { live = false; };
   }, []);
   const rules = board?.rules ?? {}, all = Object.values(rules), common = all.filter((r) => r.common), faded = all.filter((r) => r.faded_from);
@@ -156,7 +157,7 @@ function useRulesOfTicker(symbol: string) {
   const [got, setGot] = useState<{ symbol: string; view?: OfTicker; error?: string } | null>(null);
   useEffect(() => {
     let live = true;
-    api<OfTicker>(`trend/clear-rules/${encodeURIComponent(symbol)}`).then((view) => { if (live) setGot({ symbol, view }); },
+    patient(() => api<OfTicker>(`trend/clear-rules/${encodeURIComponent(symbol)}`), () => live).then((view) => { if (live) setGot({ symbol, view }); },
       (e) => { if (live) setGot({ symbol, error: e instanceof ApiError ? e.failure.message : "Chưa xét được quy tắc." }); });
     return () => { live = false; };
   }, [symbol]);

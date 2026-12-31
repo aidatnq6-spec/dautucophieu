@@ -86,7 +86,10 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Loại mới "Bán quyền mua" (gồm chuyển nhượng quyền): người bán vẫn giữ nguyên số cổ phiếu, khối lượng là **số quyền**. Đếm riêng ở `rights_sold`, `rights_sold_reports`;
   không cộng vào "đã bán", không làm gãy điều kiện luận điểm "nội bộ bán", không tính vào Bán ra quanh đợt ESOP. Telegram và bản tin tuần vẫn nhắc, ghi "quyền" thay "cp".
 - VNDirect ghi "Bán", "Đăng kí bán" cho cả bán quyền mua (đã đọc 4 bản gốc: SHB 29/04/2026, HCM 22/08/2025 và 08/09/2025). Dưới tiêu đề có "quyền mua", hai loại đó được hiểu là
-  "Bán quyền mua", "Đăng kí bán quyền mua" lúc đọc; tệp `data/insider/` giữ nguyên như nguồn. "Chứng quyền mua" không thuộc loại này. Loại "Mua" của VNDirect giữ nguyên.
+  "Bán quyền mua", "Đăng kí bán quyền mua" lúc đọc; tệp `data/insider/` giữ nguyên như nguồn. "Chứng quyền mua" không thuộc loại này.
+- "Mua" của VNDirect dưới tiêu đề quyền mua là "Thực hiện quyền mua" (hoặc "ESOP" khi tiêu đề có ESOP), đếm riêng, không cộng vào "đã mua" (chủ sở hữu duyệt 31/12/2026);
+  "Đăng kí mua" giữ nguyên. Đã đọc 32 trong 42 bản gốc: 31 tin VNDirect ghi đúng số cổ phiếu, 1 tin ghi số quyền (IJC 28/03/2024: 125.318.283 quyền, 62.659.141 cổ phiếu);
+  số của VNDirect vẫn không bị thay. Telegram và bản tin tuần ghi loại "Thực hiện quyền mua", "Mua ESOP" kèm số cổ phiếu, kể cả tin đọc từ văn bản.
 - Báo cáo có tiêu đề quyền mua (39 tin MBB, SSI, SHB, HCM, NLG) được đọc theo cách ghi của từng công ty:
   - Thực hiện quyền mua: khối lượng là số cổ phiếu mới văn bản nêu ("tương đương ... cổ phiếu", "được mua ... cổ phiếu mới"); văn bản chỉ ghi số quyền thì tính bằng chính tỷ lệ
     ghi trong văn bản (100 quyền được mua 10 cổ phiếu mới), bỏ phần lẻ. Chỉ nhận khi số trước + số mới (và các lần mua khác được nêu) = số sau, đúng từng cổ phiếu.

@@ -244,6 +244,7 @@ def _rights_way(plain: str, title: str) -> dict | None:
 # Notices titled "quyền mua" (owner, 31/12/2026): MBB, SSI, HCM, SHB and NLG word the same items in their own ways. A right sold is not a
 # share sold: the seller holds as many shares as before, and the volume is a number of rights.
 RIGHTS_SOLD, RIGHTS_SELLING = "Bán quyền mua", "Đăng kí bán quyền mua"
+BOUGHT = ("Mua", "ESOP", RIGHTS)
 _RIGHTS_TITLE = re.compile(r"(?<!chung )quyen mua")  # "chứng quyền mua" is a covered warrant
 _HELD_BEFORE = re.compile(r"nam\s+g[i1l]?u\s+truoc\s+khi\s+(?:thuc\s+\w+|giao\s+dich)")
 _HELD_AFTER = re.compile(r"nam\s+g[i1l]?u\s+sau\s+khi\s+(?:thuc\s+\w+|giao\s+dich|chuyen\s+doi)")
@@ -326,9 +327,12 @@ def _titled_rights(plain: str) -> dict:
 
 
 def own_kind(d: dict) -> dict:
-    """VNDirect gives "Bán" for rights sold too; under a title on rights it is rights that were sold (four originals read, owner, 31/12/2026)."""
-    kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING}.get(d.get("kind") or "")
-    return {**d, "kind": kind} if kind and _about_rights(d.get("title") or "") else d
+    """VNDirect gives "Bán" for rights sold too; under a title on rights it is rights that were sold (four originals read, owner, 31/12/2026).
+    Its "Mua" there is shares bought from the company with those rights, ESOP's when the title says so: not a purchase on the market, so
+    counted like the same reports read from their documents (32 originals read, owner, 31/12/2026)."""
+    title = d.get("title") or ""
+    kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING, "Mua": "ESOP" if "esop" in _plain(title) else RIGHTS}.get(d.get("kind") or "")
+    return {**d, "kind": kind} if kind and _about_rights(title) else d
 
 
 def parse_report(text: str, title: str) -> dict:
@@ -505,8 +509,8 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
             out += [_filled(d, part, rec, tach=True) for part in result["parts"]] if kind is None else [d]
             continue
         # VNDirect's kind, when it has one, must point the same way as the document's (ESOP and rights used are purchases)
-        if result and (kind is None or (kind == RIGHTS_SOLD) == (result["kind"] == RIGHTS_SOLD) and (kind == "Mua") == (result["kind"] in ("Mua", "ESOP", RIGHTS))):
-            d = _filled(d, result, rec)
+        if result and (kind is None or (kind == RIGHTS_SOLD) == (result["kind"] == RIGHTS_SOLD) and (kind in BOUGHT) == (result["kind"] in BOUGHT)):
+            d = _filled({**d, "kind": None} if kind == RIGHTS else d, result, rec)  # RIGHTS came from the title: the document knows better
         elif _untraded(d, rec):
             d = {**d, "khong_giao_dich": True}
         out.append(d)

@@ -77,3 +77,7 @@ def test_rights_sold_are_told_as_rights_not_shares(tmp_path):
     pages["ACB"] = _page(("ACB", "2026-11-02", "Bán", 93000.0, "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A"), OLD)
     insider_alerts_run(tmp_path, held={"ACB"}, get=lambda u: pages["ACB"], send=lambda t: texts.append(t) or True, now=NOW + timedelta(days=2))
     assert "ACB · 02/11: Bán quyền mua 93.000 quyền — Báo cáo" in texts[0]
+    pages["ACB"] = _page(("ACB", "2026-11-04", "Mua", 500.0, "Báo cáo kết quả thực hiện quyền mua cổ phiếu của người nội bộ B"),
+                         ("ACB", "2026-11-04", "Mua", 700.0, "Báo cáo kết quả giao dịch quyền mua cổ phiếu ESOP của người nội bộ C"), OLD)
+    insider_alerts_run(tmp_path, held={"ACB"}, get=lambda u: pages["ACB"], send=lambda t: texts.append(t) or True, now=NOW + timedelta(days=4))
+    assert "ACB · 04/11: Thực hiện quyền mua 500 cp — Báo cáo" in texts[1] and "ACB · 04/11: Mua ESOP 700 cp — Báo cáo" in texts[1]

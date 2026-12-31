@@ -328,6 +328,8 @@ def test_the_week_can_be_sent_again_on_request_and_the_kept_text_is_the_new_one(
 
 
 def test_rights_sold_are_told_in_rights_not_shares():
-    deals = {"SHB": [{"date": "2026-12-16", "kind": "Bán quyền mua", "shares": 93000, "title": "Báo cáo A"}, {"date": "2026-12-16", "kind": "Bán", "shares": 5000, "title": "Báo cáo B"}]}
+    deals = {"SHB": [{"date": "2026-12-16", "kind": "Bán quyền mua", "shares": 93000, "title": "Báo cáo A"}, {"date": "2026-12-16", "kind": "Bán", "shares": 5000, "title": "Báo cáo B"},
+                     {"date": "2026-12-16", "kind": "Thực hiện quyền mua", "shares": 700, "title": "Báo cáo C"}]}
     text = compose(series=[], index=[], briefs={}, closes={}, insider=deals, events=[], alerts=[], held={"SHB"}, watched=set(), today=date(2026, 12, 19))
     assert "Bán quyền mua 93.000 quyền — Báo cáo A" in text and "Bán 5.000 cp — Báo cáo B" in text
+    assert "Thực hiện quyền mua 700 cp — Báo cáo C" in text

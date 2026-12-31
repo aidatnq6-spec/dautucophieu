@@ -980,7 +980,7 @@ def test_vndirects_sale_under_a_rights_title_is_a_sale_of_rights(tmp_path):
     deals = [deal("Bán", RIGHTS_NOTICE), deal("Đăng kí bán", "Thông báo giao dịch bán quyền mua cổ phiếu của tổ chức B"),
              deal("Bán", "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ C", 1000), deal("Mua", RIGHTS_NOTICE, 500),
              deal("Bán", "Báo cáo kết quả giao dịch chứng quyền mua VHM của tổ chức D", 700)]
-    kinds = ["Bán quyền mua", "Đăng kí bán quyền mua", "Bán", "Mua", "Bán"]
+    kinds = ["Bán quyền mua", "Đăng kí bán quyền mua", "Bán", "Thực hiện quyền mua", "Bán"]
     assert [d["kind"] for d in fill_from_docs(deals, DocStore(tmp_path))] == kinds
     store = InsiderStore(tmp_path)
     store.save("AAA", {"symbol": "AAA", "fetched_at": NOW.isoformat(), "deals": deals})
@@ -988,6 +988,24 @@ def test_vndirects_sale_under_a_rights_title_is_a_sale_of_rights(tmp_path):
     assert [d["kind"] for d in kept] == kinds and deals[0]["kind"] == "Bán"
     year = _year(kept, NOW)
     assert (year["sold"], year["sell_reports"], year["rights_sold"], year["rights_sold_reports"]) == (1700, 2, 93000000, 1)
+
+
+def test_vndirects_purchase_under_a_rights_title_is_counted_apart_from_purchases(tmp_path):  # owner, 31/12/2026
+    from investment_agent.market.insider_deals import _year
+
+    def deal(kind, title, shares):
+        return {"date": "2026-11-02", "kind": kind, "shares": shares, "title": title, "url": None, "doc_url": DOC.format(9)}
+    deals = [deal("Mua", RIGHTS_NOTICE, 500), deal("Mua", "Báo cáo kết quả giao dịch quyền mua cổ phiếu ESOP của người nội bộ B", 700),
+             deal("Đăng kí mua", "Thông báo giao dịch quyền mua cổ phiếu của người nội bộ C", 900), deal("Mua", "Báo cáo kết quả giao dịch cổ phiếu", 11),
+             deal("Mua", "Báo cáo kết quả giao dịch chứng quyền mua VHM", 13)]
+    got = fill_from_docs(deals, DocStore(tmp_path))
+    assert [d["kind"] for d in got] == ["Thực hiện quyền mua", "ESOP", "Đăng kí mua", "Mua", "Mua"]
+    year = _year(got, NOW)
+    assert (year["bought"], year["buy_reports"], year["rights"], year["rights_reports"], year["esop"]) == (24, 2, 500, 1, 700)
+    docs = DocStore(tmp_path)  # a volume VNDirect lacks still comes from the document, with the document's kind
+    docs.save("9", {"news_id": "9", "reader": READER, "result": {"kind": "ESOP", "shares": 5, "before": 1, "after": 6, "files": 1, "rong": False}})
+    filled = fill_from_docs([deal("Mua", RIGHTS_NOTICE, None)], docs)[0]
+    assert (filled["kind"], filled["shares"]) == ("ESOP", 5)
 
 
 def test_a_document_on_rights_sold_never_fills_a_sale_of_shares(tmp_path):

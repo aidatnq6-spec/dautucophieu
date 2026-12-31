@@ -41,7 +41,7 @@ thiếu kèm lý do, không ước lượng.
   cuối cùng được ghi. Chạy trong lượt Việc tài chính hôm nay, nên chỉ chạy khi đang bật gửi tự động.
 
 ## Đã làm, đợt 2 (22/11/2026): Tổng kết năm
-- Chọn năm nay hoặc năm trước. Năm đang chạy ghi "tính đến ngày …". Mỗi phần đọc riêng; phần không đọc được ghi lý do, các phần khác vẫn hiện.
+- Chọn năm nay hoặc năm trước. Trong tháng 1 mở sẵn năm trước, vì Việc cuối năm của năm đó còn mở và năm mới gần như chưa có số (chủ sở hữu duyệt 31/12/2026). Năm đang chạy ghi "tính đến ngày …". Mỗi phần đọc riêng; phần không đọc được ghi lý do, các phần khác vẫn hiện.
 - Lợi suất: nhân dồn các tháng của Hiệu suất trong năm (đã trừ nộp, rút), VN-Index cùng cách. Giá trị: phiên cuối năm trước (hoặc phiên đầu
   của sổ nếu sổ bắt đầu trong năm, có ghi chú) và phiên cuối trong năm.
 - Nộp, rút theo ngày trong năm; cổ tức tiền, thuế khấu trừ, lãi/lỗ đã chốt là sổ dựng lại đến 31/12 trừ sổ đến 31/12 năm trước.

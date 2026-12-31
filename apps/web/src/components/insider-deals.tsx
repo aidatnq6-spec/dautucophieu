@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatVnd } from "../lib/format";
 
-type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null; tach?: boolean };
+type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null; tach?: boolean; du_kien?: boolean; sau_du_kien?: number | null };
 type Deal = { date: string; kind: string | null; shares: number | null; source: string | null; title: string; url: string | null;
   doc_url?: string | null; tu_van_ban?: FromDoc; khong_giao_dich?: boolean };
-type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number; untraded_reports?: number;
+type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; rights?: number; rights_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number; untraded_reports?: number;
   without_volume: number };
 type View = { symbol: string; deals: Deal[]; year: Year | null; fetched_at: string | null; stale: boolean; reason: string | null };
 
@@ -22,6 +22,8 @@ const FIRST = 15;
 export const fromDocTitle = (f: FromDoc) => [
   "Đọc từ văn bản HOSE" + (f.so_tep > 1 ? ` (${f.so_tep} tệp, cộng lại)` : ""),
   f.truoc !== null && f.sau !== null ? `trước ${shares(f.truoc)} → sau ${shares(f.sau)} cổ phiếu` : null,
+  f.du_kien ? (f.truoc !== null && f.sau_du_kien != null ? `trước ${shares(f.truoc)} cổ phiếu, dự kiến nắm giữ ${shares(f.sau_du_kien)} cổ phiếu (văn bản chưa ghi số thực tế)`
+    : "số nắm giữ sau trong văn bản chỉ là dự kiến") : null,
   f.rong ? "số ròng của cả nhóm cổ đông lớn" : null,
   f.tach ? "tách từ thông báo có nhiều loại giao dịch" : null,
 ].filter(Boolean).join("; ");
@@ -47,6 +49,7 @@ export function InsiderDeals({ symbol }: { symbol: string }) {
         {y && <p data-testid="insider-year">12 tháng từ {day(y.since)}: đã mua <strong>{shares(y.bought)}</strong> cổ phiếu ({y.buy_reports} báo cáo),
           đã bán <strong>{shares(y.sold)}</strong> cổ phiếu ({y.sell_reports} báo cáo)
           {(y.esop_reports ?? 0) > 0 && <>; nhận ESOP <strong>{shares(y.esop ?? 0)}</strong> cổ phiếu ({y.esop_reports} báo cáo, không tính vào mua)</>}
+          {(y.rights_reports ?? 0) > 0 && <>; thực hiện quyền mua <strong>{shares(y.rights ?? 0)}</strong> cổ phiếu ({y.rights_reports} báo cáo, không tính vào mua)</>}
           {(y.gift_reports ?? 0) > 0 && <>; {y.gift_reports} báo cáo cho tặng giữa các cá nhân (không tính vào mua bán)</>}
           {(y.transfer_reports ?? 0) > 0 && <>; {y.transfer_reports} báo cáo chuyển nhượng thỏa thuận qua VSDC (không tính vào mua bán)</>}
           {(y.merged_reports ?? 0) > 0 && <>; {y.merged_reports} báo cáo trùng giao dịch đã có (cùng ngày, cùng loại, cùng số) chỉ tính một lần</>}
@@ -66,7 +69,7 @@ export function InsiderDeals({ symbol }: { symbol: string }) {
         {view.deals.length > FIRST && <div className="actions"><button className="btn" onClick={() => setAll(!all)}>
           {all ? "Thu gọn" : `Hiện tất cả ${view.deals.length} dòng`}</button></div>}
         {view.deals.some((d) => d.tu_van_ban) && <p className="caption" data-testid="insider-from-doc">* Loại và khối lượng đọc từ văn bản
-          đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; nhóm cổ đông lớn là
+          đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; báo cáo mua ESOP có khi chỉ ghi số sau dự kiến; nhóm cổ đông lớn là
           số ròng của cả nhóm; thông báo có cả người mua và người bán được tách mỗi loại một dòng. Rê chuột lên dấu * để xem số trước và sau.</p>}
         <p className="caption">Nguồn: thông báo trên HOSE do VNDirect tổng hợp (từ 2024), đọc ngày {day(view.fetched_at)}
           {view.stale ? " — nguồn đang lỗi, đây là bản đã lưu" : ""}; tự đọc lại sau 1 ngày. Loại và khối lượng theo nguồn; &quot;Đăng ký&quot; là ý định,

@@ -2567,7 +2567,7 @@
   "label": "Trang mã",
   "tab": "#co-dong",
   "tabLabel": "Cổ đông & sự kiện",
-  "text": "Đang tải… . Nguồn chưa có thông báo giao dịch nào của . * Loại và khối lượng đọc từ văn bản đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; nhóm cổ đông lớn là số ròng của cả nhóm; thông báo có cả người mua và người bán được tách mỗi loại một dòng. Rê chuột lên dấu * để xem số trước và sau. Nguồn: thông báo trên HOSE do VNDirect tổng hợp (từ 2024), đọc ngày ; tự đọc lại sau 1 ngày. Loại và khối lượng theo nguồn; \"Đăng ký\" là ý định, chưa phải giao dịch. Gồm cả người có liên quan và cổ đông lớn."
+  "text": "Đang tải… . Nguồn chưa có thông báo giao dịch nào của . * Loại và khối lượng đọc từ văn bản đính kèm thông báo HOSE (chữ nhận dạng trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; báo cáo mua ESOP có khi chỉ ghi số sau dự kiến; nhóm cổ đông lớn là số ròng của cả nhóm; thông báo có cả người mua và người bán được tách mỗi loại một dòng. Rê chuột lên dấu * để xem số trước và sau. Nguồn: thông báo trên HOSE do VNDirect tổng hợp (từ 2024), đọc ngày ; tự đọc lại sau 1 ngày. Loại và khối lượng theo nguồn; \"Đăng ký\" là ý định, chưa phải giao dịch. Gồm cả người có liên quan và cổ đông lớn."
  },
  {
   "title": "Sự kiện",

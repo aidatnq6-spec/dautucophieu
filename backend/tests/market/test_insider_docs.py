@@ -343,7 +343,7 @@ def test_readings_fill_only_what_vndirect_lacks_and_esop_is_tallied_apart(tmp_pa
     store.save("KDH", {"symbol": "KDH", "fetched_at": NOW.isoformat(), "deals": deals, "source": "vndirect:finfo"})
     view = insider_deals(store, "KDH", get=None, now=NOW)
     assert view["year"] == {"since": "2025-11-26", "bought": 7, "buy_reports": 1, "sold": 3000, "sell_reports": 1,
-                            "esop": 650000, "esop_reports": 1, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
+                            "esop": 650000, "esop_reports": 1, "rights": 0, "rights_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
                             "untraded_reports": 0, "without_volume": 2}
     assert json.loads((tmp_path / "insider" / "KDH.json").read_text(encoding="utf-8"))["deals"] == deals  # stored as VNDirect gave it
 
@@ -617,7 +617,7 @@ date that changed the ownership percentage, owning 5% or more: 11.666.816 cổ p
 
 def test_what_reader_5_took_is_not_read_again_but_every_refusal_is_once(tmp_path):
     from investment_agent.market.insider_docs import _due
-    assert READER == 7
+    assert READER == 8
     assert not _due({"reader": 5, "result": {"kind": "Mua"}, "reason": None})
     # a notice of several files was refused as "nothing traded" on its first such file until reader 7 (owner, 31/12/2026)
     assert _due({"reader": 6, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
@@ -747,3 +747,100 @@ def test_a_registration_that_ended_in_no_trade_is_told_apart_from_a_missing_volu
     store.save("AAA", {"symbol": "AAA", "fetched_at": NOW.isoformat(), "deals": deals, "source": "vndirect:finfo"})
     year = insider_deals(store, "AAA", get=None, now=NOW)["year"]
     assert (year["untraded_reports"], year["without_volume"], year["bought"], year["sold"]) == (1, 3, 0, 0)
+
+
+# Reports on rights to buy shares (owner, 31/12/2026): ESOP rights, whose holding afterwards is only expected, and rights of existing
+# shareholders, where the shares bought are named beside the rights used. Invented figures in the forms' layout.
+RIGHTS_ESOP = """KÉT QUÁ GIAO DỊCH QUYỀN MUA CỎ PHIẾU CỦA NGƯỜI NỘI BỘ
+4. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi giao dịch quyền mua cổ phiếu/
+Number, gwnership percentage oƒ shares held before the trading oƒ righfs ío buy shares:
+{before} cổ phiếu, chiếm tỷ lệ 0,022% vốn điều lệ
+5. Số lượng quyền mua cổ phiếu trước giao dịch/ /Vumber oƒ rights: 635.700 cô phiều/ 635, 700 shares.
+7. Số lượng quyền mua đăng ký mua/ äV:zber oƒ rights to buy registered to purchase:
+- Loại giao dịch đăng ký thực hiện/ 7ype oƒ transaction registered: Mua/ Purchase.
+- Số lượng quyền mua đăng ký thực hiện/ Vu;nber oƒ registered righis ío buy: 635.700
+cổ phiều/ 635,700 shares.
+8. Số lượng quyền mua đã mua/ ÏVuz;ber oƒ traded rights ío buy:
+- Loại giao dịch đã thực hiện / 7ype oƒ transaction executed: {kind}/ Purchase.
+- Số lượng quyền mua đã thực hiện/ Wzønber oƒ executed rights to buy: {done} cổ
+phiếu/ 635, 700 shares.
+9, Giá trị đã giao dịch (tính theo mệnh giá): 6.357.000.000 đồng/ 6,357,000,000 VND.
+10. Số lượng cỗ phiếu dự kiến nắm giữ sau khi thực hiện quyền mua/ /Vuber oƒ
+shares expected to hold affer exercising the rights ío buy: {after}/ /,639,740
+shares.
+11. Phương thức giao dịch/ Ä/eflod oƒ transaction: nộp tiền mua cỗ phiếu ESOP/
+cash payment for the purchase oƒ ESOP shares.
+"""
+RIGHTS_OLD = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện quyền mua / Number, ownership
+percentage of shares held before exercising the rights: 1.300.000 cô phiêu / J,300,000 shares
+6. Số lượng quyền mua hiện có / Vzmber of subscription rights owned: 1.300.000 quyền mua
+8. Số lượng quyền mua đăng ký thực hiện quyền / äVu/ber oƒ subscription rights registered:
+- Số lượng quyền mua đăng ký thực hiện / Vumber: 1.300.000 quyên mua cô phiêu (được mua 338.000. cô phiêu mới)
+9, Số lượng quyền mua đã thực hiện / Vzzber oƒ exercised subscription rights:
+- Loại giao dịch đã thực hiện /7 ype oƒ executed transaction: Thực hiện quyền mua cổ phiếu
+trong đợt chào bán cô phiêu cho cô đông hiện hữu / Exercise the righis to purchase shares
+- Số lượng quyền mua đã thực hiện / Vzzmber oƒ exercised subscription righis: 1.300.000
+quyền mua cô phiêu (được mua 338.000. cô phiêu mới) / 7,300,000 rights to purchase shares
+- Số lượng quyền mua đã nhận chuyển nhượng / Vumber oƒ subscription righis received
+through transfer: 700.000 quyên mua cô phiêu (được mua 182.000 cô phiêu mới) từ người khác
+10. Giá trị thực hiện quyền mua (giá bán: 25.000 đồng/cổ phiếu): 13.000.000.000 đông
+11. Tổng số lượng cổ phiếu nắm giữ sau khi thực hiện quyền mua / Vzmber oƒ shares to hold
+aƒier exercising the righ:s: {after} cô phiêu/ 1,820,000 shares
+"""
+RIGHTS_TITLE = "Báo cáo kết quả giao dịch ESOP của Người nội bộ"
+
+
+def esop_rights(before="1.003.440", done="635.700", after="1.639.140 cổ phiếu", kind="Mua"):
+    return RIGHTS_ESOP.format(before=before, done=done, after=after, kind=kind)
+
+
+def test_esop_rights_give_the_shares_bought_and_never_the_expected_holding_as_held():
+    got = parse_report(esop_rights(), RIGHTS_TITLE)
+    assert got == {"kind": "ESOP", "shares": 635700, "before": 1003440, "after": None, "expected": 1639140, "rong": False}
+    assert parse_report(esop_rights(before="0", done="15.000", after="15.000 cô phiếu"), RIGHTS_TITLE)["shares"] == 15000
+    misread = esop_rights().replace("gwnership", "0wiership")  # the "0" opens a misread word
+    assert parse_report(misread, RIGHTS_TITLE) == got
+
+
+def test_an_expected_holding_that_names_another_purchase_must_name_all_of_them():
+    after = "1.649.174 cổ phiếu (bao gồm thực\nhiện quyền mua 10.034 cổ phiếu trong đợt chào bán và nộp tiền mua 635.700 cổ phiếu ESOP)"
+    got = parse_report(esop_rights(after=after), RIGHTS_TITLE)
+    assert (got["shares"], got["after"], got["expected"]) == (635700, None, 1649174)
+    assert parse_report(esop_rights(after=after.replace("635.700", "635.000")), RIGHTS_TITLE) == {"reason": "cộng trừ không khớp"}
+    assert parse_report(esop_rights(after=after.replace("10.034", "10.084")), RIGHTS_TITLE) == {"reason": "cộng trừ không khớp"}
+
+
+def test_rights_that_do_not_add_up_were_sold_or_not_used_give_no_volume():
+    assert parse_report(esop_rights(done="685.700"), RIGHTS_TITLE) == {"reason": "cộng trừ không khớp"}
+    assert parse_report(esop_rights(kind="Bán"), RIGHTS_TITLE) == {"reason": "chiều không khớp"}
+    assert parse_report(esop_rights(done="0", after="1.003.440 cổ phiếu"), RIGHTS_TITLE) == {"reason": "không giao dịch cổ phiếu nào"}
+    assert parse_report(esop_rights(after="...... cổ phiếu"), RIGHTS_TITLE)["reason"] == "thiếu số trước, đã giao dịch hoặc sau"
+    unnamed = esop_rights().replace("nộp tiền mua cỗ phiếu ESOP", "khác").replace("ESOP shares", "shares")
+    assert parse_report(unnamed, "Báo cáo kết quả giao dịch cổ phiếu") == {"reason": "không đọc được loại giao dịch"}
+
+
+def test_a_shareholders_rights_give_the_new_shares_not_the_number_of_rights():
+    got = parse_report(RIGHTS_OLD.format(after="1.820.000"), "Báo cáo kết quả giao dịch cổ phiếu của người có liên quan")
+    assert got == {"kind": "Thực hiện quyền mua", "shares": 520000, "before": 1300000, "after": 1820000, "rong": False}
+    assert parse_report(RIGHTS_OLD.format(after="1.638.000"), "Báo cáo kết quả giao dịch cổ phiếu") == {"reason": "cộng trừ không khớp"}
+
+
+def test_an_expected_holding_is_marked_on_the_line_and_rights_are_counted_apart(tmp_path):
+    from investment_agent.market.insider_deals import _year
+    docs = DocStore(tmp_path)
+
+    def notice(nid, texts):
+        files = [{"fileType": ".pdf", "fileName": str(i), "filePath": f"~/{i}"} for i in range(len(texts))]
+        return read_notice(nid, RIGHTS_TITLE if nid != "3" else "Báo cáo kết quả giao dịch cổ phiếu", get_json=lambda u: {"data": {"list": files}},
+                           get_bytes=lambda u: u.rsplit("/", 1)[1].encode(), pdf_text=lambda b: [texts[int(b)]], sleep=lambda s: None, now=NOW)
+    docs.save("1", notice("1", [esop_rights()]))
+    docs.save("2", notice("2", [esop_rights(), esop_rights(before="0", done="15.000", after="15.000 cổ phiếu")]))
+    docs.save("3", notice("3", [RIGHTS_OLD.format(after="1.820.000")]))
+    deals = fill_from_docs([{"date": f"2026-11-0{n}", "kind": None, "shares": None, "title": "Báo cáo", "url": None, "doc_url": f"https://www.hsx.vn/vi/tin/{n}"} for n in (1, 2, 3)], docs)
+    assert [(d["kind"], d["shares"]) for d in deals] == [("ESOP", 635700), ("ESOP", 650700), ("Thực hiện quyền mua", 520000)]
+    one, two, three = (d["tu_van_ban"] for d in deals)
+    assert (one["truoc"], one["sau"], one["du_kien"], one["sau_du_kien"]) == (1003440, None, True, 1639140)
+    assert (two["truoc"], two["sau"], two["du_kien"], two["sau_du_kien"]) == (None, None, True, None)
+    assert three["sau"] == 1820000 and "du_kien" not in three
+    year = _year(deals, NOW)
+    assert (year["bought"], year["esop_reports"], year["rights"], year["rights_reports"], year["gift_reports"]) == (0, 2, 520000, 1, 0)

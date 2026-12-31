@@ -615,10 +615,113 @@ date that changed the ownership percentage, owning 5% or more: 11.666.816 cổ p
         "kind": "Mua", "shares": 11666816, "before": 46089592, "after": 57756408, "rong": False}
 
 
-def test_what_reader_5_settled_is_not_read_again(tmp_path):
+def test_what_reader_5_took_is_not_read_again_but_every_refusal_is_once(tmp_path):
     from investment_agent.market.insider_docs import _due
-    assert READER == 6
+    assert READER == 7
     assert not _due({"reader": 5, "result": {"kind": "Mua"}, "reason": None})
-    assert not _due({"reader": 5, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
-    assert _due({"reader": 5, "result": None, "reason": "a.pdf: thiếu số trước, đã giao dịch hoặc sau"}) and _due({"reader": 4, "result": {"kind": "Mua"}})
-    assert _due(None) and not _due({"reader": 6, "result": None, "reason": "a.pdf: cộng trừ không khớp"})
+    # a notice of several files was refused as "nothing traded" on its first such file until reader 7 (owner, 31/12/2026)
+    assert _due({"reader": 6, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
+    assert _due({"reader": 6, "result": None, "reason": "a.pdf: thiếu số trước, đã giao dịch hoặc sau"}) and _due({"reader": 4, "result": {"kind": "Mua"}})
+    assert _due(None) and not _due({"reader": 7, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
+
+
+# Reader 7 (owner, 31/12/2026): wordings and OCR of 49 notices reader 6 refused; the names and figures here are made up.
+NOTHING_TRADED = {"reason": "không giao dịch cổ phiếu nào"}
+
+
+def test_a_holding_line_without_nam_giu_or_without_nam_is_read():
+    sold = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch: 1.500.000 cổ phiếu, chiếm
+7. Số lượng cổ phiếu đã giao dịch:
+- Loại giao dịch đăng ký: Bán
+- Số lượng cổ phiếu đã giao dịch: 600.000 cổ phiếu
+9, Số lượng, tỷ lệ cổ phiếu giữ sau khi thực hiện giao dịch: 900.000 cổ phiếu, chiếm 0,09% vốn
+"""
+    assert parse_report(sold, "Báo cáo kết quả") == {"kind": "Bán", "shares": 600000, "before": 1500000, "after": 900000, "rong": False}
+    bought = """5. Số lượng, tỷ lệ cổ phiếu trước khi thực hiện giao dịch: 10.000.000 cổ phiếu (5,0%)
+6. Số lượng. cổ phiếu đã mua (làm tỷ lệ sở hữu có thay đổi qua ngưỡng một phần trăm (1%)):
+2.000.000 cổ phiếu
+7. Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao dịch: 12.000.000 cổ phiếu (6,0%)
+"""
+    assert parse_report(bought, "Báo cáo về thay đổi sở hữu")["shares"] == 2000000
+    joined = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm giữ trước khi thực hiện giao dịch: 30.000.000 cổ
+6.Sôố lượng cổ phiếuchứng chỉ quỹ đã mua/bán/chuyển nhượng (làm tỷ lệ thay đổi qua ngưỡng một phần trăm (1%))/ Number of
+shares: 3.000.000 cổ
+7. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ đóng nắm giữ sau khi thực hiện giao dịch/ after the transaction:
+33.000.000 cổ phiếu/shares; 9,35%
+"""
+    assert parse_report(joined, "Báo cáo về thay đổi sở hữu của cổ đông lớn")["shares"] == 3000000
+
+
+TRANSFER = """4. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch/ before the transaction: 4.000 cổ phiếu
+6. Số lượng cổ phiếu {da} giao dịch//Vu/mber of shares being troded:
+- Loại giao dịch {da} thực hiện/ 7ype of rgnsøcfion execufed: Nhận chuyển
+nhượng/ 7o receive share fransfer.
+- Số lượng cổ phiếu {da} giao dịch//Vu/mber of shares: 50.000 cổ phiếu/ shares,
+8. Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao dịch của người thực hiện {giao}
+dịch của người thực hiện: 54.000 cổ phiếu/shares
+"""
+
+
+def test_a_transfer_whose_kind_breaks_across_lines_is_not_a_purchase():
+    for da, giao in (("đo", "giao"), ("đã", "giao"), ("đã", "giaon\\-")):
+        got = parse_report(TRANSFER.format(da=da, giao=giao), "Báo cáo kết quả")
+        assert (got.get("kind"), got.get("shares")) == ("Nhận chuyển nhượng", 50000), (da, giao, got)
+
+
+def test_a_text_layer_without_its_vietnamese_letters_gives_the_transfer_in_english():
+    text = """5. s lucing, t' 1 c phiu nm giu/number, ownership percentage
+of shares held before the transaction: 4.000.000 c phiu, t3 l 0,0531%
+7. s6 hrcing c6 phiu/number of shares being traded (be
+transferred):
+- Loi giao djch da thrc hin/type of transaction executed{end} nhn chuyn nhucrng/{en}
+- s6 lizcmg c6 phiu/number of shares traded: 30.000 c6 phi u/s/zares
+9. s6 li.rcing, t 1 c6 phiu/number, ownership percentage of shares after the transaction held by the person executing the
+0 transaction: 4.030.000 co phieu, ty lc 0,0535/0
+"""
+    got = parse_report(text.format(end=".", en="to be \ntransferred"), "Báo cáo kết quả")
+    assert (got.get("kind"), got.get("shares")) == ("Nhận chuyển nhượng", 30000)
+    assert parse_report(text.format(end=".", en="xx"), "Báo cáo kết quả") == {"reason": "không đọc được loại giao dịch"}
+
+
+WORDS = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch: 1.450.000 cổ phiếu, tỷ lệ 0,069%.
+- Số lượng cổ phiếu đăng ký giao dịch: 1.450.000 cổ phiếu
+7. Số lượng cổ phiếu đã giao dịch /Number of shares being traded.
+- Loại giao dịch đã thực hiện /Type of transaction executed{said}
+- Số lượng cổ phiếu đã giao dịch/ Number of shares traded:
+8. Giá trị đã giao dịch (tính theo mệnh giá):
+9, Số lượng, tỷ lệ cổ phiếu nắm giữ sau khi thực hiện giao dịch của người thực hiện giao dịch: {after} cổ phiếu
+"""
+
+
+def test_nothing_traded_said_in_words_needs_the_same_holding_before_and_after():
+    assert parse_report(WORDS.format(said=". Không phát sinh", after="1.450.000"), "Báo cáo kết quả") == NOTHING_TRADED
+    assert parse_report(WORDS.format(said=" (to purchase/sell/swap): Không", after="1.450.000"), "Báo cáo kết quả") == NOTHING_TRADED
+    assert parse_report(WORDS.format(said=". Không phát sinh", after="1.400.000"), "Báo cáo kết quả") == {"reason": "thiếu số trước, đã giao dịch hoặc sau"}
+    assert parse_report(WORDS.format(said=": Bán", after="1.450.000"), "Báo cáo kết quả") == {"reason": "thiếu số trước, đã giao dịch hoặc sau"}
+
+
+def test_a_zero_with_a_holding_that_changed_is_not_nothing_traded():
+    assert parse_report(insider(traded="0", after="20.623.635"), "Báo cáo kết quả") == NOTHING_TRADED
+    assert parse_report(insider(traded="0"), "Báo cáo kết quả") == {"reason": "cộng trừ không khớp"}
+
+
+def test_a_traded_line_ocr_misspelt_still_gives_its_zero():
+    text = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm giữ trước khi thực hiện giao dịch: 20.000 cổ phiếu, tỷ lệ 0,0015%
+- Sá lượng cổ phiếu/chứng chỉ quỹ/chứng quyền có bảo đảm đã giao dịc": 0 cổ phiếu
+8. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm siữ sau <hi thực: 20.000 cổ phiếu
+"""
+    assert parse_report(text, "Báo cáo kết quả") == NOTHING_TRADED
+
+
+def test_one_person_who_traded_nothing_does_not_hide_what_the_others_did():
+    none = insider(traded="0", after="20.623.635")
+
+    def notice(texts):
+        get_json, get_bytes, pdf_text = _reader(texts, [])
+        return read_notice("1", "Báo cáo kết quả giao dịch", get_json=get_json, get_bytes=get_bytes, pdf_text=pdf_text, sleep=lambda s: None, now=NOW)
+    both = notice({"a%20sign.pdf": none, "b%20sign.pdf": insider()})
+    assert (both["result"]["shares"], both["result"]["files"], both["untraded"]) == (650000, 1, 1)
+    nobody = notice({"a%20sign.pdf": none, "b%20sign.pdf": none})
+    assert nobody["result"] is None and nobody["reason"] == "không giao dịch cổ phiếu nào" and nobody["untraded"] == 2
+    unread = notice({"a%20sign.pdf": none, "b%20sign.pdf": insider(before="không rõ")})
+    assert unread["result"] is None and unread["reason"].endswith("thiếu số trước, đã giao dịch hoặc sau") and unread["untraded"] == 1

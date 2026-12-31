@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Year, readDebt, sourceText, stepText, strategyText } from "./portfolio-process";
+import { type Year, gainTone, readDebt, sourceText, stepText, strategyText } from "./portfolio-process";
 
 const YEAR: Year = { year: 2026, reason: null, from: "2025-12-31", to: "2026-12-31", partial: false, gain: "2000", net: "2000", bought: "20000", sold: "20000", traded: "20000", average: "15000",
   own: "10000", margin: "0.1000", turnover: "1.3333", leverage: "1.5000", portfolio_return: "0.1333", own_return: "0.2000", fast: false, strategy: "leverage", debt: { average: "5000", interest: "0" },
@@ -41,4 +41,8 @@ describe("Bảng 8 bước", () => {
     expect(stepText({ ...step, months: null, due: null })).toBe("01/12/2026 (Sổ dự báo)");
     expect(stepText({ ...step, last: null, what: null, due: null, status: "never" })).toBe("chưa thấy lần nào");
   });
+});
+
+it("a year's gain is green, a loss red, a zero plain", () => {
+  expect([gainTone("2000"), gainTone("-314000000"), gainTone("0"), gainTone("-0")]).toEqual(["positive", "negative", "", ""]);
 });

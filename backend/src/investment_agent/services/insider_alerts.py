@@ -17,7 +17,7 @@ from investment_agent.market.insider_deals import InsiderStore, insider_deals
 RECENT = timedelta(days=30)
 KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán",
         "Bán quyền mua": "Bán quyền mua", "Đăng kí bán quyền mua": "Đăng ký bán quyền mua",  # rights, not shares (owner, 31/12/2026)
-        "Thực hiện quyền mua": "Thực hiện quyền mua", "ESOP": "Mua ESOP"}
+        "Thực hiện quyền mua": "Thực hiện quyền mua", "ESOP": "Mua ESOP", "Công ty mua lại": "Công ty mua lại"}
 
 
 def _path(data_dir: Path) -> Path:

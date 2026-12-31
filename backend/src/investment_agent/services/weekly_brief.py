@@ -24,7 +24,7 @@ VN = timezone(timedelta(hours=7))
 OPS = {"above": "≥", "below": "≤"}
 KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán",
         "Bán quyền mua": "Bán quyền mua", "Đăng kí bán quyền mua": "Đăng ký bán quyền mua",  # rights, not shares (owner, 31/12/2026)
-        "Thực hiện quyền mua": "Thực hiện quyền mua", "ESOP": "Mua ESOP"}
+        "Thực hiện quyền mua": "Thực hiện quyền mua", "ESOP": "Mua ESOP", "Công ty mua lại": "Công ty mua lại"}
 NEXT_DAYS = 7
 
 

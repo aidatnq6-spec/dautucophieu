@@ -343,7 +343,7 @@ def test_readings_fill_only_what_vndirect_lacks_and_esop_is_tallied_apart(tmp_pa
     store.save("KDH", {"symbol": "KDH", "fetched_at": NOW.isoformat(), "deals": deals, "source": "vndirect:finfo"})
     view = insider_deals(store, "KDH", get=None, now=NOW)
     assert view["year"] == {"since": "2025-11-26", "bought": 7, "buy_reports": 1, "sold": 3000, "sell_reports": 1,
-                            "esop": 650000, "esop_reports": 1, "rights": 0, "rights_reports": 0, "rights_sold": 0, "rights_sold_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
+                            "esop": 650000, "esop_reports": 1, "rights": 0, "rights_reports": 0, "rights_sold": 0, "rights_sold_reports": 0, "buyback": 0, "buyback_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
                             "untraded_reports": 0, "without_volume": 2}
     assert json.loads((tmp_path / "insider" / "KDH.json").read_text(encoding="utf-8"))["deals"] == deals  # stored as VNDirect gave it
 
@@ -1017,9 +1017,10 @@ def test_vndirects_purchase_of_esop_shares_is_esop_whatever_the_title_calls_it(t
              deal("Đăng kí mua", "Thông báo giao dịch cổ phiếu ESOP của người nội bộ C"), deal("Bán", "Báo cáo kết quả giao dịch cổ phiếu ESOP của người nội bộ D"),
              deal("Mua", "Báo cáo kết quả giao dịch mua lại cổ phiếu ESOP", 400), deal("Mua", "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ E", 800)]
     got = fill_from_docs(deals, DocStore(tmp_path))
-    assert [d["kind"] for d in got] == ["ESOP", "ESOP", "Đăng kí mua", "Bán", "Mua", "Mua"]  # the company buying back from staff is no ESOP purchase
+    assert [d["kind"] for d in got] == ["ESOP", "ESOP", "Đăng kí mua", "Bán", "Công ty mua lại", "Mua"]  # the company buying back is neither an ESOP nor an insider's purchase
     year = _year(got, NOW)
-    assert (year["esop"], year["esop_reports"], year["bought"], year["buy_reports"], year["sold"]) == (300, 2, 1200, 2, 100)
+    assert (year["esop"], year["esop_reports"], year["bought"], year["buy_reports"], year["sold"]) == (300, 2, 800, 1, 100)
+    assert (year["buyback"], year["buyback_reports"]) == (400, 1)
 
 
 def test_stored_notices_can_be_read_with_the_documents_figures(tmp_path):  # the ESOP sign, the thesis draft (owner, 31/12/2026)

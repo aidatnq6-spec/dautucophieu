@@ -112,3 +112,10 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
   `data/insider/` giữ nguyên. "Mua lại cổ phiếu ESOP" là công ty mua lại từ nhân viên nên không thuộc loại này. "Bán", "Đăng kí mua" giữ nguyên.
 - 59 mã ngày 31/12/2026: tổng "đã mua" 12 tháng giảm ở SHB (6.128.900 còn 4.000.000), HCM (4.800.000 còn 1.600.000), REE (302.000 còn 267.000), KDH (35.349.900 còn 35.313.900);
   phần giảm chuyển đúng sang ESOP.
+
+## Công ty mua lại cổ phiếu; hai người cùng số (chủ sở hữu duyệt 31/12/2026)
+
+- Tin VNDirect ghi "Mua" có "mua lại cổ phiếu" trong tiêu đề và không nêu người nội bộ (cổ phiếu quỹ, ESOP của nhân viên nghỉ việc) có loại "Công ty mua lại", đếm riêng ở `buyback`,
+  `buyback_reports`, không cộng vào "đã mua". 12 tháng đến 31/12/2026: KDC 13.461.016, CMG 9.000.
+- Hai tin ESOP, Thực hiện quyền mua hoặc Bán quyền mua cùng ngày, cùng số là hai người khi số nắm giữ trước khác nhau **hoặc tên người nội bộ trong tiêu đề khác nhau** (so không dấu); không biết
+  cả hai thì vẫn tính một lần. Mua, bán giữ quy tắc tính một lần như cũ. REE 19/08/2026: hai người, mỗi người 30.000.

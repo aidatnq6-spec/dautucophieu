@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
-from .insider_docs import RIGHTS, RIGHTS_SOLD, DocStore, fill_from_docs, own_kind
+from .insider_docs import BUYBACK, RIGHTS, RIGHTS_SOLD, DocStore, fill_from_docs, named_insider, own_kind
 
 URL = "https://api-finfo.vndirect.com.vn/v4/insider_trans?q=tagCodes:{symbol}&size=100&sort=newsDate:desc"
 MAX_AGE = timedelta(days=1)
@@ -97,12 +97,12 @@ def _deals(symbol: str, payload: dict, links: dict[str, str] | None = None) -> l
 
 def _year(deals: list[dict], now: datetime) -> dict:
     """Done trades over the last 12 months (registrations are intentions); ESOP shares bought from the company, shares bought with a
-    shareholder's rights, rights sold (a number of rights, no share changes hands), gifts between people, negotiated transfers and results without kind or volume counted apart."""
+    shareholder's rights, rights sold (a number of rights, no share changes hands), the company's own buybacks, gifts between people, negotiated transfers and results without kind or volume counted apart."""
     since = (now.date() - timedelta(days=365)).isoformat()
     tally = {"since": since, "bought": 0, "buy_reports": 0, "sold": 0, "sell_reports": 0, "esop": 0, "esop_reports": 0, "rights": 0, "rights_reports": 0,
-             "rights_sold": 0, "rights_sold_reports": 0,
+             "rights_sold": 0, "rights_sold_reports": 0, "buyback": 0, "buyback_reports": 0,
              "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 0}
-    seen: dict[tuple, list] = {}  # what each counted report says was held before
+    seen: dict[tuple, list] = {}  # of each counted report: what was held before, whom the title names
     for d in deals:
         if d["date"] < since or (d["kind"] or "").startswith("Đăng kí"):
             continue
@@ -114,13 +114,14 @@ def _year(deals: list[dict], now: datetime) -> dict:
             continue
         # One trade in a major shareholder's own report and in its group's report (owner, 26/11/2026): same day, kind and shares count once
         key = (d["date"], d["kind"], d["shares"])
-        # ESOP and a shareholder's rights are each person's own: a different holding before means another person (owner, 31/12/2026)
-        before, counted = (d.get("tu_van_ban") or {}).get("truoc"), seen.setdefault(key, [])
-        another = d["kind"] in ("ESOP", RIGHTS, RIGHTS_SOLD) and before is not None and None not in counted and before not in counted
+        # ESOP and a shareholder's rights are each person's own: a different holding before, or another name in the title, means another
+        # person (owner, 31/12/2026)
+        who, counted = ((d.get("tu_van_ban") or {}).get("truoc"), named_insider(d.get("title") or "")), seen.setdefault(key, [])
+        another = d["kind"] in ("ESOP", RIGHTS, RIGHTS_SOLD) and all(any(None not in (x, y) and x != y for x, y in zip(who, c)) for c in counted)
         if counted and not another:
             tally["merged_reports"] += 1
             continue
-        counted.append(before)
+        counted.append(who)
         if d["kind"] == "Mua":
             tally["bought"] += d["shares"]
             tally["buy_reports"] += 1
@@ -133,6 +134,9 @@ def _year(deals: list[dict], now: datetime) -> dict:
         elif d["kind"] == RIGHTS:
             tally["rights"] += d["shares"]
             tally["rights_reports"] += 1
+        elif d["kind"] == BUYBACK:
+            tally["buyback"] += d["shares"]
+            tally["buyback_reports"] += 1
         elif d["kind"] == RIGHTS_SOLD:
             tally["rights_sold"] += d["shares"]
             tally["rights_sold_reports"] += 1

@@ -6,7 +6,7 @@ import { formatVnd } from "../lib/format";
 type FromDoc = { truoc: number | null; sau: number | null; so_tep: number; rong: boolean; doc_luc: string | null; tach?: boolean; du_kien?: boolean; sau_du_kien?: number | null };
 type Deal = { date: string; kind: string | null; shares: number | null; source: string | null; title: string; url: string | null;
   doc_url?: string | null; tu_van_ban?: FromDoc; khong_giao_dich?: boolean };
-type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; rights?: number; rights_reports?: number; rights_sold?: number; rights_sold_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number; untraded_reports?: number;
+type Year = { since: string; bought: number; buy_reports: number; sold: number; sell_reports: number; esop?: number; esop_reports?: number; rights?: number; rights_reports?: number; rights_sold?: number; rights_sold_reports?: number; buyback?: number; buyback_reports?: number; gift_reports?: number; transfer_reports?: number; merged_reports?: number; untraded_reports?: number;
   without_volume: number };
 type View = { symbol: string; deals: Deal[]; year: Year | null; fetched_at: string | null; stale: boolean; reason: string | null };
 
@@ -55,6 +55,7 @@ export function InsiderDeals({ symbol }: { symbol: string }) {
           {(y.esop_reports ?? 0) > 0 && <>; nhận ESOP <strong>{shares(y.esop ?? 0)}</strong> cổ phiếu ({y.esop_reports} báo cáo, không tính vào mua)</>}
           {(y.rights_reports ?? 0) > 0 && <>; thực hiện quyền mua <strong>{shares(y.rights ?? 0)}</strong> cổ phiếu ({y.rights_reports} báo cáo, không tính vào mua)</>}
           {(y.rights_sold_reports ?? 0) > 0 && <>; bán quyền mua <strong>{shares(y.rights_sold ?? 0)}</strong> quyền ({y.rights_sold_reports} báo cáo, không phải bán cổ phiếu)</>}
+          {(y.buyback_reports ?? 0) > 0 && <>; công ty mua lại <strong>{shares(y.buyback ?? 0)}</strong> cổ phiếu của chính mình ({y.buyback_reports} báo cáo, không tính vào mua)</>}
           {(y.gift_reports ?? 0) > 0 && <>; {y.gift_reports} báo cáo cho tặng giữa các cá nhân (không tính vào mua bán)</>}
           {(y.transfer_reports ?? 0) > 0 && <>; {y.transfer_reports} báo cáo chuyển nhượng thỏa thuận qua VSDC (không tính vào mua bán)</>}
           {(y.merged_reports ?? 0) > 0 && <>; {y.merged_reports} báo cáo trùng giao dịch đã có (cùng ngày, cùng loại, cùng số) chỉ tính một lần</>}

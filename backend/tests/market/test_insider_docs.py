@@ -343,7 +343,7 @@ def test_readings_fill_only_what_vndirect_lacks_and_esop_is_tallied_apart(tmp_pa
     store.save("KDH", {"symbol": "KDH", "fetched_at": NOW.isoformat(), "deals": deals, "source": "vndirect:finfo"})
     view = insider_deals(store, "KDH", get=None, now=NOW)
     assert view["year"] == {"since": "2025-11-26", "bought": 7, "buy_reports": 1, "sold": 3000, "sell_reports": 1,
-                            "esop": 650000, "esop_reports": 1, "rights": 0, "rights_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
+                            "esop": 650000, "esop_reports": 1, "rights": 0, "rights_reports": 0, "rights_sold": 0, "rights_sold_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0,
                             "untraded_reports": 0, "without_volume": 2}
     assert json.loads((tmp_path / "insider" / "KDH.json").read_text(encoding="utf-8"))["deals"] == deals  # stored as VNDirect gave it
 
@@ -404,7 +404,7 @@ def test_ocr_misreading_giu_and_gifts_stated_as_tang_are_read():
     assert parse_report(given, "Báo cáo")["kind"] == "Cho tặng"
 
 
-def test_rights_and_treasury_share_reports_are_not_read(tmp_path):
+def test_reports_on_rights_are_read_and_the_companys_own_buybacks_are_not(tmp_path):
     InsiderStore(tmp_path).save("KDH", {"symbol": "KDH", "fetched_at": NOW.isoformat(), "deals": [
         _deal("2026-11-05", "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A", DOC.format(401)),
         _deal("2026-11-04", "Báo cáo kết quả giao dịch mua lại cổ phiếu quỹ", DOC.format(402)),
@@ -416,7 +416,7 @@ def test_rights_and_treasury_share_reports_are_not_read(tmp_path):
         asked.append(nid)
         return {"news_id": nid, "result": None, "reason": "x", "reader": READER}
     sync_insider_docs(tmp_path, ["KDH"], read=read)
-    assert asked == ["404"]  # rights to buy shares and the company buying back its own shares are not insider share trades
+    assert asked == ["401", "404"]  # the company buying back its own shares is not an insider share trade; rights are (owner, 31/12/2026)
 
 
 # What the 20/12/2026 run left unread though the reports' own figures add up (Đọc lại văn bản nội bộ, 21/12/2026).
@@ -617,7 +617,7 @@ date that changed the ownership percentage, owning 5% or more: 11.666.816 cổ p
 
 def test_what_reader_5_took_is_not_read_again_but_every_refusal_is_once(tmp_path):
     from investment_agent.market.insider_docs import _due
-    assert READER == 8
+    assert READER == 9
     assert not _due({"reader": 5, "result": {"kind": "Mua"}, "reason": None})
     # a notice of several files was refused as "nothing traded" on its first such file until reader 7 (owner, 31/12/2026)
     assert _due({"reader": 6, "result": None, "reason": "a.pdf: không giao dịch cổ phiếu nào"})
@@ -844,3 +844,170 @@ def test_an_expected_holding_is_marked_on_the_line_and_rights_are_counted_apart(
     assert three["sau"] == 1820000 and "du_kien" not in three
     year = _year(deals, NOW)
     assert (year["bought"], year["esop_reports"], year["rights"], year["rights_reports"], year["gift_reports"]) == (0, 2, 520000, 1, 0)
+
+
+# Notices titled "quyền mua" (reader 9; owner, 31/12/2026): each company words its form its own way. Invented figures.
+RIGHTS_NOTICE = "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A"
+RIGHTS_SSI = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện quyền mua cổ phiếu: 16.000.000 cổ phiếu, tương
+đương 0,779% (tỷ lệ tính trên tổng số cổ phiếu là 2.077.906.262 cổ phiếu)
+6. Số lượng quyền mua cổ phiếu trước giao dịch: 16.000.000 quyền mua (tương đương 3.200.000 cổ
+phiếu)
+8. Số lượng quyền mua cổ phiếu đăng ký thực hiện:
+- . Số lượng quyền mua đăng ký thực hiện: 16.000.000 quyền mua (tương đương 3.200.000 cổ phiếu)
+9. Số lượng quyền mua cổ phiếu đã thực hiện:
+- . Loại giao dịch đã thực hiện: Thực hiện quyền mua cổ phiếu trong đợt chào bán cho cổ đông hiện hữu
+- .. Số lượng quyền mua cổ phiếu đã thực hiện: 16.000.000 quyền mua (tương đương 3.200.000 cổ
+phiếu)
+10. Giá trị thực hiện quyền mua (giá bán 15.000 đồng/cổ phiếu): 48.000.000.000 đồng
+11. Tổng số lượng cổ phiếu dự kiến nắm giữ sau khi thực hiện quyền mua cổ phiếu: {after} cổ phiếu,
+"""
+RIGHTS_SSI_SOLD = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện bán quyền mua cổ phiếu: 4.400.000 cổ phiếu
+6. Số lượng quyền mua cổ phiếu trước giao dịch: 4.400.000 quyền mua (tương đương 880.000 cổ phiếu)
+8. Số lượng quyền mua cổ phiếu đăng ký bán:
+- . Loại giao dịch đăng ký thực hiện: Bán quyền mua cổ phiếu
+9. Số lượng quyền mua cổ phiếu đã bán:
+- . Loại giao dịch đã thực hiện: Bán quyền mua cổ phiếu trong đợt chào bán cho cổ đông hiện hữu
+- .. Số lượng quyền mua cổ phiếu đã bán: {sold} quyền mua (tương đương 880.000 cổ phiếu)
+11. Số lượng quyền mua nắm giữ sau khi thực hiện giao dịch bán quyền mua cổ phiếu: {left} quyền mua
+12. Số lượng cổ phiếu nắm giữ sau khi thực hiện bán quyền mua cổ phiếu: {after} cổ phiếu
+"""
+RIGHTS_HCM = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện quyền mua: 239.000 cổ phiếu chiếm 0,03% tổng số cổ phiếu
+(tại ngày chốt danh sách số lượng cổ phiếu nắm giữ là 253.000 cổ phiếu)
+6. Số lượng quyền mua hiện có: 253.000 quyền mua (tương đương 126.500 cổ phiếu chào bán)
+9. Số lượng quyền đã thực hiện:
+number ofrights to purchase:
+- Loại giao dịch đã thực hiện: Thực hiện quyền mua
+- Số lượng quyền đã thực hiện: 253.000 quyền mua (tương đương 126.500 cổ phiếu)
+10. Giá trị đã giao dịch: 1.265.000.000 đồng
+11. Tổng số lượng cổ phiếu nắm giữ sau khi thực hiện quyền mua: 365.500 cổ phiếu, tương đương tỷ lệ 0,03%
+"""
+RIGHTS_MBB = """5. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi giao dịch quyền mua cổ / Vu//nber, ownership percentage oƒ
+shares held before the trading oƒ rights to buy shares: 570.000.000 cổ phiếu, tỷ lệ 7,085%
+7. Số lượng quyền mua cổ phiếu / Vuumber oƒ rights: 570.000.000 quyền mua (tương đương được mua 57.000.000 cổ phiếu)
+9, Số lượng quyền mua đăng ký mua/bán/cho/được cho/tặng:
+- Số lượng quyền mua đăng ký thực hiện/Vu: 568.000.000 quyền mua (tương đương được mua: 56.800.000 cổ phiếu)
+10. Số lượng quyền mua đã mua/bán/cho/được cho/tặng/được tặng/thừa kế/chuyển nhượng/nhận chuyển nhượng:
+- Loại giao dịch đã thực hiện (mua/bán/cho/được cho): thực hiện quyền mua/ exercising the right to purchase
+- Số lượng quyền mua (đối với giao dịch quyền mua đã thực hiện)/ Vu/ber oƒ executed rights to buy for the
+transaction oƒ rights to buy): 568.000.000 quyền mua (tương đương mua: 56.800.000 cổ phiếu)
+_. 11.Giá trị đã giao dịch: 568.000.000.000 đồng
+12. Số lượng cổ phiếu dự kiến nắm giữ sau khi thực hiện quyền mua / muznber of shares expected to hold
+afler exercising the right to buy: 626.800.000 cổ phiếu
+"""
+RIGHTS_SHB = """5. Số lượng, tỷ lệ cổ phiếu/chứng chỉ quỹ nắm giữ trước khi giao dịch trái phiếu chuyển đổi; quyền ; An
+mua cổ phiếu/chứng chỉ quỹ, quyền mua trái phiếu chuyển đổi /wvu/mber oƒ
+shares held before the irading: {before} cổ phiếu/share, tỷ lệ/percentage: 1,46%
+7. Số lượng quyền mua cổ phiếu/chứng chỉ quỹ/trái phiếu chuyển đổi trước giao dịch/ vuznber of
+rights to buy before the transaction: {rights} quyền
+8. Tỷ lệ thực hiện quyền mua hoặc tỷ lệ chuyển đổi: 100:10 (100 quyền được mua 10
+cổ phiếu mới/100 rights entitled to purchase 10 new shares).
+- Số lượng quyền mua (đối với giao dịch quyền mua) hoặc số lượng trái phiếu chuyển đổi (đối với
+giao dịch trái phiếu chuyển đổi) đăng ký thực hiện/number: {rights} quyền/rights
+10. Số lượng quyền mua (đối với giao dịch quyền mua) hoặc số lượng trái phiếu chuyển đổi (đối
+với giao dịch trái phiếu chuyển đổi thành cổ phiếu) đã mua/bán/cho/được cho/tặng/được tặng/thừa
+kế/chuyển nhượng/nhận chuyển nhượng/number:
+- Loại giao dịch đã thực hiện (mua/bán/cho/được cho/tặng/chuyển nhượng/nhận
+chuyển nhượng)/type oƒ transaction executed (to purchase/sell/transfer/be transferred){kind}
+- Số lượng quyền mua (đối với giao dịch quyền mua) hoặc số lượng trái phiếu chuyển đổi (đối với
+giao dịch trái phiếu chuyển đổi) đã thực hiện/ number oƒ executed rights to buy (for the transaction
+oƒ rights to buy) or number oƒ convertible bonds: {done} quyền/rights
+11. Giá trị đã giao dịch (tính theo mệnh giá): 67.000.000.000 đồng/VND
+12. Số lượng cổ phiếu/chứng chỉ quỹ/trái phiếu chuyển đổi {expected} nắm giữ sau khi thực hiện
+quyền mua hoặc số lượng cổ phiếu dự kiến nắm giữ sau khi chuyển đổi trái phiếu thành cổ phiếu/
+number of shares expected to hold after exercising the right: {after}
+13. Phương thức giao dịch: thỏa thuận
+"""
+RIGHTS_SHORT = """4. Số lượng, tỷ lệ cổ phiếu nắm giữ trước khi thực hiện giao dịch/number: 360.000.000 cổ phiếu
+5. Số lượng quyền mua cổ phiếu trước giao dịch/number: 360.000.000 quyền mua cổ phiếu
+8. Số lượng quyền mua cổ phiếu đăng ký giao dịch: 360.000.000 quyền mua
+- Loại giao dịch đăng ký/type oƒ transaction registered: Bán/Sell.
+- Số lượng quyền mua cổ phiếu đã giao dịch/number oƒ traded shares purchase rights: 360.000.000 quyền mua cổ phiếu
+10. Giá trị đã giao dịch: 360.000.000.000 đồng
+11. Tổng số lượng cổ phiếu dự kiến nắm giữ sau khi thực hiện giao dịch/number oƒ shares expected
+to hold after the transaction: {after} cổ phiếu/shares.
+"""
+
+
+def rights_shb(before="67.000.000", rights="67.000.000", kind="). bán/sell", done="67.000.000", expected="dự kiến", after="67.000.000 cổ phiếu"):
+    return RIGHTS_SHB.format(before=before, rights=rights, kind=kind, done=done, expected=expected, after=after)
+
+
+def test_each_companys_wording_of_rights_used_gives_the_new_shares():
+    def read(text):
+        got = parse_report(text, RIGHTS_NOTICE)
+        return got.get("reason") or (got["kind"], got["shares"], got["before"], got["after"], got.get("expected"))
+    used = "Thực hiện quyền mua"
+    assert read(RIGHTS_SSI.format(after="19.200.000")) == (used, 3200000, 16000000, None, 19200000)
+    assert read(RIGHTS_SSI.format(after="19.300.000")) == "cộng trừ không khớp"
+    assert read(RIGHTS_HCM) == (used, 126500, 239000, 365500, None)
+    assert read(RIGHTS_MBB) == (used, 56800000, 570000000, None, 626800000)
+
+
+def test_rights_used_without_the_new_shares_named_follow_the_forms_own_ratio():
+    def shb(**kw):
+        got = parse_report(rights_shb(before="100.344", rights="100.344", done="100.344", kind="): mua/to purchase", **kw), RIGHTS_NOTICE)
+        return got.get("reason") or (got["kind"], got["shares"], got["after"], got["expected"])
+    assert shb(after="110.378 cổ phiếu") == ("Thực hiện quyền mua", 10034, None, 110378)  # 100 rights for 10 new shares, no fractions
+    named = "519.878 cổ phiếu/shares (bao gồm thực hiện quyền mua 10.034 cổ phiếu trong đợt chào bán và nộp tiền mua 409.500 cổ phiếu theo chương trình/\nincluding rights to purchase 10,034 shares and 409,500 shares)"
+    assert shb(after=named) == ("Thực hiện quyền mua", 10034, None, 519878)
+    split = named.replace("519.878", "519. 878")
+    assert shb(after=split) == ("Thực hiện quyền mua", 10034, None, 519878)
+    assert shb(after="110.379 cổ phiếu") == "cộng trừ không khớp"
+
+
+def test_rights_sold_are_never_shares_sold():
+    def read(text):
+        got = parse_report(text, RIGHTS_NOTICE)
+        return got.get("reason") or (got["kind"], got["shares"], got["before"], got["after"], got.get("expected"))
+    sold = "Bán quyền mua"
+    assert read(rights_shb()) == (sold, 67000000, 67000000, None, 67000000)
+    assert read(rights_shb(kind="): chuyển nhượng quyền mua")) == (sold, 67000000, 67000000, None, 67000000)
+    assert read(rights_shb(expected="du ki ến")) == (sold, 67000000, 67000000, None, 67000000)  # OCR split "dự kiến": still only expected
+    assert read(RIGHTS_SSI_SOLD.format(sold="4.400.000", left="0", after="4.400.000")) == (sold, 4400000, 4400000, 4400000, None)
+    assert read(RIGHTS_SSI_SOLD.format(sold="1.400.000", left="3.000.000", after="4.400.000")) == (sold, 1400000, 4400000, 4400000, None)
+    assert read(RIGHTS_SHORT.format(after="360.000.000")) == (sold, 360000000, 360000000, None, 360000000)
+    # the holding of shares may not change, the rights must add up, and the kind must be read
+    assert read(RIGHTS_SHORT.format(after="300.000.000")) == "cộng trừ không khớp"
+    assert read(RIGHTS_SSI_SOLD.format(sold="1.400.000", left="0", after="4.400.000")) == "cộng trừ không khớp"
+    assert read(rights_shb(kind=": ...", )) == "không đọc được loại giao dịch"
+
+
+def test_vndirects_sale_under_a_rights_title_is_a_sale_of_rights(tmp_path):
+    from investment_agent.market.insider_deals import _year
+
+    def deal(kind, title, shares=93000000, **kw):
+        return {"date": "2026-11-02", "kind": kind, "shares": shares, "title": title, "url": None, "doc_url": None, **kw}
+    deals = [deal("Bán", RIGHTS_NOTICE), deal("Đăng kí bán", "Thông báo giao dịch bán quyền mua cổ phiếu của tổ chức B"),
+             deal("Bán", "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ C", 1000), deal("Mua", RIGHTS_NOTICE, 500),
+             deal("Bán", "Báo cáo kết quả giao dịch chứng quyền mua VHM của tổ chức D", 700)]
+    kinds = ["Bán quyền mua", "Đăng kí bán quyền mua", "Bán", "Mua", "Bán"]
+    assert [d["kind"] for d in fill_from_docs(deals, DocStore(tmp_path))] == kinds
+    store = InsiderStore(tmp_path)
+    store.save("AAA", {"symbol": "AAA", "fetched_at": NOW.isoformat(), "deals": deals})
+    kept = store.read("AAA")["deals"]  # every reader of the stored notices sees the same
+    assert [d["kind"] for d in kept] == kinds and deals[0]["kind"] == "Bán"
+    year = _year(kept, NOW)
+    assert (year["sold"], year["sell_reports"], year["rights_sold"], year["rights_sold_reports"]) == (1700, 2, 93000000, 1)
+
+
+def test_a_document_on_rights_sold_never_fills_a_sale_of_shares(tmp_path):
+    docs = DocStore(tmp_path)
+    docs.save("7", {"news_id": "7", "reader": READER, "result": {"kind": "Bán quyền mua", "shares": 5, "before": 9, "after": 9, "files": 1, "rong": False}})
+
+    def filled(kind, title):
+        return fill_from_docs([{"date": "2026-11-02", "kind": kind, "shares": None, "title": title, "url": None, "doc_url": DOC.format(7)}], docs)[0]
+    assert (filled(None, RIGHTS_NOTICE)["kind"], filled("Bán", RIGHTS_NOTICE)["shares"]) == ("Bán quyền mua", 5)
+    assert filled("Bán", "Báo cáo kết quả giao dịch cổ phiếu")["shares"] is None and filled("Mua", RIGHTS_NOTICE)["shares"] is None
+
+
+def test_a_text_layer_that_lost_its_letters_is_read_again_from_the_page_image():
+    broken = "5. s hrng c phiu nm gir truoc khi giao djch quyn mua: 570.000.000 " + "ngrzi thrc hin " * 30
+    asked = []
+
+    def notice(layer, image):
+        return read_notice("5", RIGHTS_NOTICE, get_json=lambda u: {"data": {"list": [{"fileType": ".pdf", "fileName": "a", "filePath": "~/a"}]}},
+                           get_bytes=lambda u: b"x", pdf_text=lambda b: [layer], image_text=lambda b: asked.append(1) or [image], sleep=lambda s: None, now=NOW)
+    assert notice(broken, RIGHTS_MBB)["result"]["shares"] == 56800000 and asked == [1]
+    assert "thiếu số" in notice(broken, "không có gì")["reason"]
+    asked.clear()
+    assert notice(RIGHTS_MBB, "")["result"] and notice(RIGHTS_SSI.format(after="1.000"), "")["reason"] and asked == []  # a sound layer is not

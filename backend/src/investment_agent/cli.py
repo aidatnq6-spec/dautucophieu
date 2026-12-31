@@ -1021,8 +1021,11 @@ def insider_docs_sync(data_dir: Path, *, limit: int = 30, read=None, now=None) -
                 raise RuntimeError(notes[0])  # OCR ran out of time or failed: try again next run
             return pages
 
+        def image_text(data):
+            return with_ocr(data, [""] * len(extract_pages(data)), read=ocr)[0]
+
         def read(nid, title):
-            return read_notice(nid, title, get_json=get_json, get_bytes=get_bytes, pdf_text=pdf_text, sleep=time.sleep,
+            return read_notice(nid, title, get_json=get_json, get_bytes=get_bytes, pdf_text=pdf_text, image_text=image_text, sleep=time.sleep,
                                now=now or datetime.now(timezone.utc))
     out = sync_insider_docs(data_dir, list(load_watchlist(data_dir).symbols), read=read, limit=limit)
     print(json.dumps({"status": "ok" if not out["errors"] else "partial", **out}))

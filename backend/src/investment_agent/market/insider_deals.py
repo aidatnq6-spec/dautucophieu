@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
-from .insider_docs import RIGHTS, DocStore, fill_from_docs
+from .insider_docs import RIGHTS, RIGHTS_SOLD, DocStore, fill_from_docs, own_kind
 
 URL = "https://api-finfo.vndirect.com.vn/v4/insider_trans?q=tagCodes:{symbol}&size=100&sort=newsDate:desc"
 MAX_AGE = timedelta(days=1)
@@ -36,7 +36,10 @@ class InsiderStore:
 
     def read(self, symbol: str) -> dict | None:
         path = self._path(symbol)
-        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        if not path.is_file():
+            return None
+        record = json.loads(path.read_text(encoding="utf-8"))
+        return {**record, "deals": [own_kind(d) for d in record.get("deals") or []]}
 
     def save(self, symbol: str, record: dict) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -89,10 +92,10 @@ def _deals(symbol: str, payload: dict, links: dict[str, str] | None = None) -> l
 
 def _year(deals: list[dict], now: datetime) -> dict:
     """Done trades over the last 12 months (registrations are intentions); ESOP shares bought from the company, shares bought with a
-    shareholder's rights, gifts between
-    people, negotiated transfers and results without kind or volume counted apart."""
+    shareholder's rights, rights sold (a number of rights, no share changes hands), gifts between people, negotiated transfers and results without kind or volume counted apart."""
     since = (now.date() - timedelta(days=365)).isoformat()
     tally = {"since": since, "bought": 0, "buy_reports": 0, "sold": 0, "sell_reports": 0, "esop": 0, "esop_reports": 0, "rights": 0, "rights_reports": 0,
+             "rights_sold": 0, "rights_sold_reports": 0,
              "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 0}
     seen: dict[tuple, list] = {}  # what each counted report says was held before
     for d in deals:
@@ -108,7 +111,7 @@ def _year(deals: list[dict], now: datetime) -> dict:
         key = (d["date"], d["kind"], d["shares"])
         # ESOP and a shareholder's rights are each person's own: a different holding before means another person (owner, 31/12/2026)
         before, counted = (d.get("tu_van_ban") or {}).get("truoc"), seen.setdefault(key, [])
-        another = d["kind"] in ("ESOP", RIGHTS) and before is not None and None not in counted and before not in counted
+        another = d["kind"] in ("ESOP", RIGHTS, RIGHTS_SOLD) and before is not None and None not in counted and before not in counted
         if counted and not another:
             tally["merged_reports"] += 1
             continue
@@ -125,6 +128,9 @@ def _year(deals: list[dict], now: datetime) -> dict:
         elif d["kind"] == RIGHTS:
             tally["rights"] += d["shares"]
             tally["rights_reports"] += 1
+        elif d["kind"] == RIGHTS_SOLD:
+            tally["rights_sold"] += d["shares"]
+            tally["rights_sold_reports"] += 1
         elif d["kind"] in ("Nhận chuyển nhượng", "Chuyển nhượng"):  # agreed between two parties, settled through VSDC
             tally["transfer_reports"] += 1
         else:  # Cho tặng, Nhận tặng

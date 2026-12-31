@@ -56,7 +56,7 @@ def test_gdp_gives_the_world_bank_s_years_only_never_the_owner_s_forecasts(data)
 
 
 def test_the_phase_gives_vn_index_s_fall_beside_the_rate_direction(data):
-    out = data.dieu_chinh_hay_dao_chieu()
+    out = data.dieu_chinh_hay_dao_chieu(today=date(2026, 12, 11))
     assert out["year"]["change"] == "-0.0697" and out["deepest"]["depth"] == "-0.1547" and out["band"] == "correction"
     assert out["rates"] == {"basis": None, "phase": None} and "không kết luận" in out["ghi_chu"]
 

@@ -1097,11 +1097,11 @@ class PublicData:
             return _missing("Chưa có GDP và CPI theo quý hay theo năm trong kho.")
         return {**out, "nguon": "Cục Thống kê (GDP và CPI bình quân từng quý, so cùng kỳ); World Bank (theo năm)"}
 
-    def dieu_chinh_hay_dao_chieu(self) -> dict:
+    def dieu_chinh_hay_dao_chieu(self, *, today: date | None = None) -> dict:
         from investment_agent.domain.market_phase import market_phase
         from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
         from investment_agent.market.series import SeriesStore
-        today = datetime.now(VN_TZ).date()
+        today = today or datetime.now(VN_TZ).date()
         closes = SeriesStore(self.root / "trend-sources").read("VNINDEX-1d")
         out = market_phase(closes, cycle=rate_cycle({i: self._points(i) for i in (*VIETNAM, *US)}, today=today), today=today)
         if out.get("status") == "missing":

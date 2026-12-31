@@ -68,8 +68,17 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
 - Tin nhiều tệp: tệp của người không giao dịch được bỏ qua, đếm ở `untraded`; số của những người còn lại vẫn được nhận. Cả tin chỉ ghi "không giao dịch cổ phiếu nào" khi mọi
   tệp đều vậy (trước đây chỉ cần tệp đầu tiên).
 - Mọi tin bị loại, kể cả tin "không giao dịch cổ phiếu nào", được đọc lại một lần; tin bộ đọc 5 trở lên đã nhận giữ nguyên.
-- Chưa làm: mẫu thực hiện quyền mua và ESOP (5 tin), bảng nhiều người hoặc nhóm quỹ (10 tin). Vẫn loại: người giao dịch để trống số của mình (4 tin, dù tổng có người liên
+- Chưa làm: bảng nhiều người hoặc nhóm quỹ (10 tin). Vẫn loại: người giao dịch để trống số của mình (4 tin, dù tổng có người liên
   quan khớp), chỉ ghi tỷ lệ, số lệch vì cổ tức, OCR sai chữ số (17 tin).
+
+## Quyền mua cổ phiếu và ESOP (bộ đọc 8, chủ sở hữu duyệt 31/12/2026)
+
+- Mẫu "kết quả giao dịch quyền mua cổ phiếu" (5 tin SHB, NLG): số trước, số quyền đã thực hiện và số sau có nhãn riêng. Khối lượng là số cổ phiếu mua được: mẫu của cổ đông
+  hiện hữu lấy "được mua N cổ phiếu mới" (kể cả phần quyền nhận chuyển nhượng), không lấy số quyền. Chỉ nhận khi số trước + số mua = số sau.
+- Báo cáo ESOP ghi số cổ phiếu "dự kiến nắm giữ" sau khi mua. Số đó chỉ dùng để thử phép cộng (chắc rằng chữ số đọc đúng), không coi là số nắm giữ: `sau` để trống,
+  `du_kien: true`, `sau_du_kien` giữ số dự kiến. Khi văn bản nói số dự kiến "bao gồm" các lần mua khác thì phải cộng đủ mọi lần được nêu mới nhận.
+- Loại mới "Thực hiện quyền mua" đếm riêng trong tổng 12 tháng (`rights`, `rights_reports`), không cộng vào mua, như ESOP; cảnh báo Telegram và điều kiện luận điểm không đổi.
+- Tin có "quyền mua cổ phiếu" ngay trong tiêu đề (6 tin MBB) vẫn không được đọc như trước.
 
 ## Đăng ký nhưng không giao dịch (chủ sở hữu duyệt 31/12/2026)
 

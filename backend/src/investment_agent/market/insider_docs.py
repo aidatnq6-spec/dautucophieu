@@ -28,14 +28,15 @@ PAUSE = 1.0
 # line end, "gu" for "giu", shares put into another company as capital, the kind after a label broken across lines; 21/12/2026; 6: a second way
 # through the English half of the form and split counts, only where the first way took nothing, so what reader 5 took stands;
 # 28/12/2026; 7: a kind broken across lines, more broken labels, nothing traded said in words, a person who traded nothing beside others
-# who did; every refusal is read again once, what reader 5 took stands; owner, 31/12/2026). A failed fetch keeps the older reading.
-READER = 7
+# who did; every refusal is read again once, what reader 5 took stands; owner, 31/12/2026; 8: reports on rights to buy shares, ESOP's and a
+# shareholder's; owner, 31/12/2026). A failed fetch keeps the older reading.
+READER = 8
 _NEWS = re.compile(r"^https://(?:www\.)?hsx\.vn/.+/(\d{1,12})$")
 _ID = re.compile(r"^\d{1,12}$")
 # A share count as printed in Vietnamese ("20.623.635"), with commas as some reports print it ("564,696"), a bare 0, or under a
 # thousand with its unit after it ("107 cổ phiếu"); percentages ("1,84", "564,696%"), item numbers and a digit inside a misread
 # word ("o0wnership") never match.
-_COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
+_COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0(?![a-z])|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
                     r"(?![\d.,]*\d)(?!\s*%)")
 # Where an item ends: the next line opening with an item number ("6.", "| 7.") or a bullet ("- ").
 _ITEM_END = re.compile(r"\n[|\s]*(?:[1-9]\d?(?:\.\s|\s)|-\s)")  # "21.273.635" opening a line is a figure, not item 21; no item 0
@@ -190,12 +191,62 @@ def _second_way(plain: str, title: str, first: str) -> dict:
     return {"kind": kind, "shares": shares, "before": held, "after": left, "rong": rong}
 
 
+# Reports on rights to buy shares (owner, 31/12/2026). "du kien nam giu sau": the holding is only expected, the shares not yet delivered.
+RIGHTS = "Thực hiện quyền mua"
+_RIGHTS_BEFORE = re.compile(r"nam\s+giu\s+truoc\s+khi\s+(?:giao\s+dich|thuc\s+hien)\s+quyen\s+mua")
+_RIGHTS_AFTER = re.compile(r"(du\s+kien\s+)?nam\s+giu\s+sau\s+khi\s+thuc\s+hien\s+quyen\s+mua")
+_RIGHTS_DONE = re.compile(r"so\s+luong\s+quyen\s+mua\s+da\s+(?:thuc\s+hien|nhan\s+chuyen\s+nhuong)")
+_NEW_SHARES = re.compile(r"duoc\s+mua\s+(\d{1,3}(?:[.,]\d{3})*)\.?\s*co\s+phieu\s+moi")
+_ALSO_HOLDS = re.compile(r"\(\s*bao\s+gom([^)]*)\)")
+
+
+def _number(text: str) -> int:
+    return int(re.sub(r"[.,]", "", text))
+
+
+def _rights_way(plain: str, title: str) -> dict | None:
+    """A report on rights to buy shares; None when it is not one. The volume is the shares bought (the new shares a shareholder's rights gave,
+    never the number of rights), taken when before + bought = after to the share. An ESOP report's "after" is only expected: it serves that sum
+    and is kept as expected, never as held. When it names other purchases ("bao gồm ..."), all of them together must make it up."""
+    before, after_label = _count(plain, _RIGHTS_BEFORE)[0], _RIGHTS_AFTER.search(plain)
+    if not after_label or not _RIGHTS_BEFORE.search(plain):
+        return None
+    after = _count(plain, _RIGHTS_AFTER)[0]
+    items = []
+    for m in _RIGHTS_DONE.finditer(plain):
+        rest = plain[m.end():m.end() + 400]
+        items.append(rest[:min((e.start() for stop in (_ITEM_END, _NEXT_LABEL) if (e := stop.search(rest))), default=None)])
+    new = [_number(m.group(1)) for item in items for m in _NEW_SHARES.finditer(item)]
+    traded = sum(new) if new else next((_number(c.group(1)) for item in items if (c := _COUNT.search(item))), None)
+    if before is None or after is None or traded is None:
+        return {"reason": MISSING}
+    if traded == 0 and after == before:
+        return {"reason": NOTHING}
+    named = _ALSO_HOLDS.search(plain[after_label.end():after_label.end() + 600])
+    parts = [_number(c) for c in _COUNT.findall(named.group(1))] if named else []
+    if not traded or (before + traded != after and not (traded in parts and before + sum(parts) == after)):
+        return {"reason": MISMATCH}
+    if _stated_kind(plain) not in (None, "mua"):
+        return {"reason": "chiều không khớp"}
+    if new and re.search(r"co\s+dong\s+hien\s+huu", plain):
+        kind = RIGHTS
+    elif not new and ("esop" in _plain(title) or re.search(r"mua\s+co\s+phieu\s+esop", plain)):
+        kind = "ESOP"
+    else:
+        return {"reason": "không đọc được loại giao dịch"}
+    if after_label.group(1):
+        return {"kind": kind, "shares": traded, "before": before, "after": None, "expected": after, "rong": False}
+    return {"kind": kind, "shares": traded, "before": before, "after": after, "rong": False}
+
+
 def parse_report(text: str, title: str) -> dict:
     """{kind, shares, before, after, rong} when the report's figures add up, else {reason}. What the first way takes, or finds nothing
     traded in, stands; the second way only looks where it lacks a figure or the figures it took do not add up."""
     plain = _plain(text)
     got = _first_way(plain, title)
-    return _second_way(plain, title, got["reason"]) if got.get("reason") in (MISSING, MISMATCH) else got
+    if got.get("reason") not in (MISSING, MISMATCH):
+        return got
+    return _rights_way(plain, title) or _second_way(plain, title, got["reason"])
 
 
 def _first_way(plain: str, title: str) -> dict:
@@ -248,7 +299,8 @@ def news_id(doc_url) -> str | None:
 def _summed(readings: list[dict]) -> dict:
     """The files of one kind added up; the holding before and after only when there is a single file."""
     one = readings[0] if len(readings) == 1 else {}
-    return {"kind": readings[0]["kind"], "shares": sum(r["shares"] for r in readings), "files": len(readings),
+    expected = {"expected": one.get("expected")} if any("expected" in r for r in readings) else {}  # the holding after is only expected
+    return {**expected, "kind": readings[0]["kind"], "shares": sum(r["shares"] for r in readings), "files": len(readings),
             "rong": any(r["rong"] for r in readings), "before": one.get("before"), "after": one.get("after")}
 
 
@@ -315,6 +367,8 @@ def _lacking(d: dict) -> bool:
 
 
 def _filled(d: dict, part: dict, rec: dict, **more) -> dict:
+    if "expected" in part:
+        more = {**more, "du_kien": True, "sau_du_kien": part["expected"]}
     return {**d, "kind": d.get("kind") or part["kind"], "shares": part["shares"],
             "tu_van_ban": {"truoc": part["before"], "sau": part["after"], "so_tep": part["files"], "rong": part["rong"],
                            "doc_luc": rec.get("read_at"), **more}}
@@ -343,8 +397,8 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
         if result and "parts" in result:
             out += [_filled(d, part, rec, tach=True) for part in result["parts"]] if kind is None else [d]
             continue
-        # VNDirect's kind, when it has one, must point the same way as the document's (ESOP is a purchase)
-        if result and (kind is None or (kind == "Mua") == (result["kind"] in ("Mua", "ESOP"))):
+        # VNDirect's kind, when it has one, must point the same way as the document's (ESOP and rights used are purchases)
+        if result and (kind is None or (kind == "Mua") == (result["kind"] in ("Mua", "ESOP", RIGHTS))):
             d = _filled(d, result, rec)
         elif _untraded(d, rec):
             d = {**d, "khong_giao_dich": True}
@@ -362,7 +416,9 @@ def _reportable(title: str) -> bool:
 def _due(rec: dict | None) -> bool:
     if rec is None or rec.get("reader", 1) < 5 or rec.get("reason") == MIXED:
         return True
-    return rec["reader"] < READER and not rec.get("result")  # readers 6 and 7 change only what reader 5 did not take
+    if rec["reader"] >= UNTRADED_FROM and str(rec.get("reason")).endswith(NOTHING):
+        return False  # every file of it was read
+    return rec["reader"] < READER and not rec.get("result")  # readers 6 to 8 change only what reader 5 did not take
 
 
 def sync_insider_docs(data_dir: Path, symbols: list[str], *, read: Callable[..., dict], limit: int = LIMIT) -> dict:

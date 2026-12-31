@@ -908,7 +908,8 @@ class PublicData:
                          "cổ phiếu nào, nên không phải thiếu số. Báo cáo có tu_van_ban: loại và số lượng đọc từ văn bản HOSE đính kèm (nhận dạng "
                          "chữ trên máy), chỉ nhận khi số nắm giữ trước ± số đã giao dịch = số sau; rong=true là số ròng của cả nhóm cổ đông lớn; "
                          "tach=true là một báo cáo có nhiều loại giao dịch, tách mỗi loại một dòng (cùng ngày, cùng tiêu đề); "
-                         "loại ESOP là cổ phiếu mua trực tiếp từ công ty, Cho tặng và Nhận tặng là chuyển cổ phiếu giữa các cá nhân, "
+                         "du_kien=true là văn bản chỉ ghi số nắm giữ sau dự kiến (sau_du_kien), chưa phải số thực tế, nên sau để trống; "
+                         "loại ESOP là cổ phiếu mua trực tiếp từ công ty, Thực hiện quyền mua là cổ đông hiện hữu mua cổ phiếu chào bán thêm, Cho tặng và Nhận tặng là chuyển cổ phiếu giữa các cá nhân, "
                          "Chuyển nhượng và Nhận chuyển nhượng là chuyển nhượng thỏa thuận giữa hai bên qua VSDC; các loại này không phải "
                          "mua bán khớp lệnh trên thị trường và không cộng vào số mua, bán 12 tháng."}
 

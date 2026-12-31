@@ -245,6 +245,7 @@ def _rights_way(plain: str, title: str) -> dict | None:
 # share sold: the seller holds as many shares as before, and the volume is a number of rights.
 RIGHTS_SOLD, RIGHTS_SELLING = "Bán quyền mua", "Đăng kí bán quyền mua"
 BOUGHT = ("Mua", "ESOP", RIGHTS)
+BUYBACK = "Công ty mua lại"  # the company buying back its own shares: no insider bought (owner, 31/12/2026)
 _RIGHTS_TITLE = re.compile(r"(?<!chung )quyen mua")  # "chứng quyền mua" is a covered warrant
 _HELD_BEFORE = re.compile(r"nam\s+g[i1l]?u\s+truoc\s+khi\s+(?:thuc\s+\w+|giao\s+dich)")
 _HELD_AFTER = re.compile(r"nam\s+g[i1l]?u\s+sau\s+khi\s+(?:thuc\s+\w+|giao\s+dich|chuyen\s+doi)")
@@ -326,13 +327,24 @@ def _titled_rights(plain: str) -> dict:
     return {"reason": "không đọc được loại giao dịch" if said is None and after == before else MISMATCH}
 
 
+_INSIDER_NAMED = re.compile(r"\bnoi bo\s+(\S.*)")
+
+
+def named_insider(title: str) -> str | None:
+    """The insider a notice's title names, without accents, to tell two people apart."""
+    m = _INSIDER_NAMED.search(_plain(title).strip())
+    return m.group(1) if m else None
+
+
 def own_kind(d: dict) -> dict:
     """VNDirect gives "Bán" for rights sold too; under a title on rights it is rights that were sold (four originals read, owner, 31/12/2026).
     Its "Mua" there is shares bought from the company with those rights, ESOP's when the title says so: not a purchase on the market, so
     counted like the same reports read from their documents (32 originals read, owner, 31/12/2026)."""
     title = d.get("title") or ""
     plain = _plain(title)
-    if d.get("kind") == "Mua" and "esop" in plain and "mua lai" not in plain:  # "cổ phiếu ESOP" too; "mua lại" is the company buying back from staff
+    if d.get("kind") == "Mua" and "mua lai co phieu" in plain and "nguoi noi bo" not in plain:  # treasury shares, or ESOP's from staff who left
+        return {**d, "kind": BUYBACK}
+    if d.get("kind") == "Mua" and "esop" in plain:  # "cổ phiếu ESOP" too
         return {**d, "kind": "ESOP"}
     kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING, "Mua": RIGHTS}.get(d.get("kind") or "")
     return {**d, "kind": kind} if kind and _about_rights(title) else d

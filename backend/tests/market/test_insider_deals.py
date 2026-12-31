@@ -37,7 +37,7 @@ def test_notices_are_read_once_a_day_with_a_twelve_month_tally_that_counts_what_
     assert [d["date"] for d in view["deals"]] == ["2026-06-18", "2026-03-02", "2026-02-12", "2026-01-30", "2025-12-15", "2024-07-02"]
     assert view["deals"][1]["url"] is None  # only links to the VNDirect notice page
     # Done trades in the last 12 months; registrations are intentions, not trades; a result without kind or volume is counted apart.
-    assert view["year"] == {"since": "2025-10-31", "bought": 15746005, "buy_reports": 2, "sold": 2219000, "sell_reports": 1, "esop": 0, "esop_reports": 0, "rights": 0, "rights_reports": 0, "rights_sold": 0, "rights_sold_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 1}
+    assert view["year"] == {"since": "2025-10-31", "bought": 15746005, "buy_reports": 2, "sold": 2219000, "sell_reports": 1, "esop": 0, "esop_reports": 0, "rights": 0, "rights_reports": 0, "rights_sold": 0, "rights_sold_reports": 0, "buyback": 0, "buyback_reports": 0, "gift_reports": 0, "transfer_reports": 0, "merged_reports": 0, "untraded_reports": 0, "without_volume": 1}
     insider_deals(InsiderStore(tmp_path), "ACB", get=get, now=datetime(2026, 10, 31, 20, tzinfo=timezone.utc))
     assert len(urls) == 2 and "/v4/news" in urls[1]  # the notice list and one news lookup; the second read of the day asks nothing
 
@@ -114,3 +114,24 @@ def test_two_people_buying_the_same_number_of_esop_shares_on_one_day_count_twice
         assert (unknown[total], unknown["merged_reports"]) == (15000, 1)
     sold = year(deal("Bán", 275584), deal("Bán", 900000))
     assert (sold["sold"], sold["merged_reports"]) == (15000, 1)
+
+
+def test_two_people_named_in_equal_esop_reports_of_one_day_are_two():  # owner, 31/12/2026 (REE 19/08/2026, 30.000 each)
+    from datetime import datetime, timezone
+
+    from investment_agent.market.insider_deals import _year
+
+    def deal(name, before=None, kind="ESOP"):
+        return {"date": "2026-08-19", "kind": kind, "shares": 30000, "title": f"Báo cáo kết quả giao dịch cổ phiếu ESOP của {name}", "tu_van_ban": {"truoc": before}}
+
+    def tally(*deals):
+        y = _year(list(deals), datetime(2026, 12, 31, tzinfo=timezone.utc))
+        return y["esop"], y["merged_reports"]
+    a, b = "người nội bộ Nguyễn A", "Người nội bộ Trần B"
+    assert tally(deal(a), deal(b)) == (60000, 0) and tally(deal(a, 0), deal(b, 0)) == (60000, 0)
+    assert tally(deal(a), deal("Người nội bộ  Nguyên A")) == (30000, 1)  # the same name, spaced or marked differently
+    assert tally(deal(a), deal(b), deal(a)) == (60000, 1)
+    assert tally(deal(a), deal("cán bộ")) == (30000, 1)  # a title that names nobody: not known to be another person
+    assert tally(deal(a, 5), deal(a, 9)) == (60000, 0)  # as before: another holding before
+    y = _year([deal(a, kind="Mua"), deal(b, kind="Mua")], datetime(2026, 12, 31, tzinfo=timezone.utc))
+    assert (y["bought"], y["merged_reports"]) == (30000, 1)  # purchases keep the owner's rule of 26/11/2026

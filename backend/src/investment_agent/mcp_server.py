@@ -223,7 +223,7 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
 
     @tool
     def giao_dich_noi_bo(ma: str) -> dict:
-        """Giao dịch của người nội bộ và người liên quan đã công bố; báo cáo nguồn không có số lượng được đánh dấu thieu_so_luong kèm van_ban."""
+        """Giao dịch của người nội bộ và người liên quan đã công bố; báo cáo nguồn không có số lượng được đánh dấu thieu_so_luong kèm van_ban, báo cáo đăng ký mà không giao dịch có khong_giao_dich."""
         return vn_times(data.giao_dich_noi_bo(ma))
 
     @tool

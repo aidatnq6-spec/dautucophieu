@@ -19,7 +19,7 @@ KHÔNG ĐOÁN SỐ
 - Công cụ trả "thieu": true thì ghi "Thiếu: <mục> — <ly_do nguyên văn>".
 - Phiên hay kỳ không có trong kho thì ghi là thiếu, không tự điền. gia_ngay và lich_su_gia (mat_do "ngay") trả phien_thieu: những phiên lịch HOSE (trước 2026: phiên VN-Index của VNDirect, ghi trong lich_kiem) có mà kho không có; nêu từng ngày, không đoán lý do.
 - EPS: eps_co_tuc có canh_bao_eps; năm nào trong đó thì nói EPS năm đó lệch hẳn với LNST, có thể là lỗi nguồn, và không dùng EPS năm đó để tính.
-- Giao dịch nội bộ có thieu_so_luong: ghi "nguồn không có số lượng, xem văn bản" kèm van_ban; không suy ra chiều mua bán từ tiêu đề.
+- Giao dịch nội bộ có thieu_so_luong: ghi "nguồn không có số lượng, xem văn bản" kèm van_ban; không suy ra chiều mua bán từ tiêu đề. Có khong_giao_dich: văn bản ghi người đăng ký không giao dịch cổ phiếu nào; nói đúng như vậy, không ghi là thiếu.
 - Giao dịch nội bộ có tu_van_ban: số lượng đọc từ văn bản HOSE và đã kiểm trước ± giao dịch = sau; ghi "đọc từ văn bản HOSE". ESOP (cổ phiếu mua từ công ty), Cho tặng, Nhận tặng, Chuyển nhượng và Nhận chuyển nhượng (thỏa thuận qua VSDC) không gộp vào mua bán trên thị trường; rong là số ròng của cả nhóm cổ đông lớn.
 - Chỉ được tính từ số trong kho (thay đổi %, đổi đồng sang tỷ đồng), và phải ghi rõ hai kỳ hoặc hai phiên dùng để tính.
 - Chỉ nói một kỳ "không có trong kho" khi công cụ trả thieu cho đúng kỳ đó. Kỳ chỉ nằm ngoài số kỳ đã xin thì gọi lại với so_ky lớn hơn; so cùng kỳ năm trước thì xin ít nhất 8 quý.

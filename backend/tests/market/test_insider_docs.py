@@ -1008,6 +1008,20 @@ def test_vndirects_purchase_under_a_rights_title_is_counted_apart_from_purchases
     assert (filled["kind"], filled["shares"]) == ("ESOP", 5)
 
 
+def test_vndirects_purchase_of_esop_shares_is_esop_whatever_the_title_calls_it(tmp_path):  # owner, 31/12/2026
+    from investment_agent.market.insider_deals import _year
+
+    def deal(kind, title, shares=100):
+        return {"date": "2026-11-02", "kind": kind, "shares": shares, "title": title, "url": None, "doc_url": DOC.format(9)}
+    deals = [deal("Mua", "Báo cáo kết quả giao dịch cổ phiếu ESOP của người nội bộ A"), deal("Mua", "Báo cáo kết quả giao dịch mua ESOP của Người nội bộ B", 200),
+             deal("Đăng kí mua", "Thông báo giao dịch cổ phiếu ESOP của người nội bộ C"), deal("Bán", "Báo cáo kết quả giao dịch cổ phiếu ESOP của người nội bộ D"),
+             deal("Mua", "Báo cáo kết quả giao dịch mua lại cổ phiếu ESOP", 400), deal("Mua", "Báo cáo kết quả giao dịch cổ phiếu của người nội bộ E", 800)]
+    got = fill_from_docs(deals, DocStore(tmp_path))
+    assert [d["kind"] for d in got] == ["ESOP", "ESOP", "Đăng kí mua", "Bán", "Mua", "Mua"]  # the company buying back from staff is no ESOP purchase
+    year = _year(got, NOW)
+    assert (year["esop"], year["esop_reports"], year["bought"], year["buy_reports"], year["sold"]) == (300, 2, 1200, 2, 100)
+
+
 def test_stored_notices_can_be_read_with_the_documents_figures(tmp_path):  # the ESOP sign, the thesis draft (owner, 31/12/2026)
     store = InsiderStore(tmp_path)
     assert store.filled("AAA") is None

@@ -331,7 +331,10 @@ def own_kind(d: dict) -> dict:
     Its "Mua" there is shares bought from the company with those rights, ESOP's when the title says so: not a purchase on the market, so
     counted like the same reports read from their documents (32 originals read, owner, 31/12/2026)."""
     title = d.get("title") or ""
-    kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING, "Mua": "ESOP" if "esop" in _plain(title) else RIGHTS}.get(d.get("kind") or "")
+    plain = _plain(title)
+    if d.get("kind") == "Mua" and "esop" in plain and "mua lai" not in plain:  # "cổ phiếu ESOP" too; "mua lại" is the company buying back from staff
+        return {**d, "kind": "ESOP"}
+    kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING, "Mua": RIGHTS}.get(d.get("kind") or "")
     return {**d, "kind": kind} if kind and _about_rights(title) else d
 
 

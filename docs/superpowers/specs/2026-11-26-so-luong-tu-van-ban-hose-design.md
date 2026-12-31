@@ -105,3 +105,10 @@ Chủ sở hữu duyệt ngày 26/11/2026 (cách B). Nhiều báo cáo giao dị
   tin SBT 05/05/2026 thật ra bán 28.127.158 cổ phiếu; 242 tin đã nhận đều ra đúng như cũ); tin đó hiện đúng sau khi được đọc lại. VNDirect có ghi loại thì để nguyên như thiếu số.
 - Trang mã ghi loại "Đăng ký, không giao dịch". Tổng 12 tháng đếm ở `untraded_reports`, không còn nằm trong `without_volume`.
 - `giao_dich_noi_bo` trả `khong_giao_dich` kèm `van_ban`, không có `thieu_so_luong`. Cảnh báo Telegram và điều kiện luận điểm không đổi.
+
+## ESOP do VNDirect ghi "Mua" (chủ sở hữu duyệt 31/12/2026)
+
+- Tin VNDirect ghi "Mua" có "ESOP" trong tiêu đề ("giao dịch cổ phiếu ESOP", "giao dịch mua ESOP") có loại `ESOP`, đếm riêng, không cộng vào "đã mua"; hiểu lúc đọc, tệp
+  `data/insider/` giữ nguyên. "Mua lại cổ phiếu ESOP" là công ty mua lại từ nhân viên nên không thuộc loại này. "Bán", "Đăng kí mua" giữ nguyên.
+- 59 mã ngày 31/12/2026: tổng "đã mua" 12 tháng giảm ở SHB (6.128.900 còn 4.000.000), HCM (4.800.000 còn 1.600.000), REE (302.000 còn 267.000), KDH (35.349.900 còn 35.313.900);
+  phần giảm chuyển đúng sang ESOP.

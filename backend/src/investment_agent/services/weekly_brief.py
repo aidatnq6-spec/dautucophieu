@@ -22,7 +22,8 @@ from investment_agent.notifications.render import vnd
 
 VN = timezone(timedelta(hours=7))
 OPS = {"above": "≥", "below": "≤"}
-KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán"}
+KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán",
+        "Bán quyền mua": "Bán quyền mua", "Đăng kí bán quyền mua": "Đăng ký bán quyền mua"}  # rights, not shares (owner, 31/12/2026)
 NEXT_DAYS = 7
 
 
@@ -298,7 +299,7 @@ def compose(*, series, index, briefs, closes, insider, events, alerts, held: set
     deals = [(s, d) for s in sorted(held) for d in insider.get(s, []) if start.isoformat() <= d["date"] <= end.isoformat()]
     for s, d in sorted(deals, key=lambda x: (x[1]["date"], x[0])):
         what = KIND.get(d.get("kind") or "", "")
-        volume = f" {_num(Decimal(d['shares']), 0)} cp" if d.get("shares") is not None and what else ""
+        volume = f" {_num(Decimal(d['shares']), 0)} {'quyền' if what.endswith('quyền mua') else 'cp'}" if d.get("shares") is not None and what else ""
         lines.append(f"- {s} · {_dm(d['date'])}: " + (f"{what}{volume} — " if what else "") + d["title"])
     if not deals:
         lines.append("Không có thông báo mới của mã đang nắm.")

@@ -15,7 +15,8 @@ from typing import Callable
 from investment_agent.market.insider_deals import InsiderStore, insider_deals
 
 RECENT = timedelta(days=30)
-KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán"}
+KIND = {"Mua": "Mua", "Bán": "Bán", "Đăng kí mua": "Đăng ký mua", "Đăng kí bán": "Đăng ký bán",
+        "Bán quyền mua": "Bán quyền mua", "Đăng kí bán quyền mua": "Đăng ký bán quyền mua"}  # rights, not shares (owner, 31/12/2026)
 
 
 def _path(data_dir: Path) -> Path:
@@ -33,7 +34,7 @@ def _shares(n: int) -> str:
 def _line(symbol: str, d: dict) -> str:
     when = date.fromisoformat(d["date"]).strftime("%d/%m")
     what = KIND.get(d["kind"] or "", "")
-    volume = f" {_shares(d['shares'])} cp" if d["shares"] is not None else ""
+    volume = f" {_shares(d['shares'])} {'quyền' if what.endswith('quyền mua') else 'cp'}" if d["shares"] is not None else ""
     head = f"{symbol} · {when}: " + (f"{what}{volume} — " if what else "")
     return head + d["title"] + (f"\n  {d['url']}" if d["url"] else "")
 

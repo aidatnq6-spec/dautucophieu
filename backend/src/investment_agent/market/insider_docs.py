@@ -19,6 +19,7 @@ MEDIA = "https://api.hsx.vn/m/api/v1/1/mediafiles/1/{id}?pageIndex=1&pageSize=10
 STATIC = "https://staticfile.hsx.vn/"
 LIMIT = 30
 MAX_FILES = 8
+LETTERS_LOST = 0.05  # share of letters with a Vietnamese mark: 2-4% in a layer that lost them, 6% and more in sound forms (475 files, 31/12/2026)
 MAX_BYTES = 15 * 1024 * 1024
 PAUSE = 1.0
 # The reader's version: every notice an older reader read is read again once by a newer one (2: labels broken across lines, the
@@ -29,14 +30,15 @@ PAUSE = 1.0
 # through the English half of the form and split counts, only where the first way took nothing, so what reader 5 took stands;
 # 28/12/2026; 7: a kind broken across lines, more broken labels, nothing traded said in words, a person who traded nothing beside others
 # who did; every refusal is read again once, what reader 5 took stands; owner, 31/12/2026; 8: reports on rights to buy shares, ESOP's and a
-# shareholder's; owner, 31/12/2026). A failed fetch keeps the older reading.
-READER = 8
+# shareholder's; owner, 31/12/2026; 9: notices titled "quyền mua", rights sold told apart from shares sold, a text layer that lost its Vietnamese
+# letters read again from the page image; owner, 31/12/2026). A failed fetch keeps the older reading.
+READER = 9
 _NEWS = re.compile(r"^https://(?:www\.)?hsx\.vn/.+/(\d{1,12})$")
 _ID = re.compile(r"^\d{1,12}$")
 # A share count as printed in Vietnamese ("20.623.635"), with commas as some reports print it ("564,696"), a bare 0, or under a
 # thousand with its unit after it ("107 cổ phiếu"); percentages ("1,84", "564,696%"), item numbers and a digit inside a misread
 # word ("o0wnership") never match.
-_COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0(?![a-z])|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
+_COUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|0(?![^\W\d])|\d{1,3}(?=\s*(?:co\s+phieu|co\s+phan|cp)\b))"
                     r"(?![\d.,]*\d)(?!\s*%)")
 # Where an item ends: the next line opening with an item number ("6.", "| 7.") or a bullet ("- ").
 _ITEM_END = re.compile(r"\n[|\s]*(?:[1-9]\d?(?:\.\s|\s)|-\s)")  # "21.273.635" opening a line is a figure, not item 21; no item 0
@@ -239,10 +241,103 @@ def _rights_way(plain: str, title: str) -> dict | None:
     return {"kind": kind, "shares": traded, "before": before, "after": after, "rong": False}
 
 
+# Notices titled "quyền mua" (owner, 31/12/2026): MBB, SSI, HCM, SHB and NLG word the same items in their own ways. A right sold is not a
+# share sold: the seller holds as many shares as before, and the volume is a number of rights.
+RIGHTS_SOLD, RIGHTS_SELLING = "Bán quyền mua", "Đăng kí bán quyền mua"
+_RIGHTS_TITLE = re.compile(r"(?<!chung )quyen mua")  # "chứng quyền mua" is a covered warrant
+_HELD_BEFORE = re.compile(r"nam\s+g[i1l]?u\s+truoc\s+khi\s+(?:thuc\s+\w+|giao\s+dich)")
+_HELD_AFTER = re.compile(r"nam\s+g[i1l]?u\s+sau\s+khi\s+(?:thuc\s+\w+|giao\s+dich|chuyen\s+doi)")
+_OF_RIGHTS = re.compile(r"quyen(?:\s+mua)?(?:\s+co\s+phieu)?\s*$")  # "số lượng quyền mua nắm giữ sau ...": rights left, not shares
+_RIGHTS_OWNED = re.compile(r"so\s+luong\s+quyen\s+mua(?:(?!dang\s+ky|\bda\b|nam\s+g)[^:\d]){0,200}?(?:truoc\s+giao\s+dich|hien\s+co|(?=[:/]))")
+_RIGHTS_TRADED = re.compile(r"so\s+luong\s+quyen(?:(?!dang\s+ky|loai\s+g|nam\s+g)[^:\d]){0,260}?"
+                            r"\bda\s+(?:thuc\s+hien|giao\s+dich|(?:ban|(?:nhan\s+)?chuyen\s+nhuong)(?!/(?:mua|ban|cho|nhan)\b))\b")
+_WORTH_SHARES = re.compile(r"(?:tuong\s+duong|duoc\s+mua)[^\d(]{0,30}(\d{1,3}(?:[.,]\d{3})*)\.?\s*co\s+phieu")
+_RIGHTS_RATIO = re.compile(r"\b(\d{1,3})\s+quyen(?:\s+mua)?\s+duoc\s+mua\s+(\d{1,3})\s+co\s+phieu")
+_RIGHTS_KIND = re.compile(r"[:.)]\W{0,6}(thuc\s+hien\s+quyen|nhan\s+chuyen\s+nhuong|chuyen\s+nhuong|mua|ban|duoc\s+cho|duoc\s+tang|cho|tang)\b")
+
+
+def _about_rights(title: str) -> bool:
+    return bool(_RIGHTS_TITLE.search(_plain(title)))
+
+
+def _items(plain: str, label: re.Pattern) -> list[tuple[re.Match, str]]:
+    """Each place a label appears, with the text of its item."""
+    out = []
+    for m in label.finditer(plain):
+        rest = plain[m.end():m.end() + 400]
+        out.append((m, rest[:min((e.start() for stop in (_ITEM_END, _NEXT_LABEL) if (e := stop.search(rest))), default=None)]))
+    return out
+
+
+def _holding(plain: str, label: re.Pattern, *, rights: bool = False) -> tuple[int | None, bool, int]:
+    """The first count of an item on what is held (shares, or the rights left), whether the document only expects it, and where it ends."""
+    for m, item in _items(plain, label):
+        ahead = plain[max(0, m.start() - 60):m.start()]
+        if bool(_OF_RIGHTS.search(ahead)) != rights or _RELATED.match(item) or not (c := _COUNT.search(item)):
+            continue
+        around = ahead[max(0, ahead.rfind("so luong")):] + item[:c.start()]
+        return _number(c.group(1)), bool(re.search(r"\bdu\s*k|expect", around)), m.end() + c.end()
+    return None, False, 0
+
+
+def _rights_kind(plain: str) -> str | None:
+    """The kind stated as done, else as registered: the short form asks it only there."""
+    for which in (r"da\s+thuc", r"dang\s+ky"):
+        for m in re.finditer(r"loai\s+g\w{1,3}o\s+dich\s+" + which, plain):
+            rest = plain[m.end():m.end() + 500]
+            said = _RIGHTS_KIND.findall(rest[:end.start()] if (end := _NEXT_LABEL.search(rest)) else rest)
+            if said:
+                return re.sub(r"\s+", " ", said[-1])
+    return None
+
+
+def _titled_rights(plain: str) -> dict:
+    """A notice titled "quyền mua". Rights used: the new shares the document names (or its own ratio gives) make up the holding after, to
+    the share. Rights sold: the holding of shares does not change and the rights sold are all of those owned, or leave what the document says."""
+    plain = re.sub(r"(?m)^\s*\d{1,2}\s*$\n?", "", plain)  # a page number inside an item
+    plain = re.sub(r"(?<=\d{3})([.,]) (?=\d{3}\b)", r"\1", plain)  # "603. 667"
+    before, after, done = _holding(plain, _HELD_BEFORE)[0], _holding(plain, _HELD_AFTER), _items(plain, _RIGHTS_TRADED)
+    after, expected, end = after
+    traded = next((_number(c.group(1)) for _, item in done if (c := _COUNT.search(item))), None)
+    if before is None or after is None or traded is None:
+        return {"reason": MISSING}
+    named = _ALSO_HOLDS.search(plain[end:end + 900])
+    parts = list(dict.fromkeys(_number(c) for c in _COUNT.findall(named.group(1)))) if named else []  # once per figure: the English half repeats them
+    if traded == 0 and after == before:
+        return {"reason": NOTHING}
+    held = {"before": before, "after": None, "expected": after, "rong": False} if expected else {"before": before, "after": after, "rong": False}
+    said = _rights_kind(plain)
+    if said in ("ban", "chuyen nhuong"):
+        owned = next((_number(c.group(1)) for _, item in _items(plain, _RIGHTS_OWNED) if (c := _COUNT.search(item))), None)
+        left = _holding(plain, _HELD_AFTER, rights=True)[0]
+        whole = owned is not None and (owned - traded == left if left is not None else owned == traded)
+        if not traded or not whole or after != before + sum(parts):
+            return {"reason": MISMATCH}
+        return {"kind": RIGHTS_SOLD, "shares": traded, **held}
+    if said not in (None, "mua", "thuc hien quyen"):
+        return {"reason": "chiều không khớp"}
+    new = [_number(m) for _, item in done for m in _WORTH_SHARES.findall(item)]
+    if not new and (ratio := _RIGHTS_RATIO.search(plain)) and int(ratio.group(1)):
+        new = [traded * int(ratio.group(2)) // int(ratio.group(1))]
+    for shares in dict.fromkeys([sum(new), *new]):
+        if shares and (before + shares == after or (shares in parts and before + sum(parts) == after)):
+            return {"kind": RIGHTS, "shares": shares, **held}
+    return {"reason": "không đọc được loại giao dịch" if said is None and after == before else MISMATCH}
+
+
+def own_kind(d: dict) -> dict:
+    """VNDirect gives "Bán" for rights sold too; under a title on rights it is rights that were sold (four originals read, owner, 31/12/2026)."""
+    kind = {"Bán": RIGHTS_SOLD, "Đăng kí bán": RIGHTS_SELLING}.get(d.get("kind") or "")
+    return {**d, "kind": kind} if kind and _about_rights(d.get("title") or "") else d
+
+
 def parse_report(text: str, title: str) -> dict:
     """{kind, shares, before, after, rong} when the report's figures add up, else {reason}. What the first way takes, or finds nothing
     traded in, stands; the second way only looks where it lacks a figure or the figures it took do not add up."""
     plain = _plain(text)
+    if _about_rights(title):
+        got = _rights_way(plain, title)
+        return got if got and "kind" in got else _titled_rights(plain)
     got = _first_way(plain, title)
     if got.get("reason") not in (MISSING, MISMATCH):
         return got
@@ -304,10 +399,19 @@ def _summed(readings: list[dict]) -> dict:
             "rong": any(r["rong"] for r in readings), "before": one.get("before"), "after": one.get("after")}
 
 
+def _lost_letters(text: str) -> bool:
+    """A text layer whose Vietnamese letters are gone ("s hrng c phiu"): some scans carry such a layer (MBB, 28/08/2026)."""
+    letters = [c for c in unicodedata.normalize("NFC", text) if c.isalpha()]
+    marked = sum(1 for c in letters if c in "đĐ" or unicodedata.decomposition(c))
+    return len(letters) >= 200 and marked < LETTERS_LOST * len(letters)
+
+
 def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_bytes: Callable[[str], bytes],
-                pdf_text: Callable[[bytes], list[str]], sleep: Callable[[float], None], now: datetime) -> dict:
+                pdf_text: Callable[[bytes], list[str]], sleep: Callable[[float], None], now: datetime,
+                image_text: Callable[[bytes], list[str]] | None = None) -> dict:
     """One notice's reading; a failing call raises, so nothing is stored and the notice is tried again on the next run. untraded: how
-    many of its files (one per person) say nothing was traded; the notice as a whole says so only when every file does."""
+    many of its files (one per person) say nothing was traded; the notice as a whole says so only when every file does. image_text reads
+    the pages as images: used only for a file refused on a text layer that lost its letters."""
     untraded = 0
 
     def done(result=None, reason=None):
@@ -329,6 +433,9 @@ def read_notice(nid: str, title: str, *, get_json: Callable[[str], dict], get_by
         if not text.strip():
             return done(reason=f"{name}: không đọc được chữ")
         got = parse_report(text, title)
+        if "reason" in got and got["reason"] != NOTHING and image_text and _lost_letters(text):
+            again = parse_report("\n".join(image_text(data)), title)
+            got = again if "kind" in again or again["reason"] == NOTHING else got
         if got.get("reason") == NOTHING:
             untraded += 1
             continue
@@ -389,7 +496,7 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
     of several kinds becomes one line per kind, unless VNDirect states a kind of its own: that one stays without a volume. A notice whose
     document says nothing was traded gets khong_giao_dich, its kind and volume still None."""
     out = []
-    for d in deals:
+    for d in map(own_kind, deals):
         nid = news_id(d.get("doc_url")) if _lacking(d) else None
         rec = docs.read(nid) if nid else None
         result = (rec or {}).get("result")
@@ -398,7 +505,7 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
             out += [_filled(d, part, rec, tach=True) for part in result["parts"]] if kind is None else [d]
             continue
         # VNDirect's kind, when it has one, must point the same way as the document's (ESOP and rights used are purchases)
-        if result and (kind is None or (kind == "Mua") == (result["kind"] in ("Mua", "ESOP", RIGHTS))):
+        if result and (kind is None or (kind == RIGHTS_SOLD) == (result["kind"] == RIGHTS_SOLD) and (kind == "Mua") == (result["kind"] in ("Mua", "ESOP", RIGHTS))):
             d = _filled(d, result, rec)
         elif _untraded(d, rec):
             d = {**d, "khong_giao_dich": True}
@@ -407,10 +514,10 @@ def fill_from_docs(deals: list[dict], docs: DocStore) -> list[dict]:
 
 
 def _reportable(title: str) -> bool:
-    """A result report of a share trade: not rights to buy shares ("quyền mua cổ phiếu") nor the company buying back its own
-    shares ("mua lại cổ phiếu quỹ / ESOP"), which never add up as an insider's trade (26/11/2026)."""
+    """A result report: not the company buying back its own shares ("mua lại cổ phiếu quỹ / ESOP"), which never adds up as an insider's
+    trade (26/11/2026). Reports on rights to buy shares are read since reader 9 (owner, 31/12/2026)."""
     plain = _plain(title)
-    return plain.startswith("bao cao") and "quyen mua" not in plain and "mua lai co phieu" not in plain
+    return plain.startswith("bao cao") and "mua lai co phieu" not in plain
 
 
 def _due(rec: dict | None) -> bool:
@@ -418,7 +525,7 @@ def _due(rec: dict | None) -> bool:
         return True
     if rec["reader"] >= UNTRADED_FROM and str(rec.get("reason")).endswith(NOTHING):
         return False  # every file of it was read
-    return rec["reader"] < READER and not rec.get("result")  # readers 6 to 8 change only what reader 5 did not take
+    return rec["reader"] < READER and not rec.get("result")  # readers 6 to 9 change only what reader 5 did not take
 
 
 def sync_insider_docs(data_dir: Path, symbols: list[str], *, read: Callable[..., dict], limit: int = LIMIT) -> dict:

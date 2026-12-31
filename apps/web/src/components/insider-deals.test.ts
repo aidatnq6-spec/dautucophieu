@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fromDocTitle, kindWord } from "./insider-deals";
+import { fromDocTitle, kindWord, volume } from "./insider-deals";
 
 const doc = { truoc: 900000, sau: 500000, so_tep: 1, rong: false, doc_luc: null };
 
@@ -21,4 +21,12 @@ it("a holding the document only expects is never shown as held", () => {
   expect(fromDocTitle({ ...doc, truoc: null, sau: null, so_tep: 3, du_kien: true, sau_du_kien: null }))
     .toBe("Đọc từ văn bản HOSE (3 tệp, cộng lại); số nắm giữ sau trong văn bản chỉ là dự kiến");
   expect(kindWord({ kind: "Thực hiện quyền mua" })).toEqual(["Thực hiện quyền mua", ""]);
+});
+
+it("rights sold are counted in rights and are not a sale of shares", () => {
+  expect(kindWord({ kind: "Bán quyền mua" })).toEqual(["Bán quyền mua", ""]);
+  expect(kindWord({ kind: "Đăng kí bán quyền mua" })).toEqual(["Đăng ký bán quyền mua", ""]);
+  expect(volume({ kind: "Bán quyền mua", shares: 93000 })).toBe("93.000 quyền");
+  expect(volume({ kind: "Bán", shares: 93000 })).toBe("93.000");
+  expect(volume({ kind: null, shares: null })).toBe("—");
 });

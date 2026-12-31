@@ -325,3 +325,9 @@ def test_the_week_can_be_sent_again_on_request_and_the_kept_text_is_the_new_one(
     assert out == {"status": "ok", "week": "2026-10-30", "sent": True, "resent": True} and len(texts) == 2
     from investment_agent.services.weekly_brief import weekly_list
     assert weekly_list(tmp_path) == [{"week": "2026-10-30", "sent_at": later.isoformat()}]
+
+
+def test_rights_sold_are_told_in_rights_not_shares():
+    deals = {"SHB": [{"date": "2026-12-16", "kind": "Bán quyền mua", "shares": 93000, "title": "Báo cáo A"}, {"date": "2026-12-16", "kind": "Bán", "shares": 5000, "title": "Báo cáo B"}]}
+    text = compose(series=[], index=[], briefs={}, closes={}, insider=deals, events=[], alerts=[], held={"SHB"}, watched=set(), today=date(2026, 12, 19))
+    assert "Bán quyền mua 93.000 quyền — Báo cáo A" in text and "Bán 5.000 cp — Báo cáo B" in text

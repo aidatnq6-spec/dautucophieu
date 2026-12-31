@@ -68,3 +68,12 @@ def test_a_notice_of_buyers_and_sellers_is_told_as_two_lines_once(tmp_path, monk
     run = lambda: insider_alerts_run(tmp_path, held={"ACB"}, get=None, send=lambda t: texts.append(t) or True, now=NOW)  # noqa: E731
     assert run()["sent"] and "Mua 650.000 cp — Báo cáo" in texts[0] and "Bán 400.000 cp — Báo cáo" in texts[0]
     assert run()["notices"] == 0
+
+
+def test_rights_sold_are_told_as_rights_not_shares(tmp_path):
+    pages = {"ACB": _page(OLD)}
+    texts = []
+    insider_alerts_run(tmp_path, held={"ACB"}, get=lambda u: pages["ACB"], send=lambda t: True, now=NOW)
+    pages["ACB"] = _page(("ACB", "2026-11-02", "Bán", 93000.0, "Báo cáo kết quả giao dịch quyền mua cổ phiếu của người nội bộ A"), OLD)
+    insider_alerts_run(tmp_path, held={"ACB"}, get=lambda u: pages["ACB"], send=lambda t: texts.append(t) or True, now=NOW + timedelta(days=2))
+    assert "ACB · 02/11: Bán quyền mua 93.000 quyền — Báo cáo" in texts[0]

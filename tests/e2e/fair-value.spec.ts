@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, wrongColors } from "./helpers";
 
 // Synthetic fixture data only: FPT has statements (P/E 12 every year, cash dividends), VCB has none.
 test.beforeEach(async ({ context }) => signIn(context));
@@ -244,11 +244,13 @@ test("each ticker of the SML chart is green over the line or red under it, and t
   await openPage(page);
   const chart = page.getByRole("region", { name: "Đường SML" }).getByRole("img");
   await expect(chart).toBeVisible();
-  const fills = await chart.evaluate((svg) => {
-    const probe = document.createElement("i"), color = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
-    svg.parentElement!.append(probe);
-    const known: Record<string, string> = { [color("--good")]: "good", [color("--bad")]: "bad", "rgba(0, 0, 0, 0)": "none", none: "none" };
-    return [...svg.querySelectorAll("circle")].map((c) => known[getComputedStyle(c).fill] ?? getComputedStyle(c).fill);
-  });
-  expect(fills).toEqual(["none", "good", "none", "bad", "none"]);  // VN-Index, then each ticker and its ring
+  await expect(chart.locator("circle")).toHaveCount(5);  // VN-Index, then each ticker and its ring
+  expect(await wrongColors(chart)).toEqual([]);
+  for (const [symbol, color] of [["AAA", "var(--good)"], ["BBB", "var(--bad)"]]) {
+    await expect(chart.locator("circle", { hasText: symbol })).toHaveAttribute("fill", color);
+    await chart.locator("circle", { hasText: symbol }).locator("xpath=following-sibling::*[1]").hover();
+    await expect(chart.getByTestId("sml-tip")).toContainText(symbol);
+    expect(await wrongColors(chart)).toEqual([]);  // the box under the pointer too: its Alpha line is green or red
+    await expect(chart.getByTestId("sml-tip").getByText(/^Alpha/)).toHaveCSS("fill", await chart.locator("circle", { hasText: symbol }).evaluate((c) => getComputedStyle(c).fill));
+  }
 });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal } from "../lib/format";
 import { IndexWithout } from "./index-without";
+import { MarginLoans } from "./margin-loans";
 import { MarketBreadth } from "./market-breadth";
 import { SectorCorrelation } from "./sector-correlation";
 import { Change } from "./watchlist-view";
@@ -36,6 +37,7 @@ export function MarketView() {
       </section>
       <MarketBreadth />
       <IndexWithout />
+      <MarginLoans />
       <section className="surface">
         <h2>Diễn biến theo ngành</h2>
         <p className="caption">Trung bình cộng các mã đang theo dõi trong ngành (không theo vốn hóa), xếp theo mức thay đổi 20 phiên.</p>

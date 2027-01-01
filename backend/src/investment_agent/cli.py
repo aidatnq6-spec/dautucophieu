@@ -1891,6 +1891,8 @@ def us_calendar_cli(data_dir: Path) -> int:
     out["sjc_daily"] = refresh_sjc_daily(Path(data_dir), today=today)
     from investment_agent.market.index_turnover import refresh_turnover  # Kịch bản giải ngân P × Q (owner, 26/12/2026)
     out["index_turnover"] = refresh_turnover(Path(data_dir))
+    from investment_agent.market.margin_loans import refresh_margin_loans  # Dư nợ cho vay của công ty chứng khoán (owner, 01/01/2027), once a day
+    out["margin_loans"] = refresh_margin_loans(Path(data_dir), today=today)
     from investment_agent.market.hnx_yield import refresh_yield_months  # Lợi suất 10 năm cuối tháng (owner, 26/12/2026), a month asked once
     from investment_agent.market.series import SeriesStore
     out["hnx_yield"] = refresh_yield_months(Path(data_dir), sessions=[t.date() for t, _ in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d")], today=today)

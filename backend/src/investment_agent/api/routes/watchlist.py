@@ -87,6 +87,22 @@ def market_without_vingroup(request: Request, period: str):
     return vnindex_without(Path(request.app.state.data_dir), period=period, today=now(request).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date())
 
 
+@router.get("/market/margin-loans")
+def market_margin_loans(request: Request):
+    """Dư nợ cho vay của công ty chứng khoán (spec 2027-01-01): every securities firm's loans and equity by quarter, as totals. Public figures only."""
+    from decimal import Decimal
+    from pathlib import Path
+
+    from investment_agent.market.margin_loans import margin_loans, read_margin_loans
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    data_dir = Path(request.app.state.data_dir)
+    index = [(t.date(), Decimal(str(v))) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d") if v]
+    return margin_loans(read_margin_loans(data_dir), index)
+
+
 @router.get("/market/breadth")
 def market_breadth_board(request: Request):
     """Độ rộng thị trường on Thị trường: every HOSE ticker's stored closes beside VN-Index. Public figures only."""

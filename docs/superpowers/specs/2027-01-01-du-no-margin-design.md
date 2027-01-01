@@ -1,4 +1,4 @@
-# Dư nợ cho vay của công ty chứng khoán (01/01/2027, chờ chủ sở hữu duyệt)
+# Dư nợ cho vay của công ty chứng khoán (01/01/2027, chủ sở hữu duyệt 01/01/2027)
 
 Bước 2/3 của kaizen từ bài "Chứng khoán về đáy 1 năm" (25/12/2026). Bài nói margin đang ở đỉnh lịch sử; khối này cho thấy điều đó đúng về số tiền và chưa đúng khi so với vốn của các công ty chứng khoán.
 
@@ -24,7 +24,7 @@ Khối **Dư nợ cho vay của công ty chứng khoán**:
 5. Chú thích: số chỉ có vào cuối quý nên không cho biết áp lực bán giải chấp của từng phiên; từ 2021 mới có một đợt giảm mạnh (năm 2022) nên không rút ra quy tắc.
 
 ## Lưu và cập nhật
-`market/margin_loans.py`, tệp `data/margin-loans.json`, đọc lại mỗi ngày một lần trong `macro-sync`, hai lần gọi (mỗi dòng một lần). Câu trả lời bị cắt hoặc rỗng thì giữ số đã lưu và báo lỗi như các nguồn khác. Một công ty có hai số khác nhau cho cùng quý thì không lấy số nào, và được đếm.
+`market/margin_loans.py`, tệp `data/margin-loans.json`, đọc lại mỗi ngày một lần trong lệnh `us-calendar` (cùng chỗ với giá trị khớp lệnh HOSE), hai lần gọi (mỗi dòng một lần). Câu trả lời bị cắt hoặc rỗng thì giữ số đã lưu và báo lỗi như các nguồn khác. Một công ty có hai số khác nhau cho cùng quý thì không lấy số nào, và được đếm.
 
 ## Các cách đã cân nhắc
 - **A. Cộng từ báo cáo của từng công ty trong một lần gọi (đề xuất).** Đủ cả sàn, có vốn chủ để so.

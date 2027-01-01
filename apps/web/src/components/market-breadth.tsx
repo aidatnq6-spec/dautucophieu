@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatDecimal, formatRatio } from "../lib/format";
+import { MarketFalls, type Falls } from "./market-falls";
 import { linePath } from "./sjc-gap";
 
 type Group = { tickers: number; median: number | null };
@@ -10,7 +11,7 @@ type Episode = { date: string; rise: number; up: number; down: number; after: nu
 type Record60 = { counted: number; up: number; median: number | null; median_worst: number | null };
 export type Breadth = { reason: null; end: string; tickers: number; not_read: number; vn30_as_of: string | null; above_ma50: { above: number; counted: number }; moves: Move[];
   line: { date: string; index: number; ad: number }[]; state: "weak_rise" | "broad_rise" | "no_rise" | null;
-  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null; lopsided?: Lopsided; orders?: Orders | null; vn100_as_of?: string | null; joined?: { date: string; tickers: number } | null };
+  history: { from: string; episodes: Episode[]; weak: Record60; usual: Record60 } | null; falls?: Falls | null; lopsided?: Lopsided; orders?: Orders | null; vn100_as_of?: string | null; joined?: { date: string; tickers: number } | null };
 type Session = { date: string; up: number; down: number; way: "up" | "down" | null; low: boolean; index: number };
 export type Lopsided = { last: Session; recent: Session[]; since: string | null; groups: Record<"up_low" | "low" | "up" | "down" | "usual", Record60> };
 /** VN100's tickers with EMA6, MA10, MA30 in the order of a fall or of a rise; higher: the share of sessions with more of them falling than now. */
@@ -126,6 +127,7 @@ export function MarketBreadth() {
         {b.joined && <p className="caption" data-testid="mb-joined">{b.joined.tickers} mã chuyển từ HNX sang HOSE ngày {dmy(b.joined.date)} chỉ được tính từ ngày đó: so sánh 20 phiên cần đủ 20 phiên ở HOSE, trung bình 50 phiên cần đủ 50 phiên.</p>}
         <Line title={`VN-Index, ${b.line.length} phiên`} values={b.line.map((p) => p.index)} digits={0} />
         <Line title="Đường tăng trừ giảm (A–D), cộng dồn số mã" values={b.line.map((p) => p.ad)} digits={0} />
+        {b.falls && <MarketFalls f={b.falls} />}
         {b.lopsided && <OneWay d={b.lopsided} />}
         {b.orders && <OrderShare o={b.orders} asOf={b.vn100_as_of} />}
         <table className="fv-table" aria-label="Mức tăng theo nhóm">

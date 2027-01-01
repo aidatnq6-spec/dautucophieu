@@ -93,3 +93,12 @@ def test_a_change_of_targets_counts_as_the_quarters_review(tmp_path):
     save_targets(c, clock, 1, "ct2", down={**MIX, "gold": "15", "stocks": "30"}, reason="vàng còn tăng")
     quarter = call(c, clock, "GET", PATH).json()["quarter"]
     assert quarter["reviewed"] is True and quarter["changes"][0]["why"] == "vàng còn tăng" and quarter["changes"][0]["reason"] == "today"
+
+
+def test_the_turnover_windows_say_whether_they_cross_the_hnx_move():
+    from investment_agent.services.allocation_plan import turnover_scope
+    days = [date(2026, 12, 28) + timedelta(days=i) for i in range(-130, 130)]
+    value = {d: 1.0 for d in days}
+    assert turnover_scope(value, date(2026, 12, 27)) is False
+    assert turnover_scope(value, date(2026, 12, 28)) is True and turnover_scope(value, days[130 + 118]) is True
+    assert turnover_scope(value, days[130 + 119]) is False  # 120 sessions, all after it

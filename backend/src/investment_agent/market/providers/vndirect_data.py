@@ -11,6 +11,8 @@ import json
 from datetime import date, timedelta
 from typing import Callable
 
+from investment_agent.market.hose_joined import MOVED
+
 BASE = "https://api-finfo.vndirect.com.vn/v4/"
 LISTING_URL = BASE + "stocks?q=type:STOCK~floor:HOSE~status:LISTED&size=9999&fields=code,type,floor,listedDate"
 INDUSTRY_URL = BASE + "industry_classification?q=industryLevel:2&size=100"
@@ -68,7 +70,9 @@ def hose_listing(get: Callable[[str], str] = default_get, *, known_names: dict[s
     out = {"symbols": symbols, "icb_codes": codes, "icb_names": {**names, **{c: n for c, n in (known_names or {}).items() if c in names}},
            # a ticker VNDirect has not classified yet (newly listed: AMY, DVV in 11/2026) keeps its listing day, to say why (28/11/2026)
            "listed_dates": {str(r["code"]).upper(): str(r["listedDate"])[:10] for r in rows
-                            if r.get("listedDate") and str(r["code"]).upper() not in codes}}
+                            if r.get("listedDate") and str(r["code"]).upper() not in codes},
+           # from the day 299 tickers came over from HNX, the day each one joined HOSE (spec 2027-01-01): market.hose_joined
+           "joined": {str(r["code"]).upper(): day for r in rows if (day := str(r.get("listedDate") or "")[:10]) >= MOVED}}
     try:  # level 4 serves Trung vị ngành's peers: a failure leaves it out (asked again next run), never the listing
         level4, names4 = {}, {}
         for row in _data(get, INDUSTRY4_URL):

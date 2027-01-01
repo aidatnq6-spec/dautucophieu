@@ -9,6 +9,7 @@ from pathlib import Path
 
 from investment_agent.domain.market_breadth import market_breadth
 from investment_agent.domain.order_share import order_share
+from investment_agent.market.hose_joined import crosses, read_joined, scope_change, since_joined
 from investment_agent.market.price_history import PriceHistoryStore, read_to
 from investment_agent.market.sector_closes import read_sectors
 from investment_agent.market.series import SeriesStore
@@ -27,7 +28,9 @@ def breadth_board(data_dir: Path, *, today: date) -> dict:
     if hit and time.monotonic() - hit[0] < TTL_SECONDS:
         return hit[1]
     store = PriceHistoryStore(data_dir)
-    read = {p.stem: r for p in sorted(store.root.glob("*.json")) if (r := store.read(p.stem)) and r.get("closes") and r.get("fetched_at")}
+    joined = read_joined(data_dir)  # a ticker counts from the day it joined HOSE (spec 2027-01-01)
+    read = {p.stem: {**r, "closes": rows} for p in sorted(store.root.glob("*.json"))
+            if (r := store.read(p.stem)) and r.get("fetched_at") and (rows := since_joined(r.get("closes") or [], joined.get(p.stem)))}
     fresh = {s: r for s, r in read.items() if read_to(r) >= today - READ_WITHIN}
     if not fresh:
         return {"reason": "no_prices"}
@@ -43,6 +46,7 @@ def breadth_board(data_dir: Path, *, today: date) -> dict:
     if out is None:
         return {"reason": "no_index"}
     out |= {"reason": None, "tickers": len(fresh), "not_read": len(read) - len(fresh), "vn30_as_of": vn30_as_of, "vn100_as_of": vn100_as_of,
+            "joined": scope_change(data_dir) if crosses(out["line"][0]["date"], until) else None,
             "orders": order_share(index, {s: closes[s] for s in vn100 if s in closes})}
     _CACHE.clear()
     _CACHE[key] = (time.monotonic(), out)

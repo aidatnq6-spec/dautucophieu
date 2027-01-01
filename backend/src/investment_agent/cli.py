@@ -524,6 +524,7 @@ def index_history_cli(data_dir: Path, *, get=None, now=None, sleep=None) -> int:
     """Fetch what is missing, work the series out, compare it with VNDirect month by month and keep the days before VNDirect's first."""
     import time
     from datetime import datetime, timezone
+    from investment_agent.market.hose_joined import read_joined, since_joined
     from investment_agent.market.index_history import IndexHistoryStore, build_history, compare, compute_index, top_members
     from investment_agent.market.series import SeriesStore
     if get is None:
@@ -536,7 +537,8 @@ def index_history_cli(data_dir: Path, *, get=None, now=None, sleep=None) -> int:
     symbols = json.loads((data_dir / "hose-listing.json").read_text(encoding="utf-8"))["listing"]["symbols"]
     store = IndexHistoryStore(data_dir / "index-history")
     built = build_history(store, symbols, get=get, now=now or datetime.now(timezone.utc), sleep=sleep or time.sleep)
-    records = {s: rec for s in symbols if (rec := store.read(s))}
+    joined = read_joined(data_dir)
+    records = {s: {**rec, "closes": since_joined(rec.get("closes", []), joined.get(s))} for s in symbols if (rec := store.read(s))}
     multiples = SeriesStore(data_dir / "index-valuation")
     checks = {}
     # VN-Index: every ticker; VN30: an estimated basket, the thirty largest by capitalisation each half-year.
@@ -2483,7 +2485,7 @@ def events_cli(data_dir: Path) -> int:
     return 0
 
 
-LISTING_MAX_AGE_DAYS = 7
+LISTING_MAX_AGE_DAYS = 1
 
 
 def brief_snapshot_cli(data_dir: Path, calendar_path: Path, *, listing=None, board=None, http_get=None, now=None) -> int:
@@ -2529,13 +2531,24 @@ def brief_snapshot_cli(data_dir: Path, calendar_path: Path, *, listing=None, boa
     cache = data_dir / "hose-listing.json"
 
     def cached_listing():
+        kept = {}
         try:
             saved = json.loads(cache.read_text(encoding="utf-8"))
-            if now - datetime.fromisoformat(saved["at"]) < timedelta(days=LISTING_MAX_AGE_DAYS) and {"icb4_codes", "icb4_names", "icb3_names"} <= saved["listing"].keys():  # level 4 since 27/11/2026, its names 28/11/2026
-                return saved["listing"]
+            kept = dict(saved["listing"])
+            if now - datetime.fromisoformat(saved["at"]) < timedelta(days=LISTING_MAX_AGE_DAYS) and {"icb4_codes", "icb4_names", "icb3_names", "joined"} <= kept.keys():  # level 4 since 27/11/2026, its names 28/11/2026, joined 01/01/2027
+                return kept
         except (OSError, ValueError, KeyError, TypeError):
             pass
-        fresh = listing()
+        try:
+            fresh = listing()
+            if not fresh["symbols"]:
+                raise ValueError("empty_listing")
+        except Exception:  # noqa: BLE001 - a failing source keeps the stored listing; the next run asks again
+            if kept.get("symbols"):
+                return kept
+            raise
+        # a level VNDirect did not give this once stays as stored; a ticker that left HOSE since it joined keeps its day, as the price stores keep its closes
+        fresh = {**kept, **fresh, "joined": {**(kept.get("joined") or {}), **(fresh.get("joined") or {})}}
         cache.write_text(json.dumps({"at": now.isoformat(), "listing": fresh}, ensure_ascii=False), encoding="utf-8")
         return fresh
 

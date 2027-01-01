@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.cheap_moments import VIN, deep_falls, profit_change, shift, under_the_low
+from investment_agent.market.hose_joined import read_joined
 from investment_agent.market.index_history import IndexHistoryStore, compute_index
 from investment_agent.market.price_history import PriceHistoryStore
 from investment_agent.market.series import SeriesStore
@@ -57,7 +58,9 @@ def cheap_moments(data_dir: Path, *, today: date) -> dict:
         return {"rows": [], "under": None, "reason": "no_index"}
     values = SeriesStore(data_dir / "index-valuation")
     ratio = {k: sorted((dict(_series(values, f"VNINDEX-{k}-calc-1d")) | dict(_series(values, f"VNINDEX-{k}-1d"))).items()) for k in ("pe", "pb")}
-    records = index_records(data_dir)
+    joined = read_joined(data_dir)  # today stands beside the past lows, so every row counts the same tickers (spec 2027-01-01)
+    stored = index_records(data_dir)
+    records = {s: r for s, r in stored.items() if s not in joined}
     quarters = {s: r.get("quarters", {}) for s, r in records.items()}
     out_now = _latest_quarter_out(today)
     falls = [f for f in deep_falls(closes) if f["date"] >= FROM]
@@ -75,7 +78,7 @@ def cheap_moments(data_dir: Path, *, today: date) -> dict:
         rows.append({"now": f["open"], "date": f["date"].isoformat(), "close": format(f["close"], "f"), "high_date": f["high_date"].isoformat(),
                      "fall": str((f["close"] / f["high"] - 1).quantize(Decimal("0.0001"))), "pe": _on(ratio["pe"], f["date"]), "pb": _on(ratio["pb"], f["date"]), "month_pe": pe[month],
                      "quarter": known, "before": change(known), "after": change(shift(known, 4)) if shift(known, 4) <= out_now else None})
-    under = under_the_low(adjusted_prices(data_dir), quarters, year=past[-1]["date"].year, then=rows[-2]["quarter"], now=out_now) if past else None
-    out = {"rows": rows, "under": under, "reason": None}
+    under = under_the_low({s: v for s, v in adjusted_prices(data_dir).items() if s not in joined}, quarters, year=past[-1]["date"].year, then=rows[-2]["quarter"], now=out_now) if past else None
+    out = {"rows": rows, "under": under, "reason": None, "joined_out": len(stored) - len(records)}
     _CACHE[key] = (time.monotonic(), out)
     return out

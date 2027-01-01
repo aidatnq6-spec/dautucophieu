@@ -47,3 +47,18 @@ def test_without_an_index_it_says_so(tmp_path):
     c, clock = client(tmp_path)
     forget_index(tmp_path)
     assert call(c, clock, "GET", URL).json() == {"rows": [], "under": None, "reason": "no_index"}
+
+
+def test_tickers_from_hnx_are_left_out_of_every_row_and_counted(tmp_path):
+    import json
+    c, clock = client(tmp_path)
+    forget_index(tmp_path)
+    seed(tmp_path)
+    before = call(c, clock, "GET", URL).json()
+    assert before["joined_out"] == 0
+    for store in (IndexHistoryStore(tmp_path / "index-history"), PriceHistoryStore(tmp_path)):
+        store.save("SHS", {**store.read("AAA"), "symbol": "SHS"})
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"joined": {"SHS": "2026-12-28"}}}), encoding="utf-8")
+    from investment_agent.services import cheap_moments
+    cheap_moments._CACHE.clear()
+    assert call(c, clock, "GET", URL).json() == {**before, "joined_out": 1}

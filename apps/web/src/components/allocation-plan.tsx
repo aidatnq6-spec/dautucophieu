@@ -24,7 +24,7 @@ type Bond = { date: string; value: string; change: string | null; from: string |
 type Note = { id: string; quarter: string; on: string; reason: string; bond: Bond; cell: Cell | null; off: Partial<Record<Layer, string>> };
 type Row = { id: Layer; share: string | null; target: string | null };
 type View = { versions: Record<"outlook" | "deploy" | "quarter", number>; phase: string | null; budget_status: string; limit: string | null; outlook: Typed; held: MixView | null; target: MixView | null; index_fall: { rate: string; peak: string; trough: string } | null; yield_rule: { spans: Span[]; supported: boolean | null }; yield_gap: Gap;
-  deploy: { plan: Record<Cell, number> | null; now: { cell: Cell; date: string; since: string; pe: string; median: string; fast: string; slow: string } | null;
+  deploy: { plan: Record<Cell, number> | null; now: { cell: Cell; date: string; since: string; pe: string; median: string; fast: string; slow: string; scope_change?: boolean } | null;
     record: { cell: Cell; sessions: number; spells: number; median: string | null; up: string | null }[]; from: string | null; cap: string | null; held: string | null;
     position: { percent: number; allowed: string; room: string | null; over: string | null } | null };
   quarter: { now: string; reviewed: boolean; bond: Bond; rows: Row[]; notes: Note[]; changes: Effect[] } };
@@ -198,7 +198,7 @@ function DeployBlock({ view, send }: { view: View; send: Send }) {
       <h2>Kịch bản giải ngân P × Q</h2>
       <p className="caption">Vốn dành cho cổ phiếu là hạn mức, không phải số phải mua ngay. Bạn đặt dùng bao nhiêu phần của hạn mức ở mỗi tình huống: P là định giá, Q là dòng tiền.</p>
       {now ? <><p data-testid="ap-cell"><strong>Đang ở: {CELL[now.cell].toLowerCase()}</strong>, từ {dmy(now.since)}.</p>
-        <p className="caption">P/E của VN-Index {comma(now.pe)}, mức giữa 5 năm {comma(now.median)}. Giá trị khớp lệnh bình quân 20 phiên {billions(now.fast)}, 120 phiên {billions(now.slow)}. Phiên {dmy(now.date)}.</p></>
+        <p className="caption">P/E của VN-Index {comma(now.pe)}, mức giữa 5 năm {comma(now.median)}. Giá trị khớp lệnh bình quân 20 phiên {billions(now.fast)}, 120 phiên {billions(now.slow)}. Phiên {dmy(now.date)}.{now.scope_change && " Từ 28/12/2026 HOSE có thêm 299 mã từ HNX, nên hai mức bình quân này không cùng phạm vi."}</p></>
         : <p className="notice">Chưa đủ 5 năm P/E và nửa năm giá trị giao dịch trong kho để xếp ô.</p>}
       {d.cap === null ? <p className="notice">{NO_BUDGET[view.budget_status] ?? "Chưa có hạn mức cổ phiếu."}</p> : d.position && now
         ? <p data-testid="ap-position">Hạn mức cổ phiếu {formatVnd(d.cap)}; ô này bạn đặt {d.position.percent}%, tức {formatVnd(d.position.allowed)}. Đang giữ {formatVnd(d.held!)}, {d.position.room !== null ? `còn ${formatVnd(d.position.room)} trong mức của ô` : `nhiều hơn mức của ô ${formatVnd(d.position.over!)}`}.</p>

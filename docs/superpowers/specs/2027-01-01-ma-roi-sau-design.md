@@ -33,7 +33,21 @@ Bước 2/2 của kaizen từ bài "Call margin tổ chức và cú bán tháo l
 ## Các cách đã cân nhắc
 - **A. Hiện cả hai cách mua (đề xuất).** Hai cách cho kết luận trái nhau về lời; chỉ hiện một cách là chọn số.
 - B. Chỉ mua một lần: gọn hơn nhưng che mất kết quả ngược.
-- C. Lọc theo chất lượng doanh nghiệp (ROE, nợ): hợp ý bài hơn (bài nói mã tốt cũng bị bán). Kho có lợi nhuận và vốn chủ theo quý của cả sàn, chưa có nợ vay, nên có thể làm thêm sau bằng ROE; tôi chưa đo.
+- C. Lọc theo chất lượng doanh nghiệp (ROE, nợ): hợp ý bài hơn (bài nói mã tốt cũng bị bán). Kho có lợi nhuận và vốn chủ theo quý của cả sàn, chưa có nợ vay, nên đã đo sau khi làm xong, xem dưới.
+
+## ROE và nợ vay (đo một lần 01/01/2027, chủ sở hữu chọn)
+Mã đã giảm từ 30%, cùng các lượt mua ở trên. ROE: lợi nhuận bốn quý của công ty mẹ trên vốn chủ, quý coi là đã biết sau 45 ngày. Nợ vay: ngắn và dài hạn trên vốn chủ, doanh nghiệp phi tài chính, tải từ VNDirect cho lần đo.
+
+| | Một lần: lượt | Có lúc mất thêm từ 30% | Trung vị | Mua rải: lượt | Có lúc mất thêm từ 30% | Trung vị |
+|---|---|---|---|---|---|---|
+| ROE từ 15% | 205 | 38% | +10% | 1.611 | 29% | +15% |
+| còn lại | 688 | 31% | +6% | 4.182 | 28% | +9% |
+| Nợ vay dưới 0,5 lần vốn chủ | 428 | 35% | +6% | 2.700 | 28% | +10% |
+| còn lại | 377 | 31% | +6% | 2.459 | 28% | +8% |
+| Cả hai điều kiện | 108 | 31% | +16% | 729 | 21% | +17% |
+| còn lại | 697 | 33% | +5% | 4.430 | 29% | +8% |
+
+Xét từng đợt mua một lần, ít mất thêm hơn: ROE cao 4/9, ít nợ 2/9, cả hai 4/9. Cả hai điều kiện trông khá hơn khi mua rải, nhưng chỉ ở 22/40 lần mua, nên chưa kết luận được. Khối chỉ thêm một câu kèm ngày đo; không có bộ lọc và không lưu nợ vay cả sàn.
 
 ## Không làm
 Không danh sách mã nên mua, không nhắc mua, không Telegram, không cộng vào "5 quy tắc xấu riêng".

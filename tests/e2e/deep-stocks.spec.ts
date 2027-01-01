@@ -14,6 +14,7 @@ test("the three groups are shown for both ways of buying, and fit a phone", asyn
   await page.goto("/history");
   const box = page.getByRole("region", { name: "Mã đã rơi sâu thì sau đó ra sao" });
   await expect(box.getByTestId("ds-record")).toContainText("Rơi càng sâu thì càng hay mất thêm từ 30%");
+  await expect(box.getByTestId("ds-quality")).toContainText("ROE cao hoặc ít nợ vay chưa thấy giúp tránh mất thêm (đo ngày 01/01/2027");
   const rows = box.getByRole("table", { name: "Ba nhóm theo hai cách mua" }).locator("tbody tr");
   await expect(rows).toHaveCount(6);
   await expect(rows.nth(2)).toContainText("−9%");

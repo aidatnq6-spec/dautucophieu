@@ -45,6 +45,7 @@ def test_the_deep_tickers_come_in_three_groups_for_both_ways_and_one_ticker_when
     assert out["mua_mot_lan"]["nhom"][1] == {"nhom": "giam_30_den_duoi_50", "so_luot": 1, "trung_vi": 0.5, "ty_le_tang_tu_50": 1.0, "ty_le_co_luc_mat_them_tu_30": 1.0}
     assert out["tung_dot"][0]["ngay_mua"] == DAYS[250].isoformat() and out["dot_chua_du_250_phien"] == [DAYS[599].isoformat()]
     assert out["roi_sau_hon_thi_hay_mat_them_hon"] is None and "ma" not in out
+    assert "ROE" in out["luu_y"] and "nợ vay" in out["luu_y"] and "01/01/2027" in out["luu_y"]
     one = floor.ma_roi_sau("aaa", today=TODAY)
     assert one["ma"] == {"ma": "AAA", "ngay": "2027-01-14", "so_voi_dinh_1_nam": -0.4444, "nhom": "giam_30_den_duoi_50", "vnindex_so_voi_dinh_1_nam": -0.2, "ty_le_co_luc_mat_them_tu_30": 1.0}
 

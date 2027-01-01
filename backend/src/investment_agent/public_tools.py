@@ -1209,7 +1209,8 @@ class PublicData:
                "luu_y": ("Số thập phân (0,55 là 55%). Nhóm theo mức giảm so với đỉnh 250 phiên của chính mã lúc mua; kết quả sau 250 phiên. Mua một lần: phiên đầu tiên VN-Index thấp hơn đỉnh "
                          "1 năm từ 15% trong mỗi đợt. Mua rải: mỗi 20 phiên khi VN-Index còn thấp hơn đỉnh từ 15%, các lượt gối lên nhau nên không độc lập. roi_sau_hon_thi_hay_mat_them_hon: "
                          "nhóm sâu hơn có tỷ lệ mất thêm từ 30% cao hơn ở cả hai cách mua hay không. Trung vị lời có thể trái chiều giữa hai cách: nêu cả hai. Thiếu mã đã hủy niêm yết nên nhóm "
-                         "giảm từ 50% thực tế có thể còn xấu hơn; chưa trừ phí, thuế. Mô tả quá khứ, không phải dự báo.")}
+                         "giảm từ 50% thực tế có thể còn xấu hơn; chưa trừ phí, thuế. Đo một lần ngày 01/01/2027, mã đã giảm từ 30%, mua một lần: ROE từ 15% có 38% số lượt có lúc "
+                         "mất thêm từ 30%, còn lại 31%; nợ vay dưới nửa vốn chủ (phi tài chính) 35%, còn lại 31%; nên chưa thấy ROE cao hay ít nợ giúp tránh mất thêm. Mô tả quá khứ, không phải dự báo.")}
         if symbol:
             t = ticker_fall(floor["index"], floor["closes"].get(symbol, {}), v["once"]["groups"])
             out["ma"] = {"ma": symbol, **({"ngay": t["date"], "so_voi_dinh_1_nam": t["fall"], "nhom": names[t["group"]], "vnindex_so_voi_dinh_1_nam": t["index"],

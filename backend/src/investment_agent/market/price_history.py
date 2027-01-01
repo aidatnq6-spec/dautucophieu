@@ -5,7 +5,7 @@ and replaces what was stored. One public call per ticker (about 3,500 rows); eve
 A ticker never fetched comes first, then those not refreshed for a week, oldest first, up to the limit of the run. An empty answer
 keeps what is stored; nothing is filled in.
 
-Every night one more call reads the last sessions of the whole floor (top_up, owner 26/12/2026): a ticker whose stored closes match
+Every night two more calls read the last three weeks of the whole floor (top_up, owner 26/12/2026): a ticker whose stored closes match
 it day by day gets the new sessions added; one that differs had its series worked out again (a dividend, an issue) and is fetched whole
 the same night, before the others. So every ticker is at the latest session, not within a week of it.
 """
@@ -21,12 +21,13 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
 
+from .hose_joined import read_joined
 from .leading import with_retries
 
 URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=code:{symbol}~date:gte:" + "2013-01-01"
        + "&size=9999&fields=code,date,adClose")
 # Some 440 codes a session: three weeks are about 6,600 rows, one page.
-BOARD_URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=floor:HOSE~date:gte:{since}&size=9999&fields=code,date,adClose")
+BOARD_URL = ("https://api-finfo.vndirect.com.vn/v4/stock_prices?sort=date&q=floor:HOSE~date:gte:{since}~date:lte:{until}&size=9999&fields=code,date,adClose")
 BOARD_DAYS = timedelta(days=21)  # long enough to hold sessions from both sides of the Tết holiday
 SOURCE = "vndirect:finfo"
 # Days VN-Index traded since 2013, for the sessions a ticker's store lacks before the official calendar files begin (owner, 26/11/2026):
@@ -101,12 +102,17 @@ def read_to(record: dict) -> date:
     return max(own, date.fromisoformat(record["topped_to"])) if record.get("topped_to") else own
 
 
-def _board(text: str, *, before: str | None) -> tuple[dict[str, dict[str, str]], str]:
+def _board(texts: list[str], *, before: str | None) -> tuple[dict[str, dict[str, str]], str]:
     """{code: {day: close}} and the last session posted in full: a day with under nine tenths of the rows of the day before is still
     being posted and is left for the next run, as is `before` (today, while it trades) and anything later."""
-    payload = json.loads(text)
-    rows = payload.get("data") or []
-    if not rows or (payload.get("totalElements") or len(rows)) > len(rows):
+    rows = []
+    for text in texts:
+        payload = json.loads(text)
+        part = payload.get("data") or []
+        if (payload.get("totalElements") or len(part)) > len(part):
+            raise ValueError("incomplete_board")
+        rows += part
+    if not rows:
         raise ValueError("incomplete_board")
     by: dict[str, dict[str, str]] = defaultdict(dict)
     for r in rows:
@@ -128,15 +134,19 @@ def _board(text: str, *, before: str | None) -> tuple[dict[str, dict[str, str]],
 def top_up(store: PriceHistoryStore, listed: list[str], *, get: Callable[[str], str], now: datetime) -> dict:
     """Adds the floor's new sessions to the tickers whose stored closes match it; "reload": the ones to fetch whole."""
     local = now.astimezone(VN)
-    since = (local.date() - BOARD_DAYS).isoformat()
-    board, last = _board(get(BOARD_URL.format(since=since)), before=local.date().isoformat() if local.time() < CLOSED_AT else None)
+    start, half = local.date() - BOARD_DAYS, BOARD_DAYS // 2
+    since = start.isoformat()
+    # two halves: since the HNX tickers came, three weeks of the floor are more rows than one answer holds (01/01/2027)
+    spans = ((start, start + half), (start + half + timedelta(days=1), local.date()))
+    joined = read_joined(store.root.parent)
+    board, last = _board([get(BOARD_URL.format(since=a.isoformat(), until=b.isoformat())) for a, b in spans], before=local.date().isoformat() if local.time() < CLOSED_AT else None)
     topped, reload = 0, []
     for s in listed:
         record = store.read(s)
         if not record or not record.get("closes") or not record.get("fetched_at"):
             continue  # never fetched: first in the night's turn already
         upto = read_to(record).isoformat()
-        have = {d: c for d, c in record["closes"] if d >= since}
+        have = {d: c for d, c in record["closes"] if d >= max(since, joined.get(s, since))}  # the floor has no day a ticker was still on HNX
         theirs = board.get(s, {})
         new = {d: c for d, c in theirs.items() if d > upto and d not in have}
         same = upto >= since and {d: c for d, c in have.items() if d <= last} == {d: c for d, c in theirs.items() if d not in new}

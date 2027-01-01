@@ -1118,6 +1118,47 @@ class PublicData:
                 "ghi_chu": ("Vùng giảm theo quy ước: dưới 10% nhịp giảm, 10% đến dưới 20% điều chỉnh, từ 20% thị trường giá xuống. "
                             "Chỉ mô tả số liệu, không kết luận điều chỉnh hay đảo chiều.")}
 
+    def du_no_cho_vay(self, so_quy=8) -> dict:
+        """Dư nợ cho vay của công ty chứng khoán (owner, 01/01/2027): the Thị trường block's totals by quarter; no firm is named."""
+        from investment_agent.market.margin_loans import FILE, margin_loans, read_margin_loans
+        from investment_agent.market.series import SeriesStore
+        index = [(t.date(), _Decimal(str(v))) for t, v in SeriesStore(self.root / "trend-sources").read("VNINDEX-1d") if v]
+        v = margin_loans(read_margin_loans(self.root), index)
+        if v["reason"]:
+            return _missing("Chưa có dư nợ cho vay của công ty chứng khoán trong kho.")
+        peak, waiting = v["peak"], v["waiting"]
+        return {"nguon": "VNDirect (báo cáo quý của các công ty chứng khoán)", "lay_luc": v["read_on"], "tep_cap_nhat_luc": self._written_at(FILE),
+                "don_vi": "cho_vay: đồng; cho_vay_tren_von_chu: số lần; doi_so_quy_truoc, vnindex_trong_quy: thập phân (0,08 là 8%)",
+                "quy": [{"cuoi_quy": r["quarter"], "so_cong_ty": r["firms"], "cho_vay": r["loans"], "cho_vay_tren_von_chu": r["ratio"],
+                         "doi_so_quy_truoc": r["change"], "vnindex_trong_quy": r["vnindex"]} for r in v["rows"][:_count(so_quy, 8, 60)]],
+                "cho_vay_cao_nhat_tu_2021": v["record"], "dinh_ty_le": peak and {"cuoi_quy": peak["quarter"], "cho_vay_tren_von_chu": peak["ratio"]},
+                "quy_dang_cho": waiting and {"cuoi_quy": waiting["quarter"], "so_cong_ty": waiting["firms"]}, "so_lech_khong_tinh": v["conflicts"],
+                "luu_y": ("Gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả hai quý; tỷ lệ chỉ tính các công ty có cả "
+                          "cho vay và vốn chủ. Quý đang chờ là quý chưa đủ công ty có số (dưới 90% dư nợ quý trước) nên chưa tính. Số chỉ có vào cuối quý, không cho "
+                          "biết áp lực bán giải chấp từng phiên; từ 2021 mới có một đợt giảm mạnh (2022), chưa đủ để rút ra quy tắc.")}
+
+    def day_mot_nam(self) -> dict:
+        """VN-Index ở đáy 1 năm (owner, 01/01/2027): the Thống kê lịch sử block, arithmetic on the stored closes."""
+        from investment_agent.domain.index_year_low import year_low
+        from investment_agent.market.series import SeriesStore
+        v = year_low([(t.date(), float(x)) for t, x in SeriesStore(self.root / "trend-sources").read("VNINDEX-1d") if x])
+        if v is None:
+            return _missing("Chưa đủ một năm (250 phiên) giá đóng cửa VN-Index trong kho.")
+        told = lambda g: {"so_lan": g["counted"], "so_lan_tang": g["up"], "trung_vi": g["median"]}  # noqa: E731
+        return {"nguon": "Giá đóng cửa VN-Index (VNDirect); ứng dụng tính", "tinh_tu": v["from"], "ngay": v["date"], "dong_cua": v["close"],
+                "day_1_nam": {"ngay": v["low"]["date"], "dong_cua": v["low"]["close"]}, "cao_hon_day": v["above_low"], "so_voi_dinh_1_nam": v["off_high"],
+                "lan_nay_tu": v["open"],
+                "bang": [{"so_phien": r["sessions"], "sau_day_1_nam": told(r["low"]), "ngay_thuong": told(r["usual"]),
+                          "dang_giam_chua_thung_day": told(r["falling"])} for r in v["table"]],
+                "so_lan_du_250_phien": v["finished"], "so_lan_giam_them_hon_10": v["deeper"], "tu_2013_sau_60_phien": told(v["recent"]),
+                "tung_lan": [{"ngay": r["date"], "dong_cua": r["close"], "so_voi_dinh_1_nam": r["off_high"], "giam_them_sau_nhat": r["further"],
+                              "giam_them_sau_bao_nhieu_phien": r["further_after"], "du_250_phien": r["finished"], "sau_60_phien": r["after60"],
+                              "sau_250_phien": r["after250"]} for r in v["rows"]],
+                "luu_y": ("Mức đổi ở dạng thập phân (0,08 là 8%). Đáy 1 năm là giá đóng cửa thấp nhất trong 250 phiên; mỗi lần là phiên đáy đầu tiên sau ít nhất 60 phiên "
+                          "không có. lan_nay_tu trống khi chỉ số không ở trong một lần như vậy. Đang giảm, chưa thủng đáy: thấp hơn đỉnh 1 năm từ 12% đến 25% nhưng không "
+                          "phải đáy 1 năm. Các mốc của hai nhóm so sánh gối lên nhau nên không phải các lần độc lập; số lần ít, trước 2013 thị trường còn nhỏ. "
+                          "Mô tả quá khứ, không phải dự báo.")}
+
     def chi_so_chau_a(self) -> dict:
         return self._json("macro", "asia-indices.json") or _missing("Chưa có chỉ số châu Á trong kho.")
 

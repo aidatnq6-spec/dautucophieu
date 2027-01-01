@@ -14,6 +14,8 @@ argument-hint: "(không cần)"
 4. `tu_doanh` và `khoi_ngoai`, mỗi công cụ so_phien 60; `cung_chieu` với so_phien 20.
 5. `khoi_ngoai` thêm một lần với so_phien 20, cho phần khối ngoại xả tập trung.
 6. Chỉ khi người dùng hỏi ngành nào đi cùng thị trường, ngành tấn công hay phòng thủ: `tuong_quan_nganh`.
+7. Chỉ khi người dùng hỏi margin hay dư nợ cho vay của công ty chứng khoán: `du_no_cho_vay`.
+8. Chỉ khi người dùng hỏi VN-Index ở đáy, đã rẻ chưa hay các lần giảm trước ra sao: `day_mot_nam`.
 
 ## Trình bày
 
@@ -26,8 +28,10 @@ argument-hint: "(không cần)"
 7. **Khối ngoại xả tập trung 20 phiên**: các mã bán ròng mạnh có cờ xả tập trung (tỷ trọng từ 10% trong tổng bán ròng của khoảng), mỗi mã kèm tỷ trọng (phần trăm) và giá trị bán ròng (tỷ đồng); ghi tổng bán ròng của mọi mã bị bán ròng (tỷ đồng) và khoảng phiên. Không mã nào từ 10% thì nói là không có. Tỷ trọng không nói lên lý do khối ngoại bán.
 8. **Cùng chiều 20 phiên**: các mã khối ngoại và tự doanh cùng mua ròng, cùng bán ròng (tỷ đồng mỗi bên); ghi khoảng phiên, số phiên bỏ và số phiên chậm.
 9. Có `tuong_quan_nganh`: bảng ngành, số mã, tương quan và beta 250 phiên, nhãn (không có thì ghi ly_do_nhan), mức đổi trong phiên VN-Index giảm từ 1% cạnh VN-Index; nêu ngày cuối và ngưỡng 0,8 và 0,6 của chủ sở hữu.
-10. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
-11. **Nguồn** và thời điểm lấy.
+10. Có `du_no_cho_vay`: dư nợ quý mới nhất (nghìn tỷ đồng, gồm cả ứng trước tiền bán), số lần so với vốn chủ cạnh mức cao nhất từ 2021, đổi so với quý trước; nêu quý của số và quý đang chờ nếu có. Số cuối quý không cho biết áp lực giải chấp hôm nay.
+11. Có `day_mot_nam`: chỉ số cách đáy và đỉnh 1 năm bao nhiêu; bảng 20, 60, 120, 250 phiên sau đáy 1 năm cạnh ngày thường (số lần tăng trên số lần, trung vị); số lần còn giảm thêm hơn 10%. Nói rõ số lần ít, không kết luận đã rẻ hay sắp hồi.
+12. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
+13. **Nguồn** và thời điểm lấy.
 
 ## Quy tắc
 

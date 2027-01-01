@@ -352,6 +352,18 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.dieu_chinh_hay_dao_chieu())
 
     @tool
+    def du_no_cho_vay(so_quy: int = 8) -> dict:
+        """Dư nợ cho vay (margin, gồm cả ứng trước tiền bán) của mọi công ty chứng khoán trên VNDirect theo quý từ 2021, tổng cả ngành: số tiền, số lần so với
+        vốn chủ, đổi so với quý trước, VN-Index trong quý, mức cao nhất từ 2021; quy_dang_cho là quý mới chưa đủ công ty có số. Không có số từng công ty."""
+        return vn_times(data.du_no_cho_vay(so_quy))
+
+    @tool
+    def day_mot_nam() -> dict:
+        """VN-Index ở đáy 1 năm: chỉ số đang cách đáy và đỉnh 1 năm bao nhiêu, và sau những lần trước về đáy 1 năm (từ 2000) thì 20, 60, 120, 250 phiên sau
+        ra sao, cạnh ngày thường và cạnh lúc đang giảm mà chưa thủng đáy; kèm từng lần và số lần còn giảm thêm hơn 10%. Mô tả quá khứ, không dự báo."""
+        return vn_times(data.day_mot_nam())
+
+    @tool
     def chi_so_chau_a() -> dict:
         """Các chỉ số chứng khoán châu Á mới nhất."""
         return vn_times(data.chi_so_chau_a())

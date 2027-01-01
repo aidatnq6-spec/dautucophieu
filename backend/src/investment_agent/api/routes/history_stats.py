@@ -77,6 +77,19 @@ def get_cheap_moments(request: Request):
     return cheap_moments(Path(data_dir), today=now(request).astimezone(VN).date())
 
 
+@router.get("/history-stats/year-low")
+def get_year_low(request: Request):
+    """VN-Index ở đáy 1 năm (spec 2027-01-01): what followed its first closes at the lowest of a year, beside usual and falling days."""
+    from investment_agent.domain.index_year_low import year_low
+    from investment_agent.market.series import SeriesStore
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    out = year_low([(t.date(), float(v)) for t, v in SeriesStore(Path(data_dir) / "trend-sources").read("VNINDEX-1d") if v])
+    return {"reason": None, **out} if out else {"reason": "no_index"}
+
+
 @router.get("/history-stats/rules")
 def get_rule_checks(request: Request):
     """Kiểm chứng quy tắc kỹ thuật: the results kept by the monthly step, as they are."""

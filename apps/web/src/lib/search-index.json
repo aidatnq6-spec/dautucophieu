@@ -1418,7 +1418,7 @@
   "level": 2,
   "page": "/market",
   "label": "Thị trường trong phiên",
-  "text": "Nhà đầu tư đang vay công ty chứng khoán bao nhiêu để mua cổ phiếu (margin), và các công ty đã cho vay đến đâu so với vốn của mình. Đang tải… Nguồn: báo cáo quý của các công ty chứng khoán trên VNDirect . Số gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả hai quý. Số chỉ có vào cuối quý, thường lên khoảng ngày 20 tháng sau, nên không cho biết áp lực bán giải chấp của từng phiên. Từ 2021 mới có một đợt giảm mạnh (năm 2022), chưa đủ để rút ra quy tắc. : mới có công ty, chưa tính."
+  "text": "Nhà đầu tư đang vay công ty chứng khoán bao nhiêu để mua cổ phiếu (margin), và các công ty đã cho vay đến đâu so với vốn của mình. Đang tải… Số của một quý được coi là đã biết từ 30 ngày sau khi hết quý. Một đợt giảm kết thúc khi VN-Index tăng lại 15% từ đáy. Nguồn: báo cáo quý của các công ty chứng khoán trên VNDirect . Số gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả hai quý. Số chỉ có vào cuối quý, thường lên khoảng ngày 20 tháng sau, nên không cho biết áp lực bán giải chấp của từng phiên. Từ 2021 mới có một đợt giảm mạnh (năm 2022), chưa đủ để rút ra quy tắc. : mới có công ty, chưa tính."
  },
  {
   "title": "Diễn biến theo ngành",

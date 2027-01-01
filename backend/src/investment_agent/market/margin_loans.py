@@ -20,6 +20,8 @@ URL = ("https://api-finfo.vndirect.com.vn/v4/financial_statements?q=itemCode:{co
 FIRST = "2021-03-31"     # before it the firms in the source come and go (29 missing in quarter 3/2019)
 ENOUGH = Decimal("0.9")  # owner, 01/01/2027: the firms in must have held this much of the quarter before's loans
 NEAR = timedelta(days=10)
+KNOWN = timedelta(days=30)  # a quarter's figures count as known this long after its end (most are up around the 20th)
+DEEP = Decimal("0.15")      # a fall this far under the highest close, over once the index is this far above its low (owner, 01/01/2027)
 Figures = dict[str, dict[str, str]]  # quarter's last day -> firm -> đồng
 
 
@@ -77,6 +79,33 @@ def _close(index: list[tuple[date, Decimal]], day: date) -> Decimal | None:
     return next((v for d, v in reversed(index) if d <= day), None) if any(day - NEAR <= d <= day for d, _ in index) else None
 
 
+def deep_falls(index: list[tuple[date, Decimal]], rows: list[dict]) -> list[dict]:
+    """VN-Index's falls of DEEP or more since 2021, newest first, each with the newest ratio that could be known on the day of its top."""
+    path, found = [(d, v) for d, v in index if d >= date.fromisoformat(FIRST).replace(month=1, day=1)], []
+    top = low = 0
+    falling = False
+    for i, (_, v) in enumerate(path):
+        if not falling:
+            if v >= path[top][1]:
+                top = i
+            elif v <= path[top][1] * (1 - DEEP):
+                falling, low = True, i
+        elif v < path[low][1]:
+            low = i
+        elif v >= path[low][1] * (1 + DEEP):
+            found.append((top, low, True))
+            falling, top = False, i
+    if falling:
+        found.append((top, low, False))
+    rated = sorted((r for r in rows if r["ratio"] is not None), key=lambda r: r["quarter"])
+    out = []
+    for t, b, over in reversed(found):
+        known = next((r for r in reversed(rated) if date.fromisoformat(r["quarter"]) + KNOWN <= path[t][0]), None)
+        out.append({"top": path[t][0].isoformat(), "low": path[b][0].isoformat(), "fall": _q(path[b][1] / path[t][1] - 1), "over": over,
+                    "known": known and {k: known[k] for k in ("quarter", "ratio")}})
+    return out
+
+
 def margin_loans(stored: dict, index: list[tuple[date, Decimal]]) -> dict:
     """rows: newest first. ratio: over the firms with both figures; change: over the firms in both quarters. waiting: a newest quarter too few firms are in."""
     loans, equity = stored.get("loans") or {}, stored.get("equity") or {}
@@ -95,7 +124,7 @@ def margin_loans(stored: dict, index: list[tuple[date, Decimal]]) -> dict:
         rows.append({"quarter": day, "firms": len(now), "loans": format(_sum(now, now), "f"), "ratio": _q(_sum(now, both) / base) if base > 0 else None,
                      "change": _q(_sum(now, same) / was - 1) if was > 0 else None, "vnindex": _q(b / a - 1) if a and b else None})
     last, rated = rows[-1], [r for r in rows if r["ratio"] is not None]
-    return {"reason": None, "rows": rows[::-1], "waiting": waiting, "read_on": stored.get("read_on"), "conflicts": stored.get("conflicts", 0),
+    return {"reason": None, "rows": rows[::-1], "falls": deep_falls(index, rows), "waiting": waiting, "read_on": stored.get("read_on"), "conflicts": stored.get("conflicts", 0),
             "record": Decimal(last["loans"]) >= max(Decimal(r["loans"]) for r in rows),
             "peak": {k: p[k] for k in ("quarter", "ratio")} if (p := max(rated, key=lambda r: Decimal(r["ratio"]), default=None)) else None}
 

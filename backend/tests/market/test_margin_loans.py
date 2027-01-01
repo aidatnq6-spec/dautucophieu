@@ -1,8 +1,8 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
-from investment_agent.market.margin_loans import margin_loans, parse, read_margin_loans, refresh_margin_loans
+from investment_agent.market.margin_loans import deep_falls, margin_loans, parse, read_margin_loans, refresh_margin_loans
 
 DAY = date(2027, 1, 1)
 
@@ -37,6 +37,25 @@ def test_a_quarter_waits_until_the_firms_in_held_nine_tenths_of_the_loans_before
     stored["loans"]["2026-12-31"] = {"A": "95"}
     out = margin_loans(stored, [])
     assert out["waiting"] is None and out["rows"][0]["change"] == "0.0556"
+
+
+def daily(first, *levels):
+    return [(first + timedelta(days=i), Decimal(v)) for i, v in enumerate(levels)]
+
+
+def test_each_fall_from_15_percent_stands_beside_the_ratio_known_at_its_top():
+    rows = [{"quarter": "2021-06-30", "ratio": "1.2000"}, {"quarter": "2021-03-31", "ratio": "1.0000"}]
+    index = daily(date(2021, 7, 28), 100, 90, 86, 80, 91, 93, 95, 84, 80, 85)  # the top of 28/07 comes 28 days after quarter 2: not known yet
+    assert deep_falls(index, rows) == [
+        {"top": "2021-08-03", "low": "2021-08-05", "fall": "-0.1579", "over": False, "known": {"quarter": "2021-06-30", "ratio": "1.2000"}},
+        {"top": "2021-07-28", "low": "2021-07-31", "fall": "-0.2000", "over": True, "known": {"quarter": "2021-03-31", "ratio": "1.0000"}}]
+
+
+def test_a_fall_under_15_percent_or_before_2021_is_not_listed_and_an_unknown_ratio_is_none():
+    assert deep_falls(daily(date(2021, 2, 1), 100, 86, 100), []) == [] and deep_falls([], []) == []
+    assert deep_falls(daily(date(2020, 3, 1), 100, 60, 61), []) == []
+    assert deep_falls(daily(date(2021, 2, 1), 100, 85), [{"quarter": "2021-03-31", "ratio": "1.0000"}])[0]["known"] is None
+    assert deep_falls(daily(date(2021, 9, 1), 100, 85), [{"quarter": "2021-06-30", "ratio": None}, {"quarter": "2021-03-31", "ratio": "1.0000"}])[0]["known"]["quarter"] == "2021-03-31"
 
 
 def test_quarters_before_2021_serve_only_as_the_quarter_before():

@@ -22,6 +22,10 @@ Khối **Dư nợ cho vay của công ty chứng khoán**:
 3. Hai hình đường riêng: cho vay, và cho vay ÷ vốn chủ.
 4. Quý chưa đủ: các công ty đã có số phải chiếm từ 90% dư nợ quý trước thì quý đó mới thành quý gần nhất. Chưa đủ thì ghi "Quý …: mới có N công ty, chưa tính".
 5. Chú thích: số chỉ có vào cuối quý nên không cho biết áp lực bán giải chấp của từng phiên; từ 2021 mới có một đợt giảm mạnh (năm 2022) nên không rút ra quy tắc.
+6. Các đợt giảm sâu (chủ sở hữu chọn thêm 01/01/2027): câu "Chưa thấy tỷ lệ … cao báo trước các đợt giảm sâu" kèm ngày đo, số đợt VN-Index giảm từ 15% kể từ 2021 và khoảng tỷ lệ lúc bắt đầu; bảng từng đợt thu gọn. Số tính từ kho mỗi lần xem (`deep_falls`); riêng nhận định là kết quả đo ngày 01/01/2027, đo lại thì sửa câu và ngày.
+   - Đợt giảm: từ giá đóng cửa cao nhất xuống từ 15%, kết thúc khi tăng lại 15% từ đáy; đợt chưa kết thúc ghi "thấp nhất đến nay".
+   - Tỷ lệ của một quý được coi là đã biết từ 30 ngày sau khi hết quý.
+   - Kết quả đo (23 quý): tỷ lệ với mức giảm sâu nhất trong 60, 120, 250 phiên sau không có liên hệ rõ (tương quan hạng −0,15, −0,14, −0,32), và bỏ quý 3/2021 đến quý 3/2022 thì liên hệ 250 phiên mất.
 
 ## Lưu và cập nhật
 `market/margin_loans.py`, tệp `data/margin-loans.json`, đọc lại mỗi ngày một lần trong lệnh `us-calendar` (cùng chỗ với giá trị khớp lệnh HOSE), hai lần gọi (mỗi dòng một lần). Câu trả lời bị cắt hoặc rỗng thì giữ số đã lưu và báo lỗi như các nguồn khác. Một công ty có hai số khác nhau cho cùng quý thì không lấy số nào, và được đếm.

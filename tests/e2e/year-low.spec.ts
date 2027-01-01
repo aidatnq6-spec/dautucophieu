@@ -26,11 +26,16 @@ test("the securities firms' loans stand beside their own money, and fit a phone"
   await page.setViewportSize({ width: 375, height: 900 });
   const row = (quarter: string, loans: string, ratio: string | null, change: string | null) => ({ quarter, firms: 45, loans, ratio, change, vnindex: "-0.0491" });
   await page.route("**/api/internal/market/margin-loans", (route) => route.fulfill({ json: { reason: null, read_on: "2027-01-20", conflicts: 0, record: true, peak: { quarter: "2021-12-31", ratio: "1.3034" },
+    falls: [{ top: "2026-05-18", low: "2026-12-28", fall: "-0.1920", over: false, known: { quarter: "2026-03-31", ratio: "0.9664" } },
+      { top: "2023-09-06", low: "2023-10-31", fall: "-0.1740", over: true, known: { quarter: "2023-06-30", ratio: "0.6141" } }],
     waiting: { quarter: "2026-12-31", firms: 12 }, rows: [row("2026-09-30", "353900000000000", "0.9455", "0.0078"), row("2026-06-30", "351200000000000", "0.9440", null)] } }));
   await page.goto("/market");
   const box = page.getByRole("region", { name: "Dư nợ cho vay của công ty chứng khoán" });
   await expect(box.getByTestId("ml-lead")).toContainText("353,9 nghìn tỷ đồng, cao nhất từ năm 2021");
   await expect(box.getByTestId("ml-waiting")).toHaveText("Quý 4/2026: mới có 12 công ty, chưa tính.");
-  await expect(box.getByRole("table")).toContainText("3/2026");
+  await expect(box.getByRole("table", { name: "Dư nợ cho vay theo quý" })).toContainText("3/2026");
+  await expect(box.getByTestId("ml-falls")).toContainText("2 đợt VN-Index giảm từ 15%, bắt đầu khi tỷ lệ đã biết ở mức 0,61 đến 0,97 lần");
+  await box.getByText("Từng đợt VN-Index giảm từ 15% (2)").click();
+  await expect(box.getByRole("table", { name: "Từng đợt VN-Index giảm từ 15%" })).toContainText("thấp nhất đến nay");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

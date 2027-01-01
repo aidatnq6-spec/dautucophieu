@@ -1,4 +1,4 @@
-import { type Page, test } from "@playwright/test";
+import { type Locator, type Page, test } from "@playwright/test";
 
 // Shared by browser specs. Synthetic data only; seeding is idempotent so specs run in any order.
 const ORIGIN = process.env.APP_ORIGIN ?? "http://127.0.0.1:3100";
@@ -62,4 +62,20 @@ export async function onEachPage(context: import("@playwright/test").BrowserCont
     }
     await page.close();
   }));
+}
+
+/** The marks of a chart a style sheet paints over (01/01/2027: a later chart's rules reached four others): each fill or stroke an element is
+ * given must be the one on the screen. Empty when all are; else "circle fill: given var(--good), shown rgb(…)". */
+export async function wrongColors(chart: Locator): Promise<string[]> {
+  return chart.evaluate((svg) => {
+    const probe = document.createElement("i");
+    svg.parentElement!.append(probe);
+    const shown = (given: string) => { if (given === "none") return given; probe.style.color = ""; probe.style.color = given; return getComputedStyle(probe).color; };
+    const wrong = [...svg.querySelectorAll("*")].flatMap((el) => (["fill", "stroke"] as const).flatMap((name) => {
+      const given = (el as SVGElement).style[name] || el.getAttribute(name), now = getComputedStyle(el)[name];
+      return given && shown(given) !== now ? [`${el.tagName} ${name}: given ${given}, shown ${now}`] : [];
+    }));
+    probe.remove();
+    return wrong;
+  });
 }

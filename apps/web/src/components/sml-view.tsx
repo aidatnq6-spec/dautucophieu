@@ -134,7 +134,7 @@ export function SmlChart({ b, rows, pinned = new Set() }: { b: Sml; rows: SmlRow
           <text x={10} y={20} className="gp-end" fill="var(--ink)">{on.r.symbol} · {kindText(on.r.loai)}{on.r.held ? " · đang nắm" : ""}</text>
           <text x={10} y={38} className="gp-tick">β {formatDecimal(on.r.beta, 2)} · lợi suất {signed(on.r.loi_suat!)}</text>
           <text x={10} y={56} className="gp-tick">Kỳ vọng CAPM {signed(on.r.ky_vong!)}</text>
-          <text x={10} y={74} className="gp-tick" fill={on.r.tren_duong ? "var(--good)" : "var(--bad)"}>Alpha {signed(on.r.alpha!)}</text></g>}
+          <text x={10} y={74} className="gp-tick" style={{ fill: on.r.tren_duong ? "var(--good)" : "var(--bad)" }}>Alpha {signed(on.r.alpha!)}</text></g>}
       </svg>
     </div>
   );

@@ -354,7 +354,8 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
     @tool
     def du_no_cho_vay(so_quy: int = 8) -> dict:
         """Dư nợ cho vay (margin, gồm cả ứng trước tiền bán) của mọi công ty chứng khoán trên VNDirect theo quý từ 2021, tổng cả ngành: số tiền, số lần so với
-        vốn chủ, đổi so với quý trước, VN-Index trong quý, mức cao nhất từ 2021; quy_dang_cho là quý mới chưa đủ công ty có số. Không có số từng công ty."""
+        vốn chủ, đổi so với quý trước, VN-Index trong quý, mức cao nhất từ 2021; quy_dang_cho là quý mới chưa đủ công ty có số;
+        dot_giam_tu_15 là các đợt VN-Index giảm từ 15% kể từ 2021 kèm tỷ lệ đã biết lúc ở đỉnh. Không có số từng công ty."""
         return vn_times(data.du_no_cho_vay(so_quy))
 
     @tool

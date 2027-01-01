@@ -1128,14 +1128,20 @@ class PublicData:
             return _missing("Chưa có dư nợ cho vay của công ty chứng khoán trong kho.")
         peak, waiting = v["peak"], v["waiting"]
         return {"nguon": "VNDirect (báo cáo quý của các công ty chứng khoán)", "lay_luc": v["read_on"], "tep_cap_nhat_luc": self._written_at(FILE),
-                "don_vi": "cho_vay: đồng; cho_vay_tren_von_chu: số lần; doi_so_quy_truoc, vnindex_trong_quy: thập phân (0,08 là 8%)",
+                "don_vi": "cho_vay: đồng; cho_vay_tren_von_chu: số lần; doi_so_quy_truoc, vnindex_trong_quy, muc_giam: thập phân (0,08 là 8%)",
                 "quy": [{"cuoi_quy": r["quarter"], "so_cong_ty": r["firms"], "cho_vay": r["loans"], "cho_vay_tren_von_chu": r["ratio"],
                          "doi_so_quy_truoc": r["change"], "vnindex_trong_quy": r["vnindex"]} for r in v["rows"][:_count(so_quy, 8, 60)]],
                 "cho_vay_cao_nhat_tu_2021": v["record"], "dinh_ty_le": peak and {"cuoi_quy": peak["quarter"], "cho_vay_tren_von_chu": peak["ratio"]},
                 "quy_dang_cho": waiting and {"cuoi_quy": waiting["quarter"], "so_cong_ty": waiting["firms"]}, "so_lech_khong_tinh": v["conflicts"],
+                "dot_giam_tu_15": [{"dinh": f["top"], "day": f["low"], "muc_giam": f["fall"], "da_ket_thuc": f["over"],
+                                    "ty_le_da_biet_luc_o_dinh": f["known"] and {"cuoi_quy": f["known"]["quarter"], "cho_vay_tren_von_chu": f["known"]["ratio"]}}
+                                   for f in v["falls"]],
                 "luu_y": ("Gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả hai quý; tỷ lệ chỉ tính các công ty có cả "
                           "cho vay và vốn chủ. Quý đang chờ là quý chưa đủ công ty có số (dưới 90% dư nợ quý trước) nên chưa tính. Số chỉ có vào cuối quý, không cho "
-                          "biết áp lực bán giải chấp từng phiên; từ 2021 mới có một đợt giảm mạnh (2022), chưa đủ để rút ra quy tắc.")}
+                          "biết áp lực bán giải chấp từng phiên; từ 2021 mới có một đợt giảm mạnh (2022), chưa đủ để rút ra quy tắc. "
+                          "dot_giam_tu_15: các đợt VN-Index giảm từ 15% kể từ 2021, kết thúc khi tăng lại 15% từ đáy (chưa kết thúc thì đáy là mức thấp nhất đến nay); "
+                          "số của một quý được coi là đã biết từ 30 ngày sau khi hết quý. Đo ngày 01/01/2027 trên 23 quý: chưa thấy tỷ lệ cao báo trước các đợt giảm sâu, "
+                          "cũng chưa đủ số để nói margin cao là an toàn.")}
 
     def day_mot_nam(self) -> dict:
         """VN-Index ở đáy 1 năm (owner, 01/01/2027): the Thống kê lịch sử block, arithmetic on the stored closes."""

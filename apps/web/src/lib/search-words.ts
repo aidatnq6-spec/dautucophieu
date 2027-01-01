@@ -6,6 +6,7 @@ export const WORDS: Record<string, string[]> = {
   "Bản đồ danh mục": ["treemap"],
   "Lịch lãi/lỗ hằng ngày": ["lịch nhiệt"],
   "Kế hoạch giải ngân theo điều kiện": ["đợt mua", "kế hoạch mua"],
+  "Dư nợ cho vay của công ty chứng khoán": ["margin", "ký quỹ", "đòn bẩy", "call margin", "giải chấp"],
   "Kế hoạch sụt giảm": ["cắt lỗ", "drawdown"],
   "Luận điểm đầu tư": ["điểm dừng lỗ", "cắt lỗ", "stop loss"],
   "Lãi đã trả lại thị trường": ["chốt lời", "chặn lãi"],

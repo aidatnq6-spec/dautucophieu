@@ -1405,6 +1405,13 @@
   "text": "Mã càng lớn càng kéo chỉ số mạnh. Phần này cho thấy chỉ số nói đúng đến đâu về phần còn lại của sàn. Đang tính… Tự tính từ giá đã điều chỉnh của từng mã nên gồm cả cổ tức, vì vậy lệch nhẹ so với VN-Index thật. Nhóm Vingroup: VIC, VHM, VRE, VPL. Xếp lớn nhỏ theo vốn hóa đầu kỳ. Khoảng thời gian dừng ở phiên mới nhất mà mọi mã đều đã có giá, thường là phiên gần nhất vì lượt 20:00 cộng thêm phiên mới cho mọi mã."
  },
  {
+  "title": "Dư nợ cho vay của công ty chứng khoán",
+  "level": 2,
+  "page": "/market",
+  "label": "Thị trường trong phiên",
+  "text": "Nhà đầu tư đang vay công ty chứng khoán bao nhiêu để mua cổ phiếu (margin), và các công ty đã cho vay đến đâu so với vốn của mình. Đang tải… Nguồn: báo cáo quý của các công ty chứng khoán trên VNDirect . Số gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả hai quý. Số chỉ có vào cuối quý, thường lên khoảng ngày 20 tháng sau, nên không cho biết áp lực bán giải chấp của từng phiên. Từ 2021 mới có một đợt giảm mạnh (năm 2022), chưa đủ để rút ra quy tắc. : mới có công ty, chưa tính."
+ },
+ {
   "title": "Diễn biến theo ngành",
   "level": 2,
   "page": "/market",

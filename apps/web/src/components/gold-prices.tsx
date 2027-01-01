@@ -68,10 +68,10 @@ function Lines({ days, W }: { days: Day[]; W: number }) {
   const path = (side: 1 | 2) => segments(days, side).map((s) => s.map((d, i) => `${i ? "L" : "M"}${x(d[0]).toFixed(1)},${y(Number(d[side])).toFixed(1)}`).join("")).join("");
   const dots = days.length <= 60;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="gp-chart" role="img" aria-label={`Giá mua vào và bán ra từ ${dmy(days[0][0])} đến ${dmy(days[days.length - 1][0])}`}>
-      {[lo, (lo + hi) / 2, hi].map((v, i) => <g key={i}><line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} className="gp-grid" />
+    <svg viewBox={`0 0 ${W} ${H}`} className="gold-chart" role="img" aria-label={`Giá mua vào và bán ra từ ${dmy(days[0][0])} đến ${dmy(days[days.length - 1][0])}`}>
+      {[lo, (lo + hi) / 2, hi].map((v, i) => <g key={i}><line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} className="gold-grid" />
         <text x={LEFT - 6} y={y(v) + 4} textAnchor="end" className="sg-axis">{million(v)}</text></g>)}
-      {([[2, "gp-sell", "Bán ra"], [1, "gp-buy", "Mua vào"]] as const).map(([side, name, word]) => <g key={name} className={name}>
+      {([[2, "gold-sell", "Bán ra"], [1, "gold-buy", "Mua vào"]] as const).map(([side, name, word]) => <g key={name} className={name}>
         <path d={path(side)} />
         {days.filter((d) => d[side] !== null && (dots || segments(days, side).some((s) => s.length === 1 && s[0] === d)))
           .map((d) => <circle key={d[0]} cx={x(d[0])} cy={y(Number(d[side]))} r={3}><title>{`${word} ${formatVnd(d[side]!)} ngày ${dmy(d[0])}`}</title></circle>)}
@@ -136,7 +136,7 @@ export function GoldPrices() {
           </div></div>
         </div>
         <GoldChart days={days} />
-        <p className="caption gp-legend"><span className="gp-buy">● Mua vào</span> <span className="gp-sell">● Bán ra</span> · triệu đồng/chỉ · có từ {dmy(series.days[0][0])}, {series.days.length} ngày</p>
+        <p className="caption gp-legend"><span className="gold-buy">● Mua vào</span> <span className="gold-sell">● Bán ra</span> · triệu đồng/chỉ · có từ {dmy(series.days[0][0])}, {series.days.length} ngày</p>
         <Extremes days={days} />
       </>}
       {!!view?.rows.length && <table className="fv-table" aria-label="Giá vàng mới nhất theo loại">

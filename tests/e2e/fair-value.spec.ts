@@ -236,3 +236,19 @@ test("the security market line says why it cannot be drawn on a short index hist
   await expect(page.getByRole("region", { name: "Đường SML" })).toBeVisible();
   await expect(page.getByTestId("sml-summary")).toHaveText("Chưa vẽ được: Chưa đủ 250 phiên VN-Index.");
 });
+
+test("each ticker of the SML chart is green over the line or red under it, and the ring that catches the mouse stays unseen (01/01/2027)", async ({ page }) => {
+  const row = (symbol: string, beta: string, loi_suat: string, ky_vong: string, alpha: string) => ({ symbol, beta, loai: "phong_thu", loi_suat, ky_vong, alpha, tren_duong: !alpha.startsWith("-"), ly_do: null, held: false, nganh: null });
+  await page.route("**/api/internal/fairvalue/sml", (route) => route.fulfill({ json: { phien: 250, rf: { value: "0.0448", date: "2026-12-31" }, rm: "-0.0866", tu_ngay: "2025-12-26", den_ngay: "2026-12-31",
+    rows: [row("AAA", "0.50", "0.1500", "-0.0200", "0.1700"), row("BBB", "0.90", "-0.4000", "-0.0700", "-0.3300")], ly_do: null, luu_y: "" } }));
+  await openPage(page);
+  const chart = page.getByRole("region", { name: "Đường SML" }).getByRole("img");
+  await expect(chart).toBeVisible();
+  const fills = await chart.evaluate((svg) => {
+    const probe = document.createElement("i"), color = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+    svg.parentElement!.append(probe);
+    const known: Record<string, string> = { [color("--good")]: "good", [color("--bad")]: "bad", "rgba(0, 0, 0, 0)": "none", none: "none" };
+    return [...svg.querySelectorAll("circle")].map((c) => known[getComputedStyle(c).fill] ?? getComputedStyle(c).fill);
+  });
+  expect(fills).toEqual(["none", "good", "none", "bad", "none"]);  // VN-Index, then each ticker and its ring
+});

@@ -26,6 +26,8 @@ Chủ sở hữu duyệt ngày 26/11/2026: nối Claude (Claude Code và Claude 
 | Vĩ mô và thế giới | `danh_sach_vi_mo`, `chi_bao_vi_mo`, `chi_so_chau_a`, `gia_vang`, `gia_vang_lich_su` (giá mua theo ngày), `omo` | `macro/`, `gold-price.json`, `gold-price-history.json`, `omo.json` |
 | Thị trường (chủ sở hữu chọn 01/01/2027) | `du_no_cho_vay`: tổng dư nợ cho vay của các công ty chứng khoán theo quý, như khối ở Thị trường, kèm các đợt VN-Index giảm từ 15% và tỷ lệ đã biết lúc ở đỉnh; không nêu từng công ty | `margin-loans.json`, `trend-sources/` |
 | | `day_mot_nam`: VN-Index ở đáy 1 năm và các lần trước, như khối ở Thống kê lịch sử | `trend-sources/` |
+| | `muc_roi_ca_san`: mức rơi của cả sàn cạnh các đáy trước và số mã giảm sát sàn, như phần ở Độ rộng thị trường; không nêu mã | `price-history/`, `trend-sources/` |
+| | `ma_roi_sau`: mã đã rơi sâu thì sau đó ra sao, như khối ở Thống kê lịch sử; có `ma` thì thêm mức giảm và nhóm của mã đó | `price-history/`, `trend-sources/` |
 
 ## Giá dài hạn đã điều chỉnh (26/11/2026)
 

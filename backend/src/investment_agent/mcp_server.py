@@ -365,6 +365,19 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.day_mot_nam())
 
     @tool
+    def muc_roi_ca_san() -> dict:
+        """Mức rơi của cả sàn HOSE: mã đứng giữa và tỷ lệ mã đã giảm từ 30%, 50%, 70% so với đỉnh 1 năm của chính nó, cạnh VN-Index và cạnh các đáy trước
+        từ 2018; số mã giảm sát sàn phiên gần nhất, phiên nhiều nhất trong 60 phiên và số phiên bán tháo từng năm. Không nêu mã. Mô tả, không dự báo."""
+        return vn_times(data.muc_roi_ca_san())
+
+    @tool
+    def ma_roi_sau(ma: str | None = None) -> dict:
+        """Mã đã rơi sâu thì sau đó ra sao: mua khi VN-Index thấp hơn đỉnh 1 năm từ 15%, ba nhóm mã theo mức đã giảm (dưới 30%, 30 đến dưới 50%, từ 50%) sau
+        250 phiên lời lỗ thế nào và bao nhiêu lượt có lúc mất thêm từ 30%, theo hai cách mua (một lần, mua rải). Có ma thì thêm mức giảm và nhóm của mã đó;
+        tỷ lệ mất thêm của mã chỉ có khi VN-Index cũng đang thấp hơn đỉnh từ 15%. Mô tả quá khứ, không dự báo, không phải danh sách nên mua."""
+        return vn_times(data.ma_roi_sau(ma))
+
+    @tool
     def chi_so_chau_a() -> dict:
         """Các chỉ số chứng khoán châu Á mới nhất."""
         return vn_times(data.chi_so_chau_a())

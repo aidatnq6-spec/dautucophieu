@@ -7,9 +7,9 @@ from datetime import date
 from pathlib import Path
 
 from investment_agent.domain.deep_stocks import deep_stocks, ticker_fall
+from investment_agent.market.floor_closes import read_floor
 
 from .index_without import TTL_SECONDS
-from .market_breadth import read_floor
 
 _CACHE: dict = {}
 

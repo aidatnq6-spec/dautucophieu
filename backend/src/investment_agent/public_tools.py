@@ -1165,6 +1165,57 @@ class PublicData:
                           "phải đáy 1 năm. Các mốc của hai nhóm so sánh gối lên nhau nên không phải các lần độc lập; số lần ít, trước 2013 thị trường còn nhỏ. "
                           "Mô tả quá khứ, không phải dự báo.")}
 
+    def _floor(self, today: date | None) -> dict:
+        from investment_agent.market.floor_closes import read_floor
+        return read_floor(self.root, today=today or datetime.now(VN_TZ).date())
+
+    def muc_roi_ca_san(self, *, today: date | None = None) -> dict:
+        """Mức rơi của cả sàn (owner, 01/01/2027): the Độ rộng thị trường part, counts over the whole floor; no ticker is named."""
+        from investment_agent.domain.market_falls import market_falls
+        floor = self._floor(today)
+        v = None if floor["reason"] else market_falls(floor["index"], floor["closes"])
+        if v is None:
+            return _missing("Kho giá cả sàn chưa có đủ 150 mã với 200 phiên giá trong năm gần nhất.")
+        level = lambda r: {"ngay": r["date"], "vnindex_so_voi_dinh_1_nam": r["index"], "so_ma": r["tickers"], "ma_dung_giua": r["median"],  # noqa: E731
+                           "ty_le_giam_tu_30": r["from30"], "ty_le_giam_tu_50": r["from50"], "ty_le_giam_tu_70": r["from70"]}
+        session = lambda s: {"ngay": s["date"], "so_ma": s["floor"], "tren_tong": s["counted"]}  # noqa: E731
+        f = v["floor"]
+        return {"nguon": "Giá đóng cửa đã điều chỉnh của các mã HOSE và VN-Index (VNDirect); ứng dụng tính", "phien_gan_nhat": level(v["now"]),
+                "cac_day": [{**level(r), "dot_giam_da_ket_thuc": r["over"]} for r in v["lows"]], "so_ma_chua_du_phien": v["waiting"],
+                "giam_sat_san": f and {"phien_gan_nhat": session(f["last"]), "nhieu_nhat_60_phien": session(f["most"]),
+                                       "so_phien_tu_10_phan_tram_theo_nam": [{"nam": y["year"], "so_phien": y["sessions"]} for y in f["years"]]},
+                "luu_y": ("Số thập phân (-0,3 là giảm 30%). Mức rơi của một mã là giá đóng cửa so với mức cao nhất 250 phiên của chính nó, chỉ tính mã có từ 200 phiên trên HOSE; "
+                          "mã chuyển từ HNX ngày 28/12/2026 tính từ ngày vào HOSE. cac_day: phiên thấp nhất của mỗi đợt VN-Index giảm từ 15% kể từ 2018; đợt chưa kết thúc thì là "
+                          "mức thấp nhất đến nay. Giảm sát sàn là giảm từ 6,5% trong một phiên; theo năm là số phiên có từ 10% số mã như vậy. Thiếu mã đã hủy niêm yết nên năm cũ có "
+                          "thể còn tệ hơn; mỗi mã tính như nhau. Nhiều mã giảm sàn không cho biết thị trường sắp hồi.")}
+
+    def ma_roi_sau(self, ma=None, *, today: date | None = None) -> dict:
+        """Mã đã rơi sâu thì sau đó ra sao (owner, 01/01/2027): the Thống kê lịch sử block; with ma, that one ticker's fall and group too."""
+        from investment_agent.domain.deep_stocks import deep_stocks, ticker_fall
+        symbol = self._symbol(ma) if ma else None
+        if ma and symbol is None:
+            return _missing("Mã cổ phiếu không hợp lệ.")
+        floor = self._floor(today)
+        v = None if floor["reason"] else deep_stocks(floor["index"], floor["closes"])
+        if v is None or not v["once"]["days"]:
+            return _missing("Kho giá cả sàn chưa có đợt giảm nào đủ 150 mã và đủ 250 phiên sau đó.")
+        names = {"under30": "giam_duoi_30", "from30": "giam_30_den_duoi_50", "from50": "giam_tu_50"}
+        groups = lambda gs: [{"nhom": names[g["group"]], "so_luot": g["buys"], "trung_vi": g["median"], "ty_le_tang_tu_50": g["up50"],  # noqa: E731
+                              "ty_le_co_luc_mat_them_tu_30": g["loss30"]} for g in gs]
+        out = {"nguon": "Giá đóng cửa đã điều chỉnh của các mã HOSE và VN-Index (VNDirect); ứng dụng tính", "tinh_tu": v["from"], "ngay": v["date"], "vnindex_so_voi_dinh_1_nam": v["index"],
+               "mua_mot_lan": {"so_dot": v["once"]["days"], "nhom": groups(v["once"]["groups"])}, "mua_rai": {"so_lan_mua": v["spread"]["days"], "nhom": groups(v["spread"]["groups"])},
+               "roi_sau_hon_thi_hay_mat_them_hon": v["deeper_loses_more"],
+               "tung_dot": [{"ngay_mua": f["date"], "vnindex_so_voi_dinh_1_nam": f["index"], "nhom": groups(f["groups"])} for f in v["falls"]], "dot_chua_du_250_phien": v["waiting"],
+               "luu_y": ("Số thập phân (0,55 là 55%). Nhóm theo mức giảm so với đỉnh 250 phiên của chính mã lúc mua; kết quả sau 250 phiên. Mua một lần: phiên đầu tiên VN-Index thấp hơn đỉnh "
+                         "1 năm từ 15% trong mỗi đợt. Mua rải: mỗi 20 phiên khi VN-Index còn thấp hơn đỉnh từ 15%, các lượt gối lên nhau nên không độc lập. roi_sau_hon_thi_hay_mat_them_hon: "
+                         "nhóm sâu hơn có tỷ lệ mất thêm từ 30% cao hơn ở cả hai cách mua hay không. Trung vị lời có thể trái chiều giữa hai cách: nêu cả hai. Thiếu mã đã hủy niêm yết nên nhóm "
+                         "giảm từ 50% thực tế có thể còn xấu hơn; chưa trừ phí, thuế. Mô tả quá khứ, không phải dự báo.")}
+        if symbol:
+            t = ticker_fall(floor["index"], floor["closes"].get(symbol, {}), v["once"]["groups"])
+            out["ma"] = {"ma": symbol, **({"ngay": t["date"], "so_voi_dinh_1_nam": t["fall"], "nhom": names[t["group"]], "vnindex_so_voi_dinh_1_nam": t["index"],
+                                           "ty_le_co_luc_mat_them_tu_30": t["loss30"]} if t else _missing("Mã chưa đủ 200 phiên trên HOSE trong năm gần nhất, hoặc kho chưa có giá phiên gần nhất."))}
+        return out
+
     def chi_so_chau_a(self) -> dict:
         return self._json("macro", "asia-indices.json") or _missing("Chưa có chỉ số châu Á trong kho.")
 

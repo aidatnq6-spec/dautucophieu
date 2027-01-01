@@ -9,13 +9,13 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.index_without import index_without, price_on, start_day
+from investment_agent.market.floor_closes import READ_WITHIN
 from investment_agent.market.hose_joined import read_joined, since_joined
 from investment_agent.market.price_history import PriceHistoryStore, read_to
 from investment_agent.market.series import SeriesStore
 
 from .cheap_moments import index_records
 
-READ_WITHIN = timedelta(days=14)  # a ticker not read for longer is left out rather than holding everyone's end date back
 _CACHE: dict = {}
 TTL_SECONDS = 3600
 

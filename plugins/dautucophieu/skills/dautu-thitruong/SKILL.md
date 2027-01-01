@@ -16,6 +16,8 @@ argument-hint: "(không cần)"
 6. Chỉ khi người dùng hỏi ngành nào đi cùng thị trường, ngành tấn công hay phòng thủ: `tuong_quan_nganh`.
 7. Chỉ khi người dùng hỏi margin hay dư nợ cho vay của công ty chứng khoán: `du_no_cho_vay`.
 8. Chỉ khi người dùng hỏi VN-Index ở đáy, đã rẻ chưa hay các lần giảm trước ra sao: `day_mot_nam`.
+9. Chỉ khi người dùng hỏi cả sàn đã giảm bao nhiêu, bán tháo hay mã giảm sàn: `muc_roi_ca_san`.
+10. Chỉ khi người dùng hỏi có nên bắt đáy mã đã giảm sâu: `ma_roi_sau` (kèm ma khi hỏi về một mã).
 
 ## Trình bày
 
@@ -30,8 +32,10 @@ argument-hint: "(không cần)"
 9. Có `tuong_quan_nganh`: bảng ngành, số mã, tương quan và beta 250 phiên, nhãn (không có thì ghi ly_do_nhan), mức đổi trong phiên VN-Index giảm từ 1% cạnh VN-Index; nêu ngày cuối và ngưỡng 0,8 và 0,6 của chủ sở hữu.
 10. Có `du_no_cho_vay`: dư nợ quý mới nhất (nghìn tỷ đồng, gồm cả ứng trước tiền bán), số lần so với vốn chủ cạnh mức cao nhất từ 2021, đổi so với quý trước; nêu quý của số và quý đang chờ nếu có. Số cuối quý không cho biết áp lực giải chấp hôm nay. Hỏi margin cao có báo trước đợt giảm không: thêm bảng các đợt VN-Index giảm từ 15% kể từ 2021 (đỉnh, đáy, mức giảm, tỷ lệ đã biết lúc ở đỉnh) và nói kết quả đo là chưa thấy, với rất ít đợt.
 11. Có `day_mot_nam`: chỉ số cách đáy và đỉnh 1 năm bao nhiêu; bảng 20, 60, 120, 250 phiên sau đáy 1 năm cạnh ngày thường (số lần tăng trên số lần, trung vị); số lần còn giảm thêm hơn 10%. Nói rõ số lần ít, không kết luận đã rẻ hay sắp hồi.
-12. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
-13. **Nguồn** và thời điểm lấy.
+12. Có `muc_roi_ca_san`: VN-Index thấp hơn đỉnh 1 năm bao nhiêu cạnh mã đứng giữa, tỷ lệ mã giảm từ 30% và 50%; bảng hôm nay cạnh các đáy trước (đợt chưa kết thúc ghi "thấp nhất đến nay"); số mã giảm sát sàn. Không nói là sắp hồi.
+13. Có `ma_roi_sau`: bảng ba nhóm theo hai cách mua (số lượt, trung vị sau 250 phiên, tỷ lệ có lúc mất thêm từ 30%), nêu số đợt; trung vị hai cách trái chiều thì nói chưa kết luận được về lời. Không nói nên mua.
+14. **Thiếu**: mục nào trả `thieu` thì ghi lý do nguyên văn; phiên trống giữa các ngày thì nói là thiếu, không lấp.
+15. **Nguồn** và thời điểm lấy.
 
 ## Quy tắc
 

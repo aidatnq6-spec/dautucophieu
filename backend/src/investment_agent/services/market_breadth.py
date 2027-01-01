@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from investment_agent.domain.market_breadth import market_breadth
+from investment_agent.domain.market_falls import market_falls
 from investment_agent.domain.order_share import order_share
 from investment_agent.market.hose_joined import crosses, read_joined, scope_change, since_joined
 from investment_agent.market.price_history import PriceHistoryStore, read_to
@@ -47,6 +48,7 @@ def breadth_board(data_dir: Path, *, today: date) -> dict:
         return {"reason": "no_index"}
     out |= {"reason": None, "tickers": len(fresh), "not_read": len(read) - len(fresh), "vn30_as_of": vn30_as_of, "vn100_as_of": vn100_as_of,
             "joined": scope_change(data_dir) if crosses(out["line"][0]["date"], until) else None,
+            "falls": market_falls(index, closes),
             "orders": order_share(index, {s: closes[s] for s in vn100 if s in closes})}
     _CACHE.clear()
     _CACHE[key] = (time.monotonic(), out)

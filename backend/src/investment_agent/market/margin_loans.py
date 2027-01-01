@@ -11,6 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Callable
 
+from investment_agent.domain.market_falls import index_falls
 from investment_agent.market.vn_gdp import _read, _write, default_get
 
 FILE = "margin-loans.json"
@@ -81,22 +82,8 @@ def _close(index: list[tuple[date, Decimal]], day: date) -> Decimal | None:
 
 def deep_falls(index: list[tuple[date, Decimal]], rows: list[dict]) -> list[dict]:
     """VN-Index's falls of DEEP or more since 2021, newest first, each with the newest ratio that could be known on the day of its top."""
-    path, found = [(d, v) for d, v in index if d >= date.fromisoformat(FIRST).replace(month=1, day=1)], []
-    top = low = 0
-    falling = False
-    for i, (_, v) in enumerate(path):
-        if not falling:
-            if v >= path[top][1]:
-                top = i
-            elif v <= path[top][1] * (1 - DEEP):
-                falling, low = True, i
-        elif v < path[low][1]:
-            low = i
-        elif v >= path[low][1] * (1 + DEEP):
-            found.append((top, low, True))
-            falling, top = False, i
-    if falling:
-        found.append((top, low, False))
+    path = [(d, v) for d, v in index if d >= date.fromisoformat(FIRST).replace(month=1, day=1)]
+    found = index_falls([v for _, v in path], DEEP)
     rated = sorted((r for r in rows if r["ratio"] is not None), key=lambda r: r["quarter"])
     out = []
     for t, b, over in reversed(found):

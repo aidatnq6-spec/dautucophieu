@@ -1,4 +1,4 @@
-# Mã đã rơi sâu thì sau đó ra sao (01/01/2027, chờ chủ sở hữu duyệt)
+# Mã đã rơi sâu thì sau đó ra sao (01/01/2027, chủ sở hữu duyệt 01/01/2027)
 
 Bước 2/2 của kaizen từ bài "Call margin tổ chức và cú bán tháo lịch sử". Bài khuyên chuẩn bị tiền để săn mã giảm 50–70% chờ bật 50–100%. Khối này cho thấy các mã như vậy đã ra sao. Chỉ mô tả.
 

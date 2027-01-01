@@ -1,4 +1,4 @@
-# Mức rơi của cả sàn (01/01/2027, chờ chủ sở hữu duyệt)
+# Mức rơi của cả sàn (01/01/2027, chủ sở hữu duyệt 01/01/2027)
 
 Bước 1/2 của kaizen từ bài "Call margin tổ chức và cú bán tháo lịch sử". VN-Index thấp hơn đỉnh 1 năm 18% trong khi một nửa số mã đã giảm từ 30%; phần này cho thấy khoảng cách đó, và so với các đáy trước. Chỉ mô tả.
 
@@ -10,7 +10,7 @@ Bước 1/2 của kaizen từ bài "Call margin tổ chức và cú bán tháo l
 ## Đã đo
 | Phiên | VN-Index so với đỉnh | Mã đứng giữa | Giảm từ 30% | Từ 50% | Từ 70% |
 |---|---|---|---|---|---|
-| 11/07/2018 | −25,8% | −28,2% | 45% | 10% | 1% |
+| 03/01/2019 | −27,1% | −22,1% | 35% | 10% | 2% |
 | 24/03/2020 | −35,7% | −34,3% | 58% | 18% | 1% |
 | 15/11/2022 | −40,3% | −57,3% | 83% | 61% | 31% |
 | 31/10/2023 | −17,4% | −23,3% | 30% | 2% | 1% |

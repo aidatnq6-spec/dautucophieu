@@ -21,6 +21,10 @@ describe("search", () => {
     expect(find("định giá")[0]).toMatchObject({ title: "Định giá", href: "/fair-value", heading: null });
   });
 
+  it("puts a page typed by its whole name first, even when part of the name is a word said around it", () => {
+    expect(find("trang mã", "FPT")[0]).toMatchObject({ title: "Trang mã", href: "/research/FPT" });
+  });
+
   it("opens a ticker, and a block of the ticker page on the ticker typed or seen last", () => {
     expect(find("hpg")[0]).toMatchObject({ title: "HPG", href: "/research/HPG" });
     expect(find("HP")[0].href).toBe("/research/HPG");

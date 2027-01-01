@@ -4,7 +4,7 @@ import { ALL, type TabSet } from "./page-tabs";
 export const HISTORY_TABS = {
   tabs: [["mua-luc-nay", "Mua lúc này"], ["vi-mo", "Vĩ mô & cú sốc"], ["chu-ky", "Chu kỳ VN-Index"], ["cach-mua", "Cách mua"], ["kiem-chung", "Kiểm chứng quy tắc"], [ALL, "Tất cả"]],
   blocks: {
-    "mua-luc-nay": ["pe", "cheap", "yearlow"],
+    "mua-luc-nay": ["pe", "cheap", "yearlow", "deepstocks"],
     "vi-mo": ["shocks", "states", "lights"],
     "chu-ky": ["cycles", "crosses", "delay", "stretch"],
     "cach-mua": ["buying"],

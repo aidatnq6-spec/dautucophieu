@@ -4,6 +4,7 @@ import { ApiError, api } from "../lib/api";
 import { HISTORY_TABS, HORIZON_TABS } from "../lib/history-tabs";
 import { BuyingWays } from "./buying-ways";
 import { CheapMoments } from "./cheap-moments";
+import { DeepStocks } from "./deep-stocks";
 import { HorizonPicker, LightsView, PeView, ShocksView, StatesView, type HistoryStats } from "./history-stats";
 import { IndexCrosses } from "./index-crosses";
 import { IndexCycles } from "./index-cycles";
@@ -38,6 +39,7 @@ export function HistoryView() {
         <TabPart block="lights">{data && <LightsView data={data} />}</TabPart>
         <TabPart block="cheap"><CheapMoments /></TabPart>
         <TabPart block="yearlow"><YearLow /></TabPart>
+        <TabPart block="deepstocks"><DeepStocks /></TabPart>
         <TabPart block="cycles"><IndexCycles /></TabPart>
         <TabPart block="crosses"><IndexCrosses /></TabPart>
         <TabPart block="delay"><IndexDelay /></TabPart>

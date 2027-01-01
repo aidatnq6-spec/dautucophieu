@@ -72,8 +72,8 @@ export function search(query: string, index: SearchEntry[], symbols: string[], l
   if (!named && q.length <= 3) hits.push(...symbols.filter((s) => s.toLowerCase().startsWith(q)).slice(0, 3).map(page));
   const only = named !== null && rest !== "";
   if (only) q = rest;
-  const tokens = q.split(" "), symbol = named ?? lately;
-  const found = ready(index).filter((r) => (ofTicker(r.e) ? symbol !== null : !only)).map((r) => ({ r, s: score(r, q, tokens) }))
+  const tokens = q.split(" "), symbol = named ?? lately, typed = plain(query).trim();  // "Trang mã" is a name, though "trang" alone is filler
+  const found = ready(index).filter((r) => (ofTicker(r.e) ? symbol !== null : !only)).map((r) => ({ r, s: r.title === typed ? 101 : score(r, q, tokens) }))
     .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.r.title.length - b.r.title.length);
   for (const { r } of found) {
     const e = r.e, path = ofTicker(e) ? e.page.replace("*", symbol!) : e.page;

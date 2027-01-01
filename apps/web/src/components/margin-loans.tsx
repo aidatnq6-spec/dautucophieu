@@ -5,7 +5,8 @@ import { formatDecimal, formatRatio } from "../lib/format";
 import { linePath } from "./sjc-gap";
 
 type Row = { quarter: string; firms: number; loans: string; ratio: string | null; change: string | null; vnindex: string | null };
-export type MarginView = { reason: "no_data" | null; rows: Row[]; waiting: { quarter: string; firms: number } | null; read_on?: string | null; conflicts?: number;
+type Fall = { top: string; low: string; fall: string; over: boolean; known: { quarter: string; ratio: string } | null };
+export type MarginView = { falls?: Fall[]; reason: "no_data" | null; rows: Row[]; waiting: { quarter: string; firms: number } | null; read_on?: string | null; conflicts?: number;
   record?: boolean; peak?: { quarter: string; ratio: string } | null };
 
 const SHOWN = 8;
@@ -23,6 +24,14 @@ export function marginLead(v: MarginView): string {
   if (!r.ratio || !v.peak) return `${head} Chưa có vốn chủ để so.`;
   const ratio = ` So với vốn chủ của họ là ${times(r.ratio)} lần`;
   return v.peak.quarter === r.quarter ? `${head}${ratio}, cũng cao nhất từ năm 2021.` : `${head}${ratio}; mức cao nhất từ năm 2021 là ${times(v.peak.ratio)} lần (${quarterOf(v.peak.quarter)}).`;
+}
+
+/** What the falls since 2021 say about the ratio (measured 01/01/2027: no link); null when no fall has a known ratio. */
+export function marginFalls(falls: Fall[] | undefined): string | null {
+  const known = (falls ?? []).flatMap((f) => (f.known ? [Number(f.known.ratio)] : []));
+  if (!falls || !known.length) return null;
+  const lo = times(String(Math.min(...known))), hi = times(String(Math.max(...known)));
+  return `Chưa thấy tỷ lệ cho vay so với vốn chủ cao báo trước các đợt giảm sâu (đo ngày 01/01/2027): từ năm 2021 có ${falls.length} đợt VN-Index giảm từ 15%, bắt đầu khi tỷ lệ đã biết ở mức ${lo === hi ? lo : `${lo} đến ${hi}`} lần.`;
 }
 
 const W = 600, H = 90;
@@ -60,6 +69,7 @@ export function MarginLoans() {
     return () => { live = false; };
   }, []);
   const old = v ? [...v.rows].reverse() : [], rated = old.filter((r) => r.ratio !== null);
+  const falls = v?.falls ?? [], record = marginFalls(v?.falls);
   return (
     <section className="surface" aria-label="Dư nợ cho vay của công ty chứng khoán">
       <h2>Dư nợ cho vay của công ty chứng khoán</h2>
@@ -73,6 +83,16 @@ export function MarginLoans() {
         {rated.length > 1 && <Line title="Cho vay so với vốn chủ (lần)" values={rated.map((r) => Number(r.ratio))} digits={2} />}
         <Quarters rows={v.rows.slice(0, SHOWN)} label="Dư nợ cho vay theo quý" />
         {v.rows.length > SHOWN && <details><summary>{v.rows.length - SHOWN} quý trước đó</summary><Quarters rows={v.rows.slice(SHOWN)} label="Dư nợ cho vay các quý trước" /></details>}
+        {record && <>
+          <p data-testid="ml-falls">{record}</p>
+          <details><summary>Từng đợt VN-Index giảm từ 15% ({falls.length})</summary>
+            <table className="fv-table" aria-label="Từng đợt VN-Index giảm từ 15%">
+              <thead><tr><th>Đỉnh</th><th>Đáy</th><th className="num">Mức giảm</th><th className="num">Tỷ lệ đã biết lúc ở đỉnh (lần)</th></tr></thead>
+              <tbody>{falls.map((f) => <tr key={f.top}><td data-label="Đỉnh">{dmy(f.top)}</td><td data-label="Đáy">{dmy(f.low)}{!f.over && <div className="caption">thấp nhất đến nay</div>}</td><td data-label="Mức giảm" className="num negative">{signed(f.fall)}</td>
+                <td data-label="Tỷ lệ đã biết lúc ở đỉnh (lần)" className="num">{f.known ? times(f.known.ratio) : "—"}{f.known && <div className="caption">{quarterOf(f.known.quarter)}</div>}</td></tr>)}</tbody>
+            </table>
+            <p className="caption">Số của một quý được coi là đã biết từ 30 ngày sau khi hết quý. Một đợt giảm kết thúc khi VN-Index tăng lại 15% từ đáy.</p></details>
+        </>}
         <p className="caption">Nguồn: báo cáo quý của các công ty chứng khoán trên VNDirect{v.read_on && `, đọc ngày ${dmy(v.read_on)}`}. Số gồm cả ứng trước tiền bán vì nguồn không tách riêng. Mức đổi chỉ tính các công ty có số ở cả
           hai quý. Số chỉ có vào cuối quý, thường lên khoảng ngày 20 tháng sau, nên không cho biết áp lực bán giải chấp của từng phiên. Từ 2021 mới có một đợt giảm mạnh (năm 2022), chưa đủ để rút ra quy tắc.
           {(v.conflicts ?? 0) > 0 && ` ${v.conflicts} số bị nguồn đưa hai giá trị khác nhau nên không tính.`}</p>

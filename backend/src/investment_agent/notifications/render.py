@@ -70,6 +70,13 @@ def _session_lines(shape: dict | None) -> list[str]:
     return lines
 
 
+SCOPE_NOTE = "Từ 28/12/2026 HOSE có thêm 299 mã từ HNX: giá trị trước và sau ngày này không cùng phạm vi."
+
+
+def scope_lines(value: dict) -> list[str]:
+    return [SCOPE_NOTE] if value.get("scope_change") else []
+
+
 def _base_line(head: str, figures: dict, change_key: str) -> str:
     parts = [head]
     # HOSE's value (fix 25/11/2026): the previous session with a figure and the sessions with one, named when they differ
@@ -182,6 +189,7 @@ def render_market_brief(report: dict, market: dict) -> str:
             value = market.get("hose_liquidity") or {}
             head = f"HOSE công bố tổng (gồm thỏa thuận): {_num(hose['total_value_bn'])} tỷ đồng"
             lines.append(_base_line(head, value, "change_pct") if value.get("status") == "ok" else head)
+            lines += scope_lines(value)
         lines += [f"Độ rộng: {b['up']} tăng · {b['down']} giảm · {b['flat']} đứng giá · {b['no_trade']} không giao dịch"]
         if board["sectors"]:
             lines.append(f"Ngành tăng: {sum(1 for s in board['sectors'] if float(s['pct']) > 0)}/{len(board['sectors'])}")

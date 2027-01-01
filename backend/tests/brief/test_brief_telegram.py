@@ -175,3 +175,9 @@ def test_a_board_without_foreign_figures_says_so_in_the_short_brief():
     text = render_report(REPORT, market={**MARKET, "board": board})
     assert "Khối ngoại: chưa có số liệu (VNDirect trả mọi mã bằng 0 cho phiên này)" in text and "Bán ròng mạnh" not in text
     assert "Độ rộng: 107 tăng" in text  # the rest of the board stays
+
+
+def test_the_hose_value_line_names_the_change_of_scope_only_while_it_matters():
+    from investment_agent.notifications.render import SCOPE_NOTE, scope_lines
+    assert scope_lines({"status": "ok", "scope_change": True}) == [SCOPE_NOTE] and "299 mã từ HNX" in SCOPE_NOTE
+    assert scope_lines({"status": "ok"}) == [] and scope_lines({}) == []

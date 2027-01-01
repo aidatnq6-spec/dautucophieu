@@ -1,4 +1,4 @@
-# HOSE sau khi nhận 299 mã từ HNX (01/01/2027, chờ chủ sở hữu duyệt)
+# HOSE sau khi nhận 299 mã từ HNX (01/01/2027, chủ sở hữu duyệt cách A, 01/01/2027)
 
 Bước 1/3 của kaizen từ bài "Chứng khoán về đáy 1 năm" (25/12/2026). Bước 2 (dư nợ margin toàn thị trường) và bước 3 (VN-Index ở đáy 1 năm) có spec và nhánh riêng.
 

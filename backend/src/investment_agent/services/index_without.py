@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.index_without import index_without, price_on, start_day
+from investment_agent.market.hose_joined import read_joined, since_joined
 from investment_agent.market.price_history import PriceHistoryStore, read_to
 from investment_agent.market.series import SeriesStore
 
@@ -36,7 +37,9 @@ def vnindex_without(data_dir: Path, *, period: str, today: date) -> dict:
     if hit and time.monotonic() - hit[0] < TTL_SECONDS:
         return hit[1]
     store = PriceHistoryStore(data_dir)
-    read = {p.stem: r for p in sorted(store.root.glob("*.json")) if (r := store.read(p.stem)) and r.get("closes") and r.get("fetched_at")}
+    joined = read_joined(data_dir)  # a ticker counts from the day it joined HOSE (spec 2027-01-01)
+    read = {p.stem: {**r, "closes": rows} for p in sorted(store.root.glob("*.json"))
+            if (r := store.read(p.stem)) and r.get("fetched_at") and (rows := since_joined(r.get("closes") or [], joined.get(p.stem)))}
     index = [(t.date(), Decimal(str(v))) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d")]
     fresh = {s: r for s, r in read.items() if read_to(r) >= today - READ_WITHIN}
     if not fresh or not index:

@@ -12,6 +12,8 @@ from pathlib import Path
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Callable
 
+from investment_agent.market.hose_joined import crosses
+
 BASE = 20
 _Q2, _Q4 = Decimal("0.01"), Decimal("0.0001")
 HOSE_VALUE = "https://api.hsx.vn/mk/api/v1/market/foreign-trading-value-report?fromDate={start}&toDate={end}"
@@ -111,7 +113,7 @@ def _write_cache(path: Path | None, cache: dict) -> None:
 
 
 def hose_liquidity(hose: dict, *, earlier: list[date], hose_get: Callable[[str], str], cache_path: Path | None = None,
-                   today: date | None = None, pause: Callable[[], None] = lambda: None) -> dict:
+                   today: date | None = None, pause: Callable[[], None] = lambda: None, session: date | None = None) -> dict:
     """HOSE's published value (with put-through deals) against the previous session that has a figure and the average of the 20 sessions
     before that have one. Each session is asked on its own and kept in `cache_path` (fix 25/11/2026: HOSE has no figure for 24/11/2026,
     and a range's total over 19 days was divided by 20); a session without a figure is asked again at most once a day. Fewer than
@@ -147,4 +149,5 @@ def hose_liquidity(hose: dict, *, earlier: list[date], hose_get: Callable[[str],
     return {"status": "ok", "today_bn": _s(today_value, _Q2), "previous_bn": _s(previous, _Q2), "previous_session": previous_day.isoformat(),
             "previous_skipped": previous_day != window[-1],
             "change_pct": _s(today_value / previous - 1, _Q4), "avg20_bn": _s(avg, _Q2), "avg_sessions": len(with_figure),
-            "ratio20": _s(today_value / avg, _Q2)}
+            "ratio20": _s(today_value / avg, _Q2),
+            **({"scope_change": True} if session and crosses(with_figure[0], session) else {})}  # 299 tickers came from HNX in between

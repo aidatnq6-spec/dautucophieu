@@ -40,6 +40,7 @@ def test_the_hose_listing_has_symbols_level_two_codes_and_keeps_known_sector_nam
     assert out["icb4_names"] == {"9537": "Phần mềm", "1757": "Thép"}  # level-4 names for Trung vị ngành cấp 4 (28/11/2026)
     assert out["icb3_codes"] == {"FPT": "9530", "HPG": "1750"}  # and level 3 from its own member lists (28/11/2026)
     assert out["icb3_names"] == {"9530": "Phần mềm & dịch vụ máy tính", "1750": "Kim loại công nghiệp"}
+    assert out["joined"] == {}  # every one came before 28/12/2026
     assert out["listed_dates"] == {"NEW": "2026-11-20"}  # only a ticker VNDirect has not classified yet, to say why (28/11/2026)
 
 
@@ -153,3 +154,9 @@ def test_a_failed_level_three_call_leaves_out_only_level_three():
         return fake_get(url)
     out = hose_listing(get=get)
     assert out["icb4_codes"] == {"FPT": "9537"} and "icb3_codes" not in out and "icb3_names" not in out
+
+
+def test_the_listing_keeps_the_day_of_each_ticker_that_joined_from_the_hnx_move_on():
+    rows = [{"code": "FPT", "listedDate": "2006-12-13"}, {"code": "SHS", "listedDate": "2026-12-28"}, {"code": "NEW", "listedDate": "2026-12-31T00:00:00"}]
+    out = hose_listing(get=lambda url: json.dumps({"data": rows}) if "/stocks?" in url else fake_get(url))
+    assert out["joined"] == {"SHS": "2026-12-28", "NEW": "2026-12-31"}

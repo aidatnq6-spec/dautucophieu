@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .hose_joined import read_joined, since_joined
 from .price_history import PriceHistoryStore
 
 
@@ -17,12 +18,14 @@ def read_sectors(data_dir: Path) -> dict[str, str]:
 
 
 def read_sector_closes(data_dir: Path) -> tuple[dict[str, list[list[str]]], dict[str, str]]:
-    """(ticker -> [[ISO day, close]] oldest first, ticker -> sector name); a file that does not read is a ticker without prices."""
+    """(ticker -> [[ISO day, close]] oldest first, ticker -> sector name); a file that does not read is a ticker without
+    prices. A ticker that came from HNX on 28/12/2026 or later has its closes from that day on."""
     sectors = read_sectors(data_dir)
     store, closes = PriceHistoryStore(data_dir), {}
+    joined = read_joined(data_dir)
     for s in sectors:
         try:
-            rows = (store.read(s) or {}).get("closes") or []
+            rows = since_joined((store.read(s) or {}).get("closes") or [], joined.get(s))
         except (OSError, ValueError):
             continue
         if rows:

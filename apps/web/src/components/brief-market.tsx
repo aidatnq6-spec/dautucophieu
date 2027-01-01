@@ -25,7 +25,7 @@ type Volume = { status: "ok"; today: number; previous: number; change_pct: strin
 type IndexSession = { status: "ok"; range: { high: string; low: string; close: string; from_high: string; from_low: string }; streak: Streak;
   volume: Volume } | Missing;
 type HoseLiquidity = { status: "ok"; today_bn: string; previous_bn: string; change_pct: string; avg20_bn: string; ratio20: string; avg_sessions?: number;
-  previous_session?: string; previous_skipped?: boolean } | Missing;
+  previous_session?: string; previous_skipped?: boolean; scope_change?: boolean } | Missing;
 export type MarketSection = { session_date: string; updated_at: string; indices: { status: string; rows: IndexRow[] } | Missing; board: Board;
   hose: Hose; proprietary: Proprietary; tickers: Ticker[]; news: News; index_session?: IndexSession; hose_liquidity?: HoseLiquidity;
   recovery?: Recovery; signal_lines?: string[]; asia_line?: string | null; us_line?: string | null; shock_line?: string | null; recent_signals?: SignalRow[]; impact?: Impact; heatmap?: HeatMap;
@@ -222,7 +222,7 @@ export function BriefMarket({ market, session }: { market: MarketSection | null;
           {hose.status === "ok" && <> · HOSE công bố tổng (gồm thỏa thuận) {num(hose.total_value_bn)} tỷ đồng</>}</p>
         {hose.status === "ok" && liquidity?.status === "ok" && <p data-testid="hose-liquidity">Giá trị HOSE công bố: {baseText(liquidity)}{" "}
           <span className="caption">({liquidity.previous_skipped ? "phiên gần nhất có số" : "phiên trước"} {num(liquidity.previous_bn)} tỷ, trung bình {liquidity.avg_sessions ?? 20}
-          phiên {num(liquidity.avg20_bn)} tỷ)</span></p>}
+          phiên {num(liquidity.avg20_bn)} tỷ){liquidity.scope_change && " Từ 28/12/2026 HOSE có thêm 299 mã từ HNX: giá trị trước và sau ngày này không cùng phạm vi."}</span></p>}
         {hose.status === "ok" && liquidity && liquidity.status !== "ok" && <p className="muted">So với nền: chưa có số liệu ({liquidity.reason}).</p>}
         <p><span className="positive">{board.breadth.up} tăng</span> · <span className="negative">{board.breadth.down} giảm</span> ·{" "}
           {board.breadth.flat} đứng giá · {board.breadth.no_trade} không giao dịch</p>

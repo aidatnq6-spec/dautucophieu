@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from investment_agent.domain.cycle_targets import LAYERS, CycleTargets, compare_mix
-from investment_agent.domain.deploy_scenario import DeployPlan, cell_change, cell_now, cell_record, deploy_position, readings
+from investment_agent.domain.deploy_scenario import SLOW, DeployPlan, cell_change, cell_now, cell_record, deploy_position, readings
 from investment_agent.domain.floor_returns import growth_between
 from investment_agent.domain.mix_fall import deepest_fall, index_fall
 from investment_agent.domain.mix_outlook import Outlook, against_limit, outlook, past
@@ -16,6 +16,7 @@ from investment_agent.domain.rate_cycle import US, VIETNAM, rate_cycle
 from investment_agent.domain.yield_gap import gap_now, gap_record
 from investment_agent.domain.yield_rule import yield_rule
 from investment_agent.market.hnx_yield import yield_months
+from investment_agent.market.hose_joined import crosses
 from investment_agent.market.index_turnover import turnover
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.series import SeriesStore
@@ -56,6 +57,17 @@ def _cells(data_dir: Path) -> list[dict]:
     return readings(_pe(data_dir), turnover(data_dir))
 
 
+def turnover_scope(value: dict[date, float], day: date) -> bool:
+    """Whether the sessions behind the cell of `day` lie on both sides of the day 299 tickers came from HNX (spec 2027-01-01)."""
+    days = [d for d in sorted(value) if d <= day][-SLOW:]
+    return bool(days) and crosses(days[0], days[-1])
+
+
+def _now(data_dir: Path, cells: list[dict]) -> dict | None:
+    now = cell_now(cells)
+    return now and {**now, "scope_change": turnover_scope(turnover(data_dir), date.fromisoformat(now["date"]))}
+
+
 def _rows(budget: dict, mix) -> list[dict]:
     """Every layer now against the target in force, or alone when none is set."""
     pyramid = budget.get("pyramid")
@@ -92,7 +104,7 @@ def allocation_view(repo, owner, *, data_dir: Path, quotes: dict, today: date) -
     held = {r["id"]: Decimal(r["share"]) for r in rows} if rows and all(r["share"] is not None for r in rows) else None
     cells, index = _cells(data_dir), _index(data_dir)
     months = month_growths(data_dir, years, index)
-    now, ok = cell_now(cells), budget["status"] == "ok"
+    now, ok = _now(data_dir, cells), budget["status"] == "ok"
     cap, stocks = (Decimal(budget["budget"]), Decimal(budget["held_value"])) if ok else (None, Decimal(0))
     changes, _ = read_reasons(repo, owner)
     days = span_inputs(data_dir, index)
@@ -116,7 +128,7 @@ def cell_remind_run(repo, owner, *, data_dir: Path, today: date, send, request_i
     stored = read(DEPLOY)
     if stored is None:
         return {"due": 0, "sent": False}
-    plan, record, now = DeployPlan.model_validate(stored.payload), read(TOLD), cell_now(_cells(data_dir))
+    plan, record, now = DeployPlan.model_validate(stored.payload), read(TOLD), _now(data_dir, _cells(data_dir))
     old = record.payload.get("cell") if record else None
     step = cell_change(now, old)
     if step is None:
@@ -126,6 +138,7 @@ def cell_remind_run(repo, owner, *, data_dir: Path, today: date, send, request_i
         moved = "vẫn như ô cũ" if share == was else f"ô cũ {was}%"
         lines = [f"P × Q đổi ô: {CELL_NAMES[old]} → {CELL_NAMES[now['cell']]}, từ {day:%d/%m/%Y} ({now['sessions']} phiên).",
                  f"• P/E VN-Index {now['pe']}, mức giữa 5 năm {now['median']}".replace(".", ","),
+                 *(["• Từ 28/12/2026 HOSE có thêm 299 mã từ HNX, nên phần thanh khoản đang so hai phạm vi khác nhau."] if now["scope_change"] else []),
                  f"• Bạn đặt dùng {share}% hạn mức cổ phiếu ở ô này, {moved}.", "Mô tả thị trường, không phải khuyến nghị. Xem ở Kịch bản phân bổ."]
         if not send("\n".join(lines)):
             return {"due": 1, "sent": False}

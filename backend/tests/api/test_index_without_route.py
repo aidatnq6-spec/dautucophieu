@@ -33,3 +33,16 @@ def test_nothing_stored_or_a_period_not_offered(tmp_path):
     c, clock = client(tmp_path)
     assert call(c, clock, "GET", f"{URL}/year").json() == {"reason": "no_prices"}
     assert call(c, clock, "GET", f"{URL}/5").status_code == 422
+
+
+def test_a_ticker_that_was_on_hnx_when_the_period_began_is_left_out(tmp_path):
+    import json
+    c, clock = client(tmp_path)
+    forget_index(tmp_path)
+    SeriesStore(tmp_path / "trend-sources").upsert("VNINDEX-1d", [(datetime(2026, 9, 30), "1000"), (datetime(2027, 1, 14), "900")])
+    for s in ("AAA", "SHS"):
+        PriceHistoryStore(tmp_path).save(s, {"fetched_at": "2027-01-14T13:00:00+00:00", "closes": [["2026-09-30", "10"], ["2026-12-28", "9"], ["2027-01-14", "5" if s == "SHS" else "11"]]})
+        IndexHistoryStore(tmp_path / "index-history").save(s, {"quarters": {"2026-Q3": {"shares": "10"}}, "closes": [["2026-09-30", "10"]]})
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"joined": {"SHS": "2026-12-28"}}}), encoding="utf-8")
+    out = call(c, clock, "GET", f"{URL}/two_quarters").json()
+    assert (out["start"], out["all"]["tickers"], out["all"]["change"], out["left_out"]) == ("2026-09-30", 1, "0.1000", 1)

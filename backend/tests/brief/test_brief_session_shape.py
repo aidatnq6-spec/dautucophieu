@@ -121,3 +121,12 @@ def test_ma20_is_the_mean_close_of_the_session_and_the_19_before_and_missing_whe
     assert out["ma20"] == {"status": "ok", "value": "1701.00", "above": True}  # (19 × 1700 + 1720) / 20
     del b[EARLIER[-7]]
     assert index_session(b, session_date=S, earlier=EARLIER)["ma20"] == {"status": "missing", "reason": "Thiếu nến 1 trong 20 phiên"}
+
+
+def test_the_value_says_when_its_twenty_sessions_are_from_before_the_hnx_move(tmp_path):
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(20)]  # all before 28/12/2026
+    run = lambda session, earlier: hose_liquidity({"status": "ok", "total_value_bn": "16000"}, earlier=earlier, hose_get=lambda u: value("15000"),  # noqa: E731
+                                                  cache_path=tmp_path / f"{session}.json", today=session, session=session)
+    assert run(date(2026, 12, 28), days)["scope_change"] is True
+    assert "scope_change" not in run(date(2026, 12, 25), days)
+    assert "scope_change" not in run(date(2027, 1, 29), [date(2026, 12, 28) + timedelta(days=i) for i in range(20)])

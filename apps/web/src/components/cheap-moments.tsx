@@ -9,7 +9,7 @@ type Pair = { all: Change; ex_vin: Change };
 export type Moment = { now: boolean; date: string; close: string; high_date: string; fall: string; pe: string | null; pb: string | null;
   month_pe: { month: string; all: string | null; ex_vin: string | null }; quarter: string; before: Pair; after: Pair | null };
 type UnderRow = { symbol: string; price: string; date: string; low: string; gap: string; profit_then: string; profit_now: string; profit_change: string };
-export type CheapView = { rows: Moment[]; under: { year: number; compared: number; under: number; then: string; now: string; rows: UnderRow[] } | null; reason: string | null };
+export type CheapView = { rows: Moment[]; under: { year: number; compared: number; under: number; then: string; now: string; rows: UnderRow[] } | null; reason: string | null; joined_out?: number };
 
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const quarter = (q: string) => `quý ${q.slice(-1)}/${q.slice(0, 4)}`;
@@ -75,7 +75,7 @@ export function CheapMoments() {
             <td data-label="Lợi nhuận 4 quý sau" className="num"><Profit value={r.after} /></td></tr>)}</tbody>
         </table>
         {!view.rows.some((r) => !r.now) && <p className="notice">Kho chưa có lần nào VN-Index giảm từ 20% để so.</p>}
-        <p className="caption">Lợi nhuận: lợi nhuận sau thuế của cổ đông công ty mẹ trong 4 quý so với 4 quý liền trước, cộng các mã HOSE có đủ 8 quý; mã đã hủy niêm yết không còn trong kho. P/E, P/B: VNDirect.
+        <p className="caption">Lợi nhuận: lợi nhuận sau thuế của cổ đông công ty mẹ trong 4 quý so với 4 quý liền trước, cộng các mã HOSE có đủ 8 quý; mã đã hủy niêm yết không còn trong kho.{view.joined_out ? ` Bỏ ${view.joined_out} mã vào HOSE từ 28/12/2026, để mọi cột so cùng nhóm mã.` : ""} P/E, P/B: VNDirect.
           P/E cuối tháng trừ Vingroup (VIC, VHM, VRE, VPL) là số tự tính, nên đi kèm số cả sàn tính cùng cách.</p>
         {under && <details>
           <summary>{under.under}/{under.compared} mã có giá thấp hơn mức thấp nhất năm {under.year}; {under.rows.length} mã trong đó có lợi nhuận cao hơn lúc đó</summary>

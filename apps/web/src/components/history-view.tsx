@@ -11,6 +11,7 @@ import { IndexDelay } from "./index-delay";
 import { IndexStretch } from "./index-stretch";
 import { PageTabs, TabPart, TabShared } from "./page-tabs";
 import { RuleChecks } from "./rule-checks";
+import { YearLow } from "./year-low";
 
 /** Thống kê lịch sử: today's reading above the tabs, then VN-Index some sessions later by P/E, shocks and macro states, its cycles, ways of buying and the rule checks. */
 export function HistoryView() {
@@ -36,6 +37,7 @@ export function HistoryView() {
         <TabPart block="states"><StatesView h={h} /></TabPart>
         <TabPart block="lights">{data && <LightsView data={data} />}</TabPart>
         <TabPart block="cheap"><CheapMoments /></TabPart>
+        <TabPart block="yearlow"><YearLow /></TabPart>
         <TabPart block="cycles"><IndexCycles /></TabPart>
         <TabPart block="crosses"><IndexCrosses /></TabPart>
         <TabPart block="delay"><IndexDelay /></TabPart>

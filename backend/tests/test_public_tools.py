@@ -201,7 +201,7 @@ def test_server_exposes_exactly_the_approved_read_only_tools(data):
         "quy_mo", "gia_vang_lich_su", "dinh_gia_ma", "lich_su_gia", "so_sanh_nganh", "thuyet_minh", "dinh_gia_lich_su", "tu_doanh", "khoi_ngoai", "cung_chieu",
         "chuoi_gia_tri", "lich_giao_dich", "van_ban_cong_bo", "thuyet_minh_gian_tiep",
         "lo_trinh_fed", "gdp_viet_nam", "dieu_chinh_hay_dao_chieu", "chat_luong_bao_cao", "nhom_chi_bao_vi_mo", "truyen_dan_tien_te",
-        "xuat_nhap_khau", "bao_cao_bo_phan", "can_doi_ke_toan", "du_no_cho_vay", "day_mot_nam"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
+        "xuat_nhap_khau", "bao_cao_bo_phan", "can_doi_ke_toan", "du_no_cho_vay", "day_mot_nam", "muc_roi_ca_san", "ma_roi_sau"])  # Văn bản công bố (28/11/2026), Thuyết minh gián tiếp, vĩ mô chu kỳ (11/12/2026), Chất lượng báo cáo (12/12/2026)
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
     assert "Ngân hàng" in result.content[0].text
 
@@ -218,6 +218,7 @@ def test_server_code_never_imports_personal_data(module):
     pure = ("investment_agent.domain.golden_rule", "investment_agent.domain.macro_shock", "investment_agent.domain.investment_clock", "investment_agent.domain.monetary_transmission", "investment_agent.domain.money_demand", "investment_agent.domain.fiscal_stance", "investment_agent.domain.public_debt", "investment_agent.domain.rate_corridor", "investment_agent.domain.fx_pressure", "investment_agent.domain.inflation_gap", "investment_agent.domain.liquidity", "investment_agent.domain.inflation_target", "investment_agent.domain.indicator_groups", "investment_agent.domain.market_phase", "investment_agent.domain.rate_cycle", "investment_agent.valuation.quality",
             "investment_agent.valuation.beta_profile", "investment_agent.valuation.sector_correlation", "investment_agent.valuation.sml",
             "investment_agent.domain.index_year_low",  # VN-Index at a year's low, arithmetic on public closes (day_mot_nam, 01/01/2027)
+            "investment_agent.domain.market_falls", "investment_agent.domain.deep_stocks",  # the whole floor under its year's highs, public closes (01/01/2027)
             "investment_agent.domain.customs_table",  # Hải quan's public monthly trade figures by month (xuat_nhap_khau, 21/12/2026)
             "investment_agent.domain.balance_watch",  # Sức chịu đựng trả lãi, arithmetic on the stored public quarters (25/12/2026)
             "investment_agent.valuation.statement_table",  # the cash flow sign pattern of mau_dau_dong_tien, arithmetic only (22/12/2026)

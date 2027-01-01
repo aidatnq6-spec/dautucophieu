@@ -10,32 +10,15 @@ from pathlib import Path
 from investment_agent.domain.market_breadth import market_breadth
 from investment_agent.domain.market_falls import market_falls
 from investment_agent.domain.order_share import order_share
-from investment_agent.market.hose_joined import crosses, read_joined, scope_change, since_joined
-from investment_agent.market.price_history import PriceHistoryStore, read_to
+from investment_agent.market.floor_closes import read_floor
+from investment_agent.market.hose_joined import crosses, scope_change
 from investment_agent.market.sector_closes import read_sectors
-from investment_agent.market.series import SeriesStore
 from investment_agent.market.watchlist import load_groups
 
-from .index_without import READ_WITHIN, TTL_SECONDS
+from .index_without import TTL_SECONDS
 
 BANKS = "Ngân hàng"
 _CACHE: dict = {}
-
-
-def read_floor(data_dir: Path, *, today: date) -> dict:
-    """The whole floor's stored closes: {reason, index, closes, not_read}, each ticker from the day it joined HOSE, up to the newest session all were read for."""
-    store = PriceHistoryStore(data_dir)
-    joined = read_joined(data_dir)  # a ticker counts from the day it joined HOSE (spec 2027-01-01)
-    read = {p.stem: {**r, "closes": rows} for p in sorted(store.root.glob("*.json"))
-            if (r := store.read(p.stem)) and r.get("fetched_at") and (rows := since_joined(r.get("closes") or [], joined.get(p.stem)))}
-    fresh = {s: r for s, r in read.items() if read_to(r) >= today - READ_WITHIN}
-    if not fresh:
-        return {"reason": "no_prices"}
-    until = min(read_to(r) for r in fresh.values()).isoformat()
-    # no session before the first stored close can be counted
-    floor = min(r["closes"][0][0] for r in fresh.values())
-    index = [(d, v) for t, v in SeriesStore(data_dir / "trend-sources").read("VNINDEX-1d") if floor <= (d := t.date().isoformat()) <= until]
-    return {"reason": None, "index": index, "closes": {s: {d: float(c) for d, c in r["closes"]} for s, r in fresh.items()}, "until": until, "not_read": len(read) - len(fresh)}
 
 
 def breadth_board(data_dir: Path, *, today: date) -> dict:

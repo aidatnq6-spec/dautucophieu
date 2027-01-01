@@ -145,7 +145,7 @@ def test_one_call_adds_the_new_sessions_to_every_ticker_whose_closes_match(tmp_p
     for s in ("AAA", "BBB"):
         _kept(store, s, [["2026-01-05", "9"], ["2026-11-24", "10.5"]])
     out, asked = _night(tmp_path, _floor({s: {"2026-11-24": 10.5, "2026-11-25": 10.6, "2026-11-26": 11} for s in ("AAA", "BBB", "CCC")}), limit=0)
-    assert asked == ["FLOOR"] and out["status"] == "ok" and out["board"] == {"to": "2026-11-26", "topped": 2, "reload": 0}
+    assert asked == ["FLOOR", "FLOOR"] and out["status"] == "ok" and out["board"] == {"to": "2026-11-26", "topped": 2, "reload": 0}
     saved = store.read("BBB")
     assert saved["closes"] == [["2026-01-05", "9"], ["2026-11-24", "10.5"], ["2026-11-25", "10.6"], ["2026-11-26", "11"]]
     assert saved["fetched_at"] == "2026-11-24T13:00:00+00:00" and saved["topped_at"] == NOW.isoformat()  # its turn to be fetched whole is kept
@@ -158,7 +158,7 @@ def test_a_ticker_whose_series_was_worked_out_again_is_fetched_whole_first(tmp_p
     _kept(store, "AAA", [["2026-11-24", "10"]], fetched="2026-11-20T13:00:00+00:00")
     _kept(store, "BBB", [["2026-11-24", "10"]])
     out, asked = _night(tmp_path, _floor({"AAA": {"2026-11-24": 10, "2026-11-26": 11}, "BBB": {"2026-11-24": 9, "2026-11-26": 9.5}}), limit=1)
-    assert asked == ["FLOOR", "BBB"] and out["board"]["reload"] == 1
+    assert asked == ["FLOOR", "FLOOR", "BBB"] and out["board"]["reload"] == 1
     assert store.read("BBB")["closes"] == [["2026-11-25", "7"], ["2026-11-26", "7"]]  # never the new day on the old series
 
 
@@ -183,4 +183,32 @@ def test_a_session_still_trading_or_half_posted_waits_and_a_cut_answer_changes_n
     half = {"AAA": days, **{f"B{i:02d}": {"2026-11-25": 1} for i in range(20)}}
     assert _night(tmp_path, _floor(half), limit=0)[0]["board"]["to"] == "2026-11-25"
     out, asked = _night(tmp_path, _floor({"AAA": days}, total=20000), limit=1)
-    assert out["status"] == "partial" and out["board"]["error"] == "ValueError" and asked == ["FLOOR", "AAA"]  # the night's turn still runs
+    assert out["status"] == "partial" and out["board"]["error"] == "ValueError" and asked == ["FLOOR", "FLOOR", "AAA"]  # the night's turn still runs
+
+
+def test_a_ticker_from_hnx_is_compared_from_the_day_it_joined_hose(tmp_path):
+    now = datetime(2026, 12, 30, 13, tzinfo=timezone.utc)
+    (tmp_path / "hose-listing.json").write_text(json.dumps({"listing": {"symbols": ["SHS", "PVS", "NEW"], "joined": {"SHS": "2026-12-28", "PVS": "2026-12-28"}}}), encoding="utf-8")
+    store = PriceHistoryStore(tmp_path)
+    _kept(store, "SHS", [["2026-12-23", "11.5"], ["2026-12-28", "10.7"]], fetched="2026-12-28T13:00:00+00:00")
+    _kept(store, "PVS", [["2026-12-23", "20"], ["2026-12-28", "19"]], fetched="2026-12-28T13:00:00+00:00")  # its series was worked out again since
+    floor = _floor({"SHS": {"2026-12-28": 10.7, "2026-12-30": 10.6}, "PVS": {"2026-12-28": 18, "2026-12-30": 18.5}})
+    out, asked = _night(tmp_path, floor, limit=2, now=now)
+    assert out["board"]["topped"] == 1 and out["board"]["reload"] == 1
+    assert asked == ["FLOOR", "FLOOR", "PVS", "NEW"]  # the never fetched one gets its turn
+    assert store.read("SHS")["closes"] == [["2026-12-23", "11.5"], ["2026-12-28", "10.7"], ["2026-12-30", "10.6"]]
+
+
+def test_the_floor_is_asked_in_two_halves_that_leave_no_day_out(tmp_path):
+    """712 tickers over 15 sessions are more rows than one answer holds (01/01/2027)."""
+    _listing(tmp_path, ["AAA"])
+    _kept(PriceHistoryStore(tmp_path), "AAA", [["2026-11-10", "9"], ["2026-11-24", "10"]])
+    spans = []
+
+    def get(url):
+        first, last = url.split("date:gte:")[1].split("&")[0].split("~date:lte:")
+        spans.append((first, last))
+        return _floor({"AAA": {d: c for d, c in {"2026-11-10": 9, "2026-11-24": 10, "2026-11-26": 11}.items() if first <= d <= last}})
+    out = sync_price_history(tmp_path, get=get, now=NOW, limit=0, sleep=lambda s: None)
+    assert spans == [("2026-11-05", "2026-11-15"), ("2026-11-16", "2026-11-26")]
+    assert out["board"] == {"to": "2026-11-26", "topped": 1, "reload": 0}

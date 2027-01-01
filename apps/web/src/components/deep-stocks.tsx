@@ -83,9 +83,10 @@ export function DeepStocks() {
         <Groups label="Ba nhóm theo hai cách mua" rows={[{ key: "once", name: "Mua một lần", note: `${v.once.days} đợt giảm`, groups: v.once.groups }, { key: "spread", name: "Mua rải", note: `${v.spread.days} lần mua`, groups: v.spread.groups }]} />
         <details><summary>Từng đợt, mua một lần ({v.falls.length})</summary>
           <Groups label="Ba nhóm theo từng đợt" rows={v.falls.map((f) => ({ key: f.date, name: dmy(f.date), note: `VN-Index −${size(f.index)}`, groups: f.groups }))} /></details>
+        <p data-testid="ds-quality">Chọn mã có ROE cao hoặc ít nợ vay chưa thấy giúp tránh mất thêm (đo ngày 01/01/2027, các mã đã giảm từ 30%, mua một lần): 38% số lượt có ROE từ 15% có lúc mất thêm từ 30%, các lượt còn lại là 31%; nợ vay dưới nửa vốn chủ là 35%, các lượt còn lại là 31%.</p>
         {v.waiting.length > 0 && <p>Chưa tính vì chưa đủ 250 phiên sau đó: {v.waiting.map(dmy).join(", ")}.</p>}
         <p className="caption">Tính từ {dmy(v.from)}, giá đã điều chỉnh. Mức giảm so với đỉnh 250 phiên của chính mã đó. Mua một lần: phiên đầu tiên VN-Index thấp hơn đỉnh 1 năm từ 15% trong mỗi đợt; đợt sau chỉ bắt đầu khi chỉ số đã về cách đỉnh dưới 5%. Mua rải: mỗi 20 phiên khi VN-Index còn thấp hơn đỉnh từ 15%, nên các lượt gối lên nhau.
-          Thiếu các mã đã hủy niêm yết, nên nhóm giảm từ 50% trên thực tế có thể còn xấu hơn. Chưa trừ phí và thuế. Đây là mô tả quá khứ, không phải dự báo hay khuyến nghị.</p>
+          Thiếu các mã đã hủy niêm yết, nên nhóm giảm từ 50% trên thực tế có thể còn xấu hơn. Chưa trừ phí và thuế. ROE và nợ vay là số một lần đo, không tính lại mỗi ngày; nợ vay chỉ xét doanh nghiệp phi tài chính. Đây là mô tả quá khứ, không phải dự báo hay khuyến nghị.</p>
       </>}
     </section>
   );

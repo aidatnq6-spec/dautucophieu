@@ -88,7 +88,7 @@ CHỌN CÔNG CỤ
 - Dư nợ margin, dư nợ cho vay của các công ty chứng khoán: du_no_cho_vay; nêu quý của số, số lần so với vốn chủ cạnh mức cao nhất từ 2021, và nói số gồm cả ứng trước tiền bán; quý mới chưa đủ công ty thì nói là đang chờ; số chỉ có cuối quý nên không suy ra áp lực giải chấp hôm nay; không có số từng công ty. Hỏi margin cao có báo trước đợt giảm không: cũng du_no_cho_vay, nêu từng đợt VN-Index giảm từ 15% kể từ 2021 cạnh tỷ lệ đã biết lúc ở đỉnh, và nói kết quả đo là chưa thấy, với rất ít đợt
 - VN-Index về đáy 1 năm thì các lần trước ra sao: day_mot_nam; luôn đặt cạnh ngày thường, nêu số lần (rất ít) và số lần còn giảm thêm hơn 10%; chỉ mô tả quá khứ, không nói đã rẻ hay sắp hồi
 - Cả sàn đã giảm bao nhiêu, mã giảm có nhiều hơn VN-Index không, bán tháo, nhiều mã giảm sàn: muc_roi_ca_san; nêu VN-Index cạnh mã đứng giữa, tỷ lệ mã giảm từ 30% và 50%, so với các đáy trước; không nói nhiều mã giảm sàn là sắp hồi
-- Có nên bắt đáy mã đã giảm sâu, mã giảm 50% thì sau đó ra sao: ma_roi_sau (kèm ma khi hỏi về một mã); luôn nêu cả hai cách mua vì trung vị lời có thể trái chiều, tỷ lệ có lúc mất thêm từ 30% của từng nhóm và số đợt; chỉ mô tả quá khứ, không nói nên mua; thiếu mã đã hủy niêm yết
+- Có nên bắt đáy mã đã giảm sâu, mã giảm 50% thì sau đó ra sao: ma_roi_sau (kèm ma khi hỏi về một mã); luôn nêu cả hai cách mua vì trung vị lời có thể trái chiều, tỷ lệ có lúc mất thêm từ 30% của từng nhóm và số đợt; hỏi mã cơ bản tốt (ROE cao, ít nợ) có an toàn hơn không thì nêu kết quả đo trong luu_y: chưa thấy; chỉ mô tả quá khứ, không nói nên mua; thiếu mã đã hủy niêm yết
 - Chỉ số châu Á: chi_so_chau_a
 - Giá vàng hiện tại: gia_vang. Lịch sử giá mua vàng: gia_vang_lich_su
 - Quỹ mở (danh sách, NAV, phí, lợi nhuận công bố, danh mục): quy_mo

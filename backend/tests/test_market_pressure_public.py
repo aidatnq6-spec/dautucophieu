@@ -33,6 +33,16 @@ def test_loans_are_told_by_quarter_newest_first_and_name_no_firm(tmp_path):
     assert len(PublicData(tmp_path).du_no_cho_vay(1)["quy"]) == 1
 
 
+def test_each_deep_fall_of_the_index_stands_beside_the_ratio_known_at_its_top(tmp_path):
+    loans(tmp_path)
+    days = closes(tmp_path, [1000, 840, 1000, 840], date(2026, 7, 29))  # quarter 2 counts as known from 30/07
+    out = PublicData(tmp_path).du_no_cho_vay(1)  # the falls do not shrink with so_quy
+    assert out["dot_giam_tu_15"] == [
+        {"dinh": days[2], "day": days[3], "muc_giam": "-0.1600", "da_ket_thuc": False, "ty_le_da_biet_luc_o_dinh": {"cuoi_quy": "2026-06-30", "cho_vay_tren_von_chu": "0.5000"}},
+        {"dinh": days[0], "day": days[1], "muc_giam": "-0.1600", "da_ket_thuc": True, "ty_le_da_biet_luc_o_dinh": None}]
+    assert "chưa thấy" in out["luu_y"] and "01/01/2027" in out["luu_y"]
+
+
 def test_a_quarter_still_coming_in_is_named_and_not_counted(tmp_path):
     stored = loans(tmp_path)
     loans(tmp_path, loans={**stored["loans"], "2026-12-31": {"VND": "25"}})

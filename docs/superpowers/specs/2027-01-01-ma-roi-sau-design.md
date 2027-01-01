@@ -33,7 +33,7 @@ Bước 2/2 của kaizen từ bài "Call margin tổ chức và cú bán tháo l
 ## Các cách đã cân nhắc
 - **A. Hiện cả hai cách mua (đề xuất).** Hai cách cho kết luận trái nhau về lời; chỉ hiện một cách là chọn số.
 - B. Chỉ mua một lần: gọn hơn nhưng che mất kết quả ngược.
-- C. Lọc theo chất lượng doanh nghiệp (ROE, nợ): hợp ý bài hơn, nhưng báo cáo theo quý của cả sàn chưa đủ trong kho.
+- C. Lọc theo chất lượng doanh nghiệp (ROE, nợ): hợp ý bài hơn (bài nói mã tốt cũng bị bán). Kho có lợi nhuận và vốn chủ theo quý của cả sàn, chưa có nợ vay, nên có thể làm thêm sau bằng ROE; tôi chưa đo.
 
 ## Không làm
 Không danh sách mã nên mua, không nhắc mua, không Telegram, không cộng vào "5 quy tắc xấu riêng".

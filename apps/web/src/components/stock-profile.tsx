@@ -35,6 +35,7 @@ import { ProfitBridge } from "./profit-bridge";
 import { ThesisModel } from "./thesis-model";
 import { PropertyProjects } from "./property-projects";
 import { sharesNote, sharesProof, type SharesBasis, type SharesDocument, type SharesIssue } from "../lib/shares";
+import { DeepLine } from "./deep-stocks";
 import { StockTabs, TabPart } from "./stock-tabs";
 
 type Facts = { price: string | null; price_date: string | null; change_pct: string | null; high_52w: string | null; low_52w: string | null;
@@ -77,6 +78,7 @@ export function StockProfile({ symbol, after }: { symbol: string; after?: React.
           <Fact label="Số cổ phiếu" note={sharesNote(f.shares_basis)}>{f.shares ? count(f.shares) : "—"}</Fact>
           <Fact label={`KLGD TB ${f.avg_volume_sessions || 20} phiên`}>{f.avg_volume !== null ? count(f.avg_volume) : "—"}</Fact>
         </div>
+        <DeepLine symbol={p.symbol} />
         {proof && <p className="caption" data-testid="shares-proof">Căn cứ số cổ phiếu: {proof.href
           ? <a href={proof.href} target="_blank" rel="noreferrer">{proof.text}</a> : proof.text}{proof.how && ` (${proof.how})`}</p>}
       </section>

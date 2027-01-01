@@ -44,7 +44,7 @@ test("the page opens on Mua lúc này, one tab at a time, and a block asks for i
   await expect(page.getByRole("region", { name: "Mua ở mức P/E này thì sau đó ra sao" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Rẻ như 2022, nhưng khác gì" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Sau một cú sốc thì sao" })).toHaveCount(0);
-  expect(asked.filter((a) => a !== "cheap" && a !== "year-low")).toEqual([]);
+  expect(asked.filter((a) => !["cheap", "year-low", "deep-stocks"].includes(a))).toEqual([]);
 
   const horizon = page.getByRole("region", { name: "Số phiên nhìn tới" });
   await horizon.getByRole("radio", { name: "60 phiên" }).click();

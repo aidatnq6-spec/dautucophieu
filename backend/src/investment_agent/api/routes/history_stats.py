@@ -90,6 +90,30 @@ def get_year_low(request: Request):
     return {"reason": None, **out} if out else {"reason": "no_index"}
 
 
+@router.get("/history-stats/deep-stocks")
+def get_deep_stocks(request: Request):
+    """Mã đã rơi sâu thì sau đó ra sao (spec 2027-01-01): the whole floor by depth of fall, bought when VN-Index was deep too."""
+    from investment_agent.services.deep_stocks import deep_stocks_board
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return deep_stocks_board(Path(data_dir), today=now(request).astimezone(VN).date())
+
+
+@router.get("/history-stats/deep-stocks/{symbol}")
+def get_deep_ticker(request: Request, symbol: str):
+    """The line on a ticker's page: its fall from the year's high, and its group."""
+    from investment_agent.services.deep_stocks import deep_ticker
+    require_owner(request)
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", symbol.upper()):
+        return error(400, "invalid_symbol", "Mã cổ phiếu không hợp lệ.")
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return deep_ticker(Path(data_dir), symbol.upper(), today=now(request).astimezone(VN).date())
+
+
 @router.get("/history-stats/rules")
 def get_rule_checks(request: Request):
     """Kiểm chứng quy tắc kỹ thuật: the results kept by the monthly step, as they are."""

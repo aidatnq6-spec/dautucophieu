@@ -539,17 +539,18 @@ def reading(record: dict) -> dict:
             "trang_kho_doc": hard_pages(record)}
 
 
+_GAPS = re.compile(r"\s{2,}|[^\S ]")  # the whitespace that is not already one plain space
+
+
 def _folded_with_map(text: str) -> tuple[str, list[int]]:
     """The text folded (plain) with every run of whitespace as one space, and the index in the text of each folded character."""
-    out, where = [], []
-    for i, ch in enumerate(text):
-        if ch.isspace():
-            if out and out[-1] == " ":
-                continue
-            out.append(" ")
-        else:
-            out.append(_fold(ch))
-        where.append(i)
+    whole, out, where, at = plain(text), [], [], 0  # the whole text at once: an audit report's pages one character at a time took three seconds (02/01/2027)
+    for gap in _GAPS.finditer(text):
+        out += [whole[at:gap.start()], " "]
+        where.extend(range(at, gap.start() + 1))
+        at = gap.end()
+    out.append(whole[at:])
+    where.extend(range(at, len(text)))
     return "".join(out), where
 
 

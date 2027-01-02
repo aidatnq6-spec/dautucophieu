@@ -1,7 +1,8 @@
 ﻿# Show (default) or register (-Register) the scheduled tasks for the current user: the after-close run and the
 # app auto-update (latest origin/main every 10 minutes, see update-app.ps1).
 # Registration refuses to proceed until configuration exists; it touches no other scheduled task.
-param([switch]$Register, [switch]$Unregister)
+# -Only <name> registers that one task and leaves the others as they are.
+param([switch]$Register, [switch]$Unregister, [string]$Only)
 . (Join-Path $PSScriptRoot 'common.ps1')
 # Every task starts through run-hidden.py with pythonw.exe: no terminal window opens over the work on screen (27/12/2026).
 # The machine's own pythonw.exe, not the one in .venv: that one ends every process it started when it ends, the application
@@ -16,14 +17,16 @@ $updateName = 'InvestmentAgent-Update'
 $updateArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'update-app.ps1')`""
 $alertsName = 'InvestmentAgent-Alerts'
 $alertsArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-alerts.ps1')`""
+$warName = 'InvestmentAgent-WarNews'
+$warArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-war-news.ps1')`""
 $mcpName = 'InvestmentAgent-McpRemote'
 $mcpArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-mcp-remote.ps1')`""
 
 if ($Unregister) {
-    foreach ($n in $name, $updateName, $alertsName, $mcpName) {
+    foreach ($n in $name, $updateName, $alertsName, $warName, $mcpName) {
         if (Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $n -Confirm:$false }
     }
-    Write-Host "Đã gỡ $name, $updateName, $alertsName và $mcpName (nếu có)."
+    Write-Host "Đã gỡ $name, $updateName, $alertsName, $warName và $mcpName (nếu có)."
     return
 }
 
@@ -32,6 +35,7 @@ Write-Host "Lệnh: $launcher $argument"
 Write-Host "Kích hoạt: hằng ngày lúc $($times -join ', ') (giờ máy, cần đặt múi giờ Asia/Ho_Chi_Minh) và khi đăng nhập (chạy bù)."
 Write-Host "Tác vụ: $updateName — 10 phút một lần và khi đăng nhập: khi main trên GitHub có bản mới thì kéo về, build và khởi động lại ứng dụng (chỉ khi thư mục đang ở main, không có thay đổi chưa commit)."
 Write-Host "Tác vụ: $alertsName — 5 phút một lần từ 09:00 đến 16:35 mỗi ngày: cảnh báo giá trong phiên (ngoài phiên lệnh tự bỏ qua) và kiểm tra bản tin sau phiên đã gửi chưa."
+Write-Host "Tác vụ: $warName — 5 phút một lần cả ngày: đọc tin chiến sự Trung Đông từ 5 báo, nhắc Telegram (đêm gom đến 06:00)."
 Write-Host "Tác vụ: $mcpName — khi đăng nhập: chạy MCP dữ liệu công khai từ xa trên 127.0.0.1:8770 cho Tailscale Funnel (chỉ khi .env.local có MCP_REMOTE_SECRET), tự chạy lại khi dừng."
 if (-not $Register) { Write-Host 'Chưa đăng ký. Chạy lại với -Register sau khi cấu hình xong.'; return }
 
@@ -41,6 +45,17 @@ if (-not ($calendars | Where-Object { Test-Path -LiteralPath (Join-Path $script:
 if (-not (Test-Path -LiteralPath $launcher)) { $missing += "pythonw.exe ($launcher)" }
 if ($missing) { throw "Chưa đủ cấu hình: $($missing -join ', ')" }
 if ((Get-TimeZone).Id -ne 'SE Asia Standard Time') { throw 'Múi giờ máy không phải UTC+07 (SE Asia Standard Time); lịch chạy sẽ lệch.' }
+
+# Nhắc chiến sự (02/01/2027): every 5 minutes all day; the command itself holds the night's news until 06:00.
+if (-not $Only -or $Only -eq $warName) {
+    $warAction = New-ScheduledTaskAction -Execute $launcher -Argument $warArgument -WorkingDirectory $script:RepoRoot
+    $warTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 5)
+    $warSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 4)
+    Register-ScheduledTask -TaskName $warName -Action $warAction -Trigger $warTrigger -Settings $warSettings `
+        -Description 'Nhắc chiến sự Trung Đông qua Telegram' -Force -ErrorAction Stop | Out-Null
+    Write-Host "Đã đăng ký $warName. Nhật ký: logs\scheduler.log (dòng war-news)."
+}
+if ($Only) { return }
 
 $action = New-ScheduledTaskAction -Execute $launcher -Argument $argument -WorkingDirectory $script:RepoRoot
 $triggers = @($times | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }) + @(New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME)

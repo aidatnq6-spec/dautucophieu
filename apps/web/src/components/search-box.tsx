@@ -12,7 +12,17 @@ function lastTicker(): string | null {
   try { return window.localStorage.getItem(LAST); } catch { return null; }
 }
 
-/** Tìm…: a button in the menu and Ctrl+K on every page; finds a page, a block or a ticker by words and leads to it. */
+const OPEN = "search-open";
+
+/** The button that opens the search: wide above the page (SearchBox), short beside the app's name on a phone (layout.tsx). One of the two shows. */
+export function SearchButton({ label }: { label: string }) {
+  return (
+    <button type="button" className="search-open" aria-label="Tìm trong phần mềm" aria-keyshortcuts="Control+K" onClick={() => window.dispatchEvent(new Event(OPEN))}>
+      <Search size={18} aria-hidden="true" /><span>{label}</span><kbd>Ctrl K</kbd></button>
+  );
+}
+
+/** Tìm kiếm: a bar that stays above every page (owner, 02/01/2027; before, a line of the menu) and Ctrl+K; finds a page, a block or a ticker by words and leads to it. */
 export function SearchBox() {
   const router = useRouter(), path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,10 +50,12 @@ export function SearchBox() {
       e.preventDefault();
       latest.current();
     };
+    const onOpen = () => latest.current();
     const onMissing = (e: Event) => setMissing((e as CustomEvent<string>).detail);
     window.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN, onOpen);
     window.addEventListener(MISSING, onMissing);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener(MISSING, onMissing); };
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener(OPEN, onOpen); window.removeEventListener(MISSING, onMissing); };
   }, []);
   useEffect(() => {
     const symbol = /^\/(?:research|thesis)\/([A-Z0-9]+)$/.exec(path)?.[1];
@@ -72,8 +84,7 @@ export function SearchBox() {
   };
   return (
     <>
-      <button type="button" className="search-open" aria-label="Tìm trong phần mềm" aria-keyshortcuts="Control+K" onClick={show}>
-        <Search size={16} aria-hidden="true" /><span>Tìm…</span><kbd>Ctrl K</kbd></button>
+      <div className="top-bar"><SearchButton label="Tìm mã, trang hoặc khối…" /></div>
       <dialog ref={dialog} className="search-box" aria-label="Tìm trong phần mềm" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div className="search-in">
           <div className="search-line"><Search size={18} aria-hidden="true" />

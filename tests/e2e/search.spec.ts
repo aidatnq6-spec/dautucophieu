@@ -99,3 +99,34 @@ test("on a phone the button is a magnifier and the box fits", async ({ page }) =
   expect(await box(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("the search stays above the page while it scrolls, and the shortcuts stay below it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/watchlist");
+  const button = page.getByRole("button", { name: "Tìm trong phần mềm" });  // one button only: a second would fail here
+  await expect(button).toContainText("Tìm mã, trang hoặc khối…");
+  await expect(page.locator(".side").getByRole("button", { name: "Tìm trong phần mềm" })).toHaveCount(0);
+  await expect(page.locator(".page-jumps")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const [bar, strip] = [(await page.locator(".top-bar").boundingBox())!, (await page.locator(".page-jumps").boundingBox())!];
+  expect(bar.y).toBe(0);
+  expect(strip.y).toBeGreaterThanOrEqual(bar.height - 1);
+  await button.click();
+  await expect(box(page).getByLabel("Từ khóa")).toBeFocused();
+});
+
+test("on a phone a short Tìm button sits beside the app's name and covers nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/watchlist");
+  const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
+  await expect(button).toHaveText(/^Tìm/);
+  const [b, name, menu] = [(await button.boundingBox())!, (await page.locator(".brand-sub").boundingBox())!, (await page.getByRole("navigation", { name: "Điều hướng chính" }).boundingBox())!];
+  expect(b.height).toBeGreaterThanOrEqual(40);
+  expect(b.y + b.height).toBeLessThanOrEqual(menu.y + 1);
+  expect(await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".brand-sub")!); return r.getBoundingClientRect().right; })).toBeLessThanOrEqual(b.x);
+  expect(name.height).toBeGreaterThan(0);
+  await button.click();
+  await expect(box(page)).toBeVisible();
+});

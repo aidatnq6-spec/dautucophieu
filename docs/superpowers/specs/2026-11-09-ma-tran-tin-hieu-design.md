@@ -36,3 +36,5 @@ Chủ sở hữu yêu cầu thêm nhóm cột này vào Ma trận tín hiệu.
 - Màu:
   - **trên tăng trưởng dài hạn**: đỏ (−1), vì giá đòi hỏi FCFF tăng nhanh hơn mức dài hạn mãi mãi;
   - **âm** và **từ 0 đến tăng trưởng dài hạn**: trung tính, vì DCF rất nhạy với WACC và FCFF 3 năm có thể đột biến.
+
+**Bổ sung 02/01/2027 (chủ sở hữu yêu cầu): rút gọn trên điện thoại.** Màn hình từ 650px trở xuống, mỗi mã chiếm một dòng: tên mã và dấu của ba nhóm được tính (Giá, Cơ bản, Dòng tiền: + tích cực, − tiêu cực, 0 ngang nhau, · chưa có số liệu). Chạm vào dòng thì hiện ngành và đủ mọi tín hiệu; chạm vào tên mã vẫn mở trang mã. Cách tính, thứ tự và màn hình rộng không đổi.

@@ -2403,7 +2403,7 @@
   "level": 2,
   "page": "/reports/*",
   "label": "Bản tin mới nhất",
-  "text": "Chưa có ảnh chụp số liệu thị trường cho phiên này (bản tin lập trước khi có tính năng, hoặc lịch chạy chưa lấy được số). Chỉ số: chưa có số liệu ( ). Nến ngày VN-Index theo KBS (vnstock); cao/thấp có thể gồm mức tham chiếu đầu phiên. Trong phiên: chưa có số liệu ( ). So với nền: chưa có số liệu ( ). Cùng chiều: . Mã mà khối ngoại và tự doanh cùng mua ròng (hoặc cùng bán ròng) trong các phiên cả hai có số, tối đa 5 mã mỗi chiều, xếp theo tổng ròng hai bên; mã in đậm là mã bạn theo dõi. Không phải khuyến nghị. HOSE công bố: mua tỷ · bán tỷ · ròng tỷ. Giá trị giao dịch, độ rộng, khối ngoại và ngành: chưa có số liệu ( ). Không có mã mua, bán ròng mạnh: . Nguồn: . Chưa có số liệu ( ). Không có ti"
+  "text": "Chưa có ảnh chụp số liệu thị trường cho phiên này (bản tin lập trước khi có tính năng, hoặc lịch chạy chưa lấy được số). Chỉ số: chưa có số liệu ( ). Nến ngày VN-Index theo VNDirect; cao/thấp có thể gồm mức tham chiếu đầu phiên. Trong phiên: chưa có số liệu ( ). So với nền: chưa có số liệu ( ). Cùng chiều: . Mã mà khối ngoại và tự doanh cùng mua ròng (hoặc cùng bán ròng) trong các phiên cả hai có số, tối đa 5 mã mỗi chiều, xếp theo tổng ròng hai bên; mã in đậm là mã bạn theo dõi. Không phải khuyến nghị. HOSE công bố: mua tỷ · bán tỷ · ròng tỷ. Giá trị giao dịch, độ rộng, khối ngoại và ngành: chưa có số liệu ( ). Không có mã mua, bán ròng mạnh: . Nguồn: . Chưa có số liệu ( ). Không có tin liê"
  },
  {
   "title": "Chỉ số",

@@ -54,6 +54,17 @@ def _headlines(items: list[dict]) -> list[dict]:
             for at, i in sorted(timed, key=lambda r: r[0], reverse=True)]
 
 
+def recent_headlines(data_dir: Path, *, since: datetime, until: datetime, limit: int) -> list[dict]:
+    """The newest headlines at least two papers carried, one for each kind of event, between two times."""
+    out, kinds = [], set()
+    for h in _headlines(_read(data_dir)["items"]):
+        told = {k["label"] for k in h["kinds"] if k["papers"] > 1}
+        if since <= datetime.fromisoformat(h["published"]) <= until and told - kinds:
+            kinds |= told
+            out.append(h)
+    return out[:limit]
+
+
 def _price(data_dir: Path, spec: tuple, *, get: Callable[[str], str], now: datetime) -> dict:
     key, label, unit, macro, trend, product = spec
     points = [(o["date"], o["value"]) for o in MacroStore(data_dir).read(macro)] if macro else SeriesStore(data_dir / "trend-sources").points(trend)

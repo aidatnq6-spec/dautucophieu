@@ -89,6 +89,8 @@ def main() -> int:
     pa.add_argument("--data-dir", type=Path, required=True)
     wn = commands.add_parser("war-news", help="Nhắc chiến sự: Telegram once two papers carry the same Middle East war event; the night is gathered to 06:00")
     wn.add_argument("--data-dir", type=Path, required=True)
+    mm = commands.add_parser("market-moves", help="Telegram when Brent moves 5% from the day before or gold 3% in 24 hours; the night is gathered to 06:00")
+    mm.add_argument("--data-dir", type=Path, required=True)
     sc = commands.add_parser("screen-check", help="Bộ lọc tín hiệu: Telegram note for tickers new to a saved screen, after the close")
     sc.add_argument("--data-dir", type=Path, required=True)
     sc.add_argument("--calendar", type=Path, required=True)
@@ -287,6 +289,8 @@ def main() -> int:
         return price_alerts_cli(args.data_dir)
     if args.command == "war-news":
         return war_news_cli(args.data_dir)
+    if args.command == "market-moves":
+        return market_moves_cli(args.data_dir)
     if args.command == "screen-check":
         return screen_check_cli(args.data_dir, args.calendar)
     if args.command == "thesis-check":
@@ -2264,6 +2268,27 @@ def war_news_cli(data_dir: Path, *, get=None, telegram=None, now=None) -> int:
         return None if chosen is None else bool(chosen[0](text))
     with httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}) as client:
         out = check_war_news(data_dir, get=get or (lambda url: client.get(url).raise_for_status().text), send=send, now=now or datetime.now(timezone.utc))
+    print(json.dumps(out))
+    return 0 if out["status"] == "ok" else 1
+
+
+def market_moves_cli(data_dir: Path, *, get=None, telegram=None, now=None) -> int:
+    """Nhắc khi giá dầu, vàng biến động mạnh. Delivery settings are read only when there is a note to send; exit 1 once a source is silent two hours."""
+    from datetime import datetime, timezone
+
+    import httpx
+
+    from investment_agent.services.market_moves import check_market_moves
+
+    def send(text: str) -> bool | None:
+        chosen = (telegram or _scheduled_telegram)(data_dir)
+        return None if chosen is None else bool(chosen[0](text))
+
+    def fetch(url: str) -> str:
+        response = httpx.get(url, timeout=20, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+        response.raise_for_status()
+        return response.text
+    out = check_market_moves(data_dir, get=get or fetch, send=send, now=now or datetime.now(timezone.utc))
     print(json.dumps(out))
     return 0 if out["status"] == "ok" else 1
 

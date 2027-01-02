@@ -44,7 +44,7 @@ HISTORY_ALERT_FROM = datetime(2026, 12, 5, tzinfo=timezone(timedelta(hours=7)))
 # Lượt chạy bị dừng (owner, 29/11/2026): a run newer than RUN_LIMIT (the after-close task's limit) may still be going; the Alerts task
 # writes these lines into the same log every 5 minutes, so they are not a step of the run they fall inside.
 RUN_LIMIT = timedelta(minutes=120)
-ALERTS_STEPS = ("price-alerts", "thesis-check-price", "health-check", "war-news")
+ALERTS_STEPS = ("price-alerts", "thesis-check-price", "health-check", "war-news", "market-moves")
 STOPPED_ID = "after-close-stopped"
 VN_TZ = timezone(timedelta(hours=7))
 _START = re.compile(r"^(\S+) start pid=(\d+)\s*$")

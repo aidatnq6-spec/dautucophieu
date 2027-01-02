@@ -281,16 +281,21 @@ def parse_gold_api(text: str) -> list[tuple[date, str]]:
     return [(at.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date(), str(price.quantize(Decimal("0.01"), ROUND_HALF_UP)))]
 
 
-def parse_oilprice(page: str, *, blend: str) -> list[tuple[date, str]]:
-    """oilprice.com's price table: the blend's last price, dated on New York time when it was taken (10 minutes late)."""
-    from zoneinfo import ZoneInfo
+def oilprice_quote(page: str, *, blend: str) -> tuple[datetime, Decimal]:
+    """oilprice.com's price table: when the blend's last price was taken, and the price (10 minutes late)."""
     row = re.search(r"<tr[^>]*data-name=['\"]" + re.escape(blend) + r"['\"][^>]*>(.*?)</tr>", page, re.S)
     price = re.search(r"data-price=['\"]([\d.]+)['\"]", row[1]) if row else None
     stamp = re.search(r"data-stamp=['\"](\d{9,11})['\"]", row[1]) if row else None
     if not price or not stamp:
         raise MacroError("oilprice_unreadable")
-    day = datetime.fromtimestamp(int(stamp[1]), timezone.utc).astimezone(ZoneInfo("America/New_York")).date()
-    return [(day, _plain(Decimal(price[1])))]
+    return datetime.fromtimestamp(int(stamp[1]), timezone.utc), Decimal(price[1])
+
+
+def parse_oilprice(page: str, *, blend: str) -> list[tuple[date, str]]:
+    """The blend's last price, dated on New York time when it was taken."""
+    from zoneinfo import ZoneInfo
+    at, price = oilprice_quote(page, blend=blend)
+    return [(at.astimezone(ZoneInfo("America/New_York")).date(), _plain(price))]
 
 
 def parse_sbv_interbank(text: str, *, term: str) -> list[tuple[date, str]]:

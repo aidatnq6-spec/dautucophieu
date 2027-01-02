@@ -177,7 +177,7 @@ def test_it_has_its_own_all_day_task_and_is_not_a_step_of_the_after_close_run():
     from investment_agent.services.system_health import ALERTS_STEPS
     root = Path(__file__).resolve().parents[2] / "scripts" / "windows"
     script = (root / "run-war-news.ps1").read_text(encoding="utf-8-sig")
-    assert "investment_agent.jobs.step --timeout 200 --quiet war-news --data-dir $data" in script and "war-news exit=$LASTEXITCODE" in script
+    assert "investment_agent.jobs.step --timeout 140 --quiet war-news --data-dir $data" in script and "war-news exit=$LASTEXITCODE" in script
     tasks = (root / "register-tasks.ps1").read_text(encoding="utf-8-sig")
     assert "'InvestmentAgent-WarNews'" in tasks and "$warName" in tasks.split("if ($Unregister)")[1].split("return")[0]
     assert "war-news" in ALERTS_STEPS

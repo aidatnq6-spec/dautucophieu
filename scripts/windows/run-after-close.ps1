@@ -143,58 +143,10 @@ if ((Get-Date).Hour -ge 20) {
     # Nhac nhieu quy tac xau rieng: one Telegram note when a held ticker comes to five worse rules of its own after twenty evenings under that.
     $ora = & $python -W ignore -m investment_agent.jobs.step own-rule-alerts --data-dir $data 2>$null
     "$(Get-Date -Format o) own-rule-alerts exit=$LASTEXITCODE $ora" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Tu doanh theo phien: HOSE proprietary trading of each session VNDirect has posted, about a year kept (one call a session), for tu_doanh.
-    $pt = & $python -W ignore -m investment_agent.jobs.step proprietary-sync --data-dir $data --limit 260 2>$null
-    "$(Get-Date -Format o) proprietary-sync exit=$LASTEXITCODE $pt" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Khoi ngoai theo phien: HOSE foreign trading of each session (one call a session), about a year, for the brief's 20 sessions.
-    $fs = & $python -W ignore -m investment_agent.jobs.step foreign-sync --data-dir $data --limit 260 2>$null
-    "$(Get-Date -Format o) foreign-sync exit=$LASTEXITCODE $fs" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Lich su dinh gia cua ma: statements and unadjusted closes of 60 HOSE tickers a night (all within a week), so dinh_gia_lich_su and
-    # the P/E, P/B so voi lich su cards on Bang so tai chinh stay current.
-    # 120 a night until 4/12/2026 so the first full refresh ends in about four nights (owner, 27/11/2026), then 60 (all within a week).
-    $ihLimit = if ((Get-Date) -lt [datetime]'2026-12-05') { 120 } else { 60 }
-    $ih = & $python -W ignore -m investment_agent.jobs.step index-history-sync --data-dir $data --limit $ihLimit 2>$null
-    "$(Get-Date -Format o) index-history-sync exit=$LASTEXITCODE $ih" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Chi so tai chinh doanh nghiep thuong: VNDirect's quarterly ratios for 60 non-financial HOSE tickers a night (all within a week).
-    $gr = & $python -W ignore -m investment_agent.jobs.step general-ratios-sync --data-dir $data --limit 60 2>$null
-    "$(Get-Date -Format o) general-ratios-sync exit=$LASTEXITCODE $gr" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Doi chieu dinh gia: VNDirect's market value, P/E and P/B of watched tickers (one public call each).
-    $vc = & $python -W ignore -m investment_agent.jobs.step valuation-check-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) valuation-check-sync exit=$LASTEXITCODE $vc" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Thuyet minh ngan hang: loans by group and deposits by kind of watched banks from Vietcap's notes (one call each, 10 s apart,
-    # weekly per bank), for the group-2 share and CASA in Chi so ngan hang.
-    $bn = & $python -W ignore -m investment_agent.jobs.step bank-notes-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) bank-notes-sync exit=$LASTEXITCODE $bn" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Thuyet minh tu dong: borrowings, financial income and costs by kind, fixed-asset movements from Vietcap's notes: watched companies
-    # first and weekly, every other non-financial HOSE company every two weeks (after the bank notes: 10 s before each call, at most 40 a run).
-    $cn = & $python -W ignore -m investment_agent.jobs.step company-notes-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) company-notes-sync exit=$LASTEXITCODE $cn" | Add-Content -LiteralPath $log -Encoding UTF8
-    # So luong tu van ban HOSE: volumes VNDirect lacks, read on this machine (OCR) from the PDFs attached to watched tickers' HOSE
-    # result reports, kept only when before +/- traded = after; each notice once, at most 30 a night, 1 s between calls.
-    $idoc = & $python -W ignore -m investment_agent.jobs.step --timeout 900 insider-docs-sync --data-dir $data --limit 30 2>$null
-    "$(Get-Date -Format o) insider-docs-sync exit=$LASTEXITCODE $idoc" | Add-Content -LiteralPath $log -Encoding UTF8
-    # So co phieu co van ban: a share count HOSE and VNDirect disagree on is taken from HOSE when the ticker's newest issue report or
-    # voting-share notice gives it to the share (OCR on this machine); otherwise the held count stays.
-    $shd = & $python -W ignore -m investment_agent.jobs.step --timeout 600 share-docs-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) share-docs-sync exit=$LASTEXITCODE $shd" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Goi y dot ESOP: VNDirect news of watched tickers whose title names an ESOP issue (three years, titles only) into data/esop-news.
-    $esn = & $python -W ignore -m investment_agent.jobs.step --timeout 300 esop-news-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) esop-news-sync exit=$LASTEXITCODE $esn" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Doc co dong va giao dich noi bo: every watched ticker's major holders (after 30 days) and HOSE trade notices (after a day) from
-    # VNDirect, so the ownership and ESOP signs of Chat luong bao cao cover the whole watchlist; counts only.
-    $hol = & $python -W ignore -m investment_agent.jobs.step --timeout 600 holders-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) holders-sync exit=$LASTEXITCODE $hol" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Van ban cong bo: watched tickers' statements (company shareholder pages, data/report-sources.json) and resolutions (those
-    # pages and VNDirect), read on this machine (OCR) into data/filings; at most 60 files and 25 minutes a night.
-    $fil = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) filings-sync exit=$LASTEXITCODE $fil" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Y kien kiem toan: the auditor's report pages of watched tickers' audited annual statements of the three latest years (CafeF,
-    # the first 20 pages read on this machine) into data/audit-opinions; at most 30 files and 20 minutes a night.
-    $aud = & $python -W ignore -m investment_agent.jobs.step --timeout 2400 audit-opinions-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) audit-opinions-sync exit=$LASTEXITCODE $aud" | Add-Content -LiteralPath $log -Encoding UTF8
-    # Ke hoach nam: the current year's business plan of each watched ticker from CafeF (one public call each, weekly per ticker).
-    $ps = & $python -W ignore -m investment_agent.jobs.step plans-sync --data-dir $data 2>$null
-    "$(Get-Date -Format o) plans-sync exit=$LASTEXITCODE $ps" | Add-Content -LiteralPath $log -Encoding UTF8
+    # The long steps side by side by source (owner, 02/01/2027): VNDirect, Vietcap and the documents read with OCR, each in its own order
+    # and with its own time limits (jobs/evening.py lists them); every step logs its own line there when it ends.
+    $ev = & $python -W ignore -m investment_agent.jobs.evening --log $log --data-dir $data 2>$null
+    "$(Get-Date -Format o) evening-lanes exit=$LASTEXITCODE $ev" | Add-Content -LiteralPath $log -Encoding UTF8
 }
 # Bo loc tin hieu: tickers new to the owner's notifying screens (after Xu huong and the session snapshot above).
 $sc = & $python -W ignore -m investment_agent.jobs.step screen-check --data-dir $data --calendar $calendar 2>$null

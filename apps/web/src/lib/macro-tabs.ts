@@ -9,10 +9,10 @@ export const MACRO_TABS = {
     "lai-suat": ["rate-cycle", "rate-rises", "transmission", "corridor", "omo"],
     "ty-gia": ["fx-pressure", "central-rate", "rate-spread", "fx-balance", "gold-prices", "sjc-gap"],
     "viet-nam": ["gdp", "cpi", "customs", "fiscal"],
-    "the-gioi": ["us-chain", "us-markets", "asia", "fed-path"],
+    "the-gioi": ["war", "us-chain", "us-markets", "asia", "fed-path"],
     "tac-dong": ["indicator-groups", "clock", "shocks", "chain", "impact", "sensitivity", "phase"],
     "lich": ["us-calendar", "calendar"],
   },
   sections: { "so-rui-ro": "tong-quan", "lich-vi-mo": "lich", "truyen-dan-tien-te": "lai-suat", "hanh-lang-lai-suat": "lai-suat", "ap-luc-ty-gia": "ty-gia",
-    "tai-khoa-chinh-sach": "viet-nam", "gdp-viet-nam": "viet-nam", "bon-cu-soc": "tac-dong" },
+    "tai-khoa-chinh-sach": "viet-nam", "gdp-viet-nam": "viet-nam", "bon-cu-soc": "tac-dong", "chien-su": "the-gioi" },
 } as const satisfies TabSet;

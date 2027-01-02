@@ -31,7 +31,7 @@ Trang Danh mục xếp dọc 21 khối, trang Vĩ mô 32 khối; dãy nút nhả
 | Lãi suất & tiền tệ (`#lai-suat`) | Mốc chu kỳ lãi suất; Lãi suất đạt đỉnh và chứng khoán tạo đáy; Lãi suất ngắn–dài và truyền dẫn tiền tệ; Hành lang lãi suất điều hành; Thanh khoản hệ thống |
 | Tỷ giá & vàng (`#ty-gia`) | Áp lực tỷ giá và cán cân thanh toán; Tỷ giá trung tâm và biên độ; Chênh lệch lãi suất VND–USD; Chi phí hoán đổi ngoại tệ; Cán cân ngoại tệ hằng tháng; Giá vàng theo ngày; Chênh lệch vàng SJC |
 | Kinh tế Việt Nam (`#viet-nam`) | Tăng trưởng GDP; Đóng góp vào CPI; Xuất nhập khẩu theo tháng; Tài khóa và phối hợp chính sách |
-| Thế giới (`#the-gioi`) | Chuỗi liên thị trường trong tuần; Chứng khoán Mỹ; Chứng khoán châu Á; Lộ trình Fed dự kiến |
+| Thế giới (`#the-gioi`) | Chiến sự Trung Đông (`#chien-su`, từ 02/01/2027); Chuỗi liên thị trường trong tuần; Chứng khoán Mỹ; Chứng khoán châu Á; Lộ trình Fed dự kiến |
 | Chu kỳ & tác động (`#tac-dong`) | Chỉ báo dẫn dắt, trùng và trễ; Đồng hồ đầu tư; Bốn cú sốc cung – cầu; Chuỗi tác động vĩ mô; Sự kiện vĩ mô → ngành; Độ nhạy với giá dầu và đồng USD; Điều chỉnh hay đảo chiều? |
 | Lịch & nhật ký (`#lich`) | Lịch vĩ mô Mỹ; Lịch và nhật ký vĩ mô (`#lich-vi-mo`) |
 | Tất cả (`#tat-ca`) | Mọi khối, thứ tự như trước khi chia |

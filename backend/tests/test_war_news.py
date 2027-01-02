@@ -194,3 +194,10 @@ def test_the_command_reads_delivery_settings_only_for_a_note_and_fails_when_the_
     assert war_news_cli(tmp_path / "off", get=both, telegram=lambda d: None, now=NOON) == 0
     assert war_news_cli(tmp_path, get=feeds(BBC=None, NPR=None, Tuổi_Trẻ=None, Thanh_Niên=None, France_24=None), telegram=never, now=NOON) == 1
     capsys.readouterr()
+
+
+def test_every_run_keeps_the_sorted_headlines_for_the_page(tmp_path):
+    from investment_agent.market.war_board import war_view
+    run(tmp_path, Sent(), NOON, BBC=[(HIT_EN, NOON), ("Beirut flights to resume", NOON)], NPR=None)
+    out = war_view(tmp_path, get=lambda url: "{}", now=NOON)
+    assert [h["title"] for h in out["headlines"]] == [HIT_EN] and out["unread"] == ["NPR"]

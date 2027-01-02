@@ -20,6 +20,7 @@ import { MonetaryTransmission } from "../../../components/monetary-transmission"
 import { FedPath } from "../../../components/fed-path";
 import { MarketPhase } from "../../../components/market-phase";
 import { MacroSummary } from "../../../components/macro-summary";
+import { WarBoard } from "../../../components/war-board";
 import { MacroShocks } from "../../../components/macro-shocks";
 import { InvestmentClock } from "../../../components/investment-clock";
 import { MacroImpact } from "../../../components/macro-impact";
@@ -41,6 +42,7 @@ export default function MacroPage() {
         <TabPart block="risk-book"><RiskBook /></TabPart>
         <TabPart block="indicator-groups"><IndicatorGroups /></TabPart>
         <TabPart block="chain"><MacroChain /></TabPart>
+        <TabPart block="war"><WarBoard /></TabPart>
         <TabPart block="us-chain"><UsChain /></TabPart>
         <TabPart block="gold-prices"><GoldPrices /></TabPart>
         <TabPart block="sjc-gap"><SjcGap /></TabPart>

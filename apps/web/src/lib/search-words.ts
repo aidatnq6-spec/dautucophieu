@@ -23,6 +23,7 @@ export const WORDS: Record<string, string[]> = {
   "Chi phí hoán đổi ngoại tệ": ["swap"],
   "Giá vàng theo ngày": ["giá vàng", "vàng nhẫn", "nhẫn trơn", "Ngọc Thịnh", "Phú Quý"],
   "Chênh lệch vàng SJC so với thế giới": ["giá vàng"],
+  "Chiến sự Trung Đông": ["chiến tranh", "Iran", "Hormuz", "giá dầu", "địa chính trị"],
   "Đồng hồ đầu tư": ["Merrill Lynch", "investment clock"],
   "Tài khóa và phối hợp chính sách": ["đầu tư công", "ngân sách"],
   "Xuất nhập khẩu theo tháng (Hải quan)": ["hải quan"],

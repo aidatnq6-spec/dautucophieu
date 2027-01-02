@@ -73,6 +73,7 @@
   "ui-polish.spec.ts": 8,
   "usage.spec.ts": 3,
   "value-chains.spec.ts": 10,
+  "war-board.spec.ts": 4,
   "watchlist.spec.ts": 12,
   "wealth-check.spec.ts": 4,
   "wealth-plan.spec.ts": 7,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GROUPS, groupState, matrixRows, tone } from "./signal-matrix";
+import { briefStates, GROUPS, groupState, matrixRows, tone } from "./signal-matrix";
 
 const row = (symbol: string, values: Record<string, string | string[] | null>, sector = "Ngân hàng") => ({ symbol, sector, values, missing: {} });
 const [value, fundamental, flow] = GROUPS;
@@ -88,4 +88,9 @@ describe("Tăng trưởng ngầm định in Định giá (owner, 16/12/2026)", (
     expect(tone("implied_growth", "negative")).toBe(0);
     expect(groupState(value, row("A", { verdict: "cheap", implied_growth: "high" }).values)).toBe(0);
   });
+});
+
+it("the counted groups read in one line, with a sign each and a dot when nothing is known", () => {
+  expect(briefStates([1, -1, 0]).map((b) => b.text)).toEqual(["Giá +", "Cơ bản −", "Dòng tiền 0"]);
+  expect(briefStates([null, 1, 1])[0].text).toBe("Giá ·");
 });

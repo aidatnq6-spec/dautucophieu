@@ -6,14 +6,14 @@ import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
 type Value = string | string[] | null | undefined;
 export type MatrixInput = { symbol: string; sector?: string | null; values: Record<string, Value>; missing: Record<string, string> };
 type Criterion = { label: string; values: Record<string, string> };
-type Group = { id: string; label: string; columns: { key: string; short: string }[]; counted?: false };  // counted false: shown only
+type Group = { id: string; label: string; brief?: string; columns: { key: string; short: string }[]; counted?: false };  // counted false: shown only
 
 export const GROUPS: Group[] = [
   // Bội số lệch ngành (owner, 16/12/2026): P/E, P/B beyond the HOSE group's Tukey fences, counted with the verdict
-  { id: "value", label: "Định giá", columns: [{ key: "verdict", short: "So với giá hợp lý" }, { key: "pe_sector", short: "P/E so với ngành" },
+  { id: "value", label: "Định giá", brief: "Giá", columns: [{ key: "verdict", short: "So với giá hợp lý" }, { key: "pe_sector", short: "P/E so với ngành" },
     { key: "pb_sector", short: "P/B so với ngành" }, { key: "implied_growth", short: "Tăng trưởng ngầm định" }] },  // DCF ngược (16/12/2026)
-  { id: "fundamental", label: "Cơ bản", columns: [{ key: "quality", short: "Chất lượng" }, { key: "chain", short: "Chuỗi giá trị" }] },
-  { id: "flow", label: "Dòng tiền & xu hướng", columns: [{ key: "foreign20", short: "Ngoại 20 phiên" }, { key: "macd_w", short: "MACD tuần" }, { key: "macd_d", short: "MACD ngày" }, { key: "rsi_d", short: "RSI ngày" }] },
+  { id: "fundamental", label: "Cơ bản", brief: "Cơ bản", columns: [{ key: "quality", short: "Chất lượng" }, { key: "chain", short: "Chuỗi giá trị" }] },
+  { id: "flow", label: "Dòng tiền & xu hướng", brief: "Dòng tiền", columns: [{ key: "foreign20", short: "Ngoại 20 phiên" }, { key: "macd_w", short: "MACD tuần" }, { key: "macd_d", short: "MACD ngày" }, { key: "rsi_d", short: "RSI ngày" }] },
   // CGBA buổi 4 (owner, 15/12/2026): Ma trận BCG and Cấu trúc vốn of Định giá, Vốn ngắn hạn tài trợ dài hạn of Chất lượng báo cáo; to see, not counted
   { id: "strategy", label: "Chiến lược & vốn", counted: false, columns: [{ key: "bcg", short: "Ô BCG" }, { key: "capital", short: "Cấu trúc vốn" }, { key: "short_funds", short: "Vốn ngắn hạn tài trợ dài hạn" },
     { key: "roic_wacc", short: "ROIC so với WACC" }] },  // ROIC dưới WACC (CGBA bài 3.2, owner 16/12/2026)
@@ -48,6 +48,25 @@ const show = (key: string, value: Value, criteria: Record<string, Criterion>) =>
   : (Array.isArray(value) ? value : [value]).map((v) => criteria[key]?.values[v] ?? v).join(", "));
 const cls = (t: number | null) => (t === 1 ? "positive" : t === -1 ? "negative" : "");
 
+/** The counted groups of a ticker in one line, for a phone: "Giá +", "Cơ bản −", "Dòng tiền 0", "·" when a group has no figure at all. */
+export const briefStates = (states: (number | null)[]) => COUNTED.map((g, i) => ({ id: g.id, state: states[i],
+  text: `${g.brief} ${states[i] === null ? "·" : states[i]! > 0 ? "+" : states[i]! < 0 ? "−" : "0"}` }));
+
+type Row = ReturnType<typeof matrixRows<MatrixInput>>[number];
+/** One ticker: on a phone one line until it is tapped, on a wider screen the whole row (the styles of `cr-table`, shared with Chuỗi giá trị). */
+function MatrixRow({ r, criteria }: { r: Row; criteria: Record<string, Criterion> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <tr className={open ? "cr-open" : undefined}>
+      <td data-label="Mã"><Link href={`/research/${r.symbol}`}>{r.symbol}</Link>{r.sector && <span className="caption cr-note"> {r.sector}</span>}
+        <span className="sm-brief">{briefStates(r.states).map((b) => <span key={b.id} className={cls(b.state)}>{b.text}</span>)}</span>
+        <button type="button" className="cr-more" aria-expanded={open} aria-label={`Đủ tín hiệu của ${r.symbol}`} onClick={() => setOpen(!open)} /></td>
+      {GROUPS.flatMap((g) => g.columns.map((c) => <td key={c.key} data-label={c.short} className={`${cls(tone(c.key, r.values[c.key]))}${g.counted === false ? " sm-wrap" : ""}`} title={r.missing[c.key]}>{show(c.key, r.values[c.key], criteria)}</td>))}
+      <td data-label="Nhóm tích cực" className="num positive">{r.good}</td><td data-label="Nhóm tiêu cực" className="num negative">{r.bad}</td>
+    </tr>
+  );
+}
+
 /** Ma trận tín hiệu: every watched ticker against each group of signals, to see where several groups agree. It counts groups and adds up no score. */
 export function SignalMatrix({ rows, criteria }: { rows: MatrixInput[]; criteria: Record<string, Criterion> }) {
   const [minGroups, setMinGroups] = useState(0);
@@ -66,16 +85,13 @@ export function SignalMatrix({ rows, criteria }: { rows: MatrixInput[]; criteria
         <HeldFilter mode={held} onChange={setHeld} />
         <span className="caption" role="status">{shown.length}/{rows.length} mã</span>
       </div>
-      <div className="tablewrap"><table className="sm-table" aria-label="Ma trận tín hiệu các mã theo dõi">
+      <p className="caption sm-brief-key">Mỗi mã một dòng, chạm để xem đủ tín hiệu. Dấu của từng nhóm: + tích cực, − tiêu cực, 0 ngang nhau, · chưa có số liệu.</p>
+      <div className="tablewrap"><table className="sm-table cr-table" aria-label="Ma trận tín hiệu các mã theo dõi">
         <thead>
           <tr><th rowSpan={2}>Mã</th>{GROUPS.map((g) => <th key={g.id} colSpan={g.columns.length} className="sm-group">{g.label}</th>)}<th rowSpan={2} className="num">Nhóm tích cực</th><th rowSpan={2} className="num">Nhóm tiêu cực</th></tr>
           <tr>{GROUPS.flatMap((g) => g.columns.map((c) => <th key={c.key}>{c.short}</th>))}</tr>
         </thead>
-        <tbody>{shown.map((r) => <tr key={r.symbol}>
-          <td data-label="Mã"><Link href={`/research/${r.symbol}`}>{r.symbol}</Link>{r.sector && <span className="caption"> {r.sector}</span>}</td>
-          {GROUPS.flatMap((g) => g.columns.map((c) => <td key={c.key} data-label={c.short} className={`${cls(tone(c.key, r.values[c.key]))}${g.counted === false ? " sm-wrap" : ""}`} title={r.missing[c.key]}>{show(c.key, r.values[c.key], criteria)}</td>))}
-          <td data-label="Nhóm tích cực" className="num positive">{r.good}</td><td data-label="Nhóm tiêu cực" className="num negative">{r.bad}</td>
-        </tr>)}</tbody>
+        <tbody>{shown.map((r) => <MatrixRow key={r.symbol} r={r} criteria={criteria} />)}</tbody>
       </table></div>
       {shown.length === 0 && <p className="muted">Không có mã nào khớp.</p>}
       <p className="caption">Một nhóm tích cực khi số tín hiệu tốt nhiều hơn tín hiệu xấu trong nhóm. Dấu · là chưa có số liệu (rê chuột để xem lý do) và không tính. RSI và nhóm Chiến lược & vốn chỉ để xem, không tính vào nhóm. Không cộng thành điểm và không gợi ý mua bán: bảng chỉ cho biết các nhóm tín hiệu có cùng chiều hay không. Chưa có cột giá mục tiêu của công ty chứng khoán vì phần mềm chưa có nguồn số này.</p>

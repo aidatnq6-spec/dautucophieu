@@ -672,7 +672,7 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 .tb-line{margin:4px 0;gap:2px 8px}.tb-line>p{margin:0}.tb-line>details{min-width:0;font-size:14px}.tb-line>details[open]{flex-basis:100%}.tb-line summary{cursor:pointer}.tb-line details p{margin:6px 0}.tb-line summary .ma-key{margin-right:4px}
 .wave-count{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}.wave-count p{margin:4px 0}.wave-count ul{margin:6px 0;padding-left:18px}
 /* Chuỗi giá trị on a phone: one line a chain, the rest of its figures once tapped (02/01/2027) */
-.cr-more,.vc-lack{display:none}
+.cr-more,.vc-lack,.sm-brief,.sm-brief-key{display:none}
 @media (max-width:650px){
   main table.cr-table[data-cards] tr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:6px 20px 6px 0}
   main table.cr-table[data-cards] td{display:none;width:auto;font-size:13px}
@@ -688,4 +688,9 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
   .vc-card-head{flex-wrap:nowrap}.vc-card-head strong{flex:1;min-width:0}.vc-card-head .pill,.vc-lack{flex:none}
   .vc-card[aria-expanded=false] .caption:not(.vc-lack,.vc-none){display:none}.vc-card[aria-expanded=false] .vc-lack{display:inline}
   .vc-open{margin:10px 0}
+  /* Ma trận tín hiệu: the ticker and its three groups in the line */
+  .sm-brief-key{display:block}
+  main table.sm-table.cr-table[data-cards] td:first-child{display:flex;align-items:baseline;gap:4px 8px;grid-column:1/-1}
+  main table.sm-table.cr-table[data-cards] td:first-child a{z-index:1}
+  .sm-brief{display:flex;gap:6px;margin-left:auto;flex:none;font-size:12px;color:var(--muted)}.sm-brief>span{border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
 }

@@ -64,3 +64,20 @@ test("Ma trận tín hiệu narrows to the held tickers or the others", async ({
   await held.getByRole("button", { name: "Đang nắm" }).click();
   await expect(table.getByRole("row", { name: /FPT/ })).toBeVisible();
 });
+
+test("Ma trận tín hiệu on a phone is one line a ticker, and a tap gives every signal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/watchlist");
+  const table = page.getByRole("table", { name: "Ma trận tín hiệu các mã theo dõi" });
+  const row = table.locator("tbody tr").filter({ has: page.getByRole("link", { name: "FPT" }) });
+  await expect(row.getByText(/^Dòng tiền [+−0·]$/)).toBeVisible();
+  const rsi = row.locator('td[data-label="RSI ngày"]');
+  await expect(rsi).toBeHidden();
+  expect((await row.boundingBox())!.height).toBeLessThan(50);
+  await row.getByRole("button", { name: "Đủ tín hiệu của FPT" }).click({ position: { x: 90, y: 15 } });
+  await expect(rsi).toBeVisible();
+  await expect(row.locator('td[data-label="Nhóm tích cực"]')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await row.getByRole("link", { name: "FPT" }).click();  // the ticker still opens its page, not the row
+  await expect(page).toHaveURL(/\/research\/FPT/);
+});

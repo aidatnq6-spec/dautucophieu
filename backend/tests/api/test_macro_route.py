@@ -522,3 +522,18 @@ def test_customs_table_lists_every_series_with_the_chains_that_read_it(tmp_path)
     assert len(rows) == 9 and body["thang"] == ["2026-11-30"]
     assert rows["vn_export_rubber_qty"]["so"] == ["149763"] and rows["vn_export_rubber_qty"]["chuoi"] == ["Cao su tự nhiên"]
     assert rows["vn_export_steel_qty"]["chuoi"] == ["Thép", "Tôn mạ"] and rows["vn_import_pharma"]["ly_do"] == "chưa có số trong kho"
+
+
+def test_the_war_block_reads_the_kept_headlines_and_asks_the_live_source_once_a_minute(tmp_path, monkeypatch):
+    """Chiến sự (spec 2027-01-02-nhac-chien-su-design.md) on Vĩ mô."""
+    import json
+
+    from investment_agent.api.routes import macro
+    asked = []
+    monkeypatch.setattr(macro, "_live_get", lambda url: asked.append(url) or json.dumps({"last": "10"}))
+    clock = Clock()
+    c = client(tmp_path, clock)
+    body = call(c, clock, "GET", "/internal/macro/war").json()
+    assert body["headlines"] == [] and [r["value"] for r in body["prices"] if r["live"]] == ["10", "10"]
+    call(c, clock, "GET", "/internal/macro/war")
+    assert len(asked) == 2

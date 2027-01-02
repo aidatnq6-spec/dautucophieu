@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from investment_agent.brief.news import VN
+from investment_agent.market.war_board import keep_headlines
 from investment_agent.market.war_news import FEEDS, KINDS, fetch_war_news
 
 STATE = "war-news.json"
@@ -58,6 +59,7 @@ def check_war_news(data_dir: Path, *, get: Callable[[str], str], send: Callable[
     if state["day"] != now.date().isoformat():
         state |= {"day": now.date().isoformat(), "sent": 0}
     items, unread = fetch_war_news(get)
+    keep_headlines(data_dir, items, unread, now=now)  # khối Chiến sự ở Vĩ mô
     new = 0
     for kind in KINDS:
         told = state["told"].get(kind)

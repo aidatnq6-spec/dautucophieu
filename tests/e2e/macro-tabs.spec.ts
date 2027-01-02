@@ -10,7 +10,7 @@ const TITLES: Record<string, string[]> = {
   "Lãi suất & tiền tệ": ["Mốc chu kỳ lãi suất", "Thanh khoản hệ thống (thị trường mở)"],
   "Tỷ giá & vàng": ["Tỷ giá trung tâm và biên độ", "Chi phí hoán đổi ngoại tệ", "Cán cân ngoại tệ hằng tháng", "Giá vàng theo ngày"],
   "Kinh tế Việt Nam": ["Tăng trưởng GDP Việt Nam"],
-  "Thế giới": ["Chứng khoán Mỹ", "Chứng khoán châu Á"],
+  "Thế giới": ["Chiến sự Trung Đông", "Chứng khoán Mỹ", "Chứng khoán châu Á"],
   "Chu kỳ & tác động": ["Đồng hồ đầu tư", "Chuỗi tác động vĩ mô"],
   "Lịch & nhật ký": ["Lịch và nhật ký vĩ mô"],
 };

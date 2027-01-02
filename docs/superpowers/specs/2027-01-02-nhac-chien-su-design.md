@@ -36,4 +36,15 @@ Tác vụ riêng `InvestmentAgent-WarNews`, 5 phút một lần cả ngày (`Inv
 - Lọc theo từ khóa có thể sót hoặc nhầm; hai đợt tấn công cùng chiều cách nhau dưới 6 giờ được nhắc một lần.
 
 ## Không làm ở bước này
-Khối trên trang Vĩ mô, ngưỡng giá dầu và vàng, tác động từng ngành của HOSE (các bước sau). Không dùng AI, không đọc danh mục.
+Ngưỡng giá dầu và vàng, tác động từng ngành của HOSE (các bước sau). Không dùng AI, không đọc danh mục.
+
+## Bước 2: khối Chiến sự ở trang Vĩ mô (chủ sở hữu chọn 02/01/2027)
+- Đặt đầu tab **Thế giới** (`/macro#chien-su`, `components/war-board.tsx`, `GET /internal/macro/war`, `market/war_board.py`). Đang mở thì tự tải lại mỗi 5 phút.
+- **Giá so với trước 01/01/2027:** Brent, WTI, vàng thế giới (PAXG), Bitcoin, USD/VND (Vietcombank), DXY. Mốc là số cuối cùng có ngày từ 25/12 đến
+  31/12/2026, cùng nguồn với số mới. Vàng và Bitcoin đọc giá trực tiếp (Coinbase, giữ 1 phút), không đọc được thì dùng giá ngày đã lưu.
+  Số mới nhất vẫn là ngày của mốc thì ghi "chưa có số mới", không ghi 0%.
+- Dầu là giá cuối OilPrice ghi được trong ngày, đọc ba lượt một ngày, không phải giá thanh toán chính thức. Một phần mức tăng có thể đã nằm trong mốc,
+  vì dầu tăng mạnh ngay ngày 31/12. Chênh lệch giá không chứng minh chiến sự là nguyên nhân.
+- **Dòng thời gian:** mọi tiêu đề lọt bộ lọc, mới nhất trước, kèm số báo cùng đưa loại đó trong 6 giờ; tin mới có một báo ghi rõ. Bước `war-news`
+  lưu vào `data/war-news.json`, giữ 90 ngày, mỗi link một lần. Hiện giờ đọc gần nhất và báo không đọc được; quá 30 phút chưa đọc thì ghi rõ.
+- Cách khác đã bỏ: trang đọc RSS mỗi lần mở (chậm, mất tin cũ khi báo đẩy khỏi RSS); đặt ở tab Tổng quan (tab đó đã dài).

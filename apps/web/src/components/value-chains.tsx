@@ -92,6 +92,9 @@ export function missingLine(factors: Pick<Factor, "label" | "status" | "weight" 
   return out.length ? `Thiếu: ${out.join("; ")}` : null;
 }
 
+/** How many factors are unread: what a folded card on a phone says in place of the line above. */
+export const missingCount = (factors: Pick<Factor, "status" | "missing">[]) => factors.filter((f) => f.status === "unknown" && f.missing).length;
+
 /** A reference's text and link: a report links to its file; a course's notes (no web address) are named by title, unlinked. */
 export function refParts(r: Ref, sources: Record<string, Source>): { text: string; url: string | null } {
   const s = sources[r.source];
@@ -105,7 +108,7 @@ function Refs({ refs, sources }: { refs: Ref[]; sources: Record<string, Source> 
 }
 
 function Bar({ score, measured }: { score: Chain["score"]; measured: number }) {
-  if (measured === 0) return <p className="caption">Chưa có yếu tố đo được bằng số liệu; chuỗi này chỉ có yếu tố sự kiện.</p>;
+  if (measured === 0) return <p className="caption vc-none">Chưa có yếu tố đo được bằng số liệu; chuỗi này chỉ có yếu tố sự kiện.</p>;
   const parts: [Status, string][] = [["good", "var(--good)"], ["neutral", "var(--vc-neutral)"], ["unknown", "var(--vc-unknown)"], ["bad", "var(--bad)"]];
   return (
     <>
@@ -201,6 +204,7 @@ export function ValueChains() {
         <Fragment key={c.id}>
         <button className="vc-card" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
           <span className="vc-card-head"><strong>{c.name}</strong>
+            {missingCount(c.factors) > 0 && <span className="caption vc-lack">thiếu {missingCount(c.factors)} số</span>}
             {c.label ? <span className={`pill ${LABEL[c.label].tone}`}>{LABEL[c.label].text}</span> : <span className="pill warn">Chưa duyệt</span>}</span>
           <Bar score={c.score} measured={c.measured} />
           {missingLine(c.factors) && <span className="caption vc-missing">{missingLine(c.factors)}</span>}

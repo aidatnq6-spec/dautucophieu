@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { ChainRow } from "./chain-row";
 
 type Period = { change: string | null; n: number };
 export type ChainReturn = { id: string; name: string; members: number; priced: number; no_data: string[]; stale: string[];
@@ -36,19 +37,18 @@ export function ChainReturns() {
         Vùng 52 tuần là vị trí giữa của các mã giữa đáy và đỉnh năm. Chỉ mô tả dữ liệu, không phải khuyến nghị.</p>
       {error && <p className="errors" role="alert">{error}</p>}
       {!rows && !error && <p className="muted fx-loading" role="status">Đang tải…</p>}
-      {rows && <table className="fv-table" aria-label="Hiệu suất chuỗi theo kỳ">
+      {rows && <table className="fv-table cr-table" aria-label="Hiệu suất chuỗi theo kỳ">
         <thead><tr><th>Chuỗi</th>{PERIODS.map(([, l]) => <th key={l} className="num">{l}</th>)}<th>Hôm nay</th><th className="num">Vùng 52 tuần</th><th>Mạnh nhất 1 tháng</th></tr></thead>
         <tbody>{rows.map((c) => {
           const note = leftOut(c);
           return (
-            <tr key={c.id} data-testid={`chain-return-${c.id}`}>
-              <td data-label="Chuỗi"><strong>{c.name}</strong> <span className="caption">{c.priced}/{c.members} mã</span>{note && <div className="caption">{note}</div>}</td>
-              {PERIODS.map(([k, l]) => <td key={k} data-label={l} className={`num ${c.periods[k].change && Number(c.periods[k].change) > 0 ? "positive" : c.periods[k].change && Number(c.periods[k].change) < 0 ? "negative" : ""}`}>
+            <ChainRow key={c.id} id={`chain-return-${c.id}`} name={c.name} count={`${c.priced}/${c.members} mã`} note={note}>
+              {PERIODS.map(([k, l]) => <td key={k} data-label={l} className={`num ${k === "m1" ? "cr-key " : ""}${c.periods[k].change && Number(c.periods[k].change) > 0 ? "positive" : c.periods[k].change && Number(c.periods[k].change) < 0 ? "negative" : ""}`}>
                 {changeText(c.periods[k])}</td>)}
               <td data-label="Hôm nay">{c.breadth.up} tăng · {c.breadth.down} giảm{c.breadth.flat ? ` · ${c.breadth.flat} đứng` : ""}</td>
               <td className="num" data-label="Vùng 52 tuần">{c.position_52w !== null ? `${num(Number(c.position_52w) * 100, 0)}%` : "—"}</td>
               <td data-label="Mạnh nhất 1 tháng">{c.leader ? `${c.leader.symbol} ${changeText({ change: c.leader.m1, n: 1 })}` : "—"}</td>
-            </tr>
+            </ChainRow>
           );
         })}</tbody>
       </table>}

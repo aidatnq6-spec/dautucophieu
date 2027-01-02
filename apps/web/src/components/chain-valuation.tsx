@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
+import { ChainRow } from "./chain-row";
 
 type Side = { now: string | null; median_5y: string | null; position: string | null; n: number; weeks: number };
 export type ChainValue = { id: string; name: string; members: number; priced: number; no_data: string[]; stale: string[]; pe: Side; pb: Side;
@@ -30,7 +31,7 @@ export function ChainValuation() {
         Chuỗi ít mã thì trung vị chính là mã đó. Chỉ mô tả dữ liệu, không phải khuyến nghị.</p>
       {error && <p className="errors" role="alert">{error}</p>}
       {!rows && !error && <p className="muted fx-loading" role="status">Đang tính…</p>}
-      {sorted && <table className="fv-table" aria-label="Định giá chuỗi">
+      {sorted && <table className="fv-table cr-table" aria-label="Định giá chuỗi">
         <thead><tr><th>Chuỗi</th><th className="num">P/E</th><th className="num">Trung vị 5 năm</th><th>Vị trí P/E</th>
           <th className="num">P/B</th><th className="num">Trung vị 5 năm</th><th>Vị trí P/B</th></tr></thead>
         <tbody>{sorted.map((c) => {
@@ -38,13 +39,12 @@ export function ChainValuation() {
           const left = [c.no_data.length ? `chưa có số: ${c.no_data.join(", ")}` : "", c.stale.length ? `số cũ: ${c.stale.join(", ")}` : "",
             c.since ? `có từ ${c.since.slice(8, 10)}/${c.since.slice(5, 7)}/${c.since.slice(0, 4)}` : ""].filter(Boolean).join(" · ");
           return (
-            <tr key={c.id} data-testid={`chain-value-${c.id}`}>
-              <td data-label="Chuỗi"><strong>{c.name}</strong> <span className="caption">{c.priced}/{c.members} mã</span>{left && <div className="caption">{left}</div>}</td>
+            <ChainRow key={c.id} id={`chain-value-${c.id}`} name={c.name} count={`${c.priced}/${c.members} mã`} note={left || null}>
               <td className="num" data-label="P/E">{num(c.pe.now)}</td><td className="num" data-label="Trung vị 5 năm">{num(c.pe.median_5y)}</td>
-              <td data-label="Vị trí P/E">{pe.tone ? <span className={`pill ${pe.tone}`}>{pe.text}</span> : pe.text}</td>
+              <td className="cr-key" data-label="Vị trí P/E">{pe.tone ? <span className={`pill ${pe.tone}`}>{pe.text}</span> : pe.text}</td>
               <td className="num" data-label="P/B">{num(c.pb.now, 2)}</td><td className="num" data-label="Trung vị 5 năm">{num(c.pb.median_5y, 2)}</td>
               <td data-label="Vị trí P/B">{pb.tone ? <span className={`pill ${pb.tone}`}>{pb.text}</span> : pb.text}</td>
-            </tr>
+            </ChainRow>
           );
         })}</tbody>
       </table>}

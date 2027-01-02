@@ -48,8 +48,9 @@ LANES: dict[str, tuple[Step, ...]] = {
         (900, "insider-docs-sync", ("--limit", "30")),
         # So co phieu co van ban: a share count HOSE and VNDirect disagree on, settled by the newest issue report or voting-share notice.
         (600, "share-docs-sync", ()),
-        # Van ban cong bo: statements and resolutions of watched tickers, at most 60 files and 25 minutes a night.
-        (1800, "filings-sync", ()),
+        # Van ban cong bo: statements and resolutions of watched tickers, at most 60 files and 25 minutes a night, 40 in a
+        # reporting season (owner, 02/01/2027).
+        (2700, "filings-sync", ()),
         # Y kien kiem toan: at most 30 files in 20 minutes, then up to four whole files in 15.
         (2400, "audit-opinions-sync", ()),
         # Ke hoach nam: the year's business plan of each watched ticker from CafeF (weekly per ticker).

@@ -119,11 +119,11 @@ def main() -> int:
     ids.add_argument("--limit", type=int, default=30)
     shd = commands.add_parser("share-docs-sync", help="shares outstanding HOSE and VNDirect disagree on: take the count of the source a watched ticker's newest issue report or voting-share notice gives to the share, read on this machine into data/share-docs; counts only")
     shd.add_argument("--data-dir", type=Path, required=True)
-    fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 60 new filings of watched tickers a night within 25 minutes (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
+    fls = commands.add_parser("filings-sync", help="Văn bản công bố: up to 60 new filings of watched tickers a night within 25 minutes, 40 in a reporting season (statements from the company's shareholder page in data/report-sources.json, resolutions from it and VNDirect), read on this machine into data/filings")
     fls.add_argument("--data-dir", type=Path, required=True)
     fls.add_argument("--limit", type=int, default=60)
-    fls.add_argument("--minutes", type=int, default=25)
-    fls.add_argument("--catch-up", action="store_true", help="the 08:30 run: only in a reporting season, and only when the last run left files waiting")
+    fls.add_argument("--minutes", type=int, help="default: 25, or 40 for an evening in a reporting season")
+    fls.add_argument("--catch-up", action="store_true", help="the 08:30 run: only when the last run left files waiting")
     flr = commands.add_parser("filings-reread", help="Văn bản công bố: download again the stored filings with pages read as noise (tables scanned sideways) and read those pages only, turned upright; run by hand, each file once")
     flr.add_argument("--data-dir", type=Path, required=True)
     flr.add_argument("--limit", type=int, default=200)
@@ -1106,28 +1106,34 @@ def _read_held(held) -> tuple[set[str], bool]:
         return set(), False
 
 
-def _nothing_to_catch_up(data_dir: Path, now) -> str | None:
+FILINGS_MINUTES, FILINGS_SEASON_MINUTES = 25, 40  # owner, 02/01/2027: forty for an evening in a reporting season (jobs/evening.py allows 45)
+
+
+def _filings_minutes(now, catch_up: bool) -> int:
     from zoneinfo import ZoneInfo
 
     from investment_agent.market.reporting_season import season_quarter
-    if season_quarter(now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()) is None:
-        return "outside_season"
+    in_season = season_quarter(now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()) is not None
+    return FILINGS_SEASON_MINUTES if in_season and not catch_up else FILINGS_MINUTES
+
+
+def _nothing_to_catch_up(data_dir: Path) -> str | None:
     path = Path(data_dir) / FILINGS_WAITING
     return None if path.is_file() and json.loads(path.read_text(encoding="utf-8"))["pending"] else "nothing_waiting"
 
 
-def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up: bool = False, held=None, get_text=None, get_bytes=None, read_pdf=None, now=None,
+def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int | None = None, catch_up: bool = False, held=None, get_text=None, get_bytes=None, read_pdf=None, now=None,
                  sleep=None) -> int:
     """Văn bản công bố (28/11/2026): exit 0 when every file tried was read or skipped for good, 1 when a file or a source page failed
     or the machine has no Tesseract with Vietnamese (nothing is read then). catch_up (Đọc bù văn bản, owner, 27/12/2026): the 08:30
-    run, skipped outside a reporting season and when the last run left nothing waiting. held: gives the tickers held, read first; when it
+    run, all year since 02/01/2027, skipped when the last run left nothing waiting. minutes: as _filings_minutes says when not given. held: gives the tickers held, read first; when it
     fails the usual order stands (held_first says which)."""
     from datetime import datetime, timezone
 
     from investment_agent.market.filings import MAX_PAGES, sync_filings
     from investment_agent.market.watchlist import load_watchlist
     now = now or datetime.now(timezone.utc)
-    if catch_up and (reason := _nothing_to_catch_up(data_dir, now)):
+    if catch_up and (reason := _nothing_to_catch_up(data_dir)):
         print(json.dumps({"status": "skipped", "reason": reason}))
         return 0
     if read_pdf is None:
@@ -1151,7 +1157,7 @@ def filings_sync(data_dir: Path, *, limit: int = 60, minutes: int = 25, catch_up
     first, held_first = _read_held(held)
     out = sync_filings(data_dir, list(load_watchlist(data_dir).symbols), held=first, get_text=get_text or _filings_get_text,
                        get_bytes=get_bytes or _filings_get_bytes,
-                       read_pdf=read_pdf, now=now, sleep=sleep, max_files=limit, budget_seconds=minutes * 60)
+                       read_pdf=read_pdf, now=now, sleep=sleep, max_files=limit, budget_seconds=(minutes or _filings_minutes(now, catch_up)) * 60)
     (Path(data_dir) / FILINGS_WAITING).write_text(json.dumps({"at": now.isoformat(), "pending": out.get("pending", 0)}), encoding="utf-8")
     failed = bool(out["errors"] or out.get("page_errors"))
     from investment_agent.market.goodwill_notes import sync_goodwill  # Lợi thế thương mại từ BCTC (owner, 29/12/2026): from the files just read

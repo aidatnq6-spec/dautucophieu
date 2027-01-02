@@ -146,10 +146,10 @@ def test_filings_reread_reads_the_garbled_pages_of_stored_files_and_prints_count
     assert main() == 0 and seen == [(tmp_path, {"limit": 5})]
 
 
-def test_the_morning_catches_up_only_in_a_season_and_when_the_evening_left_files_waiting(tmp_path, capsys, monkeypatch):
-    """Đọc bù văn bản (owner, 27/12/2026): a season night with every ticker reporting read 11 files and left 45."""
+def test_the_morning_catches_up_when_the_evening_left_files_waiting_in_a_season_or_not(tmp_path, capsys, monkeypatch):
+    """Đọc bù văn bản (owner, 27/12/2026; outside a season too since 02/01/2027, for the audited annual statements of late March)."""
     from datetime import datetime, timezone
-    left, runs = [45, 0], []
+    left, runs = [45, 12, 0], []
     monkeypatch.setattr("investment_agent.market.filings.sync_filings",
                         lambda *a, **kw: runs.append(kw["now"]) or {"read": [], "errors": {}, "pending": left.pop(0)})
     (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
@@ -160,10 +160,23 @@ def test_the_morning_catches_up_only_in_a_season_and_when_the_evening_left_files
         return code, json.loads(capsys.readouterr().out)
     assert run(season, catch_up=True) == (0, {"status": "skipped", "reason": "nothing_waiting"})  # no evening has said anything yet
     assert run(season)[1]["pending"] == 45  # the evening
-    assert run(between, catch_up=True) == (0, {"status": "skipped", "reason": "outside_season"})
+    assert run(between, catch_up=True)[1]["pending"] == 12
     assert run(season, catch_up=True)[1]["pending"] == 0
     assert run(season, catch_up=True) == (0, {"status": "skipped", "reason": "nothing_waiting"})  # a second logon that morning
-    assert len(runs) == 2
+    assert len(runs) == 3
+
+
+def test_an_evening_in_a_season_has_forty_minutes_and_every_other_run_twenty_five(tmp_path, capsys, monkeypatch):
+    """Owner, 02/01/2027: the fullest night of Q3/2026 left 20 of its statements for the next day in 25 minutes, 3 in 40."""
+    from datetime import datetime, timezone
+    budgets = []
+    monkeypatch.setattr("investment_agent.market.filings.sync_filings",
+                        lambda *a, **kw: budgets.append(kw["budget_seconds"] / 60) or {"read": [], "errors": {}, "pending": 1})
+    (tmp_path / "market-symbols.txt").write_text("KDH\n", encoding="utf-8")
+    season, between = datetime(2027, 1, 30, 13, 10, tzinfo=timezone.utc), datetime(2027, 3, 20, 13, 10, tzinfo=timezone.utc)
+    for now, kw in ((season, {}), (between, {}), (season, {"catch_up": True}), (between, {"catch_up": True}), (season, {"minutes": 10})):
+        assert filings_sync(tmp_path, read_pdf=lambda data: (["x"], 0), now=now, **kw) == 0
+    assert budgets == [40, 25, 25, 25, 10]  # minutes given by hand stand
 
 
 def test_the_morning_command_asks_for_the_catch_up(tmp_path, monkeypatch):

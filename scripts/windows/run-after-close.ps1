@@ -158,7 +158,7 @@ $pf = & $python -W ignore -m investment_agent.jobs.step --timeout 900 portfolio-
 $summary = & $python -W ignore -m investment_agent.jobs.step scheduled-run --calendar $calendar --data-dir $data 2>$null
 $runExit = $LASTEXITCODE
 "$(Get-Date -Format o) exit=$runExit $summary" | Add-Content -LiteralPath $log -Encoding UTF8
-# Doc bu van ban (owner, 27/12/2026): in a reporting season, what the evening's filings-sync left waiting; at most 25 minutes. Under its
+# Doc bu van ban (owner, 27/12/2026; all year since 02/01/2027): what the evening's filings-sync left waiting; at most 25 minutes. Under its
 # own name: a skipped morning must not hide a filings-sync that fails every evening.
 if ((Get-Date).Hour -lt 12) {
     $flc = & $python -W ignore -m investment_agent.jobs.step --timeout 1800 filings-sync --catch-up --data-dir $data 2>$null

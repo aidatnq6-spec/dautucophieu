@@ -80,10 +80,10 @@ def test_the_health_of_the_system():
     assert "Có 1 vấn đề\nOMO: quá 5 ngày." in text(Intent("health"), system_health={"ok": False, "problems": [{"label": "OMO", "detail": "quá 5 ngày"}], "last_finish": None})
 
 
-def test_a_ticker_gives_its_price_and_three_buttons():
+def test_a_ticker_gives_its_price_and_four_buttons():
     a = answer(Intent("stock", "FPT", "price"), reader(watchlist={"rows": [ROW]}))
     assert a.title == "FPT" and a.lines == ["Giá 95.000 đ (31/12/2026): phiên +1,25%, 20 phiên −3,4%."]
-    assert a.buttons == [[("Định giá", "s:FPT:valuation"), ("Sự kiện", "s:FPT:events"), ("Luận điểm", "s:FPT:thesis")]]
+    assert a.buttons == [[("Định giá", "s:FPT:valuation"), ("Sự kiện", "s:FPT:events")], [("Luận điểm", "s:FPT:thesis"), ("Báo cáo quý", "s:FPT:season")]]
     bare = {**ROW, "close": None, "date": None, "change_1d": None, "change_20d": None}
     assert "Giá chưa có: phiên chưa có, 20 phiên chưa có." in text(Intent("stock", "FPT", "price"), watchlist={"rows": [bare]})
     assert "Chưa đọc được giá" in text(Intent("stock", "FPT", "price"))
@@ -100,7 +100,7 @@ def test_a_ticker_in_more_depth(focus, want):
 def test_a_question_it_does_not_know_gets_the_menu():
     a = answer(Intent("unknown"), reader())
     assert "chưa hiểu" in a.title and a.buttons == MENU
-    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:health",
+    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:health", "q:season",
                                                    "q:market", "q:macro", "q:gold", "q:war"]
 
 

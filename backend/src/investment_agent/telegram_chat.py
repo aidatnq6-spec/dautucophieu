@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 VN = timezone(timedelta(hours=7))
 POLL_SECONDS, LATE_AFTER, MAX_WAIT = 50, timedelta(minutes=2), 60
 _COMMAND = re.compile(r"/(menu|start)(@\w+)?", re.I)
-_BUTTON = re.compile(r"q:(today|portfolio|money_in|theses|report|health|market|macro|gold|war)|s:([A-Z0-9]{1,10}):(price|valuation|events|thesis)")
+_BUTTON = re.compile(r"q:(today|portfolio|money_in|theses|report|health|market|macro|gold|war|season)|s:([A-Z0-9]{1,10}):(price|valuation|events|thesis|season)")
 HELLO = Answer("Chào bạn, mình trả lời từ phần mềm trên máy bạn.", ["Nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"vàng\", hoặc bấm một nút."], MENU)
 PAIRED = Answer("Đã ghép tài khoản này.", ["Từ giờ mình chỉ trả lời bạn, trong chat riêng này. Nhắn một mã đang theo dõi hoặc bấm một nút."], MENU)
 WRONG_CODE = Answer("Mã không đúng.", ["Xem lại mã ở Cài đặt → Hỏi đáp qua Telegram. Nhập sai 5 lần thì phải tạo mã mới."])

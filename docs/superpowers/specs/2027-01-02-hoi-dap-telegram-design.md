@@ -44,7 +44,14 @@ thì nói riêng phần đó.
 - **Vàng:** vàng miếng SJC và nhẫn tròn 999.9 của Phú Quý, Ngọc Thịnh (đồng/chỉ), giá thế giới, chênh lệch SJC với giá thế giới quy đổi.
 - **Chiến sự:** 3 tiêu đề mới nhất kèm link và số báo cùng đưa; giá dầu, vàng, Bitcoin, tỷ giá so với trước 01/01/2027. Chênh lệch giá không
   chứng minh chiến sự là nguyên nhân.
-- Trợ lý trên web vẫn mở trang khi gõ các từ này. Mùa báo cáo để lượt sau.
+- Trợ lý trên web vẫn mở trang khi gõ các từ này.
+
+## Mùa báo cáo (chủ sở hữu chọn 02/01/2027)
+Nút "Mùa báo cáo", nút "Báo cáo quý" dưới mỗi mã, hoặc nhắn "mùa báo cáo", "báo cáo FPT". Số và dấu hiệu lấy nguyên từ trang Mùa báo cáo.
+- **Cả mùa:** bao nhiêu mã theo dõi đã có báo cáo, số mã tăng và giảm so cùng kỳ, mã mới trong 3 ngày, mã chưa có kèm ngày VNDirect đưa số cùng quý năm
+  trước lên (không phải ngày công ty công bố), mã đang nắm chưa rà luận điểm, mã lãi chưa thành tiền và tiền vượt xa lợi nhuận. Danh sách dài thì cắt và ghi còn bao nhiêu.
+- **Một mã:** lợi nhuận quý, so cùng kỳ, so quý trước, lũy kế, % kế hoạch năm, so dự phóng đã nhập, nhãn đổi (mùa quý 4), điều kiện bị phá.
+- Chỉ xem: kết luận sau báo cáo vẫn ghi trên web.
 
 ## Giới hạn
 - Chỉ trả lời mã đang theo dõi.

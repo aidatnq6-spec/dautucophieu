@@ -8,6 +8,7 @@ from investment_agent.notifications.render import vnd
 
 from . import assistant_public as public
 from .assistant_cards import MENU, UNREAD, Answer, Read, dmy, signed
+from .assistant_season import season, ticker_lines
 from .assistant_words import Intent
 
 
@@ -96,7 +97,8 @@ def _health(read: Read) -> Answer:
 
 
 def _stock(symbol: str, focus: str, read: Read) -> Answer:
-    buttons = [[(label, f"s:{symbol}:{key}") for label, key in (("Định giá", "valuation"), ("Sự kiện", "events"), ("Luận điểm", "thesis")) if key != focus]]
+    more = [(label, f"s:{symbol}:{key}") for label, key in (("Định giá", "valuation"), ("Sự kiện", "events"), ("Luận điểm", "thesis"), ("Báo cáo quý", "season")) if key != focus]
+    buttons = [more[:2], more[2:]]
     page = read("watchlist")
     if page is None:
         return Answer(symbol, [UNREAD.format("giá")], buttons)
@@ -107,6 +109,8 @@ def _stock(symbol: str, focus: str, read: Read) -> Answer:
              f"20 phiên {signed(row['change_20d'])}{' · đang nắm' if row['held'] else ''}."]
     if focus == "price":
         return Answer(symbol, lines, buttons)
+    if focus == "season":
+        return Answer(symbol, [*lines, *ticker_lines(symbol, read("earnings"))], buttons)
     m = read(f"stock/{symbol}/model")
     if m is None:
         lines.append(UNREAD.format({"valuation": "định giá", "thesis": "luận điểm", "events": "sự kiện"}[focus]))
@@ -125,7 +129,7 @@ def _stock(symbol: str, focus: str, read: Read) -> Answer:
 
 
 ANSWERS = {"today": _today, "portfolio": _portfolio, "money_in": _money_in, "theses": _theses, "report": _report, "health": _health,
-           "market": public.market, "macro": public.macro, "gold": public.gold, "war": public.war}
+           "market": public.market, "macro": public.macro, "gold": public.gold, "war": public.war, "season": season}
 
 
 def answer(intent: Intent, read: Read) -> Answer:

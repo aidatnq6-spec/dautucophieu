@@ -67,13 +67,14 @@ def test_the_owner_asks_a_ticker_and_presses_a_button(home):
     assert chat == ME and text.startswith("FPT\nGiá 95.000 đ") and buttons[0][0] == ("Định giá", "s:FPT:valuation")
     bot = handled(press("s:FPT:valuation"), home)
     assert bot.acked == ["cb"] and "Chưa đọc được định giá" in bot.sent[0][1]
+    assert "Chưa đọc được báo cáo quý" in handled(press("s:FPT:season"), home).sent[0][1] and "Mùa báo cáo" in handled(press("q:season"), home).sent[0][1]
     assert "Hôm nay cần để ý" in handled(press("q:today"), home).sent[0][1]
 
 
 @pytest.mark.parametrize("command", ["/menu", "/start", "/menu@some_bot", "menu"])
 def test_the_menu_shows_every_question(home, command):
     (_, _, buttons), = handled(message(command), home).sent
-    assert sum(len(r) for r in buttons) == 10
+    assert sum(len(r) for r in buttons) == 11
 
 
 @pytest.mark.parametrize("update", [message("FPT", user=STRANGER), message("123456", user=STRANGER), press("q:portfolio", user=STRANGER), message("FPT", chat=GROUP, kind="group"),

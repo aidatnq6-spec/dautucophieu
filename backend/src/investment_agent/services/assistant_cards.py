@@ -8,7 +8,7 @@ Buttons = list[list[tuple[str, str]]]
 Read = Callable[..., dict | None]
 
 MENU: Buttons = [[("Hôm nay cần để ý gì", "q:today")], [("Danh mục hôm nay", "q:portfolio"), ("Tiền sắp về", "q:money_in")],
-                 [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health")],
+                 [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health"), ("Mùa báo cáo", "q:season")],
                  [("Thị trường", "q:market"), ("Vĩ mô", "q:macro"), ("Vàng", "q:gold"), ("Chiến sự", "q:war")]]
 UNREAD = "Chưa đọc được {}: phần mềm trên máy chưa trả lời. Thử lại sau ít phút."
 

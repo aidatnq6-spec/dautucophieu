@@ -93,7 +93,8 @@ test("the assistant finds a block it has no answer for", async ({ page }) => {
 test("on a phone the button is a magnifier and the box fits", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto("/settings");
-  await page.getByRole("button", { name: "Tìm trong phần mềm" }).click();
+  const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
+  await expect(async () => { if (!(await box(page).isVisible())) await button.click({ timeout: 1000 }); await expect(box(page)).toBeVisible({ timeout: 500 }); }).toPass();  // a click before the page wakes up is lost
   await box(page).getByLabel("Từ khóa").fill("lãi suất");
   await expect(box(page).getByRole("option").first()).toBeVisible();
   expect(await box(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { GoalScorecard } from "./goal-scorecard";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { formatVnd } from "../lib/format";
 import { DecisionSummary, type Decision, type Item } from "./decision-summary";
@@ -18,9 +18,12 @@ export function OverviewView() {
   const [error, setError] = useState<string | null>(null);
   const [budget, setBudget] = useState<string | null>(null);
   const [glance, setGlance] = useState<Glance | null>(null);
+  const [glanceError, setGlanceError] = useState<string | null>(null);
   useEffect(() => { api<Overview>("overview").then(setData, (e) => setError(e instanceof ApiError ? e.failure.message : "Không tải được tổng quan.")); }, []);
   // Once total financial assets are entered, the rest of the app measures on the stock budget; say the same here.
-  useEffect(() => { api<Glance>("glance").then(setGlance, () => setGlance(null)); }, []);
+  // Said when it fails: both blocks used to vanish without a word when the answer took over 15 seconds (owner, 02/01/2027).
+  const loadGlance = useCallback(() => api<Glance>("glance").then(setGlance, (e) => setGlanceError(e instanceof ApiError ? e.failure.message : "Có lỗi xảy ra.")), []);
+  useEffect(() => { void loadGlance(); }, [loadGlance]);
   useEffect(() => { api<{ budget: { status: string; budget?: string } }>("equity-budget").then((v) => setBudget(v.budget.status === "ok" ? v.budget.budget ?? null : null), () => setBudget(null)); }, []);
   const head = <div className="pagehead"><h1>Tổng quan</h1>
     <p className="muted">{glance?.session_date ? `Phiên ${day(glance.session_date)}` : "Kết luận trước, danh mục ngay bên dưới."}</p></div>;
@@ -33,6 +36,10 @@ export function OverviewView() {
       {data.provenance === "none" && <p className="notice">Chưa kết nối nguồn dữ liệu thị trường được phép dùng: chưa có giá và khuyến nghị thật.</p>}
       {(!data.setup.profile || !data.setup.risk) && <p className="notice">Chưa hoàn tất hồ sơ và khảo sát. <Link href="/onboarding">Thiết lập ngay</Link></p>}
       {data.setup.universe_status !== "complete" && <p className="caption">Danh sách 50 mã nghiên cứu chưa được duyệt đầy đủ (phiên bản {data.setup.universe_version}).</p>}
+      {!glance && (glanceError
+        ? <div className="errors" role="alert">Chưa tải được Số liệu nhanh và Cần để ý: {glanceError} Nếu máy vừa khởi động, chờ khoảng một phút rồi thử lại.{" "}
+          <button type="button" className="btn" onClick={() => { setGlanceError(null); void loadGlance(); }}>Thử lại</button></div>
+        : <p className="muted fx-loading" role="status">Đang tải Số liệu nhanh và Cần để ý…</p>)}
       {glance && <QuickNumbers g={glance} />}
       {glance && <WorthALook g={glance} />}
       <GoalScorecard />

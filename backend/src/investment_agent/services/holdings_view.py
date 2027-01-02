@@ -3,10 +3,14 @@
 These read personal data and stay on the owner's machine; nothing here is ever sent to a model.
 """
 
+import pickle
+from collections import OrderedDict
 from datetime import date
 from pathlib import Path
+from threading import Lock
 
 from investment_agent.domain.ledger import replay
+from investment_agent.market.data_stamp import data_stamp
 from investment_agent.market.financial_ratios import FinancialRatioStore
 from investment_agent.market.index_valuation import INDICES, series_key
 from investment_agent.market.sector_compare import market_peers
@@ -102,26 +106,50 @@ def _ev_history(data_dir: Path, symbols: list[str]) -> dict:
     return {t: ev_ebitda_history(store.read(t)) for t in symbols}
 
 
+_BOARDS: OrderedDict[tuple, bytes] = OrderedDict()  # everything the board is made from -> the board, before anyone's held tickers are marked
+_BOARDS_KEPT = 2
+_BOARD_LOCK = Lock()  # blocks that ask at once wait for one board instead of each working it out
+
+
 def fair_value_board(data_dir: Path, market, repo, owner, *, held: set[str], today: date) -> dict:
-    """Reference valuation of the watched tickers; raises RepositoryUnavailable."""
-    settings, _ = valuation_settings(repo, owner)
+    """Reference valuation of the watched tickers; raises RepositoryUnavailable. Luận điểm, Lượt xem hằng tháng and Định giá each ask for it, so it is
+    kept in memory and worked out again once the day, a price, a setting, an entry of the owner's or any file in the data folder changes
+    (owner, 02/01/2027). Each caller gets its own copy, with its own held tickers marked."""
     data_dir = Path(data_dir)
+    settings, _ = valuation_settings(repo, owner)
     symbols = list(load_watchlist(data_dir).symbols)
+    sectors = load_sectors(data_dir)[0]
+    prices = {s: p.price for s in symbols if (p := market.price(s)) is not None}
+    bank, books = _bank_figures(repo, owner, data_dir, symbols, sectors), _esop_books(repo, owner, symbols)
+    entered = repr((settings, symbols, sorted(prices.items()), bank, books))
+    with _BOARD_LOCK:
+        key = (str(data_dir.resolve()), today, entered, data_stamp(data_dir))  # taken before the files are read: a write in between is seen next time
+        kept = _BOARDS.get(key)
+        if kept is None:
+            kept = pickle.dumps(_work_out_board(data_dir, settings, symbols, sectors, prices, bank, books, today))
+            _BOARDS[key] = kept
+            while len(_BOARDS) > _BOARDS_KEPT:
+                _BOARDS.popitem(last=False)
+    board = pickle.loads(kept)
+    for row in board["rows"]:
+        row["held"] = row["symbol"] in held
+    return board
+
+
+def _work_out_board(data_dir: Path, settings, symbols: list[str], sectors: dict, prices: dict, bank: dict, books: dict, today: date) -> dict:
     series = SeriesStore(data_dir / "trend-sources")
     records = {s: merged_fundamentals(data_dir, s)[0] for s in symbols}  # VNDirect's parent figures when the ticker has them
-    prices = {s: p.price for s in symbols if (p := market.price(s)) is not None}
     s = Settings(settings.required_return, settings.long_term_growth, settings.threshold)
     ratio_store = FinancialRatioStore(data_dir / "financial-ratios")
     fin = StatementStore(data_dir / "statements-financial")  # banks' VNDirect statements: the off-balance sign (29/11/2026)
-    sectors = load_sectors(data_dir)[0]
     board = reference_board(symbols, sectors=sectors, records=records, prices=prices,
-                            year_end={t: year_end_prices(series.read(f"{t}-1d"), today=today) for t in symbols}, settings=s, today=today, held=held,
-                            ratios={t: ratio_store.read(t) for t in symbols}, bank=_bank_figures(repo, owner, data_dir, symbols, sectors),
+                            year_end={t: year_end_prices(series.read(f"{t}-1d"), today=today) for t in symbols}, settings=s, today=today, held=set(),
+                            ratios={t: ratio_store.read(t) for t in symbols}, bank=bank,
                             statements={t: fin.read(t) for t in symbols if sectors.get(t) == "Ngân hàng"},
                             legal={t: stored_legal_matters(data_dir / "filings", t) for t in symbols},  # disputes in the notes (11/12/2026)
                             audit={t: stored_audit_view(data_dir, t) for t in symbols},  # Ý kiến kiểm toán (13/12/2026)
                             quarters=_quarter_records(data_dir, symbols, sectors),  # quý 4 (13/12/2026); đổi lãnh đạo, mọi ngành (15/12/2026)
-                            esop=(books := _esop_books(repo, owner, symbols)),  # Sổ ESOP nhập tay (13/12/2026)
+                            esop=books,  # Sổ ESOP nhập tay (13/12/2026)
                             esop_hints=_esop_hints(data_dir, symbols, books),  # gợi ý đợt ESOP từ tin công bố (13/12/2026)
                             people={t: PeopleStore(data_dir).read(t) for t in symbols},  # cổ đông lớn đã lưu: cô đặc sở hữu (15/12/2026)
                             insider={t: InsiderStore(data_dir).filled(t) for t in symbols},  # tin giao dịch nội bộ, cả số từ văn bản HOSE: bán quanh đợt ESOP (15, 31/12/2026)

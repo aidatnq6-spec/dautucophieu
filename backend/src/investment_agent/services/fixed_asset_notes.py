@@ -7,16 +7,24 @@ from pathlib import Path
 from investment_agent.domain.fixed_asset_notes import due_view, incentive_text, incentives_view
 from investment_agent.market.statements import StatementStore
 from investment_agent.market.watchlist import load_watchlist
+from investment_agent.repositories.personal import prefetch
 from investment_agent.services.records import read_version
 
 KIND = "cip_project"
 TAX_KIND = "tax_incentive"
 
 
+def _watched_with_notes(repo, owner, data_dir: Path) -> list[str]:
+    """The watched tickers, their notes read in one batch: one after another they were five of Tổng quan's first seconds (owner, 02/01/2027)."""
+    symbols = list(load_watchlist(data_dir).symbols)
+    prefetch(getattr(repo, "authoritative", repo), owner, [("settings", record_id(s)) for s in symbols])
+    return symbols
+
+
 def incentive_lines(repo, owner, data_dir: Path, *, today: date) -> list[tuple[str, str]]:
     """(symbol, text) of each tax incentive whose last year is this one (Ưu đãi thuế, 25/11/2026)."""
     out = []
-    for symbol in load_watchlist(Path(data_dir)).symbols:
+    for symbol in _watched_with_notes(repo, owner, Path(data_dir)):
         record = read_version(repo, owner, "settings", record_id(symbol), None)
         for i in incentives_view((record.payload if record else {}).get("tax_incentives", []), today=today):
             if i["state"] == "ending":
@@ -62,7 +70,7 @@ def _line(symbol: str, p: dict) -> str:
 def due_lines(repo, owner, data_dir: Path, *, today: date) -> list[tuple[str, str]]:
     """(symbol, text) of each open project whose quarter's report is stored, until the owner confirms it done or postpones it."""
     store, out = StatementStore(Path(data_dir) / "statements"), []
-    for symbol in load_watchlist(Path(data_dir)).symbols:
+    for symbol in _watched_with_notes(repo, owner, Path(data_dir)):
         _, projects, _ = read_notes(repo, owner, symbol)
         if projects:
             out += [(symbol, _line(symbol, p)) for p in due_view(projects, store.read(symbol) or {}, today=today) if p["state"] == "due"]

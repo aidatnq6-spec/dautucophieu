@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatVnd } from "../lib/format";
+import { formatVnd, formatDay } from "../lib/format";
 import { BriefMarket, type MarketSection } from "./brief-market";
 import { HoldingsTable, type HoldingRow } from "./holdings-table";
 import { ACTION_LABEL, NOTE_TEXT, REASON_TEXT, label } from "./labels";
@@ -71,9 +71,9 @@ export function ReportView({ reportId }: { reportId: string }) {
   if (!r) return <p className="muted fx-loading" role="status">Đang tải…</p>;
   return (
     <article className="surface brief" style={{ maxWidth: 880, margin: "0 auto", padding: "32px 40px" }}>
-      <div className="row"><h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", margin: 0 }}>Bản tin phiên {r.session_date}</h1>
+      <div className="row"><h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", margin: 0 }}>Bản tin phiên {formatDay(r.session_date)}</h1>
         <span className={`pill ${r.status === "published" ? "good" : "warn"}`}>{REPORT_STATUS[r.status] ?? r.status}</span></div>
-      <p className="caption">Ngày phiên {r.session_date} · tạo lúc {new Date(r.generated_at).toLocaleString("vi-VN")} · dữ liệu {r.provenance}
+      <p className="caption">Ngày phiên {formatDay(r.session_date)} · tạo lúc {new Date(r.generated_at).toLocaleString("vi-VN")} · dữ liệu {r.provenance}
         {r.previous_report_id && <> · <Link href={`/reports/${r.previous_report_id}`}>bản trước cùng phạm vi</Link></>}</p>
       {r.status !== "published" && <p className="notice">Bản tin chưa đủ dữ liệu: không gửi Telegram và không dùng để ra quyết định mới.</p>}
       <BriefMarket market={r.market ?? null} session={r.session_date} />
@@ -90,7 +90,7 @@ export function ReportView({ reportId }: { reportId: string }) {
           : <ul>{r.items.map((i) => <li key={i.entity_id}><strong>{i.entity_id}</strong>: {label(ACTION_LABEL, i.action)} — {i.reasons.map((x) => label(REASON_TEXT, x)).join("; ")}</li>)}</ul>;
       })()}
       <h2 className="caption">Kiểm tra dữ liệu</h2>
-      <ul className="caption">{r.verification_flags.map((f) => <li key={f}>{NOTE_TEXT(f)}</li>)}</ul>
+      <ul className="caption">{r.verification_flags.map((f) => <li key={f}>{NOTE_TEXT(f, r.session_date)}</li>)}</ul>
       {r.sources.length > 0 && <p className="caption">Nguồn: {r.sources.join(", ")}</p>}
       <TelegramPanel reportId={r.report_id} publishable={r.status === "published"} />
     </article>

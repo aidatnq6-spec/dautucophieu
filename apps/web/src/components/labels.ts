@@ -22,8 +22,13 @@ const FLAG_TEXT: Record<string, string> = {
   universe_incomplete: "Danh sách nghiên cứu chưa hoàn tất", ai_not_configured: "Chưa bật AI: phần nhận định dùng số liệu đã kiểm chứng",
   ai_unavailable: "AI tạm không dùng được: phần nhận định dùng số liệu đã kiểm chứng",
 };
-export const NOTE_TEXT = (note: string) => FLAG_TEXT[note] ? FLAG_TEXT[note]
-  : note.startsWith("market_provenance:") ? `Nguồn giá: ${note.split(":")[1] === "vnstock_adjusted" ? "Vnstock, giá đã điều chỉnh" : note.split(":")[1]}`
+const VNDIRECT_SINCE = "2026-11-13";
+/** The store's prices have come from VNDirect since 13/11/2026; its id keeps the old name, because the after-close brief counts the id among its inputs
+ * and another one would publish and send the last session again. session: the one a kept brief was made for. */
+export const priceSource = (id: string, session?: string) =>
+  id === "vnstock_adjusted" ? `${session && session < VNDIRECT_SINCE ? "Vnstock" : "VNDirect"}, giá đã điều chỉnh` : id;
+export const NOTE_TEXT = (note: string, session?: string) => FLAG_TEXT[note] ? FLAG_TEXT[note]
+  : note.startsWith("market_provenance:") ? `Nguồn giá: ${priceSource(note.split(":")[1], session)}`
   : note.startsWith("price_missing:") ? `Chưa có giá đã xác minh cho ${note.split(":")[1]}: giá trị danh mục chưa đầy đủ`
   : note.startsWith("price_not_for_session:") ? `Giá của ${note.split(":")[1]} chưa cập nhật cho phiên này: chờ lần chạy sau` : note;
 export const label = (map: Record<string, string>, code: string) => map[code] ?? code;

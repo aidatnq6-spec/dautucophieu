@@ -20,7 +20,7 @@ BOARD_PATHS = ("/internal/trend/clear-rules",)
 WARM_PATHS = ("/internal/glance", "/internal/overview", "/internal/equity-budget", "/internal/earnings", "/internal/passive-income",
               "/internal/contributions", "/internal/deposit-book", "/internal/theses", "/internal/performance", "/internal/month-bridge",
               "/internal/asset-map", "/internal/performance-daily", "/internal/held-charts", "/internal/watchlist", "/internal/watchlist/quadrant",
-              "/internal/funds", "/internal/fairvalue", "/internal/concentration", "/internal/wealth-check",
+              "/internal/funds", "/internal/fairvalue", "/internal/concentration", "/internal/wealth-check", "/internal/phase-stocks",
               "/internal/monthly-check",  # after fairvalue, whose board it reads
               *BOARD_PATHS)  # last: the others are quick
 KEEP_ALIVE_SECONDS = 20 * 60

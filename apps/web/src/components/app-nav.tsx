@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Activity, BookOpenText, Building2, CalendarCheck, ClipboardList, Briefcase, CalendarDays, ChartLine, Eye, FlaskConical, Grid3x3, Globe, House, ListChecks, ListTodo, Newspaper, NotebookPen, PiggyBank, Scale, Settings, UserRound, Workflow, ChartPie } from "lucide-react";
 
 // Six short groups, each with its own accent colour (nav-tone-*), so the eye finds where a group starts.
@@ -43,8 +44,15 @@ export function pageLabel(page: string): string {
 
 export function AppNav() {
   const path = usePathname();
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {  // on a phone the menu is one row that scrolls: bring the open page's link into its middle
+    const row = menu.current, link = row?.querySelector("[aria-current]");
+    if (!row || !link || row.scrollWidth <= row.clientWidth) return;
+    const at = link.getBoundingClientRect(), box = row.getBoundingClientRect();
+    row.scrollLeft += at.left - box.left - (row.clientWidth - at.width) / 2;
+  }, [path]);
   return (
-    <nav className="nav" aria-label="Điều hướng chính">
+    <nav ref={menu} className="nav" aria-label="Điều hướng chính">
       {GROUPS.map(({ title, tone, links }) => (
         <div key={title ?? "top"} className={`nav-group${tone ? ` nav-tone-${tone}` : ""}`} role="group" aria-label={title ?? "Chung"}>
           {title && <span className="nav-head">{title}</span>}

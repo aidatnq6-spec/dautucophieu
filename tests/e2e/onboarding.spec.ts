@@ -83,7 +83,7 @@ test("trades show moving-average cost and realised gain; a correction replays th
   await expect(page.getByTestId("realized")).toHaveText("Lãi 300.000 đ");
   await expect(page.getByTestId("avg-FPT")).toHaveText("25.000");
 
-  const firstBuy = page.getByRole("row").filter({ hasText: "2026-01-05" });
+  const firstBuy = page.getByRole("row").filter({ hasText: "05/01/2026" });
   await firstBuy.getByRole("button", { name: /Sửa/ }).click();
   const edit = page.getByRole("form", { name: "Sửa giao dịch" });
   await edit.getByLabel("Giá thực hiện (đ/cp)").fill("22000");
@@ -124,7 +124,7 @@ test("a holding is added, corrected and removed from its own table, and restored
   page.on("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();
   await expect(page.getByTestId("holding-HPG")).toHaveCount(0);
-  await page.getByRole("row").filter({ hasText: "đã hủy" }).filter({ hasText: "2026-01-08" }).getByRole("button", { name: "Khôi phục" }).click();
+  await page.getByRole("row").filter({ hasText: "đã hủy" }).filter({ hasText: "08/01/2026" }).getByRole("button", { name: "Khôi phục" }).click();
   await expect(page.getByTestId("avg-HPG")).toHaveText("21.000");
   await page.getByRole("button", { name: "Xóa cổ phiếu HPG" }).click();  // the steps after this one start without it
   await expect(page.getByTestId("holding-HPG")).toHaveCount(0);

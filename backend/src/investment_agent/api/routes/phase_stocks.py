@@ -5,10 +5,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 
-from investment_agent.domain.investment_clock import clock, year_returns
+from investment_agent.domain.investment_clock import clock
 from investment_agent.domain.phase_stocks import phase_stocks
 from investment_agent.market.beta import BetaStore
-from investment_agent.market.sector_closes import read_sector_closes
+from investment_agent.market.sector_closes import sector_year_returns
 from investment_agent.repositories.personal import RepositoryUnavailable
 from investment_agent.services.overview import compose_overview
 
@@ -28,7 +28,7 @@ def get_phase_stocks(request: Request):
         holdings = compose_overview(repo, owner, request.app.state.market, now(request))["holdings"]
     except RepositoryUnavailable:
         return unavailable()
-    closes, sectors = read_sector_closes(Path(data_dir))
-    view = clock(_read_shocks(Path(data_dir)), {s: year_returns(c) for s, c in closes.items()}, sectors)
+    returns, sectors = sector_year_returns(Path(data_dir))
+    view = clock(_read_shocks(Path(data_dir)), returns, sectors)
     betas = {s: b["beta"] for s, b in BetaStore(data_dir).read()["values"].items()}
     return phase_stocks(view, values={h["security_id"]: None if h["market_value"] is None else Decimal(h["market_value"]) for h in holdings}, sectors=sectors, betas=betas)

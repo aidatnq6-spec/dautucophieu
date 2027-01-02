@@ -152,7 +152,8 @@ class PriceStore:
 
     def read_revision(self, entity_id: str, entry: dict) -> list[PriceBar]:
         path = self._dir(entity_id) / entry["file"]
-        rows = pq.read_table(path).to_pylist()
+        with pq.ParquetFile(path) as file:  # one plain file: read_table sets up a whole dataset for each (owner, 02/01/2027)
+            rows = file.read().to_pylist()
         if content_digest(rows) != entry["digest"]:
             raise PriceError("checksum_mismatch", f"{entity_id} {entry['revision_id']}")
         return [PriceBar.model_validate(r) for r in rows]

@@ -12,7 +12,7 @@ async function openBrief(page: import("@playwright/test").Page) {
   await page.getByLabel("Ngày phiên").fill("2026-10-23");
   await page.getByRole("button", { name: "Tạo bản tin", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(/Đã phát hành|Thiếu dữ liệu/);
-  await page.getByRole("link", { name: "Phiên 2026-10-23" }).first().click();
+  await page.getByRole("link", { name: "Phiên 23/10/2026" }).first().click();
   await expect(page.getByRole("heading", { name: "Thị trường phiên 23/10" })).toBeVisible();
 }
 

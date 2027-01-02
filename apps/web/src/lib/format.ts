@@ -80,6 +80,9 @@ export function groupDigitsInput(raw: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+/** An ISO day written day first, "23/10/2026"; anything else (a year, a day already written so) as it is. */
+export const formatDay = (iso: string | null | undefined): string => !iso ? "—" : /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : iso;
+
 /** A session, "2026-12-25", or an hour of one, "2026-12-25T14:00:00", as the chart lines tell it: "25/12/2026", "14:00 25/12/2026". */
 export const shortWhen = (iso: string) => `${iso.length > 10 ? `${iso.slice(11, 16)} ` : ""}${iso.slice(0, 10).split("-").reverse().join("/")}`;
 /** The same in a sentence: "ngày 25/12/2026", "lúc 14:00 ngày 25/12/2026". */

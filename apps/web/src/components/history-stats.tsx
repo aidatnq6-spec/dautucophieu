@@ -156,7 +156,7 @@ export function StatesView({ h }: { h: number }) {
             <td data-label="Hôm nay">{c.state === null ? <span className="muted">chưa biết</span> : <strong>{c.state ? "Đúng" : "Không"}</strong>}</td>
             <td data-label="Số liệu" className="caption">{figureText(c)}</td><td data-label="Có từ" className="caption">{c.from ? dmy(c.from) : "—"}</td></tr>)}</tbody>
         </table>
-        <table className="fv-table" aria-label="VN-Index sau đó theo hai điều kiện">{HEAD}
+        <table className="fv-table hs-table" aria-label="VN-Index sau đó theo hai điều kiện">{HEAD}
           <tbody>{s.rows.map((r) => <Row key={`${r.a}${r.b}`} label={`A ${yes(r.a)}, B ${yes(r.b)}`} s={r} mark={!!s.today && s.today.a === r.a && s.today.b === r.b} />)}
             <Row label="Mọi lúc" s={s.all} /></tbody>
         </table>
@@ -199,7 +199,7 @@ export function PeView({ data, h }: { data: HistoryStats; h: number }) {
       <Scatter pe={data.pe} />
       {data.pe.trend && <p className="caption">Đường xu hướng: R² = {num(Number(data.pe.trend.r2), 2)} (P/E giải thích được khoảng {num(Number(data.pe.trend.r2) * 100, 0)}%
         biến động của VN-Index {h} phiên sau). Vạch dọc là P/E hôm nay.</p>}
-      <table className="fv-table" aria-label="VN-Index sau đó theo nhóm P/E">{HEAD}
+      <table className="fv-table hs-table" aria-label="VN-Index sau đó theo nhóm P/E">{HEAD}
         <tbody>{data.pe.groups.map((g) => <Row key={g.bucket} label={`${g.label}${g.pe_low ? ` (P/E ${num(Number(g.pe_low), 1)}–${num(Number(g.pe_high), 1)})` : ""}`}
           s={g} mark={data.pe.today?.bucket === g.bucket} />)}
           <Row label="Mọi lúc" s={data.pe.all} /></tbody>
@@ -215,7 +215,7 @@ export function ShocksView({ shocks, h }: { shocks: NonNullable<HistoryStats["sh
       <h2>Sau một cú sốc thì sao?</h2>
       <p className="caption">Các ngày VN-Index gặp một cú sốc, và VN-Index {h} phiên sau đó. Cú giảm 20% tính từ đỉnh 52 tuần (250 phiên), chỉ ngày đầu tiên
         vượt ngưỡng; cắt xuống trung bình 200 phiên chỉ ngày đầu tiên đóng cửa dưới đường đó. VN-Index có từ {shocks.from ? dmy(shocks.from) : "—"}.</p>
-      <table className="fv-table" aria-label="VN-Index sau cú sốc">{HEAD}
+      <table className="fv-table hs-table" aria-label="VN-Index sau cú sốc">{HEAD}
         <tbody>{shocks.groups.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
           s={sh} mark={sh.today} />)}
           <Row label="Mọi lúc" s={shocks.all} /></tbody>
@@ -224,7 +224,7 @@ export function ShocksView({ shocks, h }: { shocks: NonNullable<HistoryStats["sh
         <h3>Cú sốc chồng cú sốc</h3>
         <p className="caption">Cùng cú giảm, tách theo VN-Index lúc đó đang ở đâu: dưới hay trên trung bình 200 phiên, hoặc đã giảm 20% từ đỉnh 52 tuần. Nếu
           nhóm &ldquo;dưới&rdquo; kém hẳn nhóm &ldquo;trên&rdquo; với đủ khoảng độc lập thì rủi ro có cộng dồn.</p>
-        <table className="fv-table" aria-label="VN-Index sau cú sốc chồng cú sốc">{HEAD}
+        <table className="fv-table hs-table" aria-label="VN-Index sau cú sốc chồng cú sốc">{HEAD}
           <tbody>{shocks.combos.map((sh) => <Row key={sh.id} label={`${sh.label} (${sh.events} lần${sh.recent.length ? `, gần nhất ${dmy(sh.recent[sh.recent.length - 1])}` : ""})`}
             s={sh} mark={sh.today} />)}
             <Row label="Mọi lúc" s={shocks.all} /></tbody>
@@ -245,7 +245,7 @@ export function LightsView({ data }: { data: HistoryStats }) {
         <div key={lg.id} data-testid={`light-history-${lg.id}`}>
           <h3>{lg.name} {lg.today && <span className="caption">· hôm nay {LEVEL[lg.today].toLowerCase()}</span>}
             <span className="caption"> · {lg.from ? `có từ ${dmy(lg.from)}` : "chưa có lịch sử"}</span></h3>
-          <table className="fv-table" aria-label={`VN-Index sau đó theo mức đèn ${lg.name}`}>{HEAD}
+          <table className="fv-table hs-table" aria-label={`VN-Index sau đó theo mức đèn ${lg.name}`}>{HEAD}
             <tbody>{lg.groups.map((g) => <Row key={g.level} label={LEVEL[g.level]} s={g} mark={lg.today === g.level} />)}
               <Row label="Mọi lúc" s={lg.all} /></tbody>
           </table>

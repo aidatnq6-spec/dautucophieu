@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Minus, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
-import { formatVnd } from "../lib/format";
+import { formatVnd, formatDay } from "../lib/format";
 import { FormErrors } from "./form-errors";
 import { LEDGER_ERRORS, TYPE_LABEL, TransactionForm, type LedgerEvent } from "./transaction-form";
 
@@ -57,9 +57,9 @@ export function HoldingsView({ positions, events, version, stale, open, onOpen, 
         <div className="tablewrap"><table aria-label={`Các dòng sổ của ${now.symbol}`}>
           <thead><tr><th>Ngày</th><th>Loại</th><th className="num">Số lượng</th><th className="num">Giá</th><th></th></tr></thead>
           <tbody>{linesOf(events, now.symbol).map((e) => <tr key={e.event_id}>
-            <td>{e.effective_at}</td><td>{TYPE_LABEL[e.type] ?? e.type}</td><td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? null)}</td>
-            <td>{isTrade(e) && <><button type="button" className="btn text" aria-label={`Sửa dòng ${e.effective_at} thứ tự ${e.sequence}`} onClick={() => start({ kind: "edit", line: e })}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
-              <button type="button" className="btn text" aria-label={`Hủy dòng ${e.effective_at} thứ tự ${e.sequence}`} onClick={() => onCancelLine(e.event_id)}><XCircle size={15} aria-hidden="true" />Hủy</button></>}</td>
+            <td>{formatDay(e.effective_at)}</td><td>{TYPE_LABEL[e.type] ?? e.type}</td><td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? null)}</td>
+            <td>{isTrade(e) && <><button type="button" className="btn text" aria-label={`Sửa dòng ${formatDay(e.effective_at)} thứ tự ${e.sequence}`} onClick={() => start({ kind: "edit", line: e })}><Pencil size={15} aria-hidden="true" />Sửa</button>{" "}
+              <button type="button" className="btn text" aria-label={`Hủy dòng ${formatDay(e.effective_at)} thứ tự ${e.sequence}`} onClick={() => onCancelLine(e.event_id)}><XCircle size={15} aria-hidden="true" />Hủy</button></>}</td>
           </tr>)}</tbody></table></div>
         {events.some((e) => e.type === "opening_balance") && <p className="caption">Phần có từ số dư đầu kỳ không nằm trong các dòng này.</p>}
         <div className="actions"><button type="button" className="btn" onClick={close}>Đóng</button></div></div>}

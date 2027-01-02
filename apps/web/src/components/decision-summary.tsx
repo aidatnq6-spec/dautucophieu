@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { formatVnd } from "../lib/format";
+import { formatVnd, formatDay } from "../lib/format";
 import { ACTION_LABEL, REASON_TEXT, label } from "./labels";
 
 export type Item = { entity_id: string; action: string; reasons: string[]; amount: string; quantity_requires_confirmation: boolean;
@@ -28,7 +28,7 @@ function ItemDetail({ item }: { item: Item }) {
             {item.suggested_shares ? ` · gợi ý ${item.suggested_shares.toLocaleString("vi-VN")} cổ phiếu (${item.lot_kind === "odd" ? "lô lẻ" : "lô chẵn"})` : ""}
             {" "}· hãy xác nhận số lượng và tiền khả dụng với công ty chứng khoán trước khi đặt lệnh.</p>}
           <p className="caption">Giả định định giá: {item.assumption_version ? `phiên bản ${item.assumption_version}` : "chưa có"} ·
-            Ngày giá: {item.price_date ?? "chưa có"} · Phân tích lúc {new Date(item.analysis_time).toLocaleString("vi-VN")}</p>
+            Ngày giá: {item.price_date ? formatDay(item.price_date) : "chưa có"} · Phân tích lúc {new Date(item.analysis_time).toLocaleString("vi-VN")}</p>
           {item.source_ids.length > 0 && (
             <p>Nguồn: {item.source_ids.map((s) => <Link key={s} href={`/research/${item.entity_id}#${s}`}>{s} </Link>)}</p>
           )}

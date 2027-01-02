@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatDecimal } from "../lib/format";
+import { formatDecimal, formatDay } from "../lib/format";
 import { IndexWithout } from "./index-without";
 import { MarginLoans } from "./margin-loans";
 import { MarketBreadth } from "./market-breadth";
 import { SectorCorrelation } from "./sector-correlation";
 import { Change } from "./watchlist-view";
+import { priceSource } from "./labels";
 
 type Index = { entity_id: string; close: string; date: string; change_1d: string | null; change_20d: string | null; ma20: string | null; above_ma20: boolean | null };
 type Breadth = { up: number; down: number; flat: number; missing: number };
@@ -25,11 +26,11 @@ export function MarketView() {
   const { index: ix, breadth: b } = data;
   return (
     <>
-      <p className="notice">Chỉ tổng hợp từ dữ liệu giá ({data.provenance === "vnstock_adjusted" ? "Vnstock, giá đã điều chỉnh" : data.provenance}),
+      <p className="notice">Chỉ tổng hợp từ dữ liệu giá ({priceSource(data.provenance)}),
         không phải khuyến nghị mua bán.</p>
       <section className="surface" aria-label="Thị trường chung">
         <h2>Thị trường chung</h2>
-        {ix ? <p><strong>VN-Index {formatDecimal(ix.close, 2)}</strong> điểm ({ix.date}) · trong phiên <Change value={ix.change_1d} /> · 20 phiên <Change value={ix.change_20d} />
+        {ix ? <p><strong>VN-Index {formatDecimal(ix.close, 2)}</strong> điểm ({formatDay(ix.date)}) · trong phiên <Change value={ix.change_1d} /> · 20 phiên <Change value={ix.change_20d} />
           {ix.ma20 && <> · {ix.above_ma20 ? "trên" : "dưới"} đường trung bình 20 phiên ({formatDecimal(ix.ma20, 2)})</>}</p>
           : <p className="muted">Chưa có dữ liệu VN-Index.</p>}
         <p>Trong {b.up + b.down + b.flat + b.missing} mã đang theo dõi: {b.up} mã tăng, {b.down} mã giảm, {b.flat} mã đứng giá

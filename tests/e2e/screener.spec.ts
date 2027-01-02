@@ -77,6 +77,7 @@ test("Ma trận tín hiệu on a phone is one line a ticker, and a tap gives eve
   await row.getByRole("button", { name: "Đủ tín hiệu của FPT" }).click({ position: { x: 90, y: 15 } });
   await expect(rsi).toBeVisible();
   await expect(row.locator('td[data-label="Nhóm tích cực"]')).toBeVisible();
+  expect((await row.getByRole("link", { name: "FPT" }).boundingBox())!.height).toBeLessThan(30);  // the sector beside it never breaks the ticker
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await row.getByRole("link", { name: "FPT" }).click();  // the ticker still opens its page, not the row
   await expect(page).toHaveURL(/\/research\/FPT/);

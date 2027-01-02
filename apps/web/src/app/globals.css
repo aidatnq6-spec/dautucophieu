@@ -691,6 +691,6 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
   /* Ma trận tín hiệu: the ticker and its three groups in the line */
   .sm-brief-key{display:block}
   main table.sm-table.cr-table[data-cards] td:first-child{display:flex;align-items:baseline;gap:4px 8px;grid-column:1/-1}
-  main table.sm-table.cr-table[data-cards] td:first-child a{z-index:1}
+  main table.sm-table.cr-table[data-cards] td:first-child a{z-index:1;flex:none}
   .sm-brief{display:flex;gap:6px;margin-left:auto;flex:none;font-size:12px;color:var(--muted)}.sm-brief>span{border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
 }

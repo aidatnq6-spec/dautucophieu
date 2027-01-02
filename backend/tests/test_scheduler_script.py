@@ -6,6 +6,8 @@ On 2026-10-26 the 15:30 run was stopped by Windows (0xC000013A) before writing a
 import re
 from pathlib import Path
 
+from investment_agent.jobs.evening import LANES
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "windows" / "run-after-close.ps1"
 
 
@@ -171,7 +173,8 @@ def _script_lines(name):
 def test_every_scheduled_step_runs_under_a_time_limit():
     for name in ("run-after-close.ps1", "run-alerts.ps1"):
         # the log's monthly move is a local file move with no source to wait on, so it is the one call outside the time limit
-        calls = [l for l in _script_lines(name) if "& $python" in l and "investment_agent.jobs.log_rotate" not in l]
+        calls = [l for l in _script_lines(name) if "& $python" in l and "investment_agent.jobs.log_rotate" not in l
+                 and "investment_agent.jobs.evening" not in l]  # which runs each of its steps under jobs.step
         assert calls and all("-m investment_agent.jobs.step " in l for l in calls), name
         assert not any("investment_agent.cli" in l for l in _script_lines(name)), name
 
@@ -217,73 +220,15 @@ def test_the_personal_reminders_go_out_as_one_step():
 def test_the_stock_reminders_go_out_as_one_step_after_the_data_they_read():
     ls = lines()
     step = next(i for i, l in enumerate(ls) if "investment_agent.jobs.step --timeout 900 portfolio-alerts --data-dir $data --calendar $calendar" in l)
-    for before in ("statements-sync", "fundamentals-sync", "plans-sync", "events-sync", "gold-price-sync"):
+    for before in ("statements-sync", "fundamentals-sync", "events-sync", "gold-price-sync"):
         assert next(i for i, l in enumerate(ls) if re.search(rf"investment_agent\.jobs\.step (--timeout \d+ )?{before}", l)) < step, before
     for old in ("buy-plan-check", "insider-alerts", "drawdown-check", "thesis-check"):
         assert not any(f"investment_agent.jobs.step {old}" in l for l in ls), old
-
-def test_company_notes_follow_the_bank_notes_owner_25_11_2026():
-    """Both ask Vietcap; the company notes wait 10 s before their first call, after the bank notes."""
-    ls = lines()
-    assert next(i for i, l in enumerate(ls) if "jobs.step bank-notes-sync" in l) < next(i for i, l in enumerate(ls) if "jobs.step company-notes-sync" in l)
-
 
 def test_adjusted_long_prices_are_refreshed_in_the_evening_slot():
     ls = lines()
     evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
     step = next(i for i, l in enumerate(ls) if "jobs.step price-history-sync --data-dir $data --limit 60" in l)
-    assert step > evening
-
-
-def test_general_company_ratios_are_refreshed_in_the_evening_slot():
-    ls = lines()
-    evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
-    assert next(i for i, l in enumerate(ls) if "jobs.step general-ratios-sync --data-dir $data --limit 60" in l) > evening
-
-
-def test_insider_volumes_are_read_from_hose_documents_in_the_evening_slot_owner_26_11_2026():
-    ls = lines()
-    evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
-    # OCR of 30 scanned notices takes a few minutes, so the step gets 15
-    assert next(i for i, l in enumerate(ls) if "jobs.step --timeout 900 insider-docs-sync --data-dir $data --limit 30" in l) > evening
-
-
-def test_disputed_share_counts_are_settled_from_documents_after_the_fundamentals_owner_25_12_2026():
-    ls = lines()
-    fund = next(i for i, l in enumerate(ls) if "fundamentals-sync --data-dir $data --limit 8" in l)
-    step = next(i for i, l in enumerate(ls) if "jobs.step --timeout 600 share-docs-sync --data-dir $data" in l)
-    assert step > fund and any("share-docs-sync exit=$LASTEXITCODE" in l for l in ls[step:step + 3])
-
-
-def test_filings_are_read_after_the_insider_notices_in_the_evening_slot():
-    """Văn bản công bố (28/11/2026): up to four filings a night within 25 minutes, so the step gets 30."""
-    ls = lines()
-    insider = next(i for i, l in enumerate(ls) if "insider-docs-sync --data-dir" in l)
-    filings = next(i for i, l in enumerate(ls) if "jobs.step --timeout 1800 filings-sync --data-dir $data" in l)
-    assert filings > insider and any("filings-sync exit=$LASTEXITCODE" in l for l in ls[filings:filings + 3])
-
-
-def test_long_history_for_p_e_against_its_own_past_is_refreshed_in_the_evening_slot():
-    ls = lines()
-    evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
-    step = next(i for i, l in enumerate(ls) if "jobs.step index-history-sync --data-dir $data --limit $ihLimit" in l)
-    assert step > evening
-    # 120 a night until the first full refresh is done (owner, 27/11/2026), then 60
-    limit = next(l for l in ls if "$ihLimit =" in l)
-    assert "[datetime]'2026-12-05'" in limit and "120" in limit and "60" in limit
-
-
-def test_proprietary_trading_by_session_is_kept_in_the_evening_slot():
-    ls = lines()
-    evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
-    step = next(i for i, l in enumerate(ls) if "jobs.step proprietary-sync --data-dir $data --limit 260" in l)
-    assert step > evening
-
-
-def test_foreign_trading_by_session_is_kept_in_the_evening_slot():
-    ls = lines()
-    evening = next(i for i, l in enumerate(ls) if "(Get-Date).Hour -ge 20" in l)
-    step = next(i for i, l in enumerate(ls) if "jobs.step foreign-sync --data-dir $data --limit 260" in l)
     assert step > evening
 
 
@@ -294,8 +239,7 @@ def test_the_task_time_limit_leaves_room_for_filings_sync_after_the_rest_of_the_
     tasks = (SCRIPT.parent / "register-tasks.ps1").read_text(encoding="utf-8-sig")
     settings = next(l for l in tasks.splitlines() if l.startswith("$settings = New-ScheduledTaskSettingsSet"))
     limit_minutes = int(re.search(r"-ExecutionTimeLimit \(New-TimeSpan -Minutes (\d+)\)", settings).group(1))
-    step = next(l for l in lines() if "jobs.step --timeout" in l and " filings-sync " in l)
-    filings_minutes = int(re.search(r"--timeout (\d+)", step).group(1)) / 60
+    filings_minutes = next(limit for lane in LANES.values() for limit, name, _ in lane if name == "filings-sync") / 60
     assert limit_minutes >= filings_minutes + 45
 
 
@@ -307,32 +251,29 @@ def test_the_shutdown_guard_starts_in_the_background_right_after_start():
     assert "Start-Process" in ls[guard] and "-WindowStyle Hidden" in ls[guard] and "-Wait" not in ls[guard] and "'--pid',$PID" in ls[guard]
 
 
-def test_audit_opinions_are_read_after_the_filings_in_the_evening_slot():
-    """Ý kiến kiểm toán (13/12/2026): at most 30 files within 20 minutes a night, and then up to four whole files within 15 minutes (21/12/2026), so the step gets 40 (the task stops at 90)."""
+def test_the_clear_rules_are_kept_from_this_sessions_closes_and_then_told():
     ls = lines()
-    filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
-    audit = next(i for i, l in enumerate(ls) if "jobs.step --timeout 2400 audit-opinions-sync --data-dir $data" in l)
-    assert audit > filings and any("audit-opinions-sync exit=$LASTEXITCODE" in l for l in ls[audit:audit + 3])
-
-
-def test_esop_news_are_listed_in_the_evening_before_the_filings():
-    """Gợi ý đợt ESOP từ tin công bố (13/12/2026): one VNDirect call or a few per watched ticker, before the long filings step."""
-    ls = lines()
-    news = next(i for i, l in enumerate(ls) if "jobs.step --timeout 300 esop-news-sync --data-dir $data" in l)
-    filings = next(i for i, l in enumerate(ls) if "filings-sync --data-dir" in l)
-    assert news < filings and any("esop-news-sync exit=$LASTEXITCODE" in l for l in ls[news:news + 3])
-
-
-def test_holders_and_insider_notices_are_read_in_the_evening_after_the_esop_news():
-    """Đọc cổ đông và giao dịch nội bộ hằng đêm (15/12/2026): every watched ticker, after the ESOP news the ESOP sign reads with them."""
-    ls = lines()
-    news = next(i for i, l in enumerate(ls) if "esop-news-sync --data-dir $data" in l)
     kept, prices = (next(i for i, l in enumerate(ls) if f"jobs.step {step} --data-dir $data" in l) for step in ("clear-rules-save", "price-history-sync"))
     note = next(i for i, l in enumerate(ls) if "jobs.step own-rule-alerts --data-dir $data" in l)
-    assert note > kept and "own-rule-alerts exit=$LASTEXITCODE" in ls[note + 1]  # told from the board just kept
-    assert kept > prices and "clear-rules-save exit=$LASTEXITCODE" in ls[kept + 1]  # read from the closes of this session
-    holders = next(i for i, l in enumerate(ls) if "jobs.step --timeout 600 holders-sync --data-dir $data" in l)
-    assert holders > news and any("holders-sync exit=$LASTEXITCODE" in l for l in ls[holders:holders + 3])
+    assert note > kept and "own-rule-alerts exit=$LASTEXITCODE" in ls[note + 1]
+    assert kept > prices and "clear-rules-save exit=$LASTEXITCODE" in ls[kept + 1]
+
+
+def test_the_long_evening_steps_go_side_by_side_by_source_owner_02_01_2027():
+    """In the 20:00 slot, after the fundamentals (share-docs-sync settles their counts) and before the alerts that read what they store."""
+    ls = lines()
+    at = lambda text: next(i for i, l in enumerate(ls) if text in l)  # noqa: E731
+    lanes = at("-m investment_agent.jobs.evening --log $log --data-dir $data")
+    assert at("(Get-Date).Hour -ge 20") < at("fundamentals-sync --data-dir $data --limit 8") < at("own-rule-alerts --data-dir") < lanes < at("jobs.step screen-check") < at("portfolio-alerts --data-dir")
+    assert "evening-lanes exit=$LASTEXITCODE" in ls[lanes + 1]
+    steps = {lane: [name for _, name, _ in steps] for lane, steps in LANES.items()}
+    assert steps == {
+        "vndirect": ["proprietary-sync", "foreign-sync", "index-history-sync", "general-ratios-sync", "valuation-check-sync", "esop-news-sync", "holders-sync"],
+        "vietcap": ["bank-notes-sync", "company-notes-sync"],  # both ask Vietcap; the company notes wait 10 s before their first call (25/11/2026)
+        "documents": ["insider-docs-sync", "share-docs-sync", "filings-sync", "audit-opinions-sync", "plans-sync"]}  # OCR: never two at once
+    assert not any(f" {name} --data-dir" in l and "--catch-up" not in l for names in steps.values() for name in names for l in ls)  # nowhere twice
+    limits = {name: limit for steps in LANES.values() for limit, name, _ in steps}
+    assert (limits["insider-docs-sync"], limits["share-docs-sync"], limits["filings-sync"], limits["audit-opinions-sync"]) == (900, 600, 1800, 2400)
 
 
 def test_statements_are_stored_before_the_fundamentals_built_from_them():

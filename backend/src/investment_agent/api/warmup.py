@@ -28,9 +28,9 @@ LOOK_SECONDS = 15
 STARTUP_WAIT_SECONDS = 60
 
 
-def signed_headers(settings: InternalAuthSettings, method: str, target: str, *, now: float) -> dict[str, str]:
+def signed_headers(settings: InternalAuthSettings, method: str, target: str, *, now: float, body: bytes = b"") -> dict[str, str]:
     timestamp, nonce, correlation = str(int(now)), secrets.token_hex(16), str(uuid.uuid4())
-    canonical = "\n".join(["v1", timestamp, nonce, settings.owner_uid, "owner", correlation, method, target, hashlib.sha256(b"").hexdigest()])
+    canonical = "\n".join(["v1", timestamp, nonce, settings.owner_uid, "owner", correlation, method, target, hashlib.sha256(body).hexdigest()])
     return {"authorization": f"Bearer {settings.token}", "x-owner-uid": settings.owner_uid, "x-owner-role": "owner", "x-correlation-id": correlation,
             "x-request-timestamp": timestamp, "x-request-nonce": nonce,
             "x-request-signature": hmac.new(settings.hmac_secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()}

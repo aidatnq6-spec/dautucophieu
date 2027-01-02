@@ -76,7 +76,7 @@ scripts\windows\register-tasks.ps1 -Unregister
 
 Đăng ký yêu cầu `.env.local`, lịch giao dịch năm hiện tại và múi giờ máy UTC+07. Tác vụ dùng đường dẫn tuyệt đối, không truyền token qua tham số, chạy ẩn, `StartWhenAvailable` để chạy bù, và không sửa tác vụ khác. Tác vụ `InvestmentAgent-AfterClose` được chạy tối đa 120 phút, vì lượt 20:00 mất khoảng 17 phút trước khi tới `filings-sync`, mà bước này được chạy tới 30 phút (45 phút từ 02/01/2027, vì trong mùa báo cáo bước đọc 40 phút) (ngày 28/11/2026, giới hạn cũ 30 phút đã dừng lượt 20:00 ngay giữa `filings-sync`). Sau đó `audit-opinions-sync` (13/12/2026) chạy tới 25 phút; lượt 20:00 ngày 12/12/2026 xong lúc 20:31, nên vẫn dưới 90 phút (giới hạn lúc đó); từ 27/12/2026 là 120 phút, vì các lượt gần đây mất 32–68 phút và đêm cao điểm mùa báo cáo thêm khoảng 12 phút. Đổi giới hạn thì chạy lại `register-tasks.ps1 -Register`.
 
-Cả năm tác vụ chạy qua `scripts\windows\run-hidden.py` bằng `pythonw.exe` của bản Python trên máy (không phải bản trong `.venv`: bản đó tắt luôn ứng dụng mà tác vụ cập nhật vừa khởi động), nên không cửa sổ nào hiện lên (27/12/2026; trước đó Windows Terminal mở một cửa sổ mỗi 5 phút trước khi `-WindowStyle Hidden` có tác dụng). Mã thoát giữ nguyên; tác vụ bị dừng thì mọi tiến trình nó mở cũng dừng, tác vụ tự xong thì ứng dụng nó vừa khởi động chạy tiếp. Đổi bản Python hay chuyển thư mục thì chạy lại `register-tasks.ps1 -Register`.
+Cả sáu tác vụ chạy qua `scripts\windows\run-hidden.py` bằng `pythonw.exe` của bản Python trên máy (không phải bản trong `.venv`: bản đó tắt luôn ứng dụng mà tác vụ cập nhật vừa khởi động), nên không cửa sổ nào hiện lên (27/12/2026; trước đó Windows Terminal mở một cửa sổ mỗi 5 phút trước khi `-WindowStyle Hidden` có tác dụng). Mã thoát giữ nguyên; tác vụ bị dừng thì mọi tiến trình nó mở cũng dừng, tác vụ tự xong thì ứng dụng nó vừa khởi động chạy tiếp. Đổi bản Python hay chuyển thư mục thì chạy lại `register-tasks.ps1 -Register`.
 
 Trong lúc lượt sau phiên đang chạy, `run-after-close.ps1` khởi động `investment_agent.jobs.shutdown_guard` chạy nền. Bấm Shut down hay Restart lúc này, Windows hiện màn hình "This app is preventing shutdown" với dòng chữ ghi giờ bắt đầu và bước đang chạy. Bấm **Cancel** để máy chạy tiếp, hoặc **Shut down anyway** để tắt (Tình trạng hệ thống sẽ báo lượt bị dừng sau đó). Máy cũng không tự ngủ khi để không trong lúc lượt chạy. Guard tự thoát khi lượt chạy kết thúc, chậm nhất sau 130 phút; guard lỗi thì lượt chạy vẫn tiếp tục và log ghi `shutdown-guard exit=1`. Windows không cho chặn khi chủ động bấm Sleep, gập máy, giữ nút nguồn, mất điện, `shutdown /f` hay Windows Update ép khởi động lại: các trường hợp đó chỉ có tin báo sau ([2026-11-29-luot-chay-bi-dung-design.md](../superpowers/specs/2026-11-29-luot-chay-bi-dung-design.md)). Máy tắt hoặc ngủ thì không bảo đảm đúng giờ.
 
@@ -94,9 +94,20 @@ Tác vụ `InvestmentAgent-Update` (đăng ký cùng `register-tasks.ps1 -Regist
 - Build lỗi thì quay về commit trước, build lại và khởi động bản đó.
 - Nhật ký: `logs\update.log`, một dòng mỗi lần có cập nhật, bỏ qua hoặc lỗi.
 
+### Hỏi đáp qua Telegram
+
+Tác vụ `InvestmentAgent-TelegramChat` chạy từ lúc đăng nhập (`run-telegram-chat.ps1`, `python -m investment_agent.telegram_chat`), chờ tin nhắn gửi cho bot và trả lời bằng số của ứng dụng trên máy. `update-app.ps1` khởi động lại nó cùng ứng dụng (`telegram-chat=restarted` trong `logs\update.log`). Thiết kế: [spec](../superpowers/specs/2027-01-02-hoi-dap-telegram-design.md).
+
+1. Đăng ký một lần: `scripts\windows\register-tasks.ps1 -Register -Only InvestmentAgent-TelegramChat`, rồi chạy tác vụ (hoặc đăng nhập lại).
+2. Ghép tài khoản: Cài đặt → Hỏi đáp qua Telegram → Tạo mã ghép, rồi nhắn mã cho bot trong chat riêng.
+3. Trong chat riêng: nhắn một mã, `/menu`, hoặc bấm nút. Trong nhóm bot không đưa số nào.
+
+- Mất điện thoại hoặc tài khoản Telegram: bấm **Bỏ ghép**.
+- Bot không trả lời: xem Tình trạng hệ thống và `logs\telegram-chat.log` (`http_409` là có chương trình khác đang đọc tin của cùng bot, `http_401` là token sai).
+
 ## Dừng
 
 - Dừng lịch: `register-tasks.ps1 -Unregister`.
-- Dừng Telegram: tắt "Cho phép gửi" trong Cài đặt hoặc xóa `TELEGRAM_BOT_TOKEN`.
+- Dừng Telegram: tắt "Cho phép gửi" trong Cài đặt hoặc xóa `TELEGRAM_BOT_TOKEN`. Dừng riêng phần hỏi đáp: bấm "Bỏ ghép".
 - Dừng AI: giữ chính sách AI ở trạng thái chưa duyệt hoặc xóa `OPENROUTER_API_KEY`.
 - Dừng ứng dụng: kết thúc tiến trình `python.exe` (investment_agent.api.app) và `node.exe` (next start) trong Task Manager.

@@ -31,8 +31,8 @@ test("a page with fewer than three sections has no shortcut strip", async ({ pag
 test("on a phone the shortcut lands below the sticky menu bar, with no horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto("/settings");
-  await jumps(page).getByRole("button", { name: "Telegram" }).click();
-  const heading = page.getByRole("heading", { level: 2, name: "Telegram" });
+  await jumps(page).getByRole("button", { name: "Telegram", exact: true }).click();
+  const heading = page.getByRole("heading", { level: 2, name: "Telegram", exact: true });
   await expect(heading).toBeInViewport();
   const [headingTop, barBottom] = await Promise.all([
     heading.evaluate((h) => h.getBoundingClientRect().top),

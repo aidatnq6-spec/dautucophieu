@@ -62,7 +62,8 @@ try {
         $appExit = $LASTEXITCODE
         # The remote MCP for claude.ai (28/11/2026) loads the code once at start, so it restarts with the app.
         $mcp = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restart-mcp-remote.ps1') | Out-String
-        Write-Log "$result restart exit=$appExit mcp-remote=$($mcp.Trim())"
+        $chat = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restart-telegram-chat.ps1') | Out-String
+        Write-Log "$result restart exit=$appExit mcp-remote=$($mcp.Trim()) telegram-chat=$($chat.Trim())"
     }
 } finally {
     Exit-RepoLock $lock

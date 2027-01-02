@@ -21,12 +21,14 @@ $warName = 'InvestmentAgent-WarNews'
 $warArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-war-news.ps1')`""
 $mcpName = 'InvestmentAgent-McpRemote'
 $mcpArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-mcp-remote.ps1')`""
+$chatName = 'InvestmentAgent-TelegramChat'
+$chatArgument = "$hidden -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'run-telegram-chat.ps1')`""
 
 if ($Unregister) {
-    foreach ($n in $name, $updateName, $alertsName, $warName, $mcpName) {
+    foreach ($n in $name, $updateName, $alertsName, $warName, $mcpName, $chatName) {
         if (Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $n -Confirm:$false }
     }
-    Write-Host "Đã gỡ $name, $updateName, $alertsName, $warName và $mcpName (nếu có)."
+    Write-Host "Đã gỡ $name, $updateName, $alertsName, $warName, $mcpName và $chatName (nếu có)."
     return
 }
 
@@ -37,6 +39,7 @@ Write-Host "Tác vụ: $updateName — 10 phút một lần và khi đăng nhậ
 Write-Host "Tác vụ: $alertsName — 5 phút một lần từ 09:00 đến 16:35 mỗi ngày: cảnh báo giá trong phiên (ngoài phiên lệnh tự bỏ qua) và kiểm tra bản tin sau phiên đã gửi chưa."
 Write-Host "Tác vụ: $warName — 5 phút một lần cả ngày: đọc tin chiến sự Trung Đông từ 5 báo, nhắc Telegram (đêm gom đến 06:00)."
 Write-Host "Tác vụ: $mcpName — khi đăng nhập: chạy MCP dữ liệu công khai từ xa trên 127.0.0.1:8770 cho Tailscale Funnel (chỉ khi .env.local có MCP_REMOTE_SECRET), tự chạy lại khi dừng."
+Write-Host "Tác vụ: $chatName — khi đăng nhập: nghe tin nhắn Telegram và trả lời tài khoản đã ghép ở Cài đặt (chỉ khi .env.local có TELEGRAM_BOT_TOKEN), tự chạy lại khi dừng."
 if (-not $Register) { Write-Host 'Chưa đăng ký. Chạy lại với -Register sau khi cấu hình xong.'; return }
 
 $calendars = @('data\trading-calendar.json', "config\trading-calendar-hose-$((Get-Date).Year).json")
@@ -54,6 +57,15 @@ if (-not $Only -or $Only -eq $warName) {
     Register-ScheduledTask -TaskName $warName -Action $warAction -Trigger $warTrigger -Settings $warSettings `
         -Description 'Nhắc chiến sự Trung Đông qua Telegram' -Force -ErrorAction Stop | Out-Null
     Write-Host "Đã đăng ký $warName. Nhật ký: logs\scheduler.log (dòng war-news)."
+}
+# Hỏi đáp qua Telegram (02/01/2027): one long-running process from logon, restarted every minute if it stops, never time-limited.
+if (-not $Only -or $Only -eq $chatName) {
+    $chatAction = New-ScheduledTaskAction -Execute $launcher -Argument $chatArgument -WorkingDirectory $script:RepoRoot
+    $chatTrigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+    $chatSettings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+    Register-ScheduledTask -TaskName $chatName -Action $chatAction -Trigger $chatTrigger -Settings $chatSettings `
+        -Description 'Hỏi đáp qua Telegram: trả lời tài khoản đã ghép' -Force -ErrorAction Stop | Out-Null
+    Write-Host "Đã đăng ký $chatName. Nhật ký: logs\telegram-chat.log."
 }
 if ($Only) { return }
 

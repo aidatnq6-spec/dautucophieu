@@ -8,6 +8,7 @@ import { SourceStatusSection } from "./source-status";
 import { CapmSettings } from "./capm";
 import { FormErrors } from "./form-errors";
 import { PortfolioSettingsSection } from "./portfolio-settings";
+import { TelegramChat } from "./telegram-chat";
 
 type Notify = { enabled: boolean; chat_id: string | null; members_may_view_personal_data: boolean; scheduled_enabled: boolean };
 type NotifyView = { version: number; settings: Notify; bot_token_configured: boolean };
@@ -89,6 +90,7 @@ export function SettingsView() {
           Gửi tự động theo lịch sau phiên</label>
         <div className="actions"><button className="btn primary" onClick={() => void save("notify")}><Save size={16} aria-hidden="true" />Lưu Telegram</button></div>
       </section>
+      <TelegramChat />
       <section className="surface">
         <h2>Lịch sau phiên</h2>
         <p>Chạy lúc 15:30, thử lại 20:00 (giờ Việt Nam) chỉ khi giá của phiên chưa về đủ; 08:30 sáng và khi máy bật lại sẽ chạy bù phiên gần nhất chưa có bản tin.

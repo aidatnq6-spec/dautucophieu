@@ -476,6 +476,10 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
         if issues:
             problems.append({"id": "source:mcp-remote", "label": "Kết nối từ xa",
                              "detail": "; ".join(issues) + "; claude.ai trên web và điện thoại không gọi được dữ liệu"})
+    from investment_agent.services.telegram_pairing import silent
+    if silent(data_dir, now=aware):  # Hỏi đáp qua Telegram (02/01/2027): only once an account is paired
+        problems.append({"id": "telegram-chat", "label": "Hỏi đáp Telegram",
+                         "detail": "quá 5 phút không nghe tin nhắn (tác vụ InvestmentAgent-TelegramChat, logs/telegram-chat.log); bot không trả lời được"})
     times = {p.stem: datetime.fromtimestamp(p.stat().st_mtime, timezone.utc) for p in (data_dir / "index-history").glob("*.json")}         if (data_dir / "index-history").is_dir() else {}
     over = sorted((t, s) for s, t in times.items() if aware - t > timedelta(days=HISTORY_MAX_DAYS))
     oldest = min(times.items(), key=lambda kv: kv[1]) if times else None

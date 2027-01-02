@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, api, requestId } from "../lib/api";
+import { formatDay } from "../lib/format";
 
 // Sổ ESOP nhập tay (owner, 13/12/2026; Behind the Numbers buổi 2): ESOP shares sold below the market are pay that VAS keeps out of the
 // income statement. The owner enters each issue; the market price left blank is VNDirect's unadjusted close of the day.
@@ -102,7 +103,7 @@ export function EsopBook({ symbol }: { symbol: string }) {
           <th>Nguồn</th><th /></tr></thead>
         <tbody>{view.entries.map((e, i) => (
           <tr key={`${e.date}-${i}`}>
-            <td data-label="Năm">{e.year}</td><td data-label="Ngày">{e.date}</td><td data-label="Số cổ phiếu" className="num">{vnd(e.shares)}</td>
+            <td data-label="Năm">{e.year}</td><td data-label="Ngày">{formatDay(e.date)}</td><td data-label="Số cổ phiếu" className="num">{vnd(e.shares)}</td>
             <td data-label="Giá phát hành" className="num">{vnd(e.price)}</td>
             <td data-label="Thị giá" className="num">{e.market_price ? vnd(e.market_price) : "—"}<div className="caption">{e.market_source}</div></td>
             <td data-label="Nguồn">{e.source}</td>

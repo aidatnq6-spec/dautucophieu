@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatVnd } from "../lib/format";
+import { formatVnd, formatDay } from "../lib/format";
 
 export type HoldingRow = { security_id: string; quantity: number; pending_quantity: number; total_cost: string; average_cost: string; price: string | null;
   price_date: string | null; market_value: string | null; unrealized_gain: string | null; weight_of_capital: string | null; scope: string;
@@ -23,7 +23,7 @@ export function HoldingsTable({ rows }: { rows: HoldingRow[] }) {
           <td data-label="Mã"><Link href={`/research/${r.security_id}`}><strong>{r.security_id}</strong></Link></td>
           <td data-label="Số lượng" className="num">{r.quantity.toLocaleString("vi-VN")}{r.pending_quantity ? ` (+${r.pending_quantity.toLocaleString("vi-VN")} chờ về)` : ""}</td>
           <td data-label="Giá vốn bình quân" className="num">{formatVnd(r.average_cost, { unit: false })}</td>
-          <td data-label="Giá (ngày)" className="num">{r.price ? `${formatVnd(r.price, { unit: false })} (${r.price_date})` : "Chưa có giá"}</td>
+          <td data-label="Giá (ngày)" className="num">{r.price ? `${formatVnd(r.price, { unit: false })} (${formatDay(r.price_date)})` : "Chưa có giá"}</td>
           <td data-label="Giá trị" className="num">{formatVnd(r.market_value)}</td>
           <td data-label="Lãi/lỗ chưa thực hiện" className="num gain"><SignedGain value={r.unrealized_gain} /></td>
         </tr>))}

@@ -589,7 +589,7 @@ export function FinancialTables({ symbol }: { symbol: string }) {
         phiếu cuối quý, còn P/E, EV/EBITDA, EV/doanh thu, lợi suất FCFF và ROE của quý tính trên 4 quý tới quý đó (thiếu một quý thì để trống); vốn hoá ở thẻ 4 quý theo giá gần nhất × số cổ phiếu hiện tại; nợ ròng = nợ vay
         ngắn + dài hạn − tiền − đầu tư tài chính ngắn hạn; từ 2026 đầu tư tài chính ngắn hạn có thể gồm cả khoản cho vay (Thông tư 99); EV = vốn hoá + nợ ròng + lợi ích cổ đông không kiểm soát; P/B trên vốn chủ của công ty mẹ;
         ROE = LNST công ty mẹ ÷ vốn chủ bình quân đầu và cuối kỳ. Thiếu một thành phần thì để trống, không ước lượng. Kiểm tra chéo: lãi gộp với doanh thu
-        − giá vốn, tổng 4 quý với cả năm, LNST với nguồn Vnstock, giá trị còn lại với nguyên giá + hao mòn lũy kế; dòng tiền quý những năm cũ thường lệch số cả năm đã kiểm toán.
+        − giá vốn, tổng 4 quý với cả năm, LNST với báo cáo cơ bản đã lưu, giá trị còn lại với nguyên giá + hao mòn lũy kế; dòng tiền quý những năm cũ thường lệch số cả năm đã kiểm toán.
         Tài sản cố định: số dư cuối kỳ (không cộng 4 quý). Mức hao mòn = hao mòn lũy kế ÷ nguyên giá TSCĐ hữu hình: tài sản đã cũ đến đâu.
         XDCB ÷ TSCĐ hữu hình = chi phí xây dựng cơ bản dở dang ÷ TSCĐ hữu hình còn lại: phần tài sản sắp hình thành; khi dự án xong, XDCB kết
         chuyển sang nguyên giá và khấu hao sẽ tăng. Capex ÷ khấu hao lớn hơn 1: đang đầu tư nhiều hơn phần hao mòn. Vòng quay TSCĐ hữu hình =

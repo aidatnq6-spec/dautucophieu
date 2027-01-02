@@ -19,7 +19,7 @@ test("the board shows MACD and RSI by frame and highlights what changed", async 
   // Reasons for empty cells sit once under the card, naming their frames, not inside the narrow cells.
   await expect(page.getByRole("region", { name: "FPT" })).toContainText("H1: Chưa có giá của phiên");
   await expect(page.getByRole("region", { name: "VN10Y" })).toContainText("M, W, D1, H4, H1: Không có nguồn miễn phí hợp lệ");
-  await expect(page.getByText(/so với phiên 2026-10-22/)).toBeVisible();
+  await expect(page.getByText(/so với phiên 22\/10\/2026/)).toBeVisible();
   await expect(page.getByText(/không phải khuyến nghị/)).toBeVisible();
 });
 

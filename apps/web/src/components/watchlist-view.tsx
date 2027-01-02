@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "../lib/api";
-import { formatRatio, formatVnd } from "../lib/format";
+import { formatRatio, formatVnd, formatDay } from "../lib/format";
 import { HeldFilter, type HeldMode, heldMatch } from "./held-filter";
+import { priceSource } from "./labels";
 
 type Row = { ticker: string; groups: string[]; held: boolean; close: string | null; date: string | null;
   change_1d: string | null; change_20d: string | null; stale: boolean };
@@ -55,7 +56,7 @@ export function WatchlistView() {
   if (!data.rows.length) return <p className="muted">Chưa có mã nào trong data\market-symbols.txt.</p>;
   return (
     <section className="surface" aria-label="Giá các mã theo dõi">
-      <p className="notice">Chỉ là dữ liệu giá ({data.provenance === "vnstock_adjusted" ? "Vnstock, giá đã điều chỉnh" : data.provenance}), không phải khuyến nghị mua bán.
+      <p className="notice">Chỉ là dữ liệu giá ({priceSource(data.provenance)}), không phải khuyến nghị mua bán.
         Mã chỉ được nghiên cứu để mua khi có dữ liệu 10 năm đã kiểm chứng.</p>
       <div className="actions" role="radiogroup" aria-label="Lọc theo nhóm">
         {FILTERS.map((f) => <label key={f.id} className="choice"><input type="radio" name="filter" checked={filter === f.id} onChange={() => setFilter(f.id)} />{f.label}</label>)}
@@ -70,7 +71,7 @@ export function WatchlistView() {
             <tr key={r.ticker}>
               <td><Link href={`/research/${r.ticker}`}><strong>{r.ticker}</strong></Link>{r.held && <> <span className="pill good">Đang nắm</span></>}</td>
               <td>{r.groups.join(", ") || "—"}</td>
-              <td className="num">{r.close ? <>{formatVnd(r.close, { unit: false })} <span className="caption">({r.date}{r.stale ? ", giá cũ" : ""})</span></> : "Chưa có giá"}</td>
+              <td className="num">{r.close ? <>{formatVnd(r.close, { unit: false })} <span className="caption">({formatDay(r.date)}{r.stale ? ", giá cũ" : ""})</span></> : "Chưa có giá"}</td>
               <td className="num"><Change value={r.change_1d} /></td>
               <td className="num"><Change value={r.change_20d} /></td>
             </tr>))}

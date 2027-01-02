@@ -58,3 +58,11 @@ it("ratioToInput gives a kept ratio back whole, so that saving a form untouched 
   expect(["0.25", "0.125", "0.1255", "0.05", "0.003", "1", "0", "0.10"].map(ratioToInput)).toEqual(["25", "12,5", "12,55", "5", "0,3", "100", "0", "10"]);
   for (const v of ["0.25", "0.1255", "0.003", "1"]) expect(percentToRatio(ratioToInput(v))).toBe(v);
 });
+
+it("a day is written day first; what is not a plain ISO day stays as it is", async () => {
+  const { formatDay } = await import("./format");
+  expect(formatDay("2026-10-23")).toBe("23/10/2026");
+  expect(formatDay("15/03/2024")).toBe("15/03/2024");
+  expect(formatDay("2026")).toBe("2026");
+  expect(formatDay(null)).toBe("—");
+});

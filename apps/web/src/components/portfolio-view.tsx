@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Pencil, Plus, Undo2, XCircle } from "lucide-react";
 import { ApiError, api, requestId, type ApiFailure } from "../lib/api";
-import { formatVnd } from "../lib/format";
+import { formatVnd, formatDay } from "../lib/format";
 import { FormErrors } from "./form-errors";
 import { HoldingsView, type Holding } from "./holdings-view";
 import { LEDGER_ERRORS, TYPE_LABEL, TransactionForm, type LedgerEvent } from "./transaction-form";
@@ -152,7 +152,7 @@ export function PortfolioView() {
           <tbody>
             {shownEvents.map((e) => (
               <tr key={e.event_id}>
-                <td>{e.effective_at}</td><td className="num">{e.sequence}</td><td>{TYPE_LABEL[e.type] ?? e.type}</td><td>{e.security_id ?? ""}</td>
+                <td>{formatDay(e.effective_at)}</td><td className="num">{e.sequence}</td><td>{TYPE_LABEL[e.type] ?? e.type}</td><td>{e.security_id ?? ""}</td>
                 <td className="num">{e.quantity?.toLocaleString("vi-VN") ?? ""}</td><td className="num">{formatVnd(e.price ?? e.amount ?? null)}</td>
                 <td className="num">{e.fee !== undefined ? `${formatVnd(e.fee, { unit: false })} / ${formatVnd(e.tax ?? "0", { unit: false })}` : ""}</td>
                 <td>{["buy", "sell", "deposit", "withdrawal"].includes(e.type) && <>
@@ -162,7 +162,7 @@ export function PortfolioView() {
             ))}
             {shownCancelled.map((e) => (
               <tr key={e.event_id} className="muted">
-                <td>{e.effective_at}</td><td className="num">{e.sequence}</td><td>{TYPE_LABEL[e.type] ?? e.type} (đã hủy)</td><td>{e.security_id ?? ""}</td><td /><td /><td />
+                <td>{formatDay(e.effective_at)}</td><td className="num">{e.sequence}</td><td>{TYPE_LABEL[e.type] ?? e.type} (đã hủy)</td><td>{e.security_id ?? ""}</td><td /><td /><td />
                 <td><button className="btn text" onClick={() => void amend("restore", e.event_id)}><Undo2 size={15} aria-hidden="true" />Khôi phục</button></td>
               </tr>
             ))}

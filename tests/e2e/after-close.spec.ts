@@ -17,8 +17,8 @@ test("creating an after-close report shows progress and a readable brief", async
   await page.getByLabel("Ngày phiên").fill("2026-10-23");
   await page.getByRole("button", { name: "Tạo bản tin", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(/Đã phát hành|Thiếu dữ liệu/);
-  await page.getByRole("link", { name: "Phiên 2026-10-23" }).first().click();
-  await expect(page.getByRole("heading", { name: "Bản tin phiên 2026-10-23" })).toBeVisible();
+  await page.getByRole("link", { name: "Phiên 23/10/2026" }).first().click();
+  await expect(page.getByRole("heading", { name: "Bản tin phiên 23/10/2026" })).toBeVisible();
   for (const heading of ["Thị trường phiên 23/10", "Danh mục: kết luận", "Danh mục", "Cơ hội và cảnh báo", "Kiểm tra dữ liệu"]) {
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
@@ -28,12 +28,12 @@ test("creating an after-close report shows progress and a readable brief", async
 
 test("re-running the same session does not create a second report", async ({ page }) => {
   await openReports(page);
-  await expect(page.getByRole("link", { name: "Phiên 2026-10-23" }).first()).toBeVisible();
-  const before = await page.getByRole("link", { name: "Phiên 2026-10-23" }).count();
+  await expect(page.getByRole("link", { name: "Phiên 23/10/2026" }).first()).toBeVisible();
+  const before = await page.getByRole("link", { name: "Phiên 23/10/2026" }).count();
   await page.getByLabel("Ngày phiên").fill("2026-10-23");
   await page.getByRole("button", { name: "Tạo bản tin", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(/Đã phát hành|Thiếu dữ liệu/);
-  await expect(page.getByRole("link", { name: "Phiên 2026-10-23" })).toHaveCount(before);
+  await expect(page.getByRole("link", { name: "Phiên 23/10/2026" })).toHaveCount(before);
 });
 
 test("a future session is refused", async ({ page }) => {
@@ -45,7 +45,7 @@ test("a future session is refused", async ({ page }) => {
 
 test("a report can be previewed for Telegram and a test send needs confirmation", async ({ page }) => {
   await openReports(page);
-  await page.getByRole("link", { name: "Phiên 2026-10-23" }).first().click();
+  await page.getByRole("link", { name: "Phiên 23/10/2026" }).first().click();
   await page.getByRole("button", { name: "Xem trước tin Telegram" }).click();
   await expect(page.getByRole("region", { name: "Xem trước Telegram" })).toContainText("BẢN TIN SAU PHIÊN 23/10/2026");
 

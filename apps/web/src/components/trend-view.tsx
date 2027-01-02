@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { HeldFilter, type HeldMode, inHeld } from "./held-filter";
+import { formatDay } from "../lib/format";
 
 type Cell = { macd: string | null; rsi: number | null; zone: string | null; reason: string | null;
   macd_changed?: boolean; previous_macd?: string | null; rsi_changed?: boolean; previous_zone?: string | null };
@@ -79,8 +80,8 @@ export function TrendView() {
   if (data === null) return <p className="muted">Chưa có bảng: bảng được lập tự động từ 15:30 mỗi phiên giao dịch.</p>;
   return (
     <>
-      <p className="notice">Phiên {data.session_date} · lập lúc {new Date(data.generated_at).toLocaleString("vi-VN")} ·{" "}
-        {data.previous_date ? `ô viền đậm là ô đổi trạng thái so với phiên ${data.previous_date}` : "chưa có phiên trước để so sánh"}.
+      <p className="notice">Phiên {formatDay(data.session_date)} · lập lúc {new Date(data.generated_at).toLocaleString("vi-VN")} ·{" "}
+        {data.previous_date ? `ô viền đậm là ô đổi trạng thái so với phiên ${formatDay(data.previous_date)}` : "chưa có phiên trước để so sánh"}.
         Chỉ để theo dõi, không phải khuyến nghị.</p>
       <div className="trend-legend" aria-label="Chú thích">
         <span className="trend-macd up">up</span> MACD trên đường tín hiệu

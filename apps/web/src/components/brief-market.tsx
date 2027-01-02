@@ -194,7 +194,7 @@ export function BriefMarket({ market, session }: { market: MarketSection | null;
         <p data-testid="index-volume">Khối lượng khớp lệnh: {shape.volume.status === "ok"
           ? <>{num(shape.volume.today, 0)} cp · {baseText(shape.volume)} <span className="caption">(trung bình {num(shape.volume.avg20, 0)} cp)</span></>
           : <span className="muted">chưa có số liệu ({shape.volume.reason})</span>}</p>
-        <p className="caption">Nến ngày VN-Index theo KBS (vnstock); cao/thấp có thể gồm mức tham chiếu đầu phiên.</p>
+        <p className="caption">Nến ngày VN-Index theo VNDirect; cao/thấp có thể gồm mức tham chiếu đầu phiên.</p>
       </> : <Gap what="Trong phiên" section={shape} />)}
       {market.asia_line && <p data-testid="asia-line">{market.asia_line}</p>}
       {market.us_line && <p data-testid="us-line">{market.us_line}</p>}

@@ -352,6 +352,8 @@ ol.quality-steps{padding-left:0;list-style:none;margin:6px 0}.quality-steps>li{m
 .to-bottom:hover{border-color:var(--brand);background:var(--nav-on-bg)}
 @media(max-width:650px){.to-top{right:14px;bottom:14px}.to-bottom{right:14px;top:auto;bottom:66px}}
 /* Trợ lý */
+/* eleven columns: their headings wrap, or the table runs out of its box below 1440px */
+.hs-table th{white-space:normal;vertical-align:bottom}
 .as-fab{position:fixed;right:78px;bottom:16px;z-index:31;width:64px;height:64px;border-radius:50%;border:0;padding:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));transition:transform .15s}
 .as-fab:hover{transform:translateY(-2px) scale(1.05)}
 .ms-blink .ms-eyes{animation:ms-blink 5s infinite;transform-origin:32px 34px}
@@ -368,7 +370,11 @@ ol.quality-steps{padding-left:0;list-style:none;margin:6px 0}.quality-steps>li{m
 .as-bot p{margin:4px 0;overflow-wrap:anywhere}.as-links{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-weight:600}
 .as-quick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}.as-quick .btn{font-size:12.5px;text-align:left;white-space:normal;line-height:1.25}
 .as-input{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}.as-input input{flex:1;min-width:0}
-@media(max-width:650px){.as-fab{right:62px;bottom:8px;width:56px;height:56px}.as-panel{right:14px;bottom:70px}}
+@media(max-width:650px){.as-fab{right:62px;bottom:8px;width:56px;height:56px}.as-panel{right:14px;bottom:70px}main.content{padding-bottom:84px}}
+/* The round buttons stand in a margin of their own beside the page, the robot above "Lên đầu trang", so none covers a button (owner, 02/01/2027).
+ * On a wider screen the page is centred and leaves that margin anyway; on a phone the page ends above them. */
+@media(min-width:651px){.as-fab{right:6px;bottom:70px;width:48px;height:48px}.as-panel{bottom:126px;max-height:min(640px,calc(100vh - 160px))}.to-top,.to-bottom{right:8px}}
+@media(min-width:651px) and (max-width:1750px){main.content{padding-left:18px;padding-right:60px}}
 .page-jumps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .page-jumps button{border:1px solid var(--line);background:var(--paper);color:var(--link);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
 .page-jumps button:hover,.page-jumps button[aria-current="true"]{border-color:var(--brand);background:var(--nav-on-bg)}
@@ -502,7 +508,7 @@ main :is(h2,h3){scroll-margin-top:calc(var(--strip,0px) + 16px)}  /* --strip: he
 .ln-grid{display:block}.ln-result{position:static;break-inside:avoid;box-shadow:none}.tablewrap{overflow:visible}
 .ln-print{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:0 0 12px;font-size:13px}.ln-print>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}.ln-print dd{margin:0;font-weight:600}}
 /* Ma trận tín hiệu */
-.sm{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.sm h3{margin:0 0 8px;font-size:15px}.sm-filters{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:8px}.sm-filters [role=radiogroup]{display:flex;flex-wrap:wrap;gap:6px 16px}.sm-table th.sm-group{text-align:center;border-left:1px solid var(--line)}.sm-table td{white-space:nowrap}.sm-table th{white-space:normal}.sm-table td.sm-wrap{white-space:normal;min-width:5.5em}
+.sm{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.sm h3{margin:0 0 8px;font-size:15px}.sm-filters{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:8px}.sm-filters [role=radiogroup]{display:flex;flex-wrap:wrap;gap:6px 16px}.sm-table :is(th,td){padding-left:7px;padding-right:7px}.sm-table th.sm-group{text-align:center;border-left:1px solid var(--line)}.sm-table td{white-space:nowrap}.sm-table th{white-space:normal}.sm-table td.sm-wrap{white-space:normal;min-width:5.5em}
 .theme-pick{display:flex;gap:4px;margin:16px 12px 0;padding-top:14px;border-top:1px solid var(--line)}  /* under the menu, after Cài đặt */
 .theme-pick button{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap}
 .theme-pick button:hover{border-color:var(--brand)}.theme-pick button[aria-pressed=true]{background:var(--nav-on-bg);color:var(--nav-on-ink);border-color:var(--nav-on-ink);font-weight:600}

@@ -87,6 +87,8 @@ def main() -> int:
     wb.add_argument("--resend", action="store_true", help="send this week's note again (owner's request), on the weekend only")
     pa = commands.add_parser("price-alerts", help="during the session, Telegram note for the owner's price levels crossed")
     pa.add_argument("--data-dir", type=Path, required=True)
+    wn = commands.add_parser("war-news", help="Nhắc chiến sự: Telegram once two papers carry the same Middle East war event; the night is gathered to 06:00")
+    wn.add_argument("--data-dir", type=Path, required=True)
     sc = commands.add_parser("screen-check", help="Bộ lọc tín hiệu: Telegram note for tickers new to a saved screen, after the close")
     sc.add_argument("--data-dir", type=Path, required=True)
     sc.add_argument("--calendar", type=Path, required=True)
@@ -283,6 +285,8 @@ def main() -> int:
         return weekly_brief_cli(args.data_dir, args.calendar, resend=args.resend)
     if args.command == "price-alerts":
         return price_alerts_cli(args.data_dir)
+    if args.command == "war-news":
+        return war_news_cli(args.data_dir)
     if args.command == "screen-check":
         return screen_check_cli(args.data_dir, args.calendar)
     if args.command == "thesis-check":
@@ -2245,6 +2249,23 @@ def weekly_brief_cli(data_dir: Path, calendar_path: Path, resend: bool = False, 
                 "week_signals": week_signals([BriefStore(Path(data_dir)).read(d) or {} for d in sessions])}
     print(json.dumps(weekly_brief_run(data_dir, inputs=inputs, send=send, now=now, resend=resend)))
     return 0
+
+
+def war_news_cli(data_dir: Path, *, get=None, telegram=None, now=None) -> int:
+    """Nhắc chiến sự. Delivery settings are read only when there is a note to send; exit 1 when fewer than two papers answered."""
+    from datetime import datetime, timezone
+
+    import httpx
+
+    from investment_agent.services.war_alerts import check_war_news
+
+    def send(text: str) -> bool | None:
+        chosen = (telegram or _scheduled_telegram)(data_dir)
+        return None if chosen is None else bool(chosen[0](text))
+    with httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}) as client:
+        out = check_war_news(data_dir, get=get or (lambda url: client.get(url).raise_for_status().text), send=send, now=now or datetime.now(timezone.utc))
+    print(json.dumps(out))
+    return 0 if out["status"] == "ok" else 1
 
 
 def price_alerts_cli(data_dir: Path, now=None) -> int:

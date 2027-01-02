@@ -82,5 +82,5 @@ def test_what_a_finished_task_left_running_goes_on(tmp_path):
 def test_every_task_is_registered_through_the_hidden_launcher():
     text = (SCRIPTS / "register-tasks.ps1").read_text(encoding="utf-8-sig")
     actions = [l for l in text.splitlines() if "New-ScheduledTaskAction" in l]
-    assert len(actions) == 4 and all("-Execute $launcher" in l for l in actions)
+    assert len(actions) == 5 and all("-Execute $launcher" in l for l in actions)
     assert "sys.base_prefix" in text and "pythonw.exe" in text and "run-hidden.py" in text

@@ -40,6 +40,7 @@ Mỗi bước ghi một dòng `<thời điểm> <tên bước> exit=<mã>` vào 
 | `backup-drill` | Mỗi lượt, tự bỏ qua nếu chưa đủ 7 ngày | Khôi phục bản sao lưu mới nhất vào thư mục tạm rồi xóa | `data\alerts\restore-drill.json` |
 | `rule-checks-sync` | Lượt 08:30, mỗi tháng tính một lần | Kiểm chứng quy tắc kỹ thuật: tải nến VN100 từ 2016 (VNDirect, khoảng 1,5 phút), chỉ giữ kết quả | `data\rule-checks.json` |
 | `health-check` | Mỗi lượt và trong tác vụ `InvestmentAgent-Alerts` | Xem mục Tình trạng hệ thống bên dưới | `data\alerts\system-health.json` |
+| `war-news` | Tác vụ riêng `InvestmentAgent-WarNews`, 5 phút một lần cả ngày | Đọc RSS của BBC, France 24, NPR, Tuổi Trẻ, Thanh Niên; nhắc Telegram khi ít nhất 2 báo cùng đưa một loại diễn biến chiến sự Trung Đông; 22:00–06:00 gom thành một tin lúc 06:00 | `data\alerts\war-news.json` |
 
 ### Tình trạng hệ thống
 
@@ -67,12 +68,13 @@ Thiếu file hoặc `source` rỗng/`synthetic` thì lệnh thoát mã 2 và kh�
 ```powershell
 scripts\windows\register-tasks.ps1            # chỉ hiển thị kế hoạch
 scripts\windows\register-tasks.ps1 -Register  # đăng ký cho người dùng hiện tại
+scripts\windows\register-tasks.ps1 -Register -Only InvestmentAgent-WarNews  # chỉ tác vụ này
 scripts\windows\register-tasks.ps1 -Unregister
 ```
 
 Đăng ký yêu cầu `.env.local`, lịch giao dịch năm hiện tại và múi giờ máy UTC+07. Tác vụ dùng đường dẫn tuyệt đối, không truyền token qua tham số, chạy ẩn, `StartWhenAvailable` để chạy bù, và không sửa tác vụ khác. Tác vụ `InvestmentAgent-AfterClose` được chạy tối đa 120 phút, vì lượt 20:00 mất khoảng 17 phút trước khi tới `filings-sync`, mà bước này được chạy tới 30 phút (ngày 28/11/2026, giới hạn cũ 30 phút đã dừng lượt 20:00 ngay giữa `filings-sync`). Sau đó `audit-opinions-sync` (13/12/2026) chạy tới 25 phút; lượt 20:00 ngày 12/12/2026 xong lúc 20:31, nên vẫn dưới 90 phút (giới hạn lúc đó); từ 27/12/2026 là 120 phút, vì các lượt gần đây mất 32–68 phút và đêm cao điểm mùa báo cáo thêm khoảng 12 phút. Đổi giới hạn thì chạy lại `register-tasks.ps1 -Register`.
 
-Cả bốn tác vụ chạy qua `scripts\windows\run-hidden.py` bằng `pythonw.exe` của bản Python trên máy (không phải bản trong `.venv`: bản đó tắt luôn ứng dụng mà tác vụ cập nhật vừa khởi động), nên không cửa sổ nào hiện lên (27/12/2026; trước đó Windows Terminal mở một cửa sổ mỗi 5 phút trước khi `-WindowStyle Hidden` có tác dụng). Mã thoát giữ nguyên; tác vụ bị dừng thì mọi tiến trình nó mở cũng dừng, tác vụ tự xong thì ứng dụng nó vừa khởi động chạy tiếp. Đổi bản Python hay chuyển thư mục thì chạy lại `register-tasks.ps1 -Register`.
+Cả năm tác vụ chạy qua `scripts\windows\run-hidden.py` bằng `pythonw.exe` của bản Python trên máy (không phải bản trong `.venv`: bản đó tắt luôn ứng dụng mà tác vụ cập nhật vừa khởi động), nên không cửa sổ nào hiện lên (27/12/2026; trước đó Windows Terminal mở một cửa sổ mỗi 5 phút trước khi `-WindowStyle Hidden` có tác dụng). Mã thoát giữ nguyên; tác vụ bị dừng thì mọi tiến trình nó mở cũng dừng, tác vụ tự xong thì ứng dụng nó vừa khởi động chạy tiếp. Đổi bản Python hay chuyển thư mục thì chạy lại `register-tasks.ps1 -Register`.
 
 Trong lúc lượt sau phiên đang chạy, `run-after-close.ps1` khởi động `investment_agent.jobs.shutdown_guard` chạy nền. Bấm Shut down hay Restart lúc này, Windows hiện màn hình "This app is preventing shutdown" với dòng chữ ghi giờ bắt đầu và bước đang chạy. Bấm **Cancel** để máy chạy tiếp, hoặc **Shut down anyway** để tắt (Tình trạng hệ thống sẽ báo lượt bị dừng sau đó). Máy cũng không tự ngủ khi để không trong lúc lượt chạy. Guard tự thoát khi lượt chạy kết thúc, chậm nhất sau 130 phút; guard lỗi thì lượt chạy vẫn tiếp tục và log ghi `shutdown-guard exit=1`. Windows không cho chặn khi chủ động bấm Sleep, gập máy, giữ nút nguồn, mất điện, `shutdown /f` hay Windows Update ép khởi động lại: các trường hợp đó chỉ có tin báo sau ([2026-11-29-luot-chay-bi-dung-design.md](../superpowers/specs/2026-11-29-luot-chay-bi-dung-design.md)). Máy tắt hoặc ngủ thì không bảo đảm đúng giờ.
 

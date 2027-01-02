@@ -528,9 +528,9 @@ def test_the_war_block_reads_the_kept_headlines_and_asks_the_live_source_once_a_
     """Chiến sự (spec 2027-01-02-nhac-chien-su-design.md) on Vĩ mô."""
     import json
 
-    from investment_agent.api.routes import macro
+    from investment_agent.market import war_board
     asked = []
-    monkeypatch.setattr(macro, "_live_get", lambda url: asked.append(url) or json.dumps({"last": "10"}))
+    monkeypatch.setattr(war_board, "fetch_live", lambda url: asked.append(url) or json.dumps({"last": "10"}))
     clock = Clock()
     c = client(tmp_path, clock)
     body = call(c, clock, "GET", "/internal/macro/war").json()

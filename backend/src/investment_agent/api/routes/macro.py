@@ -511,31 +511,15 @@ def shocks_route(request: Request):
     return _read_shocks(Path(request.app.state.data_dir))
 
 
-_war_live: dict[str, tuple] = {}  # url -> (when, answer): Coinbase is asked at most once a minute
-
-
-def _live_get(url: str) -> str:
-    import httpx
-    response = httpx.get(url, timeout=10, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
-    response.raise_for_status()
-    return response.text
-
-
 @router.get("/war")
 def war_route(request: Request):
     """Chiến sự (owner 02/01/2027): the headlines war-news kept, beside oil, gold, Bitcoin, USD/VND and DXY against before 01/01/2027."""
-    from investment_agent.market.war_board import war_view
+    from investment_agent.market.war_board import live_get, war_view
     require_owner(request)
     if request.app.state.data_dir is None:
         return unavailable()
     moment = now(request)
-
-    def get(url: str) -> str:
-        hit = _war_live.get(url)
-        if not hit or not timedelta(0) <= moment - hit[0] < timedelta(minutes=1):
-            hit = _war_live[url] = (moment, _live_get(url))
-        return hit[1]
-    return war_view(Path(request.app.state.data_dir), get=get, now=moment)
+    return war_view(Path(request.app.state.data_dir), get=live_get(moment), now=moment)
 
 
 @router.get("/clock")

@@ -1,10 +1,11 @@
-"""chien_su for Claude (owner, 02/01/2027): the Chiến sự block of Vĩ mô from the files war-news and oil-shocks-sync keep; no live call."""
+"""chien_su for Claude (owner, 02/01/2027): the Chiến sự block of Vĩ mô from the stored files, with gold and Bitcoin read live as on
+the page (owner, same day)."""
 import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from investment_agent.market.leading import MacroStore
+from investment_agent.market import war_board
 from investment_agent.market.series import SeriesStore
 from investment_agent.public_tools import PublicData
 
@@ -14,6 +15,16 @@ NOW = datetime(2027, 1, 3, 9, 0, tzinfo=VN)
 
 def item(n, source, hour, kinds):
     return {"title": f"Tin {n}", "url": f"https://example.com/{n}", "source": source, "published": f"2027-01-03T{hour:02d}:00:00+07:00", "kinds": kinds}
+
+
+def no_answer(url):
+    raise OSError("offline")
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    monkeypatch.setattr(war_board, "fetch_live", no_answer)
+    war_board._live.clear()
 
 
 @pytest.fixture
@@ -42,7 +53,7 @@ def test_headlines_come_newest_first_with_how_many_papers_carried_the_kind(war):
 def test_prices_stand_against_the_last_day_before_the_war_and_a_missing_one_says_why(war):
     prices = {p["ten"]: p for p in war.chien_su(now=NOW)["gia"]}
     assert prices["Vàng thế giới"] == {"ten": "Vàng thế giới", "don_vi": "USD/oz", "truoc_01_01_2027": {"ngay": "2026-12-31", "gia": "4000"},
-                                       "moi_nhat": {"ngay": "2027-01-02", "gia": "4100"}, "thay_doi": "0.0250"}
+                                       "moi_nhat": {"ngay": "2027-01-02", "gia": "4100", "truc_tiep": False}, "thay_doi": "0.0250"}
     brent = prices["Dầu Brent"]
     assert brent["thay_doi"] is None and brent["moi_nhat"] is None and brent["ly_do"] == "Chưa có số trong kho"
 
@@ -68,3 +79,14 @@ def test_each_absent_part_says_why_and_the_rest_still_comes(war, tmp_path):
 def test_an_empty_store_is_missing_with_its_reason(tmp_path):
     out = PublicData(tmp_path).chien_su(now=NOW)
     assert out["thieu"] is True and out["ly_do"]
+
+
+def test_gold_and_bitcoin_are_read_live_and_asked_at_most_once_a_minute(war, monkeypatch):
+    asked = []
+    monkeypatch.setattr(war_board, "fetch_live", lambda url: asked.append(url) or json.dumps({"last": "4400"}))
+    gold = next(p for p in war.chien_su(now=NOW)["gia"] if p["ten"] == "Vàng thế giới")
+    assert gold["moi_nhat"] == {"ngay": NOW.isoformat(), "gia": "4400", "truc_tiep": True} and gold["thay_doi"] == "0.1000"
+    war.chien_su(now=NOW + timedelta(seconds=30))
+    assert len(asked) == 2 and all("coinbase" in u for u in asked)  # gold and Bitcoin, once each
+    war.chien_su(now=NOW + timedelta(seconds=61))
+    assert len(asked) == 4

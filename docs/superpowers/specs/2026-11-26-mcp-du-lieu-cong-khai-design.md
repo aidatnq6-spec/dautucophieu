@@ -5,7 +5,7 @@ Chủ sở hữu duyệt ngày 26/11/2026: nối Claude (Claude Code và Claude 
 ## Phạm vi
 
 - Server chạy qua stdio: `python -m investment_agent.mcp_server`. Không mở cổng mạng, không dùng API nội bộ `127.0.0.1:8000`, không đọc `.env.local`.
-- Chỉ đọc tệp trong `data/` (hoặc `INVESTMENT_DATA_DIR`). Không ghi, không gọi nguồn ngoài, không chạy việc nền.
+- Chỉ đọc tệp trong `data/` (hoặc `INVESTMENT_DATA_DIR`). Không ghi, không gọi nguồn ngoài, không chạy việc nền. Ngoại lệ duy nhất (chủ sở hữu yêu cầu 02/01/2027): `chien_su` đọc giá vàng và Bitcoin trực tiếp từ Coinbase, tối đa một lần một phút mỗi loại, không gửi kèm dữ liệu nào; không đọc được thì dùng giá ngày đã lưu.
 - Không bao giờ chạm Firestore hay bất kỳ dữ liệu cá nhân nào: sổ giao dịch, danh mục, giá vốn, danh sách theo dõi, luận điểm, định giá và giả định định giá của chủ sở hữu, kế hoạch mua, tài sản, tiền gửi, nhật ký. Một test kiểm tra mã nguồn của server chỉ nhập `investment_agent.market` và thư viện chuẩn.
 - Không có công cụ liệt kê những mã đang có dữ liệu doanh nghiệp hay sự kiện: danh sách đó phản ánh các mã ứng dụng theo dõi. Mỗi lần gọi trả đúng một mã được hỏi.
 
@@ -28,7 +28,7 @@ Chủ sở hữu duyệt ngày 26/11/2026: nối Claude (Claude Code và Claude 
 | | `day_mot_nam`: VN-Index ở đáy 1 năm và các lần trước, như khối ở Thống kê lịch sử | `trend-sources/` |
 | | `muc_roi_ca_san`: mức rơi của cả sàn cạnh các đáy trước và số mã giảm sát sàn, như phần ở Độ rộng thị trường; không nêu mã | `price-history/`, `trend-sources/` |
 | | `ma_roi_sau`: mã đã rơi sâu thì sau đó ra sao, như khối ở Thống kê lịch sử; có `ma` thì thêm mức giảm và nhóm của mã đó | `price-history/`, `trend-sources/` |
-| Chiến sự (chủ sở hữu yêu cầu 02/01/2027) | `chien_su`: tiêu đề tin, giá so với trước 01/01/2027 và nhóm dầu khí, như khối ở Vĩ mô → Thế giới; vàng và Bitcoin lấy giá ngày đã lưu, không gọi Coinbase | `war-news.json`, `macro/`, `trend-sources/`, `oil-shocks.json` |
+| Chiến sự (chủ sở hữu yêu cầu 02/01/2027) | `chien_su`: tiêu đề tin, giá so với trước 01/01/2027 và nhóm dầu khí, như khối ở Vĩ mô → Thế giới; vàng và Bitcoin đọc trực tiếp từ Coinbase | `war-news.json`, `macro/`, `trend-sources/`, `oil-shocks.json` |
 
 ## Giá dài hạn đã điều chỉnh (26/11/2026)
 

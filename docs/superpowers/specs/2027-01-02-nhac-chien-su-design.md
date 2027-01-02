@@ -48,7 +48,7 @@ Tác động từng ngành của HOSE (bước 4). Không dùng AI, không đọ
 - **Dòng thời gian:** mọi tiêu đề lọt bộ lọc, mới nhất trước, kèm số báo cùng đưa loại đó trong 6 giờ; tin mới có một báo ghi rõ. Bước `war-news`
   lưu vào `data/war-news.json`, giữ 90 ngày, mỗi link một lần. Hiện giờ đọc gần nhất và báo không đọc được; quá 30 phút chưa đọc thì ghi rõ.
 - Cách khác đã bỏ: trang đọc RSS mỗi lần mở (chậm, mất tin cũ khi báo đẩy khỏi RSS); đặt ở tab Tổng quan (tab đó đã dài).
-- **Qua MCP (chủ sở hữu yêu cầu 02/01/2027):** công cụ `chien_su` trả cùng khối này cho Claude, chỉ từ tệp đã lưu nên không có giá trực tiếp.
+- **Qua MCP (chủ sở hữu yêu cầu 02/01/2027):** công cụ `chien_su` trả cùng khối này cho Claude, từ tệp đã lưu; riêng vàng và Bitcoin đọc giá trực tiếp như trang web.
 
 ## Bước 3: nhắc khi giá dầu, vàng biến động mạnh (chủ sở hữu chọn mức Vừa 02/01/2027)
 - **Ngưỡng: dầu Brent 5%, vàng 3%.** Đo trên số đã lưu: năm 2026 Brent đổi từ 5% trở lên giữa hai ngày liền nhau khoảng 45 lần một năm (khoảng 4 lần

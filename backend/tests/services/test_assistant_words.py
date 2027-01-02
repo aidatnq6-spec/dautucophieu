@@ -19,3 +19,12 @@ def test_a_question_is_read_as_on_the_web(case):
 def test_a_common_word_in_small_letters_is_not_a_ticker():
     assert parse("lãi lỗ hôm nay", ["LAI", "NAY"]).kind == "portfolio"
     assert parse("NAY", ["NAY"]).symbol == "NAY"
+
+
+@pytest.mark.parametrize("ask,kind", [
+    ("thị trường", "market"), ("hôm nay thị trường thế nào", "market"), ("VN-Index", "market"), ("vnindex hôm nay", "market"), ("khối ngoại", "market"),
+    ("vĩ mô", "macro"), ("lãi suất", "macro"), ("lạm phát", "macro"), ("tỷ giá hôm nay", "macro"), ("lợi suất trái phiếu", "macro"),
+    ("vàng", "gold"), ("giá vàng hôm nay", "gold"), ("SJC", "gold"), ("chiến sự", "war"), ("giá dầu", "war"), ("Iran thế nào rồi", "war"), ("bitcoin", "war"),
+    ("lãi tiền gửi", "money_in"), ("bản tin thị trường", "report"), ("hệ thống có lỗi không", "health"), ("danh mục hôm nay", "portfolio")])
+def test_public_subjects_are_answered_in_telegram_where_the_web_opens_their_page(ask, kind):
+    assert parse(ask, SHARED["symbols"]).kind == kind

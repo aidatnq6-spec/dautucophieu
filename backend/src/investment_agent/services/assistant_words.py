@@ -1,5 +1,6 @@
 """What a typed question asks for, by keywords (no AI): the web assistant's reading (apps/web/src/lib/assistant.ts) for the Telegram bot.
-Both run the same cases (assistant-cases.json); a word added on one side belongs on the other. Opening a page exists on the web only."""
+Both run the same cases (assistant-cases.json); a word added on one side belongs on the other. Opening a page exists on the web only:
+the public subjects (market, macro, gold, war, season), pages there, are answered here."""
 
 import re
 import unicodedata
@@ -8,18 +9,24 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Intent:
-    kind: str  # today, portfolio, money_in, theses, report, health, stock, unknown
+    kind: str  # today, portfolio, money_in, theses, report, health, market, macro, gold, war, season, stock, unknown
     symbol: str | None = None
-    focus: str | None = None  # of a stock: price, valuation, thesis, events
+    focus: str | None = None  # of a stock: price, valuation, thesis, events, season
 
 
 # Common words that are also tickers when written in small letters.
 STOP = frozenset("lai lo ban mua co tuc gia thi nao hom nay the toi con sap ngay tin von quy".split())
+SEASON = ("mua bao cao", "bao cao", "ket qua kinh doanh", "kqkd", "bctc", "loi nhuan")
 FOCUS = (("valuation", ("dinh gia", "re", "dat", "p/e", "pe", "pb")), ("thesis", ("luan diem", "kich ban", "chi bao")),
-         ("events", ("su kien", "co tuc", "dhcd", "dai hoi")))
+         ("events", ("su kien", "co tuc", "dhcd", "dai hoi")), ("season", SEASON))
 QUESTIONS = (("money_in", ("dao han", "tien sap ve", "tien ve", "co tuc", "lai tien gui")),
              ("theses", ("luan diem", "den xau", "chi bao xau", "xem lai")),
              ("report", ("ban tin", "sau phien", "bao cao phien")),
+             ("season", SEASON),  # after the brief, whose words are longer
+             ("war", ("chien su", "chien tranh", "trung dong", "iran", "israel", "hormuz", "gia dau", "brent", "wti", "bitcoin")),
+             ("gold", ("vang", "sjc", "nhan tron")),
+             ("market", ("thi truong", "vn-index", "vnindex", "vn index", "khoi ngoai", "thanh khoan", "do rong", "chau a")),
+             ("macro", ("vi mo", "lai suat", "loi suat", "lam phat", "cpi", "ty gia", "tin dung", "tai khoa", "tien te")),
              ("health", ("loi", "suc khoe he thong", "he thong", "nguon du lieu", "lich chay")),
              ("today", ("can de y", "hom nay co gi", "can lam", "viec can", "canh bao")),
              ("portfolio", ("lai lo", "lai", "lo", "danh muc", "tai khoan", "hom nay")))

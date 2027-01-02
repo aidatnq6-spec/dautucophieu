@@ -2,39 +2,14 @@
 
 read(path, body=None) gives a page's JSON, or None when it could not be read; that is always said, never taken for "nothing to note"."""
 
-from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
-from typing import Callable
+from decimal import Decimal
 
 from investment_agent.notifications.render import vnd
 
+from . import assistant_public as public
+from .assistant_cards import MENU, UNREAD, Answer, Read, dmy, signed
+from .assistant_season import season, ticker_lines
 from .assistant_words import Intent
-
-Buttons = list[list[tuple[str, str]]]
-Read = Callable[..., dict | None]
-
-MENU: Buttons = [[("Hôm nay cần để ý gì", "q:today")], [("Danh mục hôm nay", "q:portfolio"), ("Tiền sắp về", "q:money_in")],
-                 [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health")]]
-UNREAD = "Chưa đọc được {}: phần mềm trên máy chưa trả lời. Thử lại sau ít phút."
-
-
-@dataclass(frozen=True)
-class Answer:
-    title: str
-    lines: list[str]
-    buttons: Buttons = field(default_factory=list)
-    parts: list[str] | None = None  # ready messages sent as they are, in place of the title and lines
-
-
-def _dmy(iso: str) -> str:
-    return "/".join(reversed(iso[:10].split("-")))
-
-
-def _signed(value: str | None, digits: int = 1) -> str:
-    if value is None:
-        return "chưa có"
-    d = (Decimal(str(value)) * 100).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP)
-    return f"{'−' if d < 0 else '+' if d > 0 else ''}{abs(d)}%".replace(".", ",")
 
 
 def _gain(value: str | None) -> str:
@@ -61,12 +36,12 @@ def _portfolio(read: Read) -> Answer:
     if k["day_change"] is None:
         lines.append("Chưa có hai phiên đóng cửa để so.")
     else:
-        session = f" {_dmy(page['session_date'])}" if page.get("session_date") else ""
-        lines.append(f"Phiên{session}: {_gain(k['day_change'])} ({_signed(k['day_change_ratio'], 2)}); VN-Index {_signed(k['vnindex_change_ratio'], 2)}.")
+        session = f" {dmy(page['session_date'])}" if page.get("session_date") else ""
+        lines.append(f"Phiên{session}: {_gain(k['day_change'])} ({signed(k['day_change_ratio'], 2)}); VN-Index {signed(k['vnindex_change_ratio'], 2)}.")
     daily = read("performance-daily")
     last = next((d for d in reversed(daily["days"]) if d["status"] == "ok"), None) if daily else None
     if last and last.get("tickers"):
-        lines.append(f"Kéo nhiều nhất ngày {_dmy(last['date'])}: {', '.join(f'''{t['symbol']} {_gain(t['amount'])}''' for t in last['tickers'])}.")
+        lines.append(f"Kéo nhiều nhất ngày {dmy(last['date'])}: {', '.join(f'''{t['symbol']} {_gain(t['amount'])}''' for t in last['tickers'])}.")
     return Answer(title, lines)
 
 
@@ -83,7 +58,7 @@ def _money_in(read: Read) -> Answer:
         lines.append("Chưa đọc được lịch cổ tức.")
     else:
         dividends = [e for e in events["upcoming"] if e["held"] and e["kind"] == "dividend_cash"]
-        lines += [f"{e['symbol']}: {e['title']}{f''', GDKHQ {_dmy(e['key_date'])}''' if e['key_date'] else ''}{f''', trả {_dmy(e['payout'])}''' if e['payout'] else ''}."
+        lines += [f"{e['symbol']}: {e['title']}{f''', GDKHQ {dmy(e['key_date'])}''' if e['key_date'] else ''}{f''', trả {dmy(e['payout'])}''' if e['payout'] else ''}."
                   for e in dividends[:4]] or ["Chưa có cổ tức tiền mặt sắp về của mã đang nắm."]
     return Answer("Tiền sắp về", lines)
 
@@ -117,22 +92,25 @@ def _health(read: Read) -> Answer:
     if page is None:
         return Answer("Tình trạng hệ thống", [UNREAD.format("tình trạng hệ thống")])
     if page["ok"]:
-        return Answer("Hệ thống ổn", [f"Lượt chạy gần nhất xong {_dmy(page['last_finish'])}." if page["last_finish"] else "Chưa thấy lượt chạy nào xong."])
+        return Answer("Hệ thống ổn", [f"Lượt chạy gần nhất xong {dmy(page['last_finish'])}." if page["last_finish"] else "Chưa thấy lượt chạy nào xong."])
     return Answer(f"Có {len(page['problems'])} vấn đề", [f"{p['label']}: {p['detail'].rstrip('.')}." for p in page["problems"]])
 
 
 def _stock(symbol: str, focus: str, read: Read) -> Answer:
-    buttons = [[(label, f"s:{symbol}:{key}") for label, key in (("Định giá", "valuation"), ("Sự kiện", "events"), ("Luận điểm", "thesis")) if key != focus]]
+    more = [(label, f"s:{symbol}:{key}") for label, key in (("Định giá", "valuation"), ("Sự kiện", "events"), ("Luận điểm", "thesis"), ("Báo cáo quý", "season")) if key != focus]
+    buttons = [more[:2], more[2:]]
     page = read("watchlist")
     if page is None:
         return Answer(symbol, [UNREAD.format("giá")], buttons)
     row = next((r for r in page["rows"] if r["ticker"] == symbol), None)
     if row is None:
         return Answer(symbol, [f"{symbol} không có trong danh sách theo dõi."])
-    lines = [f"Giá {vnd(row['close'])}{f''' ({_dmy(row['date'])})''' if row['date'] else ''}: phiên {_signed(row['change_1d'], 2)}, "
-             f"20 phiên {_signed(row['change_20d'])}{' · đang nắm' if row['held'] else ''}."]
+    lines = [f"Giá {vnd(row['close'])}{f''' ({dmy(row['date'])})''' if row['date'] else ''}: phiên {signed(row['change_1d'], 2)}, "
+             f"20 phiên {signed(row['change_20d'])}{' · đang nắm' if row['held'] else ''}."]
     if focus == "price":
         return Answer(symbol, lines, buttons)
+    if focus == "season":
+        return Answer(symbol, [*lines, *ticker_lines(symbol, read("earnings"))], buttons)
     m = read(f"stock/{symbol}/model")
     if m is None:
         lines.append(UNREAD.format({"valuation": "định giá", "thesis": "luận điểm", "events": "sự kiện"}[focus]))
@@ -142,7 +120,7 @@ def _stock(symbol: str, focus: str, read: Read) -> Answer:
         lines += found or ["Chưa có số định giá."]
     elif focus == "thesis":
         s = m["scenarios"]
-        lines.append(f"Giá kỳ vọng {vnd(s['expected'])} ({_signed(s['upside'])})." if s and s["expected"] else "Chưa nhập kịch bản.")
+        lines.append(f"Giá kỳ vọng {vnd(s['expected'])} ({signed(s['upside'])})." if s and s["expected"] else "Chưa nhập kịch bản.")
         lines.append("Đèn: {good} tốt, {watch} theo dõi, {bad} xấu.".format(**m["lights"]))
     else:
         coming = [*(c for c in m["catalysts"] if not c["done"]), *m["auto_catalysts"]][:4]
@@ -150,7 +128,8 @@ def _stock(symbol: str, focus: str, read: Read) -> Answer:
     return Answer(symbol, lines, buttons)
 
 
-ANSWERS = {"today": _today, "portfolio": _portfolio, "money_in": _money_in, "theses": _theses, "report": _report, "health": _health}
+ANSWERS = {"today": _today, "portfolio": _portfolio, "money_in": _money_in, "theses": _theses, "report": _report, "health": _health,
+           "market": public.market, "macro": public.macro, "gold": public.gold, "war": public.war, "season": season}
 
 
 def answer(intent: Intent, read: Read) -> Answer:
@@ -158,4 +137,4 @@ def answer(intent: Intent, read: Read) -> Answer:
         return _stock(intent.symbol, intent.focus, read)
     if intent.kind in ANSWERS:
         return ANSWERS[intent.kind](read)
-    return Answer("Mình chưa hiểu câu này", ["Thử nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"sổ nào sắp đáo hạn\", hoặc bấm một nút."], MENU)
+    return Answer("Mình chưa hiểu câu này", ["Thử nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"sổ nào sắp đáo hạn\", \"vàng\", hoặc bấm một nút."], MENU)

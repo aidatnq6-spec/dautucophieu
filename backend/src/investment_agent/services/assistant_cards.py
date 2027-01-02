@@ -1,0 +1,32 @@
+"""What an answer of the Telegram bot is made of: the card, the menu, and how days and changes are written."""
+
+from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Callable
+
+Buttons = list[list[tuple[str, str]]]
+Read = Callable[..., dict | None]
+
+MENU: Buttons = [[("Hôm nay cần để ý gì", "q:today")], [("Danh mục hôm nay", "q:portfolio"), ("Tiền sắp về", "q:money_in")],
+                 [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health"), ("Mùa báo cáo", "q:season")],
+                 [("Thị trường", "q:market"), ("Vĩ mô", "q:macro"), ("Vàng", "q:gold"), ("Chiến sự", "q:war")]]
+UNREAD = "Chưa đọc được {}: phần mềm trên máy chưa trả lời. Thử lại sau ít phút."
+
+
+@dataclass(frozen=True)
+class Answer:
+    title: str
+    lines: list[str]
+    buttons: Buttons = field(default_factory=list)
+    parts: list[str] | None = None  # ready messages sent as they are, in place of the title and lines
+
+
+def dmy(iso: str) -> str:
+    return "/".join(reversed(iso[:10].split("-")))
+
+
+def signed(value: str | None, digits: int = 1) -> str:
+    if value is None:
+        return "chưa có"
+    d = (Decimal(str(value)) * 100).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP)
+    return f"{'−' if d < 0 else '+' if d > 0 else ''}{abs(d)}%".replace(".", ",")

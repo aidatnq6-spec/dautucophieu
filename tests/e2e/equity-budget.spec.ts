@@ -25,8 +25,15 @@ async function enterLayers(box: Locator, { deposit = "0", bond = "0", gold = "0"
 
 test("layers add up to the total, build the pyramid and give the money for stocks", async ({ page }) => {
   await seedOwner(page);
+  // another spec of the same part may have saved the layers already, so the answer before any is saved is given here (02/01/2027)
+  const unsaved = "**/api/internal/concentration*";
+  await page.route(unsaved, async (route) => {
+    const real = await route.fetch();
+    await route.fulfill({ response: real, json: { ...await real.json(), basis: "investable_capital" } });
+  });
   await page.goto("/portfolio#tat-ca");
   await expect(page.getByText("Chưa nhập tổng tài sản tài chính")).toBeVisible();
+  await page.unroute(unsaved);
   await page.goto("/profile?tab=tai-san");
   const box = page.getByRole("region", { name: "Tháp tài sản" });
   await enterLayers(box, { deposit: "300000000", gold: "100000000" });

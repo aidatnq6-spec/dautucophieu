@@ -36,7 +36,7 @@ Tác vụ riêng `InvestmentAgent-WarNews`, 5 phút một lần cả ngày (`Inv
 - Lọc theo từ khóa có thể sót hoặc nhầm; hai đợt tấn công cùng chiều cách nhau dưới 6 giờ được nhắc một lần.
 
 ## Không làm ở bước này
-Tác động từng ngành của HOSE (các bước sau). Không dùng AI, không đọc danh mục.
+Tác động từng ngành của HOSE (bước 4). Không dùng AI, không đọc danh mục.
 
 ## Bước 2: khối Chiến sự ở trang Vĩ mô (chủ sở hữu chọn 02/01/2027)
 - Đặt đầu tab **Thế giới** (`/macro#chien-su`, `components/war-board.tsx`, `GET /internal/macro/war`, `market/war_board.py`). Đang mở thì tự tải lại mỗi 5 phút.
@@ -63,3 +63,19 @@ Tác động từng ngành của HOSE (các bước sau). Không dùng AI, khôn
 - **Nội dung:** giá, mốc, mức đổi, giờ; kèm tối đa 3 tin chiến sự có từ 2 báo trong 6 giờ trước đó, ghi rõ không khẳng định là nguyên nhân.
 - Nguồn không đọc được quá 2 giờ thì bước báo lỗi. Trạng thái ở `data/alerts/market-moves.json`. Không dùng AI, không đọc danh mục.
 - Cách khác đã bỏ: gộp vào `war-news` (một nguồn tin lỗi sẽ kéo theo cảnh báo giá); ngưỡng theo độ biến động gần đây (khó hiểu, đổi theo ngày).
+
+## Bước 4: nhóm dầu khí khi dầu biến động mạnh (chủ sở hữu chọn khối nhỏ 02/01/2027)
+- **Đo thử trước khi làm:** sau các lần Brent tăng từ 10% trong 5 phiên, 2 trong 48 phép đo của mọi ngành vượt mức 5%, riêng may rủi cũng cho 2,4. Ngay trong
+  tuần dầu chạy thì nhóm dầu khí phản ứng, và dầu giảm tác động rõ hơn dầu tăng. Hàng không, vận tải, phân bón, nhựa (HVN, VJC, GMD, DPM, DCM, BMP)
+  không thấy tác động rõ. Vì vậy chỉ hiện nhóm dầu khí; bảng đủ mọi ngành đã bỏ vì phần lớn là số nhiễu.
+- **Đo lại khi làm (02/01/2027):** tính cả tuần dầu chạy, các ngành khác có 6–8 trong 68 phép đo ở mức rõ (tùy mốc đầu của lịch; bản đang dùng: 6) (Y tế, Truyền thông, Dịch vụ tài chính…); 7–15% cách
+  dời ngày cũng cho từ ngần ấy (bản đang dùng: 15%). Chưa đủ để kết luận, nhưng không sạch như lần đo đầu; trang ghi đúng con số này thay vì nói là không có.
+- **Khối con** "Nhóm dầu khí khi dầu biến động mạnh" trong Chiến sự: ngành Dầu khí (ICB cấp 2), GAS, PVD, PVT, PLX, BSR; hai bảng dầu tăng và dầu giảm.
+- **Cách đo** (`domain/oil_shocks.py`): cú sốc là Brent (FRED) đổi từ 10% trong 5 phiên, hai lần cùng chiều cách nhau ít nhất 60 ngày. Từ phiên HOSE cuối
+  trước khi dầu bắt đầu chạy, xem 6 phiên (tuần dầu chạy và một phiên sau) và 25 phiên (thêm khoảng 20 phiên). Mức chênh là thay đổi của mã (ngành: mức
+  giữa của các mã, ít nhất 3) trừ mức giữa cả sàn (ít nhất 50 mã), rồi trừ mức chênh trung bình của mọi ngày.
+- **"Rõ"** khi dưới 5% các cách dời cả loạt ngày sốc đi cho mức chênh lớn bằng hoặc hơn. Dưới 8 lần thì không tính. Một câu cho biết các ngành khác có bao
+  nhiêu phép đo ở mức đó và bao nhiêu phần trăm cách dời ngày cũng cho từ ngần ấy (các phép đo liên quan nhau nên không so với 5% số phép đo).
+- **Lịch:** `oil-shocks-sync`, lượt 08:30, mỗi tháng tính một lần, chỉ giữ kết quả ở `data/oil-shocks.json`; đổi cách đo thì tăng `VERSION`.
+- **Giới hạn ghi trên khối:** mọi cú sốc dầu, không riêng chiến tranh; không có mã đã hủy niêm yết; 5 mã do ứng dụng chọn vì gắn với dầu khí. Phản ứng xảy ra
+  cùng lúc dầu chạy nên khi nhận tin thì một phần đã qua. Không phải dự báo hay khuyến nghị.

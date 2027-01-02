@@ -153,6 +153,8 @@ def main() -> int:
     crs.add_argument("--data-dir", type=Path, required=True)
     ora = commands.add_parser("own-rule-alerts", help="one Telegram note when a held ticker comes to five worse rules of its own after twenty evenings under that")
     ora.add_argument("--data-dir", type=Path, required=True)
+    osh = commands.add_parser("oil-shocks-sync", help="Nhóm dầu khí khi dầu biến động mạnh: once a month, Brent from FRED against HOSE's stored closes")
+    osh.add_argument("--data-dir", type=Path, required=True)
     rcs = commands.add_parser("rule-checks-sync", help="Kiểm chứng quy tắc kỹ thuật: once a month, VNDirect's candles of VN100 since 2016 and what followed each rule of the course, the results into data/rule-checks.json")
     rcs.add_argument("--data-dir", type=Path, required=True)
     fsync = commands.add_parser("foreign-sync", help="HOSE foreign trading by session (VNDirect) into data/foreign, about a year, for the brief")
@@ -243,6 +245,8 @@ def main() -> int:
         return clear_rules_save(args.data_dir)
     if args.command == "own-rule-alerts":
         return own_rule_alerts_cli(args.data_dir)
+    if args.command == "oil-shocks-sync":
+        return oil_shocks_sync(args.data_dir)
     if args.command == "rule-checks-sync":
         return rule_checks_sync(args.data_dir)
     if args.command == "beta-sync":
@@ -1424,6 +1428,24 @@ def clear_rules_save(data_dir: Path, *, now=None) -> int:
     board = rules_board(data_dir, list(load_watchlist(data_dir).symbols), stored_bars(data_dir, opens=True), read_rule_checks(data_dir), at)
     print(json.dumps({"status": save_board(data_dir, board), "date": board["date"], "rules": len(board["rules"]), "tickers": len(board["rows"]), "short": len(board["short"]), "missing": len(board["missing"])}))
     return 0
+
+
+def oil_shocks_sync(data_dir: Path, *, get=None, now=None) -> int:
+    """Exit 0 when this month's result is kept or already was, 1 when it could not be made."""
+    from datetime import datetime, timezone
+    from investment_agent.market.fred import with_fred
+    from investment_agent.market.oil_shocks import sync_oil_shocks
+    if get is None:
+        import httpx
+
+        def fetch(url):
+            response = httpx.get(url, timeout=60, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+            response.raise_for_status()
+            return response.text
+        get = with_fred(fetch)
+    out = sync_oil_shocks(data_dir, get=get, now=now or datetime.now(timezone.utc))
+    print(json.dumps(out))
+    return 1 if out["status"] == "error" else 0
 
 
 def rule_checks_sync(data_dir: Path, *, get=None, now=None, sleep=None) -> int:

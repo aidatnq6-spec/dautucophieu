@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -352,7 +353,7 @@ def macro_problems(data_dir: Path, *, today) -> tuple[list[dict], list[dict]]:
 def _probe(url: str) -> bool:
     import httpx
     try:
-        return httpx.get(url, timeout=3).text == "ok"
+        return httpx.get(url, timeout=3, verify=not url.startswith("http://127.0.0.1:")).text == "ok"  # plain http on this machine: loading the certificates took 0.6 s
     except Exception:  # noqa: BLE001 - not answering is the finding
         return False
 
@@ -389,6 +390,24 @@ def _remote_issues(env, probe, tailscale) -> list[str]:
             opened = False
         if not opened:
             issues.append("Funnel chưa mở tới cổng 8770 (chạy tailscale funnel --bg 8770)")
+    return issues
+
+
+REMOTE_KEPT_SECONDS = 300
+_REMOTE_GOOD: dict[tuple, float] = {}  # what was asked -> when it was last found in order
+
+
+def remote_issues(env, probe, tailscale) -> list[str]:
+    """_remote_issues; an answer without a fault is kept a few minutes, since Tổng quan asks on every view and it takes over a second (02/01/2027).
+    A fault is looked at again each time, so it goes as soon as it is mended. The evening's Telegram note runs in a process of its own and always looks."""
+    key = (env["MCP_REMOTE_SECRET"], env.get("MCP_REMOTE_HOST"), probe, tailscale)
+    if (good := _REMOTE_GOOD.get(key)) is not None and time.monotonic() - good < REMOTE_KEPT_SECONDS:
+        return []
+    issues = _remote_issues(env, probe, tailscale)
+    if issues:
+        _REMOTE_GOOD.pop(key, None)
+    elif probe is _probe and tailscale is _tailscale:
+        _REMOTE_GOOD[key] = time.monotonic()
     return issues
 
 
@@ -451,7 +470,7 @@ def health_report(data_dir: Path, *, now: datetime, calendar=None, config_dir: P
     problems.extend(disk_problems)
     environ = os.environ if env is None else env
     if environ.get("MCP_REMOTE_SECRET"):  # Kết nối từ xa (owner, 27/11/2026): only once it is set up
-        issues = _remote_issues(environ, probe, tailscale)
+        issues = remote_issues(environ, probe, tailscale)
         sources.append({"id": "mcp-remote", "label": "Kết nối từ xa", "last": None if issues else aware.isoformat(), "max_days": 0,
                         "stale": bool(issues)})
         if issues:

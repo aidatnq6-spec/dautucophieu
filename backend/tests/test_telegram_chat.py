@@ -262,3 +262,32 @@ def test_the_member_count_asks_telegram():
 
 def test_margin_is_answered(home):
     assert "Dư nợ cho vay" in handled(message("Margin đang thế nào"), home).sent[0][1]
+
+
+def test_a_question_it_does_not_know_is_kept_and_answered_once_taught(home, caplog):
+    from investment_agent.services import telegram_questions as questions
+    (_, text, _), = handled(message("Tình hình sao rồi"), home).sent
+    assert "chưa hiểu" in text and "Cài đặt" in text
+    for known in (message("FPT"), message("/menu"), message("thị trường")):
+        handled(known, home)
+    handled(message("câu lạ"), home, read=lambda *a: None)  # the watchlist could not be read: perhaps a ticker, not an odd question
+    (kept,) = questions.view(home)["unknown"]
+    assert kept["text"] == "Tình hình sao rồi" and "nh h" not in caplog.text
+    questions.teach(home, kept["id"], "today")
+    assert "Hôm nay cần để ý" in handled(message("tình hình sao rồi bot"), home).sent[0][1]
+
+
+def test_the_loop_sends_the_monthly_note(home):
+    from investment_agent.services import telegram_questions as questions
+    handled(message("câu lạ quá"), home)
+    days = iter([NOW, NOW, NOW + timedelta(days=35), NOW + timedelta(days=35)])
+    last = [NOW]
+
+    def clock():
+        last[0] = next(days, last[0])
+        return last[0]
+    bot = FakeBot([[], [], [], []])
+    with pytest.raises(KeyboardInterrupt):
+        tc.listen(bot, read=read, data_dir=home, clock=clock, sleep=lambda s: None)
+    assert [t for _, t, _ in bot.sent if "chưa hiểu" in t] and len(bot.sent) == 1
+    assert questions.view(home)["unknown"]

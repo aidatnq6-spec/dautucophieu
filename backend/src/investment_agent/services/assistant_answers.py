@@ -137,4 +137,5 @@ def answer(intent: Intent, read: Read) -> Answer:
         return _stock(intent.symbol, intent.focus, read)
     if intent.kind in ANSWERS:
         return ANSWERS[intent.kind](read)
-    return Answer("Mình chưa hiểu câu này", ["Thử nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"sổ nào sắp đáo hạn\", \"vàng\", hoặc bấm một nút."], MENU)
+    return Answer("Mình chưa hiểu câu này", ["Thử nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"sổ nào sắp đáo hạn\", \"vàng\", hoặc bấm một nút.",
+                                             "Câu này được ghi lại trên máy; vào Cài đặt → Hỏi đáp qua Telegram để dạy mình."], MENU)

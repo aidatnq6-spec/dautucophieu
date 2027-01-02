@@ -61,6 +61,14 @@ Chỉ có nút khi đã ghép tài khoản. Telegram từ chối nút thì bản
 ## Margin (chủ sở hữu hỏi 02/01/2027)
 Nhắn "margin", "dư nợ", "ký quỹ": dư nợ cho vay của các công ty chứng khoán cuối quý mới nhất, so với quý trước, so với vốn chủ và mức cao nhất từ 2021.
 
+## Bước 3: câu bot chưa hiểu (chủ sở hữu yêu cầu 02/01/2027)
+- Câu bot chưa hiểu được lưu trên máy (`data/telegram-chat/unknown.json`, tối đa 200 câu, mỗi câu 200 ký tự, câu cũ nhất rời đi trước), kèm số lần hỏi và lần
+  gần nhất. Không vào nhật ký, không gửi cho AI. Không đọc được danh sách theo dõi thì không lưu, vì câu đó có thể là một mã.
+- Cài đặt → Hỏi đáp qua Telegram → Câu bot chưa hiểu: chọn câu trả lời rồi bấm **Dạy**; bot hiểu ngay, kể cả khi các chữ đó nằm trong một câu dài hơn.
+  **Bỏ câu này** thì xóa khỏi danh sách; **Quên** thì bỏ điều đã dạy.
+- Điều đã dạy chỉ dùng khi bot chưa hiểu câu theo từ khóa, nên không đổi được câu bot đã hiểu. Chỉ có ở Telegram, Trợ lý web không dùng.
+- Đầu mỗi tháng, từ 08:00, bot nhắc một lần nếu còn câu chờ; tin nhắc chỉ ghi số câu, không ghi nội dung.
+
 ## Giới hạn
 - Trong nhóm, Telegram chỉ đưa cho bot các lệnh `/…` và lượt bấm nút; muốn bot đọc câu gõ thường thì đặt bot làm quản trị viên của nhóm.
 - Chỉ trả lời mã đang theo dõi.

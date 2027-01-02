@@ -103,6 +103,7 @@ Tác vụ `InvestmentAgent-TelegramChat` chạy từ lúc đăng nhập (`run-te
 3. Nhắn một mã, `/menu`, hoặc bấm nút. Nhóm có người khác thì bot không đưa số nào.
 4. Trong nhóm, Telegram chỉ cho bot thấy lệnh `/…`; muốn bot đọc câu gõ thường thì đặt bot làm quản trị viên của nhóm.
 
+- Câu bot chưa hiểu: dạy ở Cài đặt → Hỏi đáp qua Telegram; đầu mỗi tháng bot nhắc một lần nếu còn câu chờ.
 - Mất điện thoại hoặc tài khoản Telegram: bấm **Bỏ ghép**.
 - Bot không trả lời: xem Tình trạng hệ thống và `logs\telegram-chat.log` (`http_409` là có chương trình khác đang đọc tin của cùng bot, `http_401` là token sai).
 

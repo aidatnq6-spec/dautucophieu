@@ -22,6 +22,7 @@ from investment_agent.api.warmup import BASE, signed_headers
 from investment_agent.notifications.render import MAX_MESSAGE, split_message
 from investment_agent.notifications.telegram import TelegramSender
 from investment_agent.services import telegram_pairing as pairing
+from investment_agent.services import telegram_questions as questions
 from investment_agent.services.assistant_answers import answer
 from investment_agent.services.assistant_cards import MENU, Answer, Buttons, Read, keyboard
 from investment_agent.services.assistant_words import Intent, parse
@@ -112,12 +113,19 @@ def _send(bot, chat_id: int, a: Answer, note: str = "") -> None:
         bot.send(chat_id, part, a.buttons if i == len(parts) else None)
 
 
-def _ask(text: str, read: Read) -> Answer:
+def _ask(text: str, read: Read, *, data_dir, chat_id: int, now: datetime) -> Answer:
     if _COMMAND.fullmatch(text.strip()) or text.strip().lower() == "menu":
         return HELLO
     watched = read("watchlist")
     intent = parse(text, [r["ticker"] for r in watched["rows"]] if watched else [])
-    return UNREAD_LIST if watched is None and intent.kind == "unknown" else answer(intent, read)
+    if intent.kind != "unknown":
+        return answer(intent, read)
+    if kind := questions.taught(data_dir, text):
+        return answer(Intent(kind), read)
+    if watched is None:  # perhaps a ticker: not a question to teach
+        return UNREAD_LIST
+    questions.keep(data_dir, text, chat_id=chat_id, now=now)
+    return answer(intent, read)
 
 
 def _reply(bot, chat_id: int, make: Callable[[], Answer], note: str = "") -> None:
@@ -175,7 +183,7 @@ def handle(update: dict, *, bot, read: Read, data_dir, now: datetime) -> None:
         _send(bot, chat["id"], PAIRED if paired else WRONG_CODE)
     elif sender == owner:
         asked = datetime.fromtimestamp(message["date"], VN)
-        _reply(bot, chat["id"], lambda: _ask(text, read),
+        _reply(bot, chat["id"], lambda: _ask(text, read, data_dir=data_dir, chat_id=chat["id"], now=now),
                f"Trả lời muộn: bạn hỏi lúc {asked:%H:%M} ngày {asked:%d/%m}." if now - asked > LATE_AFTER else "")
     elif command:
         _send(bot, chat["id"], NOT_PAIRED)
@@ -196,6 +204,11 @@ def listen(bot, *, read: Read, data_dir, clock: Callable[[], datetime], sleep: C
             wait = min(wait * 2, MAX_WAIT)
             continue
         wait, trouble = 5, None
+        try:
+            if note := questions.monthly(data_dir, now=clock()):
+                bot.send(*note)
+        except Exception as exc:  # noqa: BLE001 - a note must not stop the answers
+            log.error("monthly note not sent: %s", type(exc).__name__)
         for update in updates:
             offset = update["update_id"] + 1
             try:

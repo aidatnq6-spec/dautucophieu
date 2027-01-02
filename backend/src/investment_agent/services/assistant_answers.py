@@ -129,7 +129,7 @@ def _stock(symbol: str, focus: str, read: Read) -> Answer:
 
 
 ANSWERS = {"today": _today, "portfolio": _portfolio, "money_in": _money_in, "theses": _theses, "report": _report, "health": _health,
-           "market": public.market, "macro": public.macro, "gold": public.gold, "war": public.war, "season": season}
+           "market": public.market, "macro": public.macro, "gold": public.gold, "war": public.war, "margin": public.margin, "season": season}
 
 
 def answer(intent: Intent, read: Read) -> Answer:

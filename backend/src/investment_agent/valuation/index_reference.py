@@ -62,7 +62,7 @@ def _monthly(points: Points, since: date, calc: Points = ()) -> dict:
                        for m, (v, worked) in sorted(month_end.items())],
             "median": str(_median(values).quantize(_P2, ROUND_HALF_UP)) if values else None,
             "sd": str(sd.quantize(_P2, ROUND_HALF_UP)) if sd is not None else None,
-            "latest": str(values[-1].quantize(_P2, ROUND_HALF_UP)) if values else None}
+            "latest": str(values[-1].quantize(_P2, ROUND_HALF_UP)) if values else None, "as_of": window[-1][0].isoformat() if window else None}
 
 
 def index_monthly_multiples(index: str, *, pe: Points, pb: Points, calc: dict | None = None) -> dict:
@@ -70,7 +70,7 @@ def index_monthly_multiples(index: str, *, pe: Points, pb: Points, calc: dict | 
     over the whole series, as the tickers' charts; the valuation row above keeps its five-year median."""
     latest = max((p[-1][0].date() for p in (pe, pb) if p), default=None)
     if latest is None:
-        empty = {"points": [], "median": None, "sd": None, "latest": None}
+        empty = {"points": [], "median": None, "sd": None, "latest": None, "as_of": None}
         return {"symbol": index, "kind": "index", "pe": empty, "pb": empty, "shares": None, "from": None, "to": None, "calc": None,
                 "reason": "Chưa có số liệu P/E, P/B"}
     out = {k: _monthly(series, date.min, (calc or {}).get(k, ())) for k, series in (("pe", pe), ("pb", pb))}

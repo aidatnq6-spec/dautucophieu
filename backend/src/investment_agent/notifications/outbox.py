@@ -107,7 +107,9 @@ class DeliveryStore:
             self._db.execute("UPDATE outbox SET status='processed' WHERE report_id=?", (report_id,))
 
 
-def deliver(report: dict, settings: NotificationSettings, sender, store: DeliveryStore, market: dict | None = None) -> DeliveryResult:
+def deliver(report: dict, settings: NotificationSettings, sender, store: DeliveryStore, market: dict | None = None, *,
+            keyboard: dict | None = None) -> DeliveryResult:
+    """keyboard: buttons under the last part. One Telegram refuses is left out, so it never costs the report."""
     if not settings.enabled:
         return DeliveryResult("disabled")
     if report["status"] != "published":
@@ -128,7 +130,10 @@ def deliver(report: dict, settings: NotificationSettings, sender, store: Deliver
         if row.status == "failed":
             return DeliveryResult("failed", sent, len(rows))
         store.set(rid, version, dest, row.index, "sending")
-        outcome = sender.send(dest, text)
+        last = keyboard is not None and row.index == len(rows) - 1
+        outcome = sender.send(dest, text, keyboard) if last else sender.send(dest, text)
+        if last and outcome.status == "failed" and outcome.error == "http_400":  # refused outright, so nothing was delivered
+            outcome = sender.send(dest, text)
         store.set(rid, version, dest, row.index, outcome.status, outcome.message_id)
         if outcome.status != "sent":
             return DeliveryResult(outcome.status, sent, len(rows), sent - before)

@@ -95,3 +95,17 @@ def test_test_send_after_the_report_was_already_delivered_sends_a_fresh_copy(tmp
     assert again["status"] == "sent" and again["copy"] is True and len(calls) == 2
     parts = call(client, clock, "GET", f"/internal/notifications/deliveries/{REPORT['report_id']}").json()["parts"]
     assert parts == [{"index": 0, "count": 1, "status": "sent", "message_id": 5}]  # the report's own delivery record is untouched
+
+
+def test_a_report_sent_from_the_app_carries_the_button_once_paired(tmp_path):
+    import json
+    from datetime import datetime, timezone
+
+    from investment_agent.services import telegram_pairing as pairing
+    client, clock, calls = setup(tmp_path, [httpx.Response(200, json={"ok": True, "result": {"message_id": 7}})])
+    at = datetime.fromtimestamp(clock.now, timezone.utc)
+    client.app.state.data_dir = tmp_path
+    pairing.try_code(tmp_path, pairing.new_code(tmp_path, now=at), 1001, now=at)
+    save_settings(client, clock)
+    call(client, clock, "POST", "/internal/notifications/test-send", {"report_id": REPORT["report_id"], "confirm": True})
+    assert json.loads(calls[0].content)["reply_markup"] == pairing.ask_buttons(tmp_path)

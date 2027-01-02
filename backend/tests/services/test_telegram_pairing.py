@@ -55,3 +55,10 @@ def test_a_listener_is_silent_after_five_minutes_only_once_paired(tmp_path):
     assert p.silent(tmp_path, now=NOW)  # never listened
     p.beat(tmp_path, now=NOW)
     assert not p.silent(tmp_path, now=NOW + timedelta(minutes=5)) and p.silent(tmp_path, now=NOW + timedelta(minutes=6))
+
+
+def test_the_brief_gets_buttons_once_someone_can_be_answered(tmp_path):
+    assert p.ask_buttons(tmp_path) is None  # nobody is paired: a press would get no answer
+    p.try_code(tmp_path, p.new_code(tmp_path, now=NOW), ME, now=NOW)
+    rows = p.ask_buttons(tmp_path)["inline_keyboard"]
+    assert [b["callback_data"] for r in rows for b in r] == ["q:today", "q:portfolio", "q:menu"]

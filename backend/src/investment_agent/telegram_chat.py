@@ -1,6 +1,6 @@
 """Hỏi đáp qua Telegram (owner, 02/01/2027, docs/superpowers/specs/2027-01-02-hoi-dap-telegram-design.md).
 
-Waits for messages to the bot and answers the paired account, in its private chat only, from the app's own pages on this machine (signed
+Waits for messages to the bot and answers the paired account, in its private chat or in a group of only that account and the bot, from the app's own pages on this machine (signed
 internal API). Keywords and buttons, no AI; reads only. The log keeps errors: never a question, an answer, an account or the token.
 
     python -m investment_agent.telegram_chat     started by the InvestmentAgent-TelegramChat task at logon
@@ -23,7 +23,7 @@ from investment_agent.notifications.render import MAX_MESSAGE, split_message
 from investment_agent.notifications.telegram import TelegramSender
 from investment_agent.services import telegram_pairing as pairing
 from investment_agent.services.assistant_answers import answer
-from investment_agent.services.assistant_cards import MENU, Answer, Buttons, Read
+from investment_agent.services.assistant_cards import MENU, Answer, Buttons, Read, keyboard
 from investment_agent.services.assistant_words import Intent, parse
 
 log = logging.getLogger(__name__)
@@ -31,11 +31,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 VN = timezone(timedelta(hours=7))
 POLL_SECONDS, LATE_AFTER, MAX_WAIT = 50, timedelta(minutes=2), 60
 _COMMAND = re.compile(r"/(menu|start)(@\w+)?", re.I)
-_BUTTON = re.compile(r"q:(today|portfolio|money_in|theses|report|health|market|macro|gold|war|season)|s:([A-Z0-9]{1,10}):(price|valuation|events|thesis|season)")
+_BUTTON = re.compile(r"q:(menu|today|portfolio|money_in|theses|report|health|market|macro|gold|war|margin|season)|s:([A-Z0-9]{1,10}):(price|valuation|events|thesis|season)")
 HELLO = Answer("Chào bạn, mình trả lời từ phần mềm trên máy bạn.", ["Nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"vàng\", hoặc bấm một nút."], MENU)
-PAIRED = Answer("Đã ghép tài khoản này.", ["Từ giờ mình chỉ trả lời bạn, trong chat riêng này. Nhắn một mã đang theo dõi hoặc bấm một nút."], MENU)
+PAIRED = Answer("Đã ghép tài khoản này.", ["Từ giờ mình chỉ trả lời bạn, trong chat riêng hoặc trong nhóm chỉ có bạn và bot. Nhắn một mã đang theo dõi hoặc bấm một nút."], MENU)
 WRONG_CODE = Answer("Mã không đúng.", ["Xem lại mã ở Cài đặt → Hỏi đáp qua Telegram. Nhập sai 5 lần thì phải tạo mã mới."])
-PRIVATELY = Answer("Bạn nhắn riêng cho mình nhé.", ["Mình chỉ trả lời trong chat riêng, không trả lời trong nhóm."])
+PRIVATELY = Answer("Bạn nhắn riêng cho mình nhé.", ["Mình chỉ đưa số trong chat riêng hoặc trong nhóm chỉ có bạn và bot. Nhóm này có người khác, hoặc mình chưa kiểm tra được số thành viên."])
+NOT_PAIRED = Answer("Chưa ghép tài khoản nào.", ["Trên máy, vào Cài đặt → Hỏi đáp qua Telegram → Tạo mã ghép, rồi nhắn mã đó vào đây."])
 UNREAD_LIST = Answer("Chưa đọc được danh sách mã", ["Phần mềm trên máy chưa trả lời. Thử lại sau ít phút, hoặc bấm một nút."], MENU)
 FAILED = Answer("Có lỗi khi trả lời câu này", ["Lỗi đã ghi vào logs/telegram-chat.log trên máy."])
 
@@ -70,8 +71,7 @@ class Bot:
         return self._call("getUpdates", body if offset is None else {**body, "offset": offset}, POLL_SECONDS + 15)["result"]
 
     def send(self, chat_id: int, text: str, buttons: Buttons | None = None) -> None:
-        keyboard = {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in row] for row in buttons]} if buttons else None
-        outcome = self._sender.send(chat_id, text, keyboard)
+        outcome = self._sender.send(chat_id, text, keyboard(buttons) if buttons else None)
         if outcome.status != "sent":
             log.warning("answer not delivered: %s %s", outcome.status, outcome.error)
 
@@ -80,6 +80,10 @@ class Bot:
 
     def ack(self, callback_id: str) -> None:
         self._try("answerCallbackQuery", {"callback_query_id": callback_id})
+
+    def members(self, chat_id: int) -> int:
+        """How many are in a group, the bot among them."""
+        return self._call("getChatMemberCount", {"chat_id": chat_id})["result"]
 
     def name_commands(self) -> None:
         self._try("setMyCommands", {"commands": [{"command": "menu", "description": "Các câu hỏi nhanh"}], "scope": {"type": "all_private_chats"}})
@@ -129,22 +133,41 @@ def _reply(bot, chat_id: int, make: Callable[[], Answer], note: str = "") -> Non
     _send(bot, chat_id, a, note)
 
 
+def _alone(bot, chat: dict) -> bool:
+    """The private chat, or a group of only the account and the bot; a count Telegram does not give is not taken for two."""
+    if chat.get("type") == "private":
+        return True
+    try:
+        return chat.get("type") in ("group", "supergroup") and bot.members(chat["id"]) == 2
+    except ChatError:
+        return False
+
+
+def _pressed(press: dict, *, bot, read: Read, owner: int | None) -> None:
+    chat, button = (press.get("message") or {}).get("chat") or {}, _BUTTON.fullmatch(press.get("data") or "")
+    if owner is None or press["from"]["id"] != owner or not button or "id" not in chat:
+        return
+    bot.ack(press["id"])
+    question, symbol, focus = button.groups()
+    if not _alone(bot, chat):
+        _send(bot, chat["id"], PRIVATELY)
+    elif question == "menu":
+        _send(bot, chat["id"], HELLO)
+    else:
+        _reply(bot, chat["id"], lambda: answer(Intent(question) if question else Intent("stock", symbol, focus), read))
+
+
 def handle(update: dict, *, bot, read: Read, data_dir, now: datetime) -> None:
     owner = pairing.owner_id(data_dir)
-    if pressed := update.get("callback_query"):
-        chat, button = (pressed.get("message") or {}).get("chat") or {}, _BUTTON.fullmatch(pressed.get("data") or "")
-        if owner is None or pressed["from"]["id"] != owner or chat.get("type") != "private" or not button:
-            return
-        bot.ack(pressed["id"])
-        question, symbol, focus = button.groups()
-        _reply(bot, chat["id"], lambda: answer(Intent(question) if question else Intent("stock", symbol, focus), read))
-        return
+    if press := update.get("callback_query"):
+        return _pressed(press, bot=bot, read=read, owner=owner)
     message = update.get("message") or {}
     sender, chat, text = (message.get("from") or {}).get("id"), message.get("chat") or {}, message.get("text") or ""
-    if sender is None:
+    command, code = bool(_COMMAND.fullmatch(text.strip())), bool(re.fullmatch(r"\s*[0-9]{6}\s*", text))
+    if sender is None or not (sender == owner or code or (command and owner is None)):
         return
-    if chat.get("type") != "private":
-        if sender == owner and _COMMAND.fullmatch(text.strip()):
+    if not _alone(bot, chat):
+        if command and sender == owner:
             _send(bot, chat["id"], PRIVATELY)
         return
     paired = pairing.try_code(data_dir, text, sender, now=now)
@@ -154,6 +177,8 @@ def handle(update: dict, *, bot, read: Read, data_dir, now: datetime) -> None:
         asked = datetime.fromtimestamp(message["date"], VN)
         _reply(bot, chat["id"], lambda: _ask(text, read),
                f"Trả lời muộn: bạn hỏi lúc {asked:%H:%M} ngày {asked:%d/%m}." if now - asked > LATE_AFTER else "")
+    elif command:
+        _send(bot, chat["id"], NOT_PAIRED)
 
 
 def listen(bot, *, read: Read, data_dir, clock: Callable[[], datetime], sleep: Callable[[float], None] = time.sleep) -> None:

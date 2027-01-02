@@ -25,7 +25,7 @@ def text(intent, **pages):
     return "\n".join([a.title, *a.lines])
 
 
-@pytest.mark.parametrize("kind", ["today", "portfolio", "money_in", "theses", "report", "health", "market", "macro", "gold", "war"])
+@pytest.mark.parametrize("kind", ["today", "portfolio", "money_in", "theses", "report", "health", "market", "macro", "gold", "war", "margin"])
 def test_an_unread_page_is_said_to_be_unread(kind):
     assert "Chưa đọc được" in text(Intent(kind))
 
@@ -180,3 +180,41 @@ def test_the_war_gives_three_headlines_and_prices_against_the_days_before_it():
 def test_an_answer_on_one_public_subject_leads_to_the_others():
     a = answer(Intent("gold"), reader())
     assert [d for row in a.buttons for _, d in row] == ["q:market", "q:macro", "q:war"]
+
+
+def test_the_market_gives_the_index_multiples_with_their_day_and_their_usual_level():
+    multiples = {"from": "2013-01", "pe": {"points": [1], "latest": "9.98", "median": "14.21", "as_of": "2026-12-31"}, "pb": {"points": [1], "latest": "1.68", "median": "1.94", "as_of": "2026-12-30"}}
+    out = text(Intent("market"), fairvalue__history__VNINDEX=multiples)
+    assert "P/E của VN-Index 9,98 (31/12/2026); trung vị từ 01/2013 là 14,21." in out
+    assert "P/B của VN-Index 1,68 (30/12/2026); trung vị từ 01/2013 là 1,94." in out
+    none = {"latest": None, "median": None, "as_of": None}
+    out = text(Intent("market"), fairvalue__history__VNINDEX={**multiples, "pb": none})
+    assert "Chưa có số P/B của VN-Index." in out
+    assert "Chưa đọc được P/E, P/B của VN-Index." in text(Intent("market"), market__overview=INDEX)
+
+
+@pytest.mark.parametrize("ask", ["P/E thị trường", "pe vnindex", "P/B của VN-Index", "định giá thị trường"])
+def test_asking_for_the_index_multiples_gives_the_market(ask):
+    from investment_agent.services.assistant_words import parse
+    assert parse(ask, ["FPT"]).kind == "market"
+
+
+def test_margin_says_the_quarter_the_debt_and_how_it_stands_against_equity():
+    page = {"reason": None, "read_on": "2027-01-02", "record": True, "peak": {"quarter": "2021-12-31", "ratio": "1.3034"}, "waiting": {"quarter": "2026-12-31", "firms": 3},
+            "rows": [{"quarter": "2026-09-30", "firms": 60, "loans": "401234000000000.0", "ratio": "0.98", "change": "0.0512", "vnindex": "-0.02"}]}
+    a = answer(Intent("margin"), reader(market__margin_loans=page))
+    out = "\n".join([a.title, *a.lines])
+    assert "Cuối quý III/2026: 401.234 tỷ đồng (60 công ty), +5,1% so với quý trước, cao nhất từ 2021." in out
+    assert "Bằng 0,98 lần vốn chủ; cao nhất là 1,30 lần, cuối quý IV/2021." in out
+    assert "Quý IV/2026 chưa đủ công ty có số (3 công ty)." in out
+    assert "không cho biết áp lực bán giải chấp" in out and a.buttons == [MENU[-1]]
+    bare = {**page, "record": False, "peak": None, "waiting": None, "rows": [{**page["rows"][0], "ratio": None, "change": None}]}
+    out = text(Intent("margin"), market__margin_loans=bare)
+    assert "(60 công ty), so với quý trước chưa so được." in out and "Chưa có tỷ lệ so với vốn chủ." in out
+    assert "Chưa có số dư nợ cho vay." in text(Intent("margin"), market__margin_loans={"reason": "x", "rows": []})
+
+
+@pytest.mark.parametrize("ask", ["Margin đang thế nào", "dư nợ cho vay", "ký quỹ"])
+def test_the_words_for_margin(ask):
+    from investment_agent.services.assistant_words import parse
+    assert parse(ask, ["FPT"]).kind == "margin"

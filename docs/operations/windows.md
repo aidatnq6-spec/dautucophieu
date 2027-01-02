@@ -99,8 +99,9 @@ Tác vụ `InvestmentAgent-Update` (đăng ký cùng `register-tasks.ps1 -Regist
 Tác vụ `InvestmentAgent-TelegramChat` chạy từ lúc đăng nhập (`run-telegram-chat.ps1`, `python -m investment_agent.telegram_chat`), chờ tin nhắn gửi cho bot và trả lời bằng số của ứng dụng trên máy. `update-app.ps1` khởi động lại nó cùng ứng dụng (`telegram-chat=restarted` trong `logs\update.log`). Thiết kế: [spec](../superpowers/specs/2027-01-02-hoi-dap-telegram-design.md).
 
 1. Đăng ký một lần: `scripts\windows\register-tasks.ps1 -Register -Only InvestmentAgent-TelegramChat`, rồi chạy tác vụ (hoặc đăng nhập lại).
-2. Ghép tài khoản: Cài đặt → Hỏi đáp qua Telegram → Tạo mã ghép, rồi nhắn mã cho bot trong chat riêng.
-3. Trong chat riêng: nhắn một mã, `/menu`, hoặc bấm nút. Trong nhóm bot không đưa số nào.
+2. Ghép tài khoản: Cài đặt → Hỏi đáp qua Telegram → Tạo mã ghép, rồi nhắn mã cho bot trong chat riêng hoặc trong nhóm chỉ có bạn và bot.
+3. Nhắn một mã, `/menu`, hoặc bấm nút. Nhóm có người khác thì bot không đưa số nào.
+4. Trong nhóm, Telegram chỉ cho bot thấy lệnh `/…`; muốn bot đọc câu gõ thường thì đặt bot làm quản trị viên của nhóm.
 
 - Mất điện thoại hoặc tài khoản Telegram: bấm **Bỏ ghép**.
 - Bot không trả lời: xem Tình trạng hệ thống và `logs\telegram-chat.log` (`http_409` là có chương trình khác đang đọc tin của cùng bot, `http_401` là token sai).

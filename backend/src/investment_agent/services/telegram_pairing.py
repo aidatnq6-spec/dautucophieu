@@ -89,6 +89,12 @@ def silent(data_dir, *, now: datetime) -> bool:
     return owner_id(data_dir) is not None and not _listening(data_dir, now)
 
 
+def ask_buttons(data_dir) -> dict | None:
+    """The buttons under the brief, answered in the chat they are pressed in; None while nobody is paired."""
+    from .assistant_cards import UNDER_BRIEF, keyboard
+    return None if owner_id(data_dir) is None else keyboard(UNDER_BRIEF)
+
+
 def status(data_dir, *, now: datetime) -> dict:
     """For Cài đặt; never the account's ID."""
     owner, code = _read(data_dir, "owner"), _waiting(data_dir, now)

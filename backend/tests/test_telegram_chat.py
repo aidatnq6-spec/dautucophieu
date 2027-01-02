@@ -22,6 +22,13 @@ class FakeBot:
     def send(self, chat_id, text, buttons=None):
         self.sent.append((chat_id, text, buttons))
 
+    count = 5
+
+    def members(self, chat_id):
+        if isinstance(self.count, Exception):
+            raise self.count
+        return self.count
+
     def typing(self, chat_id):
         pass
 
@@ -78,7 +85,7 @@ def test_the_menu_shows_every_question(home, command):
 
 
 @pytest.mark.parametrize("update", [message("FPT", user=STRANGER), message("123456", user=STRANGER), press("q:portfolio", user=STRANGER), message("FPT", chat=GROUP, kind="group"),
-                                    message("/menu", user=STRANGER, chat=GROUP, kind="group"), press("q:portfolio", chat=GROUP, kind="supergroup"),
+                                    message("/menu", user=STRANGER, chat=GROUP, kind="group"),
                                     press("q:nope"), press("s:FPT"), {"update_id": 1}, {"update_id": 1, "message": {"chat": {"id": GROUP, "type": "channel"}}}])
 def test_strangers_groups_and_odd_updates_get_no_answer(home, update):
     asked = []
@@ -208,3 +215,50 @@ def test_a_windows_task_keeps_the_listener_running_and_an_update_restarts_it():
     assert update.index("start-app.ps1") < update.index("restart-telegram-chat.ps1")
     steps = [restart.index(s) for s in ("Get-ScheduledTask", "'Disabled'", "Stop-ScheduledTask", r"investment_agent\.telegram_chat", "Start-ScheduledTask")]
     assert steps == sorted(steps)
+
+
+# The owner's own group (02/01/2027): only they and the bot are in it, so it is as private as the private chat.
+HOME_GROUP = -100777
+
+
+def in_group(update, home, members, **kw):
+    bot = FakeBot()
+    bot.count = members
+    tc.handle(update, bot=bot, read=read, data_dir=home, now=NOW, **kw)
+    return bot.sent
+
+
+def test_a_group_of_the_owner_and_the_bot_is_answered_like_the_private_chat(home):
+    (chat, text, _), = in_group(message("FPT", chat=HOME_GROUP, kind="supergroup"), home, 2)
+    assert chat == HOME_GROUP and "Giá 95.000 đ" in text
+    assert "Hôm nay cần để ý" in in_group(press("q:today", chat=HOME_GROUP, kind="group"), home, 2)[0][1]
+    assert len(in_group(press("q:menu", chat=HOME_GROUP, kind="group"), home, 2)[0][2]) > 3
+
+
+@pytest.mark.parametrize("members", [3, tc.ChatError("http_500")])
+def test_someone_else_in_the_group_or_an_unknown_count_gives_no_figure(home, members):
+    (_, text, buttons), = in_group(press("q:portfolio", chat=HOME_GROUP, kind="group"), home, members)
+    assert "nhắn riêng" in text and not buttons
+    assert in_group(message("danh mục", chat=HOME_GROUP, kind="group"), home, members) == []  # talk in a shared group is left alone
+    assert in_group(press("q:portfolio", user=STRANGER, chat=HOME_GROUP, kind="group"), home, 2) == []
+
+
+def test_the_account_can_be_paired_in_its_own_group(tmp_path):
+    code = pairing.new_code(tmp_path, now=NOW)
+    assert in_group(message(code, chat=HOME_GROUP, kind="group"), tmp_path, 3) == [] and pairing.owner_id(tmp_path) is None
+    assert "Đã ghép" in in_group(message(code, chat=HOME_GROUP, kind="group"), tmp_path, 2)[0][1] and pairing.owner_id(tmp_path) == ME
+
+
+def test_the_menu_before_pairing_says_what_to_do(tmp_path):
+    (_, text, buttons), = handled(message("/menu"), tmp_path).sent
+    assert "Chưa ghép tài khoản" in text and "Tạo mã ghép" in text and not buttons
+    assert handled(message("FPT"), tmp_path).sent == []
+
+
+def test_the_member_count_asks_telegram():
+    bot = tc.Bot(TOKEN, httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"ok": True, "result": 2}))))
+    assert bot.members(HOME_GROUP) == 2
+
+
+def test_margin_is_answered(home):
+    assert "Dư nợ cho vay" in handled(message("Margin đang thế nào"), home).sent[0][1]

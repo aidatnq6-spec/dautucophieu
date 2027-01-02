@@ -1106,10 +1106,19 @@
   "label": "Vĩ mô",
   "tab": "#the-gioi",
   "tabLabel": "Thế giới",
-  "text": "Đang tải… Dầu là giá cuối OilPrice ghi được trong ngày, đọc ba lượt một ngày, không phải giá thanh toán chính thức; dầu đã tăng mạnh ngay ngày 31/12 nên mốc có thể đã gồm một phần. Chênh lệch giá không chứng minh chiến sự là nguyên nhân. Chưa có tiêu đề nào thuộc các loại được theo dõi. Lọc theo từ khóa trong tiêu đề của BBC, France 24, NPR, Tuổi Trẻ, Thanh Niên. Số báo đếm trong 6 giờ trước và sau; các báo có thể cùng dẫn một hãng tin."
+  "text": "Đang tải… Dầu là giá cuối OilPrice ghi được trong ngày, đọc ba lượt một ngày, không phải giá thanh toán chính thức; dầu đã tăng mạnh ngay ngày 31/12 nên mốc có thể đã gồm một phần. Chênh lệch giá không chứng minh chiến sự là nguyên nhân. Chưa tính: lượt 08:30 tính mỗi tháng một lần. Mức chênh so với mức giữa của cả sàn HOSE, đã trừ mức chênh ngày thường, khi Brent đổi từ 10% trong 5 phiên. Số đến . \"Rõ\": dời cả loạt ngày sốc sang ngày khác thì dưới 5% trường hợp cho mức chênh lớn như vậy. Phản ứng xảy ra cùng lúc dầu chạy, nên khi nhận tin thì một phần đã qua. Tính mọi cú sốc dầu từ 2012, không riêng chiến tranh; không có mã đã hủy niêm yết. Không phải dự báo hay khuyến nghị. Chưa có tiêu đề"
  },
  {
   "title": "Giá so với trước 01/01/2027",
+  "level": 3,
+  "page": "/macro",
+  "label": "Vĩ mô",
+  "tab": "#the-gioi",
+  "tabLabel": "Thế giới",
+  "text": ""
+ },
+ {
+  "title": "Nhóm dầu khí khi dầu biến động mạnh",
   "level": 3,
   "page": "/macro",
   "label": "Vĩ mô",

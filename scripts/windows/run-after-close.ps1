@@ -174,6 +174,8 @@ if ((Get-Date).Hour -lt 12) {
 if ((Get-Date).Hour -lt 12) {
     $rcs = & $python -W ignore -m investment_agent.jobs.step rule-checks-sync --data-dir $data 2>$null
     "$(Get-Date -Format o) rule-checks-sync exit=$LASTEXITCODE $rcs" | Add-Content -LiteralPath $log -Encoding UTF8
+    $osh = & $python -W ignore -m investment_agent.jobs.step oil-shocks-sync --data-dir $data 2>$null
+    "$(Get-Date -Format o) oil-shocks-sync exit=$LASTEXITCODE $osh" | Add-Content -LiteralPath $log -Encoding UTF8
 }
 
 # At most one backup per day, after the evening slot (or as a catch-up); retention prunes old ones.

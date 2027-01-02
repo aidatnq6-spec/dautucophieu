@@ -11,6 +11,7 @@ from pathlib import Path
 from investment_agent.brief.news import VN
 from investment_agent.market.leading import MacroStore
 from investment_agent.market.macro_board import STATS, _dec, _s
+from investment_agent.market.oil_shocks import read_oil_shocks
 from investment_agent.market.series import SeriesStore
 from investment_agent.market.war_news import KINDS
 
@@ -90,4 +91,5 @@ def war_view(data_dir: Path, *, get: Callable[[str], str], now: datetime) -> dic
     data_dir, now = Path(data_dir), now.astimezone(VN)
     log = _read(data_dir)
     return {"read_at": log["read_at"], "late": log["read_at"] is None or now - datetime.fromisoformat(log["read_at"]) > LATE, "unread": log["unread"],
-            "prices": [_price(data_dir, p, get=get, now=now) for p in PRICES], "headlines": _headlines(log["items"])}
+            "prices": [_price(data_dir, p, get=get, now=now) for p in PRICES], "headlines": _headlines(log["items"]),
+            "oil_group": read_oil_shocks(data_dir)}

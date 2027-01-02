@@ -7,7 +7,10 @@ type Price = { id: string; label: string; unit: string; before: { date: string; 
   change_pct: string | null; reason: string | null };
 type Kind = { label: string; papers: number };
 type Headline = { title: string; url: string; source: string; published: string; kinds: Kind[] };
-type Data = { read_at: string | null; late: boolean; unread: string[]; prices: Price[]; headlines: Headline[] };
+type Measure = { n: number; excess: string; above: number; clear: boolean } | null;
+type Way = { shocks: number; rows: { id: string; week: Measure; month: Measure }[]; };
+type OilGroup = { month: string; to: string; up: Way; down: Way; others: { tests: number; beyond: number; as_many: string | null } };
+type Data = { oil_group: OilGroup | null; read_at: string | null; late: boolean; unread: string[]; prices: Price[]; headlines: Headline[] };
 
 const FIRST = 8;
 const RELOAD_MS = 5 * 60_000;
@@ -24,6 +27,38 @@ export const kindText = (k: Kind) => `${k.label} · ${k.papers > 1 ? `${k.papers
 export function readText(readAt: string | null, late: boolean, unread: string[]): string {
   if (readAt === null) return "Chưa đọc tin lần nào: tác vụ InvestmentAgent-WarNews chưa chạy.";
   return `Đọc tin lần cuối ${shortWhen(readAt)}${late ? ", đã quá 30 phút: tin mới hơn có thể chưa có ở đây" : ""}.${unread.length ? ` Không đọc được: ${unread.join(", ")}.` : ""}`;
+}
+
+export function measureText(m: Measure): string {
+  if (!m) return "dưới 8 lần, không tính";
+  const v = Number(m.excess) * 100;
+  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} điểm %`;
+}
+
+export function othersText({ tests, beyond, as_many }: OilGroup["others"]): string {
+  if (!tests || as_many === null) return "Các ngành khác: chưa đủ số lần để đo.";
+  const share = Number(as_many);
+  const counts = `Các ngành khác: ${beyond} trong ${tests} phép đo ở mức "rõ". Dời ngày sốc ngẫu nhiên thì ${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 0 })}% trường hợp cũng có từ ngần ấy`;
+  return share >= 0.05 ? `${counts}, nên chưa đủ để nói ngành nào khác phản ứng riêng với dầu.` : `${counts}: nhiều hơn may rủi, cần đo riêng từng ngành.`;
+}
+
+function OilWay({ way, title }: { way: Way; title: string }) {
+  return <><h4>{title} ({way.shocks} lần)</h4><div className="tablewrap"><table className="fv-table" aria-label={title}>
+    <thead><tr><th scope="col">Mã</th><th scope="col" className="num">Tuần dầu chạy</th><th scope="col" className="num">Đến khoảng 20 phiên sau</th></tr></thead>
+    <tbody>{way.rows.map((r) => <tr key={r.id}><th scope="row">{r.id === "sector" ? "Ngành Dầu khí" : r.id}</th>
+      {[r.week, r.month].map((m, i) => <td key={i} className="num" style={{ whiteSpace: "normal" }}>{m?.clear ? <strong>{measureText(m)}</strong> : <span className="muted">{measureText(m)}</span>}
+        {m && <><br /><span className="caption">{m.clear ? "rõ" : "chưa rõ"}, hơn sàn {m.above}/{m.n} lần</span></>}</td>)}</tr>)}</tbody>
+  </table></div></>;
+}
+
+function OilGroupPart({ group }: { group: OilGroup | null }) {
+  return <><h3>Nhóm dầu khí khi dầu biến động mạnh</h3>
+    {!group ? <p className="muted">Chưa tính: lượt 08:30 tính mỗi tháng một lần.</p> : <>
+      <p className="caption">Mức chênh so với mức giữa của cả sàn HOSE, đã trừ mức chênh ngày thường, khi Brent đổi từ 10% trong 5 phiên. Số đến {formatDay(group.to)}.</p>
+      <OilWay way={group.up} title="Dầu tăng mạnh" /><OilWay way={group.down} title="Dầu giảm mạnh" />
+      <p>{othersText(group.others)}</p>
+      <p className="caption">&quot;Rõ&quot;: dời cả loạt ngày sốc sang ngày khác thì dưới 5% trường hợp cho mức chênh lớn như vậy. Phản ứng xảy ra cùng lúc dầu chạy, nên khi nhận tin thì một phần đã qua.
+        Tính mọi cú sốc dầu từ 2012, không riêng chiến tranh; không có mã đã hủy niêm yết. Không phải dự báo hay khuyến nghị.</p></>}</>;
 }
 
 /** Chiến sự (02/01/2027): sorted headlines beside prices against their last figure before 01/01/2027; reloads every five minutes while open. */
@@ -53,6 +88,7 @@ export function WarBoard() {
         </table></div>
         <p className="caption">Dầu là giá cuối OilPrice ghi được trong ngày, đọc ba lượt một ngày, không phải giá thanh toán chính thức; dầu đã tăng mạnh ngay ngày 31/12 nên
           mốc có thể đã gồm một phần. Chênh lệch giá không chứng minh chiến sự là nguyên nhân.</p>
+        <OilGroupPart group={d.oil_group} />
         <h3>Dòng thời gian</h3>
         <p className="caption">{readText(d.read_at, d.late, d.unread)}</p>
         {d.headlines.length === 0 ? d.read_at && <p className="muted">Chưa có tiêu đề nào thuộc các loại được theo dõi.</p>

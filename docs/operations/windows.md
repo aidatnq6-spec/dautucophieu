@@ -39,6 +39,7 @@ Mỗi bước ghi một dòng `<thời điểm> <tên bước> exit=<mã>` vào 
 | `lights-check` | Mỗi lượt | Báo Telegram khi một chỉ báo của Bảng đèn đổi màu; màu thấy lần đầu chỉ được ghi nhớ | `data\alerts\lights.json` |
 | `backup-drill` | Mỗi lượt, tự bỏ qua nếu chưa đủ 7 ngày | Khôi phục bản sao lưu mới nhất vào thư mục tạm rồi xóa | `data\alerts\restore-drill.json` |
 | `rule-checks-sync` | Lượt 08:30, mỗi tháng tính một lần | Kiểm chứng quy tắc kỹ thuật: tải nến VN100 từ 2016 (VNDirect, khoảng 1,5 phút), chỉ giữ kết quả | `data\rule-checks.json` |
+| `oil-shocks-sync` | Lượt 08:30, mỗi tháng tính một lần | Nhóm dầu khí khi dầu biến động mạnh: giá Brent từ FRED so với kho giá dài hạn, chỉ giữ kết quả | `data\oil-shocks.json` |
 | `health-check` | Mỗi lượt và trong tác vụ `InvestmentAgent-Alerts` | Xem mục Tình trạng hệ thống bên dưới | `data\alerts\system-health.json` |
 | `war-news` | Tác vụ riêng `InvestmentAgent-WarNews`, 5 phút một lần cả ngày | Đọc RSS của BBC, France 24, NPR, Tuổi Trẻ, Thanh Niên; nhắc Telegram khi ít nhất 2 báo cùng đưa một loại diễn biến chiến sự Trung Đông; 22:00–06:00 gom thành một tin lúc 06:00 | `data\alerts\war-news.json` |
 | `market-moves` | Cùng tác vụ `InvestmentAgent-WarNews`, sau `war-news` | Nhắc Telegram khi dầu Brent đổi từ 5% so với ngày trước (đọc 15 phút một lần) hoặc vàng đổi từ 3% trong 24 giờ; 22:00–06:00 gom đến 06:00 | `data\alerts\market-moves.json` |

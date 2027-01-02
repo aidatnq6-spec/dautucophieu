@@ -1,0 +1,41 @@
+# Hỏi đáp qua Telegram
+
+Chủ sở hữu yêu cầu ngày 02/01/2027: hỏi thẳng trên Telegram ở điện thoại và phần mềm trả lời. Mục đích: xem nhanh một mã, danh mục, tiền sắp về
+khi không ngồi trước máy; trang web chỉ mở được trên máy này.
+
+## Các cách đã cân nhắc
+- **Từ khóa và nút bấm, trả lời trên máy (đã chọn):** không tốn tiền, không gửi câu hỏi cho AI, cùng số với trang web. Câu lạ thì bot nói chưa hiểu.
+- Thêm AI để hiểu câu tự do: tốn ngân sách, và câu hỏi về danh mục không được gửi cho AI.
+- Chỉ gửi link về trang web: điện thoại không mở được trang trên máy.
+
+## Các bước
+1. **Bước 1 (làm trước):** sáu câu hỏi nhanh của Trợ lý, hỏi theo mã, `/menu`.
+2. Bước 2: thị trường, vĩ mô, vàng, chiến sự, mùa báo cáo.
+3. Bước 3: giữ trên máy các câu bot chưa hiểu; mỗi tháng chủ sở hữu chọn câu nào cần dạy.
+
+## Quy tắc
+- Chỉ trả lời **một tài khoản Telegram đã ghép**, và chỉ trong **chat riêng**. Trong nhóm, chủ sở hữu hỏi thì bot nhắc nhắn riêng, không đưa số nào.
+  Người khác nhắn thì bot im lặng.
+- Chỉ đọc: không sửa sổ, không đặt lệnh, không khuyên mua bán. Không dùng AI.
+- Thiếu số thì nói thiếu. Không đọc được phần mềm thì nói không đọc được, không coi là "không có gì".
+- Máy tắt hay ngủ thì im lặng; bật lại thì trả lời tin còn chờ, ghi rõ trả lời muộn và giờ đã hỏi. Telegram giữ tin chờ tối đa 24 giờ.
+- Câu trả lời đi qua máy chủ Telegram, như các tin nhắc hiện nay.
+- Nhật ký (`logs/telegram-chat.log`) chỉ ghi lỗi, không ghi câu hỏi, câu trả lời, ID tài khoản hay token.
+
+## Ghép tài khoản
+Chat nhận bản tin là một nhóm, nên ID đã lưu không cho biết ai là chủ sở hữu. Cài đặt → Hỏi đáp qua Telegram → **Tạo mã ghép** hiện mã 6 số, dùng một lần
+trong 10 phút, hỏng sau 5 lần nhập sai. Nhắn mã cho bot trong chat riêng là ghép xong. Ghép lại thì thay tài khoản cũ; **Bỏ ghép** thì bot ngừng trả lời.
+Lưu ở `data/telegram-chat/` (mã chỉ lưu dạng băm).
+
+## Cách chạy
+- Tác vụ Windows `InvestmentAgent-TelegramChat`, chạy từ lúc đăng nhập, tự chạy lại khi dừng; `update-app.ps1` khởi động lại cùng ứng dụng.
+- Hỏi Telegram bằng `getUpdates` chờ dài 50 giây, không mở cổng nào ra Internet.
+- Số lấy từ API nội bộ có chữ ký, cùng đường với trang web, nên không tính lại ở chỗ thứ hai.
+- Cách hiểu câu chuyển từ `apps/web/src/lib/assistant.ts` sang Python; hai bên chạy chung một tệp ca kiểm tra (`assistant-cases.json`) để không lệch nhau.
+  Phần mở trang của Trợ lý web không có ở Telegram.
+- "Bản tin" gửi trọn bản tin phiên gần nhất, nhiều phần khi dài.
+- Tình trạng hệ thống báo khi đã ghép mà phần nghe tin không chạy quá 5 phút.
+
+## Giới hạn
+- Chỉ trả lời mã đang theo dõi.
+- Ai cầm được điện thoại hoặc tài khoản Telegram của chủ sở hữu thì hỏi được; mất máy thì bấm Bỏ ghép.

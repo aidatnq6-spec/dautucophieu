@@ -23,7 +23,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand">Quản lý<span> Gia Sản</span><small className="brand-sub">Cổ phiếu và toàn bộ tài sản</small></div>
+        <div className="brand">Quản lý<span> Gia Sản</span></div>
         <SearchButton label="Tìm" />
         <AppNav />
         <ThemeToggle />

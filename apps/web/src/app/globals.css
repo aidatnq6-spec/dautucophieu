@@ -18,7 +18,7 @@ a{color:var(--link)}
 .side{background:var(--paper);border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column}
 /* The menu stays in view while long pages scroll; it scrolls on its own only if the window is shorter than the menu. */
 .side{position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin}
-.brand{font-size:21px;font-weight:700;letter-spacing:-.6px;padding:0 12px;margin-bottom:24px}.brand span{color:var(--brand)}.brand-sub{display:block;margin-top:2px;font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.6px;padding:0 12px;margin-bottom:24px}.brand span{color:var(--brand)}
 .nav{display:grid;gap:2px}.nav-group{display:grid;gap:2px}.nav-head{margin:12px 12px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* Group headings: brighter and bolder than the links' captions, a hairline above and a short bar in the group's own colour. */
 .nav-group[class*=nav-tone-]{border-top:1px solid var(--line);margin-top:6px;padding-top:2px}

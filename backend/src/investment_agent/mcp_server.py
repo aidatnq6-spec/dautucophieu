@@ -378,6 +378,12 @@ def build_server(data_dir: Path | str | None = None) -> MCPServer:
         return vn_times(data.ma_roi_sau(ma))
 
     @tool
+    def chien_su(so_tin: int = 15) -> dict:
+        """Chiến sự Trung Đông: tiêu đề tin mới nhất kèm số báo cùng đưa; giá dầu, vàng, Bitcoin, USD/VND, DXY so với trước 01/01/2027; nhóm dầu khí trên HOSE
+        từng phản ứng ra sao khi dầu biến động mạnh. Mô tả, không dự báo."""
+        return vn_times(data.chien_su(so_tin))
+
+    @tool
     def chi_so_chau_a() -> dict:
         """Các chỉ số chứng khoán châu Á mới nhất."""
         return vn_times(data.chi_so_chau_a())

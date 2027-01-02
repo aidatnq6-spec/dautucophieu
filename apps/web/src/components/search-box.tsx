@@ -5,6 +5,8 @@ import { Search, X } from "lucide-react";
 import { api } from "../lib/api";
 import { search, type SearchEntry, type SearchHit } from "../lib/search";
 import { addressed, locate, MISSING } from "../lib/search-go";
+import { loadIndex } from "../lib/search-load";
+import { VoiceButton, type Heard } from "./voice-button";
 
 const LAST = "last-ticker";
 
@@ -34,12 +36,16 @@ export function SearchBox() {
   const [entered, setEntered] = useState(false);  // Enter pressed while the index or the tickers were still coming
   const [last, setLast] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
+  const [shown, setShown] = useState(0);  // 0 while closed: closing the box also ends a recording
+  const [note, setNote] = useState("");
+  const [choices, setChoices] = useState<Heard["choices"]>([]);
+  const input = useRef<HTMLInputElement>(null);
 
   const show = () => {
     if (!dialog.current || dialog.current.open) return;
-    setText(""); setAt(0); setMissing(null); setEntered(false); setLast(lastTicker()); setFailed(false);
+    setText(""); setAt(0); setNote(""); setChoices([]); setShown((n) => n + 1); setMissing(null); setEntered(false); setLast(lastTicker()); setFailed(false);
     dialog.current.showModal();
-    if (!index) import("../lib/search-index.json").then((m) => setIndex(m.default as SearchEntry[]), () => setFailed(true));
+    if (!index) loadIndex().then(setIndex, () => setFailed(true));
     if (!symbols?.length) api<{ rows: { ticker: string }[] }>("watchlist").then((w) => setSymbols(w.rows.map((r) => r.ticker)), () => setSymbols([]));  // blocks are found without it
   };
   const latest = useRef(show);
@@ -82,24 +88,28 @@ export function SearchBox() {
     e.preventDefault();
     setAt((chosen + step + hits.length) % hits.length);
   };
+  const put = (words: string) => { setText(words); setAt(0); setEntered(false); setNote(""); setChoices([]); input.current?.focus(); };
   return (
     <>
       <div className="top-bar"><SearchButton label="Tìm mã, trang hoặc khối…" /></div>
-      <dialog ref={dialog} className="search-box" aria-label="Tìm trong phần mềm" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+      <dialog ref={dialog} className="search-box" aria-label="Tìm trong phần mềm" onClose={() => setShown(0)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div className="search-in">
           <div className="search-line"><Search size={18} aria-hidden="true" />
-            <input autoFocus role="combobox" aria-label="Từ khóa" aria-expanded={hits.length > 0} aria-controls="search-hits" aria-autocomplete="list"
+            <input ref={input} autoFocus role="combobox" aria-label="Từ khóa" aria-expanded={hits.length > 0} aria-controls="search-hits" aria-autocomplete="list"
               aria-activedescendant={hits.length ? `search-hit-${chosen}` : undefined} autoComplete="off" spellCheck={false} maxLength={80}
-              placeholder="TARA, tồn kho, HPG…" value={text} onChange={(e) => { setText(e.target.value); setAt(0); setEntered(false); }} onKeyDown={onKey} />
+              placeholder="TARA, tồn kho, HPG…" value={text} onChange={(e) => { setText(e.target.value); setAt(0); setEntered(false); setNote(""); setChoices([]); }} onKeyDown={onKey} />
+            {shown > 0 && <VoiceButton key={shown} onNote={setNote} onHeard={(h) => { put(h.text.slice(0, 80)); setChoices(h.choices); }} />}
             <button type="button" className="btn text" aria-label="Đóng tìm kiếm" onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button></div>
+          {choices.length > 0 && <div className="actions voice-choices" role="group" aria-label="Chọn mã bạn đã nói"><span>Chưa nghe rõ mã, bạn nói mã nào?</span>
+            {choices.map((c) => <button key={c.symbol} type="button" className="btn" onClick={() => put(c.text)}>{c.symbol}</button>)}</div>}
           <ul id="search-hits" role="listbox" aria-label="Kết quả">
             {hits.map((h, i) => <li key={`${h.href}|${h.title}`} id={`search-hit-${i}`} role="option" aria-selected={i === chosen}
               onMouseMove={() => { if (i !== chosen) setAt(i); }} onClick={() => void go(h)}>
               <strong>{h.title}</strong><span className="search-where">{h.where}</span>{h.snippet && <span className="search-snippet">{h.snippet}</span>}</li>)}
           </ul>
-          <p className="muted search-note" role="status">{failed ? "Chưa tải được danh mục tìm kiếm; tải lại trang rồi thử lại."
+          <p className="muted search-note" role="status">{note || (failed ? "Chưa tải được danh mục tìm kiếm; tải lại trang rồi thử lại."
             : !text.trim() ? "Gõ tên khối, từ khóa hoặc mã. Không cần dấu."
-            : coming && (entered || !index) ? "Đang tải danh mục…" : hits.length ? "" : "Không thấy khối nào có từ này."}</p>
+            : coming && (entered || !index) ? "Đang tải danh mục…" : hits.length || choices.length ? "" : "Không thấy khối nào có từ này.")}</p>
         </div>
       </dialog>
       {missing && <div className="search-missing" role="status"><p>Khối “{missing}” đang không hiện trên trang này, thường vì chưa có số liệu.</p>

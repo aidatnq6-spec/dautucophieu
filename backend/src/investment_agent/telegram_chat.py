@@ -1,11 +1,12 @@
 """Hỏi đáp qua Telegram (owner, 02/01/2027, docs/superpowers/specs/2027-01-02-hoi-dap-telegram-design.md).
 
 Waits for messages to the bot and answers the paired account, in its private chat or in a group of only that account and the bot, from the app's own pages on this machine (signed
-internal API). Keywords and buttons, no AI; reads only. The log keeps errors: never a question, an answer, an account or the token.
+internal API). Keywords and buttons, no AI; a voice message becomes words on this machine (services.speech). Reads only. The log keeps errors: never a question, an answer, an account or the token.
 
     python -m investment_agent.telegram_chat     started by the InvestmentAgent-TelegramChat task at logon
 """
 
+import base64
 import json
 import logging
 import os
@@ -31,6 +32,7 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[3]
 VN = timezone(timedelta(hours=7))
 POLL_SECONDS, LATE_AFTER, MAX_WAIT = 50, timedelta(minutes=2), 60
+MAX_VOICE, MAX_VOICE_BYTES = 30, 700_000
 _COMMAND = re.compile(r"/(menu|start)(@\w+)?", re.I)
 _BUTTON = re.compile(r"q:(menu|today|portfolio|money_in|theses|report|health|market|macro|gold|war|margin|season)|s:([A-Z0-9]{1,10}):(price|valuation|events|thesis|season)")
 HELLO = Answer("Chào bạn, mình trả lời từ phần mềm trên máy bạn.", ["Nhắn một mã đang theo dõi (FPT), \"định giá HPG\", \"cổ tức KDH\", \"vàng\", hoặc bấm một nút."], MENU)
@@ -39,6 +41,9 @@ WRONG_CODE = Answer("Mã không đúng.", ["Xem lại mã ở Cài đặt → H�
 PRIVATELY = Answer("Bạn nhắn riêng cho mình nhé.", ["Mình chỉ đưa số trong chat riêng hoặc trong nhóm chỉ có bạn và bot. Nhóm này có người khác, hoặc mình chưa kiểm tra được số thành viên."])
 NOT_PAIRED = Answer("Chưa ghép tài khoản nào.", ["Trên máy, vào Cài đặt → Hỏi đáp qua Telegram → Tạo mã ghép, rồi nhắn mã đó vào đây."])
 UNREAD_LIST = Answer("Chưa đọc được danh sách mã", ["Phần mềm trên máy chưa trả lời. Thử lại sau ít phút, hoặc bấm một nút."], MENU)
+TOO_LONG = Answer(f"Tin thoại dài quá {MAX_VOICE} giây", ["Mình chỉ nghe tin thoại ngắn. Nói lại gọn hơn, hoặc gõ chữ."])
+NOT_HEARD = Answer("Chưa nghe được tin thoại này", ["Bộ nghe trên máy không chạy, hoặc card đồ họa đang bận. Gõ chữ, hoặc thử lại sau ít phút."], MENU)
+SILENT = Answer("Mình không nghe thấy tiếng nói nào", ["Nói lại gần micro hơn, hoặc gõ chữ."])
 FAILED = Answer("Có lỗi khi trả lời câu này", ["Lỗi đã ghi vào logs/telegram-chat.log trên máy."])
 
 
@@ -48,6 +53,7 @@ class ChatError(Exception):
 
 class Bot:
     def __init__(self, token: str, client: httpx.Client):
+        self._files = f"https://api.telegram.org/file/bot{token}/"
         self._url, self._client, self._sender = f"https://api.telegram.org/bot{token}/", client, TelegramSender(token, client=client)
 
     def _call(self, method: str, body: dict, timeout: float = 20) -> dict:
@@ -85,6 +91,17 @@ class Bot:
     def members(self, chat_id: int) -> int:
         """How many are in a group, the bot among them."""
         return self._call("getChatMemberCount", {"chat_id": chat_id})["result"]
+
+    def voice(self, file_id: str) -> bytes:
+        """A voice message's sound, in memory only."""
+        path = self._call("getFile", {"file_id": file_id})["result"].get("file_path")
+        try:
+            response = self._client.get(self._files + path, timeout=20) if path else None
+        except httpx.HTTPError as exc:
+            raise ChatError(type(exc).__name__) from None  # the original names the address, and so the token
+        if response is None or response.status_code != 200 or len(response.content) > MAX_VOICE_BYTES:
+            raise ChatError("voice_not_read")
+        return response.content
 
     def name_commands(self) -> None:
         self._try("setMyCommands", {"commands": [{"command": "menu", "description": "Các câu hỏi nhanh"}], "scope": {"type": "all_private_chats"}})
@@ -126,6 +143,23 @@ def _ask(text: str, read: Read, *, data_dir, chat_id: int, now: datetime) -> Ans
         return UNREAD_LIST
     questions.keep(data_dir, text, chat_id=chat_id, now=now)
     return answer(intent, read)
+
+
+def _hear(voice: dict, bot, read: Read) -> tuple[str, Answer | None]:
+    """A voice message as typed words, or what to say when there are none to answer."""
+    if voice.get("duration", 0) > MAX_VOICE:
+        return "", TOO_LONG
+    try:
+        heard = read("speech", {"audio": base64.b64encode(bot.voice(voice["file_id"])).decode()})
+    except ChatError as exc:
+        log.warning("voice message not read: %s", exc)
+        heard = None
+    if heard is None:
+        return "", NOT_HEARD
+    if options := heard["choices"]:
+        row = [(o["symbol"], f"s:{o['symbol']}:{parse(o['text'], [o['symbol']]).focus or 'price'}") for o in options]
+        return heard["text"], Answer("Bạn hỏi mã nào?", ["Mình chưa nghe rõ tên mã. Bấm mã đúng, hoặc gõ chữ nếu không có ở đây."], [row[i:i + 3] for i in range(0, len(row), 3)])
+    return heard["text"], None if heard["text"] else SILENT
 
 
 def _reply(bot, chat_id: int, make: Callable[[], Answer], note: str = "") -> None:
@@ -183,8 +217,12 @@ def handle(update: dict, *, bot, read: Read, data_dir, now: datetime) -> None:
         _send(bot, chat["id"], PAIRED if paired else WRONG_CODE)
     elif sender == owner:
         asked = datetime.fromtimestamp(message["date"], VN)
-        _reply(bot, chat["id"], lambda: _ask(text, read, data_dir=data_dir, chat_id=chat["id"], now=now),
-               f"Trả lời muộn: bạn hỏi lúc {asked:%H:%M} ngày {asked:%d/%m}." if now - asked > LATE_AFTER else "")
+        notes, said = [f"Trả lời muộn: bạn hỏi lúc {asked:%H:%M} ngày {asked:%d/%m}."] if now - asked > LATE_AFTER else [], None
+        if voice := message.get("voice"):
+            bot.typing(chat["id"])
+            text, said = _hear(voice, bot, read)
+            notes += [f"Mình nghe: “{text}”"] if text else []
+        _reply(bot, chat["id"], lambda: said or _ask(text, read, data_dir=data_dir, chat_id=chat["id"], now=now), "\n".join(notes))
     elif command:
         _send(bot, chat["id"], NOT_PAIRED)
 

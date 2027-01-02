@@ -136,3 +136,51 @@ test("on a phone a short Tìm button sits beside the app's name and covers nothi
   await button.click();
   await expect(box(page)).toBeVisible();
 });
+
+/** A microphone that hears nothing real; the recording ends when its button is pressed again. */
+async function fakeMic(page: Page, allowed = true) {
+  await page.addInitScript((ok) => {
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => { if (!ok) throw new DOMException("no", "NotAllowedError"); return { getTracks: () => [{ stop() {} }] }; } } });
+    class Recorder { state = "inactive"; mimeType = "audio/webm"; ondataavailable = (_: unknown) => {}; onstop = () => {};
+      start() { this.state = "recording"; } stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob(["sound"]) }); this.onstop(); } }
+    Object.assign(window, { MediaRecorder: Recorder, AudioContext: undefined });
+  }, allowed);
+}
+
+test("speaking fills the search, and an unsure ticker is asked", async ({ page }) => {
+  await fakeMic(page);
+  const heard = [{ text: "TARA", choices: [] }, { text: "Định giá vở cơ bở", choices: [{ symbol: "VHC", text: "VHC" }, { symbol: "FPT", text: "FPT" }] }];
+  const sent: string[] = [];
+  await page.route("**/api/internal/speech", (route) => { sent.push(route.request().postDataJSON().audio); return route.fulfill({ json: heard[sent.length - 1] }); });
+  await page.route("**/api/internal/speech/ready", (route) => route.fulfill({ json: { ok: true } }));
+  await page.goto("/funds");
+  await ask(page, "");
+  await box(page).getByRole("button", { name: "Nói để tìm" }).click();
+  await expect(box(page).getByRole("status")).toContainText("Đang nghe");
+  await box(page).getByRole("button", { name: "Dừng nghe" }).click();
+  await expect(box(page).getByLabel("Từ khóa")).toHaveValue("TARA");
+  await expect(box(page).getByRole("option").first()).toContainText("Vĩ mô › Tổng quan");
+  expect(sent).toEqual([Buffer.from("sound").toString("base64")]);
+  await box(page).getByRole("button", { name: "Nói để tìm" }).click();
+  await box(page).getByRole("button", { name: "Dừng nghe" }).click();
+  await box(page).getByRole("group", { name: "Chọn mã bạn đã nói" }).getByRole("button", { name: "FPT" }).click();
+  await expect(box(page).getByLabel("Từ khóa")).toHaveValue("FPT");
+  await expect(box(page).getByRole("group", { name: "Chọn mã bạn đã nói" })).toHaveCount(0);
+});
+
+test("a microphone that is not allowed is said, and typing still works", async ({ page }) => {
+  await fakeMic(page, false);
+  await page.goto("/funds");
+  await ask(page, "");
+  await box(page).getByRole("button", { name: "Nói để tìm" }).click();
+  await expect(box(page).getByRole("status")).toContainText("Chưa được dùng micro");
+  await box(page).getByLabel("Từ khóa").fill("TARA");
+  await expect(box(page).getByRole("option").first()).toContainText("Vĩ mô › Tổng quan");
+});
+
+test("a page opened before a rebuild still finds the search index", async ({ page }) => {
+  await page.goto("/funds");
+  await page.route(/\/_next\/static\/chunks\//, (route) => route.abort());  // the files of the older build are gone
+  await ask(page, "TARA");
+  await expect(box(page).getByRole("option").first()).toContainText("Vĩ mô › Tổng quan");
+});

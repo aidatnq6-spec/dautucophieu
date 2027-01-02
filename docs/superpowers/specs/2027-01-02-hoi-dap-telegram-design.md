@@ -17,7 +17,8 @@ khi không ngồi trước máy; trang web chỉ mở được trên máy này.
 - Chỉ trả lời **một tài khoản Telegram đã ghép**, trong **chat riêng** hoặc trong **nhóm chỉ có chủ sở hữu và bot** (chủ sở hữu chọn 02/01/2027, vì bản tin
   đang gửi vào một nhóm như vậy). Mỗi câu hỏi trong nhóm đều hỏi Telegram số thành viên; có người thứ ba, hoặc không biết được số, thì không đưa số nào.
   Người khác nhắn thì bot im lặng. Chưa ghép mà gõ `/menu` thì bot chỉ cách ghép.
-- Chỉ đọc: không sửa sổ, không đặt lệnh, không khuyên mua bán. Không dùng AI.
+- Chỉ đọc: không sửa sổ, không đặt lệnh, không khuyên mua bán. Câu trả lời không dùng AI; tin thoại được chuyển thành chữ bằng mô hình chạy trọn trên máy
+  ([nghe giọng nói](2027-01-02-nghe-giong-noi-design.md), chủ sở hữu đồng ý 02/01/2027).
 - Thiếu số thì nói thiếu. Không đọc được phần mềm thì nói không đọc được, không coi là "không có gì".
 - Máy tắt hay ngủ thì im lặng; bật lại thì trả lời tin còn chờ, ghi rõ trả lời muộn và giờ đã hỏi. Telegram giữ tin chờ tối đa 24 giờ.
 - Câu trả lời đi qua máy chủ Telegram, như các tin nhắc hiện nay.

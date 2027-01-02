@@ -67,6 +67,7 @@ from .routes.ledger import router as ledger_router
 from .routes.macro import router as macro_router
 from .routes.trend import router as trend_router
 from .routes.notifications import router as notifications_router
+from .routes.speech import router as speech_router
 from .routes.jobs import router as jobs_router
 from .routes.overview import router as overview_router
 from .routes.reports import router as reports_router
@@ -122,6 +123,8 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.state.clock, app.state.personal_repository = clock, personal_repository
     app.state.market = market or EmptyMarket()  # no licensed market source is connected yet
     app.state.jobs, app.state.outbox = jobs, outbox  # both required for report jobs
+    from investment_agent.services.speech import Ears
+    app.state.ears = Ears()  # starts nothing until someone speaks
     app.state.telegram, app.state.deliveries = telegram, deliveries  # sender holds the bot token; None = not configured
     app.state.data_dir = data_dir  # market-symbols.txt and index-groups.json for the watchlist
     app.state.accepted_jobs = {}  # accepted request id -> job id (None when another worker held the lease)
@@ -190,6 +193,7 @@ def create_app(settings: InternalAuthSettings | None = None, *, clock: Callable[
     app.include_router(screener_router)
     app.include_router(stress_router)
     app.include_router(notifications_router)
+    app.include_router(speech_router)  # Nghe giọng nói trên máy (02/01/2027)
     app.include_router(settings_router)
     app.include_router(watchlist_router)
     app.include_router(stock_router)

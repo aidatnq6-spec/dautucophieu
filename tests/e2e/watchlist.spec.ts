@@ -78,3 +78,26 @@ test("the quadrant's held filter narrows both the plot and the list", async ({ p
     }
   }
 });
+
+for (const width of [375, 1440]) {
+  test(`the list of tickers comes first and the filter stays folded until asked at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openWatchlist(page);
+    await expect(page.locator("main h2").first()).toHaveText("Danh sách theo dõi");
+    await expect(page.getByRole("table", { name: "Danh sách theo dõi" }).getByRole("row", { name: /FPT/ })).toBeInViewport();  // without scrolling
+    const box = page.getByRole("region", { name: "Bộ lọc tín hiệu" });
+    await expect(box.getByTestId("screen-in-use")).toHaveText("Đang lọc: Định giá: Rẻ");
+    await expect(box.getByTestId("screen-count")).toBeVisible();  // the answer shows, its thirty boxes do not
+    await expect(box.getByLabel("Rẻ")).toBeHidden();
+    await box.getByText("Chọn tiêu chí và lưu bộ lọc").click();
+    await box.getByLabel("Rẻ").uncheck();
+    await expect(box.getByTestId("screen-in-use")).toContainText("chưa chọn tiêu chí nào");
+  });
+}
+
+test("on a phone each ticker takes two short lines", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openWatchlist(page);
+  const row = await page.getByRole("table", { name: "Danh sách theo dõi" }).getByRole("row", { name: /FPT/ }).boundingBox();
+  expect(row!.height).toBeLessThan(80);
+});

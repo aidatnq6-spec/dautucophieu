@@ -38,3 +38,10 @@ it("shows the market cap and the average volume beside their groups", () => {
   expect(sizeText("volume15", r)).toBe(" (46.355 cp)");
   expect(sizeText("verdict", r) + sizeText("cap", { cap: null })).toBe("");
 });
+
+it("the criteria in use are told in words", async () => {
+  const { criteriaText } = await import("./screener-view");
+  const known = { verdict: { label: "Định giá", values: { cheap: "Rẻ", fair: "Hợp lý" } }, held: { label: "Đang nắm", values: { yes: "Có" } } };
+  expect(criteriaText({ verdict: ["cheap", "fair"], held: ["yes"] }, known)).toBe("Định giá: Rẻ hoặc Hợp lý; Đang nắm: Có");
+  expect(criteriaText({}, known)).toBe("chưa chọn tiêu chí nào, hiện mọi mã");
+});

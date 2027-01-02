@@ -10,6 +10,7 @@ test("criteria narrow the watched tickers, missing data is counted apart, and a 
   const box = page.getByRole("region", { name: "Bộ lọc tín hiệu" });
   const count = box.getByTestId("screen-count");
   await expect(count).toContainText("mã khớp");
+  await box.getByText("Chọn tiêu chí và lưu bộ lọc").click();
   await box.getByLabel("Rẻ").uncheck();  // no criterion: every watched ticker
   await expect(count).not.toContainText(/^0 mã khớp/);
   await box.locator("fieldset", { hasText: "Khối ngoại 20 phiên" }).getByLabel("Mua ròng").check();

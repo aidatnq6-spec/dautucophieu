@@ -71,9 +71,9 @@ def test_the_owner_asks_a_ticker_and_presses_a_button(home):
 
 
 @pytest.mark.parametrize("command", ["/menu", "/start", "/menu@some_bot", "menu"])
-def test_the_menu_shows_the_six_questions(home, command):
+def test_the_menu_shows_every_question(home, command):
     (_, _, buttons), = handled(message(command), home).sent
-    assert sum(len(r) for r in buttons) == 6
+    assert sum(len(r) for r in buttons) == 10
 
 
 @pytest.mark.parametrize("update", [message("FPT", user=STRANGER), message("123456", user=STRANGER), press("q:portfolio", user=STRANGER), message("FPT", chat=GROUP, kind="group"),

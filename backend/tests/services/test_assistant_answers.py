@@ -2,7 +2,8 @@
 
 import pytest
 
-from investment_agent.services.assistant_answers import MENU, answer
+from investment_agent.services.assistant_answers import answer
+from investment_agent.services.assistant_cards import MENU
 from investment_agent.services.assistant_words import Intent
 
 ROW = {"ticker": "FPT", "close": "95000", "date": "2026-12-31", "change_1d": "0.0125", "change_20d": "-0.034", "held": False}
@@ -24,7 +25,7 @@ def text(intent, **pages):
     return "\n".join([a.title, *a.lines])
 
 
-@pytest.mark.parametrize("kind", ["today", "portfolio", "money_in", "theses", "report", "health"])
+@pytest.mark.parametrize("kind", ["today", "portfolio", "money_in", "theses", "report", "health", "market", "macro", "gold", "war"])
 def test_an_unread_page_is_said_to_be_unread(kind):
     assert "Chưa đọc được" in text(Intent(kind))
 
@@ -99,4 +100,83 @@ def test_a_ticker_in_more_depth(focus, want):
 def test_a_question_it_does_not_know_gets_the_menu():
     a = answer(Intent("unknown"), reader())
     assert "chưa hiểu" in a.title and a.buttons == MENU
-    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:health"]
+    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:health",
+                                                   "q:market", "q:macro", "q:gold", "q:war"]
+
+
+# Bước 2 (02/01/2027): thị trường, vĩ mô, vàng, chiến sự. Public figures only, each with the day it belongs to.
+INDEX = {"index": {"close": "1579.95", "date": "2026-12-31", "change_1d": "0.0035", "change_20d": "-0.0423", "ma20": "1625.31", "above_ma20": False}}
+BREADTH = {"end": "2026-12-31", "above_ma50": {"above": 82, "counted": 410}, "moves": [{"sessions": 20, "index": -0.0423, "up": 106, "down": 292}]}
+
+
+def series(**values):
+    return {"rows": [{"id": k, "value": v[0], "date": v[1], "previous": v[2], "stale": False} for k, v in values.items()]}
+
+
+def test_the_market():
+    macro = series(vnindex_value=("12558.30", "2026-12-31", "10469.27"), foreign_net=("-315.46", "2026-12-30", "236.77"))
+    out = text(Intent("market"), market__overview=INDEX, market__breadth=BREADTH, macro=macro, macro__asia={"line": "Châu Á: Nikkei 225 +0,50%"})
+    assert "VN-Index 1.579,95 (31/12/2026): phiên +0,35%, 20 phiên −4,2%; dưới trung bình 20 phiên (1.625,31)." in out
+    assert "82/410 mã trên trung bình 50 phiên; 20 phiên qua 106 mã tăng, 292 mã giảm (đến 31/12/2026)." in out
+    assert "Giá trị giao dịch 12.558 tỷ đồng (31/12/2026), số trước 10.469 tỷ." in out
+    assert "Khối ngoại bán ròng 315 tỷ đồng (30/12/2026)." in out and "Châu Á: Nikkei 225 +0,50%" in out
+    alone = text(Intent("market"), market__overview=INDEX)
+    assert "VN-Index 1.579,95" in alone and "Chưa đọc được độ rộng của sàn." in alone and "Chưa đọc được giá trị giao dịch, khối ngoại." in alone and "Chưa đọc được chỉ số châu Á." in alone
+    assert "Chưa có số VN-Index." in text(Intent("market"), market__overview={"index": None}, macro=macro)
+    assert "Chưa có số khối ngoại." in text(Intent("market"), market__overview=INDEX, macro=series())
+
+
+def test_the_economy_reads_the_summary_as_it_stands():
+    row = {"ten": "Đường lãi suất", "nhan": "đảo ngược", "canh_bao": True, "so": "TPCP 10 năm 4,46%", "ky": "30/12/2026", "ly_do": None, "cu": False}
+    gone = {"ten": "Tài khóa", "nhan": None, "canh_bao": False, "so": None, "ky": None, "ly_do": "Chưa có số tháng 11", "cu": False}
+    old = {**row, "ten": "Lạm phát", "nhan": "không rõ", "canh_bao": False, "ly_do": "CPI đổi ít", "cu": True}
+    out = text(Intent("macro"), macro__summary={"dong": [row, gone, old]})
+    assert "⚠ Đường lãi suất: đảo ngược. TPCP 10 năm 4,46% (30/12/2026)." in out
+    assert "Tài khóa: chưa có. Chưa có số tháng 11." in out
+    assert "Lạm phát: không rõ (CPI đổi ít). TPCP 10 năm 4,46% (30/12/2026, số đã cũ)." in out
+
+
+def test_gold_says_the_unit_the_shop_and_the_time_of_each_price():
+    def kind(name, buy, sell, at, moved):
+        return {"kind": name, "shop": "x", "buy": buy, "sell": sell, "as_of": at, "before": moved and {"date": "2026-12-31", "buy": moved}}
+    shops = {"rows": [kind("Vàng miếng SJC", "12950000", "13350000", "2027-01-01T08:51:00+07:00", "40000"),
+                      kind("Vàng trang sức 98", "12397000", "12887000", "2027-01-01T08:51:00+07:00", None),
+                      kind("Ngọc Thịnh: Vàng 9999 (nhẫn tròn)", "11600000", None, "2027-01-02T08:44:00+07:00", "0")]}
+    world = {"prices": [{"id": "gold", "label": "Vàng thế giới", "unit": "USD/oz", "value": "3531.91", "at": "2027-01-02T21:52:55+07:00", "live": True,
+                         "change_pct": "-0.0044", "reason": None}]}
+    out = text(Intent("gold"), macro__gold_prices=shops, macro__war=world, macro=series(sjc_gap_pct=("18.13", "2027-01-02", "17.78")))
+    assert "Giá trong nước, đồng/chỉ:" in out
+    assert "Vàng miếng SJC: mua 12.950.000, bán 13.350.000 (08:51 01/01); giá mua +40.000 so với 31/12/2026." in out
+    assert "Ngọc Thịnh: Vàng 9999 (nhẫn tròn): mua 11.600.000, bán chưa có (08:44 02/01); giá mua không đổi so với 31/12/2026." in out
+    assert "trang sức" not in out  # the rows people ask for
+    assert "Vàng thế giới 3.531,91 USD/oz (lúc 21:52 02/01)" in out and "Vàng miếng SJC cao hơn giá thế giới quy đổi 18,13% (02/01/2027)." in out
+    alone = text(Intent("gold"), macro__war=world)
+    assert "Chưa đọc được giá trong nước." in alone and "Chưa đọc được chênh lệch SJC." in alone
+    assert "Chưa có giá trong nước." in text(Intent("gold"), macro__gold_prices={"rows": []})
+
+
+def war(**over):
+    head = {"title": "Tàu dầu bị chặn", "url": "https://example.vn/a", "source": "Tuổi Trẻ", "published": "2027-01-02T20:24:00+07:00", "kinds": [{"label": "Hormuz và tàu dầu", "papers": 1}]}
+    price = {"id": "brent", "label": "Dầu Brent", "unit": "USD/thùng", "value": "90.33", "at": "2026-12-31", "live": False, "change_pct": None, "reason": "Chưa có số mới sau 31/12/2026"}
+    coin = {"id": "bitcoin", "label": "Bitcoin", "unit": "USD", "value": "46650.01", "at": "2027-01-02T21:52:55+07:00", "live": True, "change_pct": "-0.0867", "reason": None}
+    none = {"id": "wti", "label": "Dầu WTI", "unit": "USD/thùng", "value": None, "at": None, "live": False, "change_pct": None, "reason": "Chưa có số trong kho"}
+    return {"read_at": "2027-01-02T21:52:03+07:00", "late": False, "unread": [], "headlines": [head] * 5, "prices": [price, coin, none], **over}
+
+
+def test_the_war_gives_three_headlines_and_prices_against_the_days_before_it():
+    out = text(Intent("war"), macro__war=war())
+    assert out.count("Tàu dầu bị chặn") == 3
+    assert "• Tàu dầu bị chặn (Tuổi Trẻ, 20:24 02/01; mới một báo)\nhttps://example.vn/a" in out
+    assert "Dầu Brent 90,33 USD/thùng (31/12/2026): chưa có số mới sau 31/12/2026." in out
+    assert "Bitcoin 46.650,01 USD (lúc 21:52 02/01): −8,7%." in out and "Dầu WTI: chưa có số trong kho." in out
+    assert "Đọc tin lúc 21:52 02/01." in out
+    shared = {**war()["headlines"][0], "kinds": [{"label": "Iran bị tấn công", "papers": 5}]}
+    assert "; loại tin này có 5 báo đưa)" in text(Intent("war"), macro__war=war(headlines=[shared]))  # the same kind of event, not the same story
+    late = text(Intent("war"), macro__war=war(late=True, unread=["BBC"], headlines=[]))
+    assert "quá 30 phút chưa đọc lại" in late and "Không đọc được: BBC." in late and "Không có tiêu đề nào lọt bộ lọc." in late
+    assert "Chưa đọc tin lần nào." in text(Intent("war"), macro__war=war(read_at=None, late=True, headlines=[]))
+
+
+def test_an_answer_on_one_public_subject_leads_to_the_others():
+    a = answer(Intent("gold"), reader())
+    assert [d for row in a.buttons for _, d in row] == ["q:market", "q:macro", "q:war"]

@@ -36,7 +36,7 @@ Tác vụ riêng `InvestmentAgent-WarNews`, 5 phút một lần cả ngày (`Inv
 - Lọc theo từ khóa có thể sót hoặc nhầm; hai đợt tấn công cùng chiều cách nhau dưới 6 giờ được nhắc một lần.
 
 ## Không làm ở bước này
-Ngưỡng giá dầu và vàng, tác động từng ngành của HOSE (các bước sau). Không dùng AI, không đọc danh mục.
+Tác động từng ngành của HOSE (các bước sau). Không dùng AI, không đọc danh mục.
 
 ## Bước 2: khối Chiến sự ở trang Vĩ mô (chủ sở hữu chọn 02/01/2027)
 - Đặt đầu tab **Thế giới** (`/macro#chien-su`, `components/war-board.tsx`, `GET /internal/macro/war`, `market/war_board.py`). Đang mở thì tự tải lại mỗi 5 phút.
@@ -48,3 +48,18 @@ Ngưỡng giá dầu và vàng, tác động từng ngành của HOSE (các bư�
 - **Dòng thời gian:** mọi tiêu đề lọt bộ lọc, mới nhất trước, kèm số báo cùng đưa loại đó trong 6 giờ; tin mới có một báo ghi rõ. Bước `war-news`
   lưu vào `data/war-news.json`, giữ 90 ngày, mỗi link một lần. Hiện giờ đọc gần nhất và báo không đọc được; quá 30 phút chưa đọc thì ghi rõ.
 - Cách khác đã bỏ: trang đọc RSS mỗi lần mở (chậm, mất tin cũ khi báo đẩy khỏi RSS); đặt ở tab Tổng quan (tab đó đã dài).
+
+## Bước 3: nhắc khi giá dầu, vàng biến động mạnh (chủ sở hữu chọn mức Vừa 02/01/2027)
+- **Ngưỡng: dầu Brent 5%, vàng 3%.** Đo trên số đã lưu: năm 2026 Brent đổi từ 5% trở lên giữa hai ngày liền nhau khoảng 45 lần một năm (khoảng 4 lần
+  một tháng); vàng đổi từ 3% so với 24 giờ trước 13 lần trong 129 ngày (giá từng giờ, từ 24/08/2026; khoảng 3 lần một tháng). Các mức khác đã đưa ra:
+  3% và 2,5% (khoảng 9 và 5 lần một tháng), 7% và 4% (khoảng 2 và 0,5 lần). Không có giá dầu theo giờ nên số lần thật của dầu có thể cao hơn.
+- Chỉ Brent, không thêm WTI, để một cú sốc dầu không bị nhắc hai lần.
+- **Mốc so:** Brent so với giá cuối ứng dụng đọc được của ngày trước (ngày New York, như kho vĩ mô; mốc quá 5 ngày thì không so). Vàng (PAXG, Coinbase)
+  so với 24 giờ trước do chính nguồn ghi.
+- **Nhịp:** lệnh `market-moves` chạy cùng tác vụ `InvestmentAgent-WarNews`; vàng 5 phút, dầu (trang giá OilPrice, chậm khoảng 10 phút) 15 phút một lần.
+  Giá dầu có dấu giờ cũ hơn 6 giờ là lúc thị trường nghỉ, không xét.
+- **Chống lặp:** mỗi chiều một lần cho mỗi ngày New York (dầu) hoặc 24 giờ (vàng); nhắc thêm khi giá qua thêm trọn một ngưỡng nữa (5%, 10%, 15%…).
+- **Ban đêm:** 22:00–06:00 gom đến 06:00, kèm giá lúc gửi. Cùng một chiều thì giữ mức lớn nhất.
+- **Nội dung:** giá, mốc, mức đổi, giờ; kèm tối đa 3 tin chiến sự có từ 2 báo trong 6 giờ trước đó, ghi rõ không khẳng định là nguyên nhân.
+- Nguồn không đọc được quá 2 giờ thì bước báo lỗi. Trạng thái ở `data/alerts/market-moves.json`. Không dùng AI, không đọc danh mục.
+- Cách khác đã bỏ: gộp vào `war-news` (một nguồn tin lỗi sẽ kéo theo cảnh báo giá); ngưỡng theo độ biến động gần đây (khó hiểu, đổi theo ngày).

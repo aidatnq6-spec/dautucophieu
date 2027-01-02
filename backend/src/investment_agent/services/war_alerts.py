@@ -20,7 +20,7 @@ MIN_PAPERS = 2
 FOOTER = "Lọc theo từ khóa trong tiêu đề báo; các báo có thể cùng dẫn một hãng tin. Không phải khuyến nghị mua bán."
 
 
-def _night(at: datetime) -> bool:
+def at_night(at: datetime) -> bool:
     return at.hour >= NIGHT_FROM or at.hour < NIGHT_TO
 
 
@@ -39,7 +39,7 @@ def _event(items: list[dict], kind: str, *, since: datetime, now: datetime) -> d
 
 
 def _text(queue: list[dict], unread: list[str]) -> str:
-    gathered = any(_night(datetime.fromisoformat(e["seen"])) for e in queue)
+    gathered = any(at_night(datetime.fromisoformat(e["seen"])) for e in queue)
     lines = ["⚠️ Chiến sự Trung Đông" + (" (gom tin đêm đến 06:00)" if gathered else "")]
     for event in queue:
         lines.append(f"\n• {KINDS[event['kind']]} ({len(event['items'])} báo)")
@@ -69,7 +69,7 @@ def check_war_news(data_dir: Path, *, get: Callable[[str], str], send: Callable[
             state["told"][kind] = now.isoformat()
             new += 1
     sent = False
-    if state["queue"] and not _night(now) and state["sent"] < MAX_A_DAY:
+    if state["queue"] and not at_night(now) and state["sent"] < MAX_A_DAY:
         taken = send(_text(state["queue"], unread))
         sent = taken is True
         if sent or taken is None:

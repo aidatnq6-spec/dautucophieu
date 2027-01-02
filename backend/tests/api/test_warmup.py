@@ -42,7 +42,7 @@ def test_keep_alive_reads_one_small_record_and_never_raises():
 
 def test_the_slow_board_is_worked_out_after_a_start_and_again_every_twenty_minutes():
     """So the figures of the 20:00 run are ready before the page is opened the next morning (owner, 31/12/2026)."""
-    assert BOARD_PATHS == ("/internal/trend/clear-rules",) and WARM_PATHS[-1] == BOARD_PATHS[0]
+    assert BOARD_PATHS == ("/internal/screener", "/internal/trend/clear-rules") and WARM_PATHS[-2:] == BOARD_PATHS  # the slowest last
     calls = []
 
     def get(url, headers):

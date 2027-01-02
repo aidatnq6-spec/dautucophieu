@@ -161,8 +161,10 @@ class PriceStore:
     def _stamp(self, entity_id: str, manifest: list[dict]) -> tuple | None:
         """What the merged view depends on; None if a file cannot be looked at, so the read reports it."""
         try:
-            return tuple((e["revision_id"], e["digest"], (s := (self._dir(entity_id) / e["file"]).stat()).st_mtime_ns, s.st_size) for e in manifest)
-        except OSError:
+            with os.scandir(self._dir(entity_id)) as files:  # one listing holds every file's time and size (02/01/2027: one look a file was most of a warm read)
+                found = {f.name: f.stat() for f in files if f.name.endswith(".parquet")}
+            return tuple((e["revision_id"], e["digest"], (s := found[e["file"]]).st_mtime_ns, s.st_size) for e in manifest)
+        except (OSError, KeyError):
             return None
 
     def latest(self, entity_id: str, *, revision: str | None = None) -> dict[date, tuple[PriceBar, str]]:

@@ -19,6 +19,8 @@ from investment_agent.market.series import SeriesStore
 from investment_agent.market.trend import SnapshotStore
 from investment_agent.market.view import EmptyMarket
 from investment_agent.market.watchlist import load_watchlist
+from investment_agent.market.data_stamp import data_stamp
+from investment_agent.market.kept import kept
 from investment_agent.market.cost_of_capital import damodaran_erp, ticker_cost
 from investment_agent.services.flow_board import stored_bars
 from investment_agent.services.holdings_view import fair_value_board
@@ -75,7 +77,7 @@ def foreign_by_symbol(data_dir: Path) -> dict:
 
 def signal_dates(data_dir: Path) -> dict:
     """The sessions the stored signals are from: the Xu hướng board and the last session with per-ticker foreign values."""
-    sessions = foreign_by_symbol(data_dir)["sessions"]
+    sessions = kept("screener-foreign", data_dir, lambda: foreign_by_symbol(data_dir))["sessions"]
     return {"trend": (SnapshotStore(Path(data_dir) / "trend").latest() or {}).get("session_date"), "foreign": sessions[-1] if sessions else None}
 
 
@@ -92,19 +94,22 @@ def _strategy_views(data_dir: Path, symbols: list[str]) -> dict:
     return out
 
 
-def _costs(data_dir: Path, repo, owner, symbols: list[str]) -> dict:
+def _costs(data_dir: Path, repo, owner, symbols: list[str], *, today: date | None = None, stamp: str | None = None) -> dict:
     """Each ticker's cost of capital on the owner's equity risk premium, else Damodaran's (ROIC so với WACC, owner 16/12/2026)."""
     from investment_agent.api.routes.fairvalue import CAPM_RECORD
     record = read_version(repo, owner, *CAPM_RECORD, None) if repo is not None else None
     erp = (record.payload.get("erp") if record else None) or damodaran_erp(data_dir)
     growth = str(valuation_settings(repo, owner)[0].long_term_growth) if repo is not None else "0.05"  # DCF ngược against Cài đặt (16/12/2026)
-    out = {}
-    for s in symbols:
-        try:
-            out[s] = ticker_cost(data_dir, s, erp=erp, growth=growth)
-        except (OSError, ValueError):
-            continue
-    return out
+
+    def work():
+        out = {}
+        for s in symbols:
+            try:
+                out[s] = ticker_cost(data_dir, s, erp=erp, growth=growth)
+            except (OSError, ValueError):
+                continue
+        return out
+    return kept("screener-costs", data_dir, work, today, str(erp), growth, stamp=stamp)
 
 
 def _steady(data_dir: Path, symbols: list[str], today: date) -> dict:
@@ -141,18 +146,21 @@ def gather_rows(data_dir: Path, repo, owner, *, held: set[str], today: date, mar
         valuation = {}
     snapshot = SnapshotStore(data_dir / "trend").latest() or {}
     trend = {r["id"]: r["cells"] for g in snapshot.get("groups", []) for r in g.get("rows", [])}
-    store = EventStore(data_dir)
+    store, stamp = EventStore(data_dir), data_stamp(data_dir)
+
+    def same(name, work):  # worked out from data/ alone: kept until a file there changes
+        return kept(f"screener-{name}", data_dir, work, today, stamp=stamp)
     try:
         chains = chain_labels(data_dir, today=today)
     except (OSError, ValueError):
         chains = None
     rows = build_rows(symbols=symbols, valuation=valuation, trend=trend,
                       trend_meta={"session_date": snapshot.get("session_date"), "previous_date": snapshot.get("previous_date")},
-                      chains=chains, foreign=foreign_by_symbol(data_dir), events=store.events(symbols),
+                      chains=chains, foreign=kept("screener-foreign", data_dir, lambda: foreign_by_symbol(data_dir), stamp=stamp), events=store.events(symbols),
                       events_known={s for s in symbols if store.read(s) is not None}, held=held, today=today,
-                      strategy=_strategy_views(data_dir, symbols), costs=_costs(data_dir, repo, owner, symbols),
-                      steady=_steady(data_dir, symbols, today), caps=BetaStore(data_dir).read().get("market_caps"),
-                      volumes=_volumes(data_dir, symbols, today, getattr(market, "store", None)))
+                      strategy=same("strategy", lambda: _strategy_views(data_dir, symbols)), costs=_costs(data_dir, repo, owner, symbols, today=today, stamp=stamp),
+                      steady=same("steady", lambda: _steady(data_dir, symbols, today)), caps=BetaStore(data_dir).read().get("market_caps"),
+                      volumes=same("volumes", lambda: _volumes(data_dir, symbols, today, getattr(market, "store", None))))
     sectors = load_sectors(data_dir)[0]
     return [{**r, "sector": sectors.get(r["symbol"])} for r in rows]
 

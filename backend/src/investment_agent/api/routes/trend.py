@@ -565,10 +565,13 @@ def clear_rules_of(symbol: str, request: Request):
 def _rules_board(request: Request) -> dict:
     from investment_agent.market.clear_rules import rules_board
     from investment_agent.market.rule_checks import read_rule_checks
+    from investment_agent.market.kept import kept
     from investment_agent.services.flow_board import stored_bars
-    data_dir = request.app.state.data_dir
-    return rules_board(Path(data_dir), list(load_watchlist(Path(data_dir)).symbols), stored_bars(Path(data_dir), getattr(request.app.state.market, "store", None), opens=True),
-                       read_rule_checks(Path(data_dir)), now(request).astimezone(VN))
+    data_dir, at = Path(request.app.state.data_dir), now(request).astimezone(VN)
+
+    def work():
+        return rules_board(data_dir, list(load_watchlist(data_dir).symbols), stored_bars(data_dir, getattr(request.app.state.market, "store", None), opens=True), read_rule_checks(data_dir), at)
+    return kept("rules-board", data_dir, work, at.date(), at.hour >= 15)  # the clock counts only for the week being over, Friday 15:00
 
 
 @router.get("/trend/retests")

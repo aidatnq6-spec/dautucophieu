@@ -794,7 +794,10 @@ def _macro_late(data_dir: Path, failed: dict, indicators: list[dict]) -> tuple[l
     from investment_agent.market.us_indices import INDICES as US_INDICES, MAX_AGE_DAYS as US_MAX_AGE
     today, store = datetime.now(VN).date(), MacroStore(data_dir)
     from investment_agent.market.history_series import MAX_AGE_DAYS as HISTORY_MAX_AGE
-    limits = {**{k: US_MAX_AGE for k, _, _ in US_INDICES}, **HISTORY_MAX_AGE, **{i["id"]: i["max_age_days"] for i in indicators}}
+    from investment_agent.market.leading import CHAIN_SERIES
+    from investment_agent.market.value_chains import CHAIN_MAX_AGE_DAYS, COMMODITY_MAX_AGE_DAYS
+    chain = {**dict.fromkeys(CHAIN_SERIES, COMMODITY_MAX_AGE_DAYS), **CHAIN_MAX_AGE_DAYS}  # the ages Chuỗi giá trị itself goes by (owner, 02/01/2027)
+    limits = {**chain, **{k: US_MAX_AGE for k, _, _ in US_INDICES}, **HISTORY_MAX_AGE, **{i["id"]: i["max_age_days"] for i in indicators}}
     late, stale = [], []
     for key in sorted(failed):
         if key in limits:

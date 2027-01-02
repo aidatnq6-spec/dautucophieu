@@ -175,7 +175,7 @@ def test_a_manually_created_report_of_the_current_session_is_sent_on_the_next_wa
     monkeypatch.setattr(sched, "get_report", lambda repo, owner, rid: reports.get(rid))
     sent = []
 
-    def fake_deliver(report, settings, sender, store, market=None):
+    def fake_deliver(report, settings, sender, store, market=None, **kw):
         sent.append(report["report_id"])
         return type("R", (), {"status": "sent", "parts_new": 1})()
     monkeypatch.setattr(sched, "deliver", fake_deliver)
@@ -197,7 +197,7 @@ def test_queued_reports_are_rendered_with_their_sessions_market_snapshot(tmp_pat
     monkeypatch.setattr(sched, "list_reports", lambda repo, owner: list(reports.values()))
     monkeypatch.setattr(sched, "get_report", lambda repo, owner, rid: reports.get(rid))
     seen = []
-    monkeypatch.setattr(sched, "deliver", lambda report, s, sender, store, market=None: seen.append(market) or type("R", (), {"status": "sent", "parts_new": 1})())
+    monkeypatch.setattr(sched, "deliver", lambda report, s, sender, store, market=None, **kw: seen.append(market) or type("R", (), {"status": "sent", "parts_new": 1})())
     store = DeliveryStore(tmp_path / "d.sqlite")
     store.enqueue("today")
     scheduled_tick(repo=repo, owner=OWNER, market=SyntheticMarket(), jobs=JobStore(tmp_path / "jobs.sqlite"), deliveries=store,

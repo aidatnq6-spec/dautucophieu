@@ -125,3 +125,20 @@ def test_report_version_change_creates_new_delivery(tmp_path):
     t = Transport(ok(2))
     assert deliver({**REPORT, "report_version": "2"}, ENABLED, sender(t), store).status == "sent" and len(t.calls) == 1
     assert deliver(REPORT, ENABLED, sender(Transport()), store).status == "sent"  # already delivered, nothing resent
+
+
+def test_only_the_last_part_of_a_report_carries_the_button(tmp_path):
+    calls = Transport(*[httpx.Response(200, json={"ok": True, "result": {"message_id": i}}) for i in range(1, 9)])
+    sender = TelegramSender(TOKEN, client=httpx.Client(transport=httpx.MockTransport(calls)))
+    button = {"inline_keyboard": [[{"text": "Hỏi", "url": "https://t.me/my_hose_bot?start=menu"}]]}
+    long = {**REPORT, "narrative": {"source": "no_ai", "text": "x" * 9000}}
+    result = deliver(long, ENABLED, sender, DeliveryStore(tmp_path / "d.sqlite"), keyboard=button)
+    assert result.status == "sent" and len(calls.calls) > 1
+    assert [c.get("reply_markup") for c in calls.calls] == [None] * (len(calls.calls) - 1) + [button]
+
+
+def test_a_button_telegram_refuses_does_not_cost_the_report(tmp_path):
+    calls = Transport(httpx.Response(400, json={"ok": False}), httpx.Response(200, json={"ok": True, "result": {"message_id": 1}}))
+    sender = TelegramSender(TOKEN, client=httpx.Client(transport=httpx.MockTransport(calls)))
+    assert deliver(REPORT, ENABLED, sender, DeliveryStore(tmp_path / "d.sqlite"), keyboard={"inline_keyboard": []}).status == "sent"
+    assert "reply_markup" in calls.calls[0] and "reply_markup" not in calls.calls[1]

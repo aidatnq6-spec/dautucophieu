@@ -36,6 +36,18 @@ def _index_line(page: dict | None) -> str:
     return f"{line}; {'trên' if i['above_ma20'] else 'dưới'} trung bình 20 phiên ({_num(i['ma20'])})." if i["ma20"] is not None else f"{line}."
 
 
+def _multiple_lines(page: dict | None) -> list[str]:
+    if page is None:
+        return ["Chưa đọc được P/E, P/B của VN-Index."]
+    lines = []
+    for key, name in (("pe", "P/E"), ("pb", "P/B")):
+        m = page[key]
+        since = f"{page['from'][5:]}/{page['from'][:4]}" if page["from"] else ""
+        lines.append(f"{name} của VN-Index {_num(m['latest'])} ({dmy(m['as_of'])}); trung vị từ {since} là {_num(m['median'])}." if m["latest"] is not None
+                     else f"Chưa có số {name} của VN-Index.")
+    return lines
+
+
 def _breadth_line(page: dict | None) -> str:
     if page is None:
         return "Chưa đọc được độ rộng của sàn."
@@ -65,10 +77,33 @@ def _flow_lines(macro: dict | None) -> list[str]:
 
 
 def market(read: Read) -> Answer:
-    lines = [_index_line(read("market/overview")), _breadth_line(read("market/breadth")), *_flow_lines(read("macro"))]
+    lines = [_index_line(read("market/overview")), *_multiple_lines(read("fairvalue/history/VNINDEX")), _breadth_line(read("market/breadth")), *_flow_lines(read("macro"))]
     asia = read("macro/asia")
     lines.append("Chưa đọc được chỉ số châu Á." if asia is None else asia.get("line") or "Chưa có số chỉ số châu Á.")
     return Answer("Thị trường", lines, _others("market"))
+
+
+def _quarter(end: str) -> str:
+    return f"quý {('I', 'II', 'III', 'IV')[(int(end[5:7]) - 1) // 3]}/{end[:4]}"
+
+
+def margin(read: Read) -> Answer:
+    page, title = read("market/margin-loans"), "Dư nợ cho vay của công ty chứng khoán (margin)"
+    if page is None:
+        return Answer(title, [UNREAD.format("dư nợ cho vay")], [MENU[-1]])
+    if page["reason"] or not page["rows"]:
+        return Answer(title, ["Chưa có số dư nợ cho vay."], [MENU[-1]])
+    r, peak = page["rows"][0], page["peak"]
+    change = f"{signed(r['change'])} so với quý trước" if r["change"] is not None else "so với quý trước chưa so được"
+    lines = [f"Cuối {_quarter(r['quarter'])}: {_num(Decimal(r['loans']) / 10**9, 0)} tỷ đồng ({r['firms']} công ty), {change}{', cao nhất từ 2021' if page['record'] else ''}."]
+    if r["ratio"] is None:
+        lines.append("Chưa có tỷ lệ so với vốn chủ.")
+    else:
+        top = f"; cao nhất là {_num(peak['ratio'])} lần, cuối {_quarter(peak['quarter'])}" if peak else ""
+        lines.append(f"Bằng {_num(r['ratio'])} lần vốn chủ{top}.")
+    if waiting := page["waiting"]:
+        lines.append(f"Q{_quarter(waiting['quarter'])[1:]} chưa đủ công ty có số ({waiting['firms']} công ty).")
+    return Answer(title, [*lines, "Gồm cả ứng trước tiền bán. Số chỉ có vào cuối quý, không cho biết áp lực bán giải chấp từng phiên."], [MENU[-1]])
 
 
 def _summary_line(r: dict) -> str:

@@ -149,7 +149,8 @@ def test_send(request: Request, body: SendRequest):
     if copy:
         # Already delivered: send a fresh copy under its own delivery key, leaving the report's delivery record as it is.
         report = {**report, "report_version": f"test-{uuid4().hex[:12]}"}
-    result = deliver(report, settings, state.telegram, state.deliveries, _market(request, report))
+    result = deliver(report, settings, state.telegram, state.deliveries, _market(request, report),
+                     keyboard=telegram_pairing.ask_buttons(state.data_dir) if state.data_dir else None)
     return {"status": result.status, "parts_sent": result.parts_sent, "parts_total": result.parts_total, "copy": copy}
 
 

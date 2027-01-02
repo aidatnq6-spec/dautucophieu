@@ -113,7 +113,7 @@ class TickResult:
 
 
 def scheduled_tick(*, repo, owner, market, jobs: JobStore, deliveries, sender, cal: TradingCalendar, now: datetime, worker_id: str,
-                   reminders: list[str] | tuple = (), market_for=lambda session: None) -> TickResult:
+                   reminders: list[str] | tuple = (), market_for=lambda session: None, keyboard: dict | None = None) -> TickResult:
     """One scheduler wake-up: decide, run the due report kinds, then send queued reports if scheduled sending is on."""
     scheduler_lease(jobs, now, worker_id=worker_id)
     reports = list_reports(repo, owner)
@@ -124,7 +124,7 @@ def scheduled_tick(*, repo, owner, market, jobs: JobStore, deliveries, sender, c
     if not decision.run:
         if decision.reason == "already_published":
             # Published by hand (Tạo bản tin) before the slot: still send it, but only for the current session.
-            delivered = _send_queued(repo, owner, deliveries, sender, session=decision.session_date, market_for=market_for)
+            delivered = _send_queued(repo, owner, deliveries, sender, session=decision.session_date, market_for=market_for, keyboard=keyboard)
         return TickResult(decision, statuses, delivered)
     jobs.count_attempt(decision.session_date.isoformat())
     behind = False
@@ -138,11 +138,12 @@ def scheduled_tick(*, repo, owner, market, jobs: JobStore, deliveries, sender, c
         # dropped once the next session's first slot passes (decide then targets the new session).
         jobs.uncount_attempt(decision.session_date.isoformat())
     if decision.send:
-        delivered = _send_queued(repo, owner, deliveries, sender, market_for=market_for)
+        delivered = _send_queued(repo, owner, deliveries, sender, market_for=market_for, keyboard=keyboard)
     return TickResult(decision, statuses, delivered)
 
 
-def _send_queued(repo, owner, deliveries, sender, *, session: date | None = None, market_for=lambda session: None) -> list[str]:
+def _send_queued(repo, owner, deliveries, sender, *, session: date | None = None, market_for=lambda session: None,
+                 keyboard: dict | None = None) -> list[str]:
     """Send queued reports when scheduled sending is on; with session, only that session's reports."""
     settings, _ = current_settings(repo, owner)
     if not settings.scheduled_enabled or sender is None:
@@ -152,7 +153,7 @@ def _send_queued(repo, owner, deliveries, sender, *, session: date | None = None
         report = get_report(repo, owner, report_id)
         if not report or (session is not None and report.get("session_date") != session.isoformat()):
             continue
-        result = deliver(report, settings, sender, deliveries, market_for(report.get("session_date")))
+        result = deliver(report, settings, sender, deliveries, market_for(report.get("session_date")), keyboard=keyboard)
         if result.status == "sent":
             deliveries.mark_processed(report_id)
             if result.parts_new:  # already sent elsewhere (e.g. from the app): off the queue, but not counted as delivered again

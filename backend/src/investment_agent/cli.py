@@ -1671,12 +1671,13 @@ def scheduled_run(calendar_path: Path, data_dir: Path) -> int:
         reminders = macro_reminders(load_indicators(), MacroStore(data_dir), today=datetime.now(VN).date())
         from investment_agent.brief.view import market_for_session
         from investment_agent.services.holdings_view import held_from_repo
+        from investment_agent.services.telegram_pairing import ask_buttons
         try:
             held = held_from_repo(repo, owner)
         except RepositoryUnavailable:
             held = set()
         result = scheduled_tick(repo=repo, owner=owner, market=market, jobs=JobStore(data_dir / "jobs.sqlite"), reminders=reminders,
-                                market_for=market_for_session(data_dir, held),
+                                market_for=market_for_session(data_dir, held), keyboard=ask_buttons(data_dir),
                                 deliveries=DeliveryStore(data_dir / "deliveries.sqlite"), sender=sender, cal=cal,
                                 now=datetime.now(timezone.utc), worker_id=f"scheduler-{os.getpid()}")
     except LeaseBusy:

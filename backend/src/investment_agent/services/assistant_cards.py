@@ -10,7 +10,13 @@ Read = Callable[..., dict | None]
 MENU: Buttons = [[("Hôm nay cần để ý gì", "q:today")], [("Danh mục hôm nay", "q:portfolio"), ("Tiền sắp về", "q:money_in")],
                  [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health"), ("Mùa báo cáo", "q:season")],
                  [("Thị trường", "q:market"), ("Vĩ mô", "q:macro"), ("Vàng", "q:gold"), ("Chiến sự", "q:war")]]
+UNDER_BRIEF: Buttons = [[("Hôm nay cần để ý gì", "q:today"), ("Danh mục hôm nay", "q:portfolio")], [("Tất cả câu hỏi", "q:menu")]]
 UNREAD = "Chưa đọc được {}: phần mềm trên máy chưa trả lời. Thử lại sau ít phút."
+
+
+def keyboard(buttons: Buttons) -> dict:
+    """The buttons as Telegram takes them."""
+    return {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in row] for row in buttons]}
 
 
 @dataclass(frozen=True)

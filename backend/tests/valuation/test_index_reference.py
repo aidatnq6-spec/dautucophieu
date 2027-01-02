@@ -80,3 +80,13 @@ def test_a_worked_out_series_before_vndirect_s_first_day_is_put_in_front_and_mar
     assert out["from"] == "2017-10" and out["calc"] == {"from": "2017-10", "to": "2017-11", "check": check}
     plain = index_monthly_multiples("VNINDEX", pe=pe, pb=pe)
     assert plain["calc"] is None and plain["from"] == "2017-12"
+
+
+def test_each_index_multiple_says_the_day_of_its_latest_value():
+    from datetime import datetime
+
+    from investment_agent.valuation.index_reference import index_monthly_multiples
+    out = index_monthly_multiples("VNINDEX", pe=[(datetime(2026, 12, 31), "10")], pb=[(datetime(2026, 12, 30), "2")])
+    assert (out["pe"]["as_of"], out["pb"]["as_of"]) == ("2026-12-31", "2026-12-30")
+    assert index_monthly_multiples("VNINDEX", pe=[(datetime(2026, 12, 31), "10")], pb=[])["pb"]["as_of"] is None
+    assert index_monthly_multiples("VN30", pe=[], pb=[])["pe"]["as_of"] is None

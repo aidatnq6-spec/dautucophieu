@@ -14,8 +14,9 @@ khi không ngồi trước máy; trang web chỉ mở được trên máy này.
 3. Bước 3: giữ trên máy các câu bot chưa hiểu; mỗi tháng chủ sở hữu chọn câu nào cần dạy.
 
 ## Quy tắc
-- Chỉ trả lời **một tài khoản Telegram đã ghép**, và chỉ trong **chat riêng**. Trong nhóm, chủ sở hữu hỏi thì bot nhắc nhắn riêng, không đưa số nào.
-  Người khác nhắn thì bot im lặng.
+- Chỉ trả lời **một tài khoản Telegram đã ghép**, trong **chat riêng** hoặc trong **nhóm chỉ có chủ sở hữu và bot** (chủ sở hữu chọn 02/01/2027, vì bản tin
+  đang gửi vào một nhóm như vậy). Mỗi câu hỏi trong nhóm đều hỏi Telegram số thành viên; có người thứ ba, hoặc không biết được số, thì không đưa số nào.
+  Người khác nhắn thì bot im lặng. Chưa ghép mà gõ `/menu` thì bot chỉ cách ghép.
 - Chỉ đọc: không sửa sổ, không đặt lệnh, không khuyên mua bán. Không dùng AI.
 - Thiếu số thì nói thiếu. Không đọc được phần mềm thì nói không đọc được, không coi là "không có gì".
 - Máy tắt hay ngủ thì im lặng; bật lại thì trả lời tin còn chờ, ghi rõ trả lời muộn và giờ đã hỏi. Telegram giữ tin chờ tối đa 24 giờ.
@@ -24,7 +25,7 @@ khi không ngồi trước máy; trang web chỉ mở được trên máy này.
 
 ## Ghép tài khoản
 Chat nhận bản tin là một nhóm, nên ID đã lưu không cho biết ai là chủ sở hữu. Cài đặt → Hỏi đáp qua Telegram → **Tạo mã ghép** hiện mã 6 số, dùng một lần
-trong 10 phút, hỏng sau 5 lần nhập sai. Nhắn mã cho bot trong chat riêng là ghép xong. Ghép lại thì thay tài khoản cũ; **Bỏ ghép** thì bot ngừng trả lời.
+trong 10 phút, hỏng sau 5 lần nhập sai. Nhắn mã cho bot (chat riêng, hoặc nhóm chỉ có hai bên) là ghép xong. Ghép lại thì thay tài khoản cũ; **Bỏ ghép** thì bot ngừng trả lời.
 Lưu ở `data/telegram-chat/` (mã chỉ lưu dạng băm).
 
 ## Cách chạy
@@ -39,7 +40,7 @@ Lưu ở `data/telegram-chat/` (mã chỉ lưu dạng băm).
 ## Bước 2: số công khai (chủ sở hữu chọn 02/01/2027)
 Bốn nút ở cuối menu, hoặc nhắn bằng chữ; mỗi câu trả lời có nút sang ba mục còn lại. Mọi số kèm ngày hoặc giờ của nó; phần nào không đọc được
 thì nói riêng phần đó.
-- **Thị trường:** VN-Index (phiên, 20 phiên, trung bình 20 phiên), độ rộng cả sàn HOSE, giá trị giao dịch, khối ngoại, chỉ số châu Á.
+- **Thị trường:** VN-Index (phiên, 20 phiên, trung bình 20 phiên), P/E và P/B của VN-Index kèm ngày và trung vị từ 2013 (số của trang Định giá), độ rộng cả sàn HOSE, giá trị giao dịch, khối ngoại, chỉ số châu Á.
 - **Vĩ mô:** các dòng của bảng tóm tắt ở trang Vĩ mô, giữ nguyên nhãn và ngưỡng; ⚠ là dòng đang cảnh báo.
 - **Vàng:** vàng miếng SJC và nhẫn tròn 999.9 của Phú Quý, Ngọc Thịnh (đồng/chỉ), giá thế giới, chênh lệch SJC với giá thế giới quy đổi.
 - **Chiến sự:** 3 tiêu đề mới nhất kèm link và số báo cùng đưa; giá dầu, vàng, Bitcoin, tỷ giá so với trước 01/01/2027. Chênh lệch giá không
@@ -53,6 +54,14 @@ Nút "Mùa báo cáo", nút "Báo cáo quý" dưới mỗi mã, hoặc nhắn "m
 - **Một mã:** lợi nhuận quý, so cùng kỳ, so quý trước, lũy kế, % kế hoạch năm, so dự phóng đã nhập, nhãn đổi (mùa quý 4), điều kiện bị phá.
 - Chỉ xem: kết luận sau báo cáo vẫn ghi trên web.
 
+## Nút dưới bản tin (chủ sở hữu chọn 02/01/2027)
+Tin cuối của bản tin sau phiên có ba nút: "Hôm nay cần để ý gì", "Danh mục hôm nay", "Tất cả câu hỏi"; bot trả lời ngay trong nhóm đó, theo quy tắc ở trên.
+Chỉ có nút khi đã ghép tài khoản. Telegram từ chối nút thì bản tin vẫn gửi, không có nút. Bản tin vẫn gửi một lần và không sửa.
+
+## Margin (chủ sở hữu hỏi 02/01/2027)
+Nhắn "margin", "dư nợ", "ký quỹ": dư nợ cho vay của các công ty chứng khoán cuối quý mới nhất, so với quý trước, so với vốn chủ và mức cao nhất từ 2021.
+
 ## Giới hạn
+- Trong nhóm, Telegram chỉ đưa cho bot các lệnh `/…` và lượt bấm nút; muốn bot đọc câu gõ thường thì đặt bot làm quản trị viên của nhóm.
 - Chỉ trả lời mã đang theo dõi.
 - Ai cầm được điện thoại hoặc tài khoản Telegram của chủ sở hữu thì hỏi được; mất máy thì bấm Bỏ ghép.

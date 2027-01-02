@@ -1,6 +1,6 @@
 """What a typed question asks for, by keywords (no AI): the web assistant's reading (apps/web/src/lib/assistant.ts) for the Telegram bot.
 Both run the same cases (assistant-cases.json); a word added on one side belongs on the other. Opening a page exists on the web only:
-the public subjects (market, macro, gold, war, season), pages there, are answered here."""
+the public subjects (market, macro, gold, war, margin, season), pages there, are answered here."""
 
 import re
 import unicodedata
@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Intent:
-    kind: str  # today, portfolio, money_in, theses, report, health, market, macro, gold, war, season, stock, unknown
+    kind: str  # today, portfolio, money_in, theses, report, health, market, macro, gold, war, margin, season, stock, unknown
     symbol: str | None = None
     focus: str | None = None  # of a stock: price, valuation, thesis, events, season
 
@@ -25,7 +25,8 @@ QUESTIONS = (("money_in", ("dao han", "tien sap ve", "tien ve", "co tuc", "lai t
              ("season", SEASON),  # after the brief, whose words are longer
              ("war", ("chien su", "chien tranh", "trung dong", "iran", "israel", "hormuz", "gia dau", "brent", "wti", "bitcoin")),
              ("gold", ("vang", "sjc", "nhan tron")),
-             ("market", ("thi truong", "vn-index", "vnindex", "vn index", "khoi ngoai", "thanh khoan", "do rong", "chau a")),
+             ("margin", ("margin", "du no", "ky quy")),
+             ("market", ("thi truong", "vn-index", "vnindex", "vn index", "khoi ngoai", "thanh khoan", "do rong", "chau a", "p/e", "p/b", "pe", "pb")),
              ("macro", ("vi mo", "lai suat", "loi suat", "lam phat", "cpi", "ty gia", "tin dung", "tai khoa", "tien te")),
              ("health", ("loi", "suc khoe he thong", "he thong", "nguon du lieu", "lich chay")),
              ("today", ("can de y", "hom nay co gi", "can lam", "viec can", "canh bao")),

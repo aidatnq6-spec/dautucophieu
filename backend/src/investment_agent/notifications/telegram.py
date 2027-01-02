@@ -34,9 +34,11 @@ class TelegramSender:
     def __repr__(self):
         return "TelegramSender(token=***)"
 
-    def send(self, chat_id: str, text: str) -> SendOutcome:
+    def send(self, chat_id: str | int, text: str, reply_markup: dict | None = None) -> SendOutcome:
         url = f"https://api.telegram.org/bot{self._token}/sendMessage"
         body = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
+        if reply_markup:
+            body["reply_markup"] = reply_markup
         for attempt in range(self._retries + 1):
             try:
                 response = self._client.post(url, json=body, timeout=httpx.Timeout(20, connect=10))

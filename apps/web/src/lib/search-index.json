@@ -3269,6 +3269,13 @@
   "text": ""
  },
  {
+  "title": "Hỏi đáp qua Telegram",
+  "level": 2,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": "Nhắn cho bot một mã hoặc bấm nút, phần mềm trên máy này trả lời. Bot chỉ trả lời tài khoản đã ghép, trong chat riêng, không trả lời trong nhóm. Không dùng AI; câu trả lời đi qua máy chủ Telegram. Máy tắt hoặc ngủ thì bot im lặng, bật lại sẽ trả lời tin còn chờ trong 24 giờ. Trường cần kiểm tra: Cần đặt TELEGRAM_BOT_TOKEN trong .env.local trước."
+ },
+ {
   "title": "Lịch sau phiên",
   "level": 2,
   "page": "/settings",

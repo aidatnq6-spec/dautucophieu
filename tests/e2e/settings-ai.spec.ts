@@ -23,3 +23,20 @@ test("Cài đặt lists the state of the public data sources", async ({ page }) 
   await expect(box).toContainText("Lượt lấy số vĩ mô gần nhất");
   await expect(box).toContainText("được nhắc một lần qua Telegram");
 });
+
+test("Cài đặt makes a code that pairs the owner's Telegram account", async ({ page }) => {
+  await page.goto("/settings");
+  const box = page.getByRole("region", { name: "Hỏi đáp qua Telegram" });
+  await expect(box).toContainText("Chưa ghép tài khoản nào");
+  await expect(box.getByRole("button", { name: "Tạo mã ghép" })).toBeDisabled();  // the fixture has no bot
+  const status = { paired_at: null, code_until: "2099-01-01T00:00:00+00:00", listening: true, bot_token_configured: true };
+  let paired = false;
+  await page.route("**/notifications/chat**", (route) => route.fulfill({ json: route.request().method() === "POST" ? { ...status, code: "048213" }
+    : paired ? { ...status, paired_at: "2027-01-02T14:00:00+00:00", code_until: null } : { ...status, code_until: null } }));
+  await page.reload();
+  await box.getByRole("button", { name: "Tạo mã ghép" }).click();
+  await expect(box.getByRole("status")).toContainText("048213");
+  paired = true;
+  await expect(box).toContainText("Đã ghép lúc");  // seen by itself once the bot got the code
+  await expect(box.getByText("048213")).toHaveCount(0);
+});

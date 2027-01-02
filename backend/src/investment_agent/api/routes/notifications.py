@@ -12,10 +12,11 @@ from investment_agent.jobs.publication import get_report
 from investment_agent.notifications.outbox import NotificationSettings, deliver
 from investment_agent.notifications.render import render_report, split_message
 from investment_agent.repositories.personal import RepositoryUnavailable
+from investment_agent.services import telegram_pairing
 from investment_agent.services.records import NOTIFICATIONS, notification_settings
 
 from ..auth import require_owner
-from .common import WRITE_ERRORS, error, read_version, unavailable, write_error
+from .common import WRITE_ERRORS, error, now, read_version, unavailable, write_error
 
 router = APIRouter(prefix="/internal/notifications")
 COLLECTION, RECORD = NOTIFICATIONS
@@ -69,6 +70,37 @@ def put_settings(request: Request, body: SettingsRequest):
     except WRITE_ERRORS as exc:
         return write_error(exc)
     return {"version": record.version, "settings": record.payload}
+
+
+def _chat(request: Request) -> dict:
+    return {**telegram_pairing.status(request.app.state.data_dir, now=now(request)), "bot_token_configured": request.app.state.telegram is not None}
+
+
+@router.get("/chat")
+def chat_status(request: Request):
+    """Hỏi đáp qua Telegram: whether an account is paired and the listener runs; never which account."""
+    require_owner(request)
+    return unavailable() if request.app.state.data_dir is None else _chat(request)
+
+
+@router.post("/chat/code")
+def chat_code(request: Request):
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    if request.app.state.telegram is None:
+        return error(503, "telegram_not_configured", "Chưa cấu hình Bot Token phía máy chủ.")
+    code = telegram_pairing.new_code(request.app.state.data_dir, now=now(request))
+    return {**_chat(request), "code": code}
+
+
+@router.post("/chat/unpair")
+def chat_unpair(request: Request):
+    require_owner(request)
+    if request.app.state.data_dir is None:
+        return unavailable()
+    telegram_pairing.unpair(request.app.state.data_dir)
+    return _chat(request)
 
 
 def _report(repo, owner, report_id):

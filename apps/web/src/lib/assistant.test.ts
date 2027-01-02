@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findSymbol, parse, plain } from "./assistant";
+import shared from "./assistant-cases.json";
 
 const SYMBOLS = ["FPT", "HPG", "VIC", "SSI", "KDH", "MBB"];
 
@@ -21,6 +22,9 @@ describe("assistant", () => {
     expect(parse("lãi lỗ hôm nay", SYMBOLS)).toEqual({ kind: "portfolio" });
     expect(parse("bản tin", SYMBOLS)).toEqual({ kind: "report" });
     expect(parse("hệ thống có lỗi không", SYMBOLS)).toEqual({ kind: "health" });
+  });
+  it.each(shared.cases)("reads \"$ask\" as the Telegram bot does", ({ ask, ...want }) => {
+    expect(parse(ask, shared.symbols)).toEqual(want);
   });
   it("opens a page by its name", () => {
     const go = parse("mở thác nước", SYMBOLS);

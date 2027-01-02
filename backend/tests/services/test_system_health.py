@@ -605,3 +605,15 @@ def test_hose_news_unread_for_two_days_is_a_problem(tmp_path):
     state.write_text(json.dumps({"told": [], "unread": {"since": "2026-11-07", "reason": "HOSE không trả lời kịp"}}), encoding="utf-8")
     found = {p["id"]: p for p in report(data)["problems"]}["source:calendar-watch"]
     assert found["label"] == "Dò lịch giao dịch HOSE" and "từ 07/11/2026: HOSE không trả lời kịp" in found["detail"]
+
+
+def test_a_paired_telegram_chat_nobody_listens_to_is_a_problem(tmp_path):
+    from investment_agent.services import telegram_pairing as pairing
+    data = tmp_path / "data"
+    data.mkdir()
+    found = lambda: [p for p in health_report(data, now=NOW, env={})["problems"] if p["id"] == "telegram-chat"]  # noqa: E731
+    assert found() == []  # not set up
+    pairing.try_code(data, pairing.new_code(data, now=NOW), 1001, now=NOW)
+    assert "InvestmentAgent-TelegramChat" in found()[0]["detail"]
+    pairing.beat(data, now=NOW)
+    assert found() == []

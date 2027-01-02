@@ -1,0 +1,22 @@
+{
+  "symbols": ["FPT", "HPG", "VIC", "SSI", "KDH", "MBB", "GAS"],
+  "cases": [
+    { "ask": "định giá HPG", "kind": "stock", "symbol": "HPG", "focus": "valuation" },
+    { "ask": "hpg rẻ hay đắt?", "kind": "stock", "symbol": "HPG", "focus": "valuation" },
+    { "ask": "P/E của FPT", "kind": "stock", "symbol": "FPT", "focus": "valuation" },
+    { "ask": "FPT", "kind": "stock", "symbol": "FPT", "focus": "price" },
+    { "ask": "fpt", "kind": "stock", "symbol": "FPT", "focus": "price" },
+    { "ask": "luận điểm FPT", "kind": "stock", "symbol": "FPT", "focus": "thesis" },
+    { "ask": "cổ tức KDH", "kind": "stock", "symbol": "KDH", "focus": "events" },
+    { "ask": "SSI có sự kiện gì", "kind": "stock", "symbol": "SSI", "focus": "events" },
+    { "ask": "sổ nào sắp ĐÁO HẠN", "kind": "money_in" },
+    { "ask": "tiền sắp về, đáo hạn, cổ tức", "kind": "money_in" },
+    { "ask": "hôm nay có gì cần để ý", "kind": "today" },
+    { "ask": "lãi lỗ hôm nay", "kind": "portfolio" },
+    { "ask": "luận điểm", "kind": "theses" },
+    { "ask": "bản tin", "kind": "report" },
+    { "ask": "hệ thống có lỗi không", "kind": "health" },
+    { "ask": "xyz abc", "kind": "unknown" },
+    { "ask": "   ", "kind": "unknown" }
+  ]
+}

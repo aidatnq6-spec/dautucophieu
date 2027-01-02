@@ -3273,7 +3273,14 @@
   "level": 2,
   "page": "/settings",
   "label": "Cài đặt",
-  "text": "Nhắn cho bot một mã hoặc bấm nút, phần mềm trên máy này trả lời. Bot chỉ trả lời tài khoản đã ghép, trong chat riêng hoặc trong nhóm chỉ có bạn và bot; nhóm có người khác thì không đưa số. Không dùng AI; câu trả lời đi qua máy chủ Telegram. Máy tắt hoặc ngủ thì bot im lặng, bật lại sẽ trả lời tin còn chờ trong 24 giờ. Trường cần kiểm tra: Cần đặt TELEGRAM_BOT_TOKEN trong .env.local trước."
+  "text": "Nhắn cho bot một mã hoặc bấm nút, phần mềm trên máy này trả lời. Bot chỉ trả lời tài khoản đã ghép, trong chat riêng hoặc trong nhóm chỉ có bạn và bot; nhóm có người khác thì không đưa số. Không dùng AI; câu trả lời đi qua máy chủ Telegram. Máy tắt hoặc ngủ thì bot im lặng, bật lại sẽ trả lời tin còn chờ trong 24 giờ. Trường cần kiểm tra: Cần đặt TELEGRAM_BOT_TOKEN trong .env.local trước. Chỉ lưu trên máy này, không gửi cho AI. Chọn câu trả lời rồi bấm Dạy, bot hiểu ngay, kể cả khi câu đó nằm trong một câu dài hơn. Không có câu nào đang chờ."
+ },
+ {
+  "title": "Câu bot chưa hiểu",
+  "level": 3,
+  "page": "/settings",
+  "label": "Cài đặt",
+  "text": ""
  },
  {
   "title": "Lịch sau phiên",

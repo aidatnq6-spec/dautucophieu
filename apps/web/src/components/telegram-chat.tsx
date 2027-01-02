@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { ApiError, api, type ApiFailure } from "../lib/api";
 import { FormErrors } from "./form-errors";
+import { TelegramQuestions } from "./telegram-questions";
 
 type Chat = { paired_at: string | null; code_until: string | null; listening: boolean; bot_token_configured: boolean; code?: string };
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
@@ -41,6 +42,7 @@ export function TelegramChat() {
           {chat.paired_at && <button type="button" className="btn" onClick={() => void act("unpair")}>Bỏ ghép</button>}
         </div>
       </>}
+      <TelegramQuestions />
     </section>
   );
 }

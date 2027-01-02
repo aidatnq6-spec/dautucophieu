@@ -12,7 +12,7 @@ from investment_agent.jobs.publication import get_report
 from investment_agent.notifications.outbox import NotificationSettings, deliver
 from investment_agent.notifications.render import render_report, split_message
 from investment_agent.repositories.personal import RepositoryUnavailable
-from investment_agent.services import telegram_pairing
+from investment_agent.services import telegram_pairing, telegram_questions
 from investment_agent.services.records import NOTIFICATIONS, notification_settings
 
 from ..auth import require_owner
@@ -40,6 +40,14 @@ class SendRequest(ReportRequest):
 class ResolveRequest(ReportRequest):
     part: int = Field(strict=True, ge=0)
     outcome: Literal["received", "not_received"]
+
+
+class QuestionRequest(ContractModel):
+    id: str = Field(pattern=r"^[a-f0-9]{12}$")
+
+
+class TeachRequest(QuestionRequest):
+    kind: str = Field(pattern=f"^({'|'.join(telegram_questions.LABELS)})$")
 
 
 def _deps(request):
@@ -101,6 +109,36 @@ def chat_unpair(request: Request):
         return unavailable()
     telegram_pairing.unpair(request.app.state.data_dir)
     return _chat(request)
+
+
+@router.get("/chat/questions")
+def chat_questions(request: Request):
+    """Câu bot chưa hiểu: what waits to be taught and what was taught."""
+    require_owner(request)
+    return unavailable() if request.app.state.data_dir is None else telegram_questions.view(request.app.state.data_dir)
+
+
+def _changed(request: Request, change, *args):
+    require_owner(request)
+    data_dir = request.app.state.data_dir
+    if data_dir is None:
+        return unavailable()
+    return telegram_questions.view(data_dir) if change(data_dir, *args) else error(404, "question_missing", "Câu này không còn trong danh sách; tải lại trang.")
+
+
+@router.post("/chat/questions/teach")
+def teach_question(request: Request, body: TeachRequest):
+    return _changed(request, telegram_questions.teach, body.id, body.kind)
+
+
+@router.post("/chat/questions/drop")
+def drop_question(request: Request, body: QuestionRequest):
+    return _changed(request, telegram_questions.drop, body.id)
+
+
+@router.post("/chat/questions/forget")
+def forget_question(request: Request, body: QuestionRequest):
+    return _changed(request, telegram_questions.forget, body.id)
 
 
 def _report(repo, owner, report_id):

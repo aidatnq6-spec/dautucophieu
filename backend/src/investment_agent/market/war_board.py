@@ -24,6 +24,25 @@ PRICES = (("brent", "Dầu Brent", "USD/thùng", "brent", None, None), ("wti", "
           ("usd_vnd", "USD/VND (Vietcombank)", "đồng", "usd_vnd_vcb", None, None), ("dxy", "DXY", "điểm", "dxy", None, None))
 
 
+_live: dict[str, tuple] = {}  # url -> (when, answer): Coinbase is asked at most once a minute by each process
+
+
+def fetch_live(url: str) -> str:
+    import httpx
+    response = httpx.get(url, timeout=10, follow_redirects=False, headers={"User-Agent": "investment-agent/0.1 (personal use)"})
+    response.raise_for_status()
+    return response.text
+
+
+def live_get(now: datetime) -> Callable[[str], str]:
+    def get(url: str) -> str:
+        hit = _live.get(url)
+        if not hit or not timedelta(0) <= now - hit[0] < timedelta(minutes=1):
+            hit = _live[url] = (now, fetch_live(url))
+        return hit[1]
+    return get
+
+
 def _read(data_dir: Path) -> dict:
     path = Path(data_dir) / LOG
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"read_at": None, "unread": [], "items": []}

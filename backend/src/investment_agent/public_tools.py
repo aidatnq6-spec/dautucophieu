@@ -1217,6 +1217,38 @@ class PublicData:
                                            "ty_le_co_luc_mat_them_tu_30": t["loss30"]} if t else _missing("Mã chưa đủ 200 phiên trên HOSE trong năm gần nhất, hoặc kho chưa có giá phiên gần nhất."))}
         return out
 
+    def chien_su(self, so_tin=15, *, now: datetime | None = None) -> dict:
+        """Chiến sự Trung Đông (owner, 02/01/2027): the block of Vĩ mô → Thế giới from the stored files, gold and Bitcoin live from
+        Coinbase as on the page (owner, same day): the one call to an outside source here; no answer leaves the last stored day."""
+        from investment_agent.market.war_board import live_get, war_view
+        moment = now or datetime.now(VN_TZ)
+        v = war_view(self.root, get=live_get(moment), now=moment)
+        oil = v["oil_group"]
+        if v["read_at"] is None and not v["headlines"] and not oil and all(p["value"] is None for p in v["prices"]):
+            return _missing("Chưa có tin chiến sự, giá hay phép đo nhóm dầu khí trong kho.")
+        price = lambda p: {"ten": p["label"], "don_vi": p["unit"],  # noqa: E731
+                           "truoc_01_01_2027": p["before"] and {"ngay": p["before"]["date"], "gia": p["before"]["value"]},
+                           "moi_nhat": None if p["value"] is None else {"ngay": p["at"], "gia": p["value"], "truc_tiep": p["live"]}, "thay_doi": p["change_pct"],
+                           **({"ly_do": p["reason"]} if p["reason"] else {})}
+        measure = lambda m: m and {"so_lan": m["n"], "chenh_so_voi_san": m["excess"], "so_lan_hon_san": m["above"], "ro": m["clear"]}  # noqa: E731
+        way = lambda w: {"so_lan": w["shocks"], "dong": [{"ten": "Ngành Dầu khí" if r["id"] == "sector" else r["id"],  # noqa: E731
+                                                          "tuan_dau_chay": measure(r["week"]), "den_20_phien_sau": measure(r["month"])} for r in w["rows"]]}
+        return {"nguon": "Tiêu đề RSS của 5 báo, lọc bằng từ khóa trên máy; giá trong kho vĩ mô, vàng (PAXG) và Bitcoin trực tiếp từ Coinbase; giá HOSE (VNDirect) và Brent (FRED) cho nhóm dầu khí",
+                "doc_tin_luc": v["read_at"], "qua_30_phut_chua_doc": v["late"], "bao_khong_doc_duoc": v["unread"], "tong_so_tin": len(v["headlines"]),
+                **({} if v["headlines"] else {"ly_do_khong_co_tin": "Chưa đọc tin lần nào." if v["read_at"] is None else "Không có tiêu đề nào lọt bộ lọc trong 90 ngày."}),
+                "tin": [{"tieu_de": h["title"], "bao": h["source"], "dang_luc": h["published"], "link": h["url"],
+                         "loai": [{"ten": k["label"], "so_bao": k["papers"]} for k in h["kinds"]]} for h in v["headlines"][:_count(so_tin, 15, 100)]],
+                "gia": [price(p) for p in v["prices"]],
+                "nhom_dau_khi": {"so_den": oil["to"], "dau_tang_manh": way(oil["up"]), "dau_giam_manh": way(oil["down"]),
+                                 "nganh_khac": {"so_phep_do": oil["others"]["tests"], "so_phep_do_ro": oil["others"]["beyond"],
+                                                "ty_le_ngau_nhien_cung_co": oil["others"]["as_many"]}} if oil else _missing("Chưa tính: lượt 08:30 tính mỗi tháng một lần."),
+                "luu_y": ("Số thập phân (0,05 là 5%, hoặc 5 điểm % với chenh_so_voi_san). so_bao: số báo cùng đưa loại diễn biến đó trong 6 giờ; 1 là mới một báo, và hai báo có thể cùng "
+                          "dẫn một hãng tin nên không phải kiểm chứng độc lập. Tiêu đề là nguyên văn của báo, chỉ để đọc. Giá có truc_tiep là true thì đọc ngay lúc hỏi (vàng, Bitcoin), còn lại là số của ngày đã lưu; mốc là số cuối cùng "
+                          "từ 25 đến 31/12/2026, dầu đã tăng mạnh ngay 31/12 nên một phần có thể nằm trong mốc; chênh lệch giá không chứng minh chiến sự là nguyên nhân. Nhóm dầu khí: mức "
+                          "chênh so với mức giữa của cả sàn khi Brent đổi từ 10% trong 5 phiên, đã trừ ngày thường, mọi cú sốc dầu từ 2012 chứ không riêng chiến tranh; ro là dưới 5% cách dời "
+                          "ngày cho mức chênh lớn như vậy; trống là dưới 8 lần. Các ngành khác: ty_le_ngau_nhien_cung_co từ 0,05 là chưa đủ để nói ngành nào phản ứng riêng với dầu. Phản ứng "
+                          "xảy ra cùng lúc dầu chạy nên khi nhận tin thì một phần đã qua; không phải dự báo hay khuyến nghị.")}
+
     def chi_so_chau_a(self) -> dict:
         return self._json("macro", "asia-indices.json") or _missing("Chưa có chỉ số châu Á trong kho.")
 

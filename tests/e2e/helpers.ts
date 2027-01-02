@@ -79,3 +79,13 @@ export async function wrongColors(chart: Locator): Promise<string[]> {
     return wrong;
   });
 }
+
+/** A microphone that hears nothing real; the recording ends when its button is pressed again. */
+export async function fakeMic(page: Page, allowed = true) {
+  await page.addInitScript((ok) => {
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => { if (!ok) throw new DOMException("no", "NotAllowedError"); return { getTracks: () => [{ stop() {} }] }; } } });
+    class Recorder { state = "inactive"; mimeType = "audio/webm"; ondataavailable = (_: unknown) => {}; onstop = () => {};
+      start() { this.state = "recording"; } stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob(["sound"]) }); this.onstop(); } }
+    Object.assign(window, { MediaRecorder: Recorder, AudioContext: undefined });
+  }, allowed);
+}

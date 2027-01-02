@@ -98,7 +98,7 @@ export function SearchBox() {
             <input ref={input} autoFocus role="combobox" aria-label="Từ khóa" aria-expanded={hits.length > 0} aria-controls="search-hits" aria-autocomplete="list"
               aria-activedescendant={hits.length ? `search-hit-${chosen}` : undefined} autoComplete="off" spellCheck={false} maxLength={80}
               placeholder="TARA, tồn kho, HPG…" value={text} onChange={(e) => { setText(e.target.value); setAt(0); setEntered(false); setNote(""); setChoices([]); }} onKeyDown={onKey} />
-            {shown > 0 && <VoiceButton key={shown} onNote={setNote} onHeard={(h) => { put(h.text.slice(0, 80)); setChoices(h.choices); }} />}
+            {shown > 0 && <VoiceButton key={shown} label="Nói để tìm" onNote={setNote} onHeard={(h) => { put(h.text.slice(0, 80)); setChoices(h.choices); }} />}
             <button type="button" className="btn text" aria-label="Đóng tìm kiếm" onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button></div>
           {choices.length > 0 && <div className="actions voice-choices" role="group" aria-label="Chọn mã bạn đã nói"><span>Chưa nghe rõ mã, bạn nói mã nào?</span>
             {choices.map((c) => <button key={c.symbol} type="button" className="btn" onClick={() => put(c.text)}>{c.symbol}</button>)}</div>}

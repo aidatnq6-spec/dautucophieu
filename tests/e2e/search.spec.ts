@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { fakeMic, signIn } from "./helpers";
 
 // Tìm kiếm (spec 2026-12-27-tim-kiem). Synthetic data only.
 test.beforeEach(async ({ context }) => signIn(context));
@@ -136,16 +136,6 @@ test("on a phone a short Tìm button sits beside the app's name and covers nothi
   await button.click();
   await expect(box(page)).toBeVisible();
 });
-
-/** A microphone that hears nothing real; the recording ends when its button is pressed again. */
-async function fakeMic(page: Page, allowed = true) {
-  await page.addInitScript((ok) => {
-    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => { if (!ok) throw new DOMException("no", "NotAllowedError"); return { getTracks: () => [{ stop() {} }] }; } } });
-    class Recorder { state = "inactive"; mimeType = "audio/webm"; ondataavailable = (_: unknown) => {}; onstop = () => {};
-      start() { this.state = "recording"; } stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob(["sound"]) }); this.onstop(); } }
-    Object.assign(window, { MediaRecorder: Recorder, AudioContext: undefined });
-  }, allowed);
-}
 
 test("speaking fills the search, and an unsure ticker is asked", async ({ page }) => {
   await fakeMic(page);

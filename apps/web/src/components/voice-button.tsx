@@ -8,7 +8,7 @@ export type Heard = { text: string; choices: { symbol: string; text: string }[] 
 type State = "idle" | "listening" | "reading";
 
 /** Speak instead of typing: the sound goes to the listener on this machine only. What it does is told through onNote, for the box around it to show. */
-export function VoiceButton({ onHeard, onNote }: { onHeard: (heard: Heard) => void; onNote: (note: string) => void }) {
+export function VoiceButton({ label, disabled = false, onHeard, onNote }: { label: string; disabled?: boolean; onHeard: (heard: Heard) => void; onNote: (note: string) => void }) {
   const [state, setState] = useState<State>("idle");
   const current = useRef<Recording | null>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; current.current?.cancel(); }; }, []);
@@ -35,7 +35,7 @@ export function VoiceButton({ onHeard, onNote }: { onHeard: (heard: Heard) => vo
     }
   };
   return (
-    <button type="button" className={`btn text voice ${state}`} aria-label={state === "listening" ? "Dừng nghe" : "Nói để tìm"} aria-pressed={state === "listening"}
-      disabled={state === "reading"} onClick={() => void listen()}>{state === "listening" ? <Square size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}</button>
+    <button type="button" className={`btn text voice ${state}`} aria-label={state === "listening" ? "Dừng nghe" : label} aria-pressed={state === "listening"}
+      disabled={state === "reading" || (disabled && state === "idle")} onClick={() => void listen()}>{state === "listening" ? <Square size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}</button>
   );
 }

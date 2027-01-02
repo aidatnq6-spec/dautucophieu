@@ -15,6 +15,7 @@ Chủ sở hữu yêu cầu ngày 02/01/2027: gửi tin thoại cho bot Telegram
   thì hiện tối đa 6 mã gần nhất để bấm; câu không giống mã nào thì để nguyên chữ đã nghe.
 - Telegram: câu trả lời mở đầu bằng "Mình nghe: …". Chỉ nghe tài khoản đã ghép, tin dài tối đa 30 giây.
 - Web: nút micro trong ô Tìm kiếm; tự dừng khi ngừng nói hoặc sau 15 giây; chữ nghe được hiện trong ô để sửa, không tự mở trang.
+- Trợ lý trên web (chủ sở hữu yêu cầu 02/01/2027): nút micro cạnh ô gõ; nghe xong thì hỏi luôn, câu nghe được hiện như câu đã gõ; mã chưa chắc thì hiện nút để chọn.
 - Bộ nghe là tiến trình riêng, bật khi có người nói, tự tắt sau 10 phút để trả bộ nhớ card. Card bận, thiếu mô hình thì báo chưa nghe được.
 
 ## Số đo (02/01/2027)

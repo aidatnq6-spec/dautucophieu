@@ -369,7 +369,7 @@ ol.quality-steps{padding-left:0;list-style:none;margin:6px 0}.quality-steps>li{m
 .as-bot{align-self:flex-start;max-width:94%;background:var(--soft);border:1px solid var(--line);padding:8px 11px;border-radius:12px 12px 12px 2px;font-size:13.5px}
 .as-bot p{margin:4px 0;overflow-wrap:anywhere}.as-links{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-weight:600}
 .as-quick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}.as-quick .btn{font-size:12.5px;text-align:left;white-space:normal;line-height:1.25}
-.as-input{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}.as-input input{flex:1;min-width:0}
+.as-note{margin:0;padding:6px 12px 0;font-size:13px}.as-panel .voice-choices{margin:0;padding:8px 12px 0}.as-input{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}.as-input input{flex:1;min-width:0}
 @media(max-width:650px){.as-fab{right:62px;bottom:8px;width:56px;height:56px}.as-panel{right:14px;bottom:70px}main.content{padding-bottom:84px}}
 /* The round buttons stand in a margin of their own beside the page, the robot above "Lên đầu trang", so none covers a button (owner, 02/01/2027).
  * On a wider screen the page is centred and leaves that margin anyway; on a phone the page ends above them. */

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
 import { Mascot } from "./mascot";
+import { VoiceButton, type Heard } from "./voice-button";
 import { api } from "../lib/api";
 import { formatRatio, formatVnd } from "../lib/format";
 import { type Intent, parse } from "../lib/assistant";
@@ -129,6 +130,8 @@ export function Assistant() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [choices, setChoices] = useState<Heard["choices"]>([]);
   const [symbols, setSymbols] = useState<string[]>([]);
   const [messages, setMessages] = useState<Message[]>([{ from: "bot", answer: HELLO }]);
   const end = useRef<HTMLDivElement>(null);
@@ -143,12 +146,14 @@ export function Assistant() {
     setMessages((m) => [...m, { from: "bot", answer: a }]);
     setBusy(false);
   };
+  const say = (words: string) => { setChoices([]); setNote(""); void ask(words); };
+  const heard = (h: Heard) => { if (h.choices.length) setChoices(h.choices); else if (h.text) say(h.text); };
   return (
     <>
-      <button type="button" className="as-fab" aria-label={open ? "Đóng trợ lý" : "Mở trợ lý"} title="Trợ lý" onClick={() => setOpen(!open)}>
+      <button type="button" className="as-fab" aria-label={open ? "Đóng trợ lý" : "Mở trợ lý"} title="Trợ lý" onClick={() => { setNote(""); setChoices([]); setOpen(!open); }}>
         {open ? <X size={22} aria-hidden="true" /> : <Mascot size={58} />}</button>
       {open && <section className="as-panel" role="dialog" aria-label="Trợ lý">
-        <header className="as-head"><Mascot size={34} blink={false} wave={false} /><div><strong>Trợ lý</strong><span className="caption">trên máy bạn · không dùng AI</span></div>
+        <header className="as-head"><Mascot size={34} blink={false} wave={false} /><div><strong>Trợ lý</strong><span className="caption">chạy trên máy bạn</span></div>
           <button type="button" className="btn as-x" aria-label="Đóng trợ lý" onClick={() => setOpen(false)}><X size={16} aria-hidden="true" /></button></header>
         <div className="as-body">
           {messages.map((m, i) => m.from === "me" ? <p key={i} className="as-me">{m.text}</p> : <div key={i} className="as-bot">
@@ -157,11 +162,15 @@ export function Assistant() {
             {m.answer!.links.length > 0 && <div className="as-links">{m.answer!.links.map((l) => <Link key={l.href + l.label} href={l.href} onClick={() => { setOpen(false); if (l.hit) locate(l.hit); }}>{l.label} →</Link>)}</div>}
           </div>)}
           {busy && <p className="muted fx-loading" role="status">Đang tìm…</p>}
-          <div className="as-quick">{QUICK.map((q) => <button key={q.label} type="button" className="btn" disabled={busy} onClick={() => void ask(q.ask)}>{q.label}</button>)}</div>
+          <div className="as-quick">{QUICK.map((q) => <button key={q.label} type="button" className="btn" disabled={busy} onClick={() => say(q.ask)}>{q.label}</button>)}</div>
           <div ref={end} />
         </div>
-        <form className="as-input" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
+        {note && <p className="muted as-note" role="status">{note}</p>}
+        {choices.length > 0 && <div className="actions voice-choices" role="group" aria-label="Chọn mã bạn đã nói"><span>Chưa nghe rõ mã, bạn nói mã nào?</span>
+          {choices.map((c) => <button key={c.symbol} type="button" className="btn" onClick={() => say(c.text)}>{c.symbol}</button>)}</div>}
+        <form className="as-input" onSubmit={(e) => { e.preventDefault(); say(text); }}>
           <input aria-label="Câu hỏi cho trợ lý" placeholder="Gõ mã, câu hỏi hoặc tên trang…" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} />
+          <VoiceButton label="Nói để hỏi" disabled={busy} onNote={(n) => { setNote(n); setChoices([]); }} onHeard={heard} />
           <button type="submit" className="btn" aria-label="Gửi" disabled={busy || !text.trim()}><Send size={16} aria-hidden="true" /></button>
         </form>
       </section>}

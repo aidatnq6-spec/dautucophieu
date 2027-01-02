@@ -3460,11 +3460,18 @@
   "text": ""
  },
  {
+  "title": "Danh sách theo dõi",
+  "level": 2,
+  "page": "/watchlist",
+  "label": "Theo dõi",
+  "text": "Không có mã nào khớp bộ lọc."
+ },
+ {
   "title": "Bộ lọc tín hiệu",
   "level": 2,
   "page": "/watchlist",
   "label": "Theo dõi",
-  "text": "Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”. Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Vốn hóa từ VNDirect và khối lượng khớp lệnh trung bình 15 phiên theo vòng lọc quy mô của My Portfolio buổi 4; mã ít thanh khoản khó bán đúng giá khi cần. Kết quả xếp mã có nhiều kỳ hơn VN-Index lên đầu. Chỉ để thu hẹp danh s"
+  "text": "Đang tải… Bảng Xu hướng phiên · khối ngoại đã lưu tới phiên . Thu hẹp các mã theo dõi bằng nhiều tín hiệu đã có: trong một tiêu chí chọn nhiều giá trị là “hoặc”, giữa các tiêu chí là “và”. Mã thiếu dữ liệu cho tiêu chí đang dùng không được tính là khớp. Định giá và chất lượng theo trang Định giá; MACD, RSI theo bảng Xu hướng (lập sau 15:30); khối ngoại cộng 20 phiên đã lưu. Hai tiêu chí 3 năm tính trên 36 tháng đã xong: mỗi tháng một kỳ 12 tháng, mã tăng hơn VN-Index ở bao nhiêu kỳ, và lần giảm sâu nhất từ đỉnh (giá đã điều chỉnh). Vốn hóa từ VNDirect và khối lượng khớp lệnh trung bình 15 phiên theo vòng lọc quy mô của My Portfolio buổi 4; mã ít thanh khoản khó bán đúng giá khi cần. Kết quả "
  },
  {
   "title": "Ma trận tín hiệu",

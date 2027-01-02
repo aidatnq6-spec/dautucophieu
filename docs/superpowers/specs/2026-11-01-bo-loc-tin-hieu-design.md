@@ -82,3 +82,9 @@ Thêm tiêu chí "ROIC so với WACC" (CGBA bài 3.2), lấy từ câu so sánh 
 - WACC lấy ERP của chủ sở hữu, không có thì của Damodaran, như tiêu chí ROIC so với WACC.
 - Mã không tính được DCF ngược (FCFF bình quân không dương, thiếu năm, ngân hàng, chứng khoán, bảo hiểm) được đếm riêng, kèm lý do của DCF ngược.
 - Đếm ngày 16/12/2026 với tăng trưởng 5%: âm 6, từ 0 đến 5% 10, trên 5% 6, không tính được 34.
+
+**Bổ sung 02/01/2027: xếp lại trang Theo dõi** (chủ sở hữu duyệt)
+- Danh sách theo dõi lên đầu trang; Bộ lọc tín hiệu đứng ngay sau, rồi Dòng tiền & kỹ thuật và các khối còn lại như cũ.
+- Các ô tiêu chí, phần giải thích và ô lưu bộ lọc gập lại sau dòng "Chọn tiêu chí và lưu bộ lọc". Bộ lọc đã lưu, tiêu chí đang dùng, số mã khớp và bảng kết quả luôn hiện.
+- Trên điện thoại mỗi mã trong danh sách chiếm hai dòng ngắn thay cho một thẻ.
+- Cách lọc, cách lưu và tin nhắn Telegram không đổi.

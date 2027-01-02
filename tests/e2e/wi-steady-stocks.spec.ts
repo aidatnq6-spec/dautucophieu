@@ -13,6 +13,7 @@ test("the watched tickers are narrowed by three years against VN-Index and fit a
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto("/watchlist");
   const box = page.getByRole("region", { name: "Bộ lọc tín hiệu" });
+  await box.getByText("Chọn tiêu chí và lưu bộ lọc").click();
   await box.getByLabel("Rẻ").uncheck();
   const rows = box.getByRole("table", { name: "Kết quả bộ lọc" }).locator("tbody tr");
   await expect(rows).toHaveText([/AAA.*21\/25/, /BBB.*4\/25/, /CCC.*—/]);  // the steadiest first, whatever order the server sent

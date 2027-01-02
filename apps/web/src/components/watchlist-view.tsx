@@ -56,6 +56,7 @@ export function WatchlistView() {
   if (!data.rows.length) return <p className="muted">Chưa có mã nào trong data\market-symbols.txt.</p>;
   return (
     <section className="surface" aria-label="Giá các mã theo dõi">
+      <h2>Danh sách theo dõi</h2>
       <p className="notice">Chỉ là dữ liệu giá ({priceSource(data.provenance)}), không phải khuyến nghị mua bán.
         Mã chỉ được nghiên cứu để mua khi có dữ liệu 10 năm đã kiểm chứng.</p>
       <div className="actions" role="radiogroup" aria-label="Lọc theo nhóm">
@@ -65,7 +66,7 @@ export function WatchlistView() {
       </div>
       <HeldFilter mode={held} onChange={setHeld} />
       {rows.length === 0 ? <p className="muted">Không có mã nào khớp bộ lọc.</p> : <div className="tablewrap">
-        <table aria-label="Danh sách theo dõi">
+        <table className="wl-table" aria-label="Danh sách theo dõi">
           <thead><tr><th>Mã</th><th>Nhóm</th><th className="num">Giá đóng cửa (đ/cp)</th><th className="num">Trong phiên</th><th className="num">20 phiên</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.ticker}>

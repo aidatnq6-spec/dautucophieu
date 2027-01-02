@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signIn } from "./helpers";
 
 // Tìm kiếm (spec 2026-12-27-tim-kiem). Synthetic data only.
@@ -6,6 +6,11 @@ test.beforeEach(async ({ context }) => signIn(context));
 
 const box = (page: Page) => page.getByRole("dialog", { name: "Tìm trong phần mềm" });
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 2, name, exact: true });
+
+/** A click before the page wakes up is lost, so click until the box is there. */
+async function open(page: Page, button: Locator) {
+  await expect(async () => { if (!(await box(page).isVisible())) await button.click({ timeout: 1000 }); await expect(box(page)).toBeVisible({ timeout: 500 }); }).toPass();
+}
 
 async function ask(page: Page, words: string) {
   await expect(async () => { await page.keyboard.press("Control+k"); await expect(box(page)).toBeVisible({ timeout: 500 }); }).toPass();  // the page may still be waking up
@@ -45,7 +50,7 @@ test("Enter pressed before the index has come is kept, and opens the block once 
 test("the button opens it, arrows choose, Esc closes and gives the focus back", async ({ page }) => {
   await page.goto("/settings");
   const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
-  await button.click();
+  await open(page, button);
   await box(page).getByLabel("Từ khóa").fill("tài sản");
   const options = box(page).getByRole("option");
   await expect(options.first()).toHaveAttribute("aria-selected", "true");
@@ -94,7 +99,7 @@ test("on a phone the button is a magnifier and the box fits", async ({ page }) =
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto("/settings");
   const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
-  await expect(async () => { if (!(await box(page).isVisible())) await button.click({ timeout: 1000 }); await expect(box(page)).toBeVisible({ timeout: 500 }); }).toPass();  // a click before the page wakes up is lost
+  await open(page, button);
   await box(page).getByLabel("Từ khóa").fill("lãi suất");
   await expect(box(page).getByRole("option").first()).toBeVisible();
   expect(await box(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);

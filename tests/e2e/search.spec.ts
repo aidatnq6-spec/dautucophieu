@@ -122,10 +122,10 @@ test("on a phone a short Tìm button sits beside the app's name and covers nothi
   await page.goto("/watchlist");
   const button = page.getByRole("button", { name: "Tìm trong phần mềm" });
   await expect(button).toHaveText(/^Tìm/);
-  const [b, name, menu] = [(await button.boundingBox())!, (await page.locator(".brand-sub").boundingBox())!, (await page.getByRole("navigation", { name: "Điều hướng chính" }).boundingBox())!];
+  const [b, name, menu] = [(await button.boundingBox())!, (await page.locator(".brand").boundingBox())!, (await page.getByRole("navigation", { name: "Điều hướng chính" }).boundingBox())!];
   expect(b.height).toBeGreaterThanOrEqual(40);
   expect(b.y + b.height).toBeLessThanOrEqual(menu.y + 1);
-  expect(await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".brand-sub")!); return r.getBoundingClientRect().right; })).toBeLessThanOrEqual(b.x);
+  expect(await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".brand")!); return r.getBoundingClientRect().right; })).toBeLessThanOrEqual(b.x);
   expect(name.height).toBeGreaterThan(0);
   await button.click();
   await expect(box(page)).toBeVisible();

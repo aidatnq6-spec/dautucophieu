@@ -86,7 +86,7 @@ for (const width of [1280, 800]) {
 test("the app is named Quản lý Gia Sản in the sidebar and the browser tab, and the name fits at 375px", async ({ page }) => {
   await page.goto("/watchlist");
   await expect(page.locator(".brand")).toContainText("Quản lý Gia Sản");
-  await expect(page.locator(".brand-sub")).toHaveText("Cổ phiếu và toàn bộ tài sản");
+  await expect(page.locator(".brand")).toHaveText("Quản lý Gia Sản");  // no line under the name (owner, 02/01/2027)
   await expect(page).toHaveTitle("Quản lý Gia Sản");
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 800 });

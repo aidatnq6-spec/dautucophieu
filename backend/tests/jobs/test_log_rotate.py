@@ -39,3 +39,30 @@ def test_only_six_months_of_old_logs_are_kept(tmp_path):
 
 def test_a_missing_or_empty_log_is_nothing_to_do(tmp_path):
     assert rotate(tmp_path / "scheduler.log", today=date(2026, 12, 1)) == {"rotated": None, "removed": []}
+
+
+def test_the_carried_tail_does_not_make_the_log_move_again_at_every_run(tmp_path):
+    log = tmp_path / "scheduler.log"
+    write(log, [("2026-12", 300)])
+    rotate(log, today=date(2027, 1, 1))
+    with log.open("a", encoding="utf-8") as f:
+        f.write("2027-01-01T08:30:00+07:00 market-sync exit=0 {}\n")
+    before = log.read_text(encoding="utf-8")
+    assert rotate(log, today=date(2027, 1, 1)) == {"rotated": None, "removed": []}
+    assert log.read_text(encoding="utf-8") == before
+    assert (tmp_path / "scheduler-2026-12.log").read_text(encoding="utf-8-sig").count("\n") == 300
+
+
+def test_each_month_goes_to_its_own_file_and_this_months_lines_stay(tmp_path):
+    log = tmp_path / "scheduler.log"
+    write(log, [("2026-12", 300)])
+    rotate(log, today=date(2027, 1, 1))
+    with log.open("a", encoding="utf-8") as f:  # the five-minute task may write in the new month before the after-close run does
+        f.write("".join(f"2027-01-15T08:30:00+07:00 jan{i} exit=0 {{}}\n" for i in range(250)))
+        f.write("2027-02-01T00:05:00+07:00 war-news exit=0 {}\n")
+    assert rotate(log, today=date(2027, 2, 1))["rotated"] == "scheduler-2027-01.log"
+    january = (tmp_path / "scheduler-2027-01.log").read_text(encoding="utf-8-sig").splitlines()
+    assert len(january) == 250 and all(line.startswith("2027-01") for line in january)
+    assert (tmp_path / "scheduler-2026-12.log").read_text(encoding="utf-8-sig").count("\n") == 300
+    kept = log.read_text(encoding="utf-8-sig").splitlines()
+    assert len(kept) == 201 and kept[0].startswith("2027-01-15") and kept[-1].startswith("2027-02-01")

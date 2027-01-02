@@ -273,7 +273,7 @@ def test_the_long_evening_steps_go_side_by_side_by_source_owner_02_01_2027():
         "documents": ["insider-docs-sync", "share-docs-sync", "filings-sync", "audit-opinions-sync", "plans-sync"]}  # OCR: never two at once
     assert not any(f" {name} --data-dir" in l and "--catch-up" not in l for names in steps.values() for name in names for l in ls)  # nowhere twice
     limits = {name: limit for steps in LANES.values() for limit, name, _ in steps}
-    assert (limits["insider-docs-sync"], limits["share-docs-sync"], limits["filings-sync"], limits["audit-opinions-sync"]) == (900, 600, 1800, 2400)
+    assert (limits["insider-docs-sync"], limits["share-docs-sync"], limits["filings-sync"], limits["audit-opinions-sync"]) == (900, 600, 2700, 2400)
 
 
 def test_statements_are_stored_before_the_fundamentals_built_from_them():

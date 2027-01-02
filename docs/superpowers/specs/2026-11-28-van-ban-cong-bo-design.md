@@ -40,7 +40,7 @@ Hôm 28/11/2026 các câu hỏi này với KDH phải tải tay và đọc OCR t
 
 ## Lượt chạy
 
-- Bước `filings-sync` trong lượt 20:00, sau `insider-docs-sync`, `jobs.step --timeout 1800`.
+- Bước `filings-sync` trong lượt 20:00, sau `insider-docs-sync`, `jobs.step --timeout 2700` (1800 trước 02/01/2027).
 - Mỗi đêm: đọc trang nguồn của từng mã theo dõi (một lần gọi mỗi trang, nghỉ 1 giây), lập danh sách tệp mới, rồi tải và OCR tối đa 60 tệp từ 20/12/2026, thứ tự đọc mới ở "Bổ sung 20/12/2026 (5)" (trước đó 20 tệp, chủ sở hữu nâng từ 4 ngày 28/11/2026, sau khi lượt chạy thử để 901 văn bản chờ), xoay vòng theo mã (chủ sở hữu, 14/12/2026): mỗi vòng mỗi mã được một tệp theo thứ tự của chính mã đó (báo cáo tài chính trước nghị quyết, mới nhất trước), vòng sau mới tới tệp thứ hai; trong một vòng cũng xếp theo thứ tự ấy. Trước đó cả hàng đợi xếp chung (báo cáo tài chính trước, rồi nghị quyết mới nhất trước), nên một mã có 85 báo cáo chờ chiếm hết lượt nhiều đêm trong khi 921 nghị quyết của 55 mã chờ. Hết 25 phút thì dừng và để phần còn lại cho đêm sau.
 - Thời gian tính từ đầu bước (cả lúc đọc trang nguồn); một tệp chỉ bắt đầu khi còn ít nhất 10 phút, OCR mỗi tệp tối đa 8 phút. Mỗi lần bắt đầu một tệp được tính là một lần thử trước khi tải, nên tệp làm bước bị dừng giữa chừng không bị thử mãi.
 - Trang OCR không đọc được ghi vào `trang_chua_doc` và hiện trong danh sách của công cụ; không giấu.
@@ -177,6 +177,17 @@ Chủ sở hữu duyệt 20/12/2026. Hôm đó 1.024 văn bản chờ của 59 m
   60 sau khi hết quý) và khi lượt đọc gần nhất còn tệp chờ (`data/filings-waiting.json`); nếu không thì bỏ qua, không gọi nguồn nào.
 - Nhật ký ghi tên riêng `filings-catch-up`, để một buổi sáng bỏ qua không che chuỗi lỗi của `filings-sync` buổi tối.
 - Tệp lỗi vẫn được thử tối đa 3 lần; trong mùa, lần thử buổi sáng cũng được tính.
+
+## Bổ sung 02/01/2027: 40 phút trong mùa, đọc bù sáng cả năm
+
+- Chủ sở hữu duyệt 02/01/2027, sau khi phát lại hai mùa bằng ngày đăng (CafeF) và số trang thật qua chính hàng đợi này, đồng hồ giả: dò nguồn khoảng 300 giây
+  một lượt, OCR 0,87 giây một trang (đo trên 5 báo cáo quý 3/2026). Kết quả khớp các đêm bận đầu tháng 12 (khoảng 920 giây, 9–17 tệp).
+- **Lượt 20:00 trong mùa báo cáo chạy tối đa 40 phút** (ngoài mùa vẫn 25; lượt sáng vẫn 25; `--minutes` ghi tay thì theo số đó). Một tệp vẫn chỉ bắt đầu khi còn
+  ít nhất 10 phút. Đọc ngay trong tối: quý 3/2026 từ 37 lên 54 trên 57 báo cáo; quý 2 và bán niên từ 73 lên 97 trên 104.
+- **Đọc bù 08:30 chạy cả ngoài mùa** khi lượt gần nhất còn tệp chờ, vì báo cáo năm đã kiểm toán đăng cuối tháng 3, sau khi mùa quý 4 kết thúc ngày 01/03. Không
+  đọc bù thì báo cáo bán niên có tệp chậm 3 ngày. Không còn tệp chờ thì vẫn bỏ qua, không gọi nguồn nào. Thay cho "chỉ đọc trong mùa" ở phần 27/12/2026.
+- Cách khác đã bỏ: giảm mức giữ chỗ 10 phút xuống 3 phút (45 trên 57, và tệp dài dễ bị dừng giữa chừng).
+- Chưa đo: CafeF chậm hay từ chối khi nhiều người cùng tải.
 
 ## Bổ sung 27/12/2026 (2): mã đang nắm giữ đọc trước
 

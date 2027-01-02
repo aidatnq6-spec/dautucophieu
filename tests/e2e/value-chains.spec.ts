@@ -90,3 +90,36 @@ test("a chain for a sector with no watched ticker names its ticker as a referenc
   await expect(diagram).not.toContainText("Mã theo dõi");
   await expect(diagram.getByRole("link", { name: /MBS Research, 04\/05\/2026/ }).first()).toHaveAttribute("href", /mbs\.com\.vn/);
 });
+
+test("on a phone every chain is one line in each block, and a tap gives the rest", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  const section = await openSection(page);
+  const height = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!.height;
+  for (const [block, key, more] of [["Hiệu suất theo kỳ", "1 tháng", "1 năm"], ["Định giá chuỗi so với 5 năm", "Vị trí P/E", "P/B"]]) {
+    const row = page.getByRole("region", { name: block }).locator("tbody tr").filter({ hasText: "Cao su tự nhiên" });
+    const cell = (label: string) => row.locator(`td[data-label="${label}"]`);
+    await expect(cell(key)).toBeVisible();
+    await expect(cell(more)).toBeHidden();
+    expect(await height(row)).toBeLessThan(60);
+    await row.getByRole("button", { name: "Đủ số của Cao su tự nhiên" }).click();
+    await expect(cell(more)).toBeVisible();
+    await row.getByRole("button").click();
+    await expect(cell(more)).toBeHidden();
+  }
+  const rubber = section.getByRole("button", { name: /Cao su tự nhiên/ });
+  expect(await height(rubber)).toBeLessThan(70);
+  await expect(rubber.getByText("thiếu 1 số")).toBeVisible();  // folded, it still says a figure is missing
+  await expect(rubber.getByText(/^Thiếu: /)).toBeHidden();
+  await rubber.click();
+  await expect(rubber.getByText(/^Thiếu: /)).toBeVisible();
+  await expect(rubber.getByText(/tốt 71%/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("on a computer the chains show in full, with no button to open a row", async ({ page }) => {
+  const section = await openSection(page);
+  const row = page.getByRole("region", { name: "Hiệu suất theo kỳ" }).locator("tbody tr").first();
+  await expect(row.locator('td[data-label="1 năm"]')).toBeVisible();
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(section.getByRole("button", { name: /Cao su tự nhiên/ }).getByText(/^Thiếu: /)).toBeVisible();
+});

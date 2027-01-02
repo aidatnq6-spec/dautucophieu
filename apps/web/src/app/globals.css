@@ -671,3 +671,21 @@ tr.hs-today td{font-weight:600;background:color-mix(in srgb,var(--brand) 8%,tran
 /* Một dòng mỗi phần dưới biểu đồ (chart-line.tsx). */
 .tb-line{margin:4px 0;gap:2px 8px}.tb-line>p{margin:0}.tb-line>details{min-width:0;font-size:14px}.tb-line>details[open]{flex-basis:100%}.tb-line summary{cursor:pointer}.tb-line details p{margin:6px 0}.tb-line summary .ma-key{margin-right:4px}
 .wave-count{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}.wave-count p{margin:4px 0}.wave-count ul{margin:6px 0;padding-left:18px}
+/* Chuỗi giá trị on a phone: one line a chain, the rest of its figures once tapped (02/01/2027) */
+.cr-more,.vc-lack{display:none}
+@media (max-width:650px){
+  main table.cr-table[data-cards] tr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:6px 20px 6px 0}
+  main table.cr-table[data-cards] td{display:none;width:auto;font-size:13px}
+  main table.cr-table[data-cards] td:first-child{display:block;grid-area:1/1}main table.cr-table[data-cards] td.cr-key{display:block;grid-area:1/2;text-align:right}
+  main table.cr-table[data-cards] td:first-child::before{content:none}
+  main table.cr-table[data-cards] tr.cr-open td{display:block}
+  main table.cr-table[data-cards] tr:not(.cr-open) .cr-note{display:none}
+  .cr-more{display:block;position:absolute;inset:0 0 auto;width:100%;height:100%;min-height:40px;padding:0;border:0;background:none;cursor:pointer}
+  .cr-more::after,.vc-card::after{content:"▾";position:absolute;right:2px;top:10px;color:var(--muted);font-size:14px}
+  .cr-more[aria-expanded=true]::after,.vc-card[aria-expanded=true]::after{content:"▴"}
+  .vc-cards{grid-template-columns:minmax(0,1fr);gap:0}
+  .vc-card{position:relative;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 20px 10px 0}
+  .vc-card-head{flex-wrap:nowrap}.vc-card-head strong{flex:1;min-width:0}.vc-card-head .pill,.vc-lack{flex:none}
+  .vc-card[aria-expanded=false] .caption:not(.vc-lack,.vc-none){display:none}.vc-card[aria-expanded=false] .vc-lack{display:inline}
+  .vc-open{margin:10px 0}
+}

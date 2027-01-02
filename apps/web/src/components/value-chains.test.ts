@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingLine, missingReason, move, refParts } from "./value-chains";
+import { missingCount, missingLine, missingReason, move, refParts } from "./value-chains";
 
 const reading = { direction: "flat" as const, change: "0", kind: "ratio" as const, from: "2026-08-01", date: "2026-09-01", value: "100", stale: true };
 
@@ -19,6 +19,7 @@ describe("what keeps a chain's factors unread", () => {
       f("Chính", "major", "unknown", { reason: "no_series", max_age_days: null })]))
       .toBe("Thiếu: Chính (chưa có nguồn số liệu); Nhỏ (chưa có nguồn số liệu)");
     expect(missingLine([f("Đọc được", "major", "good", null)])).toBeNull();
+    expect(missingCount([f("Chính", "major", "unknown", { reason: "no_series", max_age_days: null }), f("Đọc được", "major", "good", null)])).toBe(1);
   });
 });
 

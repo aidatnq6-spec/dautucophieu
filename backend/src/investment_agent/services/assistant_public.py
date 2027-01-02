@@ -6,11 +6,11 @@ from decimal import Decimal
 
 from investment_agent.notifications.render import _num
 
-from .assistant_cards import MENU, UNREAD, Answer, Buttons, Read, dmy, signed
+from .assistant_cards import PUBLIC, UNREAD, Answer, Buttons, Read, dmy, signed
 
 
 def _others(kind: str) -> Buttons:
-    return [[b for b in MENU[-1] if b[1] != f"q:{kind}"]]
+    return [[b for row in PUBLIC for b in row if b[1] != f"q:{kind}"]]
 
 
 def _clock(iso: str) -> str:
@@ -90,9 +90,9 @@ def _quarter(end: str) -> str:
 def margin(read: Read) -> Answer:
     page, title = read("market/margin-loans"), "Dư nợ cho vay của công ty chứng khoán (margin)"
     if page is None:
-        return Answer(title, [UNREAD.format("dư nợ cho vay")], [MENU[-1]])
+        return Answer(title, [UNREAD.format("dư nợ cho vay")], PUBLIC)
     if page["reason"] or not page["rows"]:
-        return Answer(title, ["Chưa có số dư nợ cho vay."], [MENU[-1]])
+        return Answer(title, ["Chưa có số dư nợ cho vay."], PUBLIC)
     r, peak = page["rows"][0], page["peak"]
     change = f"{signed(r['change'])} so với quý trước" if r["change"] is not None else "so với quý trước chưa so được"
     lines = [f"Cuối {_quarter(r['quarter'])}: {_num(Decimal(r['loans']) / 10**9, 0)} tỷ đồng ({r['firms']} công ty), {change}{', cao nhất từ 2021' if page['record'] else ''}."]
@@ -103,7 +103,7 @@ def margin(read: Read) -> Answer:
         lines.append(f"Bằng {_num(r['ratio'])} lần vốn chủ{top}.")
     if waiting := page["waiting"]:
         lines.append(f"Q{_quarter(waiting['quarter'])[1:]} chưa đủ công ty có số ({waiting['firms']} công ty).")
-    return Answer(title, [*lines, "Gồm cả ứng trước tiền bán. Số chỉ có vào cuối quý, không cho biết áp lực bán giải chấp từng phiên."], [MENU[-1]])
+    return Answer(title, [*lines, "Gồm cả ứng trước tiền bán. Số chỉ có vào cuối quý, không cho biết áp lực bán giải chấp từng phiên."], PUBLIC)
 
 
 def _summary_line(r: dict) -> str:

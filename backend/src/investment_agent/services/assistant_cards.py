@@ -8,8 +8,10 @@ Buttons = list[list[tuple[str, str]]]
 Read = Callable[..., dict | None]
 
 MENU: Buttons = [[("Hôm nay cần để ý gì", "q:today")], [("Danh mục hôm nay", "q:portfolio"), ("Tiền sắp về", "q:money_in")],
-                 [("Luận điểm cần xem lại", "q:theses"), ("Bản tin gần nhất", "q:report")], [("Hệ thống có lỗi không", "q:health"), ("Mùa báo cáo", "q:season")],
-                 [("Thị trường", "q:market"), ("Vĩ mô", "q:macro"), ("Vàng", "q:gold"), ("Chiến sự", "q:war")]]
+                 [("Luận điểm cần xem lại", "q:theses")], [("Bản tin gần nhất", "q:report"), ("Mùa báo cáo", "q:season")],
+                 [("Thị trường", "q:market"), ("Vĩ mô", "q:macro")], [("Vàng", "q:gold"), ("Chiến sự", "q:war")],  # a phone cuts a long name that shares a row
+                 [("Hệ thống có lỗi không", "q:health")]]
+PUBLIC: Buttons = MENU[4:6]  # market and macro, gold and war
 UNDER_BRIEF: Buttons = [[("Hôm nay cần để ý gì", "q:today"), ("Danh mục hôm nay", "q:portfolio")], [("Tất cả câu hỏi", "q:menu")]]
 UNREAD = "Chưa đọc được {}: phần mềm trên máy chưa trả lời. Thử lại sau ít phút."
 

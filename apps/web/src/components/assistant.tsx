@@ -6,8 +6,9 @@ import { Mascot } from "./mascot";
 import { api } from "../lib/api";
 import { formatRatio, formatVnd } from "../lib/format";
 import { type Intent, parse } from "../lib/assistant";
-import { search, type SearchEntry, type SearchHit } from "../lib/search";
+import { search, type SearchHit } from "../lib/search";
 import { addressed, locate } from "../lib/search-go";
+import { loadIndex } from "../lib/search-load";
 import type { Glance } from "./overview-glance";
 
 type Answer = { title: string; lines: string[]; links: { label: string; href: string; hit?: SearchHit }[] };
@@ -31,7 +32,7 @@ async function maybe<T>(path: string): Promise<T | null> {
 
 /** A question no answer fits may still name a block: "TARA ở đâu". */
 async function found(q: string, symbols: string[]): Promise<Answer | null> {
-  const index = await import("../lib/search-index.json").then((m) => m.default as SearchEntry[], () => null);
+  const index = await loadIndex().catch(() => null);
   const hits = index ? await Promise.all(search(q, index, symbols, null).slice(0, 4).map(addressed)) : [];
   return hits.length ? { title: "Có trong phần mềm", lines: [], links: hits.map((h) => ({ label: h.title === h.where ? h.title : `${h.title} (${h.where})`, href: h.href, hit: h })) } : null;
 }

@@ -3,7 +3,7 @@
 import pytest
 
 from investment_agent.services.assistant_answers import answer
-from investment_agent.services.assistant_cards import MENU
+from investment_agent.services.assistant_cards import MENU, PUBLIC
 from investment_agent.services.assistant_words import Intent
 
 ROW = {"ticker": "FPT", "close": "95000", "date": "2026-12-31", "change_1d": "0.0125", "change_20d": "-0.034", "held": False}
@@ -100,8 +100,9 @@ def test_a_ticker_in_more_depth(focus, want):
 def test_a_question_it_does_not_know_gets_the_menu():
     a = answer(Intent("unknown"), reader())
     assert "chưa hiểu" in a.title and a.buttons == MENU
-    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:health", "q:season",
-                                                   "q:market", "q:macro", "q:gold", "q:war"]
+    assert [d for row in MENU for _, d in row] == ["q:today", "q:portfolio", "q:money_in", "q:theses", "q:report", "q:season",
+                                                   "q:market", "q:macro", "q:gold", "q:war", "q:health"]
+    assert all(len(row) == 1 or max(len(label) for label, _ in row) <= 16 for row in MENU)  # a longer name is cut on a phone
 
 
 # Bước 2 (02/01/2027): thị trường, vĩ mô, vàng, chiến sự. Public figures only, each with the day it belongs to.
@@ -207,7 +208,7 @@ def test_margin_says_the_quarter_the_debt_and_how_it_stands_against_equity():
     assert "Cuối quý III/2026: 401.234 tỷ đồng (60 công ty), +5,1% so với quý trước, cao nhất từ 2021." in out
     assert "Bằng 0,98 lần vốn chủ; cao nhất là 1,30 lần, cuối quý IV/2021." in out
     assert "Quý IV/2026 chưa đủ công ty có số (3 công ty)." in out
-    assert "không cho biết áp lực bán giải chấp" in out and a.buttons == [MENU[-1]]
+    assert "không cho biết áp lực bán giải chấp" in out and a.buttons == PUBLIC
     bare = {**page, "record": False, "peak": None, "waiting": None, "rows": [{**page["rows"][0], "ratio": None, "change": None}]}
     out = text(Intent("margin"), market__margin_loans=bare)
     assert "(60 công ty), so với quý trước chưa so được." in out and "Chưa có tỷ lệ so với vốn chủ." in out

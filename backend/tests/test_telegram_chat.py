@@ -32,6 +32,11 @@ class FakeBot:
     def typing(self, chat_id):
         pass
 
+    def voice(self, file_id):
+        if file_id == "lost":
+            raise tc.ChatError("http_400")
+        return b"OggS"
+
     def ack(self, callback_id):
         self.acked.append(callback_id)
 
@@ -291,3 +296,40 @@ def test_the_loop_sends_the_monthly_note(home):
         tc.listen(bot, read=read, data_dir=home, clock=clock, sleep=lambda s: None)
     assert [t for _, t, _ in bot.sent if "chưa hiểu" in t] and len(bot.sent) == 1
     assert questions.view(home)["unknown"]
+
+
+def spoken(seconds=2, file_id="v1", **kw):
+    update = message("", **kw)
+    del update["message"]["text"]
+    update["message"]["voice"] = {"file_id": file_id, "duration": seconds}
+    return update
+
+
+def hearing(result):
+    return lambda path, body=None: result if path == "speech" else read(path, body)
+
+
+def test_a_voice_message_is_answered_and_says_what_was_heard(home):
+    (_, text, _), = handled(spoken(), home, read=hearing({"text": "giá FPT", "choices": []})).sent
+    assert text.startswith("Mình nghe: “giá FPT”\nFPT\nGiá 95.000 đ")
+
+
+def test_an_unsure_ticker_is_asked_not_guessed(home):
+    from investment_agent.services import telegram_questions as questions
+    heard = {"text": "Định giá vở cơ bở", "choices": [{"symbol": "VHC", "text": "Định giá VHC"}, {"symbol": "VCB", "text": "Định giá VCB"}]}
+    (_, text, buttons), = handled(spoken(), home, read=hearing(heard)).sent
+    assert "mã nào" in text and buttons == [[("VHC", "s:VHC:valuation"), ("VCB", "s:VCB:valuation")]]
+    assert questions.view(home)["unknown"] == []
+
+
+def test_a_voice_message_that_cannot_be_heard_says_why(home):
+    assert "30 giây" in handled(spoken(31), home).sent[0][1]
+    assert "Chưa nghe được" in handled(spoken(), home).sent[0][1]  # the app has no listener
+    assert "Chưa nghe được" in handled(spoken(file_id="lost"), home).sent[0][1]
+    assert "không nghe thấy" in handled(spoken(), home, read=hearing({"text": "", "choices": []})).sent[0][1].lower()
+
+
+def test_only_the_owner_is_heard(home):
+    def never(path, body=None):
+        raise AssertionError("a stranger's voice was read")
+    assert handled(spoken(user=999), home, read=never).sent == []
